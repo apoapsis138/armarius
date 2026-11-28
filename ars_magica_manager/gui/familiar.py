@@ -25,7 +25,6 @@ from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
 from ..models import Familiar, Saga
 from ..sheets import familiar as fs
-from . import pictures
 from .character_sheet import (
     ability_mark,
     ability_view,
@@ -98,12 +97,7 @@ class FamiliarPage(QWidget):
         #: Laid out over the Codex's columns, and kept over them, as a
         #: character's is.
         self.header = SheetHeader(
-            Frame(
-                p,
-                pictures.pixmap(
-                    artwork.icon("familiar"), p["heading"], Frame.SYMBOL, 2.0
-                ),
-            ),
+            Frame.of_symbol(p, "familiar"),
             self._header(),
             self._characteristics_side(controls),
             cards_for(lambda: self.familiar.characteristics, p),

@@ -32,7 +32,6 @@ from ..sections import (
     CREATURE_VIS_SECTION,
 )
 from ..sheets import creature as crs
-from . import pictures
 from .character_sheet import (
     ability_mark,
     ability_view,
@@ -91,15 +90,7 @@ class CreaturePage(QWidget):
         #: Laid out over the Codex's columns, and kept over them, as a
         #: character's is; the creature's symbol in the portrait's frame.
         self.header = SheetHeader(
-            Frame(
-                p,
-                pictures.pixmap(
-                    artwork.icon(creatures.icon_concept(creature)),
-                    p["heading"],
-                    Frame.SYMBOL,
-                    2.0,
-                ),
-            ),
+            Frame.of_symbol(p, creatures.icon_concept(creature)),
             self._header(),
             self._characteristics_side(controls),
             cards_for(
@@ -175,7 +166,9 @@ class CreaturePage(QWidget):
         row.addWidget(page_header(c.name, crs.subtitle(c), p), 1)
         edit = self._edit(CREATURE_INFO_SECTION)
         if edit is not None:
-            row.addWidget(edit_button("Edit", p, edit), 0, Qt.AlignmentFlag.AlignTop)
+            button = edit_button("Edit", p, edit)
+            button.setToolTip("Edit Creature")
+            row.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
         column.addLayout(row)
         column.addWidget(
             fact_grid(crs.facts(self.saga, c), p, 4, follow=follower(self.run))

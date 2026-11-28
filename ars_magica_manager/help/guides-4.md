@@ -47,7 +47,7 @@ Type in the creature's statistics as the rules or your storyguide give them.
 5. **Add its Virtues and Flaws.** Back on the Identity & Cords tab, add them with `a` in [Virtues](help:section-fam-vf-virtues) and [Flaws](help:section-fam-vf-flaws), and any [Personality Traits](help:section-fam-personality-traits) and [Reputations](help:section-fam-reputations).
 <!-- /tui -->
 <!-- gui -->
-1. **Fill in its info.** Click **Edit** in the familiar's header to fill in its [Familiar Info](help:section-fam-info): Species / Description, Magic Might Score, Current Might Pool, Size and Wound Multiplier. The binding below needs the Might and Size.
+1. **Fill in its info.** Click **Edit** beside the familiar's name to fill in its [Familiar Info](help:section-fam-info): Species / Description, Magic Might Score, Current Might Pool, Size and Wound Multiplier. The binding below needs the Might and Size.
 2. **Type its Characteristics.** Click **Edit** beside the Characteristic cards, over the inspector, to type the eight [Characteristics](help:tab-fam-characteristics), Base Soak and Magic Resistance.
 3. **Add its weapons.** In the [Combat & Health chapter](help:tab-fam-combat), add its natural weapons with **Add** in [Natural Weapons & Attacks](help:section-fam-natural-weapons). [Go there](go:tab-fam-combat)
 4. **Add its Abilities.** In the [Abilities chapter](help:tab-fam-abilities), add its Abilities with **Add**. It shares its magus's Language scores, so there's no need to add those. [Go there](go:tab-fam-abilities)

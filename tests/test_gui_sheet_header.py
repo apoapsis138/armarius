@@ -1,5 +1,5 @@
-"""The top of a character's or a familiar's desktop sheet: the portrait
-over the rail, the Characteristic cards over the chapter and their Edit
+"""The top of a character's, a familiar's or a creature's desktop sheet:
+the portrait (or a symbol in its frame) over the rail, the Characteristic cards over the chapter and their Edit
 button over the inspector, kept over the Codex's columns; the cards in one
 row or two, as chosen in the Manage chapter and kept for every sheet."""
 
@@ -87,12 +87,15 @@ def _shown_familiar() -> FamiliarPage:
     return page
 
 
-def _shown_creature() -> CreaturePage:
-    """Aeolus, a creature of the Bestiary with Cunning, in a shown window,
-    1600 by 1000."""
+def _shown_creature(detail: str = "") -> CreaturePage:
+    """Aeolus, a creature of the Bestiary with Cunning (and any `detail`),
+    in a shown window, 1600 by 1000."""
     window = MainWindow(saga_ids=[])
     saga = everything_saga()
-    next(c for c in saga.creatures if c.id == "aeolus").cunning = True
+    aeolus = next(c for c in saga.creatures if c.id == "aeolus")
+    aeolus.cunning = True
+    if detail:
+        aeolus.detail = detail
     window.load(saga)
     window.open_creature("aeolus")
     window.resize(1600, 1000)
@@ -276,21 +279,10 @@ def test_narrow_cards_take_the_books_abbreviations_all_together(app, captions, f
 def test_a_familiars_header_lines_up_with_its_codex_in_either_layout(app, layout, rows):
     remember_characteristics_layout(layout)
     page = _shown_familiar()
-    codex = page.codex
     assert _card_rows(page) == rows
     words = [c.words for c in _placed(page, "cards").findChildren(Caption)]
     assert words[0] == "Intelligence" and len(words) == 8
-    cards, side = _placed(page, "cards"), _placed(page, "side")
-    frame = _placed(page, "portrait")
-    assert _x(page, frame) == _x(page, codex.side)
-    assert frame.height() == page.header.height()
-    assert _x(page, cards) == _x(page, codex.pages) + PAGE_MARGIN
-    assert _x(page, side) == _x(page, codex.inspector) + INSPECTOR_MARGIN
-    rail, chapter, _inspector = codex.sizes()
-    codex.moveSplitter(rail + chapter - 200, 2)
-    _settle()
-    assert _x(page, cards) + cards.width() == _x(page, codex.inspector) - PAGE_MARGIN
-    assert _x(page, side) == _x(page, codex.inspector) + INSPECTOR_MARGIN
+    _follows_the_codex(page)
 
 
 def test_a_familiars_cards_edit_sits_over_the_inspector(app):
@@ -298,6 +290,19 @@ def test_a_familiars_cards_edit_sits_over_the_inspector(app):
     side = _placed(page, "side")
     assert page.characteristics_edit in side.findChildren(QPushButton)
     assert page.characteristics_edit.toolTip() == "Edit Characteristics"
+
+
+def _follows_the_codex(page: Page) -> None:
+    """Lined up as shown, after the inspector's edge is dragged, and after
+    the window is resized."""
+    _lined_up(page)
+    rail, chapter, _inspector = page.codex.sizes()
+    page.codex.moveSplitter(rail + chapter - 200, 2)
+    _settle()
+    _lined_up(page)
+    page.window_.resize(1300, 900)
+    _settle()
+    _lined_up(page)
 
 
 def _lined_up(page: Page) -> None:
@@ -323,14 +328,27 @@ def test_a_creatures_header_lines_up_with_its_codex_in_either_layout(app, layout
     assert _card_rows(page) == rows
     words = [c.words for c in _placed(page, "cards").findChildren(Caption)]
     assert words[0] == "Cunning" and len(words) == 8
-    _lined_up(page)
-    rail, chapter, _inspector = page.codex.sizes()
-    page.codex.moveSplitter(rail + chapter - 200, 2)
+    _follows_the_codex(page)
+
+
+def test_a_narrow_creatures_cards_take_the_books_abbreviations(app):
+    remember_characteristics_layout(ONE_ROW)
+    page = _shown_creature()
+    page.window_.resize(900, 900)
     _settle()
-    _lined_up(page)
+    shown = [c.text() for c in _placed(page, "cards").findChildren(Caption)]
+    assert shown == ["Cun", "Per", "Str", "Sta", "Pre", "Com", "Dex", "Qik"]
+
+
+def test_a_creatures_long_facts_are_given_their_whole_height(app):
+    """Facts that wrap at the header's width push the cards down rather
+    than being cut off or running into them."""
+    page = _shown_creature(detail="A great horse of the wind " * 6)
     page.window_.resize(1300, 900)
     _settle()
-    _lined_up(page)
+    info, cards = _placed(page, "info"), _placed(page, "cards")
+    assert info.height() >= info.heightForWidth(info.width())
+    assert info.geometry().bottom() < cards.geometry().top()
 
 
 def test_a_creatures_cards_edit_sits_over_the_inspector_its_own_by_its_name(app):
@@ -340,6 +358,7 @@ def test_a_creatures_cards_edit_sits_over_the_inspector_its_own_by_its_name(app)
     ]
     [edit] = _placed(page, "info").findChildren(QPushButton)
     assert edit.text().strip() == "Edit"
+    assert edit.toolTip() == "Edit Creature"
 
 
 def test_choosing_one_row_on_a_creature_lays_it_out_at_once(app):

@@ -187,14 +187,18 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_portraits.py",
         "test_gui_edit_character.py",
         "test_gui_edit_familiar.py",
+        "test_gui_bestiary.py",
     ),
     "ars_magica_manager/gui/familiar.py": (
         "test_gui_sheet_header.py",
         "test_gui_edit_familiar.py",
+        "test_gui_sheet.py",
+        "test_gui_edit_shared.py",
     ),
     "ars_magica_manager/gui/bestiary.py": (
         "test_gui_sheet_header.py",
         "test_gui_bestiary.py",
+        "test_neighbours.py",
     ),
     "ars_magica_manager/gui/medallions.py": (
         "test_gui_conflicts.py",

@@ -1,12 +1,12 @@
 """The top of a sheet with Characteristics (a character's, a familiar's or
-a creature's):
-the Characteristic cards, and the grid the header is laid out on so that
-it lines up with the Codex below.
+a creature's): the Characteristic cards, and the grid the header is laid
+out on so that it lines up with the Codex below.
 
 The header has three tracks, the Codex's columns: over the rail the
 portrait (or a symbol in its frame), the height of the whole header; over
-the chapter the name and state, with the cards under them; over the inspector the
-cards' Edit button and the bookmark, the name's row running on above them.
+the chapter the name and state, with the cards under them; over the
+inspector the cards' Edit button and the bookmark, the name's row running
+on above them.
 The header follows the Codex (SheetHeader.follow): when the window is
 resized or the inspector's edge is dragged, the tracks move with it.
 
@@ -40,9 +40,10 @@ from PySide6.QtWidgets import (
     QWidgetItem,
 )
 
-from .. import settings
+from .. import artwork, settings
 from ..models import Characteristics
 from ..sheets import creature as creature_sheet
+from . import pictures
 from .style.pieces import PAGE_MARGIN
 from .themes import Palette
 from .widgets import (
@@ -301,13 +302,38 @@ class HeaderGrid(QLayout):
             return QSize(0, 0)
         return item.minimumSize() if minimum else item.sizeHint()
 
-    def _rows(self) -> tuple[int, int]:
-        """The heights of the name's row and the cards' row."""
+    def _rows(self, width: int | None = None) -> tuple[int, int]:
+        """The heights of the name's row and the cards' row: the name's
+        row as tall as it needs at the header's `width`, where it wraps
+        (a creature's facts), else at its preferred width."""
         top = self._size("info", False).height()
+        info = self._items.get("info")
+        if width is not None and info is not None and info.hasHeightForWidth():
+            top = info.heightForWidth(self._info_width(width))
         lower = max(
             self._size("cards", False).height(), self._size("side", False).height()
         )
         return top, lower
+
+    def _info_start(self, width: int) -> int:
+        """Where the name's row starts, at a header `width` wide: over the
+        chapter, or further left, over the portrait's track, when there
+        isn't room for it there."""
+        portrait_least = self._least("portrait", FOOT_GAP)
+        left = max(portrait_least, min(self.left, width))
+        info_least = self._least("info", PAGE_MARGIN)
+        return max(portrait_least, min(left, width - info_least))
+
+    def _info_width(self, width: int) -> int:
+        return width - self._info_start(width) - PAGE_MARGIN
+
+    def hasHeightForWidth(self) -> bool:
+        info = self._items.get("info")
+        return info is not None and info.hasHeightForWidth()
+
+    def heightForWidth(self, width: int) -> int:
+        top, lower = self._rows(width)
+        return max(top + ROW_GAP + lower, self._size("portrait", True).height())
 
     def _least(self, where: str, beside: int) -> int:
         """The least width of `where`'s track: its widget's, with `beside`."""
@@ -337,7 +363,7 @@ class HeaderGrid(QLayout):
     def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
         x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
-        top, lower = self._rows()
+        top, lower = self._rows(width)
         # A track is never narrower than what it holds, even with the
         # rail or the inspector dragged shut.
         portrait_least = self._least("portrait", FOOT_GAP)
@@ -350,10 +376,7 @@ class HeaderGrid(QLayout):
             min(self.right, width - left - cards_least),
         )
         middle = max(0, width - left - right)
-        # The name's row starts over the chapter, or further left, over
-        # the portrait's track, when there isn't room for it there.
-        info_least = self._least("info", PAGE_MARGIN)
-        start = max(portrait_least, min(left, width - info_least))
+        start = self._info_start(width)
         placed = {
             "portrait": QRect(x, y, start - FOOT_GAP, height),
             "info": QRect(x + start + PAGE_MARGIN, y, width - start - PAGE_MARGIN, top),
@@ -390,6 +413,14 @@ class Frame(QWidget):
         self.setMinimumSize(self.LEAST)
         self.symbol = symbol
         self.picture = picture if picture is not None else QPixmap()
+
+    @classmethod
+    def of_symbol(cls, p: Palette, concept: str) -> Frame:
+        """A frame holding the symbol of `concept` (artwork.icon), for a
+        page with no portrait (a familiar's, a creature's)."""
+        return cls(
+            p, pictures.pixmap(artwork.icon(concept), p["heading"], cls.SYMBOL, 2.0)
+        )
 
     def sizeHint(self) -> QSize:
         return self.LEAST
@@ -458,13 +489,14 @@ CardsFor = Callable[[str], QWidget]
 
 
 def cards_for(
-    ch: Callable[[], Characteristics],
+    characteristics: Callable[[], Characteristics],
     p: Palette,
     captions: dict[str, str] | None = None,
 ) -> CardsFor:
     """The page's cards in any layout: its Characteristics as they are
-    when laid out (`ch`), with any `captions` (a creature's Cunning)."""
-    return lambda layout: LAYOUTS[layout][1](ch(), p, captions)
+    when laid out, with any `captions` (an animal's or a creature's
+    Cunning)."""
+    return lambda layout: LAYOUTS[layout][1](characteristics(), p, captions)
 
 
 class SheetHeader(QWidget):

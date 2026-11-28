@@ -52,6 +52,8 @@ Under **Delete**, the Manage chapter's **Display** sets the cards in **One
 row** of eight or **Two rows** of four, Two rows by default. It is the same
 choice a character's sheet offers: it changes this header at once and is
 kept for every familiar's, character's and creature's sheet opened after.
+A card too narrow for its whole word shows the books' abbreviation (Int,
+Per, Str and so on).
 
 Clicking a row or card shows it in the inspector on the right, including
 the rules text of a Virtue or Flaw.
