@@ -66,7 +66,7 @@ def test_the_header_edits_the_familiar_and_its_characteristics(app):
     saved = _saved(saga_id)
     assert (saved.name, saved.magic_might) == ("Umbra", 12)
     asked = answering(window, {"quickness": "4", "base_soak": "3"})
-    buttons(_page(window), "Characteristics")[0].click()
+    _page(window).characteristics_edit.click()
     saved = _saved(saga_id)
     assert (saved.characteristics.quickness, saved.base_soak) == (4, 3)
 

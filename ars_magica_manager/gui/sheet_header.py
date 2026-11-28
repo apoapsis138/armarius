@@ -1,10 +1,12 @@
-"""The top of a character's sheet: the Characteristic cards, and the grid
-the header is laid out on so that it lines up with the Codex below.
+"""The top of a sheet with Characteristics (a character's, a familiar's or
+a creature's): the Characteristic cards, and the grid the header is laid
+out on so that it lines up with the Codex below.
 
 The header has three tracks, the Codex's columns: over the rail the
-portrait, the height of the whole header; over the chapter the name and
-state of the character, with the cards under them; over the inspector the
-cards' Edit button and the bookmark, the name's row running on above them.
+portrait (or a symbol in its frame), the height of the whole header; over
+the chapter the name and state, with the cards under them; over the
+inspector the cards' Edit button and the bookmark, the name's row running
+on above them.
 The header follows the Codex (SheetHeader.follow): when the window is
 resized or the inspector's edge is dragged, the tracks move with it.
 
@@ -17,10 +19,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QRect, QSize, Qt
-from PySide6.QtGui import QFontMetrics, QResizeEvent
+from PySide6.QtCore import QRect, QRectF, QSize, Qt
+from PySide6.QtGui import (
+    QColor,
+    QFontMetrics,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QPixmap,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QLayout,
     QLayoutItem,
@@ -29,9 +40,10 @@ from PySide6.QtWidgets import (
     QWidgetItem,
 )
 
-from .. import settings
+from .. import artwork, settings
 from ..models import Characteristics
 from ..sheets import creature as creature_sheet
+from . import pictures
 from .style.pieces import PAGE_MARGIN
 from .themes import Palette
 from .widgets import (
@@ -290,13 +302,38 @@ class HeaderGrid(QLayout):
             return QSize(0, 0)
         return item.minimumSize() if minimum else item.sizeHint()
 
-    def _rows(self) -> tuple[int, int]:
-        """The heights of the name's row and the cards' row."""
+    def _rows(self, width: int | None = None) -> tuple[int, int]:
+        """The heights of the name's row and the cards' row: the name's
+        row as tall as it needs at the header's `width`, where it wraps
+        (a creature's facts), else at its preferred width."""
         top = self._size("info", False).height()
+        info = self._items.get("info")
+        if width is not None and info is not None and info.hasHeightForWidth():
+            top = info.heightForWidth(self._info_width(width))
         lower = max(
             self._size("cards", False).height(), self._size("side", False).height()
         )
         return top, lower
+
+    def _info_start(self, width: int) -> int:
+        """Where the name's row starts, at a header `width` wide: over the
+        chapter, or further left, over the portrait's track, when there
+        isn't room for it there."""
+        portrait_least = self._least("portrait", FOOT_GAP)
+        left = max(portrait_least, min(self.left, width))
+        info_least = self._least("info", PAGE_MARGIN)
+        return max(portrait_least, min(left, width - info_least))
+
+    def _info_width(self, width: int) -> int:
+        return width - self._info_start(width) - PAGE_MARGIN
+
+    def hasHeightForWidth(self) -> bool:
+        info = self._items.get("info")
+        return info is not None and info.hasHeightForWidth()
+
+    def heightForWidth(self, width: int) -> int:
+        top, lower = self._rows(width)
+        return max(top + ROW_GAP + lower, self._size("portrait", True).height())
 
     def _least(self, where: str, beside: int) -> int:
         """The least width of `where`'s track: its widget's, with `beside`."""
@@ -326,7 +363,7 @@ class HeaderGrid(QLayout):
     def setGeometry(self, rect: QRect) -> None:
         super().setGeometry(rect)
         x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
-        top, lower = self._rows()
+        top, lower = self._rows(width)
         # A track is never narrower than what it holds, even with the
         # rail or the inspector dragged shut.
         portrait_least = self._least("portrait", FOOT_GAP)
@@ -339,10 +376,7 @@ class HeaderGrid(QLayout):
             min(self.right, width - left - cards_least),
         )
         middle = max(0, width - left - right)
-        # The name's row starts over the chapter, or further left, over
-        # the portrait's track, when there isn't room for it there.
-        info_least = self._least("info", PAGE_MARGIN)
-        start = max(portrait_least, min(left, width - info_least))
+        start = self._info_start(width)
         placed = {
             "portrait": QRect(x, y, start - FOOT_GAP, height),
             "info": QRect(x + start + PAGE_MARGIN, y, width - start - PAGE_MARGIN, top),
@@ -363,14 +397,133 @@ class HeaderGrid(QLayout):
             item.setGeometry(placed[where])
 
 
-class SheetHeader(QWidget):
-    """The header on its HeaderGrid (`grid`), following the Codex under
-    it."""
+class Frame(QWidget):
+    """A gilt frame filling the header's track over the rail: a picture,
+    cropped to fill it, or else a symbol in its middle."""
 
-    def __init__(self) -> None:
+    #: The least it is drawn at, and its symbol's size.
+    LEAST = QSize(64, 80)
+    SYMBOL = 96
+
+    def __init__(
+        self, p: Palette, symbol: QPixmap, picture: QPixmap | None = None
+    ) -> None:
+        super().__init__()
+        self.p = p
+        self.setMinimumSize(self.LEAST)
+        self.symbol = symbol
+        self.picture = picture if picture is not None else QPixmap()
+
+    @classmethod
+    def of_symbol(cls, p: Palette, concept: str) -> Frame:
+        """A frame holding the symbol of `concept` (artwork.icon), for a
+        page with no portrait (a familiar's, a creature's)."""
+        return cls(
+            p, pictures.pixmap(artwork.icon(concept), p["heading"], cls.SYMBOL, 2.0)
+        )
+
+    def sizeHint(self) -> QSize:
+        return self.LEAST
+
+    def minimumSizeHint(self) -> QSize:
+        return self.LEAST
+
+    def has_picture(self) -> bool:
+        return not self.picture.isNull()
+
+    def inner(self) -> QRectF:
+        """The frame's inside, where the picture or symbol goes."""
+        return QRectF(self.rect()).adjusted(5, 5, -5, -5)
+
+    def symbol_place(self, inner: QRectF) -> QRectF:
+        """Where the symbol is drawn: at its own size, centred, or smaller
+        to fit a small frame."""
+        side = min(float(self.SYMBOL), inner.width() - 8, inner.height() - 8)
+        centre = inner.center()
+        return QRectF(centre.x() - side / 2, centre.y() - side / 2, side, side)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        outer = QRectF(self.rect()).adjusted(1, 1, -1, -1)
+        inner = self.inner()
+        painter.setPen(QPen(QColor(self.p["accent"]), 2))
+        painter.setBrush(QColor(self.p["panel"]))
+        painter.drawRoundedRect(outer, 4, 4)
+        if self.has_picture():
+            # Fill the frame, cropping what overhangs it.
+            picture = self.picture
+            scale = max(
+                inner.width() / picture.width(), inner.height() / picture.height()
+            )
+            w, h = inner.width() / scale, inner.height() / scale
+            source = QRectF((picture.width() - w) / 2, (picture.height() - h) / 2, w, h)
+            painter.drawPixmap(inner, picture, source)
+        else:
+            painter.drawPixmap(self.symbol_place(inner).toRect(), self.symbol)
+        painter.setPen(QPen(QColor(self.p["heading"]), 1))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(inner)
+        painter.end()
+
+
+def characteristics_side(edit: QWidget | None, bookmark: QWidget | None) -> QWidget:
+    """Over the inspector, beside the cards: their Edit button (if whoever
+    sits here may change them), and the bookmark (if the page has one) at
+    the header's right edge."""
+    box = QWidget()
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(6)
+    if edit is not None:
+        row.addWidget(edit, 0, Qt.AlignmentFlag.AlignVCenter)
+    row.addStretch(1)
+    if bookmark is not None:
+        row.addWidget(bookmark, 0, Qt.AlignmentFlag.AlignBottom)
+    return box
+
+
+#: Builds the cards for a page in the layout named (a LAYOUTS key).
+CardsFor = Callable[[str], QWidget]
+
+
+def cards_for(
+    characteristics: Callable[[], Characteristics],
+    p: Palette,
+    captions: dict[str, str] | None = None,
+) -> CardsFor:
+    """The page's cards in any layout: its Characteristics as they are
+    when laid out, with any `captions` (an animal's or a creature's
+    Cunning)."""
+    return lambda layout: LAYOUTS[layout][1](characteristics(), p, captions)
+
+
+class SheetHeader(QWidget):
+    """The header of a sheet with Characteristics (a character's, a
+    familiar's, a creature's) on its HeaderGrid (`grid`): the portrait's `frame`, the
+    `info` row and the cards' `side` in their places, the cards laid out
+    as chosen (`lay`), following the Codex under it once told to."""
+
+    def __init__(
+        self, frame: QWidget, info: QWidget, side: QWidget, cards: CardsFor
+    ) -> None:
         super().__init__()
         self.grid = HeaderGrid(self)
         self.codex: Codex | None = None
+        self.cards = cards
+        self.grid.place("portrait", frame)
+        self.grid.place("info", info)
+        self.grid.place("side", side)
+        self.lay()
+
+    def lay(self, layout: str = "") -> None:
+        """Lay the cards out as `layout`, or as last chosen."""
+        self.grid.place("cards", self.cards(layout or characteristics_layout()))
+
+    def switch(self, p: Palette) -> QWidget:
+        """The Manage chapter's One row / Two rows switch for this header."""
+        return layout_switch(p, self.lay)
 
     def follow(self, codex: Codex) -> None:
         """Keep the tracks over the Codex's columns: told whenever the

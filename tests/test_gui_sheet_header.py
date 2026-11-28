@@ -1,7 +1,7 @@
-"""The top of a character's desktop sheet: the portrait over the rail, the
-Characteristic cards over the chapter and their Edit button over the
-inspector, kept over the Codex's columns; the cards in one row or two, as
-chosen in the Manage chapter and kept for every sheet."""
+"""The top of a character's, a familiar's or a creature's desktop sheet:
+the portrait (or a symbol in its frame) over the rail, the Characteristic cards over the chapter and their Edit
+button over the inspector, kept over the Codex's columns; the cards in one
+row or two, as chosen in the Manage chapter and kept for every sheet."""
 
 from __future__ import annotations
 
@@ -15,10 +15,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from screen_helpers import _sample_saga_with_covenant
+from support import everything_saga
 
+from ars_magica_manager import familiars as fam
 from ars_magica_manager import settings
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.bestiary import CreaturePage
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.familiar import FamiliarPage
 from ars_magica_manager.gui.sheet_header import (
     CHARACTERISTICS_LAYOUT,
     INSPECTOR_MARGIN,
@@ -65,22 +69,64 @@ def _shown_sheet(animal: bool = False) -> CharacterSheet:
     return sheet
 
 
-def _x(sheet: CharacterSheet, widget: QWidget) -> int:
+def _shown_familiar() -> FamiliarPage:
+    """A magus's familiar's page in a shown window, 1600 by 1000."""
+    window = MainWindow(saga_ids=[])
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    familiar = fam.bind_familiar(saga, magus, "Nox")
+    familiar.characteristics = Characteristics(intelligence=-1, quickness=3)
+    window.load(saga)
+    window.open_familiar(familiar.id)
+    window.resize(1600, 1000)
+    window.show()
+    _settle()
+    page = window.sheet_area.findChild(FamiliarPage)
+    assert page is not None
+    page.window_ = window  # keep the window alive with the page
+    return page
+
+
+def _shown_creature(detail: str = "") -> CreaturePage:
+    """Aeolus, a creature of the Bestiary with Cunning (and any `detail`),
+    in a shown window, 1600 by 1000."""
+    window = MainWindow(saga_ids=[])
+    saga = everything_saga()
+    aeolus = next(c for c in saga.creatures if c.id == "aeolus")
+    aeolus.cunning = True
+    if detail:
+        aeolus.detail = detail
+    window.load(saga)
+    window.open_creature("aeolus")
+    window.resize(1600, 1000)
+    window.show()
+    _settle()
+    page = window.sheet_area.findChild(CreaturePage)
+    assert page is not None
+    page.window_ = window  # keep the window alive with the page
+    return page
+
+
+#: A page whose header sits over its Codex.
+Page = CharacterSheet | FamiliarPage | CreaturePage
+
+
+def _x(sheet: Page, widget: QWidget) -> int:
     return widget.mapTo(sheet, QPoint(0, 0)).x()
 
 
-def _placed(sheet: CharacterSheet, where: str) -> QWidget:
+def _placed(sheet: Page, where: str) -> QWidget:
     widget = sheet.header.grid.widget_at(where)
     assert widget is not None
     return widget
 
 
-def _card_rows(sheet: CharacterSheet) -> int:
+def _card_rows(sheet: Page) -> int:
     captions = _placed(sheet, "cards").findChildren(Caption)
     return len({caption.mapTo(sheet, QPoint(0, 0)).y() for caption in captions})
 
 
-def _chips(sheet: CharacterSheet) -> dict[str, QPushButton]:
+def _chips(sheet: Page) -> dict[str, QPushButton]:
     """The Manage chapter's One row and Two rows chips, by their words."""
     manage = sheet.codex.chapter(sheet.chapters().index("Manage"))
     return {
@@ -224,3 +270,113 @@ def test_narrow_cards_take_the_books_abbreviations_all_together(app, captions, f
     shown = [c.text() for c in cards.findChildren(Caption)]
     assert shown == [first, "Per", "Str", "Sta", "Pre", "Com", "Dex", "Qik"]
     cards.close()
+
+
+# A familiar's page wears the same header.
+
+
+@pytest.mark.parametrize(("layout", "rows"), [(TWO_ROWS, 2), (ONE_ROW, 1)])
+def test_a_familiars_header_lines_up_with_its_codex_in_either_layout(app, layout, rows):
+    remember_characteristics_layout(layout)
+    page = _shown_familiar()
+    assert _card_rows(page) == rows
+    words = [c.words for c in _placed(page, "cards").findChildren(Caption)]
+    assert words[0] == "Intelligence" and len(words) == 8
+    _follows_the_codex(page)
+
+
+def test_a_familiars_cards_edit_sits_over_the_inspector(app):
+    page = _shown_familiar()
+    side = _placed(page, "side")
+    assert page.characteristics_edit in side.findChildren(QPushButton)
+    assert page.characteristics_edit.toolTip() == "Edit Characteristics"
+
+
+def _follows_the_codex(page: Page) -> None:
+    """Lined up as shown, after the inspector's edge is dragged, and after
+    the window is resized."""
+    _lined_up(page)
+    rail, chapter, _inspector = page.codex.sizes()
+    page.codex.moveSplitter(rail + chapter - 200, 2)
+    _settle()
+    _lined_up(page)
+    page.window_.resize(1300, 900)
+    _settle()
+    _lined_up(page)
+
+
+def _lined_up(page: Page) -> None:
+    """The frame over the rail, the cards over the chapter, their side over
+    the inspector."""
+    codex = page.codex
+    cards, side = _placed(page, "cards"), _placed(page, "side")
+    frame = _placed(page, "portrait")
+    assert _x(page, frame) == _x(page, codex.side)
+    assert frame.height() == page.header.height()
+    assert _x(page, cards) == _x(page, codex.pages) + PAGE_MARGIN
+    assert _x(page, cards) + cards.width() == _x(page, codex.inspector) - PAGE_MARGIN
+    assert _x(page, side) == _x(page, codex.inspector) + INSPECTOR_MARGIN
+
+
+# A creature of the Bestiary wears it too.
+
+
+@pytest.mark.parametrize(("layout", "rows"), [(TWO_ROWS, 2), (ONE_ROW, 1)])
+def test_a_creatures_header_lines_up_with_its_codex_in_either_layout(app, layout, rows):
+    remember_characteristics_layout(layout)
+    page = _shown_creature()
+    assert _card_rows(page) == rows
+    words = [c.words for c in _placed(page, "cards").findChildren(Caption)]
+    assert words[0] == "Cunning" and len(words) == 8
+    _follows_the_codex(page)
+
+
+def test_a_narrow_creatures_cards_take_the_books_abbreviations(app):
+    remember_characteristics_layout(ONE_ROW)
+    page = _shown_creature()
+    page.window_.resize(900, 900)
+    _settle()
+    shown = [c.text() for c in _placed(page, "cards").findChildren(Caption)]
+    assert shown == ["Cun", "Per", "Str", "Sta", "Pre", "Com", "Dex", "Qik"]
+
+
+def test_a_creatures_long_facts_are_given_their_whole_height(app):
+    """Facts that wrap at the header's width push the cards down rather
+    than being cut off or running into them."""
+    page = _shown_creature(detail="A great horse of the wind " * 6)
+    page.window_.resize(1300, 900)
+    _settle()
+    info, cards = _placed(page, "info"), _placed(page, "cards")
+    assert info.height() >= info.heightForWidth(info.width())
+    assert info.geometry().bottom() < cards.geometry().top()
+
+
+def test_a_creatures_cards_edit_sits_over_the_inspector_its_own_by_its_name(app):
+    page = _shown_creature()
+    assert _placed(page, "side").findChildren(QPushButton) == [
+        page.characteristics_edit
+    ]
+    [edit] = _placed(page, "info").findChildren(QPushButton)
+    assert edit.text().strip() == "Edit"
+    assert edit.toolTip() == "Edit Creature"
+
+
+def test_choosing_one_row_on_a_creature_lays_it_out_at_once(app):
+    page = _shown_creature()
+    assert _card_rows(page) == 2
+    _chips(page)["One row"].click()
+    _settle()
+    assert _card_rows(page) == 1
+    assert _card_rows(_shown_familiar()) == 1
+
+
+def test_choosing_one_row_on_a_familiar_is_kept_for_a_character_too(app):
+    page = _shown_familiar()
+    assert _card_rows(page) == 2
+    chips = _chips(page)
+    assert chips["Two rows"].isChecked()
+    chips["One row"].click()
+    _settle()
+    assert _card_rows(page) == 1
+    assert characteristics_layout() == ONE_ROW
+    assert _card_rows(_shown_sheet()) == 1

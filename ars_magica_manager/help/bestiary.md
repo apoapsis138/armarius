@@ -85,6 +85,16 @@ for you.
 Press `1` to `4` for the tabs. `e` on the facts at the top edits them, and
 lists take the usual [keys](help:keys-acting).
 <!-- /tui -->
+<!-- gui -->
+The header lines up with the page below it, as a character's does: the
+framed creature symbol sits over the rail, its name, facts and **Edit**
+across the top, the Characteristic cards over the chapter, and their own
+**Edit** over the inspector. They keep in line when the window is resized
+or the inspector's edge is dragged. **Display** in the Manage chapter sets
+the cards in **One row** of eight or **Two rows** of four, the same choice
+a character's and a familiar's sheet offer, kept for all of them. A card
+too narrow for its whole word shows the books' abbreviation.
+<!-- /gui -->
 
 **See also:** [The Bestiary](help:bestiary)
 

@@ -85,10 +85,15 @@ def test_the_header_edits_the_creature_and_its_characteristics(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
     answering(window, {"might": "10"})
-    buttons(_page(window), "Edit")[0].click()
+    page = _page(window)
+    info = page.header.grid.widget_at("info")
+    assert info is not None
+    buttons(info, "Edit")[0].click()
     assert _saved(saga_id).might == 10
     answering(window, {"strength": "5", "soak": "4"})
-    buttons(_page(window), "Characteristics")[0].click()
+    edit = _page(window).characteristics_edit
+    assert edit is not None and edit.toolTip() == "Edit Characteristics"
+    edit.click()
     saved = _saved(saga_id)
     assert (saved.characteristics.strength, saved.soak) == (5, 4)
 
