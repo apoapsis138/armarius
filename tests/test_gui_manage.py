@@ -67,6 +67,9 @@ def test_a_characters_manage_chapter_exports_updates_and_deletes(app):
         "Hide from the Players",
         "Print to PDF",
         "Delete Leandro",
+        # Display: how the Characteristic cards sit in the header.
+        "One row",
+        "Two rows",
     ]
 
 

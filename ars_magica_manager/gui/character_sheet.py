@@ -104,7 +104,6 @@ from ..models import (
     LINE,
     Agent,
     Character,
-    Characteristics,
     Saga,
     ScoredTrait,
     TraditionDef,
@@ -133,7 +132,6 @@ from ..sheets import familiar as fs
 from ..sheets import laboratory as labs_sheet
 from ..tables import Table
 from . import marks, motion, pictures
-from .bookmark import with_bookmark
 from .church import ledger as church_ledger
 from .editing import (
     Chooser,
@@ -160,6 +158,12 @@ from .medallions import Medallion
 from .menus import Placer
 from .pages import action_rows, card_grid, familiar_card
 from .research import research_chapter
+from .sheet_header import (
+    LAYOUTS,
+    SheetHeader,
+    characteristics_layout,
+    remember_characteristics_layout,
+)
 from .style.ornaments import FleuronRule
 from .style.pieces import heading as heading_font
 from .themes import Palette
@@ -168,7 +172,6 @@ from .widgets import (
     ROW_HEIGHT,
     XP_BAR,
     XP_FROM,
-    Card,
     ClickableCard,
     Codex,
     Pips,
@@ -179,7 +182,9 @@ from .widgets import (
     changing_button,
     chapter_title,
     chip,
+    chip_row,
     choose_key,
+    clear_layout,
     display_name,
     edit_button,
     offer_rows,
@@ -193,8 +198,7 @@ from .widgets import (
     table_style as _table_style,
 )
 
-#: The House symbol beside the name, and an Art's in a table, in pixels.
-HOUSE_SYMBOL = 56
+#: An Art's symbol in a table, in pixels.
 ART_SYMBOL = 20
 #: Row heights of the tables.
 ROW = ROW_HEIGHT
@@ -784,12 +788,13 @@ class CharacterSheet(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(18, 12, 12, 8)
         outer.setSpacing(10)
-        outer.addWidget(
-            with_bookmark(
-                self._header(), controls.bookmark(self.p) if controls else None
-            )
-        )
-        outer.addWidget(self._characteristics())
+        #: Laid out over the Codex's columns, and kept over them.
+        self.header = SheetHeader()
+        self.header.place("portrait", self._portrait())
+        self.header.place("info", self._header())
+        self.header.place("side", self._characteristics_side())
+        self.lay_characteristics()
+        outer.addWidget(self.header)
 
         self.codex = Codex(palette)
         self.inspector = self.codex.inspector
@@ -827,8 +832,13 @@ class CharacterSheet(QWidget):
                 for tradition in traditions.of(character):
                     self.codex.add(tradition.title, "magic", self._tradition(tradition))
         if controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(palette))
+            self.codex.add(
+                "Manage",
+                "manage",
+                controls.chapter(palette, display=[self._layout_switch()]),
+            )
         outer.addWidget(self.codex, 1)
+        self.header.follow(self.codex)
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
@@ -848,22 +858,25 @@ class CharacterSheet(QWidget):
 
     # The header
 
+    def _portrait(self) -> Portrait:
+        """The portrait over the rail, the height of the whole header."""
+        self.portrait = Portrait(
+            self.saga,
+            self.character,
+            self.p,
+            self.run,
+            self.controls.picture if self.controls else picture_files.local_picture,
+        )
+        return self.portrait
+
     def _header(self) -> QWidget:
-        """The House symbol, the name with a rubricated initial, the line
-        under it, and Confidence, Warping, Decrepitude and condition."""
+        """The name with a rubricated initial, the line under it, and
+        Confidence, Warping, Decrepitude and condition."""
         p, c = self.p, self.character
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(14)
-        self.portrait = Portrait(
-            self.saga,
-            c,
-            p,
-            self.run,
-            self.controls.picture if self.controls else picture_files.local_picture,
-        )
-        row.addWidget(self.portrait, 0, Qt.AlignmentFlag.AlignTop)
         names = QVBoxLayout()
         names.setSpacing(0)
         heading = display_name(c.name, p)
@@ -932,18 +945,23 @@ class CharacterSheet(QWidget):
         )
         return button
 
-    def _characteristics(self) -> QWidget:
-        """The Characteristic cards, with their Edit button at the end of
-        the strip."""
+    def lay_characteristics(self) -> None:
+        """The Characteristic cards over the chapter, laid out as last
+        chosen (sheet_header.characteristics_layout)."""
+        # An animal grog has Cunning, not Intelligence.
+        captions = {"intelligence": "Cunning"} if self.character.animal else None
+        _label, build = LAYOUTS[characteristics_layout()]
+        self.header.place(
+            "cards", build(self.character.characteristics, self.p, captions)
+        )
+
+    def _characteristics_side(self) -> QWidget:
+        """Over the inspector, beside the cards: their Edit button, and the
+        bookmark at the foot of the header's right edge."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(8)
-        # An animal grog has Cunning, not Intelligence.
-        captions = {"intelligence": "Cunning"} if self.character.animal else None
-        row.addWidget(
-            characteristic_cards(self.character.characteristics, self.p, captions), 1
-        )
+        row.setSpacing(6)
         self.characteristics_edit = changing_button(
             "Edit",
             self.p,
@@ -951,7 +969,44 @@ class CharacterSheet(QWidget):
         )
         self.characteristics_edit.setToolTip("Edit Characteristics")
         row.addWidget(self.characteristics_edit, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addStretch(1)
+        ribbon = self.controls.bookmark(self.p) if self.controls else None
+        if ribbon is not None:
+            row.addWidget(ribbon, 0, Qt.AlignmentFlag.AlignBottom)
         return box
+
+    def _layout_switch(self) -> QWidget:
+        """Characteristics: One row or Two rows, for the Manage chapter; a
+        click keeps the choice for every sheet and lays the cards out
+        again here at once."""
+        holder = QWidget()
+        column = QVBoxLayout(holder)
+        column.setContentsMargins(0, 0, 0, 0)
+
+        def choose(layout: str) -> Callable[[], None]:
+            def chosen() -> None:
+                remember_characteristics_layout(layout)
+                self.lay_characteristics()
+                fill()
+
+            return chosen
+
+        def fill() -> None:
+            clear_layout(column)
+            shown = characteristics_layout()
+            column.addWidget(
+                chip_row(
+                    "Characteristics",
+                    [
+                        (label, name == shown, choose(name))
+                        for name, (label, _build) in LAYOUTS.items()
+                    ],
+                    self.p,
+                )
+            )
+
+        fill()
+        return holder
 
     # Chapters
 
@@ -2179,47 +2234,6 @@ def _left_out(saga: Saga, character: Character) -> set[str]:
     return left | deeds.chapters_off(character)
 
 
-def characteristic_cards(
-    ch: Characteristics, p: Palette, captions: dict[str, str] | None = None
-) -> QWidget:
-    """The eight Characteristics as a row of cards, each coloured by its
-    sign; `captions` renames some (a creature's Cunning)."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(8)
-    for name in (
-        "intelligence",
-        "perception",
-        "strength",
-        "stamina",
-        "presence",
-        "communication",
-        "dexterity",
-        "quickness",
-    ):
-        value = getattr(ch, name)
-        colour = (
-            p["text-success"]
-            if value > 0
-            else p["text-error"]
-            if value < 0
-            else p["dim"]
-        )
-        card = Card(p, pad=6)
-        card.setFixedHeight(64)
-        card.column.setSpacing(0)
-        number = text(f"{value:+d}" if value else "0", colour, serif(20, bold=True))
-        number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        words = (captions or {}).get(name, name.title())
-        caption = text(words, p["label"], serif(10.5, caps=True))
-        caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        card.column.addWidget(number)
-        card.column.addWidget(caption)
-        row.addWidget(card, 1)
-    return box
-
-
 def ability_view(
     rows: Sequence[cs.AbilityRow],
     p: Palette,
@@ -2261,11 +2275,14 @@ def ability_view(
 
 
 class Portrait(QWidget):
-    """The character's portrait in a gilt frame beside their name: the
-    House symbol (or a figure, for one with no House) while they have
-    none. Clicking it chooses one."""
+    """The character's portrait in a gilt frame, filling the header's
+    track over the rail: the House symbol (or a figure, for one with no
+    House) while they have none. Clicking it chooses one."""
 
-    WIDTH, HEIGHT = 64, 80
+    #: The least it is drawn at, and its symbol's size while it has no
+    #: picture.
+    LEAST = QSize(64, 80)
+    SYMBOL = 96
 
     def __init__(
         self,
@@ -2277,16 +2294,22 @@ class Portrait(QWidget):
     ) -> None:
         super().__init__()
         self.p = p
-        self.setFixedSize(self.WIDTH, self.HEIGHT)
+        self.setMinimumSize(self.LEAST)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clicked = lambda: run(portraits.portrait(saga, character))
         self.picture = pictures.portrait(character, read)
         self.symbol = pictures.pixmap(
-            artwork.person_mark(character), p["heading"], HOUSE_SYMBOL - 12, 2.0
+            artwork.person_mark(character), p["heading"], self.SYMBOL, 2.0
         )
         self.setToolTip(
             "Change the portrait" if not self.picture.isNull() else "Choose a portrait"
         )
+
+    def sizeHint(self) -> QSize:
+        return self.LEAST
+
+    def minimumSizeHint(self) -> QSize:
+        return self.LEAST
 
     def has_picture(self) -> bool:
         return not self.picture.isNull()

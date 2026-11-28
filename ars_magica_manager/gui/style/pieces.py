@@ -296,12 +296,16 @@ def chip(words: str, colour: str) -> QLabel:
     return label
 
 
+#: The room either side of a chapter's parts (scrolling_page).
+PAGE_MARGIN = 18
+
+
 def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
     """A chapter: its parts one under another, closed by a tailpiece,
     scrolling."""
     body = QWidget()
     column = QVBoxLayout(body)
-    column.setContentsMargins(18, 4, 18, 12)
+    column.setContentsMargins(PAGE_MARGIN, 4, PAGE_MARGIN, 12)
     column.setSpacing(12)
     for widget in widgets:
         column.addWidget(widget)

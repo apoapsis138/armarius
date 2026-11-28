@@ -22,6 +22,7 @@ from PySide6.QtCore import (
     QRectF,
     QSize,
     Qt,
+    Signal,
 )
 from PySide6.QtGui import (
     QBrush,
@@ -867,6 +868,10 @@ class Codex(QSplitter):
     the left, the chosen chapter in the middle and the inspector, which
     shows whatever was last chosen, on the right."""
 
+    #: The Codex was resized, its columns laid out again (with
+    #: splitterMoved, what a header lined up with them listens to).
+    resized = Signal()
+
     def __init__(self, p: Palette) -> None:
         super().__init__()
         self.p = p
@@ -936,6 +941,10 @@ class Codex(QSplitter):
         QListWidgetItem(pictures.icon(concept, self.p["label"], 20), name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self.resized.emit()
 
     def set_foot(self, widget: QWidget) -> None:
         """Put `widget` at the foot of the rail, in place of any there."""

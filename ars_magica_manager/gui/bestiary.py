@@ -35,7 +35,6 @@ from .bookmark import with_bookmark
 from .character_sheet import (
     ability_mark,
     ability_view,
-    characteristic_cards,
     relations,
     secrets_chapter,
     section,
@@ -46,6 +45,7 @@ from .editing import Chooser, Run, follower, verb_buttons
 from .figures import fact_grid, fatigue_ladder, prose, wound_track
 from .manage import RecordControls
 from .pages import page_header
+from .sheet_header import characteristic_cards
 from .themes import Palette
 from .widgets import (
     Codex,

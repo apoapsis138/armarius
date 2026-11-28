@@ -29,7 +29,6 @@ from .bookmark import with_bookmark
 from .character_sheet import (
     ability_mark,
     ability_view,
-    characteristic_cards,
     read_in_full_button,
     section,
     side_by_side,
@@ -46,6 +45,7 @@ from .figures import (
 )
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
+from .sheet_header import characteristic_cards
 from .themes import Palette
 from .widgets import (
     Card,

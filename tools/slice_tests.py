@@ -179,6 +179,14 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     ),
     "ars_magica_manager/lineage.py": ("test_help.py", "test_gui_sheet.py"),
     "ars_magica_manager/gui/choices.py": ("test_gui_sheet.py",),
+    # The character sheet's header: its own tests, and the sheets that
+    # draw it or its cards.
+    "ars_magica_manager/gui/sheet_header.py": (
+        "test_gui_sheet_header.py",
+        "test_gui_sheet.py",
+        "test_portraits.py",
+        "test_gui_edit_character.py",
+    ),
     "ars_magica_manager/gui/medallions.py": (
         "test_gui_conflicts.py",
         "test_gui_medallion_placements.py",
