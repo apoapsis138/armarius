@@ -168,8 +168,8 @@ Under them, **Display** sets how the Characteristic cards sit in the
 header: **One row** of eight, or **Two rows** of four (Intelligence,
 Perception, Strength and Stamina above; Presence, Communication,
 Dexterity and Quickness below). Two rows is the default. The choice
-changes the header at once and is kept for every character's sheet, on
-this computer rather than in the saga. A card too narrow for its whole
+changes this sheet's header at once and is kept for every character's
+sheet opened after, on this computer rather than in the saga. A card too narrow for its whole
 word shows the books' abbreviation (Int, Per, Str, Sta, Pre, Com, Dex,
 Qik, and Cun for an animal's Cunning).
 <!-- /gui -->

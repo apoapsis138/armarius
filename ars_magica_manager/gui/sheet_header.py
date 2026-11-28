@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLayout,
     QLayoutItem,
+    QVBoxLayout,
     QWidget,
     QWidgetItem,
 )
@@ -33,7 +34,16 @@ from ..models import Characteristics
 from ..sheets import creature as creature_sheet
 from .style.pieces import PAGE_MARGIN
 from .themes import Palette
-from .widgets import FOOT_GAP, Card, Codex, serif, text
+from .widgets import (
+    FOOT_GAP,
+    INSPECTOR_MARGIN,
+    Card,
+    Codex,
+    chip_row,
+    clear_layout,
+    serif,
+    text,
+)
 
 #: The Characteristics in the order the cards show them.
 CHARACTERISTIC_NAMES = (
@@ -167,13 +177,49 @@ def characteristics_layout() -> str:
 
 
 def remember_characteristics_layout(layout: str) -> None:
-    settings.update_settings(**{CHARACTERISTICS_LAYOUT: layout})
+    """Keep `layout` for every sheet. Settings are only conveniences: one
+    that can't be written is let go, the choice lasting this session."""
+    try:
+        settings.update_settings(**{CHARACTERISTICS_LAYOUT: layout})
+    except OSError:
+        pass
+
+
+def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
+    """Characteristics: One row or Two rows, for a sheet's Manage chapter.
+    A click keeps the choice for every sheet, hands it to `chosen` (which
+    lays the cards out again) and lights its chip."""
+    holder = QWidget()
+    column = QVBoxLayout(holder)
+    column.setContentsMargins(0, 0, 0, 0)
+
+    def choose(layout: str) -> Callable[[], None]:
+        def clicked() -> None:
+            remember_characteristics_layout(layout)
+            chosen(layout)
+            fill(layout)
+
+        return clicked
+
+    def fill(shown: str) -> None:
+        clear_layout(column)
+        column.addWidget(
+            chip_row(
+                "Characteristics",
+                [
+                    (label, name == shown, choose(name))
+                    for name, (label, _build) in LAYOUTS.items()
+                ],
+                p,
+            )
+        )
+
+    fill(characteristics_layout())
+    return holder
 
 
 #: The room between the name's row and the cards under it.
 ROW_GAP = 10
-#: Where the inspector's text starts, from its left edge (Inspector).
-INSPECTOR_MARGIN = 26
 
 
 class HeaderGrid(QLayout):
@@ -187,8 +233,10 @@ class HeaderGrid(QLayout):
         super().__init__(parent)
         self.setContentsMargins(0, 0, 0, 0)
         self._items: dict[str, QLayoutItem] = {}
-        #: The rail's width and the inspector's, with the rules between.
-        self.left, self.right = 181, 340
+        #: The rail's width and the inspector's, the rule beside the rail
+        #: with the rail, as the Codex opens until it says otherwise (fit).
+        rail, _chapter, inspector = Codex.SIZES
+        self.left, self.right = rail + 1, inspector
 
     def place(self, where: str, widget: QWidget) -> None:
         """Put `widget` in the place `where`, in place of any there."""
@@ -211,12 +259,7 @@ class HeaderGrid(QLayout):
             self.invalidate()
 
     def addItem(self, item: QLayoutItem) -> None:
-        # Widgets come in through place(); an item added otherwise takes
-        # the first place still empty.
-        free = [w for w in self.PLACES if w not in self._items]
-        if free:
-            self._items[free[0]] = item
-            self.invalidate()
+        raise TypeError("A header's widgets go in a place: HeaderGrid.place")
 
     def _listed(self) -> list[QLayoutItem]:
         return [self._items[w] for w in self.PLACES if w in self._items]
@@ -255,19 +298,24 @@ class HeaderGrid(QLayout):
         )
         return top, lower
 
+    def _least(self, where: str, beside: int) -> int:
+        """The least width of `where`'s track: its widget's, with `beside`."""
+        return self._size(where, True).width() + beside
+
     def _measure(self, minimum: bool) -> QSize:
         top, lower = self._rows()
         height = max(top + ROW_GAP + lower, self._size("portrait", True).height())
-        info = self._size("info", minimum).width()
-        below = (
-            self._size("cards", minimum).width()
-            + 2 * PAGE_MARGIN
-            + self._size("side", minimum).width()
-            + INSPECTOR_MARGIN
+        cards = self._size("cards", minimum).width() + 2 * PAGE_MARGIN
+        below = self.left + cards + self._least("side", INSPECTOR_MARGIN)
+        info = self._size("info", minimum).width() + PAGE_MARGIN
+        if minimum:
+            # Where room is short the name's row runs on over the
+            # portrait's track (setGeometry), so it needs no more than it
+            # would beside the portrait at its least.
+            return QSize(max(self._least("portrait", FOOT_GAP) + info, below), height)
+        return QSize(
+            max(self.left + info, below, self.left + cards + self.right), height
         )
-        if not minimum:
-            below = max(below, self.right + self._size("cards", False).width())
-        return QSize(self.left + max(info + PAGE_MARGIN, below), height)
 
     def sizeHint(self) -> QSize:
         return self._measure(minimum=False)
@@ -279,15 +327,25 @@ class HeaderGrid(QLayout):
         super().setGeometry(rect)
         x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
         top, lower = self._rows()
-        left = min(self.left, width)
-        cards_least = self._size("cards", True).width() + 2 * PAGE_MARGIN
+        # A track is never narrower than what it holds, even with the
+        # rail or the inspector dragged shut.
+        portrait_least = self._least("portrait", FOOT_GAP)
+        left = max(portrait_least, min(self.left, width))
+        cards_least = self._least("cards", 2 * PAGE_MARGIN)
         # The inspector's track, narrowed only when the cards would
         # otherwise be squeezed below their least width.
-        right = max(0, min(self.right, width - left - cards_least))
-        middle = width - left - right
+        right = max(
+            self._least("side", INSPECTOR_MARGIN),
+            min(self.right, width - left - cards_least),
+        )
+        middle = max(0, width - left - right)
+        # The name's row starts over the chapter, or further left, over
+        # the portrait's track, when there isn't room for it there.
+        info_least = self._least("info", PAGE_MARGIN)
+        start = max(portrait_least, min(left, width - info_least))
         placed = {
-            "portrait": QRect(x, y, max(0, left - FOOT_GAP), height),
-            "info": QRect(x + left + PAGE_MARGIN, y, width - left - PAGE_MARGIN, top),
+            "portrait": QRect(x, y, start - FOOT_GAP, height),
+            "info": QRect(x + start + PAGE_MARGIN, y, width - start - PAGE_MARGIN, top),
             "cards": QRect(
                 x + left + PAGE_MARGIN,
                 y + top + ROW_GAP,
@@ -297,7 +355,7 @@ class HeaderGrid(QLayout):
             "side": QRect(
                 x + left + middle + INSPECTOR_MARGIN,
                 y + top + ROW_GAP,
-                max(0, right - INSPECTOR_MARGIN),
+                right - INSPECTOR_MARGIN,
                 lower,
             ),
         }
@@ -306,24 +364,27 @@ class HeaderGrid(QLayout):
 
 
 class SheetHeader(QWidget):
-    """The header on its HeaderGrid, following the Codex under it."""
+    """The header on its HeaderGrid (`grid`), following the Codex under
+    it."""
 
     def __init__(self) -> None:
         super().__init__()
         self.grid = HeaderGrid(self)
-
-    def place(self, where: str, widget: QWidget) -> None:
-        self.grid.place(where, widget)
+        self.codex: Codex | None = None
 
     def follow(self, codex: Codex) -> None:
         """Keep the tracks over the Codex's columns: told whenever the
-        inspector's edge is dragged or the Codex is resized."""
-        codex.splitterMoved.connect(lambda *_moved: self.fit(codex))
-        codex.resized.connect(lambda: self.fit(codex))
-        self.fit(codex)
+        inspector's edge is dragged or the Codex is resized. (Bound
+        methods, so Qt lets go of them when the header goes.)"""
+        self.codex = codex
+        codex.splitterMoved.connect(self.fit)
+        codex.resized.connect(self.fit)
+        self.fit()
 
-    def fit(self, codex: Codex) -> None:
+    def fit(self, *_moved: int) -> None:
         """Set the tracks from the Codex's column widths now: the rail
         with the rule beside it, and the inspector."""
-        rail, _chapter, inspector = codex.sizes()
-        self.grid.set_tracks(rail + codex.handleWidth(), inspector)
+        if self.codex is None:
+            return
+        rail, _chapter, inspector = self.codex.sizes()
+        self.grid.set_tracks(rail + self.codex.handleWidth(), inspector)

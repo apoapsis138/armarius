@@ -80,6 +80,16 @@ def _card_rows(sheet: CharacterSheet) -> int:
     return len({caption.mapTo(sheet, QPoint(0, 0)).y() for caption in captions})
 
 
+def _chips(sheet: CharacterSheet) -> dict[str, QPushButton]:
+    """The Manage chapter's One row and Two rows chips, by their words."""
+    manage = sheet.codex.chapter(sheet.chapters().index("Manage"))
+    return {
+        button.text(): button
+        for button in manage.findChildren(QPushButton)
+        if button.text() in ("One row", "Two rows")
+    }
+
+
 def test_the_cards_sit_in_two_rows_until_one_row_is_chosen(app):
     assert characteristics_layout() == TWO_ROWS
     remember_characteristics_layout(ONE_ROW)
@@ -112,6 +122,59 @@ def test_the_header_lines_up_with_the_codex_and_follows_its_splitter(app):
     lined_up()
 
 
+def test_edit_and_the_bookmark_stay_when_the_inspector_is_dragged_shut(app):
+    sheet = _shown_sheet()
+    rail, chapter, inspector = sheet.codex.sizes()
+    sheet.codex.setSizes([rail, chapter + inspector, 0])
+    _settle()
+    assert sheet.codex.sizes()[2] == 0
+    side = _placed(sheet, "side")
+    assert side.width() >= side.minimumSizeHint().width()
+    assert side.geometry().right() < sheet.header.width()
+
+
+def test_the_header_needs_no_more_room_than_its_name_row(app):
+    """The name's row may run on over the portrait's track in a narrow
+    window, so the header asks no more room than the row did beside a
+    portrait at its least."""
+    sheet = _shown_sheet()
+    least = sheet.header.minimumSizeHint().width()
+    info = _placed(sheet, "info").minimumSizeHint().width()
+    portrait = sheet.portrait.LEAST.width()
+    assert least <= portrait + FOOT_GAP + PAGE_MARGIN + info
+    sheet.window_.resize(200, 900)
+    _settle()
+    assert _placed(sheet, "info").width() >= info
+    assert sheet.portrait.width() >= portrait
+
+
+def test_the_cards_get_their_whole_width_at_the_headers_hint(app):
+    sheet = _shown_sheet()
+    grid = sheet.header.grid
+    cards = _placed(sheet, "cards").sizeHint().width()
+    assert grid.sizeHint().width() >= grid.left + cards + 2 * PAGE_MARGIN + grid.right
+
+
+def test_the_house_symbol_stays_inside_a_small_frame(app):
+    sheet = _shown_sheet()
+    portrait = sheet.portrait
+    portrait.resize(portrait.LEAST)
+    inner = portrait.inner()
+    assert inner.contains(portrait.symbol_place(inner))
+
+
+def test_a_layout_is_laid_out_even_when_the_settings_cannot_be_kept(app, monkeypatch):
+    sheet = _shown_sheet()
+
+    def unwritable(**_values: object) -> None:
+        raise OSError("read-only")
+
+    monkeypatch.setattr(settings, "update_settings", unwritable)
+    _chips(sheet)["One row"].click()
+    _settle()
+    assert _card_rows(sheet) == 1
+
+
 def test_the_portrait_fills_the_track_over_the_rail(app):
     sheet = _shown_sheet()
     portrait = sheet.portrait
@@ -125,24 +188,16 @@ def test_choosing_one_row_in_manage_lays_the_cards_out_again_at_once(app):
     sheet = _shown_sheet()
     assert _card_rows(sheet) == 2
     two_rows_high = sheet.header.height()
-    manage = sheet.codex.chapter(sheet.chapters().index("Manage"))
-    chips = {
-        button.text(): button
-        for button in manage.findChildren(QPushButton)
-        if button.text() in ("One row", "Two rows")
-    }
+    chips = _chips(sheet)
     assert chips["Two rows"].isChecked() and not chips["One row"].isChecked()
     chips["One row"].click()
     _settle()
     assert characteristics_layout() == ONE_ROW
     assert _card_rows(sheet) == 1
     assert sheet.header.height() < two_rows_high
-    lit = [
-        button.text()
-        for button in manage.findChildren(QPushButton)
-        if button.text() in ("One row", "Two rows") and button.isChecked()
+    assert [label for label, chip in _chips(sheet).items() if chip.isChecked()] == [
+        "One row"
     ]
-    assert lit == ["One row"]
     # Kept for the next sheet opened.
     assert _card_rows(_shown_sheet()) == 1
 

@@ -162,7 +162,7 @@ from .sheet_header import (
     LAYOUTS,
     SheetHeader,
     characteristics_layout,
-    remember_characteristics_layout,
+    layout_switch,
 )
 from .style.ornaments import FleuronRule
 from .style.pieces import heading as heading_font
@@ -182,9 +182,7 @@ from .widgets import (
     changing_button,
     chapter_title,
     chip,
-    chip_row,
     choose_key,
-    clear_layout,
     display_name,
     edit_button,
     offer_rows,
@@ -790,9 +788,9 @@ class CharacterSheet(QWidget):
         outer.setSpacing(10)
         #: Laid out over the Codex's columns, and kept over them.
         self.header = SheetHeader()
-        self.header.place("portrait", self._portrait())
-        self.header.place("info", self._header())
-        self.header.place("side", self._characteristics_side())
+        self.header.grid.place("portrait", self._portrait())
+        self.header.grid.place("info", self._header())
+        self.header.grid.place("side", self._characteristics_side())
         self.lay_characteristics()
         outer.addWidget(self.header)
 
@@ -835,7 +833,10 @@ class CharacterSheet(QWidget):
             self.codex.add(
                 "Manage",
                 "manage",
-                controls.chapter(palette, display=[self._layout_switch()]),
+                controls.chapter(
+                    palette,
+                    display=[layout_switch(palette, self.lay_characteristics)],
+                ),
             )
         outer.addWidget(self.codex, 1)
         self.header.follow(self.codex)
@@ -945,13 +946,13 @@ class CharacterSheet(QWidget):
         )
         return button
 
-    def lay_characteristics(self) -> None:
-        """The Characteristic cards over the chapter, laid out as last
-        chosen (sheet_header.characteristics_layout)."""
+    def lay_characteristics(self, layout: str = "") -> None:
+        """The Characteristic cards over the chapter, laid out as `layout`
+        or as last chosen (sheet_header.characteristics_layout)."""
         # An animal grog has Cunning, not Intelligence.
         captions = {"intelligence": "Cunning"} if self.character.animal else None
-        _label, build = LAYOUTS[characteristics_layout()]
-        self.header.place(
+        _label, build = LAYOUTS[layout or characteristics_layout()]
+        self.header.grid.place(
             "cards", build(self.character.characteristics, self.p, captions)
         )
 
@@ -974,39 +975,6 @@ class CharacterSheet(QWidget):
         if ribbon is not None:
             row.addWidget(ribbon, 0, Qt.AlignmentFlag.AlignBottom)
         return box
-
-    def _layout_switch(self) -> QWidget:
-        """Characteristics: One row or Two rows, for the Manage chapter; a
-        click keeps the choice for every sheet and lays the cards out
-        again here at once."""
-        holder = QWidget()
-        column = QVBoxLayout(holder)
-        column.setContentsMargins(0, 0, 0, 0)
-
-        def choose(layout: str) -> Callable[[], None]:
-            def chosen() -> None:
-                remember_characteristics_layout(layout)
-                self.lay_characteristics()
-                fill()
-
-            return chosen
-
-        def fill() -> None:
-            clear_layout(column)
-            shown = characteristics_layout()
-            column.addWidget(
-                chip_row(
-                    "Characteristics",
-                    [
-                        (label, name == shown, choose(name))
-                        for name, (label, _build) in LAYOUTS.items()
-                    ],
-                    self.p,
-                )
-            )
-
-        fill()
-        return holder
 
     # Chapters
 
@@ -2314,6 +2282,17 @@ class Portrait(QWidget):
     def has_picture(self) -> bool:
         return not self.picture.isNull()
 
+    def inner(self) -> QRectF:
+        """The frame's inside, where the picture or symbol goes."""
+        return QRectF(self.rect()).adjusted(5, 5, -5, -5)
+
+    def symbol_place(self, inner: QRectF) -> QRectF:
+        """Where the symbol is drawn: at its own size, centred, or smaller
+        to fit a small frame."""
+        side = min(float(self.SYMBOL), inner.width() - 8, inner.height() - 8)
+        centre = inner.center()
+        return QRectF(centre.x() - side / 2, centre.y() - side / 2, side, side)
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.clicked()
         super().mousePressEvent(event)
@@ -2323,7 +2302,7 @@ class Portrait(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         outer = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        inner = outer.adjusted(4, 4, -4, -4)
+        inner = self.inner()
         painter.setPen(QPen(QColor(self.p["accent"]), 2))
         painter.setBrush(QColor(self.p["panel"]))
         painter.drawRoundedRect(outer, 4, 4)
@@ -2337,16 +2316,7 @@ class Portrait(QWidget):
             source = QRectF((picture.width() - w) / 2, (picture.height() - h) / 2, w, h)
             painter.drawPixmap(inner, picture, source)
         else:
-            size = self.symbol.deviceIndependentSize()
-            painter.drawPixmap(
-                QRectF(
-                    inner.center().x() - size.width() / 2,
-                    inner.center().y() - size.height() / 2,
-                    size.width(),
-                    size.height(),
-                ).toRect(),
-                self.symbol,
-            )
+            painter.drawPixmap(self.symbol_place(inner).toRect(), self.symbol)
         painter.setPen(QPen(QColor(self.p["heading"]), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(inner)
