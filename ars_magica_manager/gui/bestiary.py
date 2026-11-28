@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork, creatures, section_verbs
@@ -31,7 +32,7 @@ from ..sections import (
     CREATURE_VIS_SECTION,
 )
 from ..sheets import creature as crs
-from .bookmark import with_bookmark
+from . import pictures
 from .character_sheet import (
     ability_mark,
     ability_view,
@@ -45,7 +46,7 @@ from .editing import Chooser, Run, follower, verb_buttons
 from .figures import fact_grid, fatigue_ladder, prose, wound_track
 from .manage import RecordControls
 from .pages import page_header
-from .sheet_header import characteristic_cards
+from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -87,19 +88,27 @@ class CreaturePage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(18, 12, 12, 8)
         outer.setSpacing(10)
-        outer.addWidget(
-            with_bookmark(self._header(), controls.bookmark(p) if controls else None)
-        )
-        outer.addWidget(
-            fact_grid(crs.facts(saga, creature), p, 4, follow=follower(run))
-        )
-        outer.addWidget(
-            characteristic_cards(
-                creature.characteristics,
+        #: Laid out over the Codex's columns, and kept over them, as a
+        #: character's is; the creature's symbol in the portrait's frame.
+        self.header = SheetHeader(
+            Frame(
+                p,
+                pictures.pixmap(
+                    artwork.icon(creatures.icon_concept(creature)),
+                    p["heading"],
+                    Frame.SYMBOL,
+                    2.0,
+                ),
+            ),
+            self._header(),
+            self._characteristics_side(controls),
+            cards_for(
+                lambda: self.creature.characteristics,
                 p,
                 {"intelligence": "Cunning"} if creature.cunning else None,
-            )
+            ),
         )
+        outer.addWidget(self.header)
         self.codex = Codex(p)
         builders = {
             "Traits": self._traits,
@@ -117,8 +126,11 @@ class CreaturePage(QWidget):
                 continue
             self.codex.add(name, concept, builders[name]())
         if controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(p))
+            self.codex.add(
+                "Manage", "manage", controls.chapter(p, display=[self.header.switch(p)])
+            )
         outer.addWidget(self.codex, 1)
+        self.header.follow(self.codex)
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
@@ -136,25 +148,38 @@ class CreaturePage(QWidget):
         edit = self._edit(section_id)
         return {} if edit is None else {"Edit": edit}
 
+    def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
+        """Over the inspector, beside the cards: their Edit button (the
+        form for Characteristics and Soak) where the creature may be
+        changed, and the bookmark."""
+        edit = self._edit(CREATURE_CHARACTERISTICS_SECTION)
+        self.characteristics_edit = (
+            None if edit is None else edit_button("Edit", self.p, edit)
+        )
+        if self.characteristics_edit is not None:
+            self.characteristics_edit.setToolTip("Edit Characteristics")
+        return characteristics_side(
+            self.characteristics_edit,
+            controls.bookmark(self.p) if controls else None,
+        )
+
     def _header(self) -> QWidget:
+        """The name and subtitle with the creature's Edit button, over its
+        facts."""
         p, c = self.p, self.creature
         box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(
-            page_header(c.name, crs.subtitle(c), p, creatures.icon_concept(c)), 1
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(10)
+        row = QHBoxLayout()
+        row.addWidget(page_header(c.name, crs.subtitle(c), p), 1)
+        edit = self._edit(CREATURE_INFO_SECTION)
+        if edit is not None:
+            row.addWidget(edit_button("Edit", p, edit), 0, Qt.AlignmentFlag.AlignTop)
+        column.addLayout(row)
+        column.addWidget(
+            fact_grid(crs.facts(self.saga, c), p, 4, follow=follower(self.run))
         )
-        buttons = QVBoxLayout()
-        buttons.setSpacing(4)
-        for words, section_id in (
-            ("Edit", CREATURE_INFO_SECTION),
-            ("Characteristics", CREATURE_CHARACTERISTICS_SECTION),
-        ):
-            edit = self._edit(section_id)
-            if edit is not None:
-                buttons.addWidget(edit_button(words, p, edit))
-        buttons.addStretch(1)
-        row.addLayout(buttons)
         return box
 
     def _grid(

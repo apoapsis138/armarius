@@ -1,0 +1,1 @@
+**Familiars and creatures share the character's header.** Their symbol sits in a frame over the list of chapters, the Characteristic cards over the open chapter and their Edit button over the inspector, staying lined up on resizing. Their Manage chapter offers the same one row or two rows.

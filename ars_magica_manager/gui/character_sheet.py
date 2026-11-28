@@ -17,7 +17,7 @@ import re
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from PySide6.QtCore import QModelIndex, QRectF, QSize, QSortFilterProxyModel, Qt
+from PySide6.QtCore import QModelIndex, QSize, QSortFilterProxyModel, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
@@ -25,9 +25,6 @@ from PySide6.QtGui import (
     QFontDatabase,
     QIcon,
     QMouseEvent,
-    QPainter,
-    QPaintEvent,
-    QPen,
     QPixmap,
     QShowEvent,
     QStandardItem,
@@ -159,10 +156,10 @@ from .menus import Placer
 from .pages import action_rows, card_grid, familiar_card
 from .research import research_chapter
 from .sheet_header import (
-    LAYOUTS,
+    Frame,
     SheetHeader,
-    characteristics_layout,
-    layout_switch,
+    cards_for,
+    characteristics_side,
 )
 from .style.ornaments import FleuronRule
 from .style.pieces import heading as heading_font
@@ -787,11 +784,17 @@ class CharacterSheet(QWidget):
         outer.setContentsMargins(18, 12, 12, 8)
         outer.setSpacing(10)
         #: Laid out over the Codex's columns, and kept over them.
-        self.header = SheetHeader()
-        self.header.grid.place("portrait", self._portrait())
-        self.header.grid.place("info", self._header())
-        self.header.grid.place("side", self._characteristics_side())
-        self.lay_characteristics()
+        self.header = SheetHeader(
+            self._portrait(),
+            self._header(),
+            self._characteristics_side(),
+            cards_for(
+                lambda: self.character.characteristics,
+                palette,
+                # An animal grog has Cunning, not Intelligence.
+                {"intelligence": "Cunning"} if character.animal else None,
+            ),
+        )
         outer.addWidget(self.header)
 
         self.codex = Codex(palette)
@@ -835,7 +838,7 @@ class CharacterSheet(QWidget):
                 "manage",
                 controls.chapter(
                     palette,
-                    display=[layout_switch(palette, self.lay_characteristics)],
+                    display=[self.header.switch(palette)],
                 ),
             )
         outer.addWidget(self.codex, 1)
@@ -946,35 +949,19 @@ class CharacterSheet(QWidget):
         )
         return button
 
-    def lay_characteristics(self, layout: str = "") -> None:
-        """The Characteristic cards over the chapter, laid out as `layout`
-        or as last chosen (sheet_header.characteristics_layout)."""
-        # An animal grog has Cunning, not Intelligence.
-        captions = {"intelligence": "Cunning"} if self.character.animal else None
-        _label, build = LAYOUTS[layout or characteristics_layout()]
-        self.header.grid.place(
-            "cards", build(self.character.characteristics, self.p, captions)
-        )
-
     def _characteristics_side(self) -> QWidget:
         """Over the inspector, beside the cards: their Edit button, and the
-        bookmark at the foot of the header's right edge."""
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
+        bookmark."""
         self.characteristics_edit = changing_button(
             "Edit",
             self.p,
             lambda: self.run(cf.characteristics_form(self.saga, self.character)),
         )
         self.characteristics_edit.setToolTip("Edit Characteristics")
-        row.addWidget(self.characteristics_edit, 0, Qt.AlignmentFlag.AlignVCenter)
-        row.addStretch(1)
-        ribbon = self.controls.bookmark(self.p) if self.controls else None
-        if ribbon is not None:
-            row.addWidget(ribbon, 0, Qt.AlignmentFlag.AlignBottom)
-        return box
+        return characteristics_side(
+            self.characteristics_edit,
+            self.controls.bookmark(self.p) if self.controls else None,
+        )
 
     # Chapters
 
@@ -2242,15 +2229,10 @@ def ability_view(
     return table
 
 
-class Portrait(QWidget):
-    """The character's portrait in a gilt frame, filling the header's
-    track over the rail: the House symbol (or a figure, for one with no
-    House) while they have none. Clicking it chooses one."""
-
-    #: The least it is drawn at, and its symbol's size while it has no
-    #: picture.
-    LEAST = QSize(64, 80)
-    SYMBOL = 96
+class Portrait(Frame):
+    """The character's portrait in the header's gilt frame: the House
+    symbol (or a figure, for one with no House) while they have none.
+    Clicking it chooses one."""
 
     def __init__(
         self,
@@ -2260,67 +2242,22 @@ class Portrait(QWidget):
         run: Callable[[Command], None],
         read: PictureSource,
     ) -> None:
-        super().__init__()
-        self.p = p
-        self.setMinimumSize(self.LEAST)
+        super().__init__(
+            p,
+            pictures.pixmap(
+                artwork.person_mark(character), p["heading"], Frame.SYMBOL, 2.0
+            ),
+            pictures.portrait(character, read),
+        )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clicked = lambda: run(portraits.portrait(saga, character))
-        self.picture = pictures.portrait(character, read)
-        self.symbol = pictures.pixmap(
-            artwork.person_mark(character), p["heading"], self.SYMBOL, 2.0
-        )
         self.setToolTip(
-            "Change the portrait" if not self.picture.isNull() else "Choose a portrait"
+            "Change the portrait" if self.has_picture() else "Choose a portrait"
         )
-
-    def sizeHint(self) -> QSize:
-        return self.LEAST
-
-    def minimumSizeHint(self) -> QSize:
-        return self.LEAST
-
-    def has_picture(self) -> bool:
-        return not self.picture.isNull()
-
-    def inner(self) -> QRectF:
-        """The frame's inside, where the picture or symbol goes."""
-        return QRectF(self.rect()).adjusted(5, 5, -5, -5)
-
-    def symbol_place(self, inner: QRectF) -> QRectF:
-        """Where the symbol is drawn: at its own size, centred, or smaller
-        to fit a small frame."""
-        side = min(float(self.SYMBOL), inner.width() - 8, inner.height() - 8)
-        centre = inner.center()
-        return QRectF(centre.x() - side / 2, centre.y() - side / 2, side, side)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.clicked()
         super().mousePressEvent(event)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        outer = QRectF(self.rect()).adjusted(1, 1, -1, -1)
-        inner = self.inner()
-        painter.setPen(QPen(QColor(self.p["accent"]), 2))
-        painter.setBrush(QColor(self.p["panel"]))
-        painter.drawRoundedRect(outer, 4, 4)
-        if self.has_picture():
-            # Fill the frame, cropping what overhangs it.
-            picture = self.picture
-            scale = max(
-                inner.width() / picture.width(), inner.height() / picture.height()
-            )
-            w, h = inner.width() / scale, inner.height() / scale
-            source = QRectF((picture.width() - w) / 2, (picture.height() - h) / 2, w, h)
-            painter.drawPixmap(inner, picture, source)
-        else:
-            painter.drawPixmap(self.symbol_place(inner).toRect(), self.symbol)
-        painter.setPen(QPen(QColor(self.p["heading"]), 1))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(inner)
-        painter.end()
 
 
 def ability_icon(name: str, category: str, p: Palette) -> QIcon:

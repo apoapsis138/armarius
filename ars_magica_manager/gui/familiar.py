@@ -25,7 +25,7 @@ from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
 from ..models import Familiar, Saga
 from ..sheets import familiar as fs
-from .bookmark import with_bookmark
+from . import pictures
 from .character_sheet import (
     ability_mark,
     ability_view,
@@ -45,7 +45,7 @@ from .figures import (
 )
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
-from .sheet_header import characteristic_cards
+from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
 from .themes import Palette
 from .widgets import (
     Card,
@@ -95,10 +95,20 @@ class FamiliarPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(18, 12, 12, 8)
         outer.setSpacing(10)
-        outer.addWidget(
-            with_bookmark(self._header(), controls.bookmark(p) if controls else None)
+        #: Laid out over the Codex's columns, and kept over them, as a
+        #: character's is.
+        self.header = SheetHeader(
+            Frame(
+                p,
+                pictures.pixmap(
+                    artwork.icon("familiar"), p["heading"], Frame.SYMBOL, 2.0
+                ),
+            ),
+            self._header(),
+            self._characteristics_side(controls),
+            cards_for(lambda: self.familiar.characteristics, p),
         )
-        outer.addWidget(characteristic_cards(familiar.characteristics, p))
+        outer.addWidget(self.header)
         self.codex = Codex(p)
         self.inspector = self.codex.inspector
         builders = {
@@ -111,8 +121,11 @@ class FamiliarPage(QWidget):
         for name, concept in CHAPTERS:
             self.codex.add(name, concept, builders[name]())
         if controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(p))
+            self.codex.add(
+                "Manage", "manage", controls.chapter(p, display=[self.header.switch(p)])
+            )
         outer.addWidget(self.codex, 1)
+        self.header.follow(self.codex)
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
@@ -144,15 +157,27 @@ class FamiliarPage(QWidget):
 
     # Above the chapters
 
+    def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
+        """Over the inspector, beside the cards: their Edit button (the
+        form for Characteristics and Soak), and the bookmark."""
+        form = self.edits["Characteristics"]
+        self.characteristics_edit = changing_button(
+            "Edit", self.p, lambda: self.run(form)
+        )
+        self.characteristics_edit.setToolTip(form.title)
+        return characteristics_side(
+            self.characteristics_edit,
+            controls.bookmark(self.p) if controls else None,
+        )
+
     def _header(self) -> QWidget:
+        """The name and whose familiar it is, its facts, its Magic Might as
+        a seal, and its Edit button."""
         p, f = self.p, self.familiar
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(14)
-        row.addWidget(
-            symbol_label(artwork.icon("familiar"), p, 56), 0, Qt.AlignmentFlag.AlignTop
-        )
         names = QVBoxLayout()
         names.setSpacing(0)
         names.addWidget(display_name(f.name or "(unnamed)", p))
@@ -173,17 +198,10 @@ class FamiliarPage(QWidget):
                 p,
             )
         )
-        buttons = QVBoxLayout()
-        buttons.setSpacing(4)
-        for words, form in (
-            ("Edit", self.edits["Familiar"]),
-            ("Characteristics", self.edits["Characteristics"]),
-        ):
-            button = changing_button(words, p, lambda form=form: self.run(form))
-            button.setToolTip(form.title)
-            buttons.addWidget(button)
-        buttons.addStretch(1)
-        row.addLayout(buttons)
+        form = self.edits["Familiar"]
+        edit = changing_button("Edit", p, lambda: self.run(form))
+        edit.setToolTip(form.title)
+        row.addWidget(edit, 0, Qt.AlignmentFlag.AlignTop)
         return box
 
     # Chapters

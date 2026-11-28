@@ -34,8 +34,12 @@ bottom shows the chosen row, including the rules text of a Virtue or Flaw.
 <!-- gui -->
 The header and the Characteristic cards under it stay on the page whichever
 chapter is open. The header shows the familiar's name, its magus, its Size,
-Wound Multiplier, Base Soak, Magic Resistance and Magic Might. The rail on
-the left lists the chapters:
+Wound Multiplier, Base Soak, Magic Resistance and Magic Might. It lines up
+with the page below it, as a character's does: the framed familiar symbol
+sits over the rail, the cards over the chapter, and their **Edit** button
+and the bookmark over the inspector. They keep in line when the window is
+resized or the inspector's edge is dragged. The rail on the left lists the
+chapters:
 
 - Identity & Cords
 - Virtues & Flaws
@@ -43,6 +47,11 @@ the left lists the chapters:
 - Abilities
 - Bond Powers
 - Manage, last
+
+Under **Delete**, the Manage chapter's **Display** sets the cards in **One
+row** of eight or **Two rows** of four, Two rows by default. It is the same
+choice a character's sheet offers: it changes this header at once and is
+kept for every familiar's, character's and creature's sheet opened after.
 
 Clicking a row or card shows it in the inspector on the right, including
 the rules text of a Virtue or Flaw.
@@ -213,9 +222,10 @@ The eight Characteristics, with Base Soak and Magic Resistance below them.
 ## Characteristics
 <!-- help: tab-fam-characteristics; gui -->
 
-The familiar's eight Characteristics, as cards under the header, and its
-defences, Base Soak and Magic Resistance, in the header. The header's
-**Characteristics** button types in all ten figures in one form.
+The familiar's eight Characteristics, as cards over the chapter, and its
+defences, Base Soak and Magic Resistance, in the header. The **Edit**
+button beside the cards, over the inspector, types in all ten figures in
+one form.
 
 Base Soak and Magic Resistance are typed as the creature's statistics give
 them. **The app works out:** nothing here.
@@ -260,7 +270,7 @@ or Dead on the Damage Table for its Size, and its Fatigue Level. The
 button sets the Fatigue Level.
 
 Unlike a character, the familiar has no Soak adjustment here. Its Base Soak
-is typed in with the header's **Characteristics** button (see
+is typed in with the Characteristic cards' **Edit** button (see
 [Characteristics](help:tab-fam-characteristics)).
 <!-- /gui -->
 
