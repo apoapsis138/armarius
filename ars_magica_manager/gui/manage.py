@@ -11,7 +11,7 @@ the window cross-fades from how it looked before (motion.fade_from).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import Qt
@@ -79,6 +79,9 @@ ON_MAPS: dict[NodeKind, str] = {
 SHOW_ON_MAP = "Show on Map"
 SHOW_ON_MAP_DETAIL = "Open the saga's Atlas on the map this shows on, at its pin."
 
+#: The heading over a page's display choices (manage_chapter).
+DISPLAY = "Display"
+
 #: Print to PDF: the desktop's own, as only it draws the page for paper.
 PRINT = "Print to PDF"
 PRINT_DETAIL = (
@@ -106,8 +109,8 @@ class RecordControls:
     #: Where the page's pictures are read from (the window's saga store).
     picture: PictureSource = picture_files.local_picture
 
-    def chapter(self, p: Palette) -> QWidget:
-        return manage_chapter(self, p)
+    def chapter(self, p: Palette, display: Sequence[QWidget] = ()) -> QWidget:
+        return manage_chapter(self, p, display)
 
     def bookmark(self, p: Palette) -> QWidget | None:
         """The record's bookmark (bookmark.py), for its page's header, with
@@ -137,9 +140,13 @@ class RecordControls:
         return ModeToggle(record, p, self.toggle_mode, self.worksheet)
 
 
-def manage_chapter(controls: RecordControls, p: Palette) -> QWidget:
+def manage_chapter(
+    controls: RecordControls, p: Palette, display: Sequence[QWidget] = ()
+) -> QWidget:
     """A button and a line on what it does for each of the core's Manage
-    entries; Delete last, set apart, in the warning colour."""
+    entries; Delete last, set apart, in the warning colour. Under them,
+    under a Display heading, the page's `display` choices: how this kind
+    of page is drawn, kept in the app's settings rather than the saga."""
     page = controls.page
     grid_box = QWidget()
     grid = QGridLayout(grid_box)
@@ -184,7 +191,11 @@ def manage_chapter(controls: RecordControls, p: Palette) -> QWidget:
             2 * row,
             1,
         )
-    return scrolling_page(p, chapter_title("Manage", p), grid_box)
+    parts: list[QWidget] = [chapter_title("Manage", p), grid_box]
+    if display:
+        parts += [rule(p), text(DISPLAY, p["heading"], serif(13, caps=True))]
+        parts += display
+    return scrolling_page(p, *parts)
 
 
 def _show_on_map(controls: RecordControls) -> Callable[[], None] | None:

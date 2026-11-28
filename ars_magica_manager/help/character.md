@@ -21,8 +21,11 @@ creation steps. The button beside the mode opens it too.
 The character sheet holds one character of the saga: a magus, companion or
 grog. The header shows the name, Confidence, Warping, Decrepitude and how
 the character is faring. It and the Characteristic cards under it stay on
-the page whichever chapter is open. The rail on the left lists the
-chapters:
+the page whichever chapter is open. The header lines up with the page
+below it: the portrait sits over the rail, the cards over the chapter, and
+their **Edit** button and the bookmark over the inspector. They keep in
+line when the window is resized or the inspector's edge is dragged. The
+rail on the left lists the chapters:
 
 - Description
 - Abilities
@@ -45,9 +48,10 @@ Creation Worksheet, which walks through the creation steps.
 <!-- /gui -->
 
 <!-- gui -->
-The frame beside the name holds the character's portrait. Click it to
-choose a picture from anywhere on the computer, and click again to change
-or remove it. The app keeps a copy in the save folder's `portraits`
+The frame over the rail, the height of the header, holds the character's
+portrait. Click it to choose a picture from anywhere on the computer, and
+click again to change or remove it. The app keeps a copy in the save
+folder's `portraits`
 folder, so moving or deleting the original doesn't lose it. A portrait
 can be up to 5 MB in an export or on the troupe's Remote seats; a larger
 one is left out there.
@@ -159,6 +163,15 @@ Both are in the **Manage** chapter.
 - **Print to PDF** (see [Printing a record](help:print-record))
 - **Delete**, which deletes the character after saying what happens to
   what they own.
+
+Under them, **Display** sets how the Characteristic cards sit in the
+header: **One row** of eight, or **Two rows** of four (Intelligence,
+Perception, Strength and Stamina above; Presence, Communication,
+Dexterity and Quickness below). Two rows is the default. The choice
+changes this sheet's header at once and is kept for every character's
+sheet opened after, on this computer rather than in the saga. A card too narrow for its whole
+word shows the books' abbreviation (Int, Per, Str, Sta, Pre, Com, Dex,
+Qik, and Cun for an animal's Cunning).
 <!-- /gui -->
 
 Everything else that named them lets them go: charter seals, ships,
@@ -177,8 +190,10 @@ doesn't change. Every Delete of a whole record warns this way.
 The eight Characteristics, typed in with `e`. They're always on screen.
 <!-- /tui -->
 <!-- gui -->
-The eight Characteristics, as cards under the header, typed in with the
-**Edit** button at the end of the cards. They're always on the page.
+The eight Characteristics, as cards in the header over the chapter, typed
+in with the **Edit** button beside them, over the inspector. They're
+always on the page, in one row or two as chosen under Display in the
+Manage chapter.
 <!-- /gui -->
 
 So much of the sheet is worked out from them: Soak, Encumbrance, Casting

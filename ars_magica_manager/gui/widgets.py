@@ -22,6 +22,7 @@ from PySide6.QtCore import (
     QRectF,
     QSize,
     Qt,
+    Signal,
 )
 from PySide6.QtGui import (
     QBrush,
@@ -628,6 +629,10 @@ class InkingIn(QWidget):
         painter.end()
 
 
+#: Where the inspector's text starts, from its left and right edges.
+INSPECTOR_MARGIN = 26
+
+
 class Inspector(QFrame):
     """The panel beside every chapter that shows what was last chosen: a
     symbol, a title, a line under it and the details (app markup) in the
@@ -647,7 +652,7 @@ class Inspector(QFrame):
         lift(self, p, blur=24, drop=0)
         self.setMinimumWidth(280)
         column = QVBoxLayout(self)
-        column.setContentsMargins(26, 22, 26, 26)
+        column.setContentsMargins(INSPECTOR_MARGIN, 22, INSPECTOR_MARGIN, 26)
         top = self.top = QHBoxLayout()
         self.action: QWidget | None = None
         self.symbol = QLabel()
@@ -867,6 +872,12 @@ class Codex(QSplitter):
     the left, the chosen chapter in the middle and the inspector, which
     shows whatever was last chosen, on the right."""
 
+    #: The Codex was resized, its columns laid out again (with
+    #: splitterMoved, what a header lined up with them listens to).
+    resized = Signal()
+    #: The rail's width, and the chapter's and inspector's when it opens.
+    SIZES = (180, 900, 340)
+
     def __init__(self, p: Palette) -> None:
         super().__init__()
         self.p = p
@@ -910,7 +921,7 @@ class Codex(QSplitter):
         self.addWidget(self.pages)
         self.addWidget(self.inspector)
         self.setStretchFactor(1, 1)
-        self.setSizes([180, 900, 340])
+        self.setSizes(list(self.SIZES))
 
     def add(
         self,
@@ -936,6 +947,10 @@ class Codex(QSplitter):
         QListWidgetItem(pictures.icon(concept, self.p["label"], 20), name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self.resized.emit()
 
     def set_foot(self, widget: QWidget) -> None:
         """Put `widget` at the foot of the rail, in place of any there."""
