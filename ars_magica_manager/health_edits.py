@@ -10,11 +10,12 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .commands import Act
+from .commands import Act, Confirm
+from .markup import escape
 from .models import FatigueLevel, Wounds
 from .rules import recovery
 
-SOURCE = "Ars Magica Definitive Edition, Fatigue, p. 403"
+SOURCE = "Ars Magica Definitive Edition, Fatigue and Wounds, pp. 403-405"
 
 # -- Fatigue (DE p. 403) --
 
@@ -58,3 +59,37 @@ def heal_wound(record: Wounded, severity: str) -> Act | None:
     if not getattr(record.wounds, severity):
         return None
     return Act(lambda: recovery.heal_wound(record.wounds, severity))
+
+
+# -- Incapacitated and Dead: marked or not (DE pp. 404-405) --
+
+
+def toggle_incapacitated(record: Wounded) -> Act:
+    """Mark `record` Incapacitated, or clear it: its one Incapacitating
+    wound, with its state (clearing forgets its rolls' -1s, as the Wounds
+    form does). Not Unconscious: Fatigue stays as it is (DE pp. 403-405)."""
+    if record.wounds.incapacitated:
+        return Act(lambda: recovery.heal_wound(record.wounds, "incapacitating"))
+    return Act(lambda: recovery.add_wound(record.wounds, "incapacitating"))
+
+
+class NamedWounded(Wounded, Protocol):
+    """A record with Wounds and a name for the question Dead asks."""
+
+    name: str
+
+
+def toggle_dead(record: NamedWounded) -> Confirm | Act:
+    """Mark `record` Dead, asking first (in case of a misclick), or clear
+    it without asking. Death comes from a Dead-column hit or a failed
+    Incapacitation Recovery roll (DE pp. 404-405): the storyguide records
+    it here; nothing works it out from the other wounds."""
+    wounds = record.wounds
+    if wounds.dead:
+        return Act(lambda: setattr(wounds, "dead", False))
+    return Confirm(
+        f"Mark {escape(record.name)} as Dead?",
+        lambda: recovery.add_wound(wounds, "dead"),
+        yes_label="Mark as Dead",
+        title="Mark as Dead",
+    )

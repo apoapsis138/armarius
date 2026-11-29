@@ -9,7 +9,16 @@ from collections.abc import Callable
 import pytest
 
 from ars_magica_manager import health_edits
-from ars_magica_manager.commands import Act, Finished, Form, Question, drive
+from ars_magica_manager.commands import (
+    CANCELLED,
+    Act,
+    Cancelled,
+    Confirm,
+    Finished,
+    Form,
+    Question,
+    drive,
+)
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import creature as creature_forms
 from ars_magica_manager.forms import familiar as familiar_forms
@@ -160,6 +169,51 @@ def test_the_wounds_form_takes_a_count_below_nothing_as_no_wounds(
     record = kind(Wounds(light=1, states=[WoundState("light", "disease", 3)]))
     _save(_wounds_form(record), light=-1)
     assert _kept(record) == []
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_incapacitated_is_marked_then_cleared_and_nothing_else_changes(
+    kind: Callable[[Wounds], Record],
+) -> None:
+    record = kind(Wounds(light=1))
+    record.fatigue_level = "winded"
+    _run(health_edits.toggle_incapacitated(record))
+    assert record.wounds.incapacitated
+    assert _kept(record) == [("light", "injury", 0), ("incapacitating", "injury", 0)]
+    _run(health_edits.toggle_incapacitated(record))
+    assert not record.wounds.incapacitated
+    # Not Unconscious, nor any other wound, nor the Diary (DE pp. 403-405).
+    assert _kept(record) == [("light", "injury", 0)]
+    assert (record.fatigue_level, record.wounds.dead) == ("winded", False)
+    if isinstance(record, Character):
+        assert record.diary == []
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_marking_dead_asks_first(kind: Callable[[Wounds], Record]) -> None:
+    record = kind(Wounds(heavy=1))
+    record.fatigue_level = "weary"
+    step = health_edits.toggle_dead(record)
+    assert isinstance(step, Confirm)
+    assert record.name in step.question
+    assert step.yes_label == "Mark as Dead"
+    # No: nothing changes.
+    assert isinstance(drive(step, lambda _question: CANCELLED), Cancelled)
+    assert not record.wounds.dead
+    # Yes: Dead, and nothing else changes.
+    assert isinstance(drive(step, lambda _question: True), Finished)
+    assert record.wounds.dead
+    assert (record.wounds.heavy, record.fatigue_level) == (1, "weary")
+    if isinstance(record, Character):
+        assert record.diary == []
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_clearing_dead_asks_nothing(kind: Callable[[Wounds], Record]) -> None:
+    record = kind(Wounds(dead=True, incapacitated=True))
+    _run(health_edits.toggle_dead(record))
+    assert not record.wounds.dead
+    assert record.wounds.incapacitated
 
 
 @pytest.mark.parametrize("kind", KINDS)

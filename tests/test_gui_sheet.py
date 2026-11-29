@@ -22,6 +22,7 @@ from gui_steps import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -527,6 +528,56 @@ def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
     assert fact_value(sheet(), "Wound Penalty") == "-8"
 
 
+def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+    fatigue = saga.characters[0].fatigue_level
+
+    def sheet() -> CharacterSheet:
+        page = window.page()
+        assert isinstance(page, CharacterSheet)
+        return page
+
+    def wounds() -> Wounds:
+        return storage.load_saga(saga.id).characters[0].wounds
+
+    box = wound_box(sheet(), "Incapacitating")
+    assert box.toolTip() == "Mark as Incapacitated"
+    assert box.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    asked = answering(window)  # Incapacitated asks nothing
+    click(box)
+    assert wounds().incapacitated
+    box = wound_box(sheet(), "Incapacitating")
+    assert box.toolTip() == "Clear Incapacitated"
+    # No − to heal with, and a right-click changes nothing.
+    hover(box)
+    assert not box.heals
+    page = sheet()
+    click(box, Qt.MouseButton.RightButton)
+    assert window.page() is page
+    click(box)
+    assert not wounds().incapacitated
+    assert asked == []
+    # Dead asks first: No leaves it, Yes marks it.
+    assert wound_box(sheet(), "Dead").toolTip() == "Mark as Dead"
+    asked = answering(window, False, True)
+    click(wound_box(sheet(), "Dead"))
+    assert not wounds().dead
+    click(wound_box(sheet(), "Dead"))
+    assert wounds().dead
+    assert [type(dialog) for dialog in asked] == [ConfirmDialog, ConfirmDialog]
+    # Clearing it asks nothing.
+    box = wound_box(sheet(), "Dead")
+    assert box.toolTip() == "Clear Dead"
+    answering(window)
+    click(box)
+    assert not wounds().dead
+    assert storage.load_saga(saga.id).characters[0].fatigue_level == fatigue
+
+
 def _light_wound_box() -> tuple[WoundBox, list[tuple[str, bool]]]:
     """A clickable track's Light box, with one Light wound, and what its
     clicks say."""
@@ -552,6 +603,23 @@ def test_two_quick_clicks_on_a_wound_box_add_two(app):
     click(box)
     click(box)
     assert said == [("Light", True), ("Light", True)]
+
+
+def test_a_double_click_on_a_marked_box_toggles_it_once(app):
+    # A double-click on Incapacitating marks it, not marks then clears it.
+    track = WoundTrack(cs.damage_table(Wounds(), 0), PALETTES[0], True)
+    said: list[str] = []
+    track.mark_clicked.connect(said.append)
+    box = track.box("Incapacitating")
+    # What Qt sends for a double-click: a click, then a double-click press
+    # and its release (QTest's mouseDClick sends the press alone).
+    click(box)
+    QTest.mouseDClick(box, Qt.MouseButton.LeftButton)
+    QTest.mouseRelease(box, Qt.MouseButton.LeftButton)
+    assert said == ["Incapacitating"]
+    # The next click counts again.
+    click(box)
+    assert said == ["Incapacitating", "Incapacitating"]
 
 
 def test_a_fatigue_chip_sets_the_level_it_names_whatever_the_ladder_shows(app):

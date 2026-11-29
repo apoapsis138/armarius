@@ -422,8 +422,9 @@ can't be wounded, or never tires, says so here instead.
 Click a Fatigue level to set its Fatigue Level to it at once, with no
 form. Click the Light, Medium or Heavy box to add one wound of that
 kind; hover over a box with wounds and click the small **−** at its
-corner, or right-click the box, to heal one. Edit still opens the whole
-Health form.
+corner, or right-click the box, to heal one. Click the Incapacitating or
+Dead box to mark it, and again to clear it; marking Dead asks first.
+Edit still opens the whole Health form.
 <!-- /gui -->
 
 ## Powers & Vis

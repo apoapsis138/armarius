@@ -120,6 +120,31 @@ def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
     assert fact_value(_page(window), "Wound Penalty") == "+0"
 
 
+def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
+    window, saga_id = _window()
+    box = wound_box(_page(window), "Incapacitating")
+    assert box.toolTip() == "Mark as Incapacitated"
+    asked = answering(window)  # Incapacitated asks nothing
+    click(box)
+    assert _saved(saga_id).wounds.incapacitated
+    assert wound_box(_page(window), "Incapacitating").toolTip() == "Clear Incapacitated"
+    click(wound_box(_page(window), "Incapacitating"))
+    assert not _saved(saga_id).wounds.incapacitated
+    assert asked == []
+    # Dead asks first: No leaves it, Yes marks it; clearing asks nothing.
+    asked = answering(window, False, True)
+    click(wound_box(_page(window), "Dead"))
+    assert not _saved(saga_id).wounds.dead
+    click(wound_box(_page(window), "Dead"))
+    assert _saved(saga_id).wounds.dead
+    assert [type(dialog) for dialog in asked] == [ConfirmDialog, ConfirmDialog]
+    assert wound_box(_page(window), "Dead").toolTip() == "Clear Dead"
+    answering(window)
+    click(wound_box(_page(window), "Dead"))
+    assert not _saved(saga_id).wounds.dead
+    assert _saved(saga_id).fatigue_level == "fresh"
+
+
 def test_a_natural_weapon_is_added_and_a_trait_too(app):
     window, saga_id = _window()
     answering(window, {"name": "Bite", "weapon_attack": "3"})
