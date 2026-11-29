@@ -141,6 +141,10 @@ Inspect = Callable[[str], None]
 #: before, after Shift+Tab; 0 none).
 Edit = Callable[[str, int, int], None]
 
+#: Told the score in a card being edited, not yet saved: the
+#: Characteristic and the score, as the field opens and at each change.
+Typed = Callable[[str, int], None]
+
 #: The field's bounds: no range the rules set (beasts go well below -3,
 #: DE p. 436), only what a spin box needs.
 FIELD_LIMIT = 999
@@ -226,7 +230,9 @@ class CharacteristicCard(ClickableCard):
     Enter or F2 while it has the focus, turns the score into a ScoreField
     (`editing`, the card's one flag) until the field is finished, then
     hands `edit` the score typed and the move; a cancelled edit hands it
-    nothing."""
+    nothing. While the field is open, `typed` is told its score as it
+    opens and at each change; a cancelled edit shows the card again as a
+    click does."""
 
     def __init__(
         self,
@@ -234,9 +240,11 @@ class CharacteristicCard(ClickableCard):
         score: int,
         number: QLabel,
         edit: Callable[[int, int], None] | None,
+        typed: Callable[[int], None] | None = None,
     ) -> None:
         super().__init__(p, pad=6)
         self.score, self.number, self.edit = score, number, edit
+        self.typed = typed
         self.editing: ScoreField | None = None
         if edit is not None:
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -246,8 +254,11 @@ class CharacteristicCard(ClickableCard):
             )
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        # Not Qt's own handling, which is one more press (a click, showing
+        # the card plainly over the edit's inspector): the double-click's
+        # first press has already clicked it.
+        event.accept()
         self.start()
-        super().mouseDoubleClickEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2):
@@ -270,6 +281,9 @@ class CharacteristicCard(ClickableCard):
         field.show()
         field.setFocus()
         field.selectAll()
+        if self.typed is not None:
+            field.valueChanged.connect(self.typed)
+            self.typed(self.score)
 
     def _finished(self, score: int | None, move: int) -> None:
         field, self.editing = self.editing, None
@@ -278,6 +292,9 @@ class CharacteristicCard(ClickableCard):
             field.deleteLater()
         self.number.show()
         self.setFocus()
+        if score is None and self.typed is not None:
+            # What the field's score showed goes with it.
+            self.clicked()
         if score is not None and self.edit is not None:
             self.edit(score, move)
 
@@ -288,7 +305,8 @@ class CharacteristicCards(QWidget):
     A click shows its Characteristic in the inspector (`inspect`) and
     outlines the card (`chooser`) until the inspector shows something
     else (let_go). With an `edit`, a card can be edited in place
-    (CharacteristicCard), the finished edit told to `edit`."""
+    (CharacteristicCard), the finished edit told to `edit` and the score
+    being typed to `typed`, if given (it may show it in the inspector)."""
 
     def __init__(
         self,
@@ -298,6 +316,7 @@ class CharacteristicCards(QWidget):
         per_row: int,
         inspect: Inspect,
         edit: Edit | None = None,
+        typed: Typed | None = None,
     ) -> None:
         super().__init__()
         self.chooser = Chooser()
@@ -320,7 +339,11 @@ class CharacteristicCards(QWidget):
             number = text(f"{value:+d}" if value else "0", colour, serif(20, bold=True))
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
             card = CharacteristicCard(
-                p, value, number, partial(edit, name) if edit is not None else None
+                p,
+                value,
+                number,
+                partial(edit, name) if edit is not None else None,
+                partial(self._typed, typed, name) if typed is not None else None,
             )
             card.setFixedHeight(64)
             card.column.setSpacing(0)
@@ -337,9 +360,17 @@ class CharacteristicCards(QWidget):
         choose_cards(list(self.cards.values()), self.chooser)
 
     def _inspect(self, inspect: Inspect, name: str) -> None:
+        self._own(lambda: inspect(name))
+
+    def _typed(self, typed: Typed, name: str, score: int) -> None:
+        self._own(lambda: typed(name, score))
+
+    def _own(self, show: Callable[[], None]) -> None:
+        """Show a card's own Characteristic in the inspector, the card
+        staying chosen."""
         self._inspecting = True
         try:
-            inspect(name)
+            show()
         finally:
             self._inspecting = False
 
@@ -376,11 +407,18 @@ def characteristic_cards(
     per_row: int = 8,
     inspect: Inspect | None = None,
     edit: Edit | None = None,
+    typed: Typed | None = None,
 ) -> CharacteristicCards:
     """The cards (CharacteristicCards), showing nothing when clicked
     unless told how to `inspect`, and edited in place only given `edit`."""
     return CharacteristicCards(
-        ch, p, captions, per_row, inspect if inspect is not None else _nothing, edit
+        ch,
+        p,
+        captions,
+        per_row,
+        inspect if inspect is not None else _nothing,
+        edit,
+        typed,
     )
 
 
@@ -389,9 +427,17 @@ def _nothing(_name: str) -> None:
 
 
 #: Builds the cards: the Characteristics, the palette, any captions, what
-#: a click shows and what a finished edit does (None: no editing).
+#: a click shows, what a finished edit does (None: no editing) and who is
+#: told the score being typed (None: no one).
 CardsBuilder = Callable[
-    [Characteristics, Palette, "dict[str, str] | None", Inspect, "Edit | None"],
+    [
+        Characteristics,
+        Palette,
+        "dict[str, str] | None",
+        Inspect,
+        "Edit | None",
+        "Typed | None",
+    ],
     CharacteristicCards,
 ]
 
@@ -402,9 +448,10 @@ def one_row(
     captions: dict[str, str] | None,
     inspect: Inspect,
     edit: Edit | None,
+    typed: Typed | None,
 ) -> CharacteristicCards:
     """All eight cards side by side."""
-    return characteristic_cards(ch, p, captions, 8, inspect, edit)
+    return characteristic_cards(ch, p, captions, 8, inspect, edit, typed)
 
 
 def two_rows(
@@ -413,9 +460,10 @@ def two_rows(
     captions: dict[str, str] | None,
     inspect: Inspect,
     edit: Edit | None,
+    typed: Typed | None,
 ) -> CharacteristicCards:
     """Int, Per, Str and Sta above; Pre, Com, Dex and Qik under them."""
-    return characteristic_cards(ch, p, captions, 4, inspect, edit)
+    return characteristic_cards(ch, p, captions, 4, inspect, edit, typed)
 
 
 #: Each way the cards can sit, by its setting's value: its label in the
@@ -739,16 +787,18 @@ def cards_for(
     inspect: Inspect,
     captions: dict[str, str] | None = None,
     edit: Edit | None = None,
+    typed: Typed | None = None,
 ) -> CardsFor:
     """The page's cards in any layout: its Characteristics as they are
     when laid out, with any `captions` (an animal's or a creature's
     Cunning), a click showing one in the page's inspector (`inspect`), a
-    finished edit told to `edit`: none where whoever sits here may not
-    change the record (seat.read_only), whose cards only inspect."""
+    finished edit told to `edit` and the score being typed to `typed`:
+    neither where whoever sits here may not change the record
+    (seat.read_only), whose cards only inspect."""
     if seat.read_only():
-        edit = None
+        edit = typed = None
     return lambda layout: LAYOUTS[layout][1](
-        characteristics(), p, captions, inspect, edit
+        characteristics(), p, captions, inspect, edit, typed
     )
 
 

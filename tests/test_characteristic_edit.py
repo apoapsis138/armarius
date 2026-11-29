@@ -12,7 +12,10 @@ from support import everything_saga
 
 from ars_magica_manager import familiars as fam
 from ars_magica_manager.commands import Act, Confirm
-from ars_magica_manager.forms.character import set_characteristic
+from ars_magica_manager.forms.character import (
+    characteristic_points,
+    set_characteristic,
+)
 from ars_magica_manager.models import AnimalForm, Characteristics
 
 
@@ -68,6 +71,41 @@ def test_a_familiars_change_always_asks() -> None:
     assert isinstance(act, Act)
     act.apply()
     assert familiar.characteristics.quickness == 2
+
+
+def _plain(in_creation: bool):
+    """The saga and a character with every score 0 and no Virtues, so
+    the budget is the book's 7 points (DE p. 48)."""
+    saga = _sample_saga_with_covenant()
+    character = saga.characters[0]
+    character.in_creation = in_creation
+    character.characteristics = Characteristics()
+    character.virtues_flaws = []
+    return saga, character
+
+
+def test_the_points_line_counts_the_score_being_typed() -> None:
+    saga, character = _plain(in_creation=True)
+    # +3 costs 6 of the 7 points (DE p. 48).
+    points = characteristic_points(saga, character, "strength", 3)
+    assert points is not None
+    assert "6 of 7 spent, 1 left" in points
+    assert "Str +6" in points
+    # Nothing is saved by the line.
+    assert character.characteristics.strength == 0
+
+
+def test_the_points_line_warns_past_plus_3_and_over_budget() -> None:
+    saga, character = _plain(in_creation=True)
+    points = characteristic_points(saga, character, "strength", 4)
+    assert points is not None
+    assert "too many" in points
+    assert "Strength: bought from -3 to +3" in points
+
+
+def test_no_points_line_in_play() -> None:
+    saga, character = _plain(in_creation=False)
+    assert characteristic_points(saga, character, "strength", 3) is None
 
 
 def test_a_creatures_change_saves_without_asking_even_far_below_minus_3() -> None:

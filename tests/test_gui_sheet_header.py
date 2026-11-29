@@ -57,10 +57,11 @@ def _settle() -> None:
         QApplication.processEvents()
 
 
-def _shown_sheet(animal: bool = False) -> CharacterSheet:
+def _shown_sheet(animal: bool = False, in_creation: bool = False) -> CharacterSheet:
     """The first character's sheet in a shown window, 1600 by 1000."""
     window = MainWindow(saga_ids=[])
     saga = _sample_saga_with_covenant()
+    saga.characters[0].in_creation = in_creation
     if animal:
         saga.characters[0].animal = AnimalForm("hoofed", "Horse", "Horse")
     window.load(saga)
@@ -173,8 +174,28 @@ def test_the_header_lines_up_with_the_codex_and_follows_its_splitter(app):
     lined_up()
 
 
+def _shown_edits(page: Page) -> list[QPushButton]:
+    """The Edit buttons for the Characteristics showing beside the cards."""
+    return [
+        button
+        for button in _placed(page, "side").findChildren(QPushButton)
+        if button.isVisible() and button.toolTip() == "Edit Characteristics"
+    ]
+
+
+@pytest.mark.parametrize("in_creation", [True, False])
+def test_a_characters_edit_beside_the_cards_shows_only_in_creation(app, in_creation):
+    sheet = _shown_sheet(in_creation=in_creation)
+    assert len(_shown_edits(sheet)) == (1 if in_creation else 0)
+
+
+def test_a_familiars_and_a_creatures_edit_beside_the_cards_always_show(app):
+    assert len(_shown_edits(_shown_familiar())) == 1
+    assert len(_shown_edits(_shown_creature())) == 1
+
+
 def test_edit_and_the_bookmark_stay_when_the_inspector_is_dragged_shut(app):
-    sheet = _shown_sheet()
+    sheet = _shown_sheet(in_creation=True)
     rail, chapter, inspector = sheet.codex.sizes()
     sheet.codex.setSizes([rail, chapter + inspector, 0])
     _settle()
