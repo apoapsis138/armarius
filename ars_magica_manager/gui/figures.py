@@ -405,6 +405,11 @@ class WoundBox(QWidget):
     (True); on a box with wounds, hovering draws a − badge at its corner,
     and a click on it or a right-click anywhere asks to heal one (False).
     Every click counts, both of a double-click too, as quick clicks do.
+
+    A box that `marks` a state (Incapacitated, Dead) is marked or not: a
+    click asks to mark or clear it (True), with no badge and nothing on
+    the right button; a double-click counts once, so it doesn't mark and
+    clear at once.
     """
 
     #: The box, and the − badge over its top right corner.
@@ -418,25 +423,35 @@ class WoundBox(QWidget):
         colour: str,
         p: Palette,
         on_click: Callable[[bool], None] | None = None,
+        marks: str = "",
     ) -> None:
         super().__init__()
         self.name, self.count, self.colour, self.p = name, count, colour, p
-        self.on_click = on_click
+        self.on_click, self.marks = on_click, marks
         #: The pointer is over the box (so the badge shows), or the badge.
         self.hovered = self.on_badge = False
+        #: The press now held is a double-click's second (a marked box
+        #: takes only its first).
+        self.doubled = False
         self.setFixedSize(34, 30)
         if on_click is not None:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
-            self.setToolTip(f"Add a {name} wound")
+            if not marks:
+                self.setToolTip(f"Add a {name} wound")
+            elif count:
+                self.setToolTip(f"Clear {marks}")
+            else:
+                self.setToolTip(f"Mark as {marks}")
             self.setMouseTracking(True)
-            # The right button heals: no menu from the page behind.
+            # No menu from the page behind: the right button heals, or does
+            # nothing on a marked box.
             self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
 
     @property
     def heals(self) -> bool:
-        """Whether the box offers to heal one (it takes clicks and has a
-        wound to heal): the − badge is drawn only then."""
-        return self.on_click is not None and self.count > 0
+        """Whether the box offers to heal one (it takes clicks, counts its
+        wounds and has one to heal): the − badge is drawn only then."""
+        return self.on_click is not None and not self.marks and self.count > 0
 
     def _at_badge(self, at: QPointF) -> bool:
         # Only a badge that is drawn heals: without a pointer over the box
@@ -480,11 +495,17 @@ class WoundBox(QWidget):
         # Also where no Enter came, as when the page redrew under it.
         self._pointer_at(event.position())
 
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        super().mouseDoubleClickEvent(event)
+        # A marked box toggles once for a double-click, not on and off.
+        self.doubled = bool(self.marks)
+
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         super().mouseReleaseEvent(event)
         # The click comes last: it redraws the page, box and all.
         at = event.position()
-        if self.on_click is None or not self.rect().contains(at.toPoint()):
+        doubled, self.doubled = self.doubled, False
+        if self.on_click is None or doubled or not self.rect().contains(at.toPoint()):
             return
         if event.button() == Qt.MouseButton.LeftButton:
             self.on_click(not self._at_badge(at))
@@ -520,10 +541,13 @@ class WoundTrack(QWidget):
     the damage that causes it and its penalty. A `clickable` track (a
     Direct edit) says by `wound_clicked` which box was clicked, by the
     wound's name as shown (Light), and whether to add one (True) or heal
-    one (False); the page decides what that does. Only the counted wounds
-    (sheets.character's COUNTED_WOUNDS) take clicks."""
+    one (False), for the counted wounds (sheets.character's
+    COUNTED_WOUNDS); and by `mark_clicked` which marked one
+    (Incapacitating, Dead: MARKED_WOUNDS) was clicked, to mark or clear.
+    The page decides what each does."""
 
     wound_clicked = Signal(str, bool)
+    mark_clicked = Signal(str)
 
     def __init__(
         self, bands: Sequence[cs.WoundBand], p: Palette, clickable: bool = False
@@ -536,17 +560,14 @@ class WoundTrack(QWidget):
         row.setSpacing(14)
         for i, band in enumerate(bands):
             colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
-            offered = clickable and band.name in cs.COUNTED_WOUNDS
+            marks = cs.MARKED_WOUNDS.get(band.name, "")
             box = WoundBox(
                 band.name,
                 band.count,
                 colour.name(),
                 p,
-                (
-                    (lambda add, name=band.name: self.wound_clicked.emit(name, add))
-                    if offered
-                    else None
-                ),
+                self._on_click(band.name) if clickable else None,
+                marks,
             )
             self._boxes[band.name] = box
             cell = QVBoxLayout()
@@ -562,6 +583,15 @@ class WoundTrack(QWidget):
             cell.addWidget(figures)
             row.addLayout(cell)
         row.addStretch(1)
+
+    def _on_click(self, name: str) -> Callable[[bool], None] | None:
+        """What a click on the box of the wound `name` says: which signal,
+        or None for a wound that takes no clicks."""
+        if name in cs.MARKED_WOUNDS:
+            return lambda _: self.mark_clicked.emit(name)
+        if name in cs.COUNTED_WOUNDS:
+            return lambda add: self.wound_clicked.emit(name, add)
+        return None
 
     def box(self, name: str) -> WoundBox:
         """The box of the wound called `name` (Light, Medium...)."""
