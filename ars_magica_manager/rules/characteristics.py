@@ -101,22 +101,30 @@ def _signed(score: int) -> str:
 
 
 def inspected(
-    name: str, score: int, *, cunning: bool = False, aging_points: int | None = None
+    name: str,
+    score: int,
+    *,
+    cunning: bool = False,
+    aging_points: int | None = None,
+    lowered_by_aging: bool = True,
 ) -> Inspected:
     """The Characteristic `name` (a field of Characteristics) at `score`:
     Cunning's own description in place of Intelligence's for an animal
     (`cunning`), and for a character its `aging_points` in it, with the
     point that drops the score by one: the first past the score's size
-    (DE p. 392)."""
+    (DE p. 392), unless their Aging Points never lower a Characteristic
+    (`lowered_by_aging` False)."""
     shown = "cunning" if cunning and name == "intelligence" else name
     description = DESCRIPTIONS[shown]
     lines = [description.text, f"[dim]({description.page})[/]"]
     if aging_points is not None:
-        lines += [
-            "",
-            f"[b]Aging Points:[/] {aging_points}; the {_ordinal(abs(score) + 1)}"
-            f" drops it to {_signed(score - 1)} (DE p. 392).",
-        ]
+        drop = (
+            f"the {_ordinal(abs(score) + 1)} drops it to {_signed(score - 1)}"
+            " (DE p. 392)."
+            if lowered_by_aging
+            else "they never lower it."
+        )
+        lines += ["", f"[b]Aging Points:[/] {aging_points}; {drop}"]
     return Inspected(
         shown.title(), f"Characteristic  ·  {_signed(score)}", "\n".join(lines)
     )

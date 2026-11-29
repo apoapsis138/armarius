@@ -109,6 +109,7 @@ from ..picture_files import PictureSource
 from ..references import Fact
 from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
+from ..rules import aging as aging_rules
 from ..rules import characteristics as characteristic_rules
 from ..rules import criamon as criamon_rules
 from ..rules import enchantment, faiths, hybrid_magic, library, sigils
@@ -870,8 +871,9 @@ class CharacterSheet(QWidget):
             *characteristic_rules.inspected(
                 name,
                 getattr(c.characteristics, name),
-                cunning=c.animal is not None,
+                cunning=bool(c.animal),
                 aging_points=c.aging.aging_points.get(name, 0),
+                lowered_by_aging=not aging_rules.unaging(c),
             )
         )
 

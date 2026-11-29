@@ -44,3 +44,13 @@ def test_a_characters_aging_points_say_when_the_score_drops() -> None:
     assert "[b]Aging Points:[/] 2; the 3rd drops it to +1 (DE p. 392)." in markup
     markup = characteristics.inspected("stamina", -3, aging_points=0)[2]
     assert "[b]Aging Points:[/] 0; the 4th drops it to -4 (DE p. 392)." in markup
+
+
+def test_aging_points_that_never_lower_it_say_so() -> None:
+    """A character whose Aging Points never lower their Characteristics
+    (an unaging Virtue) keeps the score however many they gain."""
+    markup = characteristics.inspected(
+        "strength", 1, aging_points=4, lowered_by_aging=False
+    )[2]
+    assert "[b]Aging Points:[/] 4; they never lower it." in markup
+    assert "drops" not in markup

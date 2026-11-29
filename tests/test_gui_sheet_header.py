@@ -38,7 +38,11 @@ from ars_magica_manager.gui.style.pieces import PAGE_MARGIN
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.widgets import FOOT_GAP, ClickableCard
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import AnimalForm, Characteristics
+from ars_magica_manager.models import (
+    AnimalForm,
+    Characteristics,
+    VirtueFlawInstance,
+)
 
 
 @pytest.fixture(scope="module")
@@ -404,6 +408,19 @@ def test_clicking_a_characters_card_shows_it_with_its_aging_points(
     assert "Aging Points: 1; the 2nd drops it to 0 (DE p. 392)." in body
 
 
+def test_an_unaging_characters_card_says_aging_never_lowers_it(
+    app: QApplication,
+) -> None:
+    sheet = _shown_sheet()
+    character = sheet.character
+    character.virtues_flaws = [VirtueFlawInstance("vf_unaging")]
+    character.aging.aging_points["strength"] = 3
+    sheet.header.lay()
+    _card(sheet, "Strength").clicked()
+    body = _inspected(sheet)[2]
+    assert "Aging Points: 3; they never lower it." in body
+
+
 def _outlined(card: ClickableCard) -> bool:
     return bool(getattr(card, "chosen", False))
 
@@ -422,6 +439,16 @@ def test_the_clicked_card_stays_outlined_until_a_virtue_is_chosen(
     virtue.clicked()
     assert sheet.codex.inspector.title.text() != "Stamina"
     assert _outlined(virtue) and not _outlined(stamina)
+
+
+def test_switching_the_layout_keeps_the_clicked_card_outlined(
+    app: QApplication,
+) -> None:
+    sheet = _shown_sheet()
+    _card(sheet, "Stamina").clicked()
+    sheet.header.lay("two_rows")
+    assert _outlined(_card(sheet, "Stamina"))
+    assert not _outlined(_card(sheet, "Strength"))
 
 
 def test_clicking_a_familiars_card_shows_it_without_aging_points(

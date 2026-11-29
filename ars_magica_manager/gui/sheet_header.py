@@ -582,8 +582,13 @@ class SheetHeader(QWidget):
         self.lay()
 
     def lay(self, layout: str = "") -> None:
-        """Lay the cards out as `layout`, or as last chosen."""
-        self.grid.place("cards", self.cards(layout or characteristics_layout()))
+        """Lay the cards out as `layout`, or as last chosen, keeping the
+        chosen card outlined."""
+        old = self.grid.widget_at("cards")
+        cards = self.cards(layout or characteristics_layout())
+        if isinstance(old, CharacteristicCards):
+            cards.chooser.choose(old.chooser.index)
+        self.grid.place("cards", cards)
 
     def switch(self, p: Palette) -> QWidget:
         """The Manage chapter's One row / Two rows switch for this header."""
