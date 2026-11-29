@@ -268,8 +268,11 @@ is on the [Characteristics tab](help:tab-fam-characteristics).
 <!-- gui -->
 The familiar's Light, Medium and Heavy Wounds, whether it's Incapacitated
 or Dead on the Damage Table for its Size, and its Fatigue Level. Click a
-Fatigue level to set the Fatigue Level to it at once, with no form. The
-**Wounds** button beside the section edits the wounds.
+Fatigue level to set the Fatigue Level to it at once, with no form. Click
+the Light, Medium or Heavy box to add one wound of that kind; hover over a
+box with wounds and click the small **−** at its corner, or right-click
+the box, to heal one. The **Wounds** button beside the section still edits
+all the wounds at once.
 
 Unlike a character, the familiar has no Soak adjustment here. Its Base Soak
 is typed in with the Characteristic cards' **Edit** button (see

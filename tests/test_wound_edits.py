@@ -45,7 +45,7 @@ def _never_asked(question: Question) -> object:
     raise AssertionError(f"A wound click asks nothing, not {question!r}")
 
 
-def _run(step: Act) -> None:
+def _run(step: Act | None) -> None:
     assert isinstance(step, Act)
     assert isinstance(drive(step, _never_asked), Finished)
 
@@ -104,11 +104,12 @@ def test_a_healed_wound_leaves_no_state_for_the_next(
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_healing_with_no_wound_of_that_kind_changes_nothing(
+def test_healing_with_no_wound_of_that_kind_is_no_command(
     kind: Callable[[Wounds], Record],
 ) -> None:
     record = kind(Wounds(light=1))
-    _run(health_edits.heal_wound(record, "heavy"))
+    # Nothing to heal, so nothing to run or save.
+    assert health_edits.heal_wound(record, "heavy") is None
     assert (record.wounds.light, record.wounds.heavy) == (1, 0)
 
 

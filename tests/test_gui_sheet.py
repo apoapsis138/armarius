@@ -10,7 +10,16 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, click, fatigue_chip, section_buttons
+from gui_steps import (
+    answering,
+    click,
+    click_minus,
+    fact_value,
+    fatigue_chip,
+    hover,
+    section_buttons,
+    wound_box,
+)
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
@@ -38,6 +47,8 @@ from ars_magica_manager.gui.figures import (
     CordFigure,
     Dial,
     FatigueLadder,
+    WoundBox,
+    WoundTrack,
     prose,
 )
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
@@ -69,6 +80,7 @@ from ars_magica_manager.models import (
     ScoredTrait,
     SeasonPlan,
     VirtueFlawInstance,
+    Wounds,
 )
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.sheets import covenant as cvs
@@ -464,6 +476,82 @@ def test_clicking_a_fatigue_chip_sets_the_level_and_saves_it(app):
     click(fatigue_chip(page, "Tired"))
     assert window.page() is page
     assert (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns == kept
+
+
+def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+
+    def sheet() -> CharacterSheet:
+        page = window.page()
+        assert isinstance(page, CharacterSheet)
+        return page
+
+    def light() -> int:
+        return storage.load_saga(saga.id).characters[0].wounds.light
+
+    box = wound_box(sheet(), "Light")
+    assert box.toolTip() == "Add a Light wound"
+    assert box.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    assert fact_value(sheet(), "Wound Penalty") == "+0"
+    answering(window)  # a Direct edit asks nothing
+    # An empty box has no − to heal with: a click where it would be adds.
+    click_minus(box)
+    assert light() == 1
+    click(wound_box(sheet(), "Light"))
+    assert light() == 2
+    assert fact_value(sheet(), "Wound Penalty") == "-2"
+    assert fact_value(sheet(), "Total Penalty") == "-2"
+    box = wound_box(sheet(), "Light")
+    hover(box)
+    assert box.tip_at(box.badge.center().toPoint()) == "Heal a Light wound"
+    click_minus(box)
+    assert light() == 1
+    click(wound_box(sheet(), "Light"), Qt.MouseButton.RightButton)
+    assert light() == 0
+    assert fact_value(sheet(), "Wound Penalty") == "+0"
+    # Right-click on an empty box heals nothing and saves nothing.
+    page = sheet()
+    kept = (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns
+    click(wound_box(page, "Light"), Qt.MouseButton.RightButton)
+    assert window.page() is page
+    assert (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns == kept
+    # Medium and Heavy take clicks too.
+    click(wound_box(sheet(), "Medium"))
+    click(wound_box(sheet(), "Heavy"))
+    wounds = storage.load_saga(saga.id).characters[0].wounds
+    assert (wounds.medium, wounds.heavy) == (1, 1)
+    assert fact_value(sheet(), "Wound Penalty") == "-8"
+
+
+def _light_wound_box() -> tuple[WoundBox, list[tuple[str, bool]]]:
+    """A clickable track's Light box, with one Light wound, and what its
+    clicks say."""
+    track = WoundTrack(cs.damage_table(Wounds(light=1), 0), PALETTES[0], True)
+    said: list[tuple[str, bool]] = []
+    track.wound_clicked.connect(lambda name, add: said.append((name, add)))
+    return track.box("Light"), said
+
+
+def test_the_minus_heals_only_while_it_is_drawn(app):
+    box, said = _light_wound_box()
+    corner = box.badge.center().toPoint()
+    # No pointer over the box, so no − is drawn: the corner adds.
+    click(box, at=corner)
+    hover(box)
+    click(box, at=corner)
+    assert said == [("Light", True), ("Light", False)]
+
+
+def test_two_quick_clicks_on_a_wound_box_add_two(app):
+    # Each click counts, a double-click's second one too.
+    box, said = _light_wound_box()
+    click(box)
+    click(box)
+    assert said == [("Light", True), ("Light", True)]
 
 
 def test_a_fatigue_chip_sets_the_level_it_names_whatever_the_ladder_shows(app):

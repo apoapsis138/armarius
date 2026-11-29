@@ -10,7 +10,17 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, click, fatigue_chip, section_buttons
+from gui_steps import (
+    answering,
+    buttons,
+    click,
+    click_minus,
+    fact_value,
+    fatigue_chip,
+    section_buttons,
+    wound_box,
+)
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 from screen_helpers import _sample_saga_with_covenant
 
@@ -91,6 +101,23 @@ def test_clicking_a_fatigue_chip_sets_its_level_and_the_fatigue_button_is_gone(a
     assert _saved(saga_id).fatigue_level == "weary"
     [ladder] = _page(window).findChildren(FatigueLadder)
     assert ladder.lit == "Weary"
+
+
+def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
+    window, saga_id = _window()
+    box = wound_box(_page(window), "Medium")
+    assert box.toolTip() == "Add a Medium wound"
+    answering(window)  # a Direct edit asks nothing
+    # An empty box has no − to heal with: a click where it would be adds.
+    click_minus(box)
+    click(wound_box(_page(window), "Medium"))
+    assert _saved(saga_id).wounds.medium == 2
+    assert fact_value(_page(window), "Wound Penalty") == "-6"
+    click_minus(wound_box(_page(window), "Medium"))
+    assert _saved(saga_id).wounds.medium == 1
+    click(wound_box(_page(window), "Medium"), Qt.MouseButton.RightButton)
+    assert _saved(saga_id).wounds.medium == 0
+    assert fact_value(_page(window), "Wound Penalty") == "+0"
 
 
 def test_a_natural_weapon_is_added_and_a_trait_too(app):

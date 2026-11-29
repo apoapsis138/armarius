@@ -52,7 +52,9 @@ def add_wound(record: Wounded, severity: str) -> Act:
     return Act(lambda: recovery.add_wound(record.wounds, severity))
 
 
-def heal_wound(record: Wounded, severity: str) -> Act:
-    """Heal one wound of `severity`, its state with it (nothing if there is
-    none)."""
+def heal_wound(record: Wounded, severity: str) -> Act | None:
+    """Heal one wound of `severity`, its state with it; None if there is
+    none, so there is nothing to run or save."""
+    if not getattr(record.wounds, severity):
+        return None
     return Act(lambda: recovery.heal_wound(record.wounds, severity))
