@@ -17,6 +17,7 @@ from gui_steps import (
     click,
     click_minus,
     fatigue_chip,
+    hover,
     section_buttons,
     wound_box,
 )
@@ -138,6 +139,8 @@ def test_clicking_a_wound_box_adds_one_to_the_creature_and_its_minus_heals(app):
     assert box.toolTip() == "Add a Heavy wound"
     answering(window)  # a Direct edit asks nothing
     # An empty box has no − to heal with: a click where it would be adds.
+    hover(box)
+    assert not box.heals
     click_minus(box)
     assert _saved(saga_id).wounds.heavy == 1
     click_minus(wound_box(_page(window), "Heavy"))

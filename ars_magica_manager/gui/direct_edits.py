@@ -7,7 +7,7 @@ is drawn as before, with nothing to click."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 
 from .. import health_edits
 from ..commands import Command
@@ -23,13 +23,6 @@ _FATIGUE_BY_NAME: dict[str, FatigueLevel] = {
     level.title(): level for level in FATIGUE_LEVELS
 }
 
-#: What a click on each marked wound's box does (sheets.character's
-#: MARKED_WOUNDS).
-_TOGGLES: dict[str, Callable[[health_edits.NamedWounded], Command]] = {
-    "Incapacitating": health_edits.toggle_incapacitated,
-    "Dead": health_edits.toggle_dead,
-}
-
 
 def run_direct(run: Run, step: Command | None) -> None:
     """Run a Direct edit's step; None, a click that changes nothing, runs
@@ -39,7 +32,7 @@ def run_direct(run: Run, step: Command | None) -> None:
 
 
 def fatigue_ladder(
-    record: health_edits.Tiring,
+    record: health_edits.HasFatigue,
     levels: Sequence[tuple[str, int, bool]],
     p: Palette,
     run: Run,
@@ -59,7 +52,7 @@ def fatigue_ladder(
 
 
 def wound_track(
-    record: health_edits.NamedWounded,
+    record: health_edits.NamedWithWounds,
     bands: Sequence[cs.WoundBand],
     p: Palette,
     run: Run,
@@ -78,5 +71,7 @@ def wound_track(
         run_direct(run, change(record, name.lower()))
 
     track.wound_clicked.connect(clicked)
-    track.mark_clicked.connect(lambda name: run(_TOGGLES[name](record)))
+    track.mark_clicked.connect(
+        lambda name: run(health_edits.MARKED_WOUNDS[name].toggle(record))
+    )
     return track

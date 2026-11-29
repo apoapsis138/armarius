@@ -332,8 +332,6 @@ class FamiliarPage(QWidget):
                     f, fs.fatigue_track(f), p, self.run, editable=not seat.read_only()
                 ),
                 fact_grid(fs.health_facts(f), p, 4),
-                # The Fatigue chips set the level; the form stays for the
-                # terminal.
                 edits=self._edit("Wounds", label="Wounds"),
             ),
             section(

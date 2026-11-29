@@ -119,7 +119,11 @@ def add_wound(wounds: Wounds, severity: str, source: str = INJURY) -> None:
 
 def heal_wound(wounds: Wounds, severity: str) -> None:
     """One fewer wound of `severity`, its state gone with it: a plain wound
-    first, so those that matter for Recovery stay, else the most recent."""
+    first, so those that matter for Recovery stay, else the most recent
+    ("dead" clears the mark, as add_wound sets it)."""
+    if severity == "dead":
+        wounds.dead = False
+        return
     set_states(wounds, without_one(states(wounds), severity))
 
 

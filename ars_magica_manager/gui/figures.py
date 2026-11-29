@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import artwork, medallions, references, viewing, world
+from .. import artwork, health_edits, medallions, references, viewing, world
 from ..markup import markdown_text
 from ..models import Attitude, Saga
 from ..sheets import character as cs
@@ -397,6 +397,16 @@ class CordFigure(QWidget):
         painter.end()
 
 
+def _released_inside(
+    widget: QWidget, event: QMouseEvent, release: Callable[[QMouseEvent], None]
+) -> bool:
+    """Hand the release `event` to Qt (`release`, the base class's), then
+    say whether it ends a click on `widget`: let go inside it. The caller
+    fires its click after, last, as that redraws the page, widget and all."""
+    release(event)
+    return widget.rect().contains(event.position().toPoint())
+
+
 class WoundBox(QWidget):
     """One wound band's box: filled in the band's colour when there is a
     wound of that kind, with the count when there is more than one.
@@ -465,8 +475,11 @@ class WoundBox(QWidget):
         return self.toolTip()
 
     def event(self, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.ToolTip and self.on_click is not None:
-            assert isinstance(event, QHelpEvent)
+        if (
+            event.type() == QEvent.Type.ToolTip
+            and isinstance(event, QHelpEvent)
+            and self.on_click is not None
+        ):
             QToolTip.showText(event.globalPos(), self.tip_at(event.pos()), self)
             return True
         return super().event(event)
@@ -501,11 +514,10 @@ class WoundBox(QWidget):
         self.doubled = bool(self.marks)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        super().mouseReleaseEvent(event)
-        # The click comes last: it redraws the page, box and all.
+        inside = _released_inside(self, event, super().mouseReleaseEvent)
         at = event.position()
         doubled, self.doubled = self.doubled, False
-        if self.on_click is None or doubled or not self.rect().contains(at.toPoint()):
+        if self.on_click is None or doubled or not inside:
             return
         if event.button() == Qt.MouseButton.LeftButton:
             self.on_click(not self._at_badge(at))
@@ -543,7 +555,8 @@ class WoundTrack(QWidget):
     wound's name as shown (Light), and whether to add one (True) or heal
     one (False), for the counted wounds (sheets.character's
     COUNTED_WOUNDS); and by `mark_clicked` which marked one
-    (Incapacitating, Dead: MARKED_WOUNDS) was clicked, to mark or clear.
+    (Incapacitating, Dead: health_edits.MARKED_WOUNDS) was clicked, to
+    mark or clear.
     The page decides what each does."""
 
     wound_clicked = Signal(str, bool)
@@ -560,14 +573,14 @@ class WoundTrack(QWidget):
         row.setSpacing(14)
         for i, band in enumerate(bands):
             colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
-            marks = cs.MARKED_WOUNDS.get(band.name, "")
+            marked = health_edits.MARKED_WOUNDS.get(band.name)
             box = WoundBox(
                 band.name,
                 band.count,
                 colour.name(),
                 p,
                 self._on_click(band.name) if clickable else None,
-                marks,
+                marked.state if marked else "",
             )
             self._boxes[band.name] = box
             cell = QVBoxLayout()
@@ -587,7 +600,7 @@ class WoundTrack(QWidget):
     def _on_click(self, name: str) -> Callable[[bool], None] | None:
         """What a click on the box of the wound `name` says: which signal,
         or None for a wound that takes no clicks."""
-        if name in cs.MARKED_WOUNDS:
+        if name in health_edits.MARKED_WOUNDS:
             return lambda _: self.mark_clicked.emit(name)
         if name in cs.COUNTED_WOUNDS:
             return lambda add: self.wound_clicked.emit(name, add)
@@ -608,12 +621,11 @@ class _Chip(QLabel):
             self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        super().mouseReleaseEvent(event)
-        # The click comes last: it redraws the page, chip and all.
+        inside = _released_inside(self, event, super().mouseReleaseEvent)
         if (
-            self.on_click is not None
+            inside
+            and self.on_click is not None
             and event.button() == Qt.MouseButton.LeftButton
-            and self.rect().contains(event.position().toPoint())
         ):
             self.on_click()
 

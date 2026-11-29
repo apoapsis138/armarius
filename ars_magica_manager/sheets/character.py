@@ -952,11 +952,8 @@ WARPING_TOP, DECREPITUDE_TOP = 10, 5
 
 #: The Damage Table's wounds that are counted one by one (a character may
 #: have any number, DE p. 404); Incapacitating and Dead are either marked
-#: or not.
+#: or not (health_edits.MARKED_WOUNDS).
 COUNTED_WOUNDS = ("Light", "Medium", "Heavy")
-#: The Damage Table's wounds that are marked or not, each by the state it
-#: marks (DE p. 404).
-MARKED_WOUNDS = {"Incapacitating": "Incapacitated", "Dead": "Dead"}
 
 
 @dataclass(frozen=True)

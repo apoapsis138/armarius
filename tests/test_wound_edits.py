@@ -209,6 +209,17 @@ def test_marking_dead_asks_first(kind: Callable[[Wounds], Record]) -> None:
 
 
 @pytest.mark.parametrize("kind", KINDS)
+def test_marking_dead_with_no_name_asks_without_one(
+    kind: Callable[[Wounds], Record],
+) -> None:
+    record = kind(Wounds())
+    record.name = ""
+    step = health_edits.toggle_dead(record)
+    assert isinstance(step, Confirm)
+    assert step.question == "Mark as Dead?"
+
+
+@pytest.mark.parametrize("kind", KINDS)
 def test_clearing_dead_asks_nothing(kind: Callable[[Wounds], Record]) -> None:
     record = kind(Wounds(dead=True, incapacitated=True))
     _run(health_edits.toggle_dead(record))
