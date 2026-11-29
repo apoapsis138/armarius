@@ -136,11 +136,13 @@ from .editing import (
     Chooser,
     RowVerb,
     Run,
+    RunRedrawn,
     Section,
     choose_cards,
     choose_rows,
     follower,
     give_verb,
+    run_nothing,
     verb_buttons,
 )
 from .figures import (
@@ -769,7 +771,7 @@ class CharacterSheet(QWidget):
         character: Character,
         palette: Palette,
         open_familiar: Callable[[str], None] = lambda _id: None,
-        run: Callable[[Command], None] = lambda _command: None,
+        run: RunRedrawn = run_nothing,
         controls: RecordControls | None = None,
         placer: Placer | None = None,
         open_sanctum: Callable[[], None] | None = None,
@@ -796,6 +798,12 @@ class CharacterSheet(QWidget):
                 self._inspect_characteristic,
                 # An animal grog has Cunning, not Intelligence.
                 {"intelligence": "Cunning"} if character.animal else None,
+                lambda name, score, move: self.header.save(
+                    cf.set_characteristic(self.character, name, score),
+                    name,
+                    move,
+                    self.run,
+                ),
             ),
         )
         outer.addWidget(self.header)

@@ -231,6 +231,14 @@ one form. Click a card to see it in the inspector: what the
 Characteristic is for, as the book describes it, and its score. The card
 stays outlined until something else on the page is chosen.
 
+To change one score, double-click its card, or press Enter or F2 on a
+card that has the focus, and type the new score on the card; the arrow
+keys step it by 1. Enter, or clicking away, saves; Esc leaves it as it
+was; Tab saves and goes on to the next card. A familiar's change always
+asks first ("Change Quickness from +3 to +2?"), as an In Play
+character's does: Characteristics are fixed once play begins (p. 27).
+**Edit** stays for setting all ten at once.
+
 Base Soak and Magic Resistance are typed as the creature's statistics give
 them. **The app works out:** nothing here.
 

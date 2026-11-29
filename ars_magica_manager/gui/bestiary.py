@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork, creatures, section_verbs
 from .. import sheet_text as st
+from ..forms import character as cf
 from ..forms import secrets as secret_forms
 from ..forms import virtue as virtue_forms
 from ..forms import world as world_forms
@@ -42,7 +43,7 @@ from .character_sheet import (
     table_section,
     trait_section,
 )
-from .editing import Chooser, Run, follower, verb_buttons
+from .editing import Chooser, RunRedrawn, follower, run_nothing, verb_buttons
 from .figures import fact_grid, fatigue_ladder, prose, wound_track
 from .manage import RecordControls
 from .pages import page_header
@@ -79,7 +80,7 @@ class CreaturePage(QWidget):
         saga: Saga,
         creature: Creature,
         p: Palette,
-        run: Run = lambda _command: None,
+        run: RunRedrawn = run_nothing,
         controls: RecordControls | None = None,
     ) -> None:
         super().__init__()
@@ -99,6 +100,12 @@ class CreaturePage(QWidget):
                 p,
                 self._inspect_characteristic,
                 {"intelligence": "Cunning"} if creature.cunning else None,
+                lambda name, score, move: self.header.save(
+                    cf.set_characteristic(self.creature, name, score),
+                    name,
+                    move,
+                    self.run,
+                ),
             ),
         )
         outer.addWidget(self.header)
