@@ -24,8 +24,10 @@ from __future__ import annotations
 from typing import Any
 
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog, QFileDialog, QPushButton, QWidget
 
+from ars_magica_manager.gui.figures import FatigueLadder
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
 from ars_magica_manager.paths import APP_NAME
 
@@ -140,6 +142,18 @@ def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:
         if found:
             return found
     raise AssertionError(f"No section {title!r} with buttons")
+
+
+def fatigue_chip(page: QWidget, name: str) -> QWidget:
+    """The Fatigue chip showing `name` (Winded, Tired...) on the page's
+    Health section."""
+    [ladder] = page.findChildren(FatigueLadder)
+    return ladder.chip(name)
+
+
+def click(widget: QWidget, button: Qt.MouseButton = Qt.MouseButton.LeftButton) -> None:
+    """Click `widget` with the mouse, as the user does."""
+    QTest.mouseClick(widget, button)
 
 
 def assert_framed(window: Any) -> None:

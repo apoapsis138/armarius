@@ -1,15 +1,41 @@
-"""Direct edits on a Health section: each click is a core command run by
-the page, changing only the value it names (no Diary entry, no knock-on
-to Fatigue). They work on anything holding Wounds: a character, a
-familiar, a creature."""
+"""Direct edits to a record's health: what clicking a value on its Health
+section does, as a core command (ADR 0034). Each takes the record (a
+character, a familiar or a creature: anything holding wounds and a
+Fatigue Level) and returns the step a front-end runs, as an Edit form's
+Save is run, or None when the click would change nothing. A click
+changes only the value it names: no Diary entry, no knock-on between
+Wounds and Fatigue, nothing else on the sheet."""
 
 from __future__ import annotations
 
 from typing import Protocol
 
 from .commands import Act
-from .models import Wounds
+from .models import FatigueLevel, Wounds
 from .rules import recovery
+
+SOURCE = "Ars Magica Definitive Edition, Fatigue, p. 403"
+
+# -- Fatigue (DE p. 403) --
+
+
+class Tiring(Protocol):
+    """Anything with a Fatigue Level to set."""
+
+    fatigue_level: FatigueLevel
+
+
+def set_fatigue(record: Tiring, level: FatigueLevel) -> Act | None:
+    """Set `record`'s Fatigue Level to `level`; None if it is there
+    already, so clicking the lit chip changes and saves nothing."""
+    if record.fatigue_level == level:
+        return None
+
+    def apply() -> None:
+        record.fatigue_level = level
+
+    return Act(apply)
+
 
 # -- wounds: add or heal one of a severity --
 

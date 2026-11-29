@@ -418,6 +418,11 @@ wide), its Fatigue levels, and the wounds and Fatigue it has now. Edit
 to record the wounds it takes and how tired it is. A creature that
 can't be wounded, or never tires, says so here instead.
 
+<!-- gui -->
+Click a Fatigue level to set its Fatigue Level to it at once, with no
+form.
+<!-- /gui -->
+
 ## Powers & Vis
 <!-- help: tab-cr-powers -->
 

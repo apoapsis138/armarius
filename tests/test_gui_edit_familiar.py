@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import answering, buttons, click, fatigue_chip, section_buttons
 from PySide6.QtWidgets import QApplication
 from screen_helpers import _sample_saga_with_covenant
 
@@ -18,6 +18,7 @@ from ars_magica_manager import familiars as fam
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.familiar import FamiliarPage
+from ars_magica_manager.gui.figures import FatigueLadder
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
@@ -79,6 +80,17 @@ def test_the_bond_edits_binding_and_health_edits_wounds(app):
     answering(window, {"light": "1"})
     section_buttons(_page(window), "Health")["Wounds"].click()
     assert _saved(saga_id).wounds.light == 1
+
+
+def test_clicking_a_fatigue_chip_sets_its_level_and_the_fatigue_button_is_gone(app):
+    window, saga_id = _window()
+    page = _page(window)
+    assert list(section_buttons(page, "Health")) == ["Wounds"]
+    answering(window)  # a Direct edit asks nothing
+    click(fatigue_chip(page, "Weary"))
+    assert _saved(saga_id).fatigue_level == "weary"
+    [ladder] = _page(window).findChildren(FatigueLadder)
+    assert ladder.lit == "Weary"
 
 
 def test_a_natural_weapon_is_added_and_a_trait_too(app):

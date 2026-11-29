@@ -758,8 +758,9 @@ wounds and a Soak adjustment. The Edit Fatigue button, or Edit Fatigue in
 More (`m`), sets the Fatigue Level.
 <!-- /tui -->
 <!-- gui -->
-The **Wounds** button beside the section edits the wounds and a Soak
-adjustment, and the **Fatigue** button sets the Fatigue Level.
+Click a Fatigue level (Fresh to Unconscious) to set the Fatigue Level to
+it at once, with no form. The lit one is the level now. The **Wounds**
+button beside the section edits the wounds and a Soak adjustment.
 <!-- /gui -->
 
 Wounds and Fatigue take their penalty from every roll and total, the
