@@ -199,6 +199,14 @@ Characteristic is for, as the book describes it, its score, and the
 Aging Points the character has in it, with the point that will lower it.
 The card stays outlined until something else on the sheet is chosen.
 An animal's Cunning card describes Cunning.
+
+To change one score, double-click its card, or press Enter or F2 on a
+card that has the focus, and type the new score on the card; the arrow
+keys step it by 1. Enter, or clicking away, saves; Esc leaves it as it
+was; Tab saves and goes on to the next card. Any whole number is taken.
+Characteristics are fixed for most characters once play begins (p. 27),
+so In Play a change asks first ("Change Strength from +1 to +2?"); In
+Creation it doesn't. A score left as it was changes nothing.
 <!-- /gui -->
 
 So much of the sheet is worked out from them: Soak, Encumbrance, Casting

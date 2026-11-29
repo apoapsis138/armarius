@@ -13,7 +13,9 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QSpinBox
 from support import everything_saga
 
 from ars_magica_manager import players, seat, storage
@@ -107,10 +109,8 @@ def test_a_player_reads_every_page_and_changes_nothing(
         assert reads in shown
 
 
-@pytest.mark.parametrize("kind", ["character", "familiar", "creature"])
-def test_a_player_can_still_inspect_a_characteristic_card(
-    window: MainWindow, kind: str
-) -> None:
+def _strength(window: MainWindow, kind: str) -> tuple[SheetHeader, ClickableCard]:
+    """The page of `kind`'s header, and its Strength card."""
     assert window.saga is not None
     PAGES[kind][0](window, window.saga)
     page = window.page()
@@ -123,6 +123,24 @@ def test_a_player_can_still_inspect_a_characteristic_card(
         for card in cards.findChildren(ClickableCard)
         if any(c.words == "Strength" for c in card.findChildren(Caption))
     ]
+    return header, strength
+
+
+@pytest.mark.parametrize("kind", ["character", "familiar", "creature"])
+def test_a_player_can_still_inspect_a_characteristic_card(
+    window: MainWindow, kind: str
+) -> None:
+    header, strength = _strength(window, kind)
     strength.clicked()
     assert header.codex is not None
     assert header.codex.inspector.title.text() == "Strength"
+
+
+@pytest.mark.parametrize("kind", ["character", "familiar", "creature"])
+def test_a_players_double_click_on_a_characteristic_card_opens_no_field(
+    window: MainWindow, kind: str
+) -> None:
+    _header, strength = _strength(window, kind)
+    QTest.mouseDClick(strength, Qt.MouseButton.LeftButton)
+    QTest.keyClick(strength, Qt.Key.Key_F2)
+    assert strength.findChildren(QSpinBox) == []

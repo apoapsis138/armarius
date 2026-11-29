@@ -21,6 +21,7 @@ from .. import artwork, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
+from ..forms import character as cf
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
 from ..models import Familiar, Saga
@@ -35,7 +36,7 @@ from .character_sheet import (
     trait_section,
     vf_card,
 )
-from .editing import Chooser, Run, choose_cards, verb_buttons
+from .editing import Chooser, RunRedrawn, choose_cards, run_nothing, verb_buttons
 from .figures import (
     CordFigure,
     Seal,
@@ -85,7 +86,7 @@ class FamiliarPage(QWidget):
         saga: Saga,
         familiar: Familiar,
         p: Palette,
-        run: Run = lambda _command: None,
+        run: RunRedrawn = run_nothing,
         controls: RecordControls | None = None,
     ) -> None:
         super().__init__()
@@ -108,6 +109,12 @@ class FamiliarPage(QWidget):
                     *characteristic_rules.inspected(
                         name, getattr(self.familiar.characteristics, name)
                     )
+                ),
+                edit=lambda name, score, move: self.header.save(
+                    cf.set_characteristic(self.familiar, name, score),
+                    name,
+                    move,
+                    self.run,
                 ),
             ),
         )

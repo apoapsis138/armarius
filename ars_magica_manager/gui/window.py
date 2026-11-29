@@ -1793,13 +1793,16 @@ class MainWindow(QMainWindow):
         then: Callable[[], None] | None = None,
         *,
         ended: Callable[[object], None] | None = None,
+        redrawn: Callable[[QWidget], None] | None = None,
     ) -> None:
         """Run a button's steps (commands.py), each in its dialog; once
         the last is answered, save the saga and show the page again at the
         same chapter and place (or, given `then`, call it instead: a
         menu's New shows the new record; given `ended`, call it with what
-        the steps ended with). Cancelling any step changes nothing. While
-        a step is open, other steps wait: the open one is shown instead."""
+        the steps ended with; given `redrawn`, hand it the page shown
+        again, to carry on there). Cancelling any step changes nothing.
+        While a step is open, other steps wait: the open one is shown
+        instead."""
         if self.saga is None:
             return
         if self._step_open():
@@ -1824,7 +1827,7 @@ class MainWindow(QMainWindow):
         if isinstance(outcome, Then):
             # Kept and saved; the page is drawn again before the next step.
             self.redraw()
-            self.run(outcome.step, then, ended=ended)
+            self.run(outcome.step, then, ended=ended, redrawn=redrawn)
             return
         step = outcome.end
         if ended is not None:
@@ -1847,6 +1850,9 @@ class MainWindow(QMainWindow):
             then()
         else:
             self.redraw()
+            shown = self.page()
+            if redrawn is not None and shown is not None:
+                redrawn(shown)
         if isinstance(step, list) and step:
             self.tell(title, "\n".join(step))
 

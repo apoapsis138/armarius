@@ -13,6 +13,7 @@ over the page, one after another when a button asks several things.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from typing import Protocol
 
 from PySide6.QtCore import QModelIndex, QSortFilterProxyModel
 from PySide6.QtWidgets import (
@@ -30,6 +31,22 @@ from .themes import Palette
 from .widgets import ClickableCard, edit_button
 
 Run = Callable[[Command], None]
+
+
+class RunRedrawn(Protocol):
+    """A page's Run that can also hand `redrawn` the page drawn again
+    once the steps are saved (MainWindow.run), to carry on there."""
+
+    def __call__(
+        self, command: Command, /, *, redrawn: Callable[[QWidget], None] | None = None
+    ) -> None: ...
+
+
+def run_nothing(
+    _command: Command, /, *, redrawn: Callable[[QWidget], None] | None = None
+) -> None:
+    """A page's run with no window to run it (a page built alone)."""
+
 
 #: A further button acting on the chosen row: its words, its icon's
 #: concept, its first step (for the row) and whether it can act on the
