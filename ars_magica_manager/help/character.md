@@ -766,7 +766,9 @@ Wounds and Fatigue take their penalty from every roll and total, the
 Casting Score and certamen included, but not from Soak or Recovery rolls.
 Listed under the wounds are any wound that isn't an injury (a disease,
 poison or deprivation), any wound with stable rolls behind it, bruises and
-the Recovery Total.
+the Recovery Total. Lowering a count in the Wounds form takes away plain
+injuries first (no other source, stable rolls or first aid), so those
+wounds stay; a wound added later starts as a plain injury.
 
 **Recovery** adds up these (DE pp. 289, 267, 405; Realms of Power: The
 Infernal p. 12):

@@ -36,7 +36,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from .. import catalog
-from ..models import Character, Saga, Wounds, WoundState
+from ..models import Character, Saga, Wounds, WoundState, without_one
 from . import aura_kinds, chirurgy, derived, dice, disease, effects, lab_stats, realms
 from .breakdown import Breakdown, Line
 from .lab import ability_score
@@ -115,6 +115,12 @@ def add_wound(wounds: Wounds, severity: str, source: str = INJURY) -> None:
         return  # one Incapacitating wound is the state, not a count
     found.append(WoundState(severity, source))
     set_states(wounds, found)
+
+
+def heal_wound(wounds: Wounds, severity: str) -> None:
+    """One fewer wound of `severity`, its state gone with it: a plain wound
+    first, so those that matter for Recovery stay, else the most recent."""
+    set_states(wounds, without_one(states(wounds), severity))
 
 
 # -- the Recovery Total --
