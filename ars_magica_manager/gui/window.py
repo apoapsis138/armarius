@@ -174,6 +174,7 @@ from .seasons import SeasonsPage
 from .seat_chip import SeatChip, cut
 from .session_page import SessionPage
 from .settings_window import SettingsWindow
+from .sheet_header import finish_editing
 from .stores import SPOT_LISTS, StorePage
 from .style import gilding, snapping
 from .style.frame import (
@@ -635,9 +636,12 @@ class MainWindow(QMainWindow):
 
     def _on_hotkey(self, key: str, act: Callable[[], object]) -> None:
         """Do what `key` does, unless it is a typed key and something is
-        being typed or a step is open (hotkeys.is_typed)."""
+        being typed or a step is open (hotkeys.is_typed). A score being
+        typed in a Characteristic card is saved first, as the key may
+        leave the page."""
         if hotkeys.is_typed(key) and (self._typing() or self._step_open()):
             return
+        finish_editing()
         act()
 
     def _typing(self) -> bool:

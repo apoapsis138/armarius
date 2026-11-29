@@ -1,13 +1,16 @@
 """Editing a Characteristic in place on the desktop's character, familiar
 and creature sheets: a double-click (or Enter or F2 on a focused card)
-turns the card's number into a field; Enter or clicking away saves, Esc
-cancels, Tab saves and edits the next card. An In Play character's and a
-familiar's change asks first (Ars Magica Definitive Edition p. 27); an In
-Creation character's and a creature's doesn't."""
+turns the card's number into a field; Enter or clicking away saves, and
+the click lands where it was made; Esc cancels; Tab saves and edits the
+next card, Shift+Tab the one before; a key that leaves the page (Help,
+Find) saves first. An In Play character's and a familiar's change asks
+first (Ars Magica Definitive Edition p. 27); an In Creation character's
+and a creature's doesn't."""
 
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 import pytest
 
@@ -18,7 +21,7 @@ from gui_steps import answering
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QTextDocument, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QSpinBox
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QPushButton, QSpinBox
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
@@ -28,6 +31,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.familiar import FamiliarPage
+from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.sheet_header import Caption
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
@@ -35,6 +39,9 @@ from ars_magica_manager.models import Characteristics
 
 #: A page whose header holds Characteristic cards.
 Page = CharacterSheet | FamiliarPage | CreaturePage
+
+#: The scores every page starts with.
+SCORES = Characteristics(strength=1, stamina=2, communication=-2)
 
 
 @pytest.fixture(scope="module")
@@ -57,6 +64,8 @@ def _window() -> MainWindow:
 
 def _shown(window: MainWindow) -> Page:
     window.show()
+    window.activateWindow()
+    QTest.qWaitForWindowActive(window)
     _settle()
     page = window.page()
     assert isinstance(page, CharacterSheet | FamiliarPage | CreaturePage)
@@ -68,7 +77,7 @@ def _character_sheet(in_creation: bool) -> tuple[MainWindow, Page]:
     saga = _sample_saga_with_covenant()
     character = saga.characters[0]
     character.in_creation = in_creation
-    character.characteristics = Characteristics(strength=1, stamina=2)
+    character.characteristics = SCORES
     window.load(saga)
     window.show_character(character.id)
     return window, _shown(window)
@@ -79,7 +88,7 @@ def _familiar_page() -> tuple[MainWindow, Page]:
     saga = _sample_saga_with_covenant()
     magus = next(c for c in saga.characters if c.type == "magus")
     familiar = fam.bind_familiar(saga, magus, "Nox")
-    familiar.characteristics = Characteristics(quickness=3)
+    familiar.characteristics = SCORES
     window.load(saga)
     window.open_familiar(familiar.id)
     return window, _shown(window)
@@ -89,10 +98,29 @@ def _creature_page() -> tuple[MainWindow, Page]:
     window = _window()
     saga = everything_saga()
     aeolus = next(c for c in saga.creatures if c.id == "aeolus")
-    aeolus.characteristics = Characteristics(communication=-2)
+    aeolus.characteristics = SCORES
     window.load(saga)
     window.open_creature("aeolus")
     return window, _shown(window)
+
+
+#: Each sheet with the cards, as a test opens it: a character In
+#: Creation (whose change doesn't ask), a familiar (whose change asks),
+#: a creature (whose change doesn't ask).
+PAGES: dict[str, Callable[[], tuple[MainWindow, Page]]] = {
+    "character": lambda: _character_sheet(in_creation=True),
+    "familiar": _familiar_page,
+    "creature": _creature_page,
+}
+
+each_page = pytest.mark.parametrize("kind", list(PAGES))
+
+
+def _opened(kind: str) -> tuple[MainWindow, Page]:
+    """`kind`'s page, every question it asks answered Yes."""
+    window, page = PAGES[kind]()
+    answering(window, *[True] * 8)
+    return window, page
 
 
 def _card(window: MainWindow, caption: str) -> ClickableCard:
@@ -136,47 +164,53 @@ def _record(page: Page) -> Characteristics:
     return page.creature.characteristics
 
 
-def test_a_double_click_typing_and_enter_saves_a_creatures_score(
-    app: QApplication,
-) -> None:
-    window, page = _creature_page()
-    asked = answering(window)
-    QTest.mouseDClick(_card(window, "Communication"), Qt.MouseButton.LeftButton)
-    field = _field(_card(window, "Communication"))
-    assert field is not None
-    _type(field, "-6")
-    QTest.keyClick(field, Qt.Key.Key_Return)
-    _settle()
-    assert asked == []
-    assert _record(page).communication == -6
-    assert _shown_number(window, "Communication") == "-6"
-
-
-def _edit(window: MainWindow, caption: str, words: str, key: Qt.Key) -> None:
-    """Double-click the card captioned `caption`, type `words`, press `key`."""
+def _opened_field(window: MainWindow, caption: str) -> QSpinBox:
+    """Double-click the card captioned `caption`: its field."""
     QTest.mouseDClick(_card(window, caption), Qt.MouseButton.LeftButton)
     field = _field(_card(window, caption))
     assert field is not None
+    return field
+
+
+def _edit(
+    window: MainWindow,
+    caption: str,
+    words: str,
+    key: Qt.Key,
+    modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier,
+) -> None:
+    """Double-click the card captioned `caption`, type `words`, press `key`."""
+    field = _opened_field(window, caption)
     _type(field, words)
-    QTest.keyClick(field, key)
+    QTest.keyClick(field, key, modifiers)
     _settle()
 
 
-@pytest.mark.parametrize("yes", [True, False])
-def test_a_familiars_change_asks_first(app: QApplication, yes: bool) -> None:
-    window, page = _familiar_page()
-    asked = answering(window, yes)
-    _edit(window, "Quickness", "2", Qt.Key.Key_Return)
-    assert [getattr(d, "question", "") for d in asked] == [
-        "Change Quickness from +3 to +2?"
-    ]
-    assert _record(page).quickness == (2 if yes else 3)
-    assert _shown_number(window, "Quickness") == ("+2" if yes else "+3")
+def _inspected(window: MainWindow) -> str:
+    page = window.page()
+    assert isinstance(page, CharacterSheet | FamiliarPage | CreaturePage)
+    return page.codex.inspector.title.text()
+
+
+@each_page
+@pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_Enter])
+def test_typing_and_enter_saves(app: QApplication, kind: str, key: Qt.Key) -> None:
+    window, page = _opened(kind)
+    _edit(window, "Strength", "-6", key)
+    assert _record(page).strength == -6
+    assert _shown_number(window, "Strength") == "-6"
 
 
 @pytest.mark.parametrize("yes", [True, False])
-def test_an_in_play_characters_change_asks_first(app: QApplication, yes: bool) -> None:
-    window, page = _character_sheet(in_creation=False)
+@pytest.mark.parametrize(
+    "opened",
+    [lambda: _character_sheet(in_creation=False), _familiar_page],
+    ids=["in-play-character", "familiar"],
+)
+def test_an_in_play_characters_and_a_familiars_change_asks_first(
+    app: QApplication, opened: Callable[[], tuple[MainWindow, Page]], yes: bool
+) -> None:
+    window, page = opened()
     asked = answering(window, yes)
     _edit(window, "Strength", "2", Qt.Key.Key_Return)
     assert [getattr(d, "question", "") for d in asked] == [
@@ -186,54 +220,108 @@ def test_an_in_play_characters_change_asks_first(app: QApplication, yes: bool) -
     assert _shown_number(window, "Strength") == ("+2" if yes else "+1")
 
 
-def test_an_in_creation_characters_change_saves_without_asking(
-    app: QApplication,
+@pytest.mark.parametrize("kind", ["character", "creature"])
+def test_an_in_creation_characters_and_a_creatures_change_saves_without_asking(
+    app: QApplication, kind: str
 ) -> None:
-    window, page = _character_sheet(in_creation=True)
+    window, page = PAGES[kind]()
     asked = answering(window)
-    _edit(window, "Strength", "5", Qt.Key.Key_Enter)
+    _edit(window, "Strength", "5", Qt.Key.Key_Return)
     assert asked == []
     assert _record(page).strength == 5
 
 
-def test_esc_leaves_the_score(app: QApplication) -> None:
-    window, page = _creature_page()
+@each_page
+def test_esc_leaves_the_score(app: QApplication, kind: str) -> None:
+    window, page = PAGES[kind]()
     asked = answering(window)
-    _edit(window, "Communication", "4", Qt.Key.Key_Escape)
+    _edit(window, "Strength", "4", Qt.Key.Key_Escape)
     assert asked == []
-    assert _record(page).communication == -2
-    assert _field(_card(window, "Communication")) is None
-    assert _shown_number(window, "Communication") == "-2"
+    assert _record(page).strength == 1
+    assert _field(_card(window, "Strength")) is None
+    assert _shown_number(window, "Strength") == "+1"
 
 
-def test_clicking_away_saves(app: QApplication) -> None:
-    window, page = _creature_page()
-    answering(window)
-    QTest.mouseDClick(_card(window, "Communication"), Qt.MouseButton.LeftButton)
-    field = _field(_card(window, "Communication"))
-    assert field is not None
-    _type(field, "1")
-    QTest.mouseClick(_card(window, "Strength"), Qt.MouseButton.LeftButton)
+@each_page
+def test_clicking_another_card_saves_and_shows_that_card(
+    app: QApplication, kind: str
+) -> None:
+    window, page = _opened(kind)
+    _type(_opened_field(window, "Strength"), "3")
+    QTest.mouseClick(_card(window, "Stamina"), Qt.MouseButton.LeftButton)
     _settle()
-    assert _record(page).communication == 1
-    assert _shown_number(window, "Communication") == "+1"
+    assert _record(page).strength == 3
+    assert _shown_number(window, "Strength") == "+3"
+    assert _inspected(window) == "Stamina"
 
 
-def test_tab_saves_and_edits_the_next_card(app: QApplication) -> None:
-    window, page = _character_sheet(in_creation=True)
-    answering(window)
+@each_page
+def test_clicking_the_cards_edit_saves_and_opens_its_form(
+    app: QApplication, kind: str
+) -> None:
+    window, page = PAGES[kind]()
+    # The familiar's change asks first; then the form, saved as it opens.
+    asked = answering(window, *([True] if kind == "familiar" else []), {})
+    _type(_opened_field(window, "Strength"), "3")
+    shown = window.page()
+    assert isinstance(shown, CharacterSheet | FamiliarPage | CreaturePage)
+    edit = shown.characteristics_edit
+    assert isinstance(edit, QPushButton)
+    QTest.mouseClick(edit, Qt.MouseButton.LeftButton)
+    _settle()
+    assert _record(page).strength == 3
+    assert asked and asked[-1].windowTitle() == "Edit Characteristics"
+
+
+def test_a_click_in_the_fields_own_menu_leaves_it_open(app: QApplication) -> None:
+    window, _page = _opened("creature")
+    field = _opened_field(window, "Strength")
+    line = field.lineEdit()
+    assert line is not None
+    menu = QMenu(line)
+    menu.addAction("Copy")
+    menu.popup(field.mapToGlobal(QPoint(0, field.height())))
+    _settle()
+    QTest.mouseClick(menu, Qt.MouseButton.LeftButton, pos=QPoint(4, 4))
+    _settle()
+    menu.close()
+    assert _field(_card(window, "Strength")) is not None
+
+
+@each_page
+@pytest.mark.parametrize(
+    ("key", "modifiers"),
+    [
+        (Qt.Key.Key_F1, Qt.KeyboardModifier.NoModifier),
+        (Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier),
+    ],
+    ids=["help", "find"],
+)
+def test_a_key_that_leaves_the_page_saves_the_score_first(
+    app: QApplication, kind: str, key: Qt.Key, modifiers: Qt.KeyboardModifier
+) -> None:
+    window, page = _opened(kind)
+    _edit(window, "Strength", "3", key, modifiers)
+    assert _record(page).strength == 3
+    if key == Qt.Key.Key_F1:
+        assert isinstance(window.page(), HelpPage)
+
+
+@each_page
+def test_tab_saves_and_edits_the_next_card_and_shift_tab_the_one_before(
+    app: QApplication, kind: str
+) -> None:
+    window, page = _opened(kind)
     _edit(window, "Strength", "3", Qt.Key.Key_Tab)
     assert _record(page).strength == 3
     field = _field(_card(window, "Stamina"))
     assert field is not None and field.hasFocus()
-    shown = window.page()
-    assert isinstance(shown, CharacterSheet)
-    assert shown.codex.inspector.title.text() == "Stamina"
+    assert _inspected(window) == "Stamina"
     _type(field, "-1")
-    QTest.keyClick(field, Qt.Key.Key_Tab)
+    QTest.keyClick(field, Qt.Key.Key_Backtab, Qt.KeyboardModifier.ShiftModifier)
     _settle()
     assert _record(page).stamina == -1
-    assert _field(_card(window, "Presence")) is not None
+    assert _field(_card(window, "Strength")) is not None
 
 
 def test_tab_answered_no_still_edits_the_next_card(app: QApplication) -> None:
@@ -244,20 +332,23 @@ def test_tab_answered_no_still_edits_the_next_card(app: QApplication) -> None:
     assert _field(_card(window, "Stamina")) is not None
 
 
-def test_tab_on_an_unchanged_score_edits_the_next_card(app: QApplication) -> None:
-    window, _page = _creature_page()
+@each_page
+def test_tab_on_an_unchanged_score_edits_the_next_card(
+    app: QApplication, kind: str
+) -> None:
+    window, _page = PAGES[kind]()
     asked = answering(window)
-    _edit(window, "Strength", "0", Qt.Key.Key_Tab)
+    _edit(window, "Strength", "1", Qt.Key.Key_Tab)
     assert asked == []
     assert _field(_card(window, "Stamina")) is not None
 
 
+@each_page
 @pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_F2])
 def test_enter_or_f2_on_a_focused_card_starts_editing(
-    app: QApplication, key: Qt.Key
+    app: QApplication, kind: str, key: Qt.Key
 ) -> None:
-    window, page = _creature_page()
-    answering(window)
+    window, page = _opened(kind)
     card = _card(window, "Presence")
     card.setFocus()
     QTest.keyClick(card, key)
@@ -270,8 +361,7 @@ def test_enter_or_f2_on_a_focused_card_starts_editing(
 
 
 def test_the_saved_card_keeps_the_focus_for_another_edit(app: QApplication) -> None:
-    window, _page = _creature_page()
-    answering(window)
+    window, _page = _opened("creature")
     card = _card(window, "Presence")
     card.setFocus()
     QTest.keyClick(card, Qt.Key.Key_F2)
@@ -287,11 +377,9 @@ def test_the_saved_card_keeps_the_focus_for_another_edit(app: QApplication) -> N
 
 
 def test_the_wheel_leaves_an_open_field_alone(app: QApplication) -> None:
-    window, page = _creature_page()
+    window, page = PAGES["creature"]()
     answering(window)
-    QTest.mouseDClick(_card(window, "Strength"), Qt.MouseButton.LeftButton)
-    field = _field(_card(window, "Strength"))
-    assert field is not None
+    field = _opened_field(window, "Strength")
     centre = QPointF(field.rect().center())
     wheel = QWheelEvent(
         centre,
@@ -306,7 +394,7 @@ def test_the_wheel_leaves_an_open_field_alone(app: QApplication) -> None:
     QApplication.sendEvent(field, wheel)
     QTest.keyClick(field, Qt.Key.Key_Return)
     _settle()
-    assert _record(page).strength == 0
+    assert _record(page).strength == 1
 
 
 def test_a_run_that_goes_on_to_another_step_still_hands_back_the_page(
@@ -339,9 +427,7 @@ def test_in_creation_the_inspector_counts_the_points_as_the_score_is_typed(
 ) -> None:
     window, page = _character_sheet(in_creation=True)
     asked = answering(window)
-    QTest.mouseDClick(_card(window, "Strength"), Qt.MouseButton.LeftButton)
-    field = _field(_card(window, "Strength"))
-    assert field is not None
+    field = _opened_field(window, "Strength")
     _settle()
     assert " spent" in _inspector_words(window)
     # +3 costs 6 points (Ars Magica Definitive Edition p. 48).
@@ -363,9 +449,7 @@ def test_in_play_the_inspector_shows_no_points_while_editing(
     app: QApplication,
 ) -> None:
     window, _page = _character_sheet(in_creation=False)
-    QTest.mouseDClick(_card(window, "Strength"), Qt.MouseButton.LeftButton)
-    field = _field(_card(window, "Strength"))
-    assert field is not None
+    field = _opened_field(window, "Strength")
     _type(field, "3")
     _settle()
     words = _inspector_words(window)
@@ -397,12 +481,13 @@ def test_f2_on_another_card_takes_the_points_away_once_left_unchanged(
     assert "Strength" in words and " spent" not in words
 
 
-def test_the_inspector_shows_the_new_score_once_saved(app: QApplication) -> None:
-    window, _page = _creature_page()
-    answering(window)
-    _edit(window, "Communication", "-6", Qt.Key.Key_Return)
+@each_page
+def test_the_inspector_shows_the_new_score_once_saved(
+    app: QApplication, kind: str
+) -> None:
+    window, _page = _opened(kind)
+    _edit(window, "Strength", "-6", Qt.Key.Key_Return)
+    assert _inspected(window) == "Strength"
     shown = window.page()
-    assert isinstance(shown, CreaturePage)
-    inspector = shown.codex.inspector
-    assert inspector.title.text() == "Communication"
-    assert inspector.subtitle.text() == "Characteristic  ·  -6"
+    assert isinstance(shown, CharacterSheet | FamiliarPage | CreaturePage)
+    assert shown.codex.inspector.subtitle.text() == "Characteristic  ·  -6"

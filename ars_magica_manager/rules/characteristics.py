@@ -111,16 +111,17 @@ def inspected(
     """The Characteristic `name` (a field of Characteristics) at `score`:
     Cunning's own description in place of Intelligence's for an animal
     (`cunning`), and for a character its `aging_points` in it, with the
-    point that drops the score by one: the first past the score's size
-    (DE p. 392), unless their Aging Points never lower a Characteristic
-    (`lowered_by_aging` False)."""
+    next point that drops the score by one: once they are more than the
+    score's size (DE p. 392), as aging.place_points checks, so the very
+    next one where a lowered score already has as many; unless their
+    Aging Points never lower a Characteristic (`lowered_by_aging` False)."""
     shown = "cunning" if cunning and name == "intelligence" else name
     description = DESCRIPTIONS[shown]
     lines = [description.text, f"[dim]({description.page})[/]"]
     if aging_points is not None:
+        dropping = max(abs(score), aging_points) + 1
         drop = (
-            f"the {_ordinal(abs(score) + 1)} drops it to {_signed(score - 1)}"
-            " (DE p. 392)."
+            f"the {_ordinal(dropping)} drops it to {_signed(score - 1)} (DE p. 392)."
             if lowered_by_aging
             else "they never lower it."
         )

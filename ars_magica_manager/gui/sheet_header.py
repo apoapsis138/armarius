@@ -26,7 +26,19 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import partial
 
-from PySide6.QtCore import QEvent, QObject, QRect, QRectF, QSize, Qt, Signal
+import shiboken6
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (
     QColor,
     QFontMetrics,
@@ -155,8 +167,10 @@ FIELD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)
 
 class ScoreField(QSpinBox):
     """A card's score while it is edited: a whole number, the arrow keys
-    stepping it by 1. Enter, or a click anywhere outside it, saves; Esc
-    cancels; Tab and Shift+Tab save and move on. `finished` says how, once:
+    stepping it by 1. Enter, or a click anywhere outside it (and outside
+    its own right-click menu), saves, the click then made on what is
+    there once saved; Esc cancels; Tab and Shift+Tab save and move on; a
+    page-wide key saves first (finish_editing). `finished` says how, once:
     the score (None when cancelled) and the move (as Edit's)."""
 
     finished = Signal(object, int)
@@ -213,15 +227,65 @@ class ScoreField(QSpinBox):
         # The wheel scrolls the sheet, never the score.
         event.ignore()
 
+    def _owns(self, widget: QWidget) -> bool:
+        """Whether `widget` is the field or in it, or in a popup opened
+        from it (its right-click menu), which is a window of its own."""
+        shown: QWidget | None = widget
+        while shown is not None:
+            if shown is self:
+                return True
+            shown = shown.parentWidget()
+        return False
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if (
-            event.type() == QEvent.Type.MouseButtonPress
-            and isinstance(watched, QWidget)
-            and watched is not self
-            and not self.isAncestorOf(watched)
+            event.type() != QEvent.Type.MouseButtonPress
+            or not isinstance(event, QMouseEvent)
+            or not isinstance(watched, QWidget)
+            or self._owns(watched)
         ):
-            self.save()
-        return False
+            return False
+        # A click away saves, which draws the page again (or first asks):
+        # the click is then made on what is under it now, not on the page
+        # that was there, once the new page is shown (a layout shows a
+        # page added to it only when the events waiting are handled).
+        window, spot = watched.window(), event.globalPosition().toPoint()
+        button = event.button()
+        self.save()
+        QTimer.singleShot(0, partial(click_at, window, spot, button))
+        return True
+
+
+def click_at(window: QWidget, spot: QPoint, button: Qt.MouseButton) -> None:
+    """Click `button` on whatever in `window` is at the screen point
+    `spot` now, if the window is still open."""
+    if not shiboken6.isValid(window) or not window.isVisible():
+        return
+    # The page drawn again is laid out first, to find what is there.
+    QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
+    target = window.childAt(window.mapFromGlobal(spot)) or window
+    local, screen = QPointF(target.mapFromGlobal(spot)), QPointF(spot)
+    for kind, held in (
+        (QEvent.Type.MouseButtonPress, button),
+        (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
+    ):
+        QApplication.sendEvent(
+            target,
+            QMouseEvent(
+                kind, local, screen, button, held, Qt.KeyboardModifier.NoModifier
+            ),
+        )
+
+
+def finish_editing() -> None:
+    """Save the score being typed in a card, if one is (or ask, as its
+    save does): before a key leaves the page (Help, Find), as a click
+    away saves it."""
+    focus = QApplication.focusWidget()
+    while focus is not None and not isinstance(focus, ScoreField):
+        focus = focus.parentWidget()
+    if isinstance(focus, ScoreField):
+        focus.save()
 
 
 class CharacteristicCard(ClickableCard):

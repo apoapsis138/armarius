@@ -375,8 +375,8 @@ chosen.
 To change one score, double-click its card, or press Enter or F2 on a
 card that has the focus, and type the new score on the card; the arrow
 keys step it by 1. Enter, or clicking away, saves at once, without
-asking; Esc leaves it as it was; Tab saves and goes on to the next card.
-Any whole number is taken: beasts go well below -3 (a fish's
+asking; Esc leaves it as it was; Tab saves and goes on to the next card,
+Shift+Tab back to the one before. Any whole number is taken: beasts go well below -3 (a fish's
 Communication is -6, p. 436). **Edit** stays for the whole stat block.
 <!-- /gui -->
 

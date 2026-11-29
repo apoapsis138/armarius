@@ -205,7 +205,8 @@ An animal's Cunning card describes Cunning.
 To change one score, double-click its card, or press Enter or F2 on a
 card that has the focus, and type the new score on the card; the arrow
 keys step it by 1. Enter, or clicking away, saves; Esc leaves it as it
-was; Tab saves and goes on to the next card. Any whole number is taken.
+was; Tab saves and goes on to the next card, Shift+Tab back to the one
+before. Any whole number is taken.
 Characteristics are fixed for most characters once play begins (p. 27),
 so In Play a change asks first ("Change Strength from +1 to +2?"); In
 Creation it doesn't. A score left as it was changes nothing.

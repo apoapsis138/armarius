@@ -15,7 +15,8 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from PySide6.QtCore import QModelIndex, QSortFilterProxyModel
+import shiboken6
+from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, SignalInstance
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QPushButton,
@@ -194,15 +195,28 @@ def verb_buttons(
     return buttons
 
 
-def choose_cards(cards: Sequence[ClickableCard], chooser: Chooser) -> None:
+def choose_cards(
+    cards: Sequence[ClickableCard],
+    chooser: Chooser,
+    shown: SignalInstance | None = None,
+) -> None:
     """Clicking a card chooses its row (as well as what it did), and the
-    chosen card is outlined."""
+    chosen card is outlined. Given `shown` (the page's Inspector.shown),
+    the chosen card lets go of its outline once the inspector shows
+    something else (another section's row, a Characteristic)."""
+    showing = False
+
     for index, card in enumerate(cards):
         before = card.clicked
 
         def clicked(index: int = index, before: Callable[[], None] = before) -> None:
+            nonlocal showing
             chooser.choose(index)
-            before()
+            showing = True
+            try:
+                before()
+            finally:
+                showing = False
 
         card.clicked = clicked
 
@@ -211,6 +225,16 @@ def choose_cards(cards: Sequence[ClickableCard], chooser: Chooser) -> None:
             card.set_chosen(index == chosen)
 
     chooser.listeners.append(outline)
+
+    def let_go() -> None:
+        # The cards may be gone while the inspector stays (a chapter
+        # drawn again): nothing is outlined then.
+        if showing or chooser.index is None or not shiboken6.isValid(cards[0]):
+            return
+        chooser.choose(None)
+
+    if shown is not None and cards:
+        shown.connect(let_go)
 
 
 def choose_rows(

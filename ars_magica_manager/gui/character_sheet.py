@@ -95,6 +95,7 @@ from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
+from ..forms.characteristic import set_characteristic
 from ..markup import escape
 from ..models import (
     CHARGED,
@@ -814,7 +815,7 @@ class CharacterSheet(QWidget):
                 # An animal grog has Cunning, not Intelligence.
                 {"intelligence": "Cunning"} if character.animal else None,
                 lambda name, score, move: self.header.save(
-                    cf.set_characteristic(self.character, name, score),
+                    set_characteristic(self.saga, self.character, name, score),
                     name,
                     move,
                     self.run,
@@ -1486,7 +1487,7 @@ class CharacterSheet(QWidget):
                 self._vf_card(card, p[tone], section_of_side[side])
                 for card in cs.virtue_flaw_cards(c, side)
             ]
-            choose_cards(cards, chooser)
+            choose_cards(cards, chooser, self.inspector.shown)
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)

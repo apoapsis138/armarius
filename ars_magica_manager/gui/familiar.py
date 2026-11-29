@@ -21,9 +21,9 @@ from .. import artwork, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
-from ..forms import character as cf
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
+from ..forms.characteristic import set_characteristic
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
@@ -111,7 +111,7 @@ class FamiliarPage(QWidget):
                     )
                 ),
                 edit=lambda name, score, move: self.header.save(
-                    cf.set_characteristic(self.familiar, name, score),
+                    set_characteristic(self.saga, self.familiar, name, score),
                     name,
                     move,
                     self.run,
@@ -306,7 +306,7 @@ class FamiliarPage(QWidget):
                 )
                 for card in fs.vf_cards(f, side)
             ]
-            choose_cards(cards, chooser)
+            choose_cards(cards, chooser, self.inspector.shown)
             stack.addWidget(
                 section(
                     f"{side}s  ·  {points:g} points",

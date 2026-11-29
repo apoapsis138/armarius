@@ -6,6 +6,7 @@ row or two, as chosen in the Manage chapter and kept for every sheet."""
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 import pytest
 
@@ -460,6 +461,25 @@ def test_the_clicked_card_stays_outlined_until_a_virtue_is_chosen(
     virtue.clicked()
     assert sheet.codex.inspector.title.text() != "Stamina"
     assert _outlined(virtue) and not _outlined(stamina)
+
+
+@pytest.mark.parametrize(
+    "shown", [_shown_sheet, _shown_familiar], ids=["character", "familiar"]
+)
+def test_choosing_a_card_after_a_virtue_lets_the_virtue_go(
+    app: QApplication, shown: Callable[[], Page]
+) -> None:
+    page = shown()
+    virtues = page.codex.chapter(page.chapters().index("Virtues & Flaws"))
+    virtue = virtues.findChildren(ClickableCard)[0]
+    virtue.clicked()
+    assert _outlined(virtue)
+    strength = _card(page, "Strength")
+    strength.clicked()
+    assert _outlined(strength) and not _outlined(virtue)
+    # The virtue's own click outlines it again, letting the card go.
+    virtue.clicked()
+    assert _outlined(virtue) and not _outlined(strength)
 
 
 def test_switching_the_layout_keeps_the_clicked_card_outlined(

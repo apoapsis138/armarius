@@ -13,10 +13,10 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork, creatures, section_verbs
 from .. import sheet_text as st
-from ..forms import character as cf
 from ..forms import secrets as secret_forms
 from ..forms import virtue as virtue_forms
 from ..forms import world as world_forms
+from ..forms.characteristic import set_characteristic
 from ..grids import Grid
 from ..models import Creature, Saga
 from ..rules import characteristics as characteristic_rules
@@ -101,7 +101,7 @@ class CreaturePage(QWidget):
                 self._inspect_characteristic,
                 {"intelligence": "Cunning"} if creature.cunning else None,
                 lambda name, score, move: self.header.save(
-                    cf.set_characteristic(self.creature, name, score),
+                    set_characteristic(self.saga, self.creature, name, score),
                     name,
                     move,
                     self.run,

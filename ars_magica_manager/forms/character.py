@@ -19,17 +19,7 @@ from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
-from ..commands import (
-    Act,
-    Choice,
-    Choose,
-    Command,
-    Confirm,
-    Form,
-    SectionOps,
-    delete,
-    names,
-)
+from ..commands import Choice, Choose, Form, SectionOps, delete, names
 from ..form_spec import (
     EMPHASIS_HINT,
     DialogField,
@@ -49,9 +39,7 @@ from ..models import (
     Breakthrough,
     Character,
     Characteristics,
-    Creature,
     Description,
-    Familiar,
     HermeticBackground,
     Player,
     Possession,
@@ -805,44 +793,6 @@ def characteristics_form(saga: Saga, character: Character) -> Form:
         lambda: characteristics_fields(character.characteristics),
         apply,
         live=characteristics_live(saga, character),
-    )
-
-
-def _signed(score: int) -> str:
-    return f"{score:+d}" if score else "0"
-
-
-def set_characteristic(
-    record: Character | Familiar | Creature, name: str, score: int
-) -> Command | None:
-    """Set one Characteristic (`name`, a field of Characteristics) of a
-    character, familiar or creature to `score`, as its card's in-place
-    edit does: None for an unchanged score. Characteristics are fixed for
-    most characters, changed only by a storyguide's ruling on drastic
-    events or by powerful magic (Ars Magica Definitive Edition p. 27), so
-    an In Play character's change, and a familiar's always, asks first;
-    an In Creation character's and a creature's (a storyguide's stat
-    block) doesn't. Any whole number is taken: beasts go well below -3
-    (DE p. 436)."""
-    before = getattr(record.characteristics, name)
-    if score == before:
-        return None
-
-    def apply() -> None:
-        record.characteristics = replace(record.characteristics, **{name: score})
-
-    act = Act(apply)
-    if isinstance(record, Creature) or (
-        isinstance(record, Character) and record.in_creation
-    ):
-        return act
-    cunning = isinstance(record, Character) and bool(record.animal)
-    caption = "Cunning" if cunning and name == "intelligence" else name.title()
-    return Confirm(
-        f"Change {caption} from {_signed(before)} to {_signed(score)}?",
-        lambda: act,
-        yes_label="Change",
-        title=f"Change {caption}",
     )
 
 

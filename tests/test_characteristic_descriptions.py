@@ -46,6 +46,14 @@ def test_a_characters_aging_points_say_when_the_score_drops() -> None:
     assert "[b]Aging Points:[/] 0; the 4th drops it to -4 (DE p. 392)." in markup
 
 
+def test_aging_points_past_a_lowered_score_drop_it_at_the_next_point() -> None:
+    """A score lowered below its Aging Points (Strength set from +3 to +1
+    with 2 Aging Points in it) drops at the very next point, as aging
+    places it (DE p. 392: more Aging Points than the score's size)."""
+    markup = characteristics.inspected("strength", 1, aging_points=2)[2]
+    assert "[b]Aging Points:[/] 2; the 3rd drops it to 0 (DE p. 392)." in markup
+
+
 def test_aging_points_that_never_lower_it_say_so() -> None:
     """A character whose Aging Points never lower their Characteristics
     (an unaging Virtue) keeps the score however many they gain."""
