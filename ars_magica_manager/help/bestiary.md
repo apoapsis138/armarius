@@ -420,7 +420,10 @@ can't be wounded, or never tires, says so here instead.
 
 <!-- gui -->
 Click a Fatigue level to set its Fatigue Level to it at once, with no
-form.
+form. Click the Light, Medium or Heavy box to add one wound of that
+kind; hover over a box with wounds and click the small **−** at its
+corner, or right-click the box, to heal one. Edit still opens the whole
+Health form.
 <!-- /gui -->
 
 ## Powers & Vis

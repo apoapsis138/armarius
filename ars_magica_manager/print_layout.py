@@ -714,8 +714,6 @@ FATIGUE_RECOVERY = {
     "Dazed": "1 hr.",
     "Unconscious": "2 hr.",
 }
-#: The wound bands with a box for each wound (the others have one box).
-COUNTED_WOUNDS = ("Light", "Medium", "Heavy")
 #: Blank rows the Weapons table and Equipment always leave to pencil in.
 SPARE_WEAPONS, SPARE_LINES = 2, 2
 
@@ -746,7 +744,8 @@ def condition_from(
         WoundRow(
             "Incapacitated" if band.name == "Incapacitating" else band.name,
             f"{band.low}–{band.high}" if band.high is not None else f"{band.low}+",
-            5 if band.name in COUNTED_WOUNDS else 1,
+            # A box for each counted wound; the others have one box.
+            5 if band.name in cs.COUNTED_WOUNDS else 1,
             band.count,
             signed(band.penalty) if band.penalty else "",
         )

@@ -759,8 +759,13 @@ More (`m`), sets the Fatigue Level.
 <!-- /tui -->
 <!-- gui -->
 Click a Fatigue level (Fresh to Unconscious) to set the Fatigue Level to
-it at once, with no form. The lit one is the level now. The **Wounds**
-button beside the section edits the wounds and a Soak adjustment.
+it at once, with no form. The lit one is the level now. Click the Light,
+Medium or Heavy box to add one wound of that kind; the box shows how many
+there are. Hover over a box with wounds and a small **−** appears at its
+corner: click it, or right-click the box, to heal one. The penalties
+change with each click. The **Wounds** button beside the section still
+edits all the wounds at once, with a Soak adjustment and, with Art &
+Academe's medicine on, the Recovery conditions and diseases.
 <!-- /gui -->
 
 Wounds and Fatigue take their penalty from every roll and total, the

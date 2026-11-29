@@ -12,8 +12,9 @@ from collections.abc import Sequence
 from .. import health_edits
 from ..commands import Command
 from ..models import FATIGUE_LEVELS, FatigueLevel
+from ..sheets import character as cs
 from .editing import Run
-from .figures import FatigueLadder
+from .figures import FatigueLadder, WoundTrack
 from .themes import Palette
 
 #: Each Fatigue level by the name its chip shows (sheets.character's
@@ -48,3 +49,25 @@ def fatigue_ladder(
         )
     )
     return ladder
+
+
+def wound_track(
+    record: health_edits.Wounded,
+    bands: Sequence[cs.WoundBand],
+    p: Palette,
+    run: Run,
+    *,
+    editable: bool,
+) -> WoundTrack:
+    """`record`'s wound track (`bands` as sheets.character.damage_table
+    gives them): where `editable`, clicking a Light, Medium or Heavy box
+    adds one wound of that kind, and its − badge or a right-click heals
+    one."""
+    track = WoundTrack(bands, p, clickable=editable)
+
+    def clicked(name: str, add: bool) -> None:
+        change = health_edits.add_wound if add else health_edits.heal_wound
+        run_direct(run, change(record, name.lower()))
+
+    track.wound_clicked.connect(clicked)
+    return track

@@ -11,14 +11,23 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, click, fatigue_chip, section_buttons
+from gui_steps import (
+    answering,
+    buttons,
+    click,
+    click_minus,
+    fatigue_chip,
+    section_buttons,
+    wound_box,
+)
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel
 from support import everything_saga
 
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
-from ars_magica_manager.gui.figures import FatigueLadder
+from ars_magica_manager.gui.figures import FatigueLadder, WoundTrack
 from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.menus import NewCard
 from ars_magica_manager.gui.widgets import ClickableCard
@@ -120,6 +129,31 @@ def test_a_creature_that_never_tires_has_no_chips_to_click(app):
     window = MainWindow(saga_ids=[saga.id])
     window.open_creature(saga.creatures[0].id)
     assert _page(window).findChildren(FatigueLadder) == []
+
+
+def test_clicking_a_wound_box_adds_one_to_the_creature_and_its_minus_heals(app):
+    window, saga_id = _window()
+    window.open_creature("aeolus")
+    box = wound_box(_page(window), "Heavy")
+    assert box.toolTip() == "Add a Heavy wound"
+    answering(window)  # a Direct edit asks nothing
+    # An empty box has no − to heal with: a click where it would be adds.
+    click_minus(box)
+    assert _saved(saga_id).wounds.heavy == 1
+    click_minus(wound_box(_page(window), "Heavy"))
+    assert _saved(saga_id).wounds.heavy == 0
+    click(wound_box(_page(window), "Light"))
+    click(wound_box(_page(window), "Light"), Qt.MouseButton.RightButton)
+    assert _saved(saga_id).wounds.light == 0
+
+
+def test_a_creature_that_cannot_be_wounded_has_no_boxes_to_click(app):
+    saga = everything_saga()
+    saga.creatures[0].can_be_wounded = False
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_creature(saga.creatures[0].id)
+    assert _page(window).findChildren(WoundTrack) == []
 
 
 def test_an_attack_is_added_and_the_chosen_power_deleted(app):

@@ -16,11 +16,12 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QEnterEvent,
     QFontMetricsF,
+    QHelpEvent,
     QLinearGradient,
     QMouseEvent,
     QPainter,
@@ -31,7 +32,14 @@ from PySide6.QtGui import (
     QResizeEvent,
     QShowEvent,
 )
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QToolTip,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import artwork, medallions, references, viewing, world
 from ..markup import markdown_text
@@ -389,55 +397,175 @@ class CordFigure(QWidget):
         painter.end()
 
 
-class _Box(QWidget):
-    """One wound band's box: filled in the band's colour when the
-    character has a wound of that kind."""
+class WoundBox(QWidget):
+    """One wound band's box: filled in the band's colour when there is a
+    wound of that kind, with the count when there is more than one.
 
-    def __init__(self, count: int, colour: str, p: Palette) -> None:
+    Given `on_click` (a Direct edit), a click on the box asks for one more
+    (True); on a box with wounds, hovering draws a − badge at its corner,
+    and a click on it or a right-click anywhere asks to heal one (False).
+    Every click counts, both of a double-click too, as quick clicks do.
+    """
+
+    #: The box, and the − badge over its top right corner.
+    frame = QRectF(6, 6, 22, 22)
+    badge = QRectF(22, 0, 12, 12)
+
+    def __init__(
+        self,
+        name: str,
+        count: int,
+        colour: str,
+        p: Palette,
+        on_click: Callable[[bool], None] | None = None,
+    ) -> None:
         super().__init__()
-        self.count, self.colour, self.p = count, colour, p
-        self.setFixedSize(26, 26)
+        self.name, self.count, self.colour, self.p = name, count, colour, p
+        self.on_click = on_click
+        #: The pointer is over the box (so the badge shows), or the badge.
+        self.hovered = self.on_badge = False
+        self.setFixedSize(34, 30)
+        if on_click is not None:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.setToolTip(f"Add a {name} wound")
+            self.setMouseTracking(True)
+            # The right button heals: no menu from the page behind.
+            self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
+
+    @property
+    def heals(self) -> bool:
+        """Whether the box offers to heal one (it takes clicks and has a
+        wound to heal): the − badge is drawn only then."""
+        return self.on_click is not None and self.count > 0
+
+    def _at_badge(self, at: QPointF) -> bool:
+        # Only a badge that is drawn heals: without a pointer over the box
+        # (a tap, or the box just redrawn) its corner adds, as it shows.
+        return self.hovered and self.heals and self.badge.contains(at)
+
+    def tip_at(self, at: QPoint) -> str:
+        """The tooltip at `at`: heal on the badge, add elsewhere."""
+        if self._at_badge(QPointF(at)):
+            return f"Heal a {self.name} wound"
+        return self.toolTip()
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.ToolTip and self.on_click is not None:
+            assert isinstance(event, QHelpEvent)
+            QToolTip.showText(event.globalPos(), self.tip_at(event.pos()), self)
+            return True
+        return super().event(event)
+
+    def _pointer_at(self, at: QPointF) -> None:
+        """The pointer is over the box at `at`: show the badge, lit when
+        the pointer is on it."""
+        on_badge = self.badge.contains(at)
+        if not self.hovered or on_badge != self.on_badge:
+            # A new tooltip for the new part, when the pointer rests.
+            self.hovered, self.on_badge = True, on_badge
+            QToolTip.hideText()
+            self.update()
+
+    def enterEvent(self, event: QEnterEvent) -> None:
+        super().enterEvent(event)
+        self._pointer_at(event.position())
+
+    def leaveEvent(self, event: QEvent) -> None:
+        super().leaveEvent(event)
+        self.hovered = self.on_badge = False
+        self.update()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        super().mouseMoveEvent(event)
+        # Also where no Enter came, as when the page redrew under it.
+        self._pointer_at(event.position())
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        super().mouseReleaseEvent(event)
+        # The click comes last: it redraws the page, box and all.
+        at = event.position()
+        if self.on_click is None or not self.rect().contains(at.toPoint()):
+            return
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.on_click(not self._at_badge(at))
+        elif event.button() == Qt.MouseButton.RightButton and self.heals:
+            self.on_click(False)
 
     def paintEvent(self, event: QPaintEvent) -> None:
+        p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(QColor(self.colour), 1.5))
         painter.setBrush(QColor(self.colour) if self.count else Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(QRectF(2, 2, 22, 22), 4, 4)
+        painter.drawRoundedRect(self.frame, 4, 4)
         if self.count > 1:
-            painter.setPen(QColor(self.p["background"]))
+            painter.setPen(QColor(p["background"]))
             painter.setFont(serif(11, bold=True))
-            painter.drawText(
-                QRectF(2, 2, 22, 22), Qt.AlignmentFlag.AlignCenter, str(self.count)
+            painter.drawText(self.frame, Qt.AlignmentFlag.AlignCenter, str(self.count))
+        if self.hovered and self.heals:
+            ink = p["foreground"] if self.on_badge else p["label"]
+            painter.setPen(QPen(QColor(p["background"]), 1.5))
+            painter.setBrush(QColor(ink))
+            painter.drawEllipse(self.badge.adjusted(0.75, 0.75, -0.75, -0.75))
+            middle = self.badge.center()
+            painter.setPen(QPen(QColor(p["background"]), 1.8))
+            painter.drawLine(
+                QPointF(middle.x() - 3, middle.y()), QPointF(middle.x() + 3, middle.y())
             )
         painter.end()
 
 
-def wound_track(bands: Sequence[cs.WoundBand], p: Palette) -> QWidget:
+class WoundTrack(QWidget):
     """The Damage Table as a row of boxes, worse to the right: each with
-    the damage that causes it and its penalty."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(14)
-    for i, band in enumerate(bands):
-        colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
-        cell = QVBoxLayout()
-        cell.setSpacing(2)
-        cell.addWidget(
-            _Box(band.count, colour.name(), p), 0, Qt.AlignmentFlag.AlignHCenter
-        )
-        name = text(band.name, p["foreground"], serif(10.5, caps=True))
-        name.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        cell.addWidget(name)
-        damage = f"{band.low}–{band.high}" if band.high else f"{band.low}+"
-        penalty = f"  ·  {band.penalty:+d}" if band.penalty is not None else ""
-        figures = text(damage + penalty, p["label"])
-        figures.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        cell.addWidget(figures)
-        row.addLayout(cell)
-    row.addStretch(1)
-    return box
+    the damage that causes it and its penalty. A `clickable` track (a
+    Direct edit) says by `wound_clicked` which box was clicked, by the
+    wound's name as shown (Light), and whether to add one (True) or heal
+    one (False); the page decides what that does. Only the counted wounds
+    (sheets.character's COUNTED_WOUNDS) take clicks."""
+
+    wound_clicked = Signal(str, bool)
+
+    def __init__(
+        self, bands: Sequence[cs.WoundBand], p: Palette, clickable: bool = False
+    ) -> None:
+        super().__init__()
+        self.clickable = clickable
+        self._boxes: dict[str, WoundBox] = {}
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(14)
+        for i, band in enumerate(bands):
+            colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
+            offered = clickable and band.name in cs.COUNTED_WOUNDS
+            box = WoundBox(
+                band.name,
+                band.count,
+                colour.name(),
+                p,
+                (
+                    (lambda add, name=band.name: self.wound_clicked.emit(name, add))
+                    if offered
+                    else None
+                ),
+            )
+            self._boxes[band.name] = box
+            cell = QVBoxLayout()
+            cell.setSpacing(2)
+            cell.addWidget(box, 0, Qt.AlignmentFlag.AlignHCenter)
+            name = text(band.name, p["foreground"], serif(10.5, caps=True))
+            name.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cell.addWidget(name)
+            damage = f"{band.low}–{band.high}" if band.high else f"{band.low}+"
+            penalty = f"  ·  {band.penalty:+d}" if band.penalty is not None else ""
+            figures = text(damage + penalty, p["label"])
+            figures.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cell.addWidget(figures)
+            row.addLayout(cell)
+        row.addStretch(1)
+
+    def box(self, name: str) -> WoundBox:
+        """The box of the wound called `name` (Light, Medium...)."""
+        return self._boxes[name]
 
 
 class _Chip(QLabel):

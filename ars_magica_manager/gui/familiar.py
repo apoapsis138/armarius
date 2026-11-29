@@ -34,14 +34,9 @@ from .character_sheet import (
     trait_section,
     vf_card,
 )
-from .direct_edits import fatigue_ladder
+from .direct_edits import fatigue_ladder, wound_track
 from .editing import Chooser, Run, choose_cards, verb_buttons
-from .figures import (
-    CordFigure,
-    Seal,
-    fact_grid,
-    wound_track,
-)
+from .figures import CordFigure, Seal, fact_grid
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
 from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
@@ -329,7 +324,9 @@ class FamiliarPage(QWidget):
             section(
                 "Health",
                 p,
-                wound_track(fs.wound_track(f), p),
+                wound_track(
+                    f, fs.wound_track(f), p, self.run, editable=not seat.read_only()
+                ),
                 text("Fatigue", p["heading"], serif(12, italic=True)),
                 fatigue_ladder(
                     f, fs.fatigue_track(f), p, self.run, editable=not seat.read_only()

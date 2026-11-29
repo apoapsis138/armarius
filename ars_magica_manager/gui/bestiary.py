@@ -41,9 +41,9 @@ from .character_sheet import (
     table_section,
     trait_section,
 )
-from .direct_edits import fatigue_ladder
+from .direct_edits import fatigue_ladder, wound_track
 from .editing import Chooser, Run, follower, verb_buttons
-from .figures import fact_grid, prose, wound_track
+from .figures import fact_grid, prose
 from .manage import RecordControls
 from .pages import page_header
 from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
@@ -291,7 +291,7 @@ class CreaturePage(QWidget):
                 "Health",
                 p,
                 (
-                    wound_track(crs.wound_track(c), p)
+                    wound_track(c, crs.wound_track(c), p, self.run, editable=editable)
                     if c.can_be_wounded
                     else _none(crs.wounds_text(c).capitalize() + ".", p)
                 ),

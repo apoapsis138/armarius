@@ -950,6 +950,11 @@ def decrepitude_dial(character: Character) -> Dial:
 #: Warping 10 is Final Twilight; Decrepitude 5, death from old age.
 WARPING_TOP, DECREPITUDE_TOP = 10, 5
 
+#: The Damage Table's wounds that are counted one by one (a character may
+#: have any number, DE p. 404); Incapacitating and Dead are either marked
+#: or not.
+COUNTED_WOUNDS = ("Light", "Medium", "Heavy")
+
 
 @dataclass(frozen=True)
 class WoundBand:
