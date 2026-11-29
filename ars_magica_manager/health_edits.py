@@ -3,15 +3,16 @@ section does, as a core command (ADR 0034). Each takes the record (a
 character, a familiar or a creature: anything holding wounds and a
 Fatigue Level) and returns the step a front-end runs, as an Edit form's
 Save is run, or None when the click would change nothing. A click
-changes only the value it names: no Diary entry, nothing else on the
-sheet."""
+changes only the value it names: no Diary entry, no knock-on between
+Wounds and Fatigue, nothing else on the sheet."""
 
 from __future__ import annotations
 
 from typing import Protocol
 
 from .commands import Act
-from .models import FatigueLevel
+from .models import FatigueLevel, Wounds
+from .rules import recovery
 
 SOURCE = "Ars Magica Definitive Edition, Fatigue, p. 403"
 
@@ -34,3 +35,24 @@ def set_fatigue(record: Tiring, level: FatigueLevel) -> Act | None:
         record.fatigue_level = level
 
     return Act(apply)
+
+
+# -- wounds: add or heal one of a severity --
+
+
+class Wounded(Protocol):
+    """A record with Wounds: a character, a familiar or a creature."""
+
+    wounds: Wounds
+
+
+def add_wound(record: Wounded, severity: str) -> Act:
+    """Add one plain wound of `severity` (light, medium or heavy): any
+    number, with no cap."""
+    return Act(lambda: recovery.add_wound(record.wounds, severity))
+
+
+def heal_wound(record: Wounded, severity: str) -> Act:
+    """Heal one wound of `severity`, its state with it (nothing if there is
+    none)."""
+    return Act(lambda: recovery.heal_wound(record.wounds, severity))

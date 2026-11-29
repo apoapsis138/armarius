@@ -72,6 +72,7 @@ from .character import TraditionEffect as TraditionEffect
 from .character import Wounds as Wounds
 from .character import WoundState as WoundState
 from .character import character_age as character_age
+from .character import without_one as without_one
 
 # A cleric's career (The Church).
 from .clergy import CanonCase as CanonCase
