@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from ..markup import ordinal
+
 #: Where these rules come from (every rules module cites one).
 SOURCE = (
     "Ars Magica Definitive Edition, Characteristics, p. 27; Cunning, "
@@ -90,14 +92,21 @@ class Inspected(NamedTuple):
     markup: str
 
 
-def _ordinal(n: int) -> str:
-    if n % 100 in (11, 12, 13):
-        return f"{n}th"
-    return f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }"
-
-
-def _signed(score: int) -> str:
+def signed(score: int) -> str:
+    """A Characteristic's score as its card shows it: "+2", "-1", "0"."""
     return f"{score:+d}" if score else "0"
+
+
+def shown_name(name: str, cunning: bool) -> str:
+    """The Characteristic `name` as it is shown: "cunning" in place of
+    "intelligence" for an animal (`cunning`)."""
+    return "cunning" if cunning and name == "intelligence" else name
+
+
+def captions(cunning: bool) -> dict[str, str] | None:
+    """The cards' captions other than the Characteristics' own names:
+    Cunning for an animal's Intelligence."""
+    return {"intelligence": "Cunning"} if cunning else None
 
 
 def inspected(
@@ -115,17 +124,17 @@ def inspected(
     score's size (DE p. 392), as aging.place_points checks, so the very
     next one where a lowered score already has as many; unless their
     Aging Points never lower a Characteristic (`lowered_by_aging` False)."""
-    shown = "cunning" if cunning and name == "intelligence" else name
+    shown = shown_name(name, cunning)
     description = DESCRIPTIONS[shown]
     lines = [description.text, f"[dim]({description.page})[/]"]
     if aging_points is not None:
         dropping = max(abs(score), aging_points) + 1
         drop = (
-            f"the {_ordinal(dropping)} drops it to {_signed(score - 1)} (DE p. 392)."
+            f"the {ordinal(dropping)} drops it to {signed(score - 1)} (DE p. 392)."
             if lowered_by_aging
             else "they never lower it."
         )
         lines += ["", f"[b]Aging Points:[/] {aging_points}; {drop}"]
     return Inspected(
-        shown.title(), f"Characteristic  ·  {_signed(score)}", "\n".join(lines)
+        shown.title(), f"Characteristic  ·  {signed(score)}", "\n".join(lines)
     )

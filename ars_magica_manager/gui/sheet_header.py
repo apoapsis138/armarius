@@ -12,7 +12,7 @@ resized or the inspector's edge is dragged, the tracks move with it.
 
 How the cards sit is a display choice kept for every sheet in the app's
 settings (characteristics_layout): one row of eight, or two rows of four.
-Each is a builder in LAYOUTS, picked by the setting's name.
+Each is a number of cards a row in LAYOUTS, picked by the setting's name.
 
 A card, clicked, shows its Characteristic in the page's inspector and
 stays outlined until the inspector shows something else. Double-clicked
@@ -67,7 +67,9 @@ from PySide6.QtWidgets import (
 
 from .. import artwork, seat, settings
 from ..commands import Command
-from ..models import Characteristics
+from ..forms.characteristic import set_characteristic
+from ..models import Character, Characteristics, Creature, Familiar, Saga
+from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
@@ -400,7 +402,7 @@ class CharacteristicCards(QWidget):
                 if value < 0
                 else p["dim"]
             )
-            number = text(f"{value:+d}" if value else "0", colour, serif(20, bold=True))
+            number = text(signed(value), colour, serif(20, bold=True))
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
             card = CharacteristicCard(
                 p,
@@ -464,77 +466,12 @@ class CharacteristicCards(QWidget):
             self.cards[name].clicked()
 
 
-def characteristic_cards(
-    ch: Characteristics,
-    p: Palette,
-    captions: dict[str, str] | None = None,
-    per_row: int = 8,
-    inspect: Inspect | None = None,
-    edit: Edit | None = None,
-    typed: Typed | None = None,
-) -> CharacteristicCards:
-    """The cards (CharacteristicCards), showing nothing when clicked
-    unless told how to `inspect`, and edited in place only given `edit`."""
-    return CharacteristicCards(
-        ch,
-        p,
-        captions,
-        per_row,
-        inspect if inspect is not None else _nothing,
-        edit,
-        typed,
-    )
-
-
-def _nothing(_name: str) -> None:
-    pass
-
-
-#: Builds the cards: the Characteristics, the palette, any captions, what
-#: a click shows, what a finished edit does (None: no editing) and who is
-#: told the score being typed (None: no one).
-CardsBuilder = Callable[
-    [
-        Characteristics,
-        Palette,
-        "dict[str, str] | None",
-        Inspect,
-        "Edit | None",
-        "Typed | None",
-    ],
-    CharacteristicCards,
-]
-
-
-def one_row(
-    ch: Characteristics,
-    p: Palette,
-    captions: dict[str, str] | None,
-    inspect: Inspect,
-    edit: Edit | None,
-    typed: Typed | None,
-) -> CharacteristicCards:
-    """All eight cards side by side."""
-    return characteristic_cards(ch, p, captions, 8, inspect, edit, typed)
-
-
-def two_rows(
-    ch: Characteristics,
-    p: Palette,
-    captions: dict[str, str] | None,
-    inspect: Inspect,
-    edit: Edit | None,
-    typed: Typed | None,
-) -> CharacteristicCards:
-    """Int, Per, Str and Sta above; Pre, Com, Dex and Qik under them."""
-    return characteristic_cards(ch, p, captions, 4, inspect, edit, typed)
-
-
 #: Each way the cards can sit, by its setting's value: its label in the
-#: Manage chapter and the builder that lays it out.
-LAYOUTS: dict[str, tuple[str, CardsBuilder]] = {
-    ONE_ROW: ("One row", one_row),
-    TWO_ROWS: ("Two rows", two_rows),
+#: Manage chapter and the cards in a row (one row: all eight side by
+#: side; two rows: Int, Per, Str and Sta above Pre, Com, Dex and Qik).
+LAYOUTS: dict[str, tuple[str, int]] = {
+    ONE_ROW: ("One row", 8),
+    TWO_ROWS: ("Two rows", 4),
 }
 
 
@@ -577,7 +514,7 @@ def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
                 "Characteristics",
                 [
                     (label, name == shown, choose(name))
-                    for name, (label, _build) in LAYOUTS.items()
+                    for name, (label, _per_row) in LAYOUTS.items()
                 ],
                 p,
             )
@@ -861,19 +798,33 @@ def cards_for(
     (seat.read_only), whose cards only inspect."""
     if seat.read_only():
         edit = typed = None
-    return lambda layout: LAYOUTS[layout][1](
-        characteristics(), p, captions, inspect, edit, typed
+    return lambda layout: CharacteristicCards(
+        characteristics(), p, captions, LAYOUTS[layout][1], inspect, edit, typed
+    )
+
+
+def saved_on(
+    saga: Saga,
+    record: Character | Familiar | Creature,
+    header: Callable[[], SheetHeader],
+    run: RunRedrawn,
+) -> Edit:
+    """A page's finished edits: the score set on `record`
+    (forms.characteristic.set_characteristic) and saved by the page's
+    `header`, asked for when an edit finishes (the header holds the
+    cards, so it is built after this)."""
+    return lambda name, score, move: header().save(
+        set_characteristic(saga, record, name, score), name, move, run
     )
 
 
 def carry_on(page: QWidget, name: str, move: int, inspected: bool) -> None:
     """On `page` drawn again after `name`'s edit was saved: its header's
-    cards carry on (CharacteristicCards.carry_on)."""
+    cards carry on (CharacteristicCards.carry_on); a page with no header
+    (another page drawn in its place) has nothing to carry on."""
     header = getattr(page, "header", None)
     if isinstance(header, SheetHeader):
-        cards = header.grid.widget_at("cards")
-        if isinstance(cards, CharacteristicCards):
-            cards.carry_on(name, move, inspected)
+        header.cards_widget().carry_on(name, move, inspected)
 
 
 class SheetHeader(QWidget):
@@ -903,6 +854,12 @@ class SheetHeader(QWidget):
             cards.chooser.choose(old.chooser.index)
         self.grid.place("cards", cards)
 
+    def cards_widget(self) -> CharacteristicCards:
+        """The cards as laid out now (lay places them as it is built)."""
+        cards = self.grid.widget_at("cards")
+        assert isinstance(cards, CharacteristicCards)
+        return cards
+
     def switch(self, p: Palette) -> QWidget:
         """The Manage chapter's One row / Two rows switch for this header."""
         return layout_switch(p, self.lay)
@@ -920,9 +877,7 @@ class SheetHeader(QWidget):
     def let_go(self) -> None:
         """The inspector shows something else: the chosen card lets go of
         its outline (CharacteristicCards.let_go)."""
-        cards = self.grid.widget_at("cards")
-        if isinstance(cards, CharacteristicCards):
-            cards.let_go()
+        self.cards_widget().let_go()
 
     def save(
         self, command: Command | None, name: str, move: int, run: RunRedrawn
@@ -933,17 +888,16 @@ class SheetHeader(QWidget):
         the inspector again at its new score if it was shown there. A
         change answered No leaves the page as it was, and carries on
         there."""
-        cards = self.grid.widget_at("cards")
-        if not isinstance(cards, CharacteristicCards):
-            return
+        cards = self.cards_widget()
         inspected = cards.chosen() == name
         if command is None:
             cards.carry_on(name, move, inspected)
             return
-        redrawn: list[QWidget] = []
+        redrawn = False
 
         def drawn(page: QWidget) -> None:
-            redrawn.append(page)
+            nonlocal redrawn
+            redrawn = True
             carry_on(page, name, move, inspected)
 
         run(command, redrawn=drawn)

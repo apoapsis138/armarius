@@ -25,6 +25,13 @@ def plural(count: int, noun: str) -> str:
     return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
+def ordinal(number: int) -> str:
+    """ "1st", "12th", "23rd": `number` with its English suffix."""
+    if number % 100 in (11, 12, 13):
+        return f"{number}th"
+    return f"{number}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(number % 10, 'th') }"
+
+
 def a_or_an(word: str) -> str:
     """ "a Magic", "an Infernal": `word` after the article its first letter
     asks for (a vowel takes "an")."""

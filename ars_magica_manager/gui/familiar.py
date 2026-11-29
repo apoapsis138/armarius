@@ -23,7 +23,6 @@ from .. import sheet_text as st
 from ..commands import SectionOps
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
-from ..forms.characteristic import set_characteristic
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
@@ -46,7 +45,13 @@ from .figures import (
 )
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
-from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
+from .sheet_header import (
+    Frame,
+    SheetHeader,
+    cards_for,
+    characteristics_side,
+    saved_on,
+)
 from .themes import Palette
 from .widgets import (
     Card,
@@ -110,12 +115,7 @@ class FamiliarPage(QWidget):
                         name, getattr(self.familiar.characteristics, name)
                     )
                 ),
-                edit=lambda name, score, move: self.header.save(
-                    set_characteristic(self.saga, self.familiar, name, score),
-                    name,
-                    move,
-                    self.run,
-                ),
+                edit=saved_on(saga, familiar, lambda: self.header, run),
             ),
         )
         outer.addWidget(self.header)

@@ -16,7 +16,6 @@ from .. import sheet_text as st
 from ..forms import secrets as secret_forms
 from ..forms import virtue as virtue_forms
 from ..forms import world as world_forms
-from ..forms.characteristic import set_characteristic
 from ..grids import Grid
 from ..models import Creature, Saga
 from ..rules import characteristics as characteristic_rules
@@ -47,7 +46,13 @@ from .editing import Chooser, RunRedrawn, follower, run_nothing, verb_buttons
 from .figures import fact_grid, fatigue_ladder, prose, wound_track
 from .manage import RecordControls
 from .pages import page_header
-from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
+from .sheet_header import (
+    Frame,
+    SheetHeader,
+    cards_for,
+    characteristics_side,
+    saved_on,
+)
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -99,13 +104,8 @@ class CreaturePage(QWidget):
                 lambda: self.creature.characteristics,
                 p,
                 self._inspect_characteristic,
-                {"intelligence": "Cunning"} if creature.cunning else None,
-                lambda name, score, move: self.header.save(
-                    set_characteristic(self.saga, self.creature, name, score),
-                    name,
-                    move,
-                    self.run,
-                ),
+                characteristic_rules.captions(creature.cunning),
+                saved_on(saga, creature, lambda: self.header, run),
             ),
         )
         outer.addWidget(self.header)

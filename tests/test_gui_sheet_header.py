@@ -31,7 +31,7 @@ from ars_magica_manager.gui.sheet_header import (
     ONE_ROW,
     TWO_ROWS,
     Caption,
-    characteristic_cards,
+    CharacteristicCards,
     characteristics_layout,
     remember_characteristics_layout,
 )
@@ -286,7 +286,7 @@ def test_an_animal_grogs_cards_keep_cunning(app):
 )
 def test_narrow_cards_take_the_books_abbreviations_all_together(app, captions, first):
     ch = Characteristics(intelligence=3, communication=-1)
-    cards = characteristic_cards(ch, SCRIPTORUM, captions, per_row=8)
+    cards = CharacteristicCards(ch, SCRIPTORUM, captions, 8, lambda _name: None)
     cards.resize(1400, 64)
     cards.show()
     _settle()

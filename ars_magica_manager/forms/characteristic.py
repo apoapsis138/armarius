@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from ..commands import Act, Command, Confirm, Form
 from ..models import Character, Creature, Familiar, Saga
+from ..rules.characteristics import shown_name, signed
 from . import character as character_forms
 from . import creature as creature_forms
 from . import familiar as familiar_forms
@@ -19,10 +20,6 @@ def characteristics_form(saga: Saga, record: Character | Familiar | Creature) ->
     if isinstance(record, Familiar):
         return familiar_forms.edits(record)["Characteristics"]
     return creature_forms.characteristics_form(record)
-
-
-def _signed(score: int) -> str:
-    return f"{score:+d}" if score else "0"
 
 
 def set_characteristic(
@@ -53,9 +50,9 @@ def set_characteristic(
     ):
         return act
     cunning = isinstance(record, Character) and bool(record.animal)
-    caption = "Cunning" if cunning and name == "intelligence" else name.title()
+    caption = shown_name(name, cunning).title()
     return Confirm(
-        f"Change {caption} from {_signed(before)} to {_signed(score)}?",
+        f"Change {caption} from {signed(before)} to {signed(score)}?",
         lambda: act,
         yes_label="Change",
         title=f"Change {caption}",

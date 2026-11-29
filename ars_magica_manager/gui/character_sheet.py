@@ -95,7 +95,6 @@ from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
-from ..forms.characteristic import set_characteristic
 from ..markup import escape
 from ..models import (
     CHARGED,
@@ -165,6 +164,7 @@ from .sheet_header import (
     SheetHeader,
     cards_for,
     characteristics_side,
+    saved_on,
 )
 from .style.ornaments import FleuronRule
 from .style.pieces import heading as heading_font
@@ -813,13 +813,8 @@ class CharacterSheet(QWidget):
                 palette,
                 self._inspect_characteristic,
                 # An animal grog has Cunning, not Intelligence.
-                {"intelligence": "Cunning"} if character.animal else None,
-                lambda name, score, move: self.header.save(
-                    set_characteristic(self.saga, self.character, name, score),
-                    name,
-                    move,
-                    self.run,
-                ),
+                characteristic_rules.captions(bool(character.animal)),
+                saved_on(saga, character, lambda: self.header, run),
                 self._typed_characteristic,
             ),
         )

@@ -12,10 +12,11 @@ over the page, one after another when a button asks several things.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import Protocol
 
-import shiboken6
 from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, SignalInstance
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -227,14 +228,21 @@ def choose_cards(
     chooser.listeners.append(outline)
 
     def let_go() -> None:
-        # The cards may be gone while the inspector stays (a chapter
-        # drawn again): nothing is outlined then.
-        if showing or chooser.index is None or not shiboken6.isValid(cards[0]):
-            return
-        chooser.choose(None)
+        if not showing and chooser.index is not None:
+            chooser.choose(None)
 
     if shown is not None and cards:
         shown.connect(let_go)
+        # The cards may go while the inspector stays (a chapter drawn
+        # again): it lets go of them then.
+        cards[0].destroyed.connect(partial(_disconnect, shown, let_go))
+
+
+def _disconnect(signal: SignalInstance, slot: Callable[[], None]) -> None:
+    """Let go of `slot`, unless `signal`'s object (or the link) is gone
+    already."""
+    with contextlib.suppress(RuntimeError, TypeError):
+        signal.disconnect(slot)
 
 
 def choose_rows(
