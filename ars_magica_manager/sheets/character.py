@@ -999,8 +999,8 @@ def fatigue_track(character: Character) -> list[tuple[str, int, bool]]:
 def fatigue_levels(
     current: str, virtues_flaws: Sequence[VirtueFlawInstance]
 ) -> list[tuple[str, int, bool]]:
-    """fatigue_track for anyone at Fatigue level `current`, in
-    FATIGUE_LEVELS' order (a desktop chip's place names its level)."""
+    """fatigue_track for anyone at Fatigue level `current`, each level
+    titled (a desktop chip sets the level its title names)."""
     return [
         (
             level.title(),

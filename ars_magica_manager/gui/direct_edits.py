@@ -11,10 +11,16 @@ from collections.abc import Sequence
 
 from .. import health_edits
 from ..commands import Command
-from ..models import FATIGUE_LEVELS
+from ..models import FATIGUE_LEVELS, FatigueLevel
 from .editing import Run
 from .figures import FatigueLadder
 from .themes import Palette
+
+#: Each Fatigue level by the name its chip shows (sheets.character's
+#: fatigue_levels titles them).
+_FATIGUE_BY_NAME: dict[str, FatigueLevel] = {
+    level.title(): level for level in FATIGUE_LEVELS
+}
 
 
 def run_direct(run: Run, step: Command | None) -> None:
@@ -32,13 +38,13 @@ def fatigue_ladder(
     *,
     editable: bool,
 ) -> FatigueLadder:
-    """`record`'s Fatigue ladder (`levels`, Fresh first, as
+    """`record`'s Fatigue ladder (`levels` as
     sheets.character.fatigue_levels gives them): where `editable`,
-    clicking a chip sets its Fatigue Level."""
+    clicking a chip sets the Fatigue Level it shows."""
     ladder = FatigueLadder(levels, p, clickable=editable)
     ladder.level_clicked.connect(
-        lambda place: run_direct(
-            run, health_edits.set_fatigue(record, FATIGUE_LEVELS[place])
+        lambda name: run_direct(
+            run, health_edits.set_fatigue(record, _FATIGUE_BY_NAME[name])
         )
     )
     return ladder

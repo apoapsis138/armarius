@@ -455,17 +455,20 @@ class _Chip(QLabel):
             and event.button() == Qt.MouseButton.LeftButton
             and self.rect().contains(event.position().toPoint())
         ):
+            # The click comes last: it redraws the page, chip and all.
+            super().mouseReleaseEvent(event)
             self.on_click()
+            return
         super().mouseReleaseEvent(event)
 
 
 class FatigueLadder(QWidget):
     """The Fatigue levels left to right, the current one lit. A `clickable`
     ladder (a Direct edit) says which level was clicked by `level_clicked`,
-    the level's place from Fresh (0); the page decides what that does. The
-    lit chip is not offered."""
+    with the level's name as shown (Winded); the page decides what that
+    does. The lit chip is not offered."""
 
-    level_clicked = Signal(int)
+    level_clicked = Signal(str)
 
     def __init__(
         self,
@@ -481,14 +484,12 @@ class FatigueLadder(QWidget):
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(4)
-        for place, (name, penalty, current) in enumerate(levels):
+        for name, penalty, current in levels:
             words = f"{name} {penalty:+d}" if penalty else name
             offered = clickable and not current
             step = _Chip(
                 words,
-                (lambda place=place: self.level_clicked.emit(place))
-                if offered
-                else None,
+                (lambda name=name: self.level_clicked.emit(name)) if offered else None,
             )
             if offered:
                 step.setToolTip(f"Set Fatigue to {name}")
