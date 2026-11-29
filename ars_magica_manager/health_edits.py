@@ -13,6 +13,8 @@ from typing import Protocol
 from .commands import Act
 from .models import FatigueLevel
 
+SOURCE = "Ars Magica Definitive Edition, Fatigue, p. 403"
+
 # -- Fatigue (DE p. 403) --
 
 

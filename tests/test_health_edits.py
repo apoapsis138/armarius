@@ -30,11 +30,14 @@ def _never_asked(question: object) -> object:
     raise AssertionError(f"a Direct edit asked {question!r}")
 
 
-@pytest.mark.parametrize("level", FATIGUE_LEVELS[1:])
+@pytest.mark.parametrize("level", FATIGUE_LEVELS)
 def test_setting_the_fatigue_level_changes_it_and_its_penalty(
     level: FatigueLevel,
 ) -> None:
     for record in _records():
+        # Start one level away, so Fresh is set from Winded and the rest
+        # from Fresh.
+        record.fatigue_level = "winded" if level == "fresh" else "fresh"
         step = health_edits.set_fatigue(record, level)
         assert isinstance(step, Act)
         assert isinstance(drive(step, _never_asked), Finished)

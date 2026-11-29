@@ -450,16 +450,14 @@ class _Chip(QLabel):
             self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        super().mouseReleaseEvent(event)
+        # The click comes last: it redraws the page, chip and all.
         if (
             self.on_click is not None
             and event.button() == Qt.MouseButton.LeftButton
             and self.rect().contains(event.position().toPoint())
         ):
-            # The click comes last: it redraws the page, chip and all.
-            super().mouseReleaseEvent(event)
             self.on_click()
-            return
-        super().mouseReleaseEvent(event)
 
 
 class FatigueLadder(QWidget):
