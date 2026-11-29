@@ -13,11 +13,15 @@ resized or the inspector's edge is dragged, the tracks move with it.
 How the cards sit is a display choice kept for every sheet in the app's
 settings (characteristics_layout): one row of eight, or two rows of four.
 Each is a builder in LAYOUTS, picked by the setting's name.
+
+A card, clicked, shows its Characteristic in the page's inspector and
+stays outlined until the inspector shows something else.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -44,12 +48,13 @@ from .. import artwork, settings
 from ..models import Characteristics
 from ..sheets import creature as creature_sheet
 from . import pictures
+from .editing import Chooser, choose_cards
 from .style.pieces import PAGE_MARGIN
 from .themes import Palette
 from .widgets import (
     FOOT_GAP,
     INSPECTOR_MARGIN,
-    Card,
+    ClickableCard,
     Codex,
     chip_row,
     clear_layout,
@@ -117,60 +122,118 @@ class Caption(QLabel):
             caption.setText(caption.short if short else caption.words)
 
 
+#: Shows the Characteristic named (a field of Characteristics) in the
+#: page's inspector.
+Inspect = Callable[[str], None]
+
+
+class CharacteristicCards(QWidget):
+    """The eight Characteristics as cards, `per_row` to a row, each
+    coloured by its sign; `captions` renames some (a creature's Cunning).
+    A click shows its Characteristic in the inspector (`inspect`) and
+    outlines the card (`chooser`) until the inspector shows something
+    else (let_go)."""
+
+    def __init__(
+        self,
+        ch: Characteristics,
+        p: Palette,
+        captions: dict[str, str] | None,
+        per_row: int,
+        inspect: Inspect,
+    ) -> None:
+        super().__init__()
+        self.chooser = Chooser()
+        #: True while a card's own Characteristic is being shown.
+        self._inspecting = False
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(8)
+        fellows: list[Caption] = []
+        cards: list[ClickableCard] = []
+        for at, name in enumerate(CHARACTERISTIC_NAMES):
+            value = getattr(ch, name)
+            colour = (
+                p["text-success"]
+                if value > 0
+                else p["text-error"]
+                if value < 0
+                else p["dim"]
+            )
+            card = ClickableCard(p, pad=6)
+            card.setFixedHeight(64)
+            card.column.setSpacing(0)
+            number = text(f"{value:+d}" if value else "0", colour, serif(20, bold=True))
+            number.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            words = (captions or {}).get(name, name.title())
+            card.column.addWidget(number)
+            card.column.addWidget(
+                Caption(words, ABBREVIATIONS.get(words, words), p["label"], fellows)
+            )
+            card.clicked = partial(self._inspect, inspect, name)
+            cards.append(card)
+            grid.addWidget(card, at // per_row, at % per_row)
+        for column in range(per_row):
+            grid.setColumnStretch(column, 1)
+        choose_cards(cards, self.chooser)
+
+    def _inspect(self, inspect: Inspect, name: str) -> None:
+        self._inspecting = True
+        try:
+            inspect(name)
+        finally:
+            self._inspecting = False
+
+    def let_go(self) -> None:
+        """The inspector shows something else: no card is chosen, unless
+        it is a card's own Characteristic being shown."""
+        if not self._inspecting:
+            self.chooser.choose(None)
+
+
 def characteristic_cards(
     ch: Characteristics,
     p: Palette,
     captions: dict[str, str] | None = None,
     per_row: int = 8,
-) -> QWidget:
-    """The eight Characteristics as cards, `per_row` to a row, each
-    coloured by its sign; `captions` renames some (a creature's Cunning)."""
-    box = QWidget()
-    grid = QGridLayout(box)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(8)
-    fellows: list[Caption] = []
-    for at, name in enumerate(CHARACTERISTIC_NAMES):
-        value = getattr(ch, name)
-        colour = (
-            p["text-success"]
-            if value > 0
-            else p["text-error"]
-            if value < 0
-            else p["dim"]
-        )
-        card = Card(p, pad=6)
-        card.setFixedHeight(64)
-        card.column.setSpacing(0)
-        number = text(f"{value:+d}" if value else "0", colour, serif(20, bold=True))
-        number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        words = (captions or {}).get(name, name.title())
-        card.column.addWidget(number)
-        card.column.addWidget(
-            Caption(words, ABBREVIATIONS.get(words, words), p["label"], fellows)
-        )
-        grid.addWidget(card, at // per_row, at % per_row)
-    for column in range(per_row):
-        grid.setColumnStretch(column, 1)
-    return box
+    inspect: Inspect | None = None,
+) -> CharacteristicCards:
+    """The cards (CharacteristicCards), showing nothing when clicked
+    unless told how to `inspect`."""
+    return CharacteristicCards(
+        ch, p, captions, per_row, inspect if inspect is not None else _nothing
+    )
 
 
-#: Builds the cards: the Characteristics, the palette and any captions.
-CardsBuilder = Callable[[Characteristics, Palette, "dict[str, str] | None"], QWidget]
+def _nothing(_name: str) -> None:
+    pass
+
+
+#: Builds the cards: the Characteristics, the palette, any captions and
+#: what a click shows.
+CardsBuilder = Callable[
+    [Characteristics, Palette, "dict[str, str] | None", Inspect], CharacteristicCards
+]
 
 
 def one_row(
-    ch: Characteristics, p: Palette, captions: dict[str, str] | None = None
-) -> QWidget:
+    ch: Characteristics,
+    p: Palette,
+    captions: dict[str, str] | None,
+    inspect: Inspect,
+) -> CharacteristicCards:
     """All eight cards side by side."""
-    return characteristic_cards(ch, p, captions, per_row=8)
+    return characteristic_cards(ch, p, captions, 8, inspect)
 
 
 def two_rows(
-    ch: Characteristics, p: Palette, captions: dict[str, str] | None = None
-) -> QWidget:
+    ch: Characteristics,
+    p: Palette,
+    captions: dict[str, str] | None,
+    inspect: Inspect,
+) -> CharacteristicCards:
     """Int, Per, Str and Sta above; Pre, Com, Dex and Qik under them."""
-    return characteristic_cards(ch, p, captions, per_row=4)
+    return characteristic_cards(ch, p, captions, 4, inspect)
 
 
 #: Each way the cards can sit, by its setting's value: its label in the
@@ -485,18 +548,19 @@ def characteristics_side(edit: QWidget | None, bookmark: QWidget | None) -> QWid
 
 
 #: Builds the cards for a page in the layout named (a LAYOUTS key).
-CardsFor = Callable[[str], QWidget]
+CardsFor = Callable[[str], CharacteristicCards]
 
 
 def cards_for(
     characteristics: Callable[[], Characteristics],
     p: Palette,
+    inspect: Inspect,
     captions: dict[str, str] | None = None,
 ) -> CardsFor:
     """The page's cards in any layout: its Characteristics as they are
     when laid out, with any `captions` (an animal's or a creature's
-    Cunning)."""
-    return lambda layout: LAYOUTS[layout][1](characteristics(), p, captions)
+    Cunning), a click showing one in the page's inspector (`inspect`)."""
+    return lambda layout: LAYOUTS[layout][1](characteristics(), p, captions, inspect)
 
 
 class SheetHeader(QWidget):
@@ -532,7 +596,15 @@ class SheetHeader(QWidget):
         self.codex = codex
         codex.splitterMoved.connect(self.fit)
         codex.resized.connect(self.fit)
+        codex.inspector.shown.connect(self.let_go)
         self.fit()
+
+    def let_go(self) -> None:
+        """The inspector shows something else: the chosen card lets go of
+        its outline (CharacteristicCards.let_go)."""
+        cards = self.grid.widget_at("cards")
+        if isinstance(cards, CharacteristicCards):
+            cards.let_go()
 
     def fit(self, *_moved: int) -> None:
         """Set the tracks from the Codex's column widths now: the rail

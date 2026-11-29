@@ -18,6 +18,7 @@ from ..forms import virtue as virtue_forms
 from ..forms import world as world_forms
 from ..grids import Grid
 from ..models import Creature, Saga
+from ..rules import characteristics as characteristic_rules
 from ..sections import (
     CREATURE_ABILITIES_SECTION,
     CREATURE_ATTACKS_SECTION,
@@ -96,6 +97,7 @@ class CreaturePage(QWidget):
             cards_for(
                 lambda: self.creature.characteristics,
                 p,
+                self._inspect_characteristic,
                 {"intelligence": "Cunning"} if creature.cunning else None,
             ),
         )
@@ -125,6 +127,18 @@ class CreaturePage(QWidget):
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
+
+    def _inspect_characteristic(self, name: str) -> None:
+        """A clicked Characteristic card: its description and score,
+        Cunning's own for a creature with Cunning."""
+        creature = self.creature
+        self.codex.inspect(
+            *characteristic_rules.inspected(
+                name,
+                getattr(creature.characteristics, name),
+                cunning=creature.cunning,
+            )
+        )
 
     def _edit(self, section_id: str) -> Callable[[], None] | None:
         """The section's Edit, or None for a seat that may not change the

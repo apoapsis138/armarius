@@ -13,6 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
@@ -35,7 +36,7 @@ from ars_magica_manager.gui.sheet_header import (
 )
 from ars_magica_manager.gui.style.pieces import PAGE_MARGIN
 from ars_magica_manager.gui.themes import SCRIPTORUM
-from ars_magica_manager.gui.widgets import FOOT_GAP
+from ars_magica_manager.gui.widgets import FOOT_GAP, ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import AnimalForm, Characteristics
 
@@ -368,6 +369,80 @@ def test_choosing_one_row_on_a_creature_lays_it_out_at_once(app):
     _settle()
     assert _card_rows(page) == 1
     assert _card_rows(_shown_familiar()) == 1
+
+
+# Clicking a card shows it in the inspector.
+
+
+def _card(page: Page, caption: str) -> ClickableCard:
+    """The header's card captioned `caption` (its whole word)."""
+    for card in _placed(page, "cards").findChildren(ClickableCard):
+        if any(c.words == caption for c in card.findChildren(Caption)):
+            return card
+    raise AssertionError(f"no card {caption}")
+
+
+def _inspected(page: Page) -> tuple[str, str, str]:
+    inspector = page.codex.inspector
+    body = QTextDocument()
+    body.setHtml(inspector.body.text())
+    return inspector.title.text(), inspector.subtitle.text(), body.toPlainText()
+
+
+def test_clicking_a_characters_card_shows_it_with_its_aging_points(
+    app: QApplication,
+) -> None:
+    sheet = _shown_sheet()
+    character = sheet.character
+    character.characteristics.strength = 1
+    character.aging.aging_points["strength"] = 1
+    sheet.header.lay()
+    _card(sheet, "Strength").clicked()
+    title, subtitle, body = _inspected(sheet)
+    assert (title, subtitle) == ("Strength", "Characteristic  ·  +1")
+    assert "Physical power" in body and "(DE p. 27)" in body
+    assert "Aging Points: 1; the 2nd drops it to 0 (DE p. 392)." in body
+
+
+def _outlined(card: ClickableCard) -> bool:
+    return bool(getattr(card, "chosen", False))
+
+
+def test_the_clicked_card_stays_outlined_until_a_virtue_is_chosen(
+    app: QApplication,
+) -> None:
+    sheet = _shown_sheet()
+    strength, stamina = _card(sheet, "Strength"), _card(sheet, "Stamina")
+    strength.clicked()
+    assert _outlined(strength) and not _outlined(stamina)
+    stamina.clicked()
+    assert _outlined(stamina) and not _outlined(strength)
+    virtues = sheet.codex.chapter(sheet.chapters().index("Virtues & Flaws"))
+    virtue = virtues.findChildren(ClickableCard)[0]
+    virtue.clicked()
+    assert sheet.codex.inspector.title.text() != "Stamina"
+    assert _outlined(virtue) and not _outlined(stamina)
+
+
+def test_clicking_a_familiars_card_shows_it_without_aging_points(
+    app: QApplication,
+) -> None:
+    page = _shown_familiar()
+    _card(page, "Quickness").clicked()
+    title, subtitle, body = _inspected(page)
+    assert (title, subtitle) == ("Quickness", "Characteristic  ·  +3")
+    assert "Reflexes" in body and "Aging Points" not in body
+
+
+def test_clicking_a_creatures_cunning_shows_cunnings_own_description(
+    app: QApplication,
+) -> None:
+    page = _shown_creature()
+    _card(page, "Cunning").clicked()
+    title, _subtitle, body = _inspected(page)
+    assert title == "Cunning"
+    assert "An animal's wits" in body and "(DE pp. 426, 436)" in body
+    assert "Aging Points" not in body
 
 
 def test_choosing_one_row_on_a_familiar_is_kept_for_a_character_too(app):

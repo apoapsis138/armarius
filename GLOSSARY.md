@@ -603,6 +603,11 @@ A computer with nobody at it that keeps one hosted saga open for Remote
 seats, run from the Armarius image.
 _Avoid_: server, Host (which is the storyguide)
 
+**Inspector**:
+The panel beside a sheet's chapter that shows whatever was last chosen on
+it.
+_Avoid_: details pane, sidebar
+
 **More**:
 The menu of a sheet's rarer actions.
 _Avoid_: Actions menu, overflow
@@ -1004,6 +1009,11 @@ A learned skill, raised with experience over the saga. (DE p. 27)
 One of eight inborn attributes (Intelligence, Perception, Strength,
 Stamina, Presence, Communication, Dexterity, Quickness), scored around 0
 and fixed for most people. (DE p. 27)
+
+**Cunning**:
+An animal's wits, held in place of Intelligence by a creature with animal
+intelligence and rolled wherever Intelligence would be; it solves simple
+problems but has no imagination or reason. (DE pp. 426, 436)
 
 **Season**:
 Three months of game time, the span in which a character studies, works

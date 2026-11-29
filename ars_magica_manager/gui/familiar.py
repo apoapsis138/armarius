@@ -24,6 +24,7 @@ from ..commands import SectionOps
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
 from ..models import Familiar, Saga
+from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
 from .character_sheet import (
     ability_mark,
@@ -100,7 +101,15 @@ class FamiliarPage(QWidget):
             Frame.of_symbol(p, "familiar"),
             self._header(),
             self._characteristics_side(controls),
-            cards_for(lambda: self.familiar.characteristics, p),
+            cards_for(
+                lambda: self.familiar.characteristics,
+                p,
+                lambda name: self.inspect(
+                    *characteristic_rules.inspected(
+                        name, getattr(self.familiar.characteristics, name)
+                    )
+                ),
+            ),
         )
         outer.addWidget(self.header)
         self.codex = Codex(p)

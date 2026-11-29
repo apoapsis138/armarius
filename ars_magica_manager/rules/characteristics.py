@@ -1,0 +1,122 @@
+"""What each Characteristic is, as the inspector describes it: the eight
+(Ars Magica Definitive Edition p. 27) and an animal's Cunning (DE pp. 426,
+436), summarised from the book, each with its page."""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+#: Where these rules come from (every rules module cites one).
+SOURCE = (
+    "Ars Magica Definitive Edition, Characteristics, p. 27; Cunning, "
+    "pp. 426, 436; Aging Points, p. 392"
+)
+
+
+class Description(NamedTuple):
+    """A Characteristic's description and the page it is summarised from."""
+
+    text: str
+    page: str
+
+
+_CORE = "DE p. 27"
+
+#: By the Characteristic's field name, in the cards' order, then Cunning.
+DESCRIPTIONS: dict[str, Description] = {
+    "intelligence": Description(
+        "The power to analyse and put together ideas, and plain memory. "
+        "It matters to Abilities that take thought and most of all to the "
+        "Hermetic Arts. It isn't common sense, wisdom or the knack of "
+        "learning: a low score doesn't make someone stupid.",
+        _CORE,
+    ),
+    "perception": Description(
+        "Noticing things, often without trying, and intuition. A storyguide "
+        "may also call for it to see whether a Knowledge gives some insight. "
+        "It matters to Awareness, Hunt and Folk Ken.",
+        _CORE,
+    ),
+    "strength": Description(
+        "Physical power: lifting, pushing and heaving. It matters when "
+        "wielding a melee weapon and when using brute force on something or "
+        "someone.",
+        _CORE,
+    ),
+    "stamina": Description(
+        "Staying power, of body and mind: how much exertion and punishment "
+        "someone can take, carrying a load for long, shrugging off fatigue "
+        "and wounds, and the will to live. Spellcasting relies on it.",
+        _CORE,
+    ),
+    "presence": Description(
+        "Appearance, bearing and charisma: making a good impression, "
+        "leading people, and how imposing someone is. A plain person with "
+        "a high score can still command respect.",
+        _CORE,
+    ),
+    "communication": Description(
+        "Self-expression: influencing or getting through to others, in "
+        "words or otherwise. A positive score suggests someone at ease with "
+        "other people.",
+        _CORE,
+    ),
+    "dexterity": Description(
+        "Agility and handling things accurately: hand-eye coordination, "
+        "fine control and grace. It helps in swinging a sword or throwing "
+        "a knife.",
+        _CORE,
+    ),
+    "quickness": Description(
+        "Reflexes and reaction speed: who acts first when both are in a "
+        "hurry, and how well something is done in haste. Encumbrance "
+        "usually lowers it.",
+        _CORE,
+    ),
+    "cunning": Description(
+        "An animal's wits, in place of Intelligence: rolled wherever "
+        "Intelligence would be, as in finding the way out of a shut barn. "
+        "It solves simple problems but has no imagination or reason.",
+        "DE pp. 426, 436",
+    ),
+}
+
+
+class Inspected(NamedTuple):
+    """A Characteristic as the inspector shows it (app markup)."""
+
+    title: str
+    subtitle: str
+    markup: str
+
+
+def _ordinal(n: int) -> str:
+    if n % 100 in (11, 12, 13):
+        return f"{n}th"
+    return f"{n}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }"
+
+
+def _signed(score: int) -> str:
+    return f"{score:+d}" if score else "0"
+
+
+def inspected(
+    name: str, score: int, *, cunning: bool = False, aging_points: int | None = None
+) -> Inspected:
+    """The Characteristic `name` (a field of Characteristics) at `score`:
+    Cunning's own description in place of Intelligence's for an animal
+    (`cunning`), and for a character its `aging_points` in it, with the
+    point that drops the score by one: the first past the score's size
+    (DE p. 392)."""
+    shown = "cunning" if cunning and name == "intelligence" else name
+    description = DESCRIPTIONS[shown]
+    lines = [description.text, f"[dim]({description.page})[/]"]
+    if aging_points is not None:
+        lines += [
+            "",
+            f"[b]Aging Points:[/] {aging_points}; the {_ordinal(abs(score) + 1)}"
+            f" drops it to {_signed(score - 1)} (DE p. 392).",
+        ]
+    return Inspected(
+        shown.title(), f"Characteristic  ·  {_signed(score)}", "\n".join(lines)
+    )
