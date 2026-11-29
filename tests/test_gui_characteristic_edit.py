@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QWheelEvent
+from PySide6.QtGui import QTextDocument, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QSpinBox
 from screen_helpers import _sample_saga_with_covenant
@@ -319,6 +319,82 @@ def test_a_run_that_goes_on_to_another_step_still_hands_back_the_page(
         redrawn=handed.append,
     )
     assert handed == [window.page()]
+
+
+def _inspector_words(window: MainWindow) -> str:
+    """Everything the page on show's inspector says, as plain text."""
+    page = window.page()
+    assert isinstance(page, CharacterSheet | FamiliarPage | CreaturePage)
+    words = []
+    for label in page.codex.inspector.findChildren(QLabel):
+        if label.isVisible():
+            document = QTextDocument()
+            document.setHtml(label.text())
+            words.append(document.toPlainText())
+    return "\n".join(words)
+
+
+def test_in_creation_the_inspector_counts_the_points_as_the_score_is_typed(
+    app: QApplication,
+) -> None:
+    window, page = _character_sheet(in_creation=True)
+    asked = answering(window)
+    QTest.mouseDClick(_card(window, "Strength"), Qt.MouseButton.LeftButton)
+    field = _field(_card(window, "Strength"))
+    assert field is not None
+    _settle()
+    assert " spent" in _inspector_words(window)
+    # +3 costs 6 points (Ars Magica Definitive Edition p. 48).
+    _type(field, "3")
+    _settle()
+    assert "Str +6" in _inspector_words(window)
+    # Past +3 is warned of, never refused.
+    _type(field, "4")
+    _settle()
+    assert "Strength: bought from -3 to +3" in _inspector_words(window)
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    _settle()
+    assert asked == []
+    assert _record(page).strength == 4
+    assert " spent" not in _inspector_words(window)
+
+
+def test_in_play_the_inspector_shows_no_points_while_editing(
+    app: QApplication,
+) -> None:
+    window, _page = _character_sheet(in_creation=False)
+    QTest.mouseDClick(_card(window, "Strength"), Qt.MouseButton.LeftButton)
+    field = _field(_card(window, "Strength"))
+    assert field is not None
+    _type(field, "3")
+    _settle()
+    words = _inspector_words(window)
+    assert "Strength" in words and " spent" not in words
+
+
+def test_esc_takes_the_points_away_with_the_field(app: QApplication) -> None:
+    window, _page = _character_sheet(in_creation=True)
+    _edit(window, "Strength", "3", Qt.Key.Key_Escape)
+    words = _inspector_words(window)
+    assert "Strength" in words and " spent" not in words
+
+
+def test_f2_on_another_card_takes_the_points_away_once_left_unchanged(
+    app: QApplication,
+) -> None:
+    window, _page = _character_sheet(in_creation=True)
+    QTest.mouseClick(_card(window, "Dexterity"), Qt.MouseButton.LeftButton)
+    card = _card(window, "Strength")
+    card.setFocus()
+    QTest.keyClick(card, Qt.Key.Key_F2)
+    _settle()
+    assert " spent" in _inspector_words(window)
+    field = _field(_card(window, "Strength"))
+    assert field is not None
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    _settle()
+    words = _inspector_words(window)
+    assert "Strength" in words and " spent" not in words
 
 
 def test_the_inspector_shows_the_new_score_once_saved(app: QApplication) -> None:

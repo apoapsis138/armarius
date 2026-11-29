@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from support import wait_until
-from textual.widgets import Input, Static
+from screen_helpers import _find_node, _is_form
+from support import NODES, everything_saga, wait_until
+from textual.widgets import Input, Static, Tree
 
 from ars_magica_manager import catalog, storage
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
@@ -868,3 +869,36 @@ async def test_the_characteristics_form_shows_points_as_they_are_typed():
         assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-strength")))
         assert isinstance(app.screen, FieldsDialog)
         assert not app.screen.query("#fields-live")
+
+
+async def test_the_terminals_edit_opens_the_characteristics_form_in_play():
+    """The desktop hides the all-in-one Edit In Play (its cards are
+    edited one at a time); the terminal has no cards, so `e` keeps it."""
+    saga = everything_saga()
+    leandro = next(c for c in saga.characters if c.id == NODES["character"][1])
+    leandro.in_creation = False
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        await pilot.press("enter")
+        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
+        workspace = app.screen
+        tree = workspace.query_one("#nav-tree", Tree)
+        assert await wait_until(
+            pilot, lambda: _find_node(tree, NODES["character"]) is not None
+        )
+        node = _find_node(tree, NODES["character"])
+        tree.move_cursor(node)
+        tree.select_node(node)
+        assert await wait_until(pilot, lambda: workspace._current_sheet_view())
+        view = workspace._current_sheet_view()
+        assert await wait_until(pilot, lambda: view.initial_tab_seen)
+        await pilot.press("tab")
+        assert await wait_until(
+            pilot,
+            lambda: workspace._active_section() == "section-char-characteristics",
+        )
+        await pilot.press("e")
+        assert await wait_until(
+            pilot, lambda: _is_form(app.screen, "Edit Characteristics")
+        )
