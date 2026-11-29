@@ -194,7 +194,11 @@ The eight Characteristics, typed in with `e`. They're always on screen.
 The eight Characteristics, as cards in the header over the chapter, typed
 in with the **Edit** button beside them, over the inspector. They're
 always on the page, in one row or two as chosen under Display in the
-Manage chapter.
+Manage chapter. Click a card to see it in the inspector: what the
+Characteristic is for, as the book describes it, its score, and the
+Aging Points the character has in it, with the point that will lower it.
+The card stays outlined until something else on the sheet is chosen.
+An animal's Cunning card describes Cunning.
 <!-- /gui -->
 
 So much of the sheet is worked out from them: Soak, Encumbrance, Casting

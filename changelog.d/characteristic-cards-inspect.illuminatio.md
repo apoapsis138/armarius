@@ -1,0 +1,1 @@
+**Click a Characteristic to read it.** On a character's, familiar's or creature's sheet, clicking a Characteristic card shows it in the inspector: what the book says it is for, its score and page, and on a character the Aging Points in it and the point that will lower it. An animal's Cunning card describes Cunning.

@@ -365,7 +365,15 @@ Traits and Reputations, and its Abilities.
 
 The eight Characteristics, as a stat block lists them (Int, Per, Pre,
 Com, Str, Sta, Dex, Qik). A creature with an animal mind has a
-**Cunning** score in place of Intelligence, shown as Cun. Then come:
+**Cunning** score in place of Intelligence, shown as Cun.
+<!-- gui -->
+Click a card to see it in the inspector: what the Characteristic is for,
+as the book describes it, and its score; a Cunning card describes
+Cunning. The card stays outlined until something else on the page is
+chosen.
+<!-- /gui -->
+
+Then come:
 
 - its **Soak**
 - whether it **can tire**, and its **Fatigue levels** as the book gives

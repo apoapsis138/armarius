@@ -227,7 +227,9 @@ The eight Characteristics, with Base Soak and Magic Resistance below them.
 The familiar's eight Characteristics, as cards over the chapter, and its
 defences, Base Soak and Magic Resistance, in the header. The **Edit**
 button beside the cards, over the inspector, types in all ten figures in
-one form.
+one form. Click a card to see it in the inspector: what the
+Characteristic is for, as the book describes it, and its score. The card
+stays outlined until something else on the page is chosen.
 
 Base Soak and Magic Resistance are typed as the creature's statistics give
 them. **The app works out:** nothing here.

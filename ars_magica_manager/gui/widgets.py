@@ -641,6 +641,10 @@ class Inspector(QFrame):
     #: How far a new item's title drifts up as it inks in, in pixels.
     DRIFT = 4
 
+    #: Told each time an item is shown (show_item), so what was chosen
+    #: before can let go of its outline.
+    shown = Signal()
+
     def __init__(self, p: Palette) -> None:
         super().__init__()
         self.p = p
@@ -750,11 +754,12 @@ class Inspector(QFrame):
         self.body.setText(to_html(markup, self.p))
         if symbol is None:
             self.symbol.hide()
-            return
-        if isinstance(symbol, Path):
-            symbol = pictures.pixmap(symbol, self.p["heading"], 34, 2.0)
-        self.symbol.setPixmap(symbol)
-        self.symbol.show()
+        else:
+            if isinstance(symbol, Path):
+                symbol = pictures.pixmap(symbol, self.p["heading"], 34, 2.0)
+            self.symbol.setPixmap(symbol)
+            self.symbol.show()
+        self.shown.emit()
 
 
 class ClickableCard(Card):

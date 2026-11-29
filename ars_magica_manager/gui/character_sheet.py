@@ -109,6 +109,8 @@ from ..picture_files import PictureSource
 from ..references import Fact
 from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
+from ..rules import aging as aging_rules
+from ..rules import characteristics as characteristic_rules
 from ..rules import criamon as criamon_rules
 from ..rules import enchantment, faiths, hybrid_magic, library, sigils
 from ..sections import (
@@ -791,6 +793,7 @@ class CharacterSheet(QWidget):
             cards_for(
                 lambda: self.character.characteristics,
                 palette,
+                self._inspect_characteristic,
                 # An animal grog has Cunning, not Intelligence.
                 {"intelligence": "Cunning"} if character.animal else None,
             ),
@@ -859,6 +862,20 @@ class CharacterSheet(QWidget):
         extra: QWidget | None = None,
     ) -> None:
         self.codex.inspect(title, subtitle, markup, symbol, extra=extra)
+
+    def _inspect_characteristic(self, name: str) -> None:
+        """A clicked Characteristic card: its description, score and Aging
+        Points."""
+        c = self.character
+        self.inspect(
+            *characteristic_rules.inspected(
+                name,
+                getattr(c.characteristics, name),
+                cunning=bool(c.animal),
+                aging_points=c.aging.aging_points.get(name, 0),
+                lowered_by_aging=not aging_rules.unaging(c),
+            )
+        )
 
     # The header
 

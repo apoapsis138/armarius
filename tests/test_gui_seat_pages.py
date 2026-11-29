@@ -18,6 +18,8 @@ from support import everything_saga
 
 from ars_magica_manager import players, seat, storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.sheet_header import Caption, SheetHeader
+from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import SAGA, MainWindow
 from ars_magica_manager.models import Player, Saga, Session
 
@@ -103,3 +105,24 @@ def test_a_player_reads_every_page_and_changes_nothing(
     assert not {b for b in shown if b.startswith(CHANGING)}, kind
     if reads is not None:
         assert reads in shown
+
+
+@pytest.mark.parametrize("kind", ["character", "familiar", "creature"])
+def test_a_player_can_still_inspect_a_characteristic_card(
+    window: MainWindow, kind: str
+) -> None:
+    assert window.saga is not None
+    PAGES[kind][0](window, window.saga)
+    page = window.page()
+    header = getattr(page, "header", None)
+    assert isinstance(header, SheetHeader), kind
+    cards = header.grid.widget_at("cards")
+    assert cards is not None
+    (strength,) = [
+        card
+        for card in cards.findChildren(ClickableCard)
+        if any(c.words == "Strength" for c in card.findChildren(Caption))
+    ]
+    strength.clicked()
+    assert header.codex is not None
+    assert header.codex.inspector.title.text() == "Strength"
