@@ -119,6 +119,14 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_join.py",
     ),
     "ars_magica_manager/gui/finder.py": ("test_gui_finder.py", "test_gui_my_sheet.py"),
+    # Direct edits: the Health sections' clicks on the three pages that
+    # draw them, and a player's seat, where nothing is clickable.
+    "ars_magica_manager/gui/direct_edits.py": (
+        "test_gui_sheet.py",
+        "test_gui_edit_familiar.py",
+        "test_gui_bestiary.py",
+        "test_gui_seat_pages.py",
+    ),
     "ars_magica_manager/hotkeys.py": ("test_gui_hotkeys.py", "test_gui_my_sheet.py"),
     "ars_magica_manager/tui/screens/sheets/stores.py": (
         "test_list_flows.py",

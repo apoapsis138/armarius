@@ -16,7 +16,7 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QEnterEvent,
@@ -440,25 +440,73 @@ def wound_track(bands: Sequence[cs.WoundBand], p: Palette) -> QWidget:
     return box
 
 
-def fatigue_ladder(levels: Sequence[tuple[str, int, bool]], p: Palette) -> QWidget:
-    """The Fatigue levels left to right, the current one lit."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(4)
-    for name, penalty, current in levels:
-        words = f"{name} {penalty:+d}" if penalty else name
-        step = QLabel(words)
-        if current:
-            style = (
-                f"color:{p['background']}; background:{p['accent']}; font-weight:600;"
+class _Chip(QLabel):
+    """One Fatigue level's chip: says when it is clicked, if it may be."""
+
+    def __init__(self, words: str, on_click: Callable[[], None] | None) -> None:
+        super().__init__(words)
+        self.on_click = on_click
+        if on_click is not None:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if (
+            self.on_click is not None
+            and event.button() == Qt.MouseButton.LeftButton
+            and self.rect().contains(event.position().toPoint())
+        ):
+            self.on_click()
+        super().mouseReleaseEvent(event)
+
+
+class FatigueLadder(QWidget):
+    """The Fatigue levels left to right, the current one lit. A `clickable`
+    ladder (a Direct edit) says which level was clicked by `level_clicked`,
+    the level's place from Fresh (0); the page decides what that does. The
+    lit chip is not offered."""
+
+    level_clicked = Signal(int)
+
+    def __init__(
+        self,
+        levels: Sequence[tuple[str, int, bool]],
+        p: Palette,
+        clickable: bool = False,
+    ) -> None:
+        super().__init__()
+        self.clickable = clickable
+        #: The lit chip's level (Fresh, Winded...).
+        self.lit = next((name for name, _, current in levels if current), "")
+        self._chips: dict[str, _Chip] = {}
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(4)
+        for place, (name, penalty, current) in enumerate(levels):
+            words = f"{name} {penalty:+d}" if penalty else name
+            offered = clickable and not current
+            step = _Chip(
+                words,
+                (lambda place=place: self.level_clicked.emit(place))
+                if offered
+                else None,
             )
-        else:
-            style = f"color:{p['label']}; background:{p['panel']};"
-        step.setStyleSheet(style + " border-radius:4px; padding:3px 8px;")
-        row.addWidget(step)
-    row.addStretch(1)
-    return box
+            if offered:
+                step.setToolTip(f"Set Fatigue to {name}")
+            if current:
+                style = (
+                    f"color:{p['background']}; background:{p['accent']};"
+                    " font-weight:600;"
+                )
+            else:
+                style = f"color:{p['label']}; background:{p['panel']};"
+            step.setStyleSheet(style + " border-radius:4px; padding:3px 8px;")
+            row.addWidget(step)
+            self._chips[name] = step
+        row.addStretch(1)
+
+    def chip(self, name: str) -> QLabel:
+        """The chip of the level called `name` (Fresh, Winded...)."""
+        return self._chips[name]
 
 
 class CompassRose(QWidget):

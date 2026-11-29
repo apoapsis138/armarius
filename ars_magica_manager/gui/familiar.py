@@ -17,7 +17,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .. import artwork, section_verbs
+from .. import artwork, seat, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
@@ -34,12 +34,12 @@ from .character_sheet import (
     trait_section,
     vf_card,
 )
+from .direct_edits import fatigue_ladder
 from .editing import Chooser, Run, choose_cards, verb_buttons
 from .figures import (
     CordFigure,
     Seal,
     fact_grid,
-    fatigue_ladder,
     wound_track,
 )
 from .manage import RecordControls
@@ -331,9 +331,13 @@ class FamiliarPage(QWidget):
                 p,
                 wound_track(fs.wound_track(f), p),
                 text("Fatigue", p["heading"], serif(12, italic=True)),
-                fatigue_ladder(fs.fatigue_track(f), p),
+                fatigue_ladder(
+                    f, fs.fatigue_track(f), p, self.run, editable=not seat.read_only()
+                ),
                 fact_grid(fs.health_facts(f), p, 4),
-                edits=self._edit("Wounds", "Fatigue"),
+                # The Fatigue chips set the level; the form stays for the
+                # terminal.
+                edits=self._edit("Wounds", label="Wounds"),
             ),
             section(
                 f"Natural Weapons & Attacks ({len(f.natural_weapons)})",

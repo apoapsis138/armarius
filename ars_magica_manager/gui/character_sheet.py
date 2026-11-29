@@ -130,6 +130,7 @@ from ..sheets import laboratory as labs_sheet
 from ..tables import Table
 from . import marks, motion, pictures
 from .church import ledger as church_ledger
+from .direct_edits import fatigue_ladder
 from .editing import (
     Chooser,
     RowVerb,
@@ -144,7 +145,6 @@ from .editing import (
 from .figures import (
     Dial,
     fact_grid,
-    fatigue_ladder,
     prose,
     trait_list,
     wound_track,
@@ -1152,7 +1152,9 @@ class CharacterSheet(QWidget):
         health: list[QWidget] = [
             wound_track(cs.wound_track(c), p),
             _subheading("Fatigue", p),
-            fatigue_ladder(cs.fatigue_track(c), p),
+            fatigue_ladder(
+                c, cs.fatigue_track(c), p, self.run, editable=not seat.read_only()
+            ),
             fact_grid(cs.health_facts(c, saga), p, 4),
         ]
         parts.append(
@@ -1160,7 +1162,9 @@ class CharacterSheet(QWidget):
                 "Health",
                 p,
                 *health,
-                edits=self._edit_buttons(forms, "Wounds", "Fatigue"),
+                # The Fatigue chips set the level; the form stays for the
+                # terminal.
+                edits=self._edit_buttons(forms, "Wounds", label="Wounds"),
                 buttons=self._placed("Health"),
             )
         )

@@ -29,6 +29,7 @@ from ..arts import ART_ABBREVIATIONS, ART_DESCRIPTIONS, FORMS, TECHNIQUES
 from ..markup import aligned, escape, inherited, markdown_text, problem
 from ..models import (
     ABILITY_CATEGORIES,
+    FATIGUE_LEVELS,
     FULL,
     LINE,
     Ability,
@@ -998,14 +999,15 @@ def fatigue_track(character: Character) -> list[tuple[str, int, bool]]:
 def fatigue_levels(
     current: str, virtues_flaws: Sequence[VirtueFlawInstance]
 ) -> list[tuple[str, int, bool]]:
-    """fatigue_track for anyone at Fatigue level `current`."""
+    """fatigue_track for anyone at Fatigue level `current`, in
+    FATIGUE_LEVELS' order (a desktop chip's place names its level)."""
     return [
         (
             level.title(),
             derived.fatigue_penalty(level, virtues_flaws),
             level == current,
         )
-        for level in derived.FATIGUE_PENALTIES
+        for level in FATIGUE_LEVELS
     ]
 
 

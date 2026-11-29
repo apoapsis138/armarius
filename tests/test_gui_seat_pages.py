@@ -18,6 +18,7 @@ from support import everything_saga
 
 from ars_magica_manager import players, seat, storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.figures import FatigueLadder
 from ars_magica_manager.gui.window import SAGA, MainWindow
 from ars_magica_manager.models import Player, Saga, Session
 
@@ -101,5 +102,8 @@ def test_a_player_reads_every_page_and_changes_nothing(
     assert not isinstance(window.page(), QLabel), "a page, not a stand-in label"
     shown = _shown(window)
     assert not {b for b in shown if b.startswith(CHANGING)}, kind
+    # Nor a Direct edit: the Fatigue chips draw, but take no click.
+    ladders = window.page().findChildren(FatigueLadder)  # type: ignore[union-attr]
+    assert not [ladder for ladder in ladders if ladder.clickable], kind
     if reads is not None:
         assert reads in shown

@@ -11,13 +11,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import answering, buttons, click, fatigue_chip, section_buttons
 from PySide6.QtWidgets import QApplication, QLabel
 from support import everything_saga
 
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
+from ars_magica_manager.gui.figures import FatigueLadder
 from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.menus import NewCard
 from ars_magica_manager.gui.widgets import ClickableCard
@@ -96,6 +97,29 @@ def test_the_header_edits_the_creature_and_its_characteristics(app):
     edit.click()
     saved = _saved(saga_id)
     assert (saved.characteristics.strength, saved.soak) == (5, 4)
+
+
+def test_clicking_a_fatigue_chip_sets_the_creatures_level(app):
+    window, saga_id = _window()
+    window.open_creature("aeolus")
+    page = _page(window)
+    assert list(section_buttons(page, "Health")) == ["Edit"]
+    dazed = fatigue_chip(page, "Dazed")
+    assert dazed.toolTip() == "Set Fatigue to Dazed"
+    answering(window)  # a Direct edit asks nothing
+    click(dazed)
+    assert _saved(saga_id).fatigue_level == "dazed"
+    [ladder] = _page(window).findChildren(FatigueLadder)
+    assert ladder.lit == "Dazed"
+
+
+def test_a_creature_that_never_tires_has_no_chips_to_click(app):
+    saga = everything_saga()
+    saga.creatures[0].tires = False
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_creature(saga.creatures[0].id)
+    assert _page(window).findChildren(FatigueLadder) == []
 
 
 def test_an_attack_is_added_and_the_chosen_power_deleted(app):

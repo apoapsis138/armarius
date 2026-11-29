@@ -10,7 +10,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, section_buttons
+from gui_steps import answering, click, fatigue_chip, section_buttons
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
@@ -31,7 +31,14 @@ from ars_magica_manager.gui import choices, pictures, sounds
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.familiar import FamiliarPage
-from ars_magica_manager.gui.figures import Bookcase, BookSpine, CordFigure, Dial, prose
+from ars_magica_manager.gui.figures import (
+    Bookcase,
+    BookSpine,
+    CordFigure,
+    Dial,
+    FatigueLadder,
+    prose,
+)
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.laboratory import LaboratoryPage
 from ars_magica_manager.gui.markup_html import plain, to_html
@@ -425,9 +432,33 @@ def test_editing_a_section_saves_the_saga_and_stays_on_its_chapter(app):
     assert page.codex.rail.currentRow() == 0
     # Cancelling changes nothing.
     window.ask = lambda dialog: dialog.DialogCode.Rejected
-    next(
-        b for b in page.findChildren(QPushButton) if b.text().strip() == "Fatigue"
-    ).click()
+    section_buttons(page, "Health")["Wounds"].click()
+    assert window.page() is page
+
+
+def test_clicking_a_fatigue_chip_sets_the_level_and_saves_it(app):
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    # The Wounds form stays; the Fatigue form's button has gone.
+    health = section_buttons(page, "Health")
+    assert "Wounds" in health and "Fatigue" not in health
+    tired = fatigue_chip(page, "Tired")
+    assert tired.toolTip() == "Set Fatigue to Tired"
+    assert tired.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    answering(window)  # a Direct edit asks nothing
+    click(tired)
+    assert storage.load_saga(saga.id).characters[0].fatigue_level == "tired"
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    [ladder] = page.findChildren(FatigueLadder)
+    assert ladder.lit == "Tired"
+    # The lit chip changes nothing, so nothing is saved or redrawn.
+    click(fatigue_chip(page, "Tired"))
     assert window.page() is page
 
 
