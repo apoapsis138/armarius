@@ -52,7 +52,6 @@ from PySide6.QtGui import (
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
-    QAbstractSpinBox,
     QApplication,
     QGridLayout,
     QHBoxLayout,
@@ -182,7 +181,6 @@ class ScoreField(QSpinBox):
         self.setRange(-FIELD_LIMIT, FIELD_LIMIT)
         self.setValue(score)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self._done = False
         app = QApplication.instance()
         if app is not None:

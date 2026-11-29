@@ -33,9 +33,11 @@ from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.familiar import FamiliarPage
 from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.sheet_header import Caption
+from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Characteristics
+from ars_magica_manager.style import fonts, palettes
 
 #: A page whose header holds Characteristic cards.
 Page = CharacterSheet | FamiliarPage | CreaturePage
@@ -190,6 +192,22 @@ def _inspected(window: MainWindow) -> str:
     page = window.page()
     assert isinstance(page, CharacterSheet | FamiliarPage | CreaturePage)
     return page.codex.inspector.title.text()
+
+
+def test_the_open_field_shows_the_typed_score_under_the_apps_style(
+    app: QApplication,
+) -> None:
+    app.setStyleSheet(style_sheet(palettes.PALETTES[0], fonts.SERIF))  # pyright: ignore
+    try:
+        window, _page = _opened("character")
+        field = _opened_field(window, "Strength")
+        _type(field, "4")
+        _settle()
+        text = field.lineEdit()
+        assert text is not None
+        assert text.width() >= text.fontMetrics().horizontalAdvance("+4")
+    finally:
+        app.setStyleSheet("")  # pyright: ignore
 
 
 @each_page
