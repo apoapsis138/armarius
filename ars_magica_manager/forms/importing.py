@@ -32,6 +32,7 @@ from .. import (
 )
 from .. import spells as spl
 from ..commands import (
+    Answer,
     Choice,
     Choose,
     ChooseFile,
@@ -108,6 +109,7 @@ def import_data(saga: Saga, covenant: Covenant | None = None) -> Command:
         chosen,
         help_id="import-data",
         kind=PickerKind.MENU,
+        anchor="Import",
     )
 
 
@@ -525,7 +527,7 @@ def _import_spells(saga: Saga, path: Path) -> Command:
     )
 
 
-#: A duplicate's answers: (value, label), Skip first so it is the default.
+#: A duplicate's answers: (value, label), Skip, the safe one, first.
 DUPLICATE_ANSWERS: tuple[tuple[str, str], ...] = (
     ("skip", "Skip"),
     ("skip_all", "Skip All"),
@@ -565,23 +567,31 @@ def _ask_about_duplicates[T: Book | Spell](
             index += 1
         return finish(accepted, state["skipped"])
 
-    def _duplicate_question(item: T, index: int) -> Choose:
+    def _duplicate_question(item: T, index: int) -> Confirm:
+        """A question with four answers, not a menu: a click away from a
+        menu would close it and cancel the whole import."""
         remaining = len(bk.duplicate_names(items[index + 1 :], taken, key))
         more = f" {remaining} more duplicate(s) after this one." if remaining else ""
 
-        def answer(chosen: str) -> Command | list[str]:
-            if chosen.endswith("_all"):
-                chosen = chosen.removesuffix("_all")
-                state["all"] = chosen
-            take(item, chosen)
-            return step(index + 1)
+        def answer(chosen: str) -> Callable[[], Command | list[str]]:
+            def answered() -> Command | list[str]:
+                given = chosen
+                if given.endswith("_all"):
+                    given = given.removesuffix("_all")
+                    state["all"] = given
+                take(item, given)
+                return step(index + 1)
 
-        return Choose(
+            return answered
+
+        (yes, yes_label), *rest = DUPLICATE_ANSWERS
+        return Confirm(
             f"A {noun} named {escape(item.name)} is already in the saga. "
-            f"Add this one as well?{more}",
-            lambda: [Choice(label, value) for value, label in DUPLICATE_ANSWERS],
-            answer,
-            kind=PickerKind.MENU,
+            f"Skip it, or add this one as well?{more}",
+            answer(yes),
+            yes_label=yes_label,
+            title=TITLE,
+            others=tuple(Answer(label, answer(value)) for value, label in rest),
         )
 
     return step(0)

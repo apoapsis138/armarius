@@ -580,4 +580,5 @@ def muster(saga: Saga, entry: Battle | None) -> Command:
         lambda key: STEPS[key][1](saga, entry),
         help_id=HELP_ID,
         kind=PickerKind.MENU,
+        anchor=TITLE,
     )

@@ -19,7 +19,13 @@ from screen_helpers import (
     _show_tab,
     _wait_for_screen,
 )
-from support import build_all_tabs, choose, menu, new_screen, wait_until
+from support import (
+    build_all_tabs,
+    menu,
+    new_screen,
+    pick_from_menu,
+    wait_until,
+)
 from textual.widgets import (
     Button,
     Collapsible,
@@ -42,7 +48,7 @@ from ars_magica_manager.tui.screens import (
     WorkspaceScreen,
     _CsvDirectoryTree,
 )
-from ars_magica_manager.tui.screens.steps import ChooseScreen
+from ars_magica_manager.tui.screens.prompts import MenuScreen
 from ars_magica_manager.tui.screens.widgets import DetailsPanel, section_stop
 
 
@@ -389,9 +395,9 @@ async def test_saga_import_offers_books_and_spells_and_files_books_unassigned(tm
     async with app.run_test(size=(140, 50)) as pilot:
         await _open_workspace(pilot)
         await menu(pilot, app, "m", "Import")
-        await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
         await pilot.pause()
-        assert [c.label for c in app.screen.choices] == [
+        assert [label for _letter, _key, label in app.screen.items] == [
             "Books",
             "Spells",
             "Characters",
@@ -461,7 +467,7 @@ async def test_file_picker_browses_folders_and_rejects_other_files(tmp_path):
     async with app.run_test(size=(120, 45)) as pilot:
         await _open_workspace(pilot)
         await menu(pilot, app, "m", "Import")
-        await choose(pilot, app, "Books")
+        await pick_from_menu(pilot, app, "Books")
         picker = await new_screen(pilot, CsvFilePickerScreen)
         buttons = list(picker.query(Button))
         # Mounted is not yet laid out: wait for every button to have a place.
@@ -584,13 +590,28 @@ async def test_mark_key_is_only_for_book_lists():
         assert books.check_action("toggle_check", ()) is True
 
 
+async def _answer(pilot, app, label: str, before: object = None) -> ConfirmScreen:
+    """Wait for a question (not `before`, the one just answered) and press
+    its answer called `label`. Returns the question."""
+    assert await wait_until(
+        pilot,
+        lambda: isinstance(app.screen, ConfirmScreen) and app.screen is not before,
+    )
+    await pilot.pause()
+    question = app.screen
+    button = next(b for b in question.query(Button) if str(b.label) == label)
+    button.press()
+    await pilot.pause()
+    return question
+
+
 async def _import_with_answers(pilot, app, csv_path: str, answers: list[str]) -> None:
     await menu(pilot, app, "m", "Import")
     await _pick_csv(pilot, app, csv_path)
     await pilot.press("y")
+    question = None
     for answer in answers:
-        await choose(pilot, app, answer)
-        await pilot.pause()
+        question = await _answer(pilot, app, answer, question)
     await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
 
 
@@ -608,18 +629,24 @@ async def test_importing_duplicates_asks_about_each(tmp_path):
     async with app.run_test(size=(140, 50)) as pilot:
         await _open_workspace(pilot)
         await menu(pilot, app, "m", "Import")
-        await choose(pilot, app, "Books")
+        await pick_from_menu(pilot, app, "Books")
         await _pick_csv(pilot, app, csv_path)
         await pilot.press("y")
-        await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
         await pilot.pause()
+        # A question with four answers, the safe one first, and Cancel.
         question = app.screen
-        assert "A book named On Flame is already in the saga" in question.picker_title
-        assert "2 more duplicate(s) after this one." in question.picker_title
-        assert question.choices[0].label == "Skip"  # the safe answer, first
-        await choose(pilot, app, "Duplicate")  # add On Flame
-        await pilot.pause()
-        await choose(pilot, app, "Skip All")  # skip the rest
+        assert "A book named On Flame is already in the saga" in question.message
+        assert "2 more duplicate(s) after this one." in question.message
+        assert [str(b.label) for b in question.query(Button)] == [
+            "Skip",
+            "Skip All",
+            "Duplicate",
+            "Duplicate All",
+            "Cancel",
+        ]
+        first = await _answer(pilot, app, "Duplicate")  # add On Flame
+        await _answer(pilot, app, "Skip All", first)  # skip the rest
         await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
         await wait_until(pilot, lambda: len(app.screen.saga.books) == 4)
 
