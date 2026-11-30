@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
+from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 from support import wait_until
 from textual.app import App
 from textual.widgets import Button, Input, OptionList, Select, Static
@@ -16,6 +16,7 @@ from ars_magica_manager import arts, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import Character
 from ars_magica_manager.tui.screens.steps import ChooseScreen
@@ -101,6 +102,23 @@ async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
         assert starts[:10] == list(arts.FORMS)
         assert len(starts) == len(set(starts))
         assert len(book._options) > in_play  # pyright: ignore[reportPrivateUsage]
+
+
+async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
+    saga = _saga_with_people()
+    grogs = sum(1 for c in saga.characters if c.type == "grog")
+    step = travel.choose_traveller(saga)(None)
+    app: App[Any] = App()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        total = _count(picker)[1]
+        kind = picker.query_one("#choose-filter-0", Select)
+        assert str(kind.prompt) == "Any Kind"
+        kind.value = "Grog"
+        assert await wait_until(pilot, lambda: _count(picker) == (grogs, total))
+        assert len(picker.shown_ids()) == grogs
 
 
 async def test_the_whole_filter_row_shows_at_120_columns() -> None:

@@ -116,6 +116,10 @@ class CatalogFilters:
 #: as the Virtues & Flaws').
 TECHNIQUE, FORM, LEVEL, BOOK = "Technique", "Form", "Level", "Book"
 
+#: The filter a record picker offers when its entries mix kinds (a
+#: magus, a companion and a grog), from each entry's value for it.
+KIND = "Kind"
+
 #: The Virtues & Flaws catalog's filters (the names its entries' facets
 #: use; Book as the spells').
 TYPE, TIER, CATEGORY = "Type", "Tier", "Category"

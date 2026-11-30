@@ -717,7 +717,7 @@ class ChooseDialog(FormWindow):
         self.recent = step.recent() if step is not None and step.recent else []
         #: The step's empty sentence, for a list with nothing to offer.
         self.empty_words = plain(empty)
-        self.filters = bar(step) if step is not None else ()
+        self.filters = bar(step, choices) if step is not None else ()
         #: Search, the count, the step's filters and Clear filters.
         self.bar = self._make_bar(step, choices)
         self.search = self.bar.search

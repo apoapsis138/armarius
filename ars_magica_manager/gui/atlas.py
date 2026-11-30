@@ -57,6 +57,7 @@ from PySide6.QtWidgets import (
 from .. import artwork, picture_files, viewing
 from .. import atlas as at
 from ..arms import Arms
+from ..catalog_filters import KIND
 from ..commands import Act, Choose, Command, Go, Picked, PickerKind
 from ..markup import escape
 from ..models import AtlasMap, Covenant, Neighbour, Saga
@@ -942,7 +943,7 @@ class AtlasChapter(QWidget):
                 lambda: at.pinnable(self.saga, view.map.id),
                 lambda ref: Picked((ref.kind, ref.id, ref.name)),
                 empty="Every covenant, neighbour and creature is on this map.",
-                filters=("Kind",),
+                headings=KIND,
                 help_id="atlas-place",
                 kind=PickerKind.RECORD,
             ),

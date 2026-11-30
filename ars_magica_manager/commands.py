@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from . import record_links
-from .catalog_filters import CATALOGS, CatalogFilters, Facet, Filter
+from .catalog_filters import CATALOGS, KIND, CatalogFilters, Facet, Filter
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
 from .markup import escape
@@ -229,13 +229,21 @@ def _declared(step: Choose) -> CatalogFilters | None:
     return None if step.filters else CATALOGS.get(step.catalog)
 
 
-def bar(step: Choose) -> tuple[Filter, ...]:
-    """The filters `step` offers, in bar order: its catalog's, or a
-    facet for each it names itself."""
+def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
+    """The filters `step` offers over `choices`, in bar order: its
+    catalog's, or a facet for each it names itself; a record picker that
+    names none offers Kind when its entries, with Show everything's, are
+    of more than one kind."""
     declared = _declared(step)
     if declared is not None:
         return declared.filters
-    return tuple(Facet(name) for name in step.filters)
+    if step.filters:
+        return tuple(Facet(name) for name in step.filters)
+    if step.kind is PickerKind.RECORD:
+        every = [*choices, *(step.others() if step.others is not None else ())]
+        if len(filter_values(every, KIND)) > 1:
+            return (Facet(KIND),)
+    return ()
 
 
 def blank(filters: Sequence[Filter]) -> dict[str, Any]:

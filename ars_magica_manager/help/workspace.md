@@ -174,6 +174,8 @@ What a key asks comes in a picker of one of four kinds. A **catalog picker** (Vi
 
 A picker with filters has a row of them under its search box, the same in every picker of that catalog: a spell picker has **Technique**, **Form**, a **Level** from and to, **Type** (Ritual or Formulaic) and **Book**. Each list starts on "Any", and **Clear filters** puts them all back. Under the row, "312 of 1,319" says how many entries the list shows of those it has. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything." (`F3` shows everything), or, in a list with nothing more to show, "Nothing matches: clear the filters."
 
+A record picker whose entries are of more than one kind has a **Kind** filter on the same row: Who Goes, listing a magus, a companion and a grog, can be narrowed to the grogs; Choose a Picture to the maps, portraits or handout pictures; Buy one of the saga's books to one type of book, such as its lab texts. A record picker whose entries are all of one kind has no Kind filter, only its search.
+
 - **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
 - **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.
 - **/** filters a list that can be filtered. On the Saga Content Spells tab it moves to the search box, and on a laboratory's Lab Texts it opens the filter.

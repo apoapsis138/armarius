@@ -7,7 +7,7 @@ status: accepted
 A picker is one of four kinds (`commands.PickerKind`), and its kind, not how many entries it has, decides its parts:
 
 - a **catalog picker** (Virtues and Flaws, spells, Abilities) has search, the count, its catalog's filters, Show everything and the highlighted entry's rules beside the list;
-- a **record picker** (the saga's characters, books, places) has search and the count;
+- a **record picker** (the saga's characters, books, places) has search and the count, and a Kind filter when its entries are of more than one kind;
 - a **menu** is a few things to do next, with no search;
 - a **question** has only answers to give.
 
@@ -21,9 +21,9 @@ A catalog picker's filters and headings are declared once, in `catalog_filters.C
 
 **Show everything**, the fourth, stays the picker's own (`Choose.others`): it adds entries rather than narrowing them.
 
-`commands.bar` gives a step's filters (the step's own, else its catalog's), `commands.passes` tests an entry against them, and `commands.heading` gives the value that heads it. Each front-end builds its bar from the same declaration: the desktop's `FilterBar` and the terminal's filter row. On the desktop a facet with two to four values is drawn as chips, one with more as a drop-down; the terminal draws every facet as a drop-down, as its row has no room for chips. Show everything gathers the entries it adds under the same headings as the offered ones (`commands.in_headings`), and offers their values in the facets. The words ("Any Form", "312 of 1,319", the nothing-matches sentence) are the core's.
+`commands.bar` gives a step's filters (the step's own, else its catalog's, else a record picker's Kind), `commands.passes` tests an entry against them, and `commands.heading` gives the value that heads it. Each front-end builds its bar from the same declaration: the desktop's `FilterBar` and the terminal's filter row. On the desktop a facet with two to four values is drawn as chips, one with more as a drop-down; the terminal draws every facet as a drop-down, as its row has no room for chips. Show everything gathers the entries it adds under the same headings as the offered ones (`commands.in_headings`), and offers their values in the facets. The words ("Any Form", "312 of 1,319", the nothing-matches sentence) are the core's.
 
-The kind of a filter is declared, not worked out from its values: a level is a range, not a drop-down of sixty figures, and a spell's Type is a facet of Ritual and Formulaic however many of each a saga has. Only the drawing of a Facet depends on how many values it has.
+The kind of a filter is declared, not worked out from its values: a level is a range, not a drop-down of sixty figures, and a spell's Type is a facet of Ritual and Formulaic however many of each a saga has. Only the drawing of a Facet depends on how many values it has, and whether a record picker offers Kind at all: a filter of one kind would narrow nothing.
 
 ## Considered options
 
@@ -33,5 +33,6 @@ The kind of a filter is declared, not worked out from its values: a level is a r
 ## Consequences
 
 - A catalog's filters are one entry in `CATALOGS`; its entries give a facet for each filter's name.
+- A record picker has no registry entry: `commands.bar` gives it a Kind facet from its entries (`catalog_filters.KIND` in `Choice.facets`) when they, with Show everything's, hold more than one value, so a saga of magi alone shows no Kind filter of one value.
 - A step that names its own `filters` keeps them; a picker's headings can be named apart from its filters (`Choose.headings`).
 - Every picker with filters draws the same bar and says the same words when nothing matches.

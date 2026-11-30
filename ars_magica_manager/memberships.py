@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any, TypedDict, cast
 
 from . import references, viewing
+from .catalog_filters import KIND
 from .commands import Choice, Choose, Picked, PickerKind, SectionOps
 from .form_spec import DialogField
 from .grids import Grid
@@ -145,7 +146,7 @@ def choose_member(saga: Saga, faction: Neighbour) -> Choose:
                         escape(record.name),
                         f"{kind}:{record.id}",
                         escape(heading),
-                        facets=(("Kind", heading),),
+                        facets=((KIND, heading),),
                     )
                 )
         return found
@@ -155,7 +156,7 @@ def choose_member(saga: Saga, faction: Neighbour) -> Choose:
         choices,
         Picked,
         empty="No characters, creatures or other neighbours yet.",
-        filters=("Kind",),
+        headings=KIND,
         help_id="section-nb-members",
         kind=PickerKind.RECORD,
     )
