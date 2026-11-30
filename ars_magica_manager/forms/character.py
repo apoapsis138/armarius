@@ -768,6 +768,22 @@ def characteristics_live(
     return lambda values: creation_characteristics.points_text(saga, character, values)
 
 
+def characteristic_points(
+    saga: Saga, character: Character, name: str, score: int
+) -> str | None:
+    """The Characteristics form's live points line (characteristics_live)
+    with `name` at `score`, the score being typed in its card before it is
+    saved: None unless the character is In Creation."""
+    live = characteristics_live(saga, character)
+    if live is None:
+        return None
+    values = {
+        attribute: getattr(character.characteristics, attribute)
+        for _, attribute in CHARACTERISTIC_FIELDS
+    }
+    return live(values | {name: score})
+
+
 def characteristics_form(saga: Saga, character: Character) -> Form:
     def apply(values: dict[str, Any]) -> None:
         character.characteristics = characteristics_from(values)

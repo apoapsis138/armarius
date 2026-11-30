@@ -56,7 +56,10 @@ def _saved(saga_id: str):
 
 
 def test_the_header_edits_character_info_and_characteristics(app):
-    window, saga_id = _window()
+    # The Characteristics' Edit shows only In Creation.
+    window, saga_id = _window(
+        lambda saga: setattr(saga.characters[0], "in_creation", True)
+    )
     asked = answering(window, {"name": "Leandro the Elder"})
     _page(window).info_edit.click()
     assert asked[0].windowTitle() == "Edit Character Info"

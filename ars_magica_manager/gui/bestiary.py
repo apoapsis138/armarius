@@ -18,6 +18,7 @@ from ..forms import virtue as virtue_forms
 from ..forms import world as world_forms
 from ..grids import Grid
 from ..models import Creature, Saga
+from ..rules import characteristics as characteristic_rules
 from ..sections import (
     CREATURE_ABILITIES_SECTION,
     CREATURE_ATTACKS_SECTION,
@@ -41,11 +42,17 @@ from .character_sheet import (
     table_section,
     trait_section,
 )
-from .editing import Chooser, Run, follower, verb_buttons
+from .editing import Chooser, RunRedrawn, follower, run_nothing, verb_buttons
 from .figures import fact_grid, fatigue_ladder, prose, wound_track
 from .manage import RecordControls
 from .pages import page_header
-from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
+from .sheet_header import (
+    Frame,
+    SheetHeader,
+    cards_for,
+    characteristics_side,
+    saved_on,
+)
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -78,7 +85,7 @@ class CreaturePage(QWidget):
         saga: Saga,
         creature: Creature,
         p: Palette,
-        run: Run = lambda _command: None,
+        run: RunRedrawn = run_nothing,
         controls: RecordControls | None = None,
     ) -> None:
         super().__init__()
@@ -96,7 +103,9 @@ class CreaturePage(QWidget):
             cards_for(
                 lambda: self.creature.characteristics,
                 p,
-                {"intelligence": "Cunning"} if creature.cunning else None,
+                self._inspect_characteristic,
+                characteristic_rules.captions(creature.cunning),
+                saved_on(saga, creature, lambda: self.header, run),
             ),
         )
         outer.addWidget(self.header)
@@ -125,6 +134,18 @@ class CreaturePage(QWidget):
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
+
+    def _inspect_characteristic(self, name: str) -> None:
+        """A clicked Characteristic card: its description and score,
+        Cunning's own for a creature with Cunning."""
+        creature = self.creature
+        self.codex.inspect(
+            *characteristic_rules.inspected(
+                name,
+                getattr(creature.characteristics, name),
+                cunning=creature.cunning,
+            )
+        )
 
     def _edit(self, section_id: str) -> Callable[[], None] | None:
         """The section's Edit, or None for a seat that may not change the

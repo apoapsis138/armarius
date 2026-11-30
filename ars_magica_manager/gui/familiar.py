@@ -24,6 +24,7 @@ from ..commands import SectionOps
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
 from ..models import Familiar, Saga
+from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
 from .character_sheet import (
     ability_mark,
@@ -34,7 +35,7 @@ from .character_sheet import (
     trait_section,
     vf_card,
 )
-from .editing import Chooser, Run, choose_cards, verb_buttons
+from .editing import Chooser, RunRedrawn, choose_cards, run_nothing, verb_buttons
 from .figures import (
     CordFigure,
     Seal,
@@ -44,7 +45,13 @@ from .figures import (
 )
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
-from .sheet_header import Frame, SheetHeader, cards_for, characteristics_side
+from .sheet_header import (
+    Frame,
+    SheetHeader,
+    cards_for,
+    characteristics_side,
+    saved_on,
+)
 from .themes import Palette
 from .widgets import (
     Card,
@@ -84,7 +91,7 @@ class FamiliarPage(QWidget):
         saga: Saga,
         familiar: Familiar,
         p: Palette,
-        run: Run = lambda _command: None,
+        run: RunRedrawn = run_nothing,
         controls: RecordControls | None = None,
     ) -> None:
         super().__init__()
@@ -100,7 +107,16 @@ class FamiliarPage(QWidget):
             Frame.of_symbol(p, "familiar"),
             self._header(),
             self._characteristics_side(controls),
-            cards_for(lambda: self.familiar.characteristics, p),
+            cards_for(
+                lambda: self.familiar.characteristics,
+                p,
+                lambda name: self.inspect(
+                    *characteristic_rules.inspected(
+                        name, getattr(self.familiar.characteristics, name)
+                    )
+                ),
+                edit=saved_on(saga, familiar, lambda: self.header, run),
+            ),
         )
         outer.addWidget(self.header)
         self.codex = Codex(p)
@@ -290,7 +306,7 @@ class FamiliarPage(QWidget):
                 )
                 for card in fs.vf_cards(f, side)
             ]
-            choose_cards(cards, chooser)
+            choose_cards(cards, chooser, self.inspector.shown)
             stack.addWidget(
                 section(
                     f"{side}s  ·  {points:g} points",

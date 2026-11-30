@@ -191,10 +191,31 @@ doesn't change. Every Delete of a whole record warns this way.
 The eight Characteristics, typed in with `e`. They're always on screen.
 <!-- /tui -->
 <!-- gui -->
-The eight Characteristics, as cards in the header over the chapter, typed
-in with the **Edit** button beside them, over the inspector. They're
-always on the page, in one row or two as chosen under Display in the
-Manage chapter.
+The eight Characteristics, as cards in the header over the chapter. While
+the character is In Creation, all eight are typed in at once with the
+**Edit** button beside them, over the inspector; In Play that button is
+gone, and the cards are changed one at a time. They're always on the
+page, in one row or two as chosen under Display in the Manage chapter.
+Click a card to see it in the inspector: what the
+Characteristic is for, as the book describes it, its score, and the
+Aging Points the character has in it, with the point that will lower it.
+The card stays outlined until something else on the sheet is chosen.
+An animal's Cunning card describes Cunning.
+
+To change one score, double-click its card, or press Enter or F2 on a
+card that has the focus, and type the new score on the card; the arrow
+keys step it by 1. Enter, or clicking away, saves; Esc leaves it as it
+was; Tab saves and goes on to the next card, Shift+Tab back to the one
+before. Any whole number is taken.
+Characteristics are fixed for most characters once play begins (p. 27),
+so In Play a change asks first ("Change Strength from +1 to +2?"); In
+Creation it doesn't. A score left as it was changes nothing.
+
+In Creation, while a card is edited, the inspector also shows the
+creation points: spent and left of the budget, as the score changes, and
+a warning for a score bought outside -3 to +3 or too many points spent
+(p. 48).
+A warning never stops the score being saved.
 <!-- /gui -->
 
 So much of the sheet is worked out from them: Soak, Encumbrance, Casting

@@ -12,9 +12,12 @@ over the page, one after another when a button asks several things.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable, Sequence
+from functools import partial
+from typing import Protocol
 
-from PySide6.QtCore import QModelIndex, QSortFilterProxyModel
+from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, SignalInstance
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QPushButton,
@@ -30,6 +33,22 @@ from .themes import Palette
 from .widgets import ClickableCard, edit_button
 
 Run = Callable[[Command], None]
+
+
+class RunRedrawn(Protocol):
+    """A page's Run that can also hand `redrawn` the page drawn again
+    once the steps are saved (MainWindow.run), to carry on there."""
+
+    def __call__(
+        self, command: Command, /, *, redrawn: Callable[[QWidget], None] | None = None
+    ) -> None: ...
+
+
+def run_nothing(
+    _command: Command, /, *, redrawn: Callable[[QWidget], None] | None = None
+) -> None:
+    """A page's run with no window to run it (a page built alone)."""
+
 
 #: A further button acting on the chosen row: its words, its icon's
 #: concept, its first step (for the row) and whether it can act on the
@@ -177,15 +196,28 @@ def verb_buttons(
     return buttons
 
 
-def choose_cards(cards: Sequence[ClickableCard], chooser: Chooser) -> None:
+def choose_cards(
+    cards: Sequence[ClickableCard],
+    chooser: Chooser,
+    shown: SignalInstance | None = None,
+) -> None:
     """Clicking a card chooses its row (as well as what it did), and the
-    chosen card is outlined."""
+    chosen card is outlined. Given `shown` (the page's Inspector.shown),
+    the chosen card lets go of its outline once the inspector shows
+    something else (another section's row, a Characteristic)."""
+    showing = False
+
     for index, card in enumerate(cards):
         before = card.clicked
 
         def clicked(index: int = index, before: Callable[[], None] = before) -> None:
+            nonlocal showing
             chooser.choose(index)
-            before()
+            showing = True
+            try:
+                before()
+            finally:
+                showing = False
 
         card.clicked = clicked
 
@@ -194,6 +226,23 @@ def choose_cards(cards: Sequence[ClickableCard], chooser: Chooser) -> None:
             card.set_chosen(index == chosen)
 
     chooser.listeners.append(outline)
+
+    def let_go() -> None:
+        if not showing and chooser.index is not None:
+            chooser.choose(None)
+
+    if shown is not None and cards:
+        shown.connect(let_go)
+        # The cards may go while the inspector stays (a chapter drawn
+        # again): it lets go of them then.
+        cards[0].destroyed.connect(partial(_disconnect, shown, let_go))
+
+
+def _disconnect(signal: SignalInstance, slot: Callable[[], None]) -> None:
+    """Let go of `slot`, unless `signal`'s object (or the link) is gone
+    already."""
+    with contextlib.suppress(RuntimeError, TypeError):
+        signal.disconnect(slot)
 
 
 def choose_rows(
