@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import catalog, experiment_text, sourcebooks, storage
+from . import catalog_filters as cf
 from .arts import ART_ABBREVIATIONS, ART_LOOKUP, FORMS, TECHNIQUES
 from .catalog import name_key
 from .csv_import import parse_rows, read_text_any, skipped_preview
@@ -39,6 +40,19 @@ def pickable_spells(saga: Saga) -> list[tuple[Spell, str]]:
     for character in saga.characters:
         found += [(s, f"{character.name}'s") for s in character.invented_spells]
     return found
+
+
+def facets(spell: Spell, origin: str) -> tuple[tuple[str, str], ...]:
+    """A spell's value for each of the spells catalog's filters
+    (catalog_filters.CATALOGS), `origin` being where it's from as
+    pickable_spells gives it: a book's title, "Saga" or a magus's."""
+    return (
+        (cf.TECHNIQUE, spell.technique),
+        (cf.FORM, spell.form),
+        (cf.LEVEL, "" if spell.level is None else str(spell.level)),
+        (cf.RITUAL, cf.RITUAL if spell.ritual else ""),
+        (cf.BOOK, sourcebooks.SOURCEBOOKS.get(origin, origin)),
+    )
 
 
 def all_spell_ids(saga: Saga) -> set[str]:

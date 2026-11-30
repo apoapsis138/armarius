@@ -25,8 +25,10 @@ from PySide6.QtWidgets import (
 )
 
 from .. import catalog_filters as cf
+from .. import page_lists as pls
 from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, blank, facet
+from ..commands import Choice, blank, facet, search_prompt
+from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import (
@@ -214,6 +216,26 @@ class FilterBar(QWidget):
             control.blockSignals(False)
             self._chosen[each.name] = control.currentData()
 
+    def choose(self, chosen: dict[str, Any]) -> None:
+        """Set each filter to what `chosen` wants (a page list's kept
+        filters, read back), the list redrawn once."""
+        changed, self._changed = self._changed, lambda: None
+        for each in self.filters:
+            wanted = chosen.get(each.name, each.blank)
+            control = self.controls[each.name]
+            if each in self._chips:
+                self._chosen[each.name] = wanted
+                self._draw_chips(each, self._chips[each])
+            elif isinstance(control, QComboBox):
+                control.setCurrentIndex(max(0, control.findData(wanted)))
+            elif isinstance(control, QCheckBox):
+                control.setChecked(bool(wanted))
+            elif isinstance(control, tuple):
+                for spin, end in zip(control, wanted, strict=True):
+                    spin.setValue(ANY_LEVEL if end is None else end)
+        self._changed = changed
+        changed()
+
     def show_count(self, shown: int, total: int) -> None:
         self.count.setText(cf.count(shown, total))
 
@@ -233,6 +255,31 @@ class FilterBar(QWidget):
             self._draw_chips(each, values)
         self._changed = changed
         changed()
+
+
+def page_list_bar(
+    page: PageList,
+    listed: Callable[[], Sequence[Choice]],
+    p: Palette,
+    show: Callable[[list[Choice]], None],
+) -> FilterBar:
+    """The filter bar over a page list (page_lists), built from its
+    declaration as a picker's is: whenever the search or a filter changes,
+    `show` gets the entries of those `listed` that match, the count says
+    how many, and the filters (not the search) are kept for the next time
+    the page opens. It starts on the filters last kept."""
+
+    def changed() -> None:
+        pls.keep(page, bar.wanted())
+        entries = listed()
+        shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
+        show(shown)
+        bar.show_count(len(shown), len(entries))
+
+    bar = FilterBar(page.filters, listed(), p, changed)
+    bar.search.setPlaceholderText(search_prompt(page.things))
+    bar.choose(pls.kept(page, listed()))
+    return bar
 
 
 def _level(spin: QSpinBox) -> int | None:

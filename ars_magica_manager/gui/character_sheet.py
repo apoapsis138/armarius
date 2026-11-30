@@ -36,7 +36,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
     QPushButton,
     QTableView,
     QTreeView,
@@ -70,6 +69,7 @@ from .. import enchanted_devices as ed
 from .. import lab_texts as lt
 from .. import laboratories as labs
 from .. import lineage as lineages
+from .. import page_lists as pls
 from .. import saga_overview as ov
 from .. import sheet_text as st
 from .. import spells as spl
@@ -152,6 +152,7 @@ from .figures import (
     prose,
     trait_list,
 )
+from .filter_bar import page_list_bar
 from .manage import RecordControls
 from .markup_html import plain, to_html
 from .medallions import Medallion
@@ -612,6 +613,27 @@ def device_section(
         view if targets else TextBlock("[dim]None recorded.[/]", p),
         buttons=verb_buttons(ops, chooser, run, p, more=more),
     )
+
+
+class _ShownRows(QSortFilterProxyModel):
+    """A sorting model that shows only the rows whose first column's
+    UserRole is among those a filter bar lets through (all, until told)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._shown: set[int] | None = None
+
+    def show_only(self, shown: set[int]) -> None:
+        self.beginFilterChange()
+        self._shown = shown
+        self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+
+    def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
+        model = self.sourceModel()
+        index = model.index(source_row, 0, source_parent)
+        return (
+            self._shown is None or index.data(Qt.ItemDataRole.UserRole) in self._shown
+        )
 
 
 def _offer_spell_rows(
@@ -1702,15 +1724,14 @@ class CharacterSheet(QWidget):
         return self.casting_view
 
     def _spells(self, chooser: Chooser | None = None) -> QWidget:
-        """Known Spells as a table that sorts by any column and filters by
-        name; choosing a row chooses it for `chooser`."""
+        """Known Spells as a table that sorts by any column, under the
+        filter bar of the spells catalog's filters (page_lists), which come
+        back as last chosen; choosing a row chooses it for `chooser`."""
         p, saga, c = self.p, self.saga, self.character
         rows = cs.spell_table(saga, c)
         model = _spell_model(rows, p)
-        proxy = QSortFilterProxyModel()
+        proxy = _ShownRows()
         proxy.setSourceModel(model)
-        proxy.setFilterKeyColumn(0)
-        proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         view = QTableView()
         view.setModel(proxy)
         view.setSortingEnabled(True)
@@ -1754,22 +1775,18 @@ class CharacterSheet(QWidget):
 
         _offer_spell_rows(view, proxy, c)
 
-        search = QLineEdit()
-        search.setPlaceholderText("Filter spells…")
-        search.addAction(
-            pictures.icon("search", p["label"], 16),
-            QLineEdit.ActionPosition.LeadingPosition,
+        entries = pls.known_spell_entries(saga, c)
+        bar = page_list_bar(
+            pls.CHARACTER_SPELLS,
+            lambda: entries,
+            p,
+            lambda shown: proxy.show_only({entry.value for entry in shown}),
         )
-        search.setStyleSheet(
-            f"background:{p['surface']}; border:1px solid {p['rule']};"
-            " border-radius:4px; padding:4px;"
-        )
-        search.textChanged.connect(proxy.setFilterFixedString)
-        self.spell_view, self.spell_filter = view, search
+        self.spell_view, self.spell_bar = view, bar
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(search)
+        column.addWidget(bar)
         column.addWidget(view)
         return box
 

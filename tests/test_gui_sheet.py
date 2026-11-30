@@ -168,9 +168,9 @@ def test_choosing_a_casting_score_shows_its_terms_in_the_inspector(app):
 def test_the_spell_filter_hides_spells_whose_names_dont_match(app):
     sheet = _sheet()
     assert sheet.spell_view.model().rowCount() == 1
-    sheet.spell_filter.setText("abysmal")
+    sheet.spell_bar.search.setText("abysmal")
     assert sheet.spell_view.model().rowCount() == 1
-    sheet.spell_filter.setText("pilum")
+    sheet.spell_bar.search.setText("pilum")
     assert sheet.spell_view.model().rowCount() == 0
 
 
@@ -945,11 +945,12 @@ def test_the_spells_filter_as_on_the_terminal_and_show_in_the_inspector(app):
     page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
     every = page.spell_model.rowCount()
     assert every == len(page.all_spells) > 100
-    page.spell_technique.setCurrentIndex(page.spell_technique.findData("Creo"))
-    page.spell_form.setCurrentIndex(page.spell_form.findData("Ignem"))
+    for name, value in (("Technique", "Creo"), ("Form", "Ignem")):
+        combo = page.spell_bar.controls[name]
+        combo.setCurrentIndex(combo.findData(value))
     assert 0 < page.spell_model.rowCount() < every
     assert all(
-        spell.technique == "Creo" or "Creo" in spell.requisites
+        (spell.technique, spell.form) == ("Creo", "Ignem")
         for spell in page.shown_spells
     )
     page.spell_view.selectRow(0)

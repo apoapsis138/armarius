@@ -15,12 +15,11 @@ from PySide6.QtCore import QModelIndex, QSize, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QFont, QIcon, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
-    QSpinBox,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -35,9 +34,11 @@ from .. import (
     virtual_tabletop,
 )
 from .. import house_rules as hr
+from .. import page_lists as pls
 from .. import saga_content as sc
 from .. import spells as spl
-from ..arts import FORMS, TECHNIQUES
+from ..arts import FORMS
+from ..commands import Choice, search_prompt
 from ..forms import goods as goods_forms
 from ..forms import handouts as handout_forms
 from ..forms import saga_content as scf
@@ -62,12 +63,13 @@ from .editing import (
     verb_buttons,
 )
 from .figures import fact_grid
+from .filter_bar import FilterBar
 from .mystery_cults import CultsChapter
 from .pages import card_grid, page_header
 from .style.pieces import heading as heading_font
+from .style.tokens import LABEL
 from .themes import Palette
 from .widgets import (
-    ANY_LEVEL,
     ROW_HEIGHT,
     ClickableCard,
     Codex,
@@ -79,7 +81,6 @@ from .widgets import (
     chip_button,
     edit_button,
     filter_choice,
-    level_box,
     scrolling_page,
     serif,
     table_style,
@@ -109,8 +110,6 @@ SPELL_COLUMNS = ["Spell", "Arts", "Level", "Range/Duration/Target", "Ritual", "S
 
 #: The item-data role the spell table sorts by (a level sorts as a number).
 SORT = Qt.ItemDataRole.UserRole + 2
-
-#: A level filter's lowest value, shown as "any".
 
 
 def _none(words: str, p: Palette) -> QLabel:
@@ -654,25 +653,42 @@ class SagaContentPage(QWidget):
         return CultsChapter(self.saga, self.p, self.run, self.inspect)
 
     def _spells(self) -> QWidget:
-        """Every spell the saga knows of in a table that sorts by any column,
-        under the terminal's filters: words, source, Technique, Form, ritual
-        and a range of levels."""
-        p = self.p
+        """Every spell in play in a table that sorts by any column, under
+        the filter bar of the spells catalog's filters (page_lists), which
+        come back as last chosen; Show everything adds the spells the saga
+        leaves out, each saying why."""
+        p, saga = self.p, self.saga
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(18, 4, 18, 12)
         self.spell_chooser = Chooser()
-        self.spell_ops = scf.spell_ops(self.saga, lambda: self.shown_spells)
+        self.spell_ops = scf.spell_ops(saga, lambda: self.shown_spells)
         self.shown_spells: list[Spell] = []
-        heading = section(
-            "Spells",
-            p,
-            buttons=verb_buttons(self.spell_ops, self.spell_chooser, self.run, p),
+        column.addWidget(
+            section(
+                "Spells",
+                p,
+                buttons=verb_buttons(self.spell_ops, self.spell_chooser, self.run, p),
+            )
         )
-        self.spell_title = heading.findChild(QLabel)
-        column.addWidget(heading)
-
-        column.addLayout(self._spell_filters())
+        self.all_spells = spl.all_spells(saga)
+        self.spell_entries = pls.spell_entries(saga, self.all_spells)
+        #: Why the saga leaves each spell out ("" for one in play).
+        self.spell_left_out = [spl.out_of_play(saga, s) for s in self.all_spells]
+        page = pls.SAGA_CONTENT_SPELLS
+        self.spell_bar = FilterBar(
+            page.filters, self._listed_spells(False), p, self._spells_changed
+        )
+        self.spell_bar.search.setPlaceholderText(search_prompt(page.things))
+        #: Lists the spells the saga leaves out too, each saying why.
+        self.spell_everything = QCheckBox("Show everything")
+        self.spell_everything.setFont(serif(LABEL))
+        self.spell_everything.setToolTip(
+            "Also list the spells from books not in play or hidden in this saga."
+        )
+        self.spell_everything.toggled.connect(self._spells_everything)
+        self.spell_bar.add_to_row(self.spell_everything)
+        column.addWidget(self.spell_bar)
 
         self.spell_model = QStandardItemModel(0, len(SPELL_COLUMNS))
         self.spell_model.setHorizontalHeaderLabels(SPELL_COLUMNS)
@@ -699,86 +715,48 @@ class SagaContentPage(QWidget):
         choose_rows(view, self.spell_chooser)
         column.addWidget(view, 1)
 
-        self.spell_search.textChanged.connect(self.refilter)
-        for combo in (
-            self.spell_source,
-            self.spell_technique,
-            self.spell_form,
-            self.spell_ritual,
-        ):
-            combo.currentIndexChanged.connect(self.refilter)
-        for spin in (self.spell_min, self.spell_max):
-            spin.valueChanged.connect(self.refilter)
-        self.all_spells = spl.all_spells(self.saga)
-        self.refilter()
+        self.spell_bar.choose(pls.kept(page, self._listed_spells(False)))
         view.sortByColumn(0, Qt.SortOrder.AscendingOrder)
         return box
 
-    def _spell_filters(self) -> QVBoxLayout:
-        """The filter bar over the spells, as on the terminal."""
-        p = self.p
-        self.spell_search = QLineEdit()
-        self.spell_search.setPlaceholderText("Search spell names and descriptions…")
-        self.spell_search.addAction(
-            pictures.icon("search", p["label"], 16),
-            QLineEdit.ActionPosition.LeadingPosition,
-        )
-        self.spell_source = filter_choice(
-            "Any source",
-            [(f"{key} – {name}", key) for key, name in spl.catalog_sources()]
-            + [
-                ("The saga's own", spl.OWN_SOURCE),
-                ("Not in play", spl.OUT_OF_PLAY_SOURCE),
-            ],
-        )
-        self.spell_technique = filter_choice(
-            "Any Technique", [(t, t) for t in TECHNIQUES]
-        )
-        self.spell_form = filter_choice("Any Form", [(f, f) for f in FORMS])
-        self.spell_ritual = filter_choice(
-            "Rituals or not", [("Rituals", True), ("Formulaic", False)]
-        )
-        self.spell_min = level_box("From level")
-        self.spell_max = level_box("To level")
-        first, second = QHBoxLayout(), QHBoxLayout()
-        first.addWidget(self.spell_search, 1)
-        first.addWidget(self.spell_source)
-        for widget in (
-            self.spell_technique,
-            self.spell_form,
-            self.spell_ritual,
-            self.spell_min,
-            self.spell_max,
-        ):
-            second.addWidget(widget)
-        second.addStretch(1)
-        rows = QVBoxLayout()
-        rows.addLayout(first)
-        rows.addLayout(second)
-        return rows
+    def _listed_spells(self, everything: bool) -> list[Choice]:
+        """The spells' entries listed: those in play, and with
+        `everything` those the saga leaves out too."""
+        return [
+            entry
+            for entry, why in zip(self.spell_entries, self.spell_left_out, strict=True)
+            if everything or not why
+        ]
+
+    def _spells_everything(self, on: bool) -> None:
+        self.spell_bar.offer(self._listed_spells(on))
+        self.refilter()
+
+    def _spells_changed(self) -> None:
+        """The search or a filter changed: list again, and keep the
+        filters (not the search) for the next time the page opens."""
+        pls.keep(pls.SAGA_CONTENT_SPELLS, self.spell_bar.wanted())
+        self.refilter()
 
     def refilter(self) -> None:
-        """Show the spells that pass the filters, as the terminal's list."""
+        """Show the spells listed whose name or description has every word
+        typed and that pass every filter chosen."""
         p, saga = self.p, self.saga
-
-        def level(spin: QSpinBox) -> int | None:
-            return None if spin.value() == ANY_LEVEL else spin.value()
-
-        self.shown_spells = spl.filter_spells(
-            saga,
-            self.all_spells,
-            text=self.spell_search.text(),
-            technique=self.spell_technique.currentData(),
-            form=self.spell_form.currentData(),
-            ritual=self.spell_ritual.currentData(),
-            source=self.spell_source.currentData(),
-            min_level=level(self.spell_min),
-            max_level=level(self.spell_max),
-        )
+        bar = self.spell_bar
+        listed = self._listed_spells(self.spell_everything.isChecked())
+        shown_at = [
+            entry.value
+            for entry in pls.matching(
+                pls.SAGA_CONTENT_SPELLS, listed, bar.search.text(), bar.wanted()
+            )
+        ]
+        self.shown_spells = [self.all_spells[at] for at in shown_at]
+        bar.show_count(len(shown_at), len(listed))
         model = self.spell_model
         model.removeRows(0, model.rowCount())
         self.spell_chooser.choose(None)
         for index, row in enumerate(scs.spell_rows(saga, self.shown_spells)):
+            why = self.spell_left_out[shown_at[index]]
             name = _cell(row.name, row.name.lower(), font=serif(12.5))
             name.setData(index, Qt.ItemDataRole.UserRole)
             arts = _cell(row.arts, row.arts)
@@ -799,12 +777,8 @@ class SagaContentPage(QWidget):
                     level_cell,
                     _cell(row.rdt, row.rdt),
                     _cell("Ritual" if row.ritual else "", int(row.ritual)),
-                    _cell(row.source, row.source),
+                    _cell(f"{row.source} ({why})" if why else row.source, row.source),
                 ]
-            )
-        if self.spell_title is not None:
-            self.spell_title.setText(
-                f"Spells ({len(self.shown_spells)} of {len(self.all_spells)})"
             )
 
     def _show_spell(self, current: QModelIndex, _previous: QModelIndex) -> None:
