@@ -290,7 +290,7 @@ away plain injuries first (no other source, stable rolls or first aid),
 so those wounds stay.
 
 Unlike a character, the familiar has no Soak adjustment here. Its Base Soak
-is typed in with the Characteristic cards' **Characteristics** button (see
+is typed in with the **Characteristics** button by the cards (see
 [Characteristics](help:tab-fam-characteristics)).
 <!-- /gui -->
 

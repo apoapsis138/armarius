@@ -456,9 +456,11 @@ def test_the_cards_edit_is_labelled_characteristics(app, shown):
 
 @pytest.mark.parametrize("shown", [_shown_sheet, _shown_familiar, _shown_creature])
 def test_the_cards_sit_one_spacing_step_under_the_name_row(app, shown):
+    """The gap under the name's row is the S token, not a number of its own."""
     page = shown()
     info, cards = _placed(page, "info"), _placed(page, "cards")
     top = max(info.geometry().bottom(), _placed(page, "side").geometry().bottom())
+    # QRect.bottom() is the last pixel row, one short of where the next begins.
     assert cards.y() == top + 1 + S
 
 
