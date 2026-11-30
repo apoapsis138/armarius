@@ -10,9 +10,19 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, section_buttons
+from gui_steps import (
+    answering,
+    click,
+    click_minus,
+    fact_value,
+    fatigue_chip,
+    hover,
+    section_buttons,
+    wound_box,
+)
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPalette
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -26,12 +36,22 @@ from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import familiars as fam
 from ars_magica_manager import library_holding, settings, storage
+from ars_magica_manager.commands import Command, drive
 from ars_magica_manager.form_spec import DialogField
-from ars_magica_manager.gui import choices, pictures, sounds
+from ars_magica_manager.gui import choices, direct_edits, pictures, sounds
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.familiar import FamiliarPage
-from ars_magica_manager.gui.figures import Bookcase, BookSpine, CordFigure, Dial, prose
+from ars_magica_manager.gui.figures import (
+    Bookcase,
+    BookSpine,
+    CordFigure,
+    Dial,
+    FatigueLadder,
+    WoundBox,
+    WoundTrack,
+    prose,
+)
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.laboratory import LaboratoryPage
 from ars_magica_manager.gui.markup_html import plain, to_html
@@ -52,6 +72,7 @@ from ars_magica_manager.gui.widgets import (
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     BondPower,
+    Character,
     CovenantDiaryEntry,
     DiaryEntry,
     IncomeSource,
@@ -60,6 +81,7 @@ from ars_magica_manager.models import (
     ScoredTrait,
     SeasonPlan,
     VirtueFlawInstance,
+    Wounds,
 )
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.sheets import covenant as cvs
@@ -425,10 +447,192 @@ def test_editing_a_section_saves_the_saga_and_stays_on_its_chapter(app):
     assert page.codex.rail.currentRow() == 0
     # Cancelling changes nothing.
     window.ask = lambda dialog: dialog.DialogCode.Rejected
-    next(
-        b for b in page.findChildren(QPushButton) if b.text().strip() == "Fatigue"
-    ).click()
+    section_buttons(page, "Health")["Wounds"].click()
     assert window.page() is page
+
+
+def test_clicking_a_fatigue_chip_sets_the_level_and_saves_it(app):
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    # The Wounds form stays; the Fatigue form's button has gone.
+    health = section_buttons(page, "Health")
+    assert "Wounds" in health and "Fatigue" not in health
+    tired = fatigue_chip(page, "Tired")
+    assert tired.toolTip() == "Set Fatigue to Tired"
+    assert tired.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    answering(window)  # a Direct edit asks nothing
+    click(tired)
+    assert storage.load_saga(saga.id).characters[0].fatigue_level == "tired"
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    [ladder] = page.findChildren(FatigueLadder)
+    assert ladder.lit == "Tired"
+    # The lit chip changes nothing, so nothing is saved or redrawn.
+    kept = (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns
+    click(fatigue_chip(page, "Tired"))
+    assert window.page() is page
+    assert (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns == kept
+
+
+def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+
+    def sheet() -> CharacterSheet:
+        page = window.page()
+        assert isinstance(page, CharacterSheet)
+        return page
+
+    def light() -> int:
+        return storage.load_saga(saga.id).characters[0].wounds.light
+
+    box = wound_box(sheet(), "Light")
+    assert box.toolTip() == "Add a Light wound"
+    assert box.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    assert fact_value(sheet(), "Wound Penalty") == "+0"
+    answering(window)  # a Direct edit asks nothing
+    # An empty box has no − to heal with: a click where it would be adds.
+    click_minus(box)
+    assert light() == 1
+    click(wound_box(sheet(), "Light"))
+    assert light() == 2
+    assert fact_value(sheet(), "Wound Penalty") == "-2"
+    assert fact_value(sheet(), "Total Penalty") == "-2"
+    box = wound_box(sheet(), "Light")
+    hover(box)
+    assert box.tip_at(box.badge.center().toPoint()) == "Heal a Light wound"
+    click_minus(box)
+    assert light() == 1
+    click(wound_box(sheet(), "Light"), Qt.MouseButton.RightButton)
+    assert light() == 0
+    assert fact_value(sheet(), "Wound Penalty") == "+0"
+    # Right-click on an empty box heals nothing and saves nothing.
+    page = sheet()
+    kept = (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns
+    click(wound_box(page, "Light"), Qt.MouseButton.RightButton)
+    assert window.page() is page
+    assert (storage.sagas_dir() / f"{saga.id}.json").stat().st_mtime_ns == kept
+    # Medium and Heavy take clicks too.
+    click(wound_box(sheet(), "Medium"))
+    click(wound_box(sheet(), "Heavy"))
+    wounds = storage.load_saga(saga.id).characters[0].wounds
+    assert (wounds.medium, wounds.heavy) == (1, 1)
+    assert fact_value(sheet(), "Wound Penalty") == "-8"
+
+
+def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+    fatigue = saga.characters[0].fatigue_level
+
+    def sheet() -> CharacterSheet:
+        page = window.page()
+        assert isinstance(page, CharacterSheet)
+        return page
+
+    def wounds() -> Wounds:
+        return storage.load_saga(saga.id).characters[0].wounds
+
+    box = wound_box(sheet(), "Incapacitating")
+    assert box.toolTip() == "Mark as Incapacitated"
+    assert box.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    asked = answering(window)  # Incapacitated asks nothing
+    click(box)
+    assert wounds().incapacitated
+    box = wound_box(sheet(), "Incapacitating")
+    assert box.toolTip() == "Clear Incapacitated"
+    # No − to heal with, and a right-click changes nothing.
+    hover(box)
+    assert not box.heals
+    page = sheet()
+    click(box, Qt.MouseButton.RightButton)
+    assert window.page() is page
+    click(box)
+    assert not wounds().incapacitated
+    assert asked == []
+    # Dead asks first: No leaves it, Yes marks it.
+    assert wound_box(sheet(), "Dead").toolTip() == "Mark as Dead"
+    asked = answering(window, False, True)
+    click(wound_box(sheet(), "Dead"))
+    assert not wounds().dead
+    click(wound_box(sheet(), "Dead"))
+    assert wounds().dead
+    assert [type(dialog) for dialog in asked] == [ConfirmDialog, ConfirmDialog]
+    # Clearing it asks nothing.
+    box = wound_box(sheet(), "Dead")
+    assert box.toolTip() == "Clear Dead"
+    answering(window)
+    click(box)
+    assert not wounds().dead
+    assert storage.load_saga(saga.id).characters[0].fatigue_level == fatigue
+
+
+def _light_wound_box() -> tuple[WoundBox, list[tuple[str, bool]]]:
+    """A clickable track's Light box, with one Light wound, and what its
+    clicks say."""
+    track = WoundTrack(cs.damage_table(Wounds(light=1), 0), PALETTES[0], True)
+    said: list[tuple[str, bool]] = []
+    track.wound_clicked.connect(lambda name, add: said.append((name, add)))
+    return track.box("Light"), said
+
+
+def test_the_minus_heals_only_while_it_is_drawn(app):
+    box, said = _light_wound_box()
+    corner = box.badge.center().toPoint()
+    # No pointer over the box, so no − is drawn: the corner adds.
+    click(box, at=corner)
+    hover(box)
+    click(box, at=corner)
+    assert said == [("Light", True), ("Light", False)]
+
+
+def test_two_quick_clicks_on_a_wound_box_add_two(app):
+    # Each click counts, a double-click's second one too.
+    box, said = _light_wound_box()
+    click(box)
+    click(box)
+    assert said == [("Light", True), ("Light", True)]
+
+
+def test_a_double_click_on_a_marked_box_toggles_it_once(app):
+    # A double-click on Incapacitating marks it, not marks then clears it.
+    track = WoundTrack(cs.damage_table(Wounds(), 0), PALETTES[0], True)
+    said: list[str] = []
+    track.mark_clicked.connect(said.append)
+    box = track.box("Incapacitating")
+    # What Qt sends for a double-click: a click, then a double-click press
+    # and its release (QTest's mouseDClick sends the press alone).
+    click(box)
+    QTest.mouseDClick(box, Qt.MouseButton.LeftButton)
+    QTest.mouseRelease(box, Qt.MouseButton.LeftButton)
+    assert said == ["Incapacitating"]
+    # The next click counts again.
+    click(box)
+    assert said == ["Incapacitating", "Incapacitating"]
+
+
+def test_a_fatigue_chip_sets_the_level_it_names_whatever_the_ladder_shows(app):
+    grog = Character(id="g", name="Grog", type="grog", covenant_id="cov")
+    # A ladder without Fresh: each chip still sets the level it shows.
+    ran: list[Command] = []
+    ladder = direct_edits.fatigue_ladder(
+        grog, cs.fatigue_track(grog)[1:], PALETTES[0], ran.append, editable=True
+    )
+    click(ladder.chip("Weary"))
+    [step] = ran
+    drive(step, lambda _question: None)
+    assert grog.fatigue_level == "weary"
 
 
 def test_paper_is_the_same_every_time_it_is_made(app):

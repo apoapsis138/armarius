@@ -1,0 +1,1 @@
+**Add and heal wounds with one click.** On the desktop, clicking the Light, Medium or Heavy box on a character's, familiar's or creature's Health section adds one wound and saves it. Hover over a box with wounds and click its small −, or right-click the box, to heal one. The penalties follow each click.

@@ -17,7 +17,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .. import artwork, section_verbs
+from .. import artwork, seat, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
@@ -35,14 +35,9 @@ from .character_sheet import (
     trait_section,
     vf_card,
 )
+from .direct_edits import fatigue_ladder, wound_track
 from .editing import Chooser, RunRedrawn, choose_cards, run_nothing, verb_buttons
-from .figures import (
-    CordFigure,
-    Seal,
-    fact_grid,
-    fatigue_ladder,
-    wound_track,
-)
+from .figures import CordFigure, Seal, fact_grid
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
 from .sheet_header import (
@@ -345,11 +340,15 @@ class FamiliarPage(QWidget):
             section(
                 "Health",
                 p,
-                wound_track(fs.wound_track(f), p),
+                wound_track(
+                    f, fs.wound_track(f), p, self.run, editable=not seat.read_only()
+                ),
                 text("Fatigue", p["heading"], serif(12, italic=True)),
-                fatigue_ladder(fs.fatigue_track(f), p),
+                fatigue_ladder(
+                    f, fs.fatigue_track(f), p, self.run, editable=not seat.read_only()
+                ),
                 fact_grid(fs.health_facts(f), p, 4),
-                edits=self._edit("Wounds", "Fatigue"),
+                edits=self._edit("Wounds", label="Wounds"),
             ),
             section(
                 f"Natural Weapons & Attacks ({len(f.natural_weapons)})",

@@ -20,6 +20,7 @@ from support import everything_saga
 
 from ars_magica_manager import players, seat, storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.figures import FatigueLadder, WoundTrack
 from ars_magica_manager.gui.sheet_header import Caption, SheetHeader
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import SAGA, MainWindow
@@ -105,6 +106,12 @@ def test_a_player_reads_every_page_and_changes_nothing(
     assert not isinstance(window.page(), QLabel), "a page, not a stand-in label"
     shown = _shown(window)
     assert not {b for b in shown if b.startswith(CHANGING)}, kind
+    # Nor a Direct edit: the Fatigue chips and wound boxes draw, but take
+    # no click.
+    page = window.page()
+    assert page is not None
+    figures = [*page.findChildren(FatigueLadder), *page.findChildren(WoundTrack)]
+    assert not [figure for figure in figures if figure.clickable], kind
     if reads is not None:
         assert reads in shown
 

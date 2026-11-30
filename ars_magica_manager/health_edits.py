@@ -1,0 +1,115 @@
+"""Direct edits to a record's health: what clicking a value on its Health
+section does, as a core command (ADR 0034). Each takes the record (a
+character, a familiar or a creature: anything holding wounds and a
+Fatigue Level) and returns the step a front-end runs, as an Edit form's
+Save is run, or None when the click would change nothing. A click
+changes only the value it names: no Diary entry, no knock-on between
+Wounds and Fatigue, nothing else on the sheet."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+from .commands import Act, Confirm
+from .markup import escape
+from .models import FatigueLevel, Wounds
+from .rules import recovery
+
+SOURCE = "Ars Magica Definitive Edition, Fatigue and Wounds, pp. 403-405"
+
+# -- Fatigue (DE p. 403) --
+
+
+class HasFatigue(Protocol):
+    """Anything with a Fatigue Level to set."""
+
+    fatigue_level: FatigueLevel
+
+
+def set_fatigue(record: HasFatigue, level: FatigueLevel) -> Act | None:
+    """Set `record`'s Fatigue Level to `level`; None if it is there
+    already, so clicking the lit chip changes and saves nothing."""
+    if record.fatigue_level == level:
+        return None
+
+    def apply() -> None:
+        record.fatigue_level = level
+
+    return Act(apply)
+
+
+# -- wounds: add or heal one of a severity --
+
+
+class HasWounds(Protocol):
+    """A record with Wounds: a character, a familiar or a creature."""
+
+    wounds: Wounds
+
+
+def add_wound(record: HasWounds, severity: str) -> Act:
+    """Add one plain wound of `severity` (light, medium or heavy): any
+    number, with no cap."""
+    return Act(lambda: recovery.add_wound(record.wounds, severity))
+
+
+def heal_wound(record: HasWounds, severity: str) -> Act | None:
+    """Heal one wound of `severity`, its state with it; None if there is
+    none, so there is nothing to run or save."""
+    if not getattr(record.wounds, severity):
+        return None
+    return Act(lambda: recovery.heal_wound(record.wounds, severity))
+
+
+# -- Incapacitated and Dead: marked or not (DE pp. 404-405) --
+
+
+def toggle_incapacitated(record: HasWounds) -> Act:
+    """Mark `record` Incapacitated, or clear it: its one Incapacitating
+    wound, with its state (clearing forgets its rolls' -1s, as the Wounds
+    form does). Not Unconscious: Fatigue stays as it is (DE pp. 403-405)."""
+    if record.wounds.incapacitated:
+        return Act(lambda: recovery.heal_wound(record.wounds, "incapacitating"))
+    return Act(lambda: recovery.add_wound(record.wounds, "incapacitating"))
+
+
+class NamedWithWounds(HasWounds, Protocol):
+    """A record with Wounds and a name for the question Dead asks."""
+
+    name: str
+
+
+def toggle_dead(record: NamedWithWounds) -> Confirm | Act:
+    """Mark `record` Dead, asking first (in case of a misclick), or clear
+    it without asking. Death comes from a Dead-column hit or a failed
+    Incapacitation Recovery roll (DE pp. 404-405): the storyguide records
+    it here; nothing works it out from the other wounds."""
+    wounds = record.wounds
+    if wounds.dead:
+        return Act(lambda: recovery.heal_wound(wounds, "dead"))
+    whom = f" {escape(record.name)}" if record.name else ""
+    return Confirm(
+        f"Mark{whom} as Dead?",
+        lambda: recovery.add_wound(wounds, "dead"),
+        yes_label="Mark as Dead",
+        title="Mark as Dead",
+    )
+
+
+@dataclass(frozen=True)
+class MarkedWound:
+    """A wound on the Damage Table that is marked or not: the state it
+    marks, and what a click on its box does."""
+
+    state: str
+    toggle: Callable[[NamedWithWounds], Act | Confirm]
+
+
+#: The Damage Table's marked wounds (DE p. 404), by the name their box
+#: shows; the others (sheets.character's COUNTED_WOUNDS) are counted.
+MARKED_WOUNDS: dict[str, MarkedWound] = {
+    "Incapacitating": MarkedWound("Incapacitated", toggle_incapacitated),
+    "Dead": MarkedWound("Dead", toggle_dead),
+}

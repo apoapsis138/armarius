@@ -29,6 +29,7 @@ from ..arts import ART_ABBREVIATIONS, ART_DESCRIPTIONS, FORMS, TECHNIQUES
 from ..markup import aligned, escape, inherited, markdown_text, problem
 from ..models import (
     ABILITY_CATEGORIES,
+    FATIGUE_LEVELS,
     FULL,
     LINE,
     Ability,
@@ -949,6 +950,11 @@ def decrepitude_dial(character: Character) -> Dial:
 #: Warping 10 is Final Twilight; Decrepitude 5, death from old age.
 WARPING_TOP, DECREPITUDE_TOP = 10, 5
 
+#: The Damage Table's wounds that are counted one by one (a character may
+#: have any number, DE p. 404); Incapacitating and Dead are either marked
+#: or not (health_edits.MARKED_WOUNDS).
+COUNTED_WOUNDS = ("Light", "Medium", "Heavy")
+
 
 @dataclass(frozen=True)
 class WoundBand:
@@ -998,14 +1004,15 @@ def fatigue_track(character: Character) -> list[tuple[str, int, bool]]:
 def fatigue_levels(
     current: str, virtues_flaws: Sequence[VirtueFlawInstance]
 ) -> list[tuple[str, int, bool]]:
-    """fatigue_track for anyone at Fatigue level `current`."""
+    """fatigue_track for anyone at Fatigue level `current`, each level
+    titled (a desktop chip sets the level its title names)."""
     return [
         (
             level.title(),
             derived.fatigue_penalty(level, virtues_flaws),
             level == current,
         )
-        for level in derived.FATIGUE_PENALTIES
+        for level in FATIGUE_LEVELS
     ]
 
 

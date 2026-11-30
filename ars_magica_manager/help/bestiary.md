@@ -433,6 +433,18 @@ wide), its Fatigue levels, and the wounds and Fatigue it has now. Edit
 to record the wounds it takes and how tired it is. A creature that
 can't be wounded, or never tires, says so here instead.
 
+<!-- gui -->
+Click a Fatigue level to set its Fatigue Level to it at once, with no
+form. Click the Light, Medium or Heavy box to add one wound of that
+kind; hover over a box with wounds and click the small **−** at its
+corner, or right-click the box, to heal one. Click the Incapacitating or
+Dead box to mark it, and again to clear it; marking Dead asks first.
+A click changes only that box: not Fatigue, and nothing else on the
+page. Edit still opens the whole Health form; lowering a count there
+takes away plain injuries first (no other source, stable rolls or first
+aid), so those wounds stay.
+<!-- /gui -->
+
 ## Powers & Vis
 <!-- help: tab-cr-powers -->
 

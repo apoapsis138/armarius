@@ -16,11 +16,12 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QEnterEvent,
     QFontMetricsF,
+    QHelpEvent,
     QLinearGradient,
     QMouseEvent,
     QPainter,
@@ -31,9 +32,16 @@ from PySide6.QtGui import (
     QResizeEvent,
     QShowEvent,
 )
-from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QToolTip,
+    QVBoxLayout,
+    QWidget,
+)
 
-from .. import artwork, medallions, references, viewing, world
+from .. import artwork, health_edits, medallions, references, viewing, world
 from ..markup import markdown_text
 from ..models import Attitude, Saga
 from ..sheets import character as cs
@@ -389,76 +397,285 @@ class CordFigure(QWidget):
         painter.end()
 
 
-class _Box(QWidget):
-    """One wound band's box: filled in the band's colour when the
-    character has a wound of that kind."""
+def _released_inside(
+    widget: QWidget, event: QMouseEvent, release: Callable[[QMouseEvent], None]
+) -> bool:
+    """Hand the release `event` to Qt (`release`, the base class's), then
+    say whether it ends a click on `widget`: let go inside it. The caller
+    fires its click after, last, as that redraws the page, widget and all."""
+    release(event)
+    return widget.rect().contains(event.position().toPoint())
 
-    def __init__(self, count: int, colour: str, p: Palette) -> None:
+
+class WoundBox(QWidget):
+    """One wound band's box: filled in the band's colour when there is a
+    wound of that kind, with the count when there is more than one.
+
+    Given `on_click` (a Direct edit), a click on the box asks for one more
+    (True); on a box with wounds, hovering draws a − badge at its corner,
+    and a click on it or a right-click anywhere asks to heal one (False).
+    Every click counts, both of a double-click too, as quick clicks do.
+
+    A box that `marks` a state (Incapacitated, Dead) is marked or not: a
+    click asks to mark or clear it (True), with no badge and nothing on
+    the right button; a double-click counts once, so it doesn't mark and
+    clear at once.
+    """
+
+    #: The box, and the − badge over its top right corner.
+    frame = QRectF(6, 6, 22, 22)
+    badge = QRectF(22, 0, 12, 12)
+
+    def __init__(
+        self,
+        name: str,
+        count: int,
+        colour: str,
+        p: Palette,
+        on_click: Callable[[bool], None] | None = None,
+        marks: str = "",
+    ) -> None:
         super().__init__()
-        self.count, self.colour, self.p = count, colour, p
-        self.setFixedSize(26, 26)
+        self.name, self.count, self.colour, self.p = name, count, colour, p
+        self.on_click, self.marks = on_click, marks
+        #: The pointer is over the box (so the badge shows), or the badge.
+        self.hovered = self.on_badge = False
+        #: The press now held is a double-click's second (a marked box
+        #: takes only its first).
+        self.doubled = False
+        self.setFixedSize(34, 30)
+        if on_click is not None:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            if not marks:
+                self.setToolTip(f"Add a {name} wound")
+            elif count:
+                self.setToolTip(f"Clear {marks}")
+            else:
+                self.setToolTip(f"Mark as {marks}")
+            self.setMouseTracking(True)
+            # No menu from the page behind: the right button heals, or does
+            # nothing on a marked box.
+            self.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
+
+    @property
+    def heals(self) -> bool:
+        """Whether the box offers to heal one (it takes clicks, counts its
+        wounds and has one to heal): the − badge is drawn only then."""
+        return self.on_click is not None and not self.marks and self.count > 0
+
+    def _at_badge(self, at: QPointF) -> bool:
+        # Only a badge that is drawn heals: without a pointer over the box
+        # (a tap, or the box just redrawn) its corner adds, as it shows.
+        return self.hovered and self.heals and self.badge.contains(at)
+
+    def tip_at(self, at: QPoint) -> str:
+        """The tooltip at `at`: heal on the badge, add elsewhere."""
+        if self._at_badge(QPointF(at)):
+            return f"Heal a {self.name} wound"
+        return self.toolTip()
+
+    def event(self, event: QEvent) -> bool:
+        if (
+            event.type() == QEvent.Type.ToolTip
+            and isinstance(event, QHelpEvent)
+            and self.on_click is not None
+        ):
+            QToolTip.showText(event.globalPos(), self.tip_at(event.pos()), self)
+            return True
+        return super().event(event)
+
+    def _pointer_at(self, at: QPointF) -> None:
+        """The pointer is over the box at `at`: show the badge, lit when
+        the pointer is on it."""
+        on_badge = self.badge.contains(at)
+        if not self.hovered or on_badge != self.on_badge:
+            # A new tooltip for the new part, when the pointer rests.
+            self.hovered, self.on_badge = True, on_badge
+            QToolTip.hideText()
+            self.update()
+
+    def enterEvent(self, event: QEnterEvent) -> None:
+        super().enterEvent(event)
+        self._pointer_at(event.position())
+
+    def leaveEvent(self, event: QEvent) -> None:
+        super().leaveEvent(event)
+        self.hovered = self.on_badge = False
+        self.update()
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        super().mouseMoveEvent(event)
+        # Also where no Enter came, as when the page redrew under it.
+        self._pointer_at(event.position())
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        super().mouseDoubleClickEvent(event)
+        # A marked box toggles once for a double-click, not on and off.
+        self.doubled = bool(self.marks)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        inside = _released_inside(self, event, super().mouseReleaseEvent)
+        at = event.position()
+        doubled, self.doubled = self.doubled, False
+        if self.on_click is None or doubled or not inside:
+            return
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.on_click(not self._at_badge(at))
+        elif event.button() == Qt.MouseButton.RightButton and self.heals:
+            self.on_click(False)
 
     def paintEvent(self, event: QPaintEvent) -> None:
+        p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(QColor(self.colour), 1.5))
         painter.setBrush(QColor(self.colour) if self.count else Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(QRectF(2, 2, 22, 22), 4, 4)
+        painter.drawRoundedRect(self.frame, 4, 4)
         if self.count > 1:
-            painter.setPen(QColor(self.p["background"]))
+            painter.setPen(QColor(p["background"]))
             painter.setFont(serif(11, bold=True))
-            painter.drawText(
-                QRectF(2, 2, 22, 22), Qt.AlignmentFlag.AlignCenter, str(self.count)
+            painter.drawText(self.frame, Qt.AlignmentFlag.AlignCenter, str(self.count))
+        if self.hovered and self.heals:
+            ink = p["foreground"] if self.on_badge else p["label"]
+            painter.setPen(QPen(QColor(p["background"]), 1.5))
+            painter.setBrush(QColor(ink))
+            painter.drawEllipse(self.badge.adjusted(0.75, 0.75, -0.75, -0.75))
+            middle = self.badge.center()
+            painter.setPen(QPen(QColor(p["background"]), 1.8))
+            painter.drawLine(
+                QPointF(middle.x() - 3, middle.y()), QPointF(middle.x() + 3, middle.y())
             )
         painter.end()
 
 
-def wound_track(bands: Sequence[cs.WoundBand], p: Palette) -> QWidget:
+class WoundTrack(QWidget):
     """The Damage Table as a row of boxes, worse to the right: each with
-    the damage that causes it and its penalty."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(14)
-    for i, band in enumerate(bands):
-        colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
-        cell = QVBoxLayout()
-        cell.setSpacing(2)
-        cell.addWidget(
-            _Box(band.count, colour.name(), p), 0, Qt.AlignmentFlag.AlignHCenter
-        )
-        name = text(band.name, p["foreground"], serif(10.5, caps=True))
-        name.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        cell.addWidget(name)
-        damage = f"{band.low}–{band.high}" if band.high else f"{band.low}+"
-        penalty = f"  ·  {band.penalty:+d}" if band.penalty is not None else ""
-        figures = text(damage + penalty, p["label"])
-        figures.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        cell.addWidget(figures)
-        row.addLayout(cell)
-    row.addStretch(1)
-    return box
+    the damage that causes it and its penalty. A `clickable` track (a
+    Direct edit) says by `wound_clicked` which box was clicked, by the
+    wound's name as shown (Light), and whether to add one (True) or heal
+    one (False), for the counted wounds (sheets.character's
+    COUNTED_WOUNDS); and by `mark_clicked` which marked one
+    (Incapacitating, Dead: health_edits.MARKED_WOUNDS) was clicked, to
+    mark or clear.
+    The page decides what each does."""
 
+    wound_clicked = Signal(str, bool)
+    mark_clicked = Signal(str)
 
-def fatigue_ladder(levels: Sequence[tuple[str, int, bool]], p: Palette) -> QWidget:
-    """The Fatigue levels left to right, the current one lit."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(4)
-    for name, penalty, current in levels:
-        words = f"{name} {penalty:+d}" if penalty else name
-        step = QLabel(words)
-        if current:
-            style = (
-                f"color:{p['background']}; background:{p['accent']}; font-weight:600;"
+    def __init__(
+        self, bands: Sequence[cs.WoundBand], p: Palette, clickable: bool = False
+    ) -> None:
+        super().__init__()
+        self.clickable = clickable
+        self._boxes: dict[str, WoundBox] = {}
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(14)
+        for i, band in enumerate(bands):
+            colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
+            marked = health_edits.MARKED_WOUNDS.get(band.name)
+            box = WoundBox(
+                band.name,
+                band.count,
+                colour.name(),
+                p,
+                self._on_click(band.name) if clickable else None,
+                marked.state if marked else "",
             )
-        else:
-            style = f"color:{p['label']}; background:{p['panel']};"
-        step.setStyleSheet(style + " border-radius:4px; padding:3px 8px;")
-        row.addWidget(step)
-    row.addStretch(1)
-    return box
+            self._boxes[band.name] = box
+            cell = QVBoxLayout()
+            cell.setSpacing(2)
+            cell.addWidget(box, 0, Qt.AlignmentFlag.AlignHCenter)
+            name = text(band.name, p["foreground"], serif(10.5, caps=True))
+            name.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cell.addWidget(name)
+            damage = f"{band.low}–{band.high}" if band.high else f"{band.low}+"
+            penalty = f"  ·  {band.penalty:+d}" if band.penalty is not None else ""
+            figures = text(damage + penalty, p["label"])
+            figures.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            cell.addWidget(figures)
+            row.addLayout(cell)
+        row.addStretch(1)
+
+    def _on_click(self, name: str) -> Callable[[bool], None] | None:
+        """What a click on the box of the wound `name` says: which signal,
+        or None for a wound that takes no clicks."""
+        if name in health_edits.MARKED_WOUNDS:
+            return lambda _: self.mark_clicked.emit(name)
+        if name in cs.COUNTED_WOUNDS:
+            return lambda add: self.wound_clicked.emit(name, add)
+        return None
+
+    def box(self, name: str) -> WoundBox:
+        """The box of the wound called `name` (Light, Medium...)."""
+        return self._boxes[name]
+
+
+class _Chip(QLabel):
+    """One Fatigue level's chip: says when it is clicked, if it may be."""
+
+    def __init__(self, words: str, on_click: Callable[[], None] | None) -> None:
+        super().__init__(words)
+        self.on_click = on_click
+        if on_click is not None:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        inside = _released_inside(self, event, super().mouseReleaseEvent)
+        if (
+            inside
+            and self.on_click is not None
+            and event.button() == Qt.MouseButton.LeftButton
+        ):
+            self.on_click()
+
+
+class FatigueLadder(QWidget):
+    """The Fatigue levels left to right, the current one lit. A `clickable`
+    ladder (a Direct edit) says which level was clicked by `level_clicked`,
+    with the level's name as shown (Winded); the page decides what that
+    does. The lit chip is not offered."""
+
+    level_clicked = Signal(str)
+
+    def __init__(
+        self,
+        levels: Sequence[tuple[str, int, bool]],
+        p: Palette,
+        clickable: bool = False,
+    ) -> None:
+        super().__init__()
+        self.clickable = clickable
+        #: The lit chip's level (Fresh, Winded...).
+        self.lit = next((name for name, _, current in levels if current), "")
+        self._chips: dict[str, _Chip] = {}
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(4)
+        for name, penalty, current in levels:
+            words = f"{name} {penalty:+d}" if penalty else name
+            offered = clickable and not current
+            step = _Chip(
+                words,
+                (lambda name=name: self.level_clicked.emit(name)) if offered else None,
+            )
+            if offered:
+                step.setToolTip(f"Set Fatigue to {name}")
+            if current:
+                style = (
+                    f"color:{p['background']}; background:{p['accent']};"
+                    " font-weight:600;"
+                )
+            else:
+                style = f"color:{p['label']}; background:{p['panel']};"
+            step.setStyleSheet(style + " border-radius:4px; padding:3px 8px;")
+            row.addWidget(step)
+            self._chips[name] = step
+        row.addStretch(1)
+
+    def chip(self, name: str) -> QLabel:
+        """The chip of the level called `name` (Fresh, Winded...)."""
+        return self._chips[name]
 
 
 class CompassRose(QWidget):

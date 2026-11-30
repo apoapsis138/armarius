@@ -42,8 +42,9 @@ from .character_sheet import (
     table_section,
     trait_section,
 )
+from .direct_edits import fatigue_ladder, wound_track
 from .editing import Chooser, RunRedrawn, follower, run_nothing, verb_buttons
-from .figures import fact_grid, fatigue_ladder, prose, wound_track
+from .figures import fact_grid, prose
 from .manage import RecordControls
 from .pages import page_header
 from .sheet_header import (
@@ -298,6 +299,8 @@ class CreaturePage(QWidget):
 
     def _combat(self) -> QWidget:
         p, c = self.p, self.creature
+        # Its Health figures take clicks where its Health Edit is offered.
+        editable = self._edit(CREATURE_HEALTH_SECTION) is not None
         return scrolling_page(
             p,
             self._grid(
@@ -309,13 +312,15 @@ class CreaturePage(QWidget):
                 "Health",
                 p,
                 (
-                    wound_track(crs.wound_track(c), p)
+                    wound_track(c, crs.wound_track(c), p, self.run, editable=editable)
                     if c.can_be_wounded
                     else _none(crs.wounds_text(c).capitalize() + ".", p)
                 ),
                 text("Fatigue", p["heading"], serif(12, italic=True)),
                 (
-                    fatigue_ladder(crs.fatigue_track(c), p)
+                    fatigue_ladder(
+                        c, crs.fatigue_track(c), p, self.run, editable=editable
+                    )
                     if c.tires
                     else _none(crs.fatigue_levels_text(c).capitalize() + ".", p)
                 ),

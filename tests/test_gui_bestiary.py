@@ -11,13 +11,24 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import (
+    answering,
+    buttons,
+    click,
+    click_minus,
+    fatigue_chip,
+    hover,
+    section_buttons,
+    wound_box,
+)
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel
 from support import everything_saga
 
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
+from ars_magica_manager.gui.figures import FatigueLadder, WoundTrack
 from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.menus import NewCard
 from ars_magica_manager.gui.widgets import ClickableCard
@@ -96,6 +107,83 @@ def test_the_header_edits_the_creature_and_its_characteristics(app):
     edit.click()
     saved = _saved(saga_id)
     assert (saved.characteristics.strength, saved.soak) == (5, 4)
+
+
+def test_clicking_a_fatigue_chip_sets_the_creatures_level(app):
+    window, saga_id = _window()
+    window.open_creature("aeolus")
+    page = _page(window)
+    assert list(section_buttons(page, "Health")) == ["Edit"]
+    dazed = fatigue_chip(page, "Dazed")
+    assert dazed.toolTip() == "Set Fatigue to Dazed"
+    answering(window)  # a Direct edit asks nothing
+    click(dazed)
+    assert _saved(saga_id).fatigue_level == "dazed"
+    [ladder] = _page(window).findChildren(FatigueLadder)
+    assert ladder.lit == "Dazed"
+
+
+def test_a_creature_that_never_tires_has_no_chips_to_click(app):
+    saga = everything_saga()
+    saga.creatures[0].tires = False
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_creature(saga.creatures[0].id)
+    assert _page(window).findChildren(FatigueLadder) == []
+
+
+def test_clicking_a_wound_box_adds_one_to_the_creature_and_its_minus_heals(app):
+    window, saga_id = _window()
+    window.open_creature("aeolus")
+    box = wound_box(_page(window), "Heavy")
+    assert box.toolTip() == "Add a Heavy wound"
+    answering(window)  # a Direct edit asks nothing
+    # An empty box has no − to heal with: a click where it would be adds.
+    hover(box)
+    assert not box.heals
+    click_minus(box)
+    assert _saved(saga_id).wounds.heavy == 1
+    click_minus(wound_box(_page(window), "Heavy"))
+    assert _saved(saga_id).wounds.heavy == 0
+    click(wound_box(_page(window), "Light"))
+    click(wound_box(_page(window), "Light"), Qt.MouseButton.RightButton)
+    assert _saved(saga_id).wounds.light == 0
+
+
+def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
+    window, saga_id = _window()
+    window.open_creature("aeolus")
+    fatigue = _saved(saga_id).fatigue_level
+    box = wound_box(_page(window), "Incapacitating")
+    assert box.toolTip() == "Mark as Incapacitated"
+    asked = answering(window)  # Incapacitated asks nothing
+    click(box)
+    assert _saved(saga_id).wounds.incapacitated
+    assert wound_box(_page(window), "Incapacitating").toolTip() == "Clear Incapacitated"
+    click(wound_box(_page(window), "Incapacitating"))
+    assert not _saved(saga_id).wounds.incapacitated
+    assert asked == []
+    # Dead asks first: No leaves it, Yes marks it; clearing asks nothing.
+    asked = answering(window, False, True)
+    click(wound_box(_page(window), "Dead"))
+    assert not _saved(saga_id).wounds.dead
+    click(wound_box(_page(window), "Dead"))
+    assert _saved(saga_id).wounds.dead
+    assert [type(dialog) for dialog in asked] == [ConfirmDialog, ConfirmDialog]
+    assert wound_box(_page(window), "Dead").toolTip() == "Clear Dead"
+    answering(window)
+    click(wound_box(_page(window), "Dead"))
+    assert not _saved(saga_id).wounds.dead
+    assert _saved(saga_id).fatigue_level == fatigue
+
+
+def test_a_creature_that_cannot_be_wounded_has_no_boxes_to_click(app):
+    saga = everything_saga()
+    saga.creatures[0].can_be_wounded = False
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_creature(saga.creatures[0].id)
+    assert _page(window).findChildren(WoundTrack) == []
 
 
 def test_an_attack_is_added_and_the_chosen_power_deleted(app):

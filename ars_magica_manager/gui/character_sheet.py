@@ -132,6 +132,7 @@ from ..sheets import laboratory as labs_sheet
 from ..tables import Table
 from . import marks, motion, pictures
 from .church import ledger as church_ledger
+from .direct_edits import fatigue_ladder, wound_track
 from .editing import (
     Chooser,
     RowVerb,
@@ -148,10 +149,8 @@ from .editing import (
 from .figures import (
     Dial,
     fact_grid,
-    fatigue_ladder,
     prose,
     trait_list,
-    wound_track,
 )
 from .manage import RecordControls
 from .markup_html import plain, to_html
@@ -1206,9 +1205,13 @@ class CharacterSheet(QWidget):
         saga, c, p = self.saga, self.character, self.p
         parts: list[QWidget] = []
         health: list[QWidget] = [
-            wound_track(cs.wound_track(c), p),
+            wound_track(
+                c, cs.wound_track(c), p, self.run, editable=not seat.read_only()
+            ),
             _subheading("Fatigue", p),
-            fatigue_ladder(cs.fatigue_track(c), p),
+            fatigue_ladder(
+                c, cs.fatigue_track(c), p, self.run, editable=not seat.read_only()
+            ),
             fact_grid(cs.health_facts(c, saga), p, 4),
         ]
         parts.append(
@@ -1216,7 +1219,9 @@ class CharacterSheet(QWidget):
                 "Health",
                 p,
                 *health,
-                edits=self._edit_buttons(forms, "Wounds", "Fatigue"),
+                # The Fatigue chips set the level; the form stays for the
+                # terminal.
+                edits=self._edit_buttons(forms, "Wounds", label="Wounds"),
                 buttons=self._placed("Health"),
             )
         )

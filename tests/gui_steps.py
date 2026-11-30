@@ -23,9 +23,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QFileDialog, QPushButton, QWidget
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QEnterEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QFileDialog,
+    QLabel,
+    QPushButton,
+    QWidget,
+)
 
+from ars_magica_manager.gui.figures import FatigueLadder, WoundBox, WoundTrack
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
 from ars_magica_manager.paths import APP_NAME
 
@@ -123,8 +133,6 @@ def buttons(page: QWidget, words: str) -> list[QPushButton]:
 def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:
     """The buttons beside the section titled `title` (its title's text,
     any count in brackets left off), by their words."""
-    from PySide6.QtWidgets import QLabel
-
     for label in page.findChildren(QLabel):
         if label.text().split(" (")[0] != title:
             continue
@@ -140,6 +148,52 @@ def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:
         if found:
             return found
     raise AssertionError(f"No section {title!r} with buttons")
+
+
+def fatigue_chip(page: QWidget, name: str) -> QWidget:
+    """The Fatigue chip showing `name` (Winded, Tired...) on the page's
+    Health section."""
+    [ladder] = page.findChildren(FatigueLadder)
+    return ladder.chip(name)
+
+
+def fact_value(page: QWidget, label: str) -> str:
+    """The value shown under the fact labelled `label` (Wound Penalty)."""
+    for found in page.findChildren(QLabel):
+        cell = found.parentWidget()
+        if found.text() == label and cell is not None:
+            return cell.findChildren(QLabel)[1].text()
+    raise AssertionError(f"No fact {label!r}")
+
+
+def wound_box(page: QWidget, name: str) -> WoundBox:
+    """The box of the wound called `name` (Light, Medium...) on the page's
+    Health section."""
+    [track] = page.findChildren(WoundTrack)
+    return track.box(name)
+
+
+def click(
+    widget: QWidget,
+    button: Qt.MouseButton = Qt.MouseButton.LeftButton,
+    at: QPoint | None = None,
+) -> None:
+    """Click `widget` with the mouse, as the user does (at its middle, or
+    at the point `at` on it)."""
+    QTest.mouseClick(widget, button, Qt.KeyboardModifier.NoModifier, at or QPoint())
+
+
+def hover(widget: QWidget) -> None:
+    """Bring the pointer over `widget`, as the user does before a click
+    (an offscreen click alone doesn't)."""
+    at = QPointF(widget.rect().center())
+    QApplication.sendEvent(widget, QEnterEvent(at, at, QPointF(widget.mapToGlobal(at))))
+
+
+def click_minus(box: WoundBox) -> None:
+    """Hover over a wound box and click its − badge, where it is drawn."""
+    hover(box)
+    click(box, at=box.badge.center().toPoint())
 
 
 def assert_framed(window: Any) -> None:

@@ -285,6 +285,10 @@ A titled part of a tab holding one list or one set of facts, with its own
 Add, Edit and Delete.
 _Avoid_: Box, group, pane
 
+**Direct edit**:
+A change made by clicking a value on a sheet, applied at once with no form.
+_Avoid_: inline edit, quick edit
+
 **Detail level**:
 How much of a character or covenant is written down: a Line, a Sketch or
 Full. Only a Full one is played.

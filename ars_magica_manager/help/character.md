@@ -779,15 +779,26 @@ wounds and a Soak adjustment. The Edit Fatigue button, or Edit Fatigue in
 More (`m`), sets the Fatigue Level.
 <!-- /tui -->
 <!-- gui -->
-The **Wounds** button beside the section edits the wounds and a Soak
-adjustment, and the **Fatigue** button sets the Fatigue Level.
+Click a Fatigue level (Fresh to Unconscious) to set the Fatigue Level to
+it at once, with no form. The lit one is the level now. Click the Light,
+Medium or Heavy box to add one wound of that kind; the box shows how many
+there are. Hover over a box with wounds and a small **−** appears at its
+corner: click it, or right-click the box, to heal one. Click the
+Incapacitating or Dead box to mark the character Incapacitated or Dead,
+and again to clear it; marking Dead asks first, in case of a misclick.
+A click changes only that box: not Fatigue, and no Diary entry. The
+penalties change with each click. The **Wounds** button beside the
+section still edits all the wounds at once, with a Soak adjustment and,
+with Art & Academe's medicine on, the Recovery conditions and diseases.
 <!-- /gui -->
 
 Wounds and Fatigue take their penalty from every roll and total, the
 Casting Score and certamen included, but not from Soak or Recovery rolls.
 Listed under the wounds are any wound that isn't an injury (a disease,
 poison or deprivation), any wound with stable rolls behind it, bruises and
-the Recovery Total.
+the Recovery Total. Lowering a count in the Wounds form takes away plain
+injuries first (no other source, stable rolls or first aid), so those
+wounds stay; a wound added later starts as a plain injury.
 
 **Recovery** adds up these (DE pp. 289, 267, 405; Realms of Power: The
 Infernal p. 12):

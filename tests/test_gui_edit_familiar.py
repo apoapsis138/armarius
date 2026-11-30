@@ -10,7 +10,18 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import (
+    answering,
+    buttons,
+    click,
+    click_minus,
+    fact_value,
+    fatigue_chip,
+    hover,
+    section_buttons,
+    wound_box,
+)
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 from screen_helpers import _sample_saga_with_covenant
 
@@ -18,6 +29,7 @@ from ars_magica_manager import familiars as fam
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.familiar import FamiliarPage
+from ars_magica_manager.gui.figures import FatigueLadder
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
@@ -79,6 +91,61 @@ def test_the_bond_edits_binding_and_health_edits_wounds(app):
     answering(window, {"light": "1"})
     section_buttons(_page(window), "Health")["Wounds"].click()
     assert _saved(saga_id).wounds.light == 1
+
+
+def test_clicking_a_fatigue_chip_sets_its_level_and_the_fatigue_button_is_gone(app):
+    window, saga_id = _window()
+    page = _page(window)
+    assert list(section_buttons(page, "Health")) == ["Wounds"]
+    answering(window)  # a Direct edit asks nothing
+    click(fatigue_chip(page, "Weary"))
+    assert _saved(saga_id).fatigue_level == "weary"
+    [ladder] = _page(window).findChildren(FatigueLadder)
+    assert ladder.lit == "Weary"
+
+
+def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
+    window, saga_id = _window()
+    box = wound_box(_page(window), "Medium")
+    assert box.toolTip() == "Add a Medium wound"
+    answering(window)  # a Direct edit asks nothing
+    # An empty box has no − to heal with: a click where it would be adds.
+    hover(box)
+    assert not box.heals
+    click_minus(box)
+    click(wound_box(_page(window), "Medium"))
+    assert _saved(saga_id).wounds.medium == 2
+    assert fact_value(_page(window), "Wound Penalty") == "-6"
+    click_minus(wound_box(_page(window), "Medium"))
+    assert _saved(saga_id).wounds.medium == 1
+    click(wound_box(_page(window), "Medium"), Qt.MouseButton.RightButton)
+    assert _saved(saga_id).wounds.medium == 0
+    assert fact_value(_page(window), "Wound Penalty") == "+0"
+
+
+def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
+    window, saga_id = _window()
+    box = wound_box(_page(window), "Incapacitating")
+    assert box.toolTip() == "Mark as Incapacitated"
+    asked = answering(window)  # Incapacitated asks nothing
+    click(box)
+    assert _saved(saga_id).wounds.incapacitated
+    assert wound_box(_page(window), "Incapacitating").toolTip() == "Clear Incapacitated"
+    click(wound_box(_page(window), "Incapacitating"))
+    assert not _saved(saga_id).wounds.incapacitated
+    assert asked == []
+    # Dead asks first: No leaves it, Yes marks it; clearing asks nothing.
+    asked = answering(window, False, True)
+    click(wound_box(_page(window), "Dead"))
+    assert not _saved(saga_id).wounds.dead
+    click(wound_box(_page(window), "Dead"))
+    assert _saved(saga_id).wounds.dead
+    assert [type(dialog) for dialog in asked] == [ConfirmDialog, ConfirmDialog]
+    assert wound_box(_page(window), "Dead").toolTip() == "Clear Dead"
+    answering(window)
+    click(wound_box(_page(window), "Dead"))
+    assert not _saved(saga_id).wounds.dead
+    assert _saved(saga_id).fatigue_level == "fresh"
 
 
 def test_a_natural_weapon_is_added_and_a_trait_too(app):
