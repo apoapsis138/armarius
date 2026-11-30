@@ -320,9 +320,12 @@ class PageListBar(Vertical):
 
     def offer(self) -> None:
         """Offer the filters the values the entries listed now have (Show
-        everything), then show again."""
+        everything, a spell learnt), then show again; a value no longer
+        offered goes back to any, and that is kept."""
+        before = dict(self.row.chosen)
         self.row.offer(self.listed())
-        pls.keep(self.page, self.row.chosen)
+        if self.row.chosen != before:
+            pls.keep(self.page, self.row.chosen)
         self.refilter()
 
     def on_input_changed(self, event: Input.Changed) -> None:

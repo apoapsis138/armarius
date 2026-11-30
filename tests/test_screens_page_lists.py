@@ -161,6 +161,24 @@ async def test_a_magus_known_spell_filters_fit_a_120_column_terminal() -> None:
         assert book.region.width >= len("Any Book") + 2
 
 
+async def test_a_spell_learnt_offers_its_form_on_the_filter_row() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        form = view.query_one(f"#known-spell-filter-{FORM}", Select)
+        assert ("Corpus", "Corpus") not in form._options  # pyright: ignore[reportPrivateUsage]
+        corpus = next(s for s in catalog.load_spell_catalog() if s.form == "Corpus")
+        magus = view.character  # pyright: ignore[reportAttributeAccessIssue]
+        magus.spells_known.append(KnownSpell(spell_id=corpus.id))
+        view.refresh_section("section-known-spells")  # pyright: ignore[reportAttributeAccessIssue]
+        await pilot.pause()
+        assert ("Corpus", "Corpus") in form._options  # pyright: ignore[reportPrivateUsage]
+        assert _count(view, "known-spell") == (4, 4)
+
+
 async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> None:
     storage.save_saga(_magus_saga())
     app = ArsMagicaManagerApp()

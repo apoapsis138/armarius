@@ -276,12 +276,18 @@ def page_list_bar(
     declaration as a picker's is: whenever the search or a filter changes,
     `show` gets the entries of those `listed` that match, the count says
     how many, and the filters (not the search) are kept for the next time
-    the page opens. It starts on the filters last kept. `beside` goes on
-    the search row (Saga Content's Show everything); when it changes what
-    is listed, `offer` the bar the entries, then `refresh` it."""
+    the page opens. It starts on the filters last kept, and writes only
+    when they change from there: opening it, or typing a search, writes
+    nothing. `beside` goes on the search row (Saga Content's Show
+    everything); when it changes what is listed, `offer` the bar the
+    entries, then `refresh` it."""
+    start = pls.kept(page, listed())
+    had = [start]
 
     def changed() -> None:
-        pls.keep(page, bar.wanted())
+        if bar.wanted() != had[0]:
+            had[0] = bar.wanted()
+            pls.keep(page, had[0])
         entries = listed()
         shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
         show(shown)
@@ -291,7 +297,7 @@ def page_list_bar(
     bar.search.setPlaceholderText(search_prompt(page.things))
     for widget in beside:
         bar.add_to_row(widget)
-    bar.choose(pls.kept(page, listed()))
+    bar.choose(start)
     return bar
 
 

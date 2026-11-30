@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import catalog, settings
+from . import catalog, hosting, settings
 from . import spells as spl
 from .catalog_filters import CATALOGS, Facet, Filter
 from .commands import Choice, blank, facet, passes
@@ -121,7 +121,10 @@ def matching(
 
 def _saved() -> dict[str, Any]:
     """Every page list's saved filters, by key ({} for none or a damaged
-    entry)."""
+    entry, and in a copy hosted for a player, whose settings file is the
+    storyguide's)."""
+    if hosting.is_hosted_copy():
+        return {}
     every = settings.load_settings().get(SETTING)
     return every if isinstance(every, dict) else {}
 
@@ -150,7 +153,11 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
 def keep(page: PageList, chosen: dict[str, Any]) -> None:
     """Save the filters chosen on `page` (those set: a blank is left out)
     in the settings file, keeping every other setting; nothing is written
-    when they are as saved, so opening a page writes nothing."""
+    when they are as saved, so opening a page writes nothing. A copy
+    hosted for a player keeps nothing, and a file that can't be written
+    (held by another program) leaves them unkept: they are conveniences."""
+    if hosting.is_hosted_copy():
+        return
     every = _saved()
     wanted = {
         each.name: list(value) if isinstance(value, tuple) else value
@@ -159,4 +166,7 @@ def keep(page: PageList, chosen: dict[str, Any]) -> None:
     }
     if every.get(page.key, {}) == wanted:
         return
-    settings.update_settings(**{SETTING: every | {page.key: wanted}})
+    try:
+        settings.update_settings(**{SETTING: every | {page.key: wanted}})
+    except OSError:
+        pass

@@ -202,7 +202,7 @@ The row above the footer says where focus is: the tree node on show, then the ta
 
 Lists that hold records, such as books, spells, House Rules and a sheet's lists, have a details panel below them that shows the chosen row in full.
 
-Saga Content's Spells and a magus's Known Spells have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
+Saga Content's Spells and a magus's Known Spells have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A player's copy hosted in a browser or over SSH keeps none.
 
 At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time. A copy opened in a browser or over SSH has no command palette, and keeps the storyguide's theme.
 

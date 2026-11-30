@@ -15,8 +15,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QCheckBox, QComboBox, QPushButton
 from screen_helpers import _sample_saga_with_covenant
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, settings
 from ars_magica_manager import catalog_filters as cf
+from ars_magica_manager import page_lists as pls
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.filter_bar import FilterBar
@@ -182,3 +183,15 @@ def test_a_characters_spell_filters_come_back_but_not_the_search() -> None:
     assert bar.search.text() == ""
     assert _count(bar) == (1, 3)
     assert again.spell_view.model().rowCount() == 1
+
+
+@pytest.mark.usefixtures("app")
+def test_opening_a_magus_who_lacks_the_kept_book_keeps_it_for_the_rest() -> None:
+    # A Book kept from one magus's Known Spells is any on a magus who has
+    # no spell from it, but opening that magus writes nothing: the next
+    # magus still gets it back. Typing a search writes nothing either.
+    kept = {pls.CHARACTER_SPELLS.key: {cf.BOOK: "A book only another magus has"}}
+    settings.update_settings(page_filters=kept)
+    sheet = _sheet(_magus_saga())
+    sheet.spell_bar.search.setText("pilum")
+    assert settings.load_settings()["page_filters"] == kept

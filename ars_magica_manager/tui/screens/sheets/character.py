@@ -1451,8 +1451,9 @@ class CharacterSheetView(SheetView):
             show,
             prefix="known-spell",
         )
-        # An added or removed spell changes the count as well as the rows.
-        self._on_refresh("section-known-spells", self._known_bar.refilter)
+        # An added or removed spell changes the count and the values the
+        # filters offer as well as the rows.
+        self._on_refresh("section-known-spells", self._known_bar.offer)
         return self._known_bar
 
     def _known_spell_rows(self) -> list[tuple[int | None, str]]:
