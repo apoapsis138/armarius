@@ -25,15 +25,27 @@ from ...style.palettes import Palette
 from . import gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
+from .tokens import HEADING, XS, L, M, Role, S
+
+
+def _points(size: float | Role) -> float:
+    return size.size if isinstance(size, Role) else size
 
 
 def serif(
-    size: float, *, italic: bool = False, bold: bool = False, caps: bool = False
+    size: float | Role,
+    *,
+    italic: bool = False,
+    bold: bool = False,
+    caps: bool = False,
 ) -> QFont:
+    """The book face at a type role's size (tokens); a bare number only
+    where tests/test_type_tokens.py's RAW still counts it."""
+    assert not isinstance(size, Role) or size.face == fonts.SERIF, size
     font = QFont(fonts.SERIF)
     # Runes, which EB Garamond hasn't, come from the bundled runic face.
     font.setFamilies([fonts.SERIF, fonts.RUNIC])
-    font.setPointSizeF(size)
+    font.setPointSizeF(_points(size))
     font.setItalic(italic)
     font.setBold(bold)
     if caps:
@@ -41,7 +53,16 @@ def serif(
     return font
 
 
-def heading(size: float, p: Palette, *, caps: bool = False) -> QFont:
+def data_font(role: Role) -> QFont:
+    """The plain UI face at a data role's size: a table's figures, typed
+    field text."""
+    assert role.face == fonts.UI, role
+    font = QFont(fonts.UI)
+    font.setPointSizeF(role.size)
+    return font
+
+
+def heading(size: float | Role, p: Palette, *, caps: bool = False) -> QFont:
     """A section heading's font in palette `p`'s theme: bold EB Garamond
     in Scriptorum, its House family's heading type in a House theme (the
     book face's small capitals in a Societas)."""
@@ -52,7 +73,7 @@ def heading(size: float, p: Palette, *, caps: bool = False) -> QFont:
     return font
 
 
-def title(size: float, p: Palette) -> QFont:
+def title(size: float | Role, p: Palette) -> QFont:
     """A big title's font (a dialog's) in palette `p`'s theme: as a
     heading in Scriptorum, its House family's title type in a House
     theme (a Societas's blackletter)."""
@@ -96,16 +117,16 @@ def chapter_title(
     `emblem` (a season's medallion) before the words."""
     box = QWidget()
     column = QVBoxLayout(box)
-    column.setContentsMargins(0, 6, 0, 2 if rule else 0)
-    column.setSpacing(1)
+    column.setContentsMargins(0, S, 0, XS if rule else 0)
+    column.setSpacing(0)
     # Beside buttons (no rule of its own), a long title wraps rather than
     # push them off the page.
-    label = text(words, heading_ink(p), heading(15, p, caps=True), wrap=not rule)
+    label = text(words, heading_ink(p), heading(HEADING, p, caps=True), wrap=not rule)
     if emblem is None:
         column.addWidget(label)
     else:
         line = QHBoxLayout()
-        line.setSpacing(8)
+        line.setSpacing(S)
         line.addWidget(emblem, 0, Qt.AlignmentFlag.AlignVCenter)
         line.addWidget(label, 1, Qt.AlignmentFlag.AlignVCenter)
         column.addLayout(line)
@@ -221,7 +242,7 @@ class Card(QFrame):
     """A panel lying on the page, with a soft shadow and a flourish in
     each corner; `edge` colours its left border (a Virtue's green)."""
 
-    def __init__(self, p: Palette, *, pad: int = 12, edge: str | None = None) -> None:
+    def __init__(self, p: Palette, *, pad: int = M, edge: str | None = None) -> None:
         super().__init__()
         self.p, self.edge = p, edge
         self.setObjectName("card")
@@ -234,8 +255,8 @@ class Card(QFrame):
         )
         lift(self, p)
         self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(pad, pad - 2, pad, pad)
-        self.column.setSpacing(6)
+        self.column.setContentsMargins(pad, pad, pad, pad)
+        self.column.setSpacing(S)
 
     def set_edge(self, edge: str) -> None:
         """Colour its left border anew (it was given one when made)."""
@@ -255,7 +276,7 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(14)
+    grid.setSpacing(M)
     for i, card in enumerate(cards):
         grid.addWidget(card, i // across, i % across)
     for column in range(across):
@@ -297,7 +318,7 @@ def chip(words: str, colour: str) -> QLabel:
 
 
 #: The room either side of a chapter's parts (scrolling_page).
-PAGE_MARGIN = 18
+PAGE_MARGIN = L
 
 
 def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
@@ -305,8 +326,8 @@ def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
     scrolling."""
     body = QWidget()
     column = QVBoxLayout(body)
-    column.setContentsMargins(PAGE_MARGIN, 4, PAGE_MARGIN, 12)
-    column.setSpacing(12)
+    column.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, M)
+    column.setSpacing(M)
     for widget in widgets:
         column.addWidget(widget)
     column.addWidget(Tailpiece(p))
