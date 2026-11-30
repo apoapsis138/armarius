@@ -891,7 +891,7 @@ Below the list the app counts how many steps pass and sums up the checks ("2 war
 
 Up and Down choose a step, shown on the right. Tab moves to the step's list and then its buttons, and Escape closes the worksheet. The chosen row's details show at the bottom.
 
-The step's list works like every list on the sheets. **a** adds, as Add a Virtue on Virtues and Flaws, where F2 in the picker turns to Flaws, or Spend xp on the xp steps. **e** changes the chosen row, and **d** takes it back after asking.
+The step's list works like every list on the sheets. **a** adds, as Add a Virtue on Virtues and Flaws (Add a Flaw is its own button there), or Spend xp on the xp steps. **e** changes the chosen row, and **d** takes it back after asking.
 <!-- /tui -->
 <!-- gui -->
 The page's header counts how many steps pass and sums up the checks ("2 warnings, 1 advice", or "all checks pass").

@@ -172,6 +172,13 @@ def first_book(source: str) -> str | None:
     return next(iter(books_of(source.split(";")[0])), None)
 
 
+def books_in_order(source: str) -> list[str]:
+    """The books a `source` cites, by title, in the order it cites them
+    ("RoP:F; HMRE" -> Realms of Power: Faerie's title, then HMRE's)."""
+    cited = (first_book(part) for part in source.split(";"))
+    return list(dict.fromkeys(SOURCEBOOKS.get(b, b) for b in cited if b))
+
+
 def titles(source: str) -> str:
     """The books a `source` cites, by title ("ArM5; Covenants" -> "Ars
     Magica Definitive Edition; Covenants"); `source` itself if it cites

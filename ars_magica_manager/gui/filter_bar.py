@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from .. import catalog_filters as cf
 from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, blank, facet
+from ..commands import Choice, blank, filter_values
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import (
@@ -91,14 +91,17 @@ class FilterBar(QWidget):
         # Tight, as one group: a spell picker's five fit its width.
         self.row.setSpacing(XS)
         for each in self.filters:
-            self._add(each, [facet(c, each.name) for c in choices])
-        # Each control takes its full width where there's room and gives
-        # some up where there isn't (a large font, a narrow picker), so
-        # the row never widens the picker.
+            self._add(each, filter_values(choices, each.name))
+        # Each drop-down, range and tick takes its full width where there's
+        # room and gives some up where there isn't (a large font, a narrow
+        # picker), so the row widens the picker only for its chips. Chips
+        # keep their whole words: a drop-down's chosen value can be read in
+        # its list, a cut chip's can't.
+        whole_width = [self.controls[each.name] for each in self._chips]
         for index in range(self.row.count()):
             item = self.row.itemAt(index)
             control = item.widget() if item is not None else None
-            if control is not None:
+            if control is not None and not any(control is c for c in whole_width):
                 control.setMinimumWidth(
                     min(control.minimumSizeHint().width(), SHRINK_TO)
                 )
@@ -196,7 +199,7 @@ class FilterBar(QWidget):
         for each in self.filters:
             if not isinstance(each, Facet):
                 continue
-            values = each.values(facet(c, each.name) for c in choices)
+            values = each.values(filter_values(choices, each.name))
             control = self.controls[each.name]
             if each in self._chips:
                 if self._chosen[each.name] not in values:

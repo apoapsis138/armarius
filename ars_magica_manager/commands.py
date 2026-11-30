@@ -191,13 +191,19 @@ def search_prompt(things: str = "") -> str:
 
 def facet(choice: Choice, name: str) -> str:
     """`choice`'s value for the filter `name` ("" for none)."""
-    return next((value for key, value in choice.facets if key == name), "")
+    return next(iter(facet_values(choice, name)), "")
+
+
+def facet_values(choice: Choice, name: str) -> list[str]:
+    """Every value `choice` has for the filter `name`, `facet`'s first: an
+    entry printed under two categories, or in two books, has both."""
+    return [value for key, value in choice.facets if key == name and value]
 
 
 def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
     """The values the filter `name` offers: each one some entry has, in
     the order the entries first have them."""
-    return list(dict.fromkeys(v for c in choices if (v := facet(c, name))))
+    return list(dict.fromkeys(v for c in choices for v in facet_values(c, name)))
 
 
 def _declared(step: Choose) -> CatalogFilters | None:
@@ -227,10 +233,14 @@ def passes(
     (filter name -> what is wanted; a filter's blank: any). Each filter is
     a test an entry passes or not, its kind (`filters`, by name; a facet
     by default) saying how, and the list shows those passing them all
-    (Specification)."""
+    (Specification). An entry with two values for a filter passes it by
+    either."""
     kinds = {f.name: f for f in filters}
     return all(
-        kinds.get(name, Facet(name)).passes(facet(choice, name), wanted)
+        any(
+            kinds.get(name, Facet(name)).passes(value, wanted)
+            for value in facet_values(choice, name) or [""]
+        )
         for name, wanted in chosen.items()
     )
 
