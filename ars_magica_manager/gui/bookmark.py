@@ -1,4 +1,4 @@
-"""A record's bookmark: a ribbon at the foot of its page's header, as a
+"""A record's bookmark: a ribbon on its page's header, as a
 book's ribbon marks a page. Bookmarked, it is filled in the heading's
 colour and the record is kept in the saga's The Troupe chapter
 (troupe.py); otherwise it is a faint outline. Drawn in code.

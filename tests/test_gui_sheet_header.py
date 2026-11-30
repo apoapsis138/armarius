@@ -1,7 +1,8 @@
 """The top of a character's, a familiar's or a creature's desktop sheet:
-the portrait (or a symbol in its frame) over the rail, the Characteristic cards over the chapter and their Edit
-button over the inspector, kept over the Codex's columns; the cards in one
-row or two, as chosen in the Manage chapter and kept for every sheet."""
+the portrait (or a symbol in its frame) over the rail, the Characteristic
+cards from the rail's edge to the right edge, their Edit button and the
+bookmark at the end of the name's row; the cards in one row or two, as
+chosen in the Manage chapter and kept for every sheet."""
 
 from __future__ import annotations
 
@@ -23,11 +24,11 @@ from ars_magica_manager import familiars as fam
 from ars_magica_manager import settings
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
+from ars_magica_manager.gui.bookmark import Ribbon
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.familiar import FamiliarPage
 from ars_magica_manager.gui.sheet_header import (
     CHARACTERISTICS_LAYOUT,
-    INSPECTOR_MARGIN,
     ONE_ROW,
     TWO_ROWS,
     Caption,
@@ -36,6 +37,7 @@ from ars_magica_manager.gui.sheet_header import (
     remember_characteristics_layout,
 )
 from ars_magica_manager.gui.style.pieces import PAGE_MARGIN
+from ars_magica_manager.gui.style.tokens import S
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.widgets import FOOT_GAP, ClickableCard
 from ars_magica_manager.gui.window import MainWindow
@@ -58,11 +60,16 @@ def _settle() -> None:
         QApplication.processEvents()
 
 
-def _shown_sheet(animal: bool = False, in_creation: bool = False) -> CharacterSheet:
-    """The first character's sheet in a shown window, 1600 by 1000."""
+def _shown_sheet(
+    animal: bool = False, in_creation: bool = False, name: str = ""
+) -> CharacterSheet:
+    """The first character's sheet (renamed `name`, if given) in a shown
+    window, 1600 by 1000."""
     window = MainWindow(saga_ids=[])
     saga = _sample_saga_with_covenant()
     saga.characters[0].in_creation = in_creation
+    if name:
+        saga.characters[0].name = name
     if animal:
         saga.characters[0].animal = AnimalForm("hoofed", "Horse", "Horse")
     window.load(saga)
@@ -152,31 +159,16 @@ def test_the_cards_sit_in_two_rows_until_one_row_is_chosen(app):
     assert characteristics_layout() == TWO_ROWS
 
 
-def test_the_header_lines_up_with_the_codex_and_follows_its_splitter(app):
+def test_the_cards_run_from_the_rail_to_the_right_edge_as_the_codex_changes(app):
     sheet = _shown_sheet()
-    codex = sheet.codex
-
-    def lined_up() -> None:
-        cards, side = _placed(sheet, "cards"), _placed(sheet, "side")
-        assert _x(sheet, cards) == _x(sheet, codex.pages) + PAGE_MARGIN
-        assert (
-            _x(sheet, cards) + cards.width() == _x(sheet, codex.inspector) - PAGE_MARGIN
-        )
-        assert _x(sheet, side) == _x(sheet, codex.inspector) + INSPECTOR_MARGIN
-
-    lined_up()
-    rail, chapter, _inspector = codex.sizes()
-    codex.moveSplitter(rail + chapter - 200, 2)
-    _settle()
-    assert codex.sizes()[2] > _inspector
-    lined_up()
-    sheet.window_.resize(1300, 900)
-    _settle()
-    lined_up()
+    inspector = sheet.codex.sizes()[2]
+    _follows_the_codex(sheet)
+    assert sheet.codex.sizes()[2] != inspector
 
 
 def _shown_edits(page: Page) -> list[QPushButton]:
-    """The Edit buttons for the Characteristics showing beside the cards."""
+    """The Edit buttons for the Characteristics showing at the end of the
+    name's row."""
     return [
         button
         for button in _placed(page, "side").findChildren(QPushButton)
@@ -213,8 +205,9 @@ def test_the_header_needs_no_more_room_than_its_name_row(app):
     sheet = _shown_sheet()
     least = sheet.header.minimumSizeHint().width()
     info = _placed(sheet, "info").minimumSizeHint().width()
+    side = _placed(sheet, "side").sizeHint().width()
     portrait = sheet.portrait.LEAST.width()
-    assert least <= portrait + FOOT_GAP + PAGE_MARGIN + info
+    assert least <= portrait + FOOT_GAP + PAGE_MARGIN + info + S + side + PAGE_MARGIN
     sheet.window_.resize(200, 900)
     _settle()
     assert _placed(sheet, "info").width() >= info
@@ -225,7 +218,64 @@ def test_the_cards_get_their_whole_width_at_the_headers_hint(app):
     sheet = _shown_sheet()
     grid = sheet.header.grid
     cards = _placed(sheet, "cards").sizeHint().width()
-    assert grid.sizeHint().width() >= grid.left + cards + 2 * PAGE_MARGIN + grid.right
+    assert grid.sizeHint().width() >= grid.rail + cards + 2 * PAGE_MARGIN
+
+
+@pytest.mark.parametrize("width", [1366, 1600])
+@pytest.mark.parametrize(("layout", "across"), [(ONE_ROW, 8), (TWO_ROWS, 4)])
+def test_the_cards_share_the_width_from_the_rail_to_the_right_edge(
+    app, width, layout, across
+):
+    """At 1366 and 1600 wide each card gets its share of the whole width
+    past the rail, and the captions are whole words where every one fits."""
+    remember_characteristics_layout(layout)
+    sheet = _shown_sheet()
+    sheet.window_.resize(width, 768)
+    _settle()
+    cards = _placed(sheet, "cards")
+    right = _x(sheet, sheet.header) + sheet.header.width()
+    span = right - _x(sheet, sheet.codex.pages) - 2 * PAGE_MARGIN
+    assert cards.width() == span
+    share = (span - S * (across - 1)) // across
+    shown = cards.findChildren(ClickableCard)
+    assert all(abs(card.width() - share) <= 1 for card in shown)
+    captions = cards.findChildren(Caption)
+    whole = all(c.needs() <= c.width() for c in captions)
+    assert [c.text() for c in captions] == [
+        c.words if whole else c.short for c in captions
+    ]
+    assert whole
+
+
+def test_the_cards_start_wherever_the_rails_edge_is(app):
+    """The cards' track starts past the rail, wherever the Codex says its
+    edge is (fit, on a drag or a resize)."""
+    sheet = _shown_sheet()
+    grid = sheet.header.grid
+    grid.set_rail(sheet.codex.sizes()[0] + 120)
+    _settle()
+    cards = _placed(sheet, "cards")
+    assert cards.x() == grid.rail + PAGE_MARGIN
+    sheet.header.fit()
+    _settle()
+    _lined_up(sheet)
+
+
+def test_a_long_name_keeps_its_row_clear_of_edit_and_the_bookmark(app):
+    """The name's row is never squeezed under its least width by Edit and
+    the bookmark at its end: on a narrow window or with a long name it
+    runs on over the portrait's track, and nothing in it is cut off."""
+    sheet = _shown_sheet(
+        in_creation=True, name="Bartholomaeus Constantinus of the Northern Marches"
+    )
+    for width in (1366, 1000):
+        sheet.window_.resize(width, 768)
+        _settle()
+        info, side = _placed(sheet, "info"), _placed(sheet, "side")
+        assert info.width() >= info.minimumSizeHint().width()
+        assert side.width() >= side.minimumSizeHint().width()
+        assert info.geometry().right() < side.geometry().left()
+        assert side.geometry().right() <= sheet.header.width()
 
 
 def test_the_house_symbol_stays_inside_a_small_frame(app):
@@ -312,7 +362,7 @@ def test_a_familiars_header_lines_up_with_its_codex_in_either_layout(app, layout
     _follows_the_codex(page)
 
 
-def test_a_familiars_cards_edit_sits_over_the_inspector(app):
+def test_a_familiars_cards_edit_sits_at_the_end_of_its_name_row(app):
     page = _shown_familiar()
     side = _placed(page, "side")
     assert page.characteristics_edit in side.findChildren(QPushButton)
@@ -333,16 +383,20 @@ def _follows_the_codex(page: Page) -> None:
 
 
 def _lined_up(page: Page) -> None:
-    """The frame over the rail, the cards over the chapter, their side over
-    the inspector."""
+    """The frame over the rail; the cards from the rail's edge to the
+    header's right edge, over the chapter and the inspector both; their
+    Edit and the bookmark at the right end of the name's row, past it."""
     codex = page.codex
-    cards, side = _placed(page, "cards"), _placed(page, "side")
+    cards, side, info = (_placed(page, w) for w in ("cards", "side", "info"))
     frame = _placed(page, "portrait")
     assert _x(page, frame) == _x(page, codex.side)
     assert frame.height() == page.header.height()
+    right = _x(page, page.header) + page.header.width() - PAGE_MARGIN
     assert _x(page, cards) == _x(page, codex.pages) + PAGE_MARGIN
-    assert _x(page, cards) + cards.width() == _x(page, codex.inspector) - PAGE_MARGIN
-    assert _x(page, side) == _x(page, codex.inspector) + INSPECTOR_MARGIN
+    assert _x(page, cards) + cards.width() == right
+    assert _x(page, side) + side.width() == right
+    assert side.y() == info.y()
+    assert info.geometry().right() < side.geometry().left()
 
 
 # A creature of the Bestiary wears it too.
@@ -378,7 +432,17 @@ def test_a_creatures_long_facts_are_given_their_whole_height(app):
     assert info.geometry().bottom() < cards.geometry().top()
 
 
-def test_a_creatures_cards_edit_sits_over_the_inspector_its_own_by_its_name(app):
+@pytest.mark.parametrize("shown", [_shown_sheet, _shown_familiar, _shown_creature])
+def test_the_bookmark_ends_the_name_row(app, shown):
+    page = shown()
+    side = _placed(page, "side")
+    [ribbon] = side.findChildren(Ribbon)
+    right = _x(page, page.header) + page.header.width() - PAGE_MARGIN
+    assert _x(page, ribbon) + ribbon.width() <= right
+    assert ribbon.mapTo(page.header, QPoint()).y() < _placed(page, "cards").y()
+
+
+def test_a_creatures_cards_edit_sits_past_the_creatures_own_edit(app):
     page = _shown_creature()
     assert _placed(page, "side").findChildren(QPushButton) == [
         page.characteristics_edit

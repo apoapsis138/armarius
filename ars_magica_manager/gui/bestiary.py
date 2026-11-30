@@ -162,7 +162,7 @@ class CreaturePage(QWidget):
         return {} if edit is None else {"Edit": edit}
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button (the
+        """At the end of the name's row: the cards' Edit button (the
         form for Characteristics and Soak) where the creature may be
         changed, and the bookmark."""
         edit = self._edit(CREATURE_CHARACTERISTICS_SECTION)

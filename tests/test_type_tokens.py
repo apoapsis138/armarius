@@ -71,7 +71,7 @@ RAW: dict[str, int] = {
     "session_page.py": 5,
     "sessions_section.py": 1,
     "settings_window.py": 8,
-    "sheet_header.py": 3,
+    "sheet_header.py": 1,
     "ships.py": 10,
     "stores.py": 3,
     "style/frame.py": 2,

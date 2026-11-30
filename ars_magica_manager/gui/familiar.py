@@ -164,7 +164,7 @@ class FamiliarPage(QWidget):
     # Above the chapters
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button (the
+        """At the end of the name's row: the cards' Edit button (the
         form for Characteristics and Soak), and the bookmark."""
         form = self.edits["Characteristics"]
         self.characteristics_edit = changing_button(
