@@ -977,7 +977,7 @@ def source_detail_text(source: IncomeSource | None) -> str:
     if source.income is None:
         income += f" (the usual for {source.type})"
     elif source.income != default:
-        income += f" (typed; {source.type} is usually {default})"
+        income += f" (entered; {source.type} is usually {default})"
     lines = [
         f"[b]Name:[/] {escape(source.name or '(unnamed)')}",
         f"[b]Type:[/] {escape(source.type)}",

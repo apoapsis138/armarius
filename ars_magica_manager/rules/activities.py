@@ -45,6 +45,7 @@ from dataclasses import dataclass, field, replace
 
 from .. import book_kinds, catalog, sourcebooks, vis
 from ..arts import ART_BY_NAME, ARTS
+from ..markup import plural
 from ..models import (
     SEASONS,
     Book,
@@ -2762,8 +2763,8 @@ def _vis_study_outcome(
         # p. 390); two or more bring the Twilight check (DE pp. 228, 378).
         result.effects.append(Warp(botches, aura))
         result.notes.append(
-            f"Botch: {botches} zero(s) on the botch dice: {botches} Warping "
-            "Point(s)"
+            f"Botch: {botches} zero(s) on the botch dice: "
+            f"{plural(botches, 'Warping Point')}"
             + (
                 "; a double botch may bring on Wizard's Twilight."
                 if botches >= 2

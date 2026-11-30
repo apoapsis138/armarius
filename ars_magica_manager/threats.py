@@ -513,7 +513,7 @@ def fields(_saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
             "int",
             d.get("delay", 0),
             hint="For fixed dates: how many seasons later every stage still to "
-            "come arrives (below 0: sooner). The dates typed stay as they are.",
+            "come arrives (below 0: sooner). The dates entered stay as they are.",
             show_if=lambda v: v.get("moves") == MOVES[0],
         ),
     ]

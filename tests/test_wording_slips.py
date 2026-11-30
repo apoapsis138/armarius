@@ -5,17 +5,21 @@ log's dash is test_seasons')."""
 
 from __future__ import annotations
 
-from ars_magica_manager import catalog, health
+from ars_magica_manager import catalog, dice_text, faith, health
 from ars_magica_manager.commands import Choose, Form
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import familiar as familiar_forms
+from ars_magica_manager.forms import inhabitant as inhabitant_forms
+from ars_magica_manager.forms import lab_item as lab_item_forms
 from ars_magica_manager.forms import library as library_forms
 from ars_magica_manager.forms import possession as possession_forms
 from ars_magica_manager.markup import plural
 from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.rules import aging as aging_rules
+from ars_magica_manager.rules import divine_build, tme_books
 from ars_magica_manager.seasons import character_effects as effects
+from ars_magica_manager.sheets import character as character_sheet
 from ars_magica_manager.sheets import laboratory as lab_sheet
 
 
@@ -78,3 +82,56 @@ def test_a_books_ability_list_reads_without_its_braces():
     labels = dict(fields["ability"].options)
     assert labels["Area Lore: (Region)"] == "Area Lore: {region}"
     assert "{" not in fields["ability_detail"].placeholder
+
+
+def test_an_unknown_age_says_so_with_a_dash():
+    ash = Character(id="c1", name="Ash", type="grog")
+    text = character_sheet.info_left_text(Saga(id="s", name="S"), ash)
+    assert "(unknown — set Year Born)" in text and " -- " not in text
+
+
+def test_a_new_inhabitant_reads_with_a_dash():
+    assert inhabitant_forms.NEW_PERSON == "(New person — not from a character sheet)"
+    assert inhabitant_forms.NEW_ANIMAL == "(New animal — not from a character sheet)"
+
+
+def test_a_die_entered_by_hand_says_entered():
+    assert dice_text.typed(7) == "Die 7 (entered)"
+    assert dice_text.typed(0, botched=True) == "Die 0 (entered), a botch"
+
+
+def test_a_magic_item_names_its_points_fields_first():
+    labels = [f.label for f in lab_item_forms.points_fields(10, None)]
+    assert "Points for Specialization 1" in labels
+    assert "Points for Characteristic 1" in labels
+    assert not any(label.endswith(" points") for label in labels)
+
+
+def test_one_faith_point_won_is_singular():
+    character = Character(id="c1", name="Ash", type="grog")
+    saga = Saga(id="s", name="S", characters=[character])
+    assert "1 Faith Point." in faith.gain_in_play(saga, character, 0, 1)
+
+
+def test_a_cherubs_power_costs_one_point():
+    one = divine_build.AngelicPower("Word", (1,), 0, "Mentem")
+    assert one.cost_text() == "1 point"
+    more = divine_build.AngelicPower("Word", (1,), 0, "Mentem", more=True)
+    assert more.cost_text() == "1 or more points"
+    assert divine_build.AngelicPower("Word", (1, 3), 0, "Mentem").cost_text() == (
+        "1 or 3 points"
+    )
+
+
+def test_the_magic_savings_working_says_entered():
+    found = tme_books.magic_savings(
+        5,
+        [],
+        0,
+        points=0,
+        grain=0,
+        care="",
+        share="",
+        provisions_room=0.0,
+    )
+    assert tme_books.breakdown_text(found) == "entered 5"

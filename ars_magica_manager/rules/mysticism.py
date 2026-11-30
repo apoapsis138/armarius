@@ -75,6 +75,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .. import catalog
+from ..markup import plural
 from ..models import Character, Progress, VirtueFlawDef
 from . import divine_state as ds
 from . import holy_influence
@@ -211,8 +212,8 @@ def gloom_lines(character: Character, points: int) -> list[str]:
         return []
     holy = ", ".join(holy_abilities(character)) or "their Holy Abilities"
     return [
-        f"Divine Gloom: {points} experience point(s) among Dominion Lore and "
-        f"{holy}, and {points} lost from mundane Abilities (never "
+        f"Divine Gloom: {plural(points, 'experience point')} among "
+        f"Dominion Lore and {holy}, and {points} lost from mundane Abilities (never "
         "Concentration), as the player chooses (TC p. 23)."
     ]
 

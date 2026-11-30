@@ -420,7 +420,7 @@ def test_a_rites_notes():
     )
     notes = " ".join(faerie_rites.rite_notes(caster, trad, pool))
     assert (
-        "needs 6 point(s) of the Sympathy Traits that apply to its target, "
+        "needs 6 points of the Sympathy Traits that apply to its target, "
         "negatives by their size; more than all of theirs (2)"
     ) in notes
     assert "Symbol needs 3" in notes
@@ -457,7 +457,7 @@ def test_the_sheet_shows_a_rites_notes():
     ]
     saga = Saga(id="s", name="S", characters=[caster])
     rows = tradition_text.effect_rows(saga, caster, _trad())
-    assert "needs 4 point(s) of the Sympathy Traits that apply" in rows[0][1]
+    assert "needs 4 points of the Sympathy Traits that apply" in rows[0][1]
     assert "an hour's trance" in rows[0][1]
 
 

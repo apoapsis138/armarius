@@ -380,7 +380,7 @@ def _islamic_tradition(levant: Levant) -> None:
             "though a few work openly against the Crusade and the "
             "crusading magi. Its members are often suspected of "
             "counter-crusading, nearly always without cause. A spell may "
-            "give the Islamic parameters as typed; the book's table "
+            "give the Islamic parameters as entered; the book's table "
             "matching them to Hermetic ones, and its rule that adapting "
             "them for other magi is a major breakthrough, stay in the "
             "book.",

@@ -77,7 +77,7 @@ def info_left_text(saga: Saga, character: Character) -> str:
     return aligned(
         [
             ("Setting", b.setting or "(not set)"),
-            ("Age", age if age is not None else "(unknown -- set Year Born)"),
+            ("Age", age if age is not None else "(unknown — set Year Born)"),
             ("Current Year", inherited(escape(str(saga.current_year)))),
             ("Current Season", inherited(escape(saga.current_season))),
         ]

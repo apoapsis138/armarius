@@ -144,7 +144,7 @@ def _capacity_text(saga: Saga, device: EnchantedDevice) -> str:
     worked = computed_capacity(saga, device)
     if device.capacity_override is not None:
         note = f"worked out: {worked}" if worked is not None else "not worked out"
-        return f"{plural(value, 'pawn')} (typed; {note})"
+        return f"{plural(value, 'pawn')} (entered; {note})"
     if is_talisman(device):
         magus = saga.character(talisman_magus_id(device))
         whose = f"{magus.name}'s" if magus is not None else "the magus's"
@@ -550,7 +550,7 @@ def device_info_text(saga: Saga, device: EnchantedDevice) -> str:
     """The details panel for a device."""
     kind = "Talisman (Invested Device)" if is_talisman(device) else device.type
     lines = [
-        f"[b]{escape(device.name)}[/] -- {kind}",
+        f"[b]{escape(device.name)}[/] — {kind}",
         f"[b]Holder:[/] {escape(holder_label(saga, device.holder_kind, device.holder_id))}",
         f"[b]Maker:[/] {escape(maker_label(saga, device))}",
     ]
@@ -565,7 +565,7 @@ def device_info_text(saga: Saga, device: EnchantedDevice) -> str:
         used = pawns_used(device)
         if device.type == INVESTED:
             lines.append(
-                f"[b]Pawns opened:[/] {device.pawns_opened} -- "
+                f"[b]Pawns opened:[/] {device.pawns_opened} — "
                 f"{'Opened' if is_opened(saga, device) else 'Opening'}"
             )
             lines.append(f"[b]Pawns used:[/] {used} of {device.pawns_opened} opened")
@@ -637,7 +637,7 @@ def effect_info_text(
         escape(part) or "-" for part in (effect.range, effect.duration, effect.target)
     )
     lines = [
-        f"[b]{escape(effect.name) or '(unnamed)'}[/] -- in {escape(device.name)}",
+        f"[b]{escape(effect.name) or '(unnamed)'}[/] — in {escape(device.name)}",
     ]
     if not effect.known:
         lines.append(
@@ -652,7 +652,7 @@ def effect_info_text(
     ]
     if device.type != CHARGED:
         vis = vis_cost(device, effect)
-        typed = " (typed)" if effect.vis_override is not None else ""
+        typed = " (entered)" if effect.vis_override is not None else ""
         lines.append(
             f"[b]Vis:[/] {plural(vis, 'pawn')}{typed} of {arts.replace(' / ', ' or ')}"
         )
@@ -705,7 +705,7 @@ def _modified_level_text(device: EnchantedDevice, effect: InstilledEffect) -> st
         [str(parts[0][1]), *(f"{levels} ({label})" for label, levels in parts[1:])]
     )
     if effect.modified_level_override is not None:
-        return f"{effect.modified_level_override} (typed; worked out: {worked})"
+        return f"{effect.modified_level_override} (entered; worked out: {worked})"
     return f"{worked}" if len(parts) == 1 else f"{worked} = {breakdown}"
 
 

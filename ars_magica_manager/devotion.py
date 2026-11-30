@@ -24,7 +24,7 @@ from . import theban_customs as byzantine
 from .commands import Command, Form, Refuse, notes
 from .dice_text import dice_line, invocation_line
 from .form_spec import DialogField
-from .markup import escape
+from .markup import escape, plural
 from .models import Character, Saga, ScoredTrait
 from .rules import confidence, dice, harm
 from .rules import devotion as dv
@@ -832,7 +832,7 @@ def points_form(saga: Saga, character: Character | None) -> Command:
             why = gain.label if gain is not None else ""
             verb = "lost" if change < 0 else "gained"
             lines.append(
-                f"{abs(change)} Devotion Point(s) {verb} toward {record.name} "
+                f"{plural(abs(change), 'Devotion Point')} {verb} toward {record.name} "
                 f"({why}): Devotion {dv.devotion_label(record)}."
             )
         if lines:

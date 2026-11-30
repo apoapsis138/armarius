@@ -42,6 +42,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from ..markup import plural
 from ..models import Creature, CreaturePower
 from .creation_characteristics import cost
 from .rounding import round_down, round_up
@@ -68,7 +69,8 @@ class AngelicPower:
 
     def cost_text(self) -> str:
         text = " or ".join(str(c) for c in self.costs)
-        return f"{text}{' or more' if self.more else ''} point(s)"
+        one = self.costs == (1,) and not self.more
+        return f"{text}{' or more' if self.more else ''} point{'' if one else 's'}"
 
     def fits(self, power: CreaturePower) -> bool:
         """Whether the typed cost and Initiative are the book's."""
@@ -406,8 +408,8 @@ def notes(creature: Creature) -> list[str]:
         else "its Might's Form"
     )
     found = [
-        f"its Mantle's physical Characteristics cost {mantle_points(creature)} "
-        f"point(s); the book buys them with {MANTLE_POINTS}, more for a "
+        f"its Mantle's physical Characteristics cost "
+        f"{plural(mantle_points(creature), 'point')}; the book buys them with {MANTLE_POINTS}, more for a "
         "powerful angel (p. 19)",
         f"in spirit form only Mentem and Vim reach it, and it has no Wounds or "
         f"Fatigue; in its Mantle, spells of {form} (p. 21)",

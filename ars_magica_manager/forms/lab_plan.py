@@ -981,7 +981,7 @@ class LabPlanForm:
                 "optint",
                 plan.die if plan else None,
                 show_if=_doing(es.INVESTIGATE, *ls.ROLLED),
-                hint="Blank: rolled when the season is played; a typed die "
+                hint="Blank: rolled when the season is played; a die entered "
                 "is used for one roll.",
             ),
             DialogField(
@@ -2028,7 +2028,7 @@ def level_text(design: SpellDesign) -> str:
     )
     if worked is None:
         return todo(
-            "An Other parameter needs its magnitudes typed (+n) to work out the level."
+            "An Other parameter needs its magnitudes entered (+n) to work out the level."
         )
     found = "".join(f"  {todo(escape(n))}" for n in worked.notes)
     size = target_sizes.size_text(

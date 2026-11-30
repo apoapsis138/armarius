@@ -640,9 +640,9 @@ def power_fields(power: CreaturePower | None) -> list[DialogField]:
             "From Quality",
             "select",
             attr(power, "quality", "") or "",
-            options=[("Typed", ""), *((q, q) for q in creature_build.POWERS)],
+            options=[("Entered", ""), *((q, q) for q in creature_build.POWERS)],
             hint="Suggests cost and Initiative from the effect level (RoP: Magic p. "
-            "36): filled in for a new power, checked for a typed one.",
+            "36): filled in for a new power, checked for an entered one.",
         ),
         DialogField(
             "penetration_bonus",

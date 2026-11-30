@@ -468,7 +468,7 @@ modifier (DE p. 412). A fight adds its Magic aura. A Penetration of zero or
 less still affects what has no Magic Resistance, but nothing that has any.
 
 **From Quality** names the Magic Quality a power comes from. It's optional,
-and Typed is the default. It suggests the power's cost and Initiative from
+and Entered is the default. It suggests the power's cost and Initiative from
 the effect level's magnitude (Realms of Power: Magic p. 36):
 
 - A Focus or Lesser Power costs the magnitude, a Greater or Personal Power
@@ -478,7 +478,7 @@ the effect level's magnitude (Realms of Power: Magic p. 36):
   Power.
 - A new power with its cost and Initiative left at 0 takes them, and you
   can change them.
-- Typed figures that differ show as a Check on the creature's facts, never
+- Entered figures that differ show as a Check on the creature's facts, never
   refused. Mastery points and constant powers change them, and the DE lets
   a power's numbers break the rules (p. 428).
 - A Ritual Power is at least level 20, and a power of level 50 or more

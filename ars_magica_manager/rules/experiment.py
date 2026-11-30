@@ -35,6 +35,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..markup import plural
 from ..models import Breakthrough, Character, ExperimentalEffect, Saga, SeasonPlan
 from . import dice, scores
 from . import xp as xp_rules
@@ -501,8 +502,8 @@ def _disaster(result: Extraordinary, zeroes: int) -> None:
     result.zeroes = zeroes
     result.wasted = True
     result.results.append(
-        f"Disaster ({zeroes} zero(es)): {zeroes} Warping Point(s), the season "
-        "wasted"
+        f"Disaster ({zeroes} zero(es)): {plural(zeroes, 'Warping Point')}, "
+        "the season wasted"
         + ("; the creation destroyed" if zeroes >= 2 else "")
         + ("; the lab is Damaged" if zeroes == 3 else "")
         + (
