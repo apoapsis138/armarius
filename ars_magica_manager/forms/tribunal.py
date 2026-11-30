@@ -848,6 +848,7 @@ def treasury_ops(tribunal: Tribunal) -> SectionOps:
             ],
             lambda kind: _treasury_form(tribunal, kind, None),
             kind=PickerKind.MENU,
+            anchor="Add",
         )
 
     def edit(index: int) -> Command:

@@ -212,10 +212,10 @@ def test_emergency_savings_with_a_deficit_offers_to_draw_from_wealth():
     asked = ops.edit(index)
     assert isinstance(asked, commands.Confirm)
     assert asked.yes_label == "Draw from Wealth"
-    assert asked.other_label == "Edit Emergency Savings"
+    (edit,) = asked.others
+    assert edit.label == "Edit Emergency Savings"
     # Editing the row instead leads to its ordinary form.
-    assert asked.other is not None
-    assert isinstance(asked.other(), commands.Form)
+    assert isinstance(edit.apply(), commands.Form)
     assert covenant.economics.wealth == 1000
     notes = asked.apply()
     assert notes and notes[0].startswith("Drew ")

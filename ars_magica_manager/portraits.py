@@ -13,7 +13,7 @@ import shutil
 from pathlib import Path
 
 from . import storage
-from .commands import ChooseFile, Command, Confirm
+from .commands import Answer, ChooseFile, Command, Confirm
 from .markup import escape
 from .models import Character, Saga
 from .picture_files import SUFFIXES, safe_name
@@ -88,6 +88,5 @@ def portrait(saga: Saga, character: Character) -> Command:
         lambda: choose_picture(saga, character),
         yes_label="Choose Another",
         title=f"Portrait of {escape(character.name)}",
-        other_label="Remove",
-        other=lambda: remove_portrait(character),
+        others=(Answer("Remove", lambda: remove_portrait(character)),),
     )

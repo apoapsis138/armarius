@@ -11,7 +11,8 @@ opens, in turn, and records them:
 - a ChooseDialog: the label of the entry to choose (`everything(label)`
   ticks Show everything first);
 - a MenuDrop (a menu): the label of the entry to pick;
-- a ConfirmDialog: True (yes) or False, or OTHER (its other answer);
+- a ConfirmDialog: True (yes) or False, an Other (one of its other
+  answers), an answer's words, or a callable that answers it;
 - a ChooseFile's Open window (QFileDialog): the path of the file;
 - None (any dialog): cancel.
 
@@ -36,7 +37,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ars_magica_manager.commands import OTHER
+from ars_magica_manager.commands import Other
 from ars_magica_manager.gui.figures import FatigueLadder, WoundBox, WoundTrack
 from ars_magica_manager.gui.forms import (
     ChooseDialog,
@@ -80,9 +81,13 @@ def answering(window: Any, *answers: Any) -> list[QDialog]:
                 dialog.choose(answer)
             return dialog.result()
         elif isinstance(dialog, ConfirmDialog):
-            if answer is OTHER:
-                assert dialog.other is not None, "a question with no other answer"
-                dialog.other.click()
+            if callable(answer):
+                return answer(dialog)
+            if isinstance(answer, str):
+                return answer_with(dialog, answer)
+            if isinstance(answer, Other):
+                assert answer.index < len(dialog.others), "no such other answer"
+                dialog.others[answer.index].click()
                 return dialog.result()
             return (
                 QDialog.DialogCode.Accepted if answer else QDialog.DialogCode.Rejected
@@ -96,6 +101,15 @@ def answering(window: Any, *answers: Any) -> list[QDialog]:
     window.told = []
     window.tell = lambda title, words: window.told.append((title, words))
     return asked
+
+
+def answer_with(question: ConfirmDialog, label: str) -> int:
+    """Click the question's answer called `label`, as the user does; the
+    question's result."""
+    found = [b for b in question.answer_buttons() if b.text() == label]
+    assert found, f"no answer {label!r} among {question.answers()}"
+    found[0].click()
+    return question.result()
 
 
 def everything(label: str):

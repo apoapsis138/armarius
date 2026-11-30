@@ -102,7 +102,7 @@ def test_the_sheet_frames_the_portrait_and_choosing_one_shows_it(app, tmp_path):
     asked = answering(window, OTHER)
     page.portrait.clicked()
     assert isinstance(asked[0], ConfirmDialog)
-    assert asked[0].other.text() == "Remove"
+    assert asked[0].answers()[1:] == ["Remove"]
     page = window.page()
     assert isinstance(page, CharacterSheet) and not page.portrait.has_picture()
     assert storage.load_saga(saga.id).characters[0].portrait == ""

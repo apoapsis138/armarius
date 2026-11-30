@@ -1767,6 +1767,7 @@ def _buy_something(saga: Saga, record: Record) -> Choose:
         ],
         lambda start: start(),
         kind=PickerKind.MENU,
+        anchor="Buy something",
     )
 
 
