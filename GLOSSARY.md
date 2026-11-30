@@ -299,6 +299,12 @@ _Avoid_: Chooser, list, dialog
 A picker over one of the catalogs (Virtues and Flaws, spells, Abilities...),
 searchable, with filters and the highlighted entry's rules beside the list.
 
+**Filter bar**:
+The search box, count and row of filters over a picker's list, the same in
+every picker of a catalog: facets (one value per entry), a level range and
+ticks, with Clear filters.
+_Avoid_: Filter panel, facet bar
+
 **Record picker**:
 A picker over the saga's own records (characters, books, places...),
 searchable.

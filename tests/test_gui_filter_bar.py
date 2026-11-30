@@ -1,0 +1,180 @@
+"""The desktop's filter bar over a picker, drawn from the core's
+declaration: search with the count at its right, the filters on one row
+under it (chips for a few values, a drop-down for more, a level range, a
+tick), and Clear filters. Add a spell is the first catalog picker on it."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+pytest.importorskip("PySide6")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QPushButton,
+    QSpinBox,
+)
+from screen_helpers import _sample_saga_with_covenant
+
+from ars_magica_manager import arts, commands, sourcebooks
+from ars_magica_manager import catalog_filters as cf
+from ars_magica_manager.commands import Choice, Choose, PickerKind
+from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
+from ars_magica_manager.gui.themes import SCRIPTORUM
+
+
+@pytest.fixture(scope="module")
+def app() -> QApplication:
+    application = QApplication.instance() or QApplication([])
+    assert isinstance(application, QApplication)
+    assert pictures.register_fonts() == []
+    return application
+
+
+def _add_a_spell(*, core_only: bool = False) -> ChooseDialog:
+    saga = _sample_saga_with_covenant()
+    if core_only:
+        saga.books_in_play = [sourcebooks.CORE]
+    magus = next(c for c in saga.characters if c.type == "magus")
+    ops = spell_forms.known_spell_ops(saga, magus)
+    assert ops.add is not None
+    step = ops.add()
+    assert isinstance(step, Choose)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    return dialog
+
+
+def _count(dialog: ChooseDialog) -> tuple[int, int]:
+    shown, total = dialog.bar.count.text().replace(",", "").split(" of ")
+    return int(shown), int(total)
+
+
+@pytest.mark.usefixtures("app")
+def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() -> None:
+    dialog = _add_a_spell()
+    shown, total = _count(dialog)
+    assert shown == total == len(dialog.shown()) > 1000
+
+    form = dialog.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    assert form.currentText() == "Any Form"
+    form.setCurrentIndex(form.findData("Ignem"))
+    ignem = len(dialog.shown())
+    assert _count(dialog) == (ignem, total)
+    assert dialog.list.item(0).text() == "Ignem"
+
+    low, high = dialog.bar.controls[cf.LEVEL]
+    assert isinstance(low, QSpinBox) and isinstance(high, QSpinBox)
+    low.setValue(10)
+    high.setValue(20)
+    ranged = len(dialog.shown())
+    assert 0 < ranged < ignem
+
+    ritual = dialog.bar.controls[cf.RITUAL]
+    assert isinstance(ritual, QCheckBox)
+    ritual.click()
+    assert len(dialog.shown()) < ranged
+    assert _count(dialog)[0] == len(dialog.shown())
+
+    dialog.bar.clear.click()
+    assert _count(dialog) == (total, total)
+    assert form.currentText() == "Any Form" and not ritual.isChecked()
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_nothing_matching_says_what_to_do() -> None:
+    dialog = _add_a_spell()
+    dialog.search.setText("no spell is called this")
+    assert dialog.shown() == []
+    assert dialog.empty.text() == cf.NOTHING_MATCHES
+    assert _count(dialog)[0] == 0
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_show_everything_joins_each_form_and_offers_the_books_out_of_play() -> None:
+    dialog = _add_a_spell(core_only=True)
+    book = dialog.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    in_play = book.count()
+    dialog.everything.setChecked(True)
+    headings = [
+        dialog.list.item(row).text()
+        for row in range(dialog.list.count())
+        if dialog.list.item(row).data(Qt.ItemDataRole.UserRole) is None
+    ]
+    assert headings[:10] == list(arts.FORMS)
+    assert len(headings) == len(set(headings))
+    assert book.count() > in_play
+    # A book out of play narrows the list to its spells, all marked.
+    book.setCurrentIndex(book.count() - 1)
+    shown = dialog.shown()
+    assert shown and all("(book not in play)" in label for label in shown)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_filter_of_a_few_values_is_chips_filled_when_chosen() -> None:
+    kinds = ("Character", "Covenant", "Book")
+    step = Choose(
+        "Link a record",
+        lambda: [
+            Choice(f"{kind} {n}", (kind, n), facets=(("Kind", kind),))
+            for kind in kinds
+            for n in range(2)
+        ],
+        commands.Picked,
+        filters=("Kind",),
+        kind=PickerKind.RECORD,
+    )
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    chips = {
+        b.text(): b for b in dialog.bar.findChildren(QPushButton) if b.text() in kinds
+    }
+    assert set(chips) == set(kinds)
+    assert not any(chip.isChecked() for chip in chips.values())
+
+    chips["Covenant"].click()
+    assert dialog.shown() == ["Covenant 0", "Covenant 1"]
+    chosen = {
+        b.text(): b.isChecked()
+        for b in dialog.bar.findChildren(QPushButton)
+        if b.text() in kinds
+    }
+    assert chosen == {"Character": False, "Covenant": True, "Book": False}
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_chip_show_everything_added_lets_go_when_it_goes() -> None:
+    step = Choose(
+        "Link a record",
+        lambda: [
+            Choice(f"{kind} 0", kind, facets=(("Kind", kind),))
+            for kind in ("Character", "Covenant")
+        ],
+        commands.Picked,
+        filters=("Kind",),
+        others=lambda: [Choice("Book 0", "Book", facets=(("Kind", "Book"),))],
+        kind=PickerKind.RECORD,
+    )
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    dialog.everything.setChecked(True)
+    book = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Book")
+    book.click()
+    assert dialog.shown() == ["Book 0"]
+    dialog.everything.setChecked(False)
+    assert dialog.shown() == ["Character 0", "Covenant 0"]
+    dialog.close()

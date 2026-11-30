@@ -111,7 +111,8 @@ def test_the_desktop_picker_has_the_same_filters_headings_and_recent():
     assert rows[:3] == ["Recent", "Practice", "Study"]
     assert dialog.shown()[0] == "Practice"
 
-    dialog.filters[activity_forms.TYPE].setCurrentText(f"Type: {groups.TEACHING}")
+    kind = dialog.bar.controls[activity_forms.TYPE]
+    kind.setCurrentIndex(kind.findData(groups.TEACHING))
     rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
     assert rows[0] == groups.TEACHING
     assert "Recent" not in rows

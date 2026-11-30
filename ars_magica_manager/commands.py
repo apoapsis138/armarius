@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from . import record_links
+from .catalog_filters import CATALOGS, CatalogFilters, Facet, Filter
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
 from .markup import escape
@@ -147,12 +148,18 @@ class Choose:
     #: The list's own help page (help/*.md), if it has one.
     help_id: str = ""
     #: The filters offered above the list, in order, each narrowing it to
-    #: the entries with the value chosen (Choice.facets); with any, the
-    #: list is headed by each entry's value of the first.
+    #: the entries with the value chosen (Choice.facets). A catalog picker
+    #: whose catalog is in catalog_filters.CATALOGS gives none and takes
+    #: its catalog's (`bar`); one still giving its own keeps them. Without
+    #: `headings`, a list with any is headed by each entry's value of the
+    #: first.
     filters: tuple[str, ...] = ()
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
+    #: The filter whose value heads the list's entries, declared apart
+    #: from the filters; a catalog picker's comes from its catalog.
+    headings: str = ""
     #: What the list holds, in the plural ("spells"), which its search
     #: prompt names (search_prompt); "" for a plain "Search…".
     things: str = ""
@@ -193,20 +200,62 @@ def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
     return list(dict.fromkeys(v for c in choices if (v := facet(c, name))))
 
 
-def passes(choice: Choice, chosen: dict[str, str | None]) -> bool:
-    """Whether `choice` has every filter value `chosen` (filter -> value;
-    None: any). Each filter is a test an entry passes or not, and the list
-    shows those passing them all (Specification, reduced to a dict of
-    wanted values)."""
+def _declared(step: Choose) -> CatalogFilters | None:
+    """The registry's filters and headings for `step`: a catalog picker
+    that gives no filters of its own."""
+    return None if step.filters else CATALOGS.get(step.catalog)
+
+
+def bar(step: Choose) -> tuple[Filter, ...]:
+    """The filters `step` offers, in bar order: its catalog's, or a
+    facet for each it names itself."""
+    declared = _declared(step)
+    if declared is not None:
+        return declared.filters
+    return tuple(Facet(name) for name in step.filters)
+
+
+def blank(filters: Sequence[Filter]) -> dict[str, Any]:
+    """Each of `filters` with nothing chosen, by name."""
+    return {f.name: f.blank for f in filters}
+
+
+def passes(
+    choice: Choice, chosen: dict[str, Any], filters: Sequence[Filter] = ()
+) -> bool:
+    """Whether `choice` passes every filter's wanted value in `chosen`
+    (filter name -> what is wanted; a filter's blank: any). Each filter is
+    a test an entry passes or not, its kind (`filters`, by name; a facet
+    by default) saying how, and the list shows those passing them all
+    (Specification)."""
+    kinds = {f.name: f for f in filters}
     return all(
-        value is None or facet(choice, name) == value for name, value in chosen.items()
+        kinds.get(name, Facet(name)).passes(facet(choice, name), wanted)
+        for name, wanted in chosen.items()
     )
 
 
 def heading(step: Choose, choice: Choice) -> str:
-    """The heading `choice` is listed under: its value of the first
-    filter ("" for a list without filters)."""
-    return facet(choice, step.filters[0]) if step.filters else ""
+    """The heading `choice` is listed under: its value of the step's
+    headings filter, else of its catalog's, else (a list not yet
+    declaring headings) of its first filter; "" for none."""
+    declared = _declared(step)
+    by = step.headings or (
+        declared.headings if declared is not None else next(iter(step.filters), "")
+    )
+    return facet(choice, by) if by else ""
+
+
+def in_headings(step: Choose, choices: Sequence[Choice]) -> list[int]:
+    """The positions of `choices` gathered under their headings, each
+    heading once, in the order the headings first come (Show everything's
+    entries joining the offered ones under the same Form); in their own
+    order within one."""
+    under = [heading(step, choice) for choice in choices]
+    first: dict[str, int] = {}
+    for each in under:
+        first.setdefault(each, len(first))
+    return sorted(range(len(choices)), key=lambda i: first[under[i]])
 
 
 def not_offered(choice: Choice, why: str) -> Choice:

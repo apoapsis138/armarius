@@ -149,6 +149,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
             {
                 "",
                 "arts",
+                # Each catalog's filters and headings, for both front-ends'
+                # filter bars (ADR 0035): it reads only the Arts' order.
+                "catalog_filters",
                 # A written Handout's text read into blocks (ADR 0021).
                 "handout_markup",
                 # Its blocks laid on a Stationery, for each front-end to draw.

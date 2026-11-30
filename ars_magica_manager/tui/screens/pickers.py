@@ -34,6 +34,7 @@ from ... import saga_content as sc
 from ... import sheet_text as st
 from ... import spells as spl
 from ...boon_hook_text import boon_hook_entry_text, boon_hook_names
+from ...catalog_filters import NOTHING_MATCHES
 from ...commands import search_prompt
 from ...forms import covenant as covenant_forms
 from ...forms import virtue as virtue_forms
@@ -371,12 +372,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._filled(matches)
         self._show_details(matches[0] if matches else None)
         if not matches:
-            message = (
-                f"(no matches for {escape(repr(query))})"
-                if needle
-                else "(nothing matches the filters)"
-            )
-            option_list.add_option(Option(message, disabled=True))
+            option_list.add_option(Option(escape(NOTHING_MATCHES), disabled=True))
             return
 
         options = []
