@@ -246,7 +246,7 @@ def test_a_character_a_player_plays_has_a_handouts_card_on_its_diary(
     chooser, arranging = asked
     assert isinstance(chooser, ChooseDialog)
     # What to do with the chosen Handout drops as a menu.
-    assert isinstance(arranging, MenuDrop) and arranging.opener is opener
+    assert isinstance(arranging, MenuDrop) and arranging.anchor is opener
     assert arranging.entries() == ["Open", "Rename", "Pin", "Move to folder"]
     window.show_character(saga.characters[1].id)  # Brigit, Ben's
     other = window.page()

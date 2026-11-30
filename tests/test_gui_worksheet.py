@@ -174,7 +174,7 @@ def test_a_new_covenant_buys_a_vis_source_with_its_build_points(app):
     buy = section_buttons(page, "Resources")["Buy something"]
     click(buy)
     # A menu, dropped from the button.
-    assert isinstance(asked[0], MenuDrop) and asked[0].opener is buy
+    assert isinstance(asked[0], MenuDrop) and asked[0].anchor is buy
     saved = storage.load_saga(saga.id).covenant(covenant.id)
     assert saved is not None
     assert "The Singing Spring" in [p.name for p in saved.possessions]

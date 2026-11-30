@@ -4,7 +4,7 @@ open."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, ClassVar
 
@@ -504,7 +504,9 @@ class MenuScreen(ModalDialog[str | None]):
     number, shown in front of it. Pressing the letter,
     or Enter on the highlighted item, dismisses with that item's key; Escape
     with None. `items` are (letter, key, label); labels are markup. An item
-    with no letter is a header over the items after it, not chosen."""
+    with no letter is a header over the items after it, not chosen. With
+    `details` (markup, by key), the highlighted item's is shown under the
+    list."""
 
     DEFAULT_CSS = """
     MenuScreen {
@@ -528,12 +530,26 @@ class MenuScreen(ModalDialog[str | None]):
         padding: 0;
         background: transparent;
     }
+
+    #menu-detail {
+        width: 100%;
+        height: auto;
+        min-height: 2;
+        margin-top: 1;
+        color: $text-muted;
+    }
     """
 
-    def __init__(self, title: str, items: Sequence[tuple[str, str, str]]) -> None:
+    def __init__(
+        self,
+        title: str,
+        items: Sequence[tuple[str, str, str]],
+        details: Mapping[str, str] | None = None,
+    ) -> None:
         super().__init__()
         self.menu_title = title
         self.items = list(items)
+        self.details = {key: text for key, text in (details or {}).items() if text}
 
     def compose(self) -> ComposeResult:
         with Vertical(id="menu-dialog", classes="dialog-box"):
@@ -548,6 +564,16 @@ class MenuScreen(ModalDialog[str | None]):
                 id="menu-list",
                 compact=True,
             )
+            if self.details:
+                yield Static(id="menu-detail")
+
+    def on_option_list_option_highlighted(
+        self, event: OptionList.OptionHighlighted
+    ) -> None:
+        event.stop()
+        if self.details:
+            key = event.option.id or ""
+            self.query_one("#menu-detail", Static).update(self.details.get(key, ""))
 
     #: Focused once composed (Textual's own auto focus), never looked up
     #: after the screen may have closed.

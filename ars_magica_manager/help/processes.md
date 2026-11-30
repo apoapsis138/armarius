@@ -1077,7 +1077,7 @@ In a browser or over SSH, as a storyguide signed in to a hosted saga, the list s
 <!-- gui -->
 Brings records into the saga from files. Open it from **Import** in the saga page's **Saga Management** chapter.
 
-**You choose:** what to import, then the file, in the desktop's Open window.
+**You choose:** what to import, in the menu that drops from Import, then the file, in the desktop's Open window.
 <!-- /gui -->
 
 **The app works out:** a preview of what the file adds, shown before anything is added.
@@ -1104,7 +1104,7 @@ Brings records into the saga from files. Open it from **Import** in the saga pag
   - An owner or cost column is ignored, since the cost is always worked out.
 - **Spells**: a CSV file, through the [Import Spells](help:import-spells) helper.
 
-A saga, export, content pack or Mystery Cult file larger than 50 MB, or nested too deeply to read, is refused before anything is added; a picture larger than 5 MB inside an export is left out, as a missing one is. A row that can't be read is skipped, and the preview says why. When a book or spell has the name of one already in the saga, the app asks: Skip, Skip All, Duplicate or Duplicate All. Nothing is added until every question is answered, and cancelling a question imports nothing.
+A saga, export, content pack or Mystery Cult file larger than 50 MB, or nested too deeply to read, is refused before anything is added; a picture larger than 5 MB inside an export is left out, as a missing one is. A row that can't be read is skipped, and the preview says why. When a book or spell has the name of one already in the saga, a question names it and offers four answers: Skip, Skip All, Duplicate or Duplicate All. Nothing is added until every question is answered. Cancelling a question imports nothing, and a click elsewhere doesn't answer it.
 
 ### Importing an exported record
 <!-- help: import-data-records -->

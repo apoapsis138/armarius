@@ -12,6 +12,7 @@ import pytest
 
 from ars_magica_manager.commands import (
     OTHER,
+    Answer,
     Choice,
     Choose,
     Confirm,
@@ -100,27 +101,27 @@ def test_no_choose_asks_a_question():
     )
 
 
-def test_a_question_answered_the_other_way_runs_its_other_step():
+def test_a_question_answered_another_way_runs_that_answers_step():
     ran: list[str] = []
     question = Confirm(
         "Delete the story?",
         lambda: ran.append("both"),
         yes_label="Delete Both",
-        other_label="Keep Chapters",
-        other=lambda: ran.append("story only"),
+        others=(
+            Answer("Keep Chapters", lambda: ran.append("story only")),
+            Answer("Keep All", lambda: ran.append("nothing")),
+        ),
     )
     assert isinstance(drive(question, lambda _q: OTHER), Finished)
-    assert isinstance(drive(question, lambda _q: True), Finished)
-    assert ran == ["story only", "both"]
+    assert isinstance(drive(question, lambda q: q.reply("Keep All")), Finished)
+    assert isinstance(drive(question, lambda q: q.reply("Delete Both")), Finished)
+    assert ran == ["story only", "nothing", "both"]
 
 
-@pytest.mark.parametrize(
-    "pair",
-    [{"other_label": "Keep Chapters"}, {"other": lambda: None}],
-)
-def test_a_questions_other_answer_comes_with_its_button(pair: dict[str, object]):
-    with pytest.raises(ValueError, match="other"):
-        Confirm("Delete the story?", print, **pair)  # type: ignore[arg-type]
+@pytest.mark.parametrize("label", ["", "Delete"])
+def test_each_of_a_questions_answers_has_words_of_its_own(label: str):
+    with pytest.raises(ValueError, match="words of its own"):
+        Confirm("Delete the story?", print, others=(Answer(label, print),))
 
 
 def test_a_plain_question_answered_the_other_way_runs_nothing():
@@ -143,5 +144,23 @@ def test_a_menu_with_filters_is_refused():
             lambda: [Choice("A", "a")],
             print,
             kind=PickerKind.MENU,
+            anchor="Add",
             filters=("Type",),
         )
+
+
+def test_every_menu_names_the_button_that_asks_it():
+    unnamed = [
+        where
+        for where, call in _chooses()
+        if _kind(call) == "MENU" and "anchor" not in _keywords(call)
+    ]
+    assert not unnamed, "a menu with no anchor=: " + "; ".join(unnamed)
+
+
+@pytest.mark.parametrize(
+    ("kind", "anchor"), [(PickerKind.MENU, ""), (PickerKind.RECORD, "Add")]
+)
+def test_a_menu_and_only_a_menu_names_its_button(kind: PickerKind, anchor: str):
+    with pytest.raises(ValueError, match="names the button"):
+        Choose("Add which?", list, print, kind=kind, anchor=anchor)
