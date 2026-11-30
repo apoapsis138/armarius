@@ -50,9 +50,11 @@ class Summary:
     note: str = ""
 
     def markup(self) -> str:
+        """The lines, as whoever is looking may read them: a record they
+        don't know of is never named."""
         lines = [
             f"[$label]{escape(f.label)}:[/] {escape(f.value) if f.value else '—'}"
-            for f in self.facts
+            for f in viewing.facts(self.facts)
         ]
         if self.note:
             lines.append(self.note)
@@ -154,10 +156,10 @@ def tribunal(saga: Saga, tribunal: Tribunal) -> Summary:
 def neighbour(saga: Saga, neighbour: Neighbour) -> Summary:
     """A neighbour, as its card on the saga page: what it is, and how it
     stands toward the home covenant."""
-    facts = region_sheet.card_facts(saga, neighbour) or region_sheet.neighbour_facts(
-        saga, neighbour
+    facts = tuple(region_sheet.card_facts(saga, neighbour)) or _picked(
+        region_sheet.neighbour_facts(saga, neighbour), ("Kind", "Realm", "Place")
     )
-    return Summary(neighbour.name, region_sheet.card_subtitle(neighbour), tuple(facts))
+    return Summary(neighbour.name, region_sheet.card_subtitle(neighbour), facts)
 
 
 def creature(saga: Saga, creature: Creature) -> Summary:
@@ -180,12 +182,16 @@ def seasons(saga: Saga) -> Summary:
     """The Seasons page: the season it is, how many are recorded and
     planned, and where the results are kept when not here."""
     note = "" if saga.keep_season_records else f"[dim]{advance.records_note(saga)}[/]"
+    readable = {c.id for c in viewing.shown(saga.characters)}
     return Summary(
         "Seasons",
         f"It is {saga.current_season} {saga.current_year}",
         (
             Fact("Recorded", str(len(saga.season_records))),
-            Fact("Planned ahead", str(len(saga.season_plans))),
+            Fact(
+                "Planned ahead",
+                str(sum(p.character_id in readable for p in saga.season_plans)),
+            ),
         ),
         note,
     )
@@ -201,14 +207,14 @@ def saga_content(saga: Saga) -> Summary:
     )
 
 
-def worksheet(saga: Saga, record: Character | Covenant | Laboratory) -> Summary:
+def worksheet(
+    record: Character | Covenant | Laboratory, progress: ws.Progress
+) -> Summary:
     """A Creation Worksheet: how many steps pass, and every check's
-    tally."""
-    steps, _, checks = ws.progress_text(saga, record).partition("\n")
-    mode = "In Creation" if record.in_creation else "In Play"
+    tally (`progress`, as the page's header worked it out)."""
     return Summary(
         record.name or "(unnamed)",
-        f"Creation Worksheet  ·  {mode}",
-        (Fact("Steps", steps.replace(" steps pass", " pass")),),
-        checks,
+        f"Creation Worksheet  ·  {ws.mode(record)}",
+        (Fact("Steps", f"{progress.done} of {progress.checked} pass"),),
+        escape(progress.tally),
     )

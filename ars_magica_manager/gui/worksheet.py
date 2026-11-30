@@ -59,19 +59,19 @@ class WorksheetPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(18, 12, 12, 8)
         outer.setSpacing(10)
-        mode = "In Creation" if record.in_creation else "In Play"
+        progress = ws.progress(saga, record)
         outer.addWidget(
             page_header(
                 record.name,
-                f"Creation Worksheet · {mode} · "
-                + plain(ws.progress_text(saga, record)).replace("\n", " · "),
+                f"Creation Worksheet · {ws.mode(record)} · "
+                + plain(ws.progress_text(saga, record, progress)).replace("\n", " · "),
                 palette,
                 _ICONS.get(ws.record_kind(record)),
             )
         )
         self.broken = broken_line(saga, record, palette, self.open_step)
         outer.addWidget(self.broken)
-        self.codex = Codex(palette, page_summary.worksheet(saga, record))
+        self.codex = Codex(palette, page_summary.worksheet(record, progress))
         self.steps = rules.steps_for(record)
         for step in self.steps:
             self.codex.add(
