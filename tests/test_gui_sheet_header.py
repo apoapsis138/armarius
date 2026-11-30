@@ -442,6 +442,25 @@ def test_the_bookmark_ends_the_name_row(app, shown):
     assert ribbon.mapTo(page.header, QPoint()).y() < _placed(page, "cards").y()
 
 
+@pytest.mark.parametrize(
+    "shown",
+    [lambda: _shown_sheet(in_creation=True), _shown_familiar, _shown_creature],
+)
+def test_the_cards_edit_is_labelled_characteristics(app, shown):
+    """Labelled apart from the record's own Edit beside it."""
+    page = shown()
+    assert page.characteristics_edit.text().strip() == "Characteristics"
+    assert page.characteristics_edit.toolTip() == "Edit Characteristics"
+
+
+@pytest.mark.parametrize("shown", [_shown_sheet, _shown_familiar, _shown_creature])
+def test_the_cards_sit_one_spacing_step_under_the_name_row(app, shown):
+    page = shown()
+    info, cards = _placed(page, "info"), _placed(page, "cards")
+    top = max(info.geometry().bottom(), _placed(page, "side").geometry().bottom())
+    assert cards.y() == top + 1 + S
+
+
 def test_a_creatures_cards_edit_sits_past_the_creatures_own_edit(app):
     page = _shown_creature()
     assert _placed(page, "side").findChildren(QPushButton) == [

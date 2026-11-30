@@ -164,11 +164,11 @@ class FamiliarPage(QWidget):
     # Above the chapters
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """At the end of the name's row: the cards' Edit button (the
-        form for Characteristics and Soak), and the bookmark."""
+        """At the end of the name's row: the cards' Characteristics button
+        (the form for Characteristics and Soak), and the bookmark."""
         form = self.edits["Characteristics"]
         self.characteristics_edit = changing_button(
-            "Edit", self.p, lambda: self.run(form)
+            "Characteristics", self.p, lambda: self.run(form)
         )
         self.characteristics_edit.setToolTip(form.title)
         return characteristics_side(

@@ -523,7 +523,7 @@ def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
 
 
 #: The room between the name's row and the cards under it.
-ROW_GAP = 10
+ROW_GAP = S
 
 
 class HeaderGrid(QLayout):

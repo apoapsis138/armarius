@@ -162,12 +162,12 @@ class CreaturePage(QWidget):
         return {} if edit is None else {"Edit": edit}
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """At the end of the name's row: the cards' Edit button (the
-        form for Characteristics and Soak) where the creature may be
+        """At the end of the name's row: the cards' Characteristics button
+        (the form for Characteristics and Soak) where the creature may be
         changed, and the bookmark."""
         edit = self._edit(CREATURE_CHARACTERISTICS_SECTION)
         self.characteristics_edit = (
-            None if edit is None else edit_button("Edit", self.p, edit)
+            None if edit is None else edit_button("Characteristics", self.p, edit)
         )
         if self.characteristics_edit is not None:
             self.characteristics_edit.setToolTip("Edit Characteristics")
