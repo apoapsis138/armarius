@@ -1,7 +1,7 @@
 """The filter bar over a desktop picker, built from the core's
 declaration of its filters (commands.bar, catalog_filters): the search
-box with the count at its right, then the filters on one row under it,
-then Clear filters at the row's end.
+box with the count, Show everything and Clear filters at its right, then
+the filters on one row under it.
 
 Each kind of filter draws its own way (Builder over the declaration): a
 facet of 2 to 4 values as chips, filled when chosen; a facet of more as
@@ -69,22 +69,27 @@ class FilterBar(QWidget):
         #: "312 of 1,319": the entries listed of those there are.
         self.count = text("", p["dim"], serif(HINT, italic=True))
         top.addWidget(self.count)
+        # The search row ends in what widens the list again (a picker's
+        # Show everything, then Clear filters), so the filters' row has
+        # the picker's whole width.
+        self._top = top
+        self.clear = QPushButton("Clear filters")
+        self.clear.setFont(serif(LABEL))
+        self.clear.clicked.connect(self.clear_filters)
+        self.clear.setVisible(bool(self.filters))
+        top.addWidget(self.clear)
         column.addLayout(top)
         #: Each filter's control, by its name.
         self.controls: dict[str, Any] = {}
         #: The facets drawn as chips, with the values they offer.
         self._chips: dict[Facet, list[str]] = {}
-        #: The row's end, where a picker adds its own (Show everything).
+        #: The filters, in the declaration's order.
         self.row = QHBoxLayout()
-        self.row.setSpacing(S)
+        # Tight, as one group: a spell picker's five fit its width.
+        self.row.setSpacing(XS)
         for each in self.filters:
             self._add(each, [facet(c, each.name) for c in choices])
         self.row.addStretch(1)
-        self.clear = QPushButton("Clear filters")
-        self.clear.setFont(serif(LABEL))
-        self.clear.clicked.connect(self.clear_filters)
-        self.clear.setVisible(bool(self.filters))
-        self.row.addWidget(self.clear)
         column.addLayout(self.row)
 
     def _add(self, each: Filter, found: list[str]) -> None:
@@ -99,6 +104,12 @@ class FilterBar(QWidget):
                 self.row.addWidget(holder)
                 return
             combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
+            # As wide as "Any Technique", not as its longest value (a
+            # book's whole title), so the row fits the picker's width.
+            combo.setSizeAdjustPolicy(
+                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+            )
+            combo.setMinimumContentsLength(len(cf.any_label(each.name)))
             combo.currentIndexChanged.connect(
                 lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
             )
@@ -161,9 +172,9 @@ class FilterBar(QWidget):
         return any(self._chosen[f.name] != f.blank for f in self.filters)
 
     def add_to_row(self, widget: QWidget) -> None:
-        """Put a picker's own control (Show everything) at the row's end,
-        before Clear filters."""
-        self.row.insertWidget(self.row.indexOf(self.clear) - 1, widget)
+        """Put a picker's own control (Show everything) on the search
+        row, before Clear filters."""
+        self._top.insertWidget(self._top.indexOf(self.clear), widget)
 
     def offer(self, choices: Sequence[Choice]) -> None:
         """Offer each facet the values `choices` have (Show everything

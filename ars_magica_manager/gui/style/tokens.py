@@ -36,3 +36,7 @@ HINT = Role(11, fonts.SERIF)
 
 #: The spacing steps, in pixels, from a hair's gap to a section's.
 XS, S, M, L, XL = SPACING = (4, 8, 12, 18, 24)
+
+#: Every catalog and record picker's window, in pixels: one size, so
+#: pickers don't jump about from one to the next.
+PICKER_WIDTH, PICKER_HEIGHT = 720, 620

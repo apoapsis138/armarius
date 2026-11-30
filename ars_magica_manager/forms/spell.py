@@ -254,6 +254,7 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
             apply,
             empty="(no spells)",
             others=others,
+            things="spells",
             kind=PickerKind.CATALOG,
             catalog="spells",
         )

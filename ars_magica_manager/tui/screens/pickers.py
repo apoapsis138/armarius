@@ -35,6 +35,7 @@ from ... import sheet_text as st
 from ... import spells as spl
 from ...boon_hook_text import boon_hook_entry_text, boon_hook_names
 from ...catalog_filters import NOTHING_MATCHES
+from ...commands import search_prompt
 from ...forms import covenant as covenant_forms
 from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
@@ -93,10 +94,13 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     Subclasses supply the entry list and how to search/render/activate
     each one; this owns the Input<->list wiring, so that trickier bit
     (live rebuild, keeping the search box focused and typable while
-    letting Down/Enter reach the list) only has to be gotten right once.
+    Up, Down, PgUp, PgDn and Enter reach the list) only has to be gotten
+    right once. Ctrl+L empties the search, the desktop's clear button.
 
-    Subclasses set `PICKER_TITLE`, `EMPTY_MESSAGE` and `SEARCH_PLACEHOLDER`
-    (the defaults for the matching constructor arguments), `LIST_VIEW_ID`
+    Subclasses set `PICKER_TITLE`, `EMPTY_MESSAGE` and `THINGS` (what the
+    list holds, in the plural, which the search prompt names:
+    commands.search_prompt), the defaults for the matching constructor
+    arguments, `LIST_VIEW_ID`
     (kept distinct per picker, not shared, so existing tests that query e.g.
     "#vf-picker-list" by id keep working) and the `_load_entries`/
     `_search_text`/`_label_for`/`_item_id`/`_on_entry_selected` hooks below
@@ -114,12 +118,13 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     """
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("f3", "toggle_other_books", "Show other books"),
+        Binding("f3", "toggle_other_books", "Show everything"),
+        Binding("ctrl+l", "clear_search", "Clear the search", show=False),
     ]
 
     PICKER_TITLE: ClassVar[str] = "Pick"
     EMPTY_MESSAGE: ClassVar[str] = "(nothing available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search..."
+    THINGS: ClassVar[str] = ""
     LIST_VIEW_ID: ClassVar[str] = "picker-list"
     #: The details panel's height in rows; 0: no panel.
     DETAILS_HEIGHT: ClassVar[int] = 0
@@ -142,6 +147,9 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
 
     SearchablePickerScreen #picker-dialog > OptionList {
         height: 1fr;
+        /* A row too long for the list ends in "…", one line per entry. */
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
     }
 
     #picker-books {
@@ -163,7 +171,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         title: str = "",
         *,
         empty_message: str = "",
-        search_placeholder: str = "",
+        things: str = "",
         books: frozenset[str] | None = None,
     ) -> None:
         super().__init__()
@@ -179,7 +187,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._show_other_books = False
         self._other_books = 0
         self.empty_message = empty_message or self.EMPTY_MESSAGE
-        self.search_placeholder = search_placeholder or self.SEARCH_PLACEHOLDER
+        self.search_placeholder = search_prompt(things or self.THINGS)
         self._entries: list[EntryT] = []
         self._by_item_id: dict[str, EntryT] = {}
         #: One refill at a time; a refill a newer query has superseded is
@@ -275,6 +283,13 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             exclusive=True,
             group="picker-books",
         )
+
+    def action_clear_search(self) -> None:
+        """Empty the search box (the desktop's clear button); the list
+        refills as for any edit."""
+        search = self.query_one("#picker-search", Input)
+        search.value = ""
+        search.focus()
 
     def _update_books_note(self) -> None:
         if not self._narrowed:
@@ -390,19 +405,24 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         if option is not None:
             await self._activate(option.id)
 
+    #: The keys the search box hands to the list, with what each does there.
+    _LIST_KEYS: ClassVar[dict[str, Callable[[OptionList], None]]] = {
+        "up": OptionList.action_cursor_up,
+        "down": OptionList.action_cursor_down,
+        "pageup": OptionList.action_page_up,
+        "pagedown": OptionList.action_page_down,
+    }
+
     def on_key(self, event: Key) -> None:
-        # Input has no "down" binding of its own, so it would otherwise
-        # just bubble and do nothing -- forward it to move focus into the
-        # (already-filtered) list, the natural next step after typing.
-        if event.key != "down":
+        # Input has no binding for these, so they bubble here: they move
+        # the (already-filtered) list while focus stays in the box, so
+        # typing and choosing need no Tab between them (Enter chooses the
+        # highlighted entry).
+        move = self._LIST_KEYS.get(event.key)
+        if move is None or self.focused is not self.query_one("#picker-search"):
             return
-        search = self.query_one("#picker-search", Input)
-        if self.focused is not search:
-            return
-        option_list = self._option_list()
-        if option_list.option_count:
-            option_list.focus()
-            event.stop()
+        move(self._option_list())
+        event.stop()
 
     # -- selection / dismissal --
 
@@ -492,7 +512,7 @@ class VirtueFlawPickerScreen(
     """
 
     EMPTY_MESSAGE: ClassVar[str] = "(no more Virtues/Flaws available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search names, types and summaries..."
+    THINGS: ClassVar[str] = "Virtues and Flaws"
     LIST_VIEW_ID: ClassVar[str] = "vf-picker-list"
     DETAILS_HEIGHT: ClassVar[int] = 12
 
@@ -769,7 +789,7 @@ class LabVirtueFlawPickerScreen(
 
     PICKER_TITLE: ClassVar[str] = "Add a Laboratory Virtue or Flaw"
     EMPTY_MESSAGE: ClassVar[str] = "(no more Virtues/Flaws available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search Laboratory Virtues & Flaws..."
+    THINGS: ClassVar[str] = "Laboratory Virtues and Flaws"
     LIST_VIEW_ID: ClassVar[str] = "lab-vf-picker-list"
     DETAILS_HEIGHT: ClassVar[int] = 10
 
@@ -848,7 +868,7 @@ class CovenantBoonHookPickerScreen(
         super().__init__(
             f"Add a {kind}",
             empty_message=f"(no more {kind}s available)",
-            search_placeholder=f"Search {kind}s...",
+            things=f"{kind}s",
             books=books,
         )
         self.kind = kind
@@ -921,7 +941,7 @@ class AbilityPickerScreen(SearchablePickerScreen[AbilityDef, Ability | None]):
 
     PICKER_TITLE: ClassVar[str] = "Add an Ability"
     EMPTY_MESSAGE: ClassVar[str] = "(no more Abilities available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search Abilities..."
+    THINGS: ClassVar[str] = "Abilities"
     LIST_VIEW_ID: ClassVar[str] = "ability-picker-list"
     DETAILS_HEIGHT: ClassVar[int] = 10
 
@@ -1011,7 +1031,7 @@ class CatalogEntryPickerScreen(SearchablePickerScreen[Any, str | None]):
 
     PICKER_TITLE: ClassVar[str] = "Hide an Entry"
     EMPTY_MESSAGE: ClassVar[str] = "(every entry is hidden already)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search by name or book..."
+    THINGS: ClassVar[str] = "entries"
     LIST_VIEW_ID: ClassVar[str] = "catalog-entry-picker-list"
 
     def __init__(self, saga: Saga, key: str) -> None:
@@ -1055,7 +1075,7 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
 
     PICKER_TITLE: ClassVar[str] = "Choose the spell"
     EMPTY_MESSAGE: ClassVar[str] = "(no spells)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search spells by name or Arts (e.g. CrIg)..."
+    THINGS: ClassVar[str] = "spells"
     LIST_VIEW_ID: ClassVar[str] = "spell-chooser-list"
     DETAILS_HEIGHT: ClassVar[int] = 12
 
@@ -1123,7 +1143,7 @@ class ShapeMaterialPickerScreen(
 
     PICKER_TITLE: ClassVar[str] = "Choose a Shape & Material bonus"
     EMPTY_MESSAGE: ClassVar[str] = "(no bonuses)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search shapes, materials or effects..."
+    THINGS: ClassVar[str] = "shapes and materials"
     LIST_VIEW_ID: ClassVar[str] = "shape-material-list"
 
     def _load_entries(self) -> list[tuple[ShapeMaterialDef, int | None]]:
@@ -1226,7 +1246,8 @@ class SourcebookPickerScreen(ModalDialog[list[str] | None]):
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("f2", "tick_all", "All"),
-        Binding("f3", "tick_none", "None"),
+        # F3 is Show everything in every picker, so None is F4.
+        Binding("f4", "tick_none", "None"),
     ]
 
     DEFAULT_CSS = """
@@ -1287,7 +1308,7 @@ class SourcebookPickerScreen(ModalDialog[list[str] | None]):
             )
             yield Static(
                 f"{sourcebooks.SOURCEBOOKS[sourcebooks.CORE]} is always in play. "
-                "Space ticks a book; F2 ticks all, F3 none.",
+                "Space ticks a book; F2 ticks all, F4 none.",
                 id="books-hint",
             )
             with Horizontal(id="books-buttons"):

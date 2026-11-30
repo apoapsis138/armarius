@@ -425,6 +425,7 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
             others=lambda: ability_choices(
                 saga, [a.name for a in abilities], in_play=False
             ),
+            things="Abilities",
             kind=PickerKind.CATALOG,
             catalog="abilities",
         )

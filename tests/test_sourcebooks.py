@@ -98,7 +98,7 @@ async def test_saga_content_sets_the_books_in_play():
         assert section.title == f"Books in Play ({every} of {every})"
         await pilot.press("e")
         await wait_until(pilot, lambda: isinstance(app.screen, SourcebookPickerScreen))
-        await pilot.press("f3")  # none
+        await pilot.press("f4")  # none
         books = app.screen.query_one("#books-list", SelectionList)
         books.select("Covenants")
         await pilot.pause()

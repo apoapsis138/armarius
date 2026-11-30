@@ -130,6 +130,7 @@ def choose_activity(
         help_id="invent-spell-activity" if lab else "plan-season-activity",
         filters=(TYPE, BOOK),
         recent=recent,
+        things="activities",
         kind=PickerKind.CATALOG,
         catalog="activities",
     )

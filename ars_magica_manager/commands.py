@@ -160,6 +160,9 @@ class Choose:
     #: The filter whose value heads the list's entries, declared apart
     #: from the filters; a catalog picker's comes from its catalog.
     headings: str = ""
+    #: What the list holds, in the plural ("spells"), which its search
+    #: prompt names (search_prompt); "" for a plain "Search…".
+    things: str = ""
 
     def __post_init__(self) -> None:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
@@ -177,6 +180,13 @@ class Choose:
 
 #: The heading a Choose's recent entries are listed under.
 RECENT = "Recent"
+
+
+def search_prompt(things: str = "") -> str:
+    """A picker's search prompt, naming what it lists: "Search spells…"
+    ("Search…" for a list that names nothing). Every picker in both
+    front-ends asks this, so the words agree."""
+    return f"Search {things}…" if things else "Search…"
 
 
 def facet(choice: Choice, name: str) -> str:

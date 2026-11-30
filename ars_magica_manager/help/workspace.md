@@ -184,6 +184,17 @@ A picker with filters has a row of them under its search box, the same in every 
 
 The footer shows the keys that work where focus is at its left, and the ones that always work at its right: New, Advance Season, Help, Back and Quit.
 
+### Choosing from a list
+<!-- help: picker-keys -->
+
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, and each letter typed narrows the list.
+
+- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
+- **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
+- **Ctrl+L** empties the search box.
+- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. F3 again hides them.
+- A row too long for the list ends in "…".
+
 ### Where you are, the details panel and the theme
 <!-- help: workspace-status -->
 
@@ -232,7 +243,7 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A section's **Add**, **Edit** and **Delete** buttons act on that section. Edit and Delete act on the row or card last clicked in it, or the only one there is, and stay greyed out until there is one. Delete asks first.
 - A form, a picker and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
   - A picker is one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists with a search box over them. A **menu** is a few things to do next, such as Add's Weapon, Armor or Item: it drops from the button you clicked, and a click away closes it. A **question** has only answers to give, such as Delete or Cancel, and some have a second answer beside them, such as Keep Chapters.
-  - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, **Ritual** and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any". **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything."
+  - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, then **Show everything** and **Clear filters**, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, **Ritual** and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any". **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything."
   - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list, a Show's copy or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
   - A picture, a Show's copy or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
   - Choosing a file or folder uses the system's own window.
@@ -248,6 +259,17 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
+
+### Choosing from a list
+<!-- help: picker-keys; gui -->
+
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box. Each letter typed narrows the list.
+
+- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.
+- **Enter** or **Choose** takes the highlighted entry, and **Esc** or **Cancel** closes the list without choosing.
+- The clear button at the right of the search box, there once you've typed, empties it.
+- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. F3 again hides them.
+- A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme
 <!-- help: workspace-status; gui -->
@@ -344,7 +366,7 @@ The app remembers each choice on this computer.
 Find opens any record in the saga by its name, without going through the pages above it.
 
 <!-- tui -->
-**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Down** moves into the list and **Enter** opens the chosen match, or the first one if you press it in the box. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
+**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Up** and **Down** move the highlight while you go on typing, and **Enter** opens the highlighted match. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
 <!-- /tui -->
 <!-- gui -->
 **Find**, in the top bar just left of Help, or **Ctrl+F** on any page of a saga, drops a box under the button with the matches below it. Each letter typed narrows the list. **Up** and **Down** choose a match and **Enter** opens it, or click one. It opens below the page on show, so the trail leads back. **Esc**, or a click anywhere else, closes Find. It lists sixty matches at most, and says how many more there are.
@@ -1027,7 +1049,7 @@ The sourcebooks the saga uses, and the saga's own sources.
 <!-- help: section-books-in-play -->
 
 <!-- tui -->
-Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses. The core book is always in play.
+Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses: Space ticks one, `F2` ticks all and `F4` none. The core book is always in play.
 <!-- /tui -->
 <!-- gui -->
 Every sourcebook as a card, with whether it's in play. The core book comes first, then the supplements under the book lines they belong to, then the saga's own sources. The book lines are:
