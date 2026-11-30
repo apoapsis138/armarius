@@ -224,9 +224,9 @@ def test_pictures_come_from_those_in_the_saga():
     saga = _saga()
     saga.handouts = [Handout("old", pictures=[HandoutPicture(HANDOUTS, "seal.png")])]
     assert handouts.picture_choices(saga) == [
-        ("The Rhine (map)", f"{MAPS}:rhine.png"),
-        ("Aelfric (portrait)", f"{PORTRAITS}:aelfric.png"),
-        ("seal.png (handout picture)", f"{HANDOUTS}:seal.png"),
+        ("Maps", "The Rhine (map)", f"{MAPS}:rhine.png"),
+        ("Portraits", "Aelfric (portrait)", f"{PORTRAITS}:aelfric.png"),
+        ("Handout pictures", "seal.png (handout picture)", f"{HANDOUTS}:seal.png"),
     ]
     handout = _add(saga, pictures=[f"{MAPS}:rhine.png", f"{HANDOUTS}:seal.png"])
     assert handout.pictures == [

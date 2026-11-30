@@ -11,7 +11,9 @@ from textual.widgets.tree import TreeNode
 from ars_magica_manager import catalog, sourcebooks, storage
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import saga_content as sc
-from ars_magica_manager.models import Saga, SagaSource
+from ars_magica_manager.commands import Choose
+from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.models import Character, Saga, SagaSource
 from ars_magica_manager.rules.vf_eligibility import VirtueFlawChooser
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import (
@@ -23,7 +25,6 @@ from ars_magica_manager.tui.screens import (
 from ars_magica_manager.tui.screens.pickers import (
     AbilityPickerScreen,
     CatalogEntryPickerScreen,
-    VirtueFlawPickerScreen,
 )
 
 
@@ -160,17 +161,16 @@ async def test_a_picker_leaves_out_what_the_saga_hides_until_f3():
         assert await wait_until(pilot, listed)
 
 
-async def test_a_hidden_catalog_leaves_only_the_sagas_own_in_its_picker():
-    saga = Saga(id="s", name="S")
+def test_a_hidden_catalog_leaves_only_the_sagas_own_in_its_picker():
+    companion = Character(id="c", name="Alys", type="companion")
+    saga = Saga(id="s", name="S", characters=[companion])
     own = _house_rule(saga, "Storm-Touched")
     sc.set_catalog_shown(saga, "virtues_flaws", False)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        picker = VirtueFlawPickerScreen()
-        await app.push_screen(picker)
-        await pilot.pause()
-        listed = [item_id for item_id, _ in picker_rows(picker) if item_id]
-        assert listed == [f"vf-{own.id}"]
+    add = virtue_forms.virtue_flaw_ops(saga, companion, "Virtue").add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    assert [c.value.id for c in step.choices()] == [own.id]
 
 
 # -- the view --

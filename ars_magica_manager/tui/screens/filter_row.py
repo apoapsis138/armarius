@@ -22,7 +22,7 @@ from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 
 from ... import page_lists as pls
 from ...catalog_filters import Facet, Filter, LevelRange, Tick, any_label, count
-from ...commands import Choice, blank, facet, search_prompt
+from ...commands import Choice, blank, filter_values, search_prompt
 from ...markup import escape
 from ...page_lists import PageList
 from .widgets import FILTER_BAR_CLASS
@@ -103,7 +103,7 @@ class FilterRow(Vertical):
                 key = f"{self.prefix}-filter-{index}"
                 wanted = self.chosen[each.name]
                 if isinstance(each, Facet):
-                    values = each.values(facet(c, each.name) for c in self._choices)
+                    values = each.values(filter_values(self._choices, each.name))
                     # The value is given here, not set afterwards: set
                     # before the Select is drawn, it shows "Any Form".
                     # A blank isn't a value it takes, so it is left out.
@@ -150,7 +150,7 @@ class FilterRow(Vertical):
             for index, each in enumerate(self.filters):
                 if not isinstance(each, Facet):
                     continue
-                values = each.values(facet(c, each.name) for c in choices)
+                values = each.values(filter_values(choices, each.name))
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
                 kept = self.chosen[each.name]
                 select.set_options([(escape(v), v) for v in values])
@@ -169,7 +169,7 @@ class FilterRow(Vertical):
             return
         values: list[str | None] = [
             None,
-            *first.values(facet(c, first.name) for c in self._choices),
+            *first.values(filter_values(self._choices, first.name)),
         ]
         now = self.chosen[first.name]
         at = values.index(now) if now in values else 0

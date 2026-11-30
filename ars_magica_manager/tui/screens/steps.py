@@ -78,7 +78,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         self.recent = step.recent() if step.recent is not None else []
         self._narrowed = bool(self.others)
         #: The filters offered, from the step's declaration (commands.bar).
-        self.filters = bar(step)
+        self.filters = bar(step, choices)
         #: The filter row over the list (filter_row), when it has filters.
         self.row = FilterRow(self.filters, choices, prefix="choose")
 

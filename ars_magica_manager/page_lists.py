@@ -21,7 +21,7 @@ from typing import Any
 from . import catalog, hosting, settings
 from . import spells as spl
 from .catalog_filters import CATALOGS, Facet, Filter
-from .commands import Choice, blank, facet, passes
+from .commands import Choice, blank, filter_values, passes
 from .models import Character, Saga, Spell
 
 #: The settings file's key for every page list's chosen filters.
@@ -142,7 +142,7 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
         if each.name not in saved:
             continue
         offered = (
-            each.values(facet(e, each.name) for e in entries)
+            each.values(filter_values(entries, each.name))
             if isinstance(each, Facet)
             else []
         )

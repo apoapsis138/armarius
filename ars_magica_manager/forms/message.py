@@ -19,6 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import chronicle, host_table, references, viewing
+from ..catalog_filters import KIND
 from ..commands import Choice, Choose, Form, Picked, PickerKind, Refuse, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
@@ -87,12 +88,12 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
         return Choose(
             "Link a record",
             lambda: [
-                Choice(escape(r.name), key, facets=(("Kind", _KINDS[r.kind]),))
+                Choice(escape(r.name), key, facets=((KIND, _KINDS[r.kind]),))
                 for key, r in refs.items()
             ],
             Picked,
             empty="No records to link.",
-            filters=("Kind",),
+            headings=KIND,
             kind=PickerKind.RECORD,
         )
 

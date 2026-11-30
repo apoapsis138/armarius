@@ -289,13 +289,18 @@ def keep_names(saga: Saga, use: SceneUse) -> None:
     use.names = {r: n for r, n in use.names.items() if r in use.present}
 
 
-def actor_choices(saga: Saga) -> list[tuple[str, str]]:
-    """Every actor a Scene may hold, as (name, "kind:id"): the saga's
-    characters, then its creatures, then its neighbours who are people."""
-    found = [(c.name, ref_of(CHARACTERS, c.id)) for c in saga.characters]
-    found += [(c.name, ref_of(CREATURES, c.id)) for c in saga.creatures]
+def actor_choices(saga: Saga) -> list[tuple[str, str, str]]:
+    """Every actor a Scene may hold, as (kind, name, "kind:id"): the
+    saga's characters, then its creatures, then its neighbours who are
+    people, each kind named as its chooser filters it ("Neighbours")."""
+    found = [
+        (CHARACTERS.title(), c.name, ref_of(CHARACTERS, c.id)) for c in saga.characters
+    ]
     found += [
-        (n.name, ref_of(NEIGHBOURS, n.id))
+        (CREATURES.title(), c.name, ref_of(CREATURES, c.id)) for c in saga.creatures
+    ]
+    found += [
+        (NEIGHBOURS.title(), n.name, ref_of(NEIGHBOURS, n.id))
         for n in saga.neighbours
         if n.kind in ACTOR_NEIGHBOURS
     ]

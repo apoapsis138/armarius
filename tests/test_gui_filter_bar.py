@@ -20,12 +20,14 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
 )
-from screen_helpers import _sample_saga_with_covenant
+from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 
 from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose, PickerKind
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import travel
+from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -92,6 +94,73 @@ def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() ->
 
 
 @pytest.mark.usefixtures("app")
+def test_add_a_virtues_type_and_tier_chips_and_category_drop_down() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    ops = virtue_forms.virtue_flaw_ops(saga, magus)
+    assert ops.add is not None
+    step = ops.add()
+    assert isinstance(step, Choose)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    total = _count(dialog)[1]
+
+    def chip(words: str) -> QPushButton:
+        return next(
+            b for b in dialog.bar.findChildren(QPushButton) if b.text() == words
+        )
+
+    chip("Flaw").click()
+    flaws = _count(dialog)[0]
+    assert 0 < flaws < total
+    chip("Major").click()
+    major_flaws = _count(dialog)[0]
+    assert 0 < major_flaws < flaws
+    assert all("[Major Flaw" in label for label in dialog.shown())
+
+    category = dialog.bar.controls[cf.CATEGORY]
+    assert isinstance(category, QComboBox)
+    assert category.currentText() == "Any Category"
+    category.setCurrentIndex(category.findData("Hermetic"))
+    shown = dialog.shown()
+    assert 0 < _count(dialog)[0] == len(shown) < major_flaws
+    # Hermetic first, or as a second category printed (in the core's tests).
+    assert all("[Major Flaw" in label for label in shown)
+    assert any("Major Flaw, Hermetic" in label for label in shown)
+
+    dialog.bar.clear.click()
+    assert _count(dialog) == (total, total)
+    assert not chip("Flaw").isChecked() and not chip("Major").isChecked()
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_add_a_virtues_chips_keep_their_whole_words() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus).add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    dialog.show()
+    # As squeezed as the desktop's own larger type leaves it: the
+    # drop-downs give up their width, the chips keep their words.
+    dialog.bar.setFixedWidth(520)
+    QApplication.processEvents()
+    chips = [
+        b
+        for b in dialog.bar.findChildren(QPushButton)
+        if b.text() in ("Virtue", "Flaw", "Minor", "Major", "Free")
+    ]
+    assert len(chips) == 5
+    cut = [b.text() for b in chips if b.width() < b.sizeHint().width()]
+    assert not cut, cut
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_nothing_matching_says_what_to_do() -> None:
     dialog = _add_a_spell()
     dialog.search.setText("no spell is called this")
@@ -153,6 +222,35 @@ def test_a_filter_of_a_few_values_is_chips_filled_when_chosen() -> None:
         if b.text() in kinds
     }
     assert chosen == {"Character": False, "Covenant": True, "Book": False}
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
+    saga = _saga_with_people()
+    grogs = sum(1 for c in saga.characters if c.type == "grog" and c.name)
+    assert 0 < grogs < len(saga.characters)
+    dialog = step_dialog(travel.choose_traveller(saga)(None), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    total = _count(dialog)[1]
+    grog = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Grog")
+    grog.click()
+    assert _count(dialog) == (grogs, total)
+    assert len(dialog.shown()) == grogs
+    grog.click()
+    assert _count(dialog) == (total, total)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_record_picker_of_one_kind_has_no_filter_row() -> None:
+    saga = _saga_with_people()
+    for character in saga.characters:
+        character.type = "magus"
+    dialog = step_dialog(travel.choose_traveller(saga)(None), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.bar.controls == {}
+    assert not dialog.bar.clear.isVisibleTo(dialog)
     dialog.close()
 
 

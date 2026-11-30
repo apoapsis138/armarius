@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from . import record_links
-from .catalog_filters import CATALOGS, CatalogFilters, Facet, Filter
+from .catalog_filters import CATALOGS, KIND, CatalogFilters, Facet, Filter
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
 from .markup import escape
@@ -198,13 +198,19 @@ def search_prompt(things: str = "") -> str:
 
 def facet(choice: Choice, name: str) -> str:
     """`choice`'s value for the filter `name` ("" for none)."""
-    return next((value for key, value in choice.facets if key == name), "")
+    return next(iter(facet_values(choice, name)), "")
+
+
+def facet_values(choice: Choice, name: str) -> list[str]:
+    """Every value `choice` has for the filter `name`, `facet`'s first: an
+    entry printed under two categories, or in two books, has both."""
+    return [value for key, value in choice.facets if key == name and value]
 
 
 def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
     """The values the filter `name` offers: each one some entry has, in
     the order the entries first have them."""
-    return list(dict.fromkeys(v for c in choices if (v := facet(c, name))))
+    return list(dict.fromkeys(v for c in choices for v in facet_values(c, name)))
 
 
 def _declared(step: Choose) -> CatalogFilters | None:
@@ -213,13 +219,21 @@ def _declared(step: Choose) -> CatalogFilters | None:
     return None if step.filters else CATALOGS.get(step.catalog)
 
 
-def bar(step: Choose) -> tuple[Filter, ...]:
-    """The filters `step` offers, in bar order: its catalog's, or a
-    facet for each it names itself."""
+def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
+    """The filters `step` offers over `choices`, in bar order: its
+    catalog's, or a facet for each it names itself; a record picker that
+    names none offers Kind when its entries, with Show everything's, are
+    of more than one kind."""
     declared = _declared(step)
     if declared is not None:
         return declared.filters
-    return tuple(Facet(name) for name in step.filters)
+    if step.filters:
+        return tuple(Facet(name) for name in step.filters)
+    if step.kind is PickerKind.RECORD:
+        every = [*choices, *(step.others() if step.others is not None else ())]
+        if len(filter_values(every, KIND)) > 1:
+            return (Facet(KIND),)
+    return ()
 
 
 def blank(filters: Sequence[Filter]) -> dict[str, Any]:
@@ -234,10 +248,14 @@ def passes(
     (filter name -> what is wanted; a filter's blank: any). Each filter is
     a test an entry passes or not, its kind (`filters`, by name; a facet
     by default) saying how, and the list shows those passing them all
-    (Specification)."""
+    (Specification). An entry with two values for a filter passes it by
+    either."""
     kinds = {f.name: f for f in filters}
     return all(
-        kinds.get(name, Facet(name)).passes(facet(choice, name), wanted)
+        any(
+            kinds.get(name, Facet(name)).passes(value, wanted)
+            for value in facet_values(choice, name) or [""]
+        )
         for name, wanted in chosen.items()
     )
 

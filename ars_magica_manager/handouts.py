@@ -154,25 +154,31 @@ def pictures_from(refs: list[str]) -> list[HandoutPicture]:
     return found
 
 
-def picture_choices(saga: Saga) -> list[tuple[str, str]]:
-    """The pictures already in the saga, as (label, "folder:name"): the
-    maps', the portraits, then the handouts' own, each once."""
-    found: dict[str, str] = {}
+def picture_choices(saga: Saga) -> list[tuple[str, str, str]]:
+    """The pictures already in the saga, as (kind, label, "folder:name"):
+    the maps', the portraits, then the handouts' own, each once, each
+    kind as Choose a Picture filters them ("Maps")."""
+    found: dict[str, tuple[str, str]] = {}
     for atlas_map in saga.maps:
         if atlas_map.picture:
-            found.setdefault(f"{MAPS}:{atlas_map.picture}", f"{atlas_map.name} (map)")
+            found.setdefault(f"{MAPS}:{atlas_map.picture}", (MAPS, atlas_map.name))
     for character in saga.characters:
         if character.portrait:
             found.setdefault(
-                f"{PORTRAITS}:{character.portrait}", f"{character.name} (portrait)"
+                f"{PORTRAITS}:{character.portrait}", (PORTRAITS, character.name)
             )
     for handout in saga.handouts:
         for picture in handout.pictures:
             if picture.folder == HANDOUTS:
-                found.setdefault(
-                    picture_ref(picture), f"{picture.name} (handout picture)"
-                )
-    return [(label, ref) for ref, label in found.items()]
+                found.setdefault(picture_ref(picture), (HANDOUTS, picture.name))
+    return [
+        (
+            f"{PICTURE_KINDS[folder].capitalize()}s",
+            f"{name} ({PICTURE_KINDS[folder]})",
+            ref,
+        )
+        for ref, (folder, name) in found.items()
+    ]
 
 
 def picture_name(saga: Saga, picture: HandoutPicture) -> str:

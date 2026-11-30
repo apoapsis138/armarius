@@ -6,7 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from screen_helpers import _sample_saga_with_covenant
+import pytest
+from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 from support import wait_until
 from textual.app import App
 from textual.widgets import Button, Checkbox, Input, OptionList, Select, Static
@@ -15,6 +16,9 @@ from ars_magica_manager import arts, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import travel
+from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.models import Character
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -95,6 +99,23 @@ async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
         assert len(book._options) > in_play  # pyright: ignore[reportPrivateUsage]
 
 
+async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
+    saga = _saga_with_people()
+    grogs = sum(1 for c in saga.characters if c.type == "grog")
+    step = travel.choose_traveller(saga)(None)
+    app: App[Any] = App()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        total = _count(picker)[1]
+        kind = picker.query_one("#choose-filter-0", Select)
+        assert str(kind.prompt) == "Any Kind"
+        kind.value = "Grog"
+        assert await wait_until(pilot, lambda: _count(picker) == (grogs, total))
+        assert len(picker.shown_ids()) == grogs
+
+
 async def test_the_whole_filter_row_shows_at_120_columns() -> None:
     step = _add_a_spell()
     app: App[Any] = App()
@@ -110,6 +131,67 @@ async def test_the_whole_filter_row_shows_at_120_columns() -> None:
             right = widget.region.right - 1
             hit = picker.get_widget_at(right, widget.region.y)[0]
             assert hit is widget or widget in hit.ancestors, widget
+
+
+async def test_add_a_virtues_type_tier_and_show_everything_in_the_terminal() -> None:
+    saga = _sample_saga_with_covenant()
+    companion = Character(id="comp1", name="Alys", type="companion")
+    saga.characters.append(companion)
+    ops = virtue_forms.virtue_flaw_ops(saga, companion)
+    assert ops.add is not None
+    step = ops.add()
+    assert isinstance(step, Choose)
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        total = _count(picker)[1]
+        kind = picker.query_one("#choose-filter-0", Select)
+        assert str(kind.prompt) == "Any Type"
+        kind.value = "Flaw"
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < total)
+        flaws = _count(picker)[0]
+        tier = picker.query_one("#choose-filter-1", Select)
+        tier.value = "Minor"
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < flaws)
+        labels = [
+            str(picker.query_one("#choose-list", OptionList).get_option(i).prompt)
+            for i in picker.shown_ids()
+        ]
+        assert all("[Minor Flaw" in label for label in labels), labels[:3]
+
+        picker.query_one("#choose-clear", Button).press()
+        assert await wait_until(pilot, lambda: _count(picker) == (total, total))
+        # F3 lists what a companion may not take too, each saying why.
+        await pilot.press("f3")
+        assert await wait_until(pilot, lambda: _count(picker)[1] > total)
+        options = picker.query_one("#choose-list", OptionList)
+        prompts = [str(options.get_option(i).prompt) for i in picker.shown_ids()]
+        assert any("(needs The Gift)" in p for p in prompts)
+
+
+@pytest.mark.parametrize(
+    ("side", "prompt"),
+    [("Virtue", "Search Virtues…"), ("Flaw", "Search Flaws…")],
+)
+async def test_the_terminal_virtue_picker_searches_its_side_and_f3_shows_everything(
+    side: str, prompt: str
+) -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, side).add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert picker.query_one("#picker-search", Input).placeholder == prompt
+        f3 = picker.active_bindings.get("f3")
+        assert f3 is not None and f3.binding.description == "Show everything"
 
 
 async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:

@@ -132,9 +132,37 @@ class CatalogFilters:
 #: The spells catalog's filters (the names its entries' facets use).
 TECHNIQUE, FORM, LEVEL, RITUAL, BOOK = "Technique", "Form", "Level", "Ritual", "Book"
 
+#: The filter a record picker offers when its entries mix kinds (a
+#: magus, a companion and a grog), from each entry's value for it.
+KIND = "Kind"
+
+#: The Virtues & Flaws catalog's filters (the names its entries' facets
+#: use; Book as the spells').
+TYPE, TIER, CATEGORY = "Type", "Tier", "Category"
+
+#: The core book's Virtue and Flaw categories, in its order (DE Chapter
+#: 4), offered before the supplements' own, A-Z.
+CORE_CATEGORIES: tuple[str, ...] = (
+    "General",
+    "Hermetic",
+    "Supernatural",
+    "Social Status",
+    "Personality",
+    "Story",
+    "Tainted",
+)
+
 #: Each catalog's filters and headings, by the catalog a picker names
 #: (commands.Choose.catalog).
 CATALOGS: dict[str, CatalogFilters] = {
+    "virtues_flaws": CatalogFilters(
+        (
+            Facet(TYPE, ("Virtue", "Flaw", "Quality", "Inferiority")),
+            Facet(TIER, ("Minor", "Major", "Free")),
+            Facet(CATEGORY, CORE_CATEGORIES, alphabetical=True),
+            Facet(BOOK, alphabetical=True),
+        ),
+    ),
     "spells": CatalogFilters(
         (
             Facet(TECHNIQUE, TECHNIQUES),

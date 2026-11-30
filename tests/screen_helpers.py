@@ -181,25 +181,6 @@ async def _open_workspace(pilot) -> None:
     await pilot.pause()
 
 
-async def _select_vf_picker_entry(pilot, app, vf_id: str) -> None:
-    """Highlight and activate a VirtueFlawPickerScreen entry by catalog id.
-
-    The catalog now has 600+ entries, so most are well outside the picker
-    dialog's visible/scrolled area -- pixel-coordinate pilot.click() raises
-    OutOfBounds for anything not currently on screen. Highlighting it and
-    pressing enter selects it the same way a real click/enter would,
-    without needing the item to be visible.
-    """
-    target_id = f"vf-{vf_id}"
-    if target_id not in app.screen.shown_ids():
-        raise AssertionError(f"{target_id!r} not found in Virtue/Flaw picker list")
-    app.screen.highlight(target_id)
-    app.screen.query_one("#vf-picker-list").focus()
-    await pilot.pause()
-    await pilot.press("enter")
-    await pilot.pause()
-
-
 def _character_vf_labels(view) -> str:
     """All of a CharacterSheetView's Virtue and Flaw row labels, joined --
     the character V&F section is two selectable lists, not one text blob."""

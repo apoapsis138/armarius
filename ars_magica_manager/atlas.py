@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any
 
 from . import creatures, mobile_covenants, neighbours, storage, viewing
+from .catalog_filters import KIND
 from .commands import Choice, ChooseFile, Confirm, Form, Picked, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -612,7 +613,7 @@ def pinnable(saga: Saga, map_id: str) -> list[Choice]:
                 Ref(kind, held.id, held.name),
                 escape(label),
                 search=label,
-                facets=(("Kind", KIND_LABELS[kind]),),
+                facets=((KIND, KIND_LABELS[kind]),),
             )
         )
     return found

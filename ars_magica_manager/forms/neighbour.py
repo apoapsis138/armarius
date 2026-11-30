@@ -18,6 +18,7 @@ from .. import (
     references,
     sourcebooks,
 )
+from ..catalog_filters import KIND
 from ..commands import (
     Choice,
     Choose,
@@ -163,7 +164,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
                 "[i]Type a name...[/]",
                 TYPE_A_NAME,
                 "A ruler the saga has no record of: their name only.",
-                facets=(("Kind", "A name"),),
+                facets=((KIND, "A name"),),
             )
         ]
         for kind, heading in _RULER_KINDS:
@@ -175,7 +176,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
                         escape(record.name),
                         record.id,
                         _ruler_detail(record),
-                        facets=(("Kind", heading),),
+                        facets=((KIND, heading),),
                     )
                 )
         return found
@@ -206,7 +207,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
         "Ruler or Leader",
         choices,
         apply,
-        filters=("Kind",),
+        headings=KIND,
         help_id="neighbour-ruler",
         kind=PickerKind.RECORD,
     )

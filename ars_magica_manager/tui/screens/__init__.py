@@ -14,7 +14,6 @@ from .pickers import CsvFilePickerScreen as CsvFilePickerScreen
 from .pickers import LabVirtueFlawPickerScreen as LabVirtueFlawPickerScreen
 from .pickers import RemovalPickerScreen as RemovalPickerScreen
 from .pickers import SpellChooserScreen as SpellChooserScreen
-from .pickers import VirtueFlawPickerScreen as VirtueFlawPickerScreen
 from .pickers import _CsvDirectoryTree as _CsvDirectoryTree
 from .prompts import AdvanceSeasonScreen as AdvanceSeasonScreen
 from .prompts import ConfirmScreen as ConfirmScreen
