@@ -100,8 +100,10 @@ class Dial(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         ring = QRectF(22, 14, 60, 60)
         # A 240-degree arc open at the bottom; angles are in 1/16 degrees,
-        # counter-clockwise from three o'clock.
-        painter.setPen(self._pen(p["panel"], 7))
+        # counter-clockwise from three o'clock. The track is a thin line
+        # under the fill's band: they sit near one lightness on a light
+        # page, so width tells them apart.
+        painter.setPen(self._pen(p["track"], 2))
         painter.drawArc(ring, 210 * 16, -240 * 16)
         if self.shown > 0:
             painter.setPen(self._pen(self.colour, 7))
@@ -114,8 +116,9 @@ class Dial(QWidget):
             painter.translate(centre)
             painter.rotate(-angle)
             reached = i < d.points
-            colour = self.colour if reached else mix(p["panel"], p["rule"], 0.5)
-            painter.setPen(self._pen(colour, 2.5 if d.span <= 20 else 1.5))
+            colour = self.colour if reached else QColor(p["track"])
+            width = 2.5 if d.span <= 20 else 1.5
+            painter.setPen(self._pen(colour, width if reached else width * 0.6))
             painter.drawLine(38, 0, 43 if reached else 41, 0)
             painter.restore()
         painter.setPen(QColor(p["foreground"]))

@@ -1,0 +1,1 @@
+**Clearer rules, season words and setting values.** In every theme and House, the Diary timeline's words read clearly on each season's colour, a Saga Setting's chosen value is no longer faint in Tremere or Flambeau, rules under headings and around tables show on dark pages, and the Warping and Decrepitude dials' empty track is visible.

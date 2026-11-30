@@ -94,11 +94,12 @@ class SeasonDelegate(QStyledItemDelegate):
         if index.column() == self.current:
             painter.fillRect(cell, QColor(p["selection"]))
         if index.column() in self.year_starts:
-            painter.setPen(QPen(QColor(p["rule"]), 1))
+            painter.setPen(QPen(QColor(p["rule-strong"]), 1))
             painter.drawLine(cell.topLeft(), cell.bottomLeft())
         season = index.data(SEASON)
         if season is not None:
-            colour = QColor(p[KIND_COLOURS[season.kind]])
+            fill = KIND_COLOURS[season.kind]
+            colour = QColor(p[fill])
             pill = cell.adjusted(4, 7, -4, -7)
             if season.planned:
                 pen = QPen(colour, 2, Qt.PenStyle.DashLine)
@@ -108,7 +109,11 @@ class SeasonDelegate(QStyledItemDelegate):
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(colour)
             painter.drawRoundedRect(pill, 6, 6)
-            painter.setPen(QColor(p["background"] if not season.planned else colour))
+            # Words on a fill take the fill's own ink; a planned season's,
+            # on the bare page, the page's ink (the dashes carry its kind).
+            painter.setPen(
+                QColor(p["foreground"] if season.planned else p[f"on-{fill}"])
+            )
             font = QFont(pictures.UI)
             font.setPointSizeF(8.5)
             painter.setFont(font)
@@ -213,9 +218,11 @@ class SeasonTimeline(QTableView):
         down.setFont(serif(12.5))
         down.setMinimumWidth(150)
         self.setStyleSheet(
-            f"QTableView {{ background:{p['surface']}; border:1px solid {p['rule']}; }}"
+            f"QTableView {{ background:{p['surface']};"
+            f" border:1px solid {p['rule-strong']}; }}"
             f" QHeaderView::section {{ background:{p['surface']}; color:{p['label']};"
-            f" border:none; border-bottom:1px solid {p['rule']}; padding:2px 8px; }}"
+            f" border:none; border-bottom:1px solid {p['rule-strong']};"
+            " padding:2px 8px; }"
         )
         self.setFixedHeight(
             CELL_HEIGHT * max(len(timeline.rows), 1) + 44 + 2 * self.frameWidth() + 16
@@ -305,9 +312,11 @@ class Calendar(QWidget):
         down.setDefaultSectionSize(CELL_HEIGHT)
         down.setFont(serif(12.5, bold=True))
         view.setStyleSheet(
-            f"QTableView {{ background:{p['surface']}; border:1px solid {p['rule']}; }}"
+            f"QTableView {{ background:{p['surface']};"
+            f" border:1px solid {p['rule-strong']}; }}"
             f" QHeaderView::section {{ background:{p['surface']}; color:{p['label']};"
-            f" border:none; border-bottom:1px solid {p['rule']}; padding:4px 10px; }}"
+            f" border:none; border-bottom:1px solid {p['rule-strong']};"
+            " padding:4px 10px; }"
         )
         view.setFixedHeight(
             CELL_HEIGHT * len(rows) + view.horizontalHeader().sizeHint().height() + 4
@@ -346,7 +355,7 @@ class SeasonHeader(QHeaderView):
         now = season == saga.current_season
         painter.save()
         painter.fillRect(rect, QColor(p["surface"]))
-        painter.setPen(QColor(p["rule"]))
+        painter.setPen(QColor(p["rule-strong"]))
         painter.drawLine(rect.bottomLeft(), rect.bottomRight())
         painter.setFont(serif(12, caps=True, bold=now))
         words = painter.fontMetrics().horizontalAdvance(season)

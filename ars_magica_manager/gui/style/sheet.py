@@ -45,7 +45,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: {wash_style(p)};
         color: {p["foreground"]};
     }}
-    QSplitter::handle {{ background: {p["rule"]}; }}
+    QSplitter::handle {{ background: {p["rule-strong"]}; }}
     QCheckBox::indicator {{
         width: 13px;
         height: 13px;
@@ -59,7 +59,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QTreeWidget, QListWidget {{
         background: {p["surface"]};
-        border: 1px solid {p["rule"]};
+        border: 1px solid {p["rule-strong"]};
         outline: none;
     }}
     QTreeWidget::item, QListWidget::item {{ padding: 3px 4px; }}
@@ -70,7 +70,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QTabWidget::pane {{
         border: none;
-        border-top: 1px solid {p["rule"]};
+        border-top: 1px solid {p["rule-strong"]};
     }}
     QTabBar::tab {{
         font-family: "{heading}";
@@ -90,7 +90,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         font-size: 14pt;
         font-weight: 600;
         color: {p[look.heading_ink]};
-        border-bottom: 1px solid {p["rule"]};
+        border-bottom: 1px solid {p["rule-strong"]};
         padding-bottom: 2px;
     }}
     QLabel#sheetName {{

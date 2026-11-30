@@ -122,7 +122,9 @@ class SettingsChapter:
         """`card`'s switch, or the chip that shows its value and changes it."""
         p = self.p
         if card.choice:
-            chosen = chip_button(card.choice, p["accent"], lambda: self._change(card))
+            chosen = chip_button(
+                card.choice, p["text-accent"], lambda: self._change(card)
+            )
             chosen.setToolTip("Click to change it.")
             return chosen
         switch = ToggleSwitch(card.on, p, lambda: self._change(card))
