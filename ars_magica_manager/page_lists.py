@@ -69,6 +69,25 @@ def spell_entries(saga: Saga, spells: Sequence[Spell]) -> list[Choice]:
     ]
 
 
+def left_out(saga: Saga, spells: Sequence[Spell]) -> list[str]:
+    """Why the saga leaves each of `spells` out ("" for one in play):
+    Show everything lists these too, each saying why."""
+    return [spl.out_of_play(saga, spell) for spell in spells]
+
+
+def listed(
+    entries: Sequence[Choice], why: Sequence[str], everything: bool
+) -> list[Choice]:
+    """The `entries` a page list lists: those in play (no reason in `why`
+    to leave them out), and with Show everything (`everything`) the rest
+    too."""
+    return [
+        entry
+        for entry, reason in zip(entries, why, strict=True)
+        if everything or not reason
+    ]
+
+
 def known_spell_entries(saga: Saga, character: Character) -> list[Choice]:
     """`character`'s Known Spells as a page list's entries: each its
     position in spells_known as its value; a spell no longer found has

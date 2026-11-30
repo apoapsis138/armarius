@@ -1142,7 +1142,7 @@ class WorkspaceBase(Screen[None]):
             return "lab_texts"
         if self._active_section() == SPELL_SECTION:
             return "spells"
-        if self._active_section() == "section-known-spells":
+        if self._active_section() == section_verbs.KNOWN_SPELLS_SECTION:
             return "known_spells"
         if self._active_section() in self._NEIGHBOUR_GROUP_SECTIONS:
             return "neighbours"
@@ -1158,12 +1158,18 @@ class WorkspaceBase(Screen[None]):
             self._filter_neighbours()
         elif target == "handouts":
             self._filter_handouts()
-        elif target in ("spells", "known_spells"):
-            search = "#spell-search" if target == "spells" else "#known-spell-search"
+        elif target in self._PAGE_LIST_SEARCH:
             try:
-                self.query_one(search).focus()
+                self.query_one(self._PAGE_LIST_SEARCH[target]).focus()
             except NoMatches:
                 pass
+
+    #: A page list's search box (tui/screens/filter_row.PageListBar), by
+    #: the filter target whose `/` moves to it.
+    _PAGE_LIST_SEARCH: ClassVar[dict[str, str]] = {
+        "spells": "#spell-search",
+        "known_spells": "#known-spell-search",
+    }
 
     def action_filter_lab_texts(self) -> None:
         raise NotImplementedError

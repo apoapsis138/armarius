@@ -3344,8 +3344,9 @@ description included, so you can compare spells before choosing. **Edit**
 edits the spell's Mastery score and XP, its Mastery Abilities and
 **Favourite** (shown on the [cast at a glance](help:cast-glance)).
 Clicking a spell shows it in the inspector, with what the magus casts it
-at. The table sorts by any column you click. A spell the magus invented has a **Shared** tick in its
-Edit form, which makes it available to the whole saga. The list's Shared
+at. The table sorts by any column you click. A spell the magus invented
+has a **Shared** tick in its Edit form, which makes it available to the
+whole saga. The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
 <!-- /gui -->
 Once shared, a spell stays shared.

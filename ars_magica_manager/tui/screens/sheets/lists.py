@@ -690,17 +690,12 @@ class SpellListView(Vertical):
         changed): each one's entry and why the saga leaves it out."""
         self._all: list[Spell] = spl.all_spells(self.saga)
         self._entries = pls.spell_entries(self.saga, self._all)
-        self._left_out = [spl.out_of_play(self.saga, s) for s in self._all]
+        self._left_out = pls.left_out(self.saga, self._all)
 
     def _listed(self) -> list[Choice]:
         """The spells' entries listed: those in play, and with Show
         everything those the saga leaves out too."""
-        everything = self._everything.value
-        return [
-            entry
-            for entry, why in zip(self._entries, self._left_out, strict=True)
-            if everything or not why
-        ]
+        return pls.listed(self._entries, self._left_out, self._everything.value)
 
     def compose(self) -> ComposeResult:
         yield self.bar

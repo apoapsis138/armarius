@@ -239,6 +239,11 @@ class FilterBar(QWidget):
         self._changed = changed
         changed()
 
+    def refresh(self) -> None:
+        """List again, as when the search or a filter changes (the
+        entries listed changed)."""
+        self._changed()
+
     def show_count(self, shown: int, total: int) -> None:
         self.count.setText(cf.count(shown, total))
 
@@ -265,12 +270,15 @@ def page_list_bar(
     listed: Callable[[], Sequence[Choice]],
     p: Palette,
     show: Callable[[list[Choice]], None],
+    beside: Sequence[QWidget] = (),
 ) -> FilterBar:
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
     `show` gets the entries of those `listed` that match, the count says
     how many, and the filters (not the search) are kept for the next time
-    the page opens. It starts on the filters last kept."""
+    the page opens. It starts on the filters last kept. `beside` goes on
+    the search row (Saga Content's Show everything); when it changes what
+    is listed, `offer` the bar the entries, then `refresh` it."""
 
     def changed() -> None:
         pls.keep(page, bar.wanted())
@@ -281,6 +289,8 @@ def page_list_bar(
 
     bar = FilterBar(page.filters, listed(), p, changed)
     bar.search.setPlaceholderText(search_prompt(page.things))
+    for widget in beside:
+        bar.add_to_row(widget)
     bar.choose(pls.kept(page, listed()))
     return bar
 

@@ -13,6 +13,7 @@ from ars_magica_manager import page_lists as pls
 from ars_magica_manager import settings
 from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import Choice, blank
+from ars_magica_manager.models import KnownSpell
 
 
 def _spells() -> list[Choice]:
@@ -44,6 +45,18 @@ def test_a_spells_entry_has_the_pickers_facets() -> None:
     assert entry.label == "Pilum of Fire"
     # The search finds words of the description too, as before.
     assert pilum.description and pilum.description in entry.search
+
+
+def test_a_known_spells_book_is_where_it_is_from() -> None:
+    # A saga's own spell a magus knows is under Book "Saga", and a catalog
+    # spell under its book's title, as on Saga Content.
+    saga = _sample_saga_with_covenant()
+    own = saga.spells[0]
+    pilum = next(s for s in spl.all_spells(saga) if s.name == "Pilum of Fire")
+    magus = saga.characters[0]
+    magus.spells_known = [KnownSpell(spell_id=own.id), KnownSpell(spell_id=pilum.id)]
+    books = [dict(e.facets)[cf.BOOK] for e in pls.known_spell_entries(saga, magus)]
+    assert books == ["Saga", "Ars Magica Definitive Edition"]
 
 
 def test_chosen_filters_come_back_from_the_settings_file() -> None:

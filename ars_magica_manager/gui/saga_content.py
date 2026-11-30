@@ -38,7 +38,7 @@ from .. import page_lists as pls
 from .. import saga_content as sc
 from .. import spells as spl
 from ..arts import FORMS
-from ..commands import Choice, search_prompt
+from ..commands import Choice
 from ..forms import goods as goods_forms
 from ..forms import handouts as handout_forms
 from ..forms import saga_content as scf
@@ -63,7 +63,7 @@ from .editing import (
     verb_buttons,
 )
 from .figures import fact_grid
-from .filter_bar import FilterBar
+from .filter_bar import page_list_bar
 from .mystery_cults import CultsChapter
 from .pages import card_grid, page_header
 from .style.pieces import heading as heading_font
@@ -674,21 +674,13 @@ class SagaContentPage(QWidget):
         self.all_spells = spl.all_spells(saga)
         self.spell_entries = pls.spell_entries(saga, self.all_spells)
         #: Why the saga leaves each spell out ("" for one in play).
-        self.spell_left_out = [spl.out_of_play(saga, s) for s in self.all_spells]
-        page = pls.SAGA_CONTENT_SPELLS
-        self.spell_bar = FilterBar(
-            page.filters, self._listed_spells(False), p, self._spells_changed
-        )
-        self.spell_bar.search.setPlaceholderText(search_prompt(page.things))
+        self.spell_left_out = pls.left_out(saga, self.all_spells)
         #: Lists the spells the saga leaves out too, each saying why.
         self.spell_everything = QCheckBox("Show everything")
         self.spell_everything.setFont(serif(LABEL))
         self.spell_everything.setToolTip(
             "Also list the spells from books not in play or hidden in this saga."
         )
-        self.spell_everything.toggled.connect(self._spells_everything)
-        self.spell_bar.add_to_row(self.spell_everything)
-        column.addWidget(self.spell_bar)
 
         self.spell_model = QStandardItemModel(0, len(SPELL_COLUMNS))
         self.spell_model.setHorizontalHeaderLabels(SPELL_COLUMNS)
@@ -713,45 +705,41 @@ class SagaContentPage(QWidget):
         view.selectionModel().currentRowChanged.connect(self._show_spell)
         self.spell_view = view
         choose_rows(view, self.spell_chooser)
-        column.addWidget(view, 1)
 
-        self.spell_bar.choose(pls.kept(page, self._listed_spells(False)))
+        self.spell_bar = page_list_bar(
+            pls.SAGA_CONTENT_SPELLS,
+            self._listed_spells,
+            p,
+            self._show_spells,
+            beside=[self.spell_everything],
+        )
+        self.spell_everything.toggled.connect(self._spells_everything)
+        column.addWidget(self.spell_bar)
+        column.addWidget(view, 1)
         view.sortByColumn(0, Qt.SortOrder.AscendingOrder)
         return box
 
-    def _listed_spells(self, everything: bool) -> list[Choice]:
-        """The spells' entries listed: those in play, and with
-        `everything` those the saga leaves out too."""
-        return [
-            entry
-            for entry, why in zip(self.spell_entries, self.spell_left_out, strict=True)
-            if everything or not why
-        ]
+    def _listed_spells(self) -> list[Choice]:
+        """The spells' entries listed: those in play, and with Show
+        everything those the saga leaves out too."""
+        return pls.listed(
+            self.spell_entries, self.spell_left_out, self.spell_everything.isChecked()
+        )
 
-    def _spells_everything(self, on: bool) -> None:
-        self.spell_bar.offer(self._listed_spells(on))
-        self.refilter()
-
-    def _spells_changed(self) -> None:
-        """The search or a filter changed: list again, and keep the
-        filters (not the search) for the next time the page opens."""
-        pls.keep(pls.SAGA_CONTENT_SPELLS, self.spell_bar.wanted())
+    def _spells_everything(self, _on: bool) -> None:
+        self.spell_bar.offer(self._listed_spells())
         self.refilter()
 
     def refilter(self) -> None:
         """Show the spells listed whose name or description has every word
         typed and that pass every filter chosen."""
+        self.spell_bar.refresh()
+
+    def _show_spells(self, shown: list[Choice]) -> None:
+        """Fill the table with the spells the bar lets through (`shown`)."""
         p, saga = self.p, self.saga
-        bar = self.spell_bar
-        listed = self._listed_spells(self.spell_everything.isChecked())
-        shown_at = [
-            entry.value
-            for entry in pls.matching(
-                pls.SAGA_CONTENT_SPELLS, listed, bar.search.text(), bar.wanted()
-            )
-        ]
+        shown_at = [entry.value for entry in shown]
         self.shown_spells = [self.all_spells[at] for at in shown_at]
-        bar.show_count(len(shown_at), len(listed))
         model = self.spell_model
         model.removeRows(0, model.rowCount())
         self.spell_chooser.choose(None)
