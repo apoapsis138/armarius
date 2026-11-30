@@ -23,7 +23,7 @@ from .arts import FORMS
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import escape, plural
 from .models import (
     SEASONS,
     Character,
@@ -1382,7 +1382,9 @@ def tame_live(saga: Saga, beast: Beast) -> Callable[[dict[str, Any]], str]:
         after = before + points
         done = after >= might
         lines = [
-            f"{words}: [b]{points}[/] taming points." if words else f"{points} points.",
+            f"{words}: [b]{points}[/] taming point{'' if points == 1 else 's'}."
+            if words
+            else f"{plural(points, 'point')}.",
             f"Points so far {before} → [b]{after}[/] of {might}: "
             + ("[$text-success]tamed[/]" if done else "[$text-warning]not yet[/]"),
             "Points last only over consecutive seasons, and stay with their tamer "

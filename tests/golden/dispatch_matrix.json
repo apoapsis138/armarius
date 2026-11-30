@@ -345,7 +345,7 @@
     "SheetSection#section-pos-armor": {
       "active": "section-pos-armor",
       "keys": {
-        "a": "FieldsDialog: Add a Armor",
+        "a": "FieldsDialog: Add an Armor",
         "e": "FieldsDialog: Edit A armor",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give A armor",
@@ -375,7 +375,7 @@
     "SheetSection#section-pos-item": {
       "active": "section-pos-item",
       "keys": {
-        "a": "FieldsDialog: Add a Item",
+        "a": "FieldsDialog: Add an Item",
         "e": "FieldsDialog: Edit A item",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give A item",

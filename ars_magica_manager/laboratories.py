@@ -739,7 +739,7 @@ def vf_info_text(lab: Laboratory, index: int | None, saga: Saga | None = None) -
     if "servant" in definition.parameters:
         grog = servant(saga, instance) if saga is not None else None
         lines.append(
-            f"[b]Servant:[/] {escape(grog.name) if grog else '(none: Intelligence typed)'}"
+            f"[b]Servant:[/] {escape(grog.name) if grog else '(none: Intelligence entered)'}"
         )
     lines += _vf_effect_lines(instance, definition, saga=saga)
     if instance.vf_id in FEATURE_VIRTUE_POINTS:
@@ -912,7 +912,7 @@ def _reading_warnings(
     if saga is not None and named and servant(saga, instance) is None:
         lines.append(
             f"{definition.name}: its servant is no longer one of the saga's grogs"
-            " (the typed Intelligence is used)."
+            " (the entered Intelligence is used)."
         )
     if entered_intelligence(saga, instance) is None:
         whom = (

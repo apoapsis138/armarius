@@ -26,7 +26,7 @@ from .. import possessions as pos
 from .. import sheet_text as st
 from .. import spells as spl
 from ..arts import ART_ABBREVIATIONS, ART_DESCRIPTIONS, FORMS, TECHNIQUES
-from ..markup import aligned, escape, inherited, markdown_text, problem
+from ..markup import aligned, escape, inherited, markdown_text, plural, problem
 from ..models import (
     ABILITY_CATEGORIES,
     FATIGUE_LEVELS,
@@ -200,7 +200,7 @@ def aging_text(character: Character, saga: Saga | None = None) -> str:
     lines = [f"Decrepitude: {a.decrepitude}"]
     # The yearly aging roll's figures, once there are any.
     if a.decrepitude_points:
-        lines[0] += f" ({a.decrepitude_points} points)"
+        lines[0] += f" ({plural(a.decrepitude_points, 'point')})"
     if character.being_of_magic:
         lines.append("A being of Magic: no aging rolls, no Warping (TMRE p. 44)")
     frailty = aging_rules.frailty(character)

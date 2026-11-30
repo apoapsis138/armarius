@@ -43,7 +43,7 @@ from .forms import trait as tf
 from .forms import virtue as vf
 from .forms import worksheet as wf
 from .forms.worksheet import MARKS, Record
-from .markup import aligned, escape
+from .markup import aligned, escape, plural
 from .models import (
     INCOME_TYPE_DEFAULTS,
     ArtScore,
@@ -1151,7 +1151,10 @@ def _finish_budget(saga: Saga, record: Record) -> str:
     rows: list[tuple[str, object]] = [
         ("Personality Traits", traits or "(none)"),
         ("Reputations", reputations or "(none)"),
-        ("Confidence", f"{b.confidence_score}, {b.confidence_points} points"),
+        (
+            "Confidence",
+            f"{b.confidence_score}, {plural(b.confidence_points, 'point')}",
+        ),
     ]
     if chart := aging_chart.worksheet_text(character):
         rows.append(("Pre-play aging", chart))

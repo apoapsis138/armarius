@@ -9,6 +9,7 @@ character's Size.
 
 from __future__ import annotations
 
+from ..markup import plural
 from ..models import Character, Saga
 from . import creation_access as access
 from . import enchantment, powers
@@ -89,7 +90,7 @@ def rest_checks(saga: Saga, record: Record) -> list[Check]:
             _check(
                 f"Warped by Magic: {WARPED_POINTS} Warping Points and a Minor Flaw",
                 points >= WARPED_POINTS or c.aging.warping_score >= 1,
-                f"{points} points, score {c.aging.warping_score}",
+                f"{plural(points, 'point')}, score {c.aging.warping_score}",
                 151,
                 advice=True,
             )

@@ -23,6 +23,7 @@ from .. import sheet_text as st
 from ..commands import SectionOps
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
+from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
@@ -234,7 +235,7 @@ class FamiliarPage(QWidget):
             card.column.addWidget(text(cord.effect, p["label"], wrap=True))
             card.column.addStretch(1)
             card.column.addWidget(
-                text(f"{cord.cost} points", p["dim"], serif(10, caps=True))
+                text(plural(cord.cost, "point"), p["dim"], serif(10, caps=True))
             )
             cords.append(card)
         table = self._table()
@@ -304,7 +305,7 @@ class FamiliarPage(QWidget):
             choose_cards(cards, chooser, self.inspector.shown)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
                     *cards,
                     buttons=verb_buttons(
