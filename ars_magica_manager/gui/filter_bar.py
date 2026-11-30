@@ -25,8 +25,10 @@ from PySide6.QtWidgets import (
 )
 
 from .. import catalog_filters as cf
+from .. import page_lists as pls
 from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, blank, filter_values
+from ..commands import Choice, blank, filter_values, search_prompt
+from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import (
@@ -92,16 +94,19 @@ class FilterBar(QWidget):
         self.row.setSpacing(XS)
         for each in self.filters:
             self._add(each, filter_values(choices, each.name))
-        # Each drop-down, range and tick takes its full width where there's
-        # room and gives some up where there isn't (a large font, a narrow
-        # picker), so the row widens the picker only for its chips. Chips
-        # keep their whole words: a drop-down's chosen value can be read in
-        # its list, a cut chip's can't.
+        # Each drop-down and range takes its full width where there's room
+        # and gives some up where there isn't (a large font, a narrow
+        # picker), so the row widens the picker only for its chips and
+        # ticks. Chips keep their whole words: a drop-down's chosen value
+        # can be read in its list, a cut chip's can't. A tick keeps its
+        # whole label ("Ritual", not "Ritua").
         whole_width = [self.controls[each.name] for each in self._chips]
         for index in range(self.row.count()):
             item = self.row.itemAt(index)
             control = item.widget() if item is not None else None
-            if control is not None and not any(control is c for c in whole_width):
+            if isinstance(control, QCheckBox):
+                control.setMinimumWidth(control.sizeHint().width())
+            elif control is not None and not any(control is c for c in whole_width):
                 control.setMinimumWidth(
                     min(control.minimumSizeHint().width(), SHRINK_TO)
                 )
@@ -217,6 +222,31 @@ class FilterBar(QWidget):
             control.blockSignals(False)
             self._chosen[each.name] = control.currentData()
 
+    def choose(self, chosen: dict[str, Any]) -> None:
+        """Set each filter to what `chosen` wants (a page list's kept
+        filters, read back), the list redrawn once."""
+        changed, self._changed = self._changed, lambda: None
+        for each in self.filters:
+            wanted = chosen.get(each.name, each.blank)
+            control = self.controls[each.name]
+            if each in self._chips:
+                self._chosen[each.name] = wanted
+                self._draw_chips(each, self._chips[each])
+            elif isinstance(control, QComboBox):
+                control.setCurrentIndex(max(0, control.findData(wanted)))
+            elif isinstance(control, QCheckBox):
+                control.setChecked(bool(wanted))
+            elif isinstance(control, tuple):
+                for spin, end in zip(control, wanted, strict=True):
+                    spin.setValue(ANY_LEVEL if end is None else end)
+        self._changed = changed
+        changed()
+
+    def refresh(self) -> None:
+        """List again, as when the search or a filter changes (the
+        entries listed changed)."""
+        self._changed()
+
     def show_count(self, shown: int, total: int) -> None:
         self.count.setText(cf.count(shown, total))
 
@@ -236,6 +266,42 @@ class FilterBar(QWidget):
             self._draw_chips(each, values)
         self._changed = changed
         changed()
+
+
+def page_list_bar(
+    page: PageList,
+    listed: Callable[[], Sequence[Choice]],
+    p: Palette,
+    show: Callable[[list[Choice]], None],
+    beside: Sequence[QWidget] = (),
+) -> FilterBar:
+    """The filter bar over a page list (page_lists), built from its
+    declaration as a picker's is: whenever the search or a filter changes,
+    `show` gets the entries of those `listed` that match, the count says
+    how many, and the filters (not the search) are kept for the next time
+    the page opens. It starts on the filters last kept, and writes only
+    when they change from there: opening it, or typing a search, writes
+    nothing. `beside` goes on the search row (Saga Content's Show
+    everything); when it changes what is listed, `offer` the bar the
+    entries, then `refresh` it."""
+    start = pls.kept(page, listed())
+    had = [start]
+
+    def changed() -> None:
+        if bar.wanted() != had[0]:
+            had[0] = bar.wanted()
+            pls.keep(page, had[0])
+        entries = listed()
+        shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
+        show(shown)
+        bar.show_count(len(shown), len(entries))
+
+    bar = FilterBar(page.filters, listed(), p, changed)
+    bar.search.setPlaceholderText(search_prompt(page.things))
+    for widget in beside:
+        bar.add_to_row(widget)
+    bar.choose(start)
+    return bar
 
 
 def _level(spin: QSpinBox) -> int | None:

@@ -3353,12 +3353,23 @@ description included, so you can compare spells before choosing. **Edit**
 edits the spell's Mastery score and XP, its Mastery Abilities and
 **Favourite** (shown on the [cast at a glance](help:cast-glance)).
 Clicking a spell shows it in the inspector, with what the magus casts it
-at. The table sorts by any column you click, and the box above it filters
-the spells by name. A spell the magus invented has a **Shared** tick in its
-Edit form, which makes it available to the whole saga. The list's Shared
+at. The table sorts by any column you click. A spell the magus invented
+has a **Shared** tick in its Edit form, which makes it available to the
+whole saga. The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
 <!-- /gui -->
 Once shared, a spell stays shared.
+
+The filter bar above the list searches the spells' names and
+descriptions, and offers the same filters as the picker below:
+**Technique**, **Form**, **Level**, **Ritual** and **Book**.
+<!-- tui -->
+`/` moves to the search box.
+<!-- /tui -->
+**Clear filters** sets them all back to any, and the count beside it says
+how many spells are listed. The filters, not the search, are kept on this
+computer for every character's Known Spells, and come back the next time
+the app opens.
 
 The picker lists the spells under their Form, in the book's order, with
 the [filters](help:workspace-keys) above them: **Technique**, **Form**, a

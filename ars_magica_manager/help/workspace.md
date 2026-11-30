@@ -204,6 +204,8 @@ The row above the footer says where focus is: the tree node on show, then the ta
 
 Lists that hold records, such as books, spells, House Rules and a sheet's lists, have a details panel below them that shows the chosen row in full.
 
+Saga Content's Spells and a magus's Known Spells have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A player's copy hosted in a browser or over SSH keeps none.
+
 At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time. A copy opened in a browser or over SSH has no command palette, and keeps the storyguide's theme.
 
 **See also:** [The saga](help:saga), [Characters group](help:character-group), [Laboratories group](help:laboratory-group), [Seasons](help:seasons), [Saga Content](help:saga-content), [Getting started](help:guide-getting-started)
@@ -246,6 +248,7 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A form, a picker and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
   - A picker is one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists with a search box over them. A **menu** is a few things to do next, such as Add's Weapon, Armor or Item: it drops from the button that asks it, even when its key asked it, and a click away closes it. A **question** has only answers to give, such as Delete or Cancel, and some have more beside them, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question is a window, so a click elsewhere leaves it open.
   - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, then **Show everything** and **Clear filters**, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, **Ritual** and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any". **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything."
+  - A page list has the same bar over it: Saga Content's Spells and a magus's Known Spells. Its filters, not its search, are kept on this computer and come back the next time the app opens, never in the saga.
   - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list, a Show's copy or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
   - A picture, a Show's copy or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
   - Choosing a file or folder uses the system's own window.
@@ -1375,7 +1378,7 @@ On a degree with no Script, `a` writes one. Otherwise `a` adds a component, with
 
 Every spell the saga knows: the catalog's spells from the books in play, and the saga's own.
 
-Some are left out until the Source filter asks for them, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
+Some are left out until **Show everything** is ticked, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
 <!-- tui -->
 The list stretches down to a details panel that shows the chosen spell in full.
 <!-- /tui -->
@@ -1390,7 +1393,7 @@ The Inspector shows the spell last clicked in full.
 **You type:** the saga's own spells, with **Add** and **Edit**. Catalog spells are read-only, so to make your own version of one, add a spell with Add. **Delete** deletes only the saga's own spells.
 <!-- /gui -->
 
-**The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The section title shows how many spells are listed out of how many there are.
+**The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The filter bar's count shows how many spells are listed out of how many there are.
 
 ### The spells
 <!-- help: section-spells -->
@@ -1413,10 +1416,14 @@ The filters apply as you change them:
 <!-- /gui -->
 
 - **Search** looks in spell names and descriptions. Every word must match.
-- **Source** is one sourcebook (its spells, in play or not), "The saga's own", or "Not in play" for the catalog spells the saga leaves out.
-- **Technique** and **Form** each also match a spell that has it as a requisite.
-- **Ritual** is Rituals or Formulaic.
-- **Level** runs from and to. General spells pass any level range.
+- **Technique** and **Form** each match a spell's own Technique or Form.
+- **Level** runs from and to. A General spell shows only while neither end is set.
+- **Ritual**, ticked, lists only Ritual spells.
+- **Book** is one sourcebook, or "Saga" for the saga's own spells.
+- **Show everything** also lists the spells the saga leaves out, marked "(not in play)".
+- **Clear filters** sets every filter back to any. The count beside it shows how many spells are listed.
+
+The filters, not the search, are kept on this computer and come back the next time the app opens. A book no longer offered goes back to any.
 
 ### Importing spells
 <!-- help: spells-import -->
