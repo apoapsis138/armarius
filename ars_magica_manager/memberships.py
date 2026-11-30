@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Any, TypedDict, cast
 
 from . import references, viewing
-from .commands import Choice, Choose, Picked, SectionOps
+from .commands import Choice, Choose, Picked, PickerKind, SectionOps
 from .form_spec import DialogField
 from .grids import Grid
 from .markup import escape
@@ -157,6 +157,7 @@ def choose_member(saga: Saga, faction: Neighbour) -> Choose:
         empty="No characters, creatures or other neighbours yet.",
         filters=("Kind",),
         help_id="section-nb-members",
+        kind=PickerKind.RECORD,
     )
 
 

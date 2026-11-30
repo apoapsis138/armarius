@@ -209,14 +209,15 @@ def test_emergency_savings_with_a_deficit_offers_to_draw_from_wealth():
     index = next(
         i for i, row in enumerate(summary.savings) if row.key == "emergency_savings"
     )
-    choose = ops.edit(index)
-    assert isinstance(choose, commands.Choose)
-    labels = [c.label for c in choose.choices()]
-    assert labels[0] == "Draw from Wealth"
-    # Choosing to edit the row instead leads to its ordinary form.
-    assert isinstance(choose.apply(covenant_forms.EDIT_ROW), commands.Form)
+    asked = ops.edit(index)
+    assert isinstance(asked, commands.Confirm)
+    assert asked.yes_label == "Draw from Wealth"
+    assert asked.other_label == "Edit Emergency Savings"
+    # Editing the row instead leads to its ordinary form.
+    assert asked.other is not None
+    assert isinstance(asked.other(), commands.Form)
     assert covenant.economics.wealth == 1000
-    notes = choose.apply(covenant_forms.DRAW)
+    notes = asked.apply()
     assert notes and notes[0].startswith("Drew ")
     assert covenant.economics.wealth == 1000 + summary.surplus_deficit
     assert covenant.economics.emergency_savings == -summary.surplus_deficit

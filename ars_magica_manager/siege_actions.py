@@ -23,7 +23,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import sieges
-from .commands import Choice, Choose, Command, Form, Refuse, notes
+from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import WALLS, Saga, Siege, SiegeEvent
@@ -347,4 +347,5 @@ def actions(saga: Saga, siege: Siege | None) -> Command:
         lambda: [Choice(label, key) for key, (label, _build) in STEPS.items()],
         lambda key: STEPS[key][1](saga, siege),
         help_id=HELP_ID,
+        kind=PickerKind.MENU,
     )

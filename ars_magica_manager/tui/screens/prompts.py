@@ -499,8 +499,9 @@ class AdvanceSeasonScreen(ModalDialog[bool]):
 
 
 class MenuScreen(ModalDialog[str | None]):
-    """A short menu of actions (the workspace's More and New):
-    each item has its own letter, shown in front of it. Pressing the letter,
+    """A short menu of actions (the workspace's More and New, and a
+    step's menu, steps._show_menu): each item has its own letter or
+    number, shown in front of it. Pressing the letter,
     or Enter on the highlighted item, dismisses with that item's key; Escape
     with None. `items` are (letter, key, label); labels are markup. An item
     with no letter is a header over the items after it, not chosen."""

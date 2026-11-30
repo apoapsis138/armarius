@@ -8,7 +8,16 @@ from typing import Any
 
 from .. import catalog, sourcebooks
 from .. import spells as spl
-from ..commands import Choice, Choose, Form, SectionOps, delete, not_offered, picked
+from ..commands import (
+    Choice,
+    Choose,
+    Form,
+    PickerKind,
+    SectionOps,
+    delete,
+    not_offered,
+    picked,
+)
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
@@ -209,6 +218,8 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
             others=lambda: spell_choices(
                 saga, {k.spell_id for k in known}, in_play=False
             ),
+            kind=PickerKind.CATALOG,
+            catalog="spells",
         )
 
     def edit(index: int) -> Form:

@@ -44,6 +44,7 @@ from ..commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     confirm_delete,
     notes,
@@ -370,6 +371,7 @@ def _one_of[T](
         title,
         lambda: [Choice(label(e), i) for i, e in enumerate(entries)],
         lambda index: then(entries[index]),
+        kind=PickerKind.RECORD,
     )
 
 
@@ -407,6 +409,7 @@ def restore(saga: Saga, covenant: Covenant) -> Command:
         f"Restore which {who}?",
         lambda: [Choice(label(pair), i) for i, pair in enumerate(entries)],
         lambda index: choose(entries[index]),
+        kind=PickerKind.RECORD,
     )
 
 

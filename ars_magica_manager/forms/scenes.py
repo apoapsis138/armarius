@@ -32,6 +32,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
 )
@@ -102,6 +103,7 @@ def _choose_actor(saga: Saga, leave_out: set[str]) -> Command:
         ],
         Picked,
         empty="Everyone in the saga is listed already.",
+        kind=PickerKind.RECORD,
     )
 
 
@@ -115,6 +117,7 @@ def _choose_showable(saga: Saga) -> Command:
         Picked,
         empty="The saga has nothing with a page to show yet.",
         filters=("Kind",),
+        kind=PickerKind.RECORD,
     )
 
 
@@ -330,6 +333,7 @@ def load_scene(saga: Saga, session: Session) -> Choose:
         ],
         apply,
         help_id=SCENES_HELP,
+        kind=PickerKind.RECORD,
     )
 
 

@@ -887,7 +887,7 @@
     "SheetSection#section-inventory": {
       "active": "section-inventory",
       "keys": {
-        "a": "ChooseScreen: Add which kind of item?",
+        "a": "MenuScreen: Weapon, Armor, Item",
         "e": "FieldsDialog: Edit Staff",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Staff",
@@ -1557,7 +1557,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1759,7 +1759,7 @@
     "SheetSection#section-trib-treasury": {
       "active": "section-trib-treasury",
       "keys": {
-        "a": "ChooseScreen: Add to the Treasury",
+        "a": "MenuScreen: Vis, Silver, A loan, A fine",
         "e": "FieldsDialog: Edit Silver",
         "d": "ConfirmScreen",
         "m": "(disabled)",
@@ -2227,7 +2227,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -2399,7 +2399,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2461,7 +2461,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -2533,7 +2533,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2615,7 +2615,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2697,7 +2697,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "FieldsDialog: Edit a Link",
         "d": "ConfirmScreen",
         "m": "ChooseScreen: Go To",
@@ -2839,7 +2839,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -3065,7 +3065,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar",
         "e": "FieldsDialog: Edit a Link",
         "d": "ConfirmScreen",
         "m": "ChooseScreen: Go To",
@@ -3383,7 +3383,7 @@
     "SheetSection#section-trib-treasury": {
       "active": "section-trib-treasury",
       "keys": {
-        "a": "ChooseScreen: Add to the Treasury",
+        "a": "MenuScreen: Vis, Silver, A loan, A fine",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",

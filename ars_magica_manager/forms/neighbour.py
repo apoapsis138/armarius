@@ -25,6 +25,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     SectionOps,
     confirm_delete,
     not_offered,
@@ -207,6 +208,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
         apply,
         filters=("Kind",),
         help_id="neighbour-ruler",
+        kind=PickerKind.RECORD,
     )
 
 
@@ -317,6 +319,8 @@ def new_neighbour(saga: Saga, group: str | None = None) -> Command:
         lambda key: new_neighbour_form(saga, key),
         empty="No kind of neighbour has its book in play.",
         others=others,
+        kind=PickerKind.CATALOG,
+        catalog="neighbour_kinds",
     )
 
 

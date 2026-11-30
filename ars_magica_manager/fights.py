@@ -23,6 +23,7 @@ from .commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     notes,
@@ -684,6 +685,7 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
         lambda: _combatant_choices(saga, fight),
         chosen,
         help_id="fights",
+        kind=PickerKind.RECORD,
     )
 
 
@@ -727,7 +729,10 @@ def remove_combatant(saga: Saga, fight: Fight | None) -> Command:
         )
 
     return Choose(
-        "Remove which combatant?", lambda: _combatant_choices(saga, fight), chosen
+        "Remove which combatant?",
+        lambda: _combatant_choices(saga, fight),
+        chosen,
+        kind=PickerKind.RECORD,
     )
 
 
@@ -906,6 +911,7 @@ def break_group(saga: Saga, fight: Fight | None) -> Command:
             for _, g in groups
         ],
         chosen,
+        kind=PickerKind.RECORD,
     )
 
 

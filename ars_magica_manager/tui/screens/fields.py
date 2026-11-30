@@ -124,15 +124,20 @@ class ConfirmScreen(ModalDialog[bool]):
         yes_label: str = "Yes",
         yes_variant: ButtonVariant = "error",
         safe_answer: bool = False,
+        other_label: str = "",
     ) -> None:
         """`safe_answer` is the answer a stray key should give: False (No) for
         the usual "Delete X?"; True when No is the risky choice, which also
-        focuses Yes and makes Escape answer Yes."""
+        focuses Yes and makes Escape answer Yes. With `other_label`, a second
+        answer on its own button between Yes and No: it dismisses with True,
+        `chose_other` set."""
         super().__init__()
         self.message = message
         self.yes_label = yes_label
         self.yes_variant: ButtonVariant = yes_variant
         self.safe_answer = safe_answer
+        self.other_label = other_label
+        self.chose_other = False
 
     def compose(self) -> ComposeResult:
         with Vertical(id="confirm-dialog", classes="dialog-box"):
@@ -140,6 +145,8 @@ class ConfirmScreen(ModalDialog[bool]):
                 yield Static(self.message, id="confirm-message")
             with Horizontal(id="confirm-buttons"):
                 yield Button(self.yes_label, id="btn-yes", variant=self.yes_variant)
+                if self.other_label:
+                    yield Button(self.other_label, id="btn-other")
                 yield Button("No", id="btn-no")
 
     def on_mount(self) -> None:
@@ -162,7 +169,8 @@ class ConfirmScreen(ModalDialog[bool]):
         self.dismiss(False)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        self.dismiss(event.button.id == "btn-yes")
+        self.chose_other = event.button.id == "btn-other"
+        self.dismiss(event.button.id in ("btn-yes", "btn-other"))
 
 
 class FieldsDialog[ResultT = dict[str, Any]](ModalDialog[ResultT | None]):

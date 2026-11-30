@@ -27,6 +27,7 @@ from ars_magica_manager.tui.screens import (
     WorkspaceScreen,
 )
 from ars_magica_manager.tui.screens.creation_worksheet import CreationWorksheetScreen
+from ars_magica_manager.tui.screens.prompts import MenuScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -286,8 +287,8 @@ async def test_characteristics_step_fills_a_companion_from_an_array_placed():
         assert await wait_until(pilot, lambda: screen.step == "characteristics")
         assert "Points:        0 of 7" in _text(screen, "#ws-budget")
         await _press_button(pilot, screen, "Fill from an array")
-        picker = await _wait_for(pilot, app, ChooseScreen)
-        picker.dismiss(0)
+        await _wait_for(pilot, app, MenuScreen)
+        await pilot.press("1")
         dialog = await _wait_for(pilot, app, FieldsDialog)
         assert dialog.query_one("#fld-intelligence", Select).value == "2"
         assert dialog.query_one("#fld-quickness", Select).value == "-3"

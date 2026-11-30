@@ -24,6 +24,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -263,6 +264,8 @@ def _spell_field(
             Picked,
             empty="(no spells)",
             others=lambda: spell_forms.spell_choices(saga, set(), in_play=False),
+            kind=PickerKind.CATALOG,
+            catalog="spells",
         )
 
     return DialogField(

@@ -30,7 +30,7 @@ from .. import (
     shows,
     virtual_tabletop,
 )
-from ..commands import Choice, Choose, Command, Form, Refuse, notes
+from ..commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
@@ -114,6 +114,7 @@ def _copies(reads: Reads, kept: handout_list.Kept) -> Command:
         ],
         lambda index: _open(reads, kept.copies[index]),
         help_id=HELP_ID,
+        kind=PickerKind.RECORD,
     )
 
 
@@ -257,6 +258,7 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
         words,
         lambda step: steps[step](),
         help_id=HELP_ID,
+        kind=PickerKind.MENU,
     )
 
 
@@ -299,6 +301,7 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
             empty="None of your Handouts holds those words.",
             help_id=HELP_ID,
             filters=FILTERS,
+            kind=PickerKind.RECORD,
         )
 
     return Form(
@@ -336,6 +339,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
             lambda index: _copies(reads, found[index]),
             empty="Nothing has been shown to them yet.",
             help_id=HELP_ID,
+            kind=PickerKind.RECORD,
         )
     del saga
     kept = reads.arrangement(player_id)
@@ -362,6 +366,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
         empty="Nothing has been shown to you yet.",
         help_id=HELP_ID,
         filters=FILTERS,
+        kind=PickerKind.RECORD,
     )
 
 

@@ -10,7 +10,8 @@ opens, in turn, and records them:
   steps answered by the answers that follow;
 - a ChooseDialog: the label of the entry to choose (`everything(label)`
   ticks Show everything first);
-- a ConfirmDialog: True (yes) or False;
+- a MenuDrop (a menu): the label of the entry to pick;
+- a ConfirmDialog: True (yes) or False, or OTHER (its other answer);
 - a ChooseFile's Open window (QFileDialog): the path of the file;
 - None (any dialog): cancel.
 
@@ -35,8 +36,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ars_magica_manager.commands import OTHER
 from ars_magica_manager.gui.figures import FatigueLadder, WoundBox, WoundTrack
-from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
+from ars_magica_manager.gui.forms import (
+    ChooseDialog,
+    ConfirmDialog,
+    FieldsDialog,
+    MenuDrop,
+)
 from ars_magica_manager.paths import APP_NAME
 
 
@@ -66,7 +73,17 @@ def answering(window: Any, *answers: Any) -> list[QDialog]:
             else:
                 dialog.choose(answer)
             dialog.try_save()
+        elif isinstance(dialog, MenuDrop):
+            if callable(answer):
+                answer(dialog)
+            else:
+                dialog.choose(answer)
+            return dialog.result()
         elif isinstance(dialog, ConfirmDialog):
+            if answer is OTHER:
+                assert dialog.other is not None, "a question with no other answer"
+                dialog.other.click()
+                return dialog.result()
             return (
                 QDialog.DialogCode.Accepted if answer else QDialog.DialogCode.Rejected
             )

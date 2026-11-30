@@ -1,0 +1,147 @@
+"""Every picker declares its kind (commands.PickerKind): a catalog picker,
+naming its catalog; a record picker; or a menu, which has no search, no
+filters and no Show everything. The fourth kind, a question, is a
+Confirm: no Choose offers just two fixed answers."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+from ars_magica_manager.commands import (
+    OTHER,
+    Choice,
+    Choose,
+    Confirm,
+    Finished,
+    PickerKind,
+    drive,
+)
+
+ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
+
+#: What a menu leaves out: it is a short fixed set, not a list to narrow.
+NOT_ON_A_MENU = {"filters", "recent", "others"}
+
+
+def _chooses() -> list[tuple[str, ast.Call]]:
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "Choose"
+            ):
+                found.append((f"{where}:{node.lineno}", node))
+    return found
+
+
+def _keywords(call: ast.Call) -> dict[str, ast.expr]:
+    return {k.arg: k.value for k in call.keywords if k.arg is not None}
+
+
+def _kind(call: ast.Call) -> str:
+    """The kind a Choose names, as written (PickerKind.MENU -> "MENU")."""
+    value = _keywords(call).get("kind")
+    return value.attr if isinstance(value, ast.Attribute) else ""
+
+
+def test_every_choose_declares_its_kind():
+    chooses = _chooses()
+    assert len(chooses) > 50  # the scan finds the core's pickers
+    missing = [where for where, call in chooses if "kind" not in _keywords(call)]
+    assert not missing, "a Choose with no kind=: " + "; ".join(missing)
+
+
+def test_a_catalog_picker_names_its_catalog():
+    unnamed = [
+        where
+        for where, call in _chooses()
+        if _kind(call) == "CATALOG" and "catalog" not in _keywords(call)
+    ]
+    assert not unnamed, "a catalog picker with no catalog=: " + "; ".join(unnamed)
+
+
+def test_a_menu_has_no_search_filters_or_show_everything():
+    narrowed = [
+        f"{where} ({', '.join(sorted(NOT_ON_A_MENU & _keywords(call).keys()))})"
+        for where, call in _chooses()
+        if _kind(call) == "MENU" and NOT_ON_A_MENU & _keywords(call).keys()
+    ]
+    assert not narrowed, "a menu narrowed like a list: " + "; ".join(narrowed)
+
+
+def _two_fixed_answers(call: ast.Call) -> bool:
+    """Whether the Choose's entries are a list of just two Choice(...)
+    written out: a question, which a Confirm asks."""
+    entries = call.args[1] if len(call.args) > 1 else None
+    if isinstance(entries, ast.Lambda):
+        entries = entries.body
+    return (
+        isinstance(entries, ast.List)
+        and len(entries.elts) == 2
+        and all(
+            isinstance(e, ast.Call)
+            and isinstance(e.func, ast.Name)
+            and e.func.id == "Choice"
+            for e in entries.elts
+        )
+    )
+
+
+def test_no_choose_asks_a_question():
+    asked = [where for where, call in _chooses() if _two_fixed_answers(call)]
+    assert not asked, "two fixed answers are a question: ask a Confirm: " + "; ".join(
+        asked
+    )
+
+
+def test_a_question_answered_the_other_way_runs_its_other_step():
+    ran: list[str] = []
+    question = Confirm(
+        "Delete the story?",
+        lambda: ran.append("both"),
+        yes_label="Delete Both",
+        other_label="Keep Chapters",
+        other=lambda: ran.append("story only"),
+    )
+    assert isinstance(drive(question, lambda _q: OTHER), Finished)
+    assert isinstance(drive(question, lambda _q: True), Finished)
+    assert ran == ["story only", "both"]
+
+
+@pytest.mark.parametrize(
+    "pair",
+    [{"other_label": "Keep Chapters"}, {"other": lambda: None}],
+)
+def test_a_questions_other_answer_comes_with_its_button(pair: dict[str, object]):
+    with pytest.raises(ValueError, match="other"):
+        Confirm("Delete the story?", print, **pair)  # type: ignore[arg-type]
+
+
+def test_a_plain_question_answered_the_other_way_runs_nothing():
+    ran: list[str] = []
+    question = Confirm("Delete the story?", lambda: ran.append("deleted"))
+    with pytest.raises(ValueError, match="other"):
+        drive(question, lambda _q: OTHER)
+    assert ran == []
+
+
+def test_a_catalog_picker_without_its_catalog_is_refused():
+    with pytest.raises(ValueError, match="catalog"):
+        Choose("Add", list, print, kind=PickerKind.CATALOG)
+
+
+def test_a_menu_with_filters_is_refused():
+    with pytest.raises(ValueError, match="menu"):
+        Choose(
+            "Add",
+            lambda: [Choice("A", "a")],
+            print,
+            kind=PickerKind.MENU,
+            filters=("Type",),
+        )

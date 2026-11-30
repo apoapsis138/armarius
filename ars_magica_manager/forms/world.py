@@ -14,6 +14,7 @@ from ..commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -439,6 +440,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             "Link to what?",
             lambda: [Choice(LINK_NOUNS.get(k, k), k) for k in kinds],
             lambda kind: link_form(kind, None),
+            kind=PickerKind.MENU,
         )
 
     def remove(index: int) -> Command:
