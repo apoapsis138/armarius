@@ -378,7 +378,8 @@ card that has the focus, and type the new score on the card; the arrow
 keys step it by 1. Enter, or clicking away, saves at once, without
 asking; Esc leaves it as it was; Tab saves and goes on to the next card,
 Shift+Tab back to the one before. Any whole number is taken: beasts go well below -3 (a fish's
-Communication is -6, p. 436). **Characteristics** stays for the whole
+Communication is -6, p. 436). The **Characteristics** button at the end
+of the name's row, like this section's **Edit**, stays for the whole
 stat block.
 <!-- /gui -->
 

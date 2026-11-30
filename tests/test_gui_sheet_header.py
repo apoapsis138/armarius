@@ -385,7 +385,8 @@ def _follows_the_codex(page: Page) -> None:
 def _lined_up(page: Page) -> None:
     """The frame over the rail; the cards from the rail's edge to the
     header's right edge, over the chapter and the inspector both; their
-    Edit and the bookmark at the right end of the name's row, past it."""
+    Characteristics button and the bookmark at the right end of the name's
+    row, past it."""
     codex = page.codex
     cards, side, info = (_placed(page, w) for w in ("cards", "side", "info"))
     frame = _placed(page, "portrait")

@@ -4,7 +4,7 @@ out on so that it lines up with the Codex below.
 
 The header has two tracks: over the rail the portrait (or a symbol in its
 frame), the height of the whole header; past it, to the header's right
-edge, the name and state, with the cards' Edit button and the bookmark at
+edge, the name and state, with the cards' Characteristics button and the bookmark at
 the row's end, and the cards under them, running over the chapter and the
 inspector both.
 The header follows the Codex (SheetHeader.follow): when the window is
@@ -597,7 +597,8 @@ class HeaderGrid(QLayout):
         """The heights of the name's row and the cards' row: the name's
         row as tall as it needs at the header's `width`, where it wraps
         (a creature's facts), else at its preferred width, and never
-        shorter than the cards' Edit and the bookmark at its end."""
+        shorter than the cards' Characteristics button and the bookmark
+        at its end."""
         top = self._size("info", False).height()
         info = self._items.get("info")
         if width is not None and info is not None and info.hasHeightForWidth():
@@ -607,8 +608,9 @@ class HeaderGrid(QLayout):
         ).height()
 
     def _side_room(self) -> int:
-        """The room the name's row leaves at its end: the cards' Edit and
-        the bookmark, a gap before them, and the margin past them."""
+        """The room the name's row leaves at its end: the cards'
+        Characteristics button and the bookmark, a gap before them, and
+        the margin past them."""
         side = self._size("side", False).width()
         return (side + S if side else 0) + PAGE_MARGIN
 
@@ -750,7 +752,7 @@ class Frame(QWidget):
 
 
 def characteristics_side(edit: QWidget | None, bookmark: QWidget | None) -> QWidget:
-    """At the right end of the name's row: the cards' Edit button (if
+    """At the right end of the name's row: the cards' Characteristics button (if
     whoever sits here may change them), and the bookmark (if the page has
     one) after it, level with the top of the row."""
     box = QWidget()
