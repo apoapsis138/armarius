@@ -144,6 +144,12 @@ ADD_TITLES: dict[str | None, str] = {
     "Flaw": "Add a Flaw",
     None: "Add a Virtue or Flaw",
 }
+#: What each side's Add picker lists, as its search prompt names it.
+ADD_THINGS: dict[str | None, str] = {
+    "Virtue": "Virtues",
+    "Flaw": "Flaws",
+    None: "Virtues and Flaws",
+}
 
 
 def param_choices(
@@ -770,6 +776,7 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         offered,
         chosen,
         empty="(no more Virtues/Flaws available)",
+        things=f"Laboratory {ADD_THINGS[side]}",
         kind=PickerKind.CATALOG,
         catalog="lab_virtues_flaws",
     )
@@ -966,6 +973,7 @@ def virtue_flaw_ops(saga: Saga, owner: Owner, side: str | None = None) -> Sectio
             adder.chosen,
             empty="(no more Virtues/Flaws available)",
             others=adder.others,
+            things=ADD_THINGS[side],
             kind=PickerKind.CATALOG,
             catalog="virtues_flaws",
         )

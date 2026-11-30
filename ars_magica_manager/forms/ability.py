@@ -222,6 +222,7 @@ def ability_ops(
             ],
             chosen,
             empty="(no more Abilities available)",
+            things="Abilities",
             kind=PickerKind.CATALOG,
             catalog="abilities",
         ),

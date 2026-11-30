@@ -457,6 +457,7 @@ def add_boon_hook(saga: Saga, covenant: Covenant, kind: str) -> Choose:
         lambda: boon_hook_choices(saga, covenant, kind),
         details,
         empty=f"(no more {kind}s available)",
+        things=f"{kind}s",
         kind=PickerKind.CATALOG,
         catalog="boons_hooks",
     )

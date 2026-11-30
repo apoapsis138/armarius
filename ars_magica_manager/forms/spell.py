@@ -218,6 +218,7 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
             others=lambda: spell_choices(
                 saga, {k.spell_id for k in known}, in_play=False
             ),
+            things="spells",
             kind=PickerKind.CATALOG,
             catalog="spells",
         )

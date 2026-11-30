@@ -54,6 +54,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import saga_index
+from ..commands import search_prompt
 from ..models import Saga
 from ..siblings import Sibling
 from ..style.palettes import Palette
@@ -257,7 +258,7 @@ class FinderPanel(QFrame):
         layout.setContentsMargins(10, 10 + TOP_RULE, 10, 8)
         layout.setSpacing(6)
         self.field = QLineEdit()
-        self.field.setPlaceholderText("A name, a place or a Tribunal")
+        self.field.setPlaceholderText(search_prompt("records"))
         self.field.setAccessibleName("Find")
         self.field.setClearButtonEnabled(True)
         self.field.addAction(
