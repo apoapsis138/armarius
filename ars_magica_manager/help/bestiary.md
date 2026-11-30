@@ -88,7 +88,7 @@ lists take the usual [keys](help:keys-acting).
 <!-- gui -->
 The header lines up with the page below it, as a character's does: the
 framed creature symbol sits over the rail, its name, facts and **Edit**
-across the top with the cards' own **Edit** at the row's end, and the
+across the top with the cards' **Characteristics** button at the row's end, and the
 Characteristic cards under them, from the rail to the window's right
 edge. They keep in line when the window is resized. **Display** in the
 Manage chapter sets the cards in **One row** of eight or **Two rows** of
@@ -378,7 +378,9 @@ card that has the focus, and type the new score on the card; the arrow
 keys step it by 1. Enter, or clicking away, saves at once, without
 asking; Esc leaves it as it was; Tab saves and goes on to the next card,
 Shift+Tab back to the one before. Any whole number is taken: beasts go well below -3 (a fish's
-Communication is -6, p. 436). **Edit** stays for the whole stat block.
+Communication is -6, p. 436). The **Characteristics** button at the end
+of the name's row, like this section's **Edit**, stays for the whole
+stat block.
 <!-- /gui -->
 
 Then come:

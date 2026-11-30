@@ -385,7 +385,8 @@ def _follows_the_codex(page: Page) -> None:
 def _lined_up(page: Page) -> None:
     """The frame over the rail; the cards from the rail's edge to the
     header's right edge, over the chapter and the inspector both; their
-    Edit and the bookmark at the right end of the name's row, past it."""
+    Characteristics button and the bookmark at the right end of the name's
+    row, past it."""
     codex = page.codex
     cards, side, info = (_placed(page, w) for w in ("cards", "side", "info"))
     frame = _placed(page, "portrait")
@@ -440,6 +441,27 @@ def test_the_bookmark_ends_the_name_row(app, shown):
     right = _x(page, page.header) + page.header.width() - PAGE_MARGIN
     assert _x(page, ribbon) + ribbon.width() <= right
     assert ribbon.mapTo(page.header, QPoint()).y() < _placed(page, "cards").y()
+
+
+@pytest.mark.parametrize(
+    "shown",
+    [lambda: _shown_sheet(in_creation=True), _shown_familiar, _shown_creature],
+)
+def test_the_cards_edit_is_labelled_characteristics(app, shown):
+    """Labelled apart from the record's own Edit beside it."""
+    page = shown()
+    assert page.characteristics_edit.text().strip() == "Characteristics"
+    assert page.characteristics_edit.toolTip() == "Edit Characteristics"
+
+
+@pytest.mark.parametrize("shown", [_shown_sheet, _shown_familiar, _shown_creature])
+def test_the_cards_sit_one_spacing_step_under_the_name_row(app, shown):
+    """The gap under the name's row is the S token, not a number of its own."""
+    page = shown()
+    info, cards = _placed(page, "info"), _placed(page, "cards")
+    top = max(info.geometry().bottom(), _placed(page, "side").geometry().bottom())
+    # QRect.bottom() is the last pixel row, one short of where the next begins.
+    assert cards.y() == top + 1 + S
 
 
 def test_a_creatures_cards_edit_sits_past_the_creatures_own_edit(app):

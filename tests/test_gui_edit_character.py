@@ -56,7 +56,7 @@ def _saved(saga_id: str):
 
 
 def test_the_header_edits_character_info_and_characteristics(app):
-    # The Characteristics' Edit shows only In Creation.
+    # The cards' Characteristics button shows only In Creation.
     window, saga_id = _window(
         lambda saga: setattr(saga.characters[0], "in_creation", True)
     )

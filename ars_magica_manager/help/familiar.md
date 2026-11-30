@@ -37,7 +37,7 @@ chapter is open. The header shows the familiar's name, its magus, its Size,
 Wound Multiplier, Base Soak, Magic Resistance and Magic Might. It lines up
 with the page below it, as a character's does: the framed familiar symbol
 sits over the rail, the cards run from the rail to the window's right
-edge, and their **Edit** button and the bookmark sit at the end of the
+edge, and their **Characteristics** button and the bookmark sit at the end of the
 name's row. They keep in line when the window is resized. The rail on
 the left lists the chapters:
 
@@ -225,7 +225,7 @@ The eight Characteristics, with Base Soak and Magic Resistance below them.
 <!-- help: tab-fam-characteristics; gui -->
 
 The familiar's eight Characteristics, as cards, and its defences, Base
-Soak and Magic Resistance, in the header. The cards' **Edit** button, at
+Soak and Magic Resistance, in the header. The cards' **Characteristics** button, at
 the end of the name's row by the bookmark, types in all ten figures in
 one form. Click a card to see it in the inspector: what the
 Characteristic is for, as the book describes it, and its score. The card
@@ -290,7 +290,7 @@ away plain injuries first (no other source, stable rolls or first aid),
 so those wounds stay.
 
 Unlike a character, the familiar has no Soak adjustment here. Its Base Soak
-is typed in with the Characteristic cards' **Edit** button (see
+is typed in with the **Characteristics** button by the cards (see
 [Characteristics](help:tab-fam-characteristics)).
 <!-- /gui -->
 
