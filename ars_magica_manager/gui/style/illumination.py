@@ -431,6 +431,44 @@ def _paint_letter(
     painter.restore()
 
 
+# -- a name's gilt-edged initial --
+
+
+#: The gilt band on a letter's outline, as a fraction of its font's height
+#: (never under the least pixels that still show as gold), and the ink
+#: line along it as a fraction of the band. Half of each lies outside the
+#: letter.
+_EDGE, _EDGE_LEAST, _EDGE_INK = 0.08, 2.4, 0.4
+
+
+def gilt_width(font: QFont) -> float:
+    """How wide gilt_edge's band is on a letter in `font`; half of it
+    reaches outside the letter."""
+    return max(_EDGE_LEAST, QFontMetricsF(font).height() * _EDGE)
+
+
+def gilt_edge(painter: QPainter, shape: QPainterPath, font: QFont) -> None:
+    """Gild the outline of `shape`, a letter in `font`: a band of burnished
+    gold as wide all round, with an ink line along the letter's side of
+    it. Drawn before the letter is filled, so only its outer half shows:
+    an edge on the letter, never a second letter beside it."""
+    width = gilt_width(font)
+    for brush, w in (
+        (gold(shape.boundingRect()), width),
+        (QBrush(INK), width * _EDGE_INK),
+    ):
+        painter.strokePath(
+            shape,
+            QPen(
+                brush,
+                w,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            ),
+        )
+
+
 # -- a name's small illuminated initial --
 
 #: A small initial's ground: how far it reaches round the letter, and the

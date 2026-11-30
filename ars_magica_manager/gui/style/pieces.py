@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from ...style import fonts
 from ...style.palettes import Palette
-from . import gilding, liveries
+from . import families, gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
 
@@ -199,7 +199,7 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     """A passage's opening letter, `size` points high: in the display face
     in the heading's colour, or a small illuminated letter in a House
     theme that paints its initials so."""
-    if liveries.look(p).quartered_initials:
+    if isinstance(liveries.look(p), families.QuarteredInitials):
         return PaintedInitial(letter, p, size)
     label = QLabel(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))
