@@ -1002,7 +1002,7 @@ class CharacterSheet(QWidget):
         return button
 
     def _characteristics_side(self) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button, only
+        """At the end of the name's row: the cards' Edit button, only
         while the character is In Creation (In Play the cards are edited
         one at a time), and the bookmark."""
         self.characteristics_edit = changing_button(

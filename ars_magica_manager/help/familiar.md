@@ -36,9 +36,10 @@ The header and the Characteristic cards under it stay on the page whichever
 chapter is open. The header shows the familiar's name, its magus, its Size,
 Wound Multiplier, Base Soak, Magic Resistance and Magic Might. It lines up
 with the page below it, as a character's does: the framed familiar symbol
-sits over the rail, the cards over the chapter, and their **Edit** button
-and the bookmark over the inspector. They keep in line when the window is
-resized or the inspector's edge is dragged. The rail on the left lists the
+sits over the rail, the cards run from the rail to the window's right
+edge, and their **Edit** button and the bookmark sit at the end of the
+name's row. They keep in line when the window is resized. The rail on
+the left lists the
 chapters:
 
 - Identity & Cords
@@ -224,9 +225,9 @@ The eight Characteristics, with Base Soak and Magic Resistance below them.
 ## Characteristics
 <!-- help: tab-fam-characteristics; gui -->
 
-The familiar's eight Characteristics, as cards over the chapter, and its
-defences, Base Soak and Magic Resistance, in the header. The **Edit**
-button beside the cards, over the inspector, types in all ten figures in
+The familiar's eight Characteristics, as cards, and its defences, Base
+Soak and Magic Resistance, in the header. The cards' **Edit** button, at
+the end of the name's row by the bookmark, types in all ten figures in
 one form. Click a card to see it in the inspector: what the
 Characteristic is for, as the book describes it, and its score. The card
 stays outlined until something else on the page is chosen.
