@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 
 from .. import catalog
+from ..markup import plural
 from ..models import Character, Saga
 from . import creation_access as access
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
@@ -209,7 +210,7 @@ def finish_checks(saga: Saga, record: Record) -> list[Check]:
         _check(
             label,
             (b.confidence_score, b.confidence_points) == (score, points),
-            f"{b.confidence_score}, {b.confidence_points} points",
+            f"{b.confidence_score}, {plural(b.confidence_points, 'point')}",
             CONFIDENCE_SOURCE,
         )
     )

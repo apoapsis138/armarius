@@ -95,7 +95,7 @@ from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import (
     CHARGED,
     LINE,
@@ -1494,7 +1494,7 @@ class CharacterSheet(QWidget):
             stack.setSpacing(10)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
                     *cards,
                     buttons=verb_buttons(ops, chooser, self.run, p),

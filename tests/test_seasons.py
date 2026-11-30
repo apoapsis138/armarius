@@ -670,7 +670,7 @@ def test_a_seasons_record_lists_everyone_by_covenant():
         "Spring 1220",
         "",
         "Keep",
-        "  Leandro: Practice: Latin -- Latin +4 xp",
+        "  Leandro: Practice: Latin — Latin +4 xp",
         "  Alys: ☞ nothing planned",
     ]
 
@@ -715,7 +715,7 @@ async def test_advancing_shows_the_seasons_results_and_keeps_them():
     async with app.run_test(size=(140, 60)) as pilot:
         workspace = await _advance(pilot, app)
         text = strip_markup(str(app.screen.query_one("#summary-text", Static).content))
-        assert "Leandro: Practice: Latin -- Latin +4 xp" in text
+        assert "Leandro: Practice: Latin — Latin +4 xp" in text
         await pilot.press("enter")
         assert await wait_until(pilot, lambda: app.screen is workspace)
         tree = workspace.query_one("#nav-tree", Tree)

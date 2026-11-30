@@ -13,6 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from ..markup import plural
 from ..models import Breakthrough, Character, ResearchAttempt
 from . import experiment
 
@@ -75,7 +76,7 @@ def step(goal: Breakthrough) -> int:
 def target_text(goal: Breakthrough) -> str:
     """The goal's points, with its target unless the storyguide keeps it."""
     if goal.hidden_target and not goal.reached:
-        return f"{goal.points} points (target kept by the storyguide)"
+        return f"{plural(goal.points, 'point')} (target kept by the storyguide)"
     return f"{goal.points}/{goal.target} points"
 
 

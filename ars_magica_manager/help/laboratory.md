@@ -84,13 +84,13 @@ Virtues and Base Safety from the
 
 The eight Characteristics are Size, Refinement, General Quality, Upkeep,
 Safety, Warping, Health and Aesthetics. Each shows three figures: the value
-you type, what the laboratory's Virtues and Flaws add, and the total.
+you enter, what the laboratory's Virtues and Flaws add, and the total.
 <!-- tui -->
-`e` edits only the typed values.
+`e` edits only the entered values.
 <!-- /tui -->
 <!-- gui -->
 They're drawn as a compass rose beside a card for each. **Edit** changes
-only the typed values. Clicking a card shows where its total comes from,
+only the entered values. Clicking a card shows where its total comes from,
 naming each Virtue and Flaw's part (a Servant's with whose Intelligence it
 is).
 <!-- /gui -->
@@ -329,8 +329,8 @@ Virtue, delete this one and add the other.
 A few Virtues add Safety worked out from an Intelligence (DE Chapter 8):
 
 - **Servant** asks for the servant. That's one of the saga's grogs (those
-  of the laboratory's covenant first) or, with none chosen, the servant's
-  Intelligence typed in. It adds half that Intelligence, rounded up, to
+  of the laboratory's covenant first) or, with none chosen, an Intelligence
+  you enter for the servant. It adds half that Intelligence, rounded up, to
   Safety. A chosen grog's Intelligence is read from their sheet each time,
   so it follows aging or any change to it.
 - **Greater Guardian** and **Greater Horde** ask for the creature's

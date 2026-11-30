@@ -334,7 +334,7 @@ def ability_form(
 
 
 def parameter_fields(parameters: Sequence[str]) -> list[DialogField]:
-    """What a templated catalog Ability ("Craft: {craft}") needs named."""
+    """What a templated catalog Ability ("Craft: (Craft)") needs named."""
     return [
         DialogField(
             param, param.title(), "text", "", required=True, placeholder="e.g. Creo"
@@ -345,9 +345,9 @@ def parameter_fields(parameters: Sequence[str]) -> list[DialogField]:
 
 def _ability_label(entry: AbilityDef) -> str:
     """A catalog Ability as the list of them names it, as the terminal's
-    picker does: "Craft: {craft}  [General]  (needs: craft)"."""
+    picker does: "Craft: (Craft)  [General]"."""
     needs = catalog.needs_note(entry.name, entry.parameters)
-    return f"{entry.name}  [{entry.category}]{needs}"
+    return f"{catalog.blank_name(entry.name)}  [{entry.category}]{needs}"
 
 
 def ability_choices(
@@ -396,7 +396,7 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
         if not entry.parameters:
             return details(entry.name, entry.category)
         return Form(
-            escape(entry.name),
+            escape(catalog.blank_name(entry.name)),
             lambda: parameter_fields(entry.parameters),
             lambda values: details(
                 catalog.resolve_ability_name(

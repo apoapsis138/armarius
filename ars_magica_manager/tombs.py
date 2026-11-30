@@ -38,7 +38,7 @@ from . import place_events, sourcebooks
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import escape, plural
 from .models import Character, Neighbour, Saga, details_list
 from .neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
 from .references import Fact
@@ -220,7 +220,9 @@ def tomb_facts(_saga: Saga, place: Neighbour) -> list[Fact]:
         Fact(
             "Hooks",
             ": ".join(
-                p for p in (f"{hook_points} points" if hook_points else "", hooks) if p
+                p
+                for p in (plural(hook_points, "point") if hook_points else "", hooks)
+                if p
             ),
         ),
         Fact("Boons", str(d.get("tomb_boons") or "").strip()),

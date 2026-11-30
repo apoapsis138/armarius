@@ -101,7 +101,7 @@ def test_a_laboratory_virtue_is_deleted_and_adding_offers_the_catalog(app):
     assert isinstance(page, LaboratoryPage)
     page.codex.open_chapter("Virtues & Flaws")
     asked = answering(window, None)
-    virtues = section_buttons(page, "Virtues  ·  1 points")
+    virtues = section_buttons(page, "Virtues  ·  1 point")
     virtues["Add"].click()
     assert isinstance(asked[0], ChooseDialog)
     assert asked[0].windowTitle() == "Add a Laboratory Virtue"
