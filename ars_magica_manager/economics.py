@@ -395,7 +395,7 @@ def _labor_savings(
 MAGIC_RULE = (
     "1 pound a magnitude of each device doing covenfolk's work, 5 a magnitude "
     "of each Ritual cast this year (with the laborers, at most 50% of "
-    "Provisions); bread from magical grain; and any typed"
+    "Provisions); bread from magical grain; and any entered"
 )
 
 

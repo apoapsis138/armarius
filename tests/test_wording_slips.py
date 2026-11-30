@@ -5,7 +5,7 @@ log's dash is test_seasons')."""
 
 from __future__ import annotations
 
-from ars_magica_manager import catalog, dice_text, faith, health
+from ars_magica_manager import catalog, dice_text, economics, faith, health
 from ars_magica_manager.commands import Choose, Form
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import character as character_forms
@@ -121,6 +121,10 @@ def test_a_cherubs_power_costs_one_point():
     assert divine_build.AngelicPower("Word", (1, 3), 0, "Mentem").cost_text() == (
         "1 or 3 points"
     )
+
+
+def test_the_magic_savings_rule_says_entered():
+    assert economics.MAGIC_RULE.endswith("and any entered")
 
 
 def test_the_magic_savings_working_says_entered():

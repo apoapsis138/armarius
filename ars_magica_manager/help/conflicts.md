@@ -104,7 +104,7 @@ leaves.
 - **Add Combatant** adds one of these to a side:
   - A character with one of the weapons they carry. Their figures, wounds and Fatigue come from their sheet, and wounds they take are written onto it.
   - A creature of the Bestiary with one of its attacks. Its figures are copied. You can add several at once (Wolf 1, Wolf 2...), each with its own wounds.
-  - A fighter with figures typed in, such as Init, Attack, Defence, Damage, Soak, Size, Combat Ability and Leadership.
+  - A fighter with figures entered by hand, such as Init, Attack, Defence, Damage, Soak, Size, Combat Ability and Leadership.
 
   A character with no weapon fights with the book's Fist. Any of them may also be:
   - **Mounted**. Ride, at most +3, adds to its Attack and Defence (DE p. 397). A character's Ride comes from the sheet, and a typed fighter's is typed. A Gifted rider without the Gentle Gift is warned that a horse throws them without magic (DE pp. 82, 205). A mounted character's lance fights as a Single Weapon. On foot it's a long spear, fought with Great Weapon (DE pp. 400-401; Lords of Men p. 126).

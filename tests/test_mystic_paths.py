@@ -265,7 +265,7 @@ def test_a_monist_ascends_at_one_point_to_the_gloom():
     assert notes[-1] == "Stress die 2; Stress die 9"
     assert "Stress die 2; Stress die 9" in clara.diary[-1].details
     later = seasons.gain_warping(saga, clara, 1, Faces(9, 0), aura=0, realm="Divine")
-    assert any("1 experience point " in line for line in later)
+    assert any("Divine Gloom: 1 experience point among" in line for line in later)
 
 
 def test_a_contemplative_ascends_to_the_divine_form():

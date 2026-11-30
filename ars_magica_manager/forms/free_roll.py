@@ -181,7 +181,7 @@ def free_roll_form(saga: Saga, session: Session, who: str, submit: Submit) -> Fo
                 "Modifier",
                 "int",
                 0,
-                hint="Characteristic + Ability + anything else, entered.",
+                hint="Characteristic + Ability + anything else, added up.",
             ),
             DialogField(
                 "botch_dice",
