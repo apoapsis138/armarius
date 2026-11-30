@@ -539,7 +539,7 @@ class HeaderGrid(QLayout):
         self._items: dict[str, QLayoutItem] = {}
         #: The rail's width, with the rule beside it, as the Codex opens
         #: until it says otherwise (fit).
-        self.left = Codex.SIZES[0] + 1
+        self.rail = Codex.SIZES[0] + 1
 
     def place(self, where: str, widget: QWidget) -> None:
         """Put `widget` in the place `where`, in place of any there."""
@@ -557,8 +557,8 @@ class HeaderGrid(QLayout):
         return item.widget() if item is not None else None
 
     def set_rail(self, left: int) -> None:
-        if left != self.left:
-            self.left = left
+        if left != self.rail:
+            self.rail = left
             self.invalidate()
 
     def addItem(self, item: QLayoutItem) -> None:
@@ -617,7 +617,7 @@ class HeaderGrid(QLayout):
         chapter, or further left, over the portrait's track, when there
         isn't room for it there."""
         portrait_least = self._least("portrait", FOOT_GAP)
-        left = max(portrait_least, min(self.left, width))
+        left = max(portrait_least, min(self.rail, width))
         info_least = self._least("info", PAGE_MARGIN) + self._side_room()
         return max(portrait_least, min(left, width - info_least))
 
@@ -639,12 +639,12 @@ class HeaderGrid(QLayout):
     def _measure(self, minimum: bool) -> QSize:
         top, lower = self._rows()
         height = max(top + ROW_GAP + lower, self._size("portrait", True).height())
-        below = self.left + self._size("cards", minimum).width() + 2 * PAGE_MARGIN
+        below = self.rail + self._size("cards", minimum).width() + 2 * PAGE_MARGIN
         info = self._size("info", minimum).width() + PAGE_MARGIN + self._side_room()
         # Where room is short the name's row runs on over the portrait's
         # track (setGeometry), so at its least it needs no more than it
         # would beside the portrait at its least.
-        start = self._least("portrait", FOOT_GAP) if minimum else self.left
+        start = self._least("portrait", FOOT_GAP) if minimum else self.rail
         return QSize(max(start + info, below), height)
 
     def sizeHint(self) -> QSize:
@@ -659,7 +659,7 @@ class HeaderGrid(QLayout):
         top, lower = self._rows(width)
         # The portrait's track is never narrower than its least, even with
         # the rail dragged shut.
-        left = max(self._least("portrait", FOOT_GAP), min(self.left, width))
+        left = max(self._least("portrait", FOOT_GAP), min(self.rail, width))
         start = self._info_start(width)
         end = x + width - PAGE_MARGIN
         side = self._size("side", False).width()

@@ -25,8 +25,7 @@ the page whichever chapter is open. The header lines up with the page
 below it: the portrait sits over the rail, the cards run from the rail to
 the window's right edge, and their **Edit** button and the bookmark sit
 at the end of the name's row. They keep in line when the window is
-resized. The
-rail on the left lists the chapters:
+resized. The rail on the left lists the chapters:
 
 - Description
 - Abilities

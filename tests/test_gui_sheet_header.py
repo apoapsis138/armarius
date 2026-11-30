@@ -24,6 +24,7 @@ from ars_magica_manager import familiars as fam
 from ars_magica_manager import settings
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
+from ars_magica_manager.gui.bookmark import Ribbon
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.familiar import FamiliarPage
 from ars_magica_manager.gui.sheet_header import (
@@ -160,16 +161,9 @@ def test_the_cards_sit_in_two_rows_until_one_row_is_chosen(app):
 
 def test_the_cards_run_from_the_rail_to_the_right_edge_as_the_codex_changes(app):
     sheet = _shown_sheet()
-    codex = sheet.codex
-    _lined_up(sheet)
-    rail, chapter, _inspector = codex.sizes()
-    codex.moveSplitter(rail + chapter - 200, 2)
-    _settle()
-    assert codex.sizes()[2] > _inspector
-    _lined_up(sheet)
-    sheet.window_.resize(1300, 900)
-    _settle()
-    _lined_up(sheet)
+    inspector = sheet.codex.sizes()[2]
+    _follows_the_codex(sheet)
+    assert sheet.codex.sizes()[2] != inspector
 
 
 def _shown_edits(page: Page) -> list[QPushButton]:
@@ -224,7 +218,7 @@ def test_the_cards_get_their_whole_width_at_the_headers_hint(app):
     sheet = _shown_sheet()
     grid = sheet.header.grid
     cards = _placed(sheet, "cards").sizeHint().width()
-    assert grid.sizeHint().width() >= grid.left + cards + 2 * PAGE_MARGIN
+    assert grid.sizeHint().width() >= grid.rail + cards + 2 * PAGE_MARGIN
 
 
 @pytest.mark.parametrize("width", [1366, 1600])
@@ -261,7 +255,7 @@ def test_the_cards_start_wherever_the_rails_edge_is(app):
     grid.set_rail(sheet.codex.sizes()[0] + 120)
     _settle()
     cards = _placed(sheet, "cards")
-    assert cards.x() == grid.left + PAGE_MARGIN
+    assert cards.x() == grid.rail + PAGE_MARGIN
     sheet.header.fit()
     _settle()
     _lined_up(sheet)
@@ -438,7 +432,17 @@ def test_a_creatures_long_facts_are_given_their_whole_height(app):
     assert info.geometry().bottom() < cards.geometry().top()
 
 
-def test_a_creatures_cards_edit_sits_at_the_end_of_its_name_row_past_its_own(app):
+@pytest.mark.parametrize("shown", [_shown_sheet, _shown_familiar, _shown_creature])
+def test_the_bookmark_ends_the_name_row(app, shown):
+    page = shown()
+    side = _placed(page, "side")
+    [ribbon] = side.findChildren(Ribbon)
+    right = _x(page, page.header) + page.header.width() - PAGE_MARGIN
+    assert _x(page, ribbon) + ribbon.width() <= right
+    assert ribbon.mapTo(page.header, QPoint()).y() < _placed(page, "cards").y()
+
+
+def test_a_creatures_cards_edit_sits_past_the_creatures_own_edit(app):
     page = _shown_creature()
     assert _placed(page, "side").findChildren(QPushButton) == [
         page.characteristics_edit

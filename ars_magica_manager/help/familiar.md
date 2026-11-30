@@ -39,8 +39,7 @@ with the page below it, as a character's does: the framed familiar symbol
 sits over the rail, the cards run from the rail to the window's right
 edge, and their **Edit** button and the bookmark sit at the end of the
 name's row. They keep in line when the window is resized. The rail on
-the left lists the
-chapters:
+the left lists the chapters:
 
 - Identity & Cords
 - Virtues & Flaws
