@@ -155,6 +155,26 @@ def test_every_picker_is_720_by_620_with_or_without_details() -> None:
     assert (without.width(), without.height()) == (720, 620)
 
 
+def _picker_without_details(kind: commands.PickerKind) -> ChooseDialog:
+    step = commands.Choose(
+        "Choose a tale",
+        lambda: [Choice("Short", 2)],
+        lambda value: value,
+        kind=kind,
+        catalog="spells" if kind is commands.PickerKind.CATALOG else "",
+    )
+    return _opened(ChooseDialog("Choose a tale", step.choices(), SCRIPTORUM, step=step))
+
+
+@pytest.mark.usefixtures("app")
+def test_a_catalog_picker_always_has_its_details_pane() -> None:
+    catalog = _picker_without_details(commands.PickerKind.CATALOG)
+    record = _picker_without_details(commands.PickerKind.RECORD)
+
+    assert catalog.details.isVisibleTo(catalog)
+    assert not record.details.isVisibleTo(record)
+
+
 @pytest.mark.usefixtures("app")
 def test_the_search_prompt_names_the_things_searched() -> None:
     named = _add_a_spell()

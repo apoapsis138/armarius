@@ -750,7 +750,10 @@ class ChooseDialog(FormWindow):
         split.addWidget(self.list)
         split.addWidget(details)
         split.setSizes([360, 320])
-        if not any(choice.detail for choice in choices):
+        # A catalog picker always shows its entry's details; another only
+        # when some choice has any.
+        catalog = step is not None and step.kind is PickerKind.CATALOG
+        if not catalog and not any(choice.detail for choice in choices):
             details.hide()
         self.column.addWidget(split, 1)
         self.empty = text(plain(empty), p["dim"], serif(12.5, italic=True))
