@@ -20,6 +20,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent
 from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from .. import page_summary
 from .. import worksheet as ws
 from .. import worksheet_feedback as feedback
 from ..commands import Command, SectionOps
@@ -70,12 +71,7 @@ class WorksheetPage(QWidget):
         )
         self.broken = broken_line(saga, record, palette, self.open_step)
         outer.addWidget(self.broken)
-        self.codex = Codex(palette)
-        self.codex.inspect(
-            "Creation Worksheet",
-            "",
-            "[dim]Choose a row of a step's list to see it here.[/]",
-        )
+        self.codex = Codex(palette, page_summary.worksheet(saga, record))
         self.steps = rules.steps_for(record)
         for step in self.steps:
             self.codex.add(

@@ -22,6 +22,7 @@ from .. import (
     artwork,
     hall,
     meeting,
+    page_summary,
     section_verbs,
     tribunal_packages,
     tribunals,
@@ -94,7 +95,7 @@ class TribunalPage(QWidget):
         outer.addWidget(
             with_bookmark(self._header(), controls.bookmark(p) if controls else None)
         )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.tribunal(saga, tribunal))
         self.ops = section_verbs.ops_of(saga, tribunal)
         self.ops[BUSINESS_SECTION] = self._with_opening_card(self.ops[BUSINESS_SECTION])
         self.codex.add("Roster", "tribunal", self._roster())

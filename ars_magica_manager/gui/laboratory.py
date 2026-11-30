@@ -32,6 +32,7 @@ from .. import (
     deeds,
     giving,
     lab_planning,
+    page_summary,
     picture_files,
     research_text,
     saga_index,
@@ -211,7 +212,7 @@ class LaboratoryPage(QWidget):
                 self._header(), controls.bookmark(palette) if controls else None
             )
         )
-        self.codex = Codex(palette)
+        self.codex = Codex(palette, page_summary.laboratory(saga, lab))
         self.inspector = self.codex.inspector
         outer.addWidget(self._characteristics())
         builders = {

@@ -248,6 +248,8 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 
 The Inspector, on the right of a record's page, shows in full whatever you last clicked on the page, such as a row, a card, a book or a spell.
 
+Until you click something, it shows a short summary of the page: a character's kind, age, covenant and laboratory; a covenant's aura and how many magi, companions, grogs and laboratories it has; a laboratory's owner, aura and totals; the season and how many seasons are recorded and planned on the Seasons page; and so on for every page.
+
 The theme is the look the whole app is drawn in: Scriptorum (aged parchment and iron gall ink), Scriptorum Dark (vellum by candlelight), or a House's own. Choose it in the [Settings window](help:settings-window), from the gear at the right of the top bar. The desktop remembers your choice on this computer and opens in it next time.
 
 While a saga is open, the headpiece band under the top bar carries the present season's medallion at its centre. It's drawn in the set the saga chooses, its Medallion style setting. The same medallions mark the seasons elsewhere:
