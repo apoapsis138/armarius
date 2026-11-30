@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from . import catalog, story_chapters, viewing
 from .arts import ART_ABBREVIATIONS
-from .markup import escape, markdown_text
+from .markup import escape, markdown_text, ordinal
 from .models import (
     BOON_HOOK_DETAIL,
     CHAPTER,
@@ -229,14 +229,6 @@ def rows(diary: Sequence[CovenantDiaryEntry]) -> list[tuple[int | None, str]]:
     return result
 
 
-def _ordinal(number: int) -> str:
-    if 10 <= number % 100 <= 20:
-        suffix = "th"
-    else:
-        suffix = {1: "st", 2: "nd", 3: "rd"}.get(number % 10, "th")
-    return f"{number}{suffix}"
-
-
 def linked_story_note(covenant: Covenant, index: int) -> str:
     """For a Story Event linked to a Hook: which story against that Hook it
     is, in date order, and roughly how many overcome it ("" otherwise)."""
@@ -260,7 +252,7 @@ def linked_story_note(covenant: Covenant, index: int) -> str:
         and covenant.diary[i].boon_hook_id == entry.boon_hook_id
     ]
     needed = STORIES_TO_OVERCOME.get(definition.tier)
-    note = f"{_ordinal(linked.index(index) + 1)} story against this Hook"
+    note = f"{ordinal(linked.index(index) + 1)} story against this Hook"
     if needed is not None:
         note += f"; a {definition.tier} Hook takes about {needed} to overcome"
     return note

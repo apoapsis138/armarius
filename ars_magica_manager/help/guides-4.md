@@ -48,7 +48,7 @@ Type in the creature's statistics as the rules or your storyguide give them.
 <!-- /tui -->
 <!-- gui -->
 1. **Fill in its info.** Click **Edit** beside the familiar's name to fill in its [Familiar Info](help:section-fam-info): Species / Description, Magic Might Score, Current Might Pool, Size and Wound Multiplier. The binding below needs the Might and Size.
-2. **Type its Characteristics.** Click **Edit** beside the Characteristic cards, over the inspector, to type the eight [Characteristics](help:tab-fam-characteristics), Base Soak and Magic Resistance.
+2. **Type its Characteristics.** Click **Edit** beside the Characteristic cards, over the inspector, to type the eight [Characteristics](help:tab-fam-characteristics), Base Soak and Magic Resistance. To change one score later, double-click its card and type it there.
 3. **Add its weapons.** In the [Combat & Health chapter](help:tab-fam-combat), add its natural weapons with **Add** in [Natural Weapons & Attacks](help:section-fam-natural-weapons). [Go there](go:tab-fam-combat)
 4. **Add its Abilities.** In the [Abilities chapter](help:tab-fam-abilities), add its Abilities with **Add**. It shares its magus's Language scores, so there's no need to add those. [Go there](go:tab-fam-abilities)
 5. **Add its Virtues and Flaws.** In the [Virtues & Flaws chapter](help:tab-fam-vf), add them with **Add** under each. In the Identity & Cords chapter, add any [Personality Traits](help:section-fam-personality-traits) and [Reputations](help:section-fam-reputations). [Go there](go:tab-fam-vf)
@@ -1249,7 +1249,7 @@ Work down the stat block, a heading at a time.
 7. **Appearance.** On the [Description tab](help:tab-cr-description) (`4`), press `e` in [Description](help:section-cr-description) for its appearance, equipment and notes. [Go there](go:tab-cr-description)
 <!-- /tui -->
 <!-- gui -->
-1. **Characteristics, Soak, Fatigue and Encumbrance.** In the [Traits chapter](help:tab-cr-traits), click **Edit** in [Characteristics](help:section-cr-characteristics). Tick **Cunning** when the block gives Cun in place of Int. Untick **Can tire** or **Can be wounded** when the book says it does neither. [Go there](go:tab-cr-traits)
+1. **Characteristics, Soak, Fatigue and Encumbrance.** In the [Traits chapter](help:tab-cr-traits), click **Edit** in [Characteristics](help:section-cr-characteristics). Tick **Cunning** when the block gives Cun in place of Int. Untick **Can tire** or **Can be wounded** when the book says it does neither. To fix one score, double-click its card and type it there. [Go there](go:tab-cr-traits)
 2. **Virtues, Flaws, Qualities and Inferiorities.** Add each with **Add** in [Virtues, Flaws and Qualities](help:section-cr-virtues-flaws). Then add the [Personality Traits](help:section-cr-personality-traits), [Reputations](help:section-cr-reputations) and [Abilities](help:section-cr-abilities).
 3. **Combat.** In the [Combat chapter](help:tab-cr-combat), add each natural weapon with **Add** in [Combat](help:section-cr-attacks), typing the totals the book prints. The Wound Penalties follow from the Size, so there's nothing to type for them. Check them against the book's. [Go there](go:tab-cr-combat)
 4. **Powers.** In the [Powers & Vis chapter](help:tab-cr-powers), add each with **Add** in [Powers](help:section-cr-powers). Give its Might cost, Initiative, Form, Range, Duration and Target, and what it does. [Go there](go:tab-cr-powers)

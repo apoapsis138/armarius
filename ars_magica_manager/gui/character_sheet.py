@@ -109,6 +109,8 @@ from ..picture_files import PictureSource
 from ..references import Fact
 from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
+from ..rules import aging as aging_rules
+from ..rules import characteristics as characteristic_rules
 from ..rules import criamon as criamon_rules
 from ..rules import enchantment, faiths, hybrid_magic, library, sigils
 from ..sections import (
@@ -135,11 +137,13 @@ from .editing import (
     Chooser,
     RowVerb,
     Run,
+    RunRedrawn,
     Section,
     choose_cards,
     choose_rows,
     follower,
     give_verb,
+    run_nothing,
     verb_buttons,
 )
 from .figures import (
@@ -159,6 +163,7 @@ from .sheet_header import (
     SheetHeader,
     cards_for,
     characteristics_side,
+    saved_on,
 )
 from .style.ornaments import FleuronRule
 from .style.pieces import heading as heading_font
@@ -249,6 +254,21 @@ class TextBlock(QLabel):
         self.setWordWrap(True)
         self.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+
+
+class PointsLine(TextBlock):
+    """The creation points under a Characteristic card's description in
+    the inspector while `name`'s card is edited In Creation, set again
+    (show_points) at each change of the score."""
+
+    def __init__(self, name: str, palette: Palette) -> None:
+        super().__init__("", palette)
+        self.name, self.p = name, palette
+        self.setFont(serif(12.5))
+        self.setContentsMargins(0, 10, 0, 0)
+
+    def show_points(self, points: str) -> None:
+        self.setText(to_html(points, self.p))
 
 
 _ALIGNED = re.compile(r"^\[\$label\](.*?):\s*\[/\] (.*)$")
@@ -766,7 +786,7 @@ class CharacterSheet(QWidget):
         character: Character,
         palette: Palette,
         open_familiar: Callable[[str], None] = lambda _id: None,
-        run: Callable[[Command], None] = lambda _command: None,
+        run: RunRedrawn = run_nothing,
         controls: RecordControls | None = None,
         placer: Placer | None = None,
         open_sanctum: Callable[[], None] | None = None,
@@ -790,8 +810,11 @@ class CharacterSheet(QWidget):
             cards_for(
                 lambda: self.character.characteristics,
                 palette,
+                self._inspect_characteristic,
                 # An animal grog has Cunning, not Intelligence.
-                {"intelligence": "Cunning"} if character.animal else None,
+                characteristic_rules.captions(bool(character.animal)),
+                saved_on(saga, character, lambda: self.header, run),
+                self._typed_characteristic,
             ),
         )
         outer.addWidget(self.header)
@@ -858,6 +881,36 @@ class CharacterSheet(QWidget):
         extra: QWidget | None = None,
     ) -> None:
         self.codex.inspect(title, subtitle, markup, symbol, extra=extra)
+
+    def _inspect_characteristic(self, name: str, extra: QWidget | None = None) -> None:
+        """A clicked Characteristic card: its description, score and Aging
+        Points, with any `extra` under them."""
+        c = self.character
+        self.inspect(
+            *characteristic_rules.inspected(
+                name,
+                getattr(c.characteristics, name),
+                cunning=bool(c.animal),
+                aging_points=c.aging.aging_points.get(name, 0),
+                lowered_by_aging=not aging_rules.unaging(c),
+            ),
+            extra=extra,
+        )
+
+    def _typed_characteristic(self, name: str, score: int) -> None:
+        """A Characteristic card being edited In Creation: the creation
+        points with the score typed, under the card's description in the
+        inspector, the line alone changed as the score does."""
+        points = cf.characteristic_points(self.saga, self.character, name, score)
+        if points is None:
+            return
+        shown = self.codex.inspector.extra
+        if isinstance(shown, PointsLine) and shown.name == name:
+            shown.show_points(points)
+            return
+        line = PointsLine(name, self.p)
+        line.show_points(points)
+        self._inspect_characteristic(name, extra=line)
 
     # The header
 
@@ -949,14 +1002,17 @@ class CharacterSheet(QWidget):
         return button
 
     def _characteristics_side(self) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button, and the
-        bookmark."""
+        """Over the inspector, beside the cards: their Edit button, only
+        while the character is In Creation (In Play the cards are edited
+        one at a time), and the bookmark."""
         self.characteristics_edit = changing_button(
             "Edit",
             self.p,
             lambda: self.run(cf.characteristics_form(self.saga, self.character)),
         )
         self.characteristics_edit.setToolTip("Edit Characteristics")
+        if not self.character.in_creation:
+            self.characteristics_edit.hide()
         return characteristics_side(
             self.characteristics_edit,
             self.controls.bookmark(self.p) if self.controls else None,
@@ -1431,7 +1487,7 @@ class CharacterSheet(QWidget):
                 self._vf_card(card, p[tone], section_of_side[side])
                 for card in cs.virtue_flaw_cards(c, side)
             ]
-            choose_cards(cards, chooser)
+            choose_cards(cards, chooser, self.inspector.shown)
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)

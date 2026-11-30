@@ -12,44 +12,72 @@ resized or the inspector's edge is dragged, the tracks move with it.
 
 How the cards sit is a display choice kept for every sheet in the app's
 settings (characteristics_layout): one row of eight, or two rows of four.
-Each is a builder in LAYOUTS, picked by the setting's name.
+Each is a number of cards a row in LAYOUTS, picked by the setting's name.
+
+A card, clicked, shows its Characteristic in the page's inspector and
+stays outlined until the inspector shows something else. Double-clicked
+(or Enter or F2 on a focused card), its score is edited in place; the
+finished edit is told to the page, which runs its command and carries on
+on the page drawn again (SheetHeader.save).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
-from PySide6.QtCore import QRect, QRectF, QSize, Qt
+import shiboken6
+from PySide6.QtCore import (
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import (
     QColor,
     QFontMetrics,
+    QKeyEvent,
+    QMouseEvent,
     QPainter,
     QPaintEvent,
     QPen,
     QPixmap,
     QResizeEvent,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLayout,
     QLayoutItem,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
     QWidgetItem,
 )
 
-from .. import artwork, settings
-from ..models import Characteristics
+from .. import artwork, seat, settings
+from ..commands import Command
+from ..forms.characteristic import set_characteristic
+from ..models import Character, Characteristics, Creature, Familiar, Saga
+from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
 from . import pictures
+from .editing import Chooser, RunRedrawn, choose_cards
 from .style.pieces import PAGE_MARGIN
 from .themes import Palette
 from .widgets import (
     FOOT_GAP,
     INSPECTOR_MARGIN,
-    Card,
+    ClickableCard,
     Codex,
     chip_row,
     clear_layout,
@@ -117,67 +145,331 @@ class Caption(QLabel):
             caption.setText(caption.short if short else caption.words)
 
 
-def characteristic_cards(
-    ch: Characteristics,
-    p: Palette,
-    captions: dict[str, str] | None = None,
-    per_row: int = 8,
-) -> QWidget:
+#: Shows the Characteristic named (a field of Characteristics) in the
+#: page's inspector.
+Inspect = Callable[[str], None]
+
+#: Told a card's edit is finished: the Characteristic, the score typed,
+#: and which card to edit next (+1 the next, after Tab; -1 the one
+#: before, after Shift+Tab; 0 none).
+Edit = Callable[[str, int, int], None]
+
+#: Told the score in a card being edited, not yet saved: the
+#: Characteristic and the score, as the field opens and at each change.
+Typed = Callable[[str, int], None]
+
+#: The field's bounds: no range the rules set (beasts go well below -3,
+#: DE p. 436), only what a spin box needs.
+FIELD_LIMIT = 999
+
+#: The keys an open field answers itself.
+FIELD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)
+
+
+class ScoreField(QSpinBox):
+    """A card's score while it is edited: a whole number, the arrow keys
+    stepping it by 1. Enter, or a click anywhere outside it (and outside
+    its own right-click menu), saves, the click then made on what is
+    there once saved; Esc cancels; Tab and Shift+Tab save and move on; a
+    page-wide key saves first (finish_editing). `finished` says how, once:
+    the score (None when cancelled) and the move (as Edit's)."""
+
+    finished = Signal(object, int)
+
+    def __init__(self, score: int) -> None:
+        super().__init__()
+        self.setRange(-FIELD_LIMIT, FIELD_LIMIT)
+        self.setValue(score)
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._done = False
+        app = QApplication.instance()
+        if app is not None:
+            app.installEventFilter(self)
+
+    def _finish(self, score: int | None, move: int) -> None:
+        if self._done:
+            return
+        self._done = True
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
+        self.finished.emit(score, move)
+
+    def save(self, move: int = 0) -> None:
+        self.interpretText()
+        self._finish(self.value(), move)
+
+    def event(self, event: QEvent) -> bool:
+        # Esc and Enter are the field's while it is open, not the window's
+        # shortcuts (Esc goes up a page).
+        if (
+            isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.ShortcutOverride
+            and event.key() in FIELD_KEYS
+        ):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.save()
+        elif event.key() == Qt.Key.Key_Escape:
+            self._finish(None, 0)
+        else:
+            super().keyPressEvent(event)
+
+    def focusNextPrevChild(self, next: bool) -> bool:
+        self.save(1 if next else -1)
+        return True
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        # The wheel scrolls the sheet, never the score.
+        event.ignore()
+
+    def _owns(self, widget: QWidget) -> bool:
+        """Whether `widget` is the field or in it, or in a popup opened
+        from it (its right-click menu), which is a window of its own."""
+        shown: QWidget | None = widget
+        while shown is not None:
+            if shown is self:
+                return True
+            shown = shown.parentWidget()
+        return False
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            event.type() != QEvent.Type.MouseButtonPress
+            or not isinstance(event, QMouseEvent)
+            or not isinstance(watched, QWidget)
+            or self._owns(watched)
+        ):
+            return False
+        # A click away saves, which draws the page again (or first asks):
+        # the click is then made on what is under it now, not on the page
+        # that was there, once the new page is shown (a layout shows a
+        # page added to it only when the events waiting are handled).
+        window, spot = watched.window(), event.globalPosition().toPoint()
+        button = event.button()
+        self.save()
+        QTimer.singleShot(0, partial(click_at, window, spot, button))
+        return True
+
+
+def click_at(window: QWidget, spot: QPoint, button: Qt.MouseButton) -> None:
+    """Click `button` on whatever in `window` is at the screen point
+    `spot` now, if the window is still open."""
+    if not shiboken6.isValid(window) or not window.isVisible():
+        return
+    # The page drawn again is laid out first, to find what is there.
+    QApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest)
+    target = window.childAt(window.mapFromGlobal(spot)) or window
+    local, screen = QPointF(target.mapFromGlobal(spot)), QPointF(spot)
+    for kind, held in (
+        (QEvent.Type.MouseButtonPress, button),
+        (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
+    ):
+        QApplication.sendEvent(
+            target,
+            QMouseEvent(
+                kind, local, screen, button, held, Qt.KeyboardModifier.NoModifier
+            ),
+        )
+
+
+def finish_editing() -> None:
+    """Save the score being typed in a card, if one is (or ask, as its
+    save does): before a key leaves the page (Help, Find), as a click
+    away saves it."""
+    focus = QApplication.focusWidget()
+    while focus is not None and not isinstance(focus, ScoreField):
+        focus = focus.parentWidget()
+    if isinstance(focus, ScoreField):
+        focus.save()
+
+
+class CharacteristicCard(ClickableCard):
+    """One Characteristic's card: its score over its caption. With an
+    `edit` (a sheet whoever sits here may change), a double-click, or
+    Enter or F2 while it has the focus, turns the score into a ScoreField
+    (`editing`, the card's one flag) until the field is finished, then
+    hands `edit` the score typed and the move; a cancelled edit hands it
+    nothing. While the field is open, `typed` is told its score as it
+    opens and at each change; a cancelled edit shows the card again as a
+    click does."""
+
+    def __init__(
+        self,
+        p: Palette,
+        score: int,
+        number: QLabel,
+        edit: Callable[[int, int], None] | None,
+        typed: Callable[[int], None] | None = None,
+    ) -> None:
+        super().__init__(p, pad=6)
+        self.score, self.number, self.edit = score, number, edit
+        self.typed = typed
+        self.editing: ScoreField | None = None
+        if edit is not None:
+            self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            self.setStyleSheet(
+                self.styleSheet()
+                + f" QFrame#card:focus {{ border:1px solid {p['accent']}; }}"
+            )
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        # Not Qt's own handling, which is one more press (a click, showing
+        # the card plainly over the edit's inspector): the double-click's
+        # first press has already clicked it.
+        event.accept()
+        self.start()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2):
+            self.start()
+        else:
+            super().keyPressEvent(event)
+
+    def start(self) -> None:
+        """Edit the score in place, the card chosen and shown in the
+        inspector as a click shows it."""
+        if self.edit is None or self.editing is not None:
+            return
+        self.clicked()
+        field = ScoreField(self.score)
+        field.setFont(self.number.font())
+        field.finished.connect(self._finished)
+        self.editing = field
+        self.number.hide()
+        self.column.insertWidget(0, field)
+        field.show()
+        field.setFocus()
+        field.selectAll()
+        if self.typed is not None:
+            field.valueChanged.connect(self.typed)
+            self.typed(self.score)
+
+    def _finished(self, score: int | None, move: int) -> None:
+        field, self.editing = self.editing, None
+        if field is not None:
+            field.hide()
+            field.deleteLater()
+        self.number.show()
+        self.setFocus()
+        if score is None and self.typed is not None:
+            # What the field's score showed goes with it.
+            self.clicked()
+        if score is not None and self.edit is not None:
+            self.edit(score, move)
+
+
+class CharacteristicCards(QWidget):
     """The eight Characteristics as cards, `per_row` to a row, each
-    coloured by its sign; `captions` renames some (a creature's Cunning)."""
-    box = QWidget()
-    grid = QGridLayout(box)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(8)
-    fellows: list[Caption] = []
-    for at, name in enumerate(CHARACTERISTIC_NAMES):
-        value = getattr(ch, name)
-        colour = (
-            p["text-success"]
-            if value > 0
-            else p["text-error"]
-            if value < 0
-            else p["dim"]
-        )
-        card = Card(p, pad=6)
-        card.setFixedHeight(64)
-        card.column.setSpacing(0)
-        number = text(f"{value:+d}" if value else "0", colour, serif(20, bold=True))
-        number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        words = (captions or {}).get(name, name.title())
-        card.column.addWidget(number)
-        card.column.addWidget(
-            Caption(words, ABBREVIATIONS.get(words, words), p["label"], fellows)
-        )
-        grid.addWidget(card, at // per_row, at % per_row)
-    for column in range(per_row):
-        grid.setColumnStretch(column, 1)
-    return box
+    coloured by its sign; `captions` renames some (a creature's Cunning).
+    A click shows its Characteristic in the inspector (`inspect`) and
+    outlines the card (`chooser`) until the inspector shows something
+    else (let_go). With an `edit`, a card can be edited in place
+    (CharacteristicCard), the finished edit told to `edit` and the score
+    being typed to `typed`, if given (it may show it in the inspector)."""
 
+    def __init__(
+        self,
+        ch: Characteristics,
+        p: Palette,
+        captions: dict[str, str] | None,
+        per_row: int,
+        inspect: Inspect,
+        edit: Edit | None = None,
+        typed: Typed | None = None,
+    ) -> None:
+        super().__init__()
+        self.chooser = Chooser()
+        #: True while a card's own Characteristic is being shown.
+        self._inspecting = False
+        grid = QGridLayout(self)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(8)
+        fellows: list[Caption] = []
+        self.cards: dict[str, CharacteristicCard] = {}
+        for at, name in enumerate(CHARACTERISTIC_NAMES):
+            value = getattr(ch, name)
+            colour = (
+                p["text-success"]
+                if value > 0
+                else p["text-error"]
+                if value < 0
+                else p["dim"]
+            )
+            number = text(signed(value), colour, serif(20, bold=True))
+            number.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            card = CharacteristicCard(
+                p,
+                value,
+                number,
+                partial(edit, name) if edit is not None else None,
+                partial(self._typed, typed, name) if typed is not None else None,
+            )
+            card.setFixedHeight(64)
+            card.column.setSpacing(0)
+            words = (captions or {}).get(name, name.title())
+            card.column.addWidget(number)
+            card.column.addWidget(
+                Caption(words, ABBREVIATIONS.get(words, words), p["label"], fellows)
+            )
+            card.clicked = partial(self._inspect, inspect, name)
+            self.cards[name] = card
+            grid.addWidget(card, at // per_row, at % per_row)
+        for column in range(per_row):
+            grid.setColumnStretch(column, 1)
+        choose_cards(list(self.cards.values()), self.chooser)
 
-#: Builds the cards: the Characteristics, the palette and any captions.
-CardsBuilder = Callable[[Characteristics, Palette, "dict[str, str] | None"], QWidget]
+    def _inspect(self, inspect: Inspect, name: str) -> None:
+        self._own(lambda: inspect(name))
 
+    def _typed(self, typed: Typed, name: str, score: int) -> None:
+        self._own(lambda: typed(name, score))
 
-def one_row(
-    ch: Characteristics, p: Palette, captions: dict[str, str] | None = None
-) -> QWidget:
-    """All eight cards side by side."""
-    return characteristic_cards(ch, p, captions, per_row=8)
+    def _own(self, show: Callable[[], None]) -> None:
+        """Show a card's own Characteristic in the inspector, the card
+        staying chosen."""
+        self._inspecting = True
+        try:
+            show()
+        finally:
+            self._inspecting = False
 
+    def let_go(self) -> None:
+        """The inspector shows something else: no card is chosen, unless
+        it is a card's own Characteristic being shown."""
+        if not self._inspecting:
+            self.chooser.choose(None)
 
-def two_rows(
-    ch: Characteristics, p: Palette, captions: dict[str, str] | None = None
-) -> QWidget:
-    """Int, Per, Str and Sta above; Pre, Com, Dex and Qik under them."""
-    return characteristic_cards(ch, p, captions, per_row=4)
+    def chosen(self) -> str | None:
+        """The Characteristic whose card is chosen (shown in the
+        inspector), if any."""
+        index = self.chooser.index
+        return CHARACTERISTIC_NAMES[index] if index is not None else None
+
+    def carry_on(self, name: str, move: int, inspected: bool) -> None:
+        """After `name`'s edit (saved, or left unchanged): edit the card
+        `move` along from it, if there is one; else give `name`'s card the
+        focus (for another edit from the keys) and show it in the
+        inspector again, at its new score, if it was shown there."""
+        at = CHARACTERISTIC_NAMES.index(name) + move
+        if move and 0 <= at < len(CHARACTERISTIC_NAMES):
+            self.cards[CHARACTERISTIC_NAMES[at]].start()
+            return
+        self.cards[name].setFocus()
+        if inspected:
+            self.cards[name].clicked()
 
 
 #: Each way the cards can sit, by its setting's value: its label in the
-#: Manage chapter and the builder that lays it out.
-LAYOUTS: dict[str, tuple[str, CardsBuilder]] = {
-    ONE_ROW: ("One row", one_row),
-    TWO_ROWS: ("Two rows", two_rows),
+#: Manage chapter and the cards in a row (one row: all eight side by
+#: side; two rows: Int, Per, Str and Sta above Pre, Com, Dex and Qik).
+LAYOUTS: dict[str, tuple[str, int]] = {
+    ONE_ROW: ("One row", 8),
+    TWO_ROWS: ("Two rows", 4),
 }
 
 
@@ -220,7 +512,7 @@ def layout_switch(p: Palette, chosen: Callable[[str], None]) -> QWidget:
                 "Characteristics",
                 [
                     (label, name == shown, choose(name))
-                    for name, (label, _build) in LAYOUTS.items()
+                    for name, (label, _per_row) in LAYOUTS.items()
                 ],
                 p,
             )
@@ -485,18 +777,52 @@ def characteristics_side(edit: QWidget | None, bookmark: QWidget | None) -> QWid
 
 
 #: Builds the cards for a page in the layout named (a LAYOUTS key).
-CardsFor = Callable[[str], QWidget]
+CardsFor = Callable[[str], CharacteristicCards]
 
 
 def cards_for(
     characteristics: Callable[[], Characteristics],
     p: Palette,
+    inspect: Inspect,
     captions: dict[str, str] | None = None,
+    edit: Edit | None = None,
+    typed: Typed | None = None,
 ) -> CardsFor:
     """The page's cards in any layout: its Characteristics as they are
     when laid out, with any `captions` (an animal's or a creature's
-    Cunning)."""
-    return lambda layout: LAYOUTS[layout][1](characteristics(), p, captions)
+    Cunning), a click showing one in the page's inspector (`inspect`), a
+    finished edit told to `edit` and the score being typed to `typed`:
+    neither where whoever sits here may not change the record
+    (seat.read_only), whose cards only inspect."""
+    if seat.read_only():
+        edit = typed = None
+    return lambda layout: CharacteristicCards(
+        characteristics(), p, captions, LAYOUTS[layout][1], inspect, edit, typed
+    )
+
+
+def saved_on(
+    saga: Saga,
+    record: Character | Familiar | Creature,
+    header: Callable[[], SheetHeader],
+    run: RunRedrawn,
+) -> Edit:
+    """A page's finished edits: the score set on `record`
+    (forms.characteristic.set_characteristic) and saved by the page's
+    `header`, asked for when an edit finishes (the header holds the
+    cards, so it is built after this)."""
+    return lambda name, score, move: header().save(
+        set_characteristic(saga, record, name, score), name, move, run
+    )
+
+
+def carry_on(page: QWidget, name: str, move: int, inspected: bool) -> None:
+    """On `page` drawn again after `name`'s edit was saved: its header's
+    cards carry on (CharacteristicCards.carry_on); a page with no header
+    (another page drawn in its place) has nothing to carry on."""
+    header = getattr(page, "header", None)
+    if isinstance(header, SheetHeader):
+        header.cards_widget().carry_on(name, move, inspected)
 
 
 class SheetHeader(QWidget):
@@ -518,8 +844,19 @@ class SheetHeader(QWidget):
         self.lay()
 
     def lay(self, layout: str = "") -> None:
-        """Lay the cards out as `layout`, or as last chosen."""
-        self.grid.place("cards", self.cards(layout or characteristics_layout()))
+        """Lay the cards out as `layout`, or as last chosen, keeping the
+        chosen card outlined."""
+        old = self.grid.widget_at("cards")
+        cards = self.cards(layout or characteristics_layout())
+        if isinstance(old, CharacteristicCards):
+            cards.chooser.choose(old.chooser.index)
+        self.grid.place("cards", cards)
+
+    def cards_widget(self) -> CharacteristicCards:
+        """The cards as laid out now (lay places them as it is built)."""
+        cards = self.grid.widget_at("cards")
+        assert isinstance(cards, CharacteristicCards)
+        return cards
 
     def switch(self, p: Palette) -> QWidget:
         """The Manage chapter's One row / Two rows switch for this header."""
@@ -532,7 +869,38 @@ class SheetHeader(QWidget):
         self.codex = codex
         codex.splitterMoved.connect(self.fit)
         codex.resized.connect(self.fit)
+        codex.inspector.shown.connect(self.let_go)
         self.fit()
+
+    def let_go(self) -> None:
+        """The inspector shows something else: the chosen card lets go of
+        its outline (CharacteristicCards.let_go)."""
+        self.cards_widget().let_go()
+
+    def save(
+        self, command: Command | None, name: str, move: int, run: RunRedrawn
+    ) -> None:
+        """Save `name`'s finished edit by running `command` (None: the
+        score is unchanged, nothing to run), then carry on on the page
+        drawn again: the next card edited after Tab, or the card shown in
+        the inspector again at its new score if it was shown there. A
+        change answered No leaves the page as it was, and carries on
+        there."""
+        cards = self.cards_widget()
+        inspected = cards.chosen() == name
+        if command is None:
+            cards.carry_on(name, move, inspected)
+            return
+        redrawn = False
+
+        def drawn(page: QWidget) -> None:
+            nonlocal redrawn
+            redrawn = True
+            carry_on(page, name, move, inspected)
+
+        run(command, redrawn=drawn)
+        if not redrawn and self.isVisible():
+            cards.carry_on(name, move, inspected)
 
     def fit(self, *_moved: int) -> None:
         """Set the tracks from the Codex's column widths now: the rail

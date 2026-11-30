@@ -365,7 +365,22 @@ Traits and Reputations, and its Abilities.
 
 The eight Characteristics, as a stat block lists them (Int, Per, Pre,
 Com, Str, Sta, Dex, Qik). A creature with an animal mind has a
-**Cunning** score in place of Intelligence, shown as Cun. Then come:
+**Cunning** score in place of Intelligence, shown as Cun.
+<!-- gui -->
+Click a card to see it in the inspector: what the Characteristic is for,
+as the book describes it, and its score; a Cunning card describes
+Cunning. The card stays outlined until something else on the page is
+chosen.
+
+To change one score, double-click its card, or press Enter or F2 on a
+card that has the focus, and type the new score on the card; the arrow
+keys step it by 1. Enter, or clicking away, saves at once, without
+asking; Esc leaves it as it was; Tab saves and goes on to the next card,
+Shift+Tab back to the one before. Any whole number is taken: beasts go well below -3 (a fish's
+Communication is -6, p. 436). **Edit** stays for the whole stat block.
+<!-- /gui -->
+
+Then come:
 
 - its **Soak**
 - whether it **can tire**, and its **Fatigue levels** as the book gives
