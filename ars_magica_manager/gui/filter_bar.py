@@ -39,6 +39,9 @@ from .widgets import (
     text,
 )
 
+#: How narrow a filter's control may be squeezed (pixels).
+SHRINK_TO = 48
+
 
 class FilterBar(QWidget):
     """Search, the count and `filters` over `choices`: `changed` is called
@@ -89,6 +92,17 @@ class FilterBar(QWidget):
         self.row.setSpacing(XS)
         for each in self.filters:
             self._add(each, [facet(c, each.name) for c in choices])
+        # Each control takes its full width where there's room and gives
+        # some up where there isn't (a large font, a narrow picker), so
+        # the row never widens the picker.
+        for index in range(self.row.count()):
+            item = self.row.itemAt(index)
+            control = item.widget() if item is not None else None
+            if control is not None:
+                control.setMinimumWidth(
+                    min(control.minimumSizeHint().width(), SHRINK_TO)
+                )
+        self.search.setMinimumWidth(SHRINK_TO)
         self.row.addStretch(1)
         column.addLayout(self.row)
 
