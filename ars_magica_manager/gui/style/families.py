@@ -34,6 +34,8 @@ from PySide6.QtCore import QByteArray, QLineF, QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
+    QFont,
+    QFontMetricsF,
     QImage,
     QPainter,
     QPainterPath,
@@ -56,8 +58,9 @@ from ...style.palettes import (
     Palette,
     contrast,
     mixed,
+    pigments,
 )
-from . import flourish
+from . import flourish, illumination
 from .flourish import alpha, corners_of, fading, lozenge
 from .vellum import TILE, laid_paper, shade, worst_ground
 
@@ -357,14 +360,6 @@ class Look:
     always_small_caps = False
     #: The palette key a section heading is inked in.
     heading_ink = "foreground"
-    #: Whether a name's or a passage's initial is painted as a small
-    #: illuminated letter: burnished gold on a quartered ground in the
-    #: House's pigments (palettes.HOUSE_PIGMENTS), not the rubric's colour
-    #: with a gilt edge.
-    quartered_initials = False
-    #: Whether a name's or a passage's initial is a plain letter in the
-    #: heading's ink, with no decoration at all.
-    plain_initials = False
     #: Whether the form's own pieces (its frame) are drawn on the window.
     frames_window = False
     #: Whether the House's sign is drawn in ink on a light tile (and so is
@@ -402,7 +397,41 @@ class Look:
         self.frame(painter, inside, p)
         self.corners(painter, inside, p, 18)
 
+    def paint_initial(
+        self, painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
+    ) -> None:
+        """Paint a name's initial `letter` in `font` (a passage's too, in a
+        QuarteredInitials House), its line starting at `baseline`: the
+        edge on its outline (initial_edge), then the letter filled once in
+        the heading's ink over the edge's inner half. The letter is set in
+        by the edge's reach, so the edge stays within initial_advance.
+        `letter` may be a whole word: every edge is drawn before any fill,
+        so no letter's gold lies over its neighbour."""
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        shape = QPainterPath()
+        shape.addText(baseline + QPointF(self.edge_reach(font), 0), font, letter)
+        self.initial_edge(painter, shape, font)
+        painter.fillPath(shape, QColor(p["heading"]))
+        painter.restore()
+
+    def initial_advance(self, letter: str, font: QFont) -> float:
+        """How far paint_initial's `letter` in `font` reaches along its
+        line before the rest of the name: the letter and its edge on
+        either side."""
+        metrics = QFontMetricsF(font)
+        return metrics.horizontalAdvance(letter) + 2 * self.edge_reach(font)
+
     # -- the steps -----------------------------------------------------------
+
+    def initial_edge(self, painter: QPainter, shape: QPainterPath, font: QFont) -> None:
+        """The edge on an initial's outline `shape` in `font`, drawn
+        before the letter is filled over it: Scriptorum's is gilt."""
+        illumination.gilt_edge(painter, shape, font)
+
+    def edge_reach(self, font: QFont) -> float:
+        """How far initial_edge reaches outside a letter in `font`."""
+        return illumination.gilt_width(font) / 2
 
     def tile(self, p: Palette) -> QPixmap:
         """A tile of this look's paper in `p`, with its texture as strong
@@ -1042,12 +1071,25 @@ class Criamon(MysteryCult):
             wrapped(painter, centre, mark)
 
 
-class Tytalus(Societas):
+class QuarteredInitials(Look):
+    """A House whose name's or passage's initial is a small illuminated
+    letter: burnished gold on a square ground quartered in the House's
+    pigments (illumination.quartered_letter), in place of the gilt-edged
+    letter. A passage opens on one too (pieces.initial_letter)."""
+
+    def paint_initial(
+        self, painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
+    ) -> None:
+        illumination.quartered_letter(painter, letter, font, baseline, pigments(p))
+
+    def initial_advance(self, letter: str, font: QFont) -> float:
+        return illumination.quartered_advance(letter, font)
+
+
+class Tytalus(QuarteredInitials, Societas):
     """House Tytalus: Fudarus's storm-slate sky, the sea mist rolling over
     it in banks and fine rain driven slantwise through it: weather in the
     page itself, the conflict the House grows by."""
-
-    quartered_initials = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(17)
@@ -1844,14 +1886,12 @@ def _flame(
         painter.drawPath(path)
 
 
-class Flambeau(Societas):
+class Flambeau(QuarteredInitials, Societas):
     """House Flambeau: a page that has been through the fire, scorched in
     soft dark blots with the heat still in it: a dull ember glow under the
     scorch and a few live embers caught in its grain. Flames in place of
     the family's lozenges, and a name's initial quartered crimson and flame
     as a knight's shield."""
-
-    quartered_initials = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(53)
@@ -2185,7 +2225,13 @@ class Diedne(Look):
     heading_family = title_family = fonts.DISPLAY
     frames_window = True
     sign_drawn = True
-    plain_initials = True
+
+    def initial_edge(self, painter: QPainter, shape: QPainterPath, font: QFont) -> None:
+        """No gilt: a Diedne initial is the plain letter in the heading's
+        ash."""
+
+    def edge_reach(self, font: QFont) -> float:
+        return 0.0
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(2253)

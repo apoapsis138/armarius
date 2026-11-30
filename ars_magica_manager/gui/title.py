@@ -157,7 +157,7 @@ class GiltTitle(QLabel):
     def paintEvent(self, _event: QPaintEvent) -> None:
         metrics = QFontMetricsF(self.font())
         box = QRectF(self.contentsRect())
-        width = metrics.horizontalAdvance(self.text())
+        width = gilding.rubric_advance(self.text(), self.font())
         height = metrics.ascent() + metrics.descent()
         baseline = QPointF(
             box.left() + (box.width() - width) / 2,

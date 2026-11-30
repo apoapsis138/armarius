@@ -10,12 +10,25 @@ import pytest
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QPoint, QPointF, QRectF
-from PySide6.QtGui import QColor, QFont, QImage, QPainter
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QImage,
+    QPainter,
+    QPainterPath,
+)
 from PySide6.QtWidgets import QApplication
 
 from ars_magica_manager import artwork
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.style import families, gilding, liveries, pieces
+from ars_magica_manager.gui.style import (
+    families,
+    gilding,
+    illumination,
+    liveries,
+    pieces,
+)
 from ars_magica_manager.gui.style.families import DIALOG, PLAIN, WINDOW
 from ars_magica_manager.gui.style.vellum import worst_ground
 from ars_magica_manager.style import fonts
@@ -344,6 +357,99 @@ def test_tytalus_paints_a_names_initial_on_a_quartered_ground() -> None:
     pigment = pal.pigments(p)
     assert any(_near(c, pigment["lapis"]) for c in seen)
     assert any(_near(c, pigment["vermilion"]) for c in seen)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", ["Scriptorum", "Scriptorum Dark", "Tremere"])
+def test_a_gilt_initial_is_one_letter_with_an_even_gold_edge(theme: str) -> None:
+    """A name's initial is one letter shape in the heading's ink, its gold
+    an even edge round its outline: never laid over the letter, and as
+    much on its right as on its left, so it can't read as a second letter
+    offset behind the first."""
+    found = liveries.named(theme)
+    assert found is not None
+    p = found.palette
+    font = QFont(fonts.DISPLAY)
+    font.setPointSizeF(40)
+    image = QImage(120, 100, QImage.Format.Format_ARGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    gilding.gilt_letter(painter, "A", font, QPointF(20, 80), p)
+    painter.end()
+    # The letter is set in by its edge's reach.
+    edges = gilding.initial_advance("A", font, p) - QFontMetricsF(
+        font
+    ).horizontalAdvance("A")
+    shape = QPainterPath()
+    shape.addText(QPointF(20 + edges / 2, 80), font, "A")
+    box = shape.boundingRect()
+
+    def inside(x: float, y: float, by: float) -> bool:
+        return all(
+            shape.contains(QPointF(x + dx, y + dy))
+            for dx in (-by, 0, by)
+            for dy in (-by, 0, by)
+        )
+
+    pixels = [(x, y) for x in range(120) for y in range(100)]
+    letter = [image.pixelColor(x, y).name() for x, y in pixels if inside(x, y, 1.5)]
+    assert letter and all(_near(c, p["heading"]) for c in letter)
+    edge = [
+        (x, y)
+        for x, y in pixels
+        if not shape.contains(QPointF(x + 0.5, y + 0.5))
+        and not _near(image.pixelColor(x, y).name(), p["background"])
+    ]
+    middle = box.center().x()
+    left = sum(x < middle for x, _y in edge)
+    right = len(edge) - left
+    assert left and right
+    assert min(left, right) / max(left, right) > 0.5, (left, right)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_gilt_word_lays_no_letters_gold_over_its_neighbour() -> None:
+    """A gilt title's letters, however close they are set ("AV"), keep
+    every letter whole in the rubric's colour: one letter's gold edge is
+    never drawn over the next."""
+    p = pal.SCRIPTORUM
+    font = QFont(fonts.DISPLAY)
+    font.setPointSizeF(40)
+    image = QImage(160, 100, QImage.Format.Format_ARGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    gilding.gilt_word(painter, "AV", font, QPointF(10, 80), p)
+    painter.end()
+    # The edge's reach on either side of the letter.
+    edges = gilding.rubric_advance("A", font) - QFontMetricsF(font).horizontalAdvance(
+        "A"
+    )
+    shape = QPainterPath()
+    shape.addText(QPointF(10 + edges / 2, 80), font, "AV")
+    inside = [
+        image.pixelColor(x, y).name()
+        for x in range(160)
+        for y in range(100)
+        if all(
+            shape.contains(QPointF(x + dx, y + dy))
+            for dx in (-1.5, 0, 1.5)
+            for dy in (-1.5, 0, 1.5)
+        )
+    ]
+    assert inside and all(_near(c, p["heading"]) for c in inside)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_gilt_initial_leaves_room_for_its_edge() -> None:
+    """The rest of a name starts past the gilt edge on its initial's right,
+    so the gold never touches the next letter; a plain Diedne initial
+    needs no more than its letter."""
+    font = QFont(fonts.DISPLAY)
+    font.setPointSizeF(34)
+    plain = QFontMetricsF(font).horizontalAdvance("L")
+    reach = illumination.gilt_width(font) / 2
+    assert gilding.initial_advance("L", font, pal.SCRIPTORUM) >= plain + reach
+    assert gilding.initial_advance("L", font, pal.DIEDNE) == plain
 
 
 def _near(a: str, b: str) -> bool:

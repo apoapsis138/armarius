@@ -15,7 +15,6 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
-    QFontMetricsF,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -24,11 +23,10 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QScrollBar, QStyle, QStyleOptionSlider
 
-from ...style.palettes import BURNISH, PIGMENTS, WASH, Palette, metal, pigments
-from . import liveries
+from ...style.palettes import BURNISH, PIGMENTS, WASH, Palette, metal
+from . import families, liveries
 from .flourish import HEDERA_RIGHT
 from .flourish import leaf as _leaf
-from .illumination import quartered_advance, quartered_letter
 from .ornaments import corner_flourishes
 from .paper import paper, shade
 
@@ -236,60 +234,42 @@ def gild_application(app: QApplication, p: Palette) -> None:
 def initial_advance(letter: str, font: QFont, p: Palette) -> float:
     """How far a name's initial drawn by gilt_letter in `font` reaches
     along its line before the rest of the name."""
-    if liveries.look(p).quartered_initials:
-        return quartered_advance(letter, font)
-    return QFontMetricsF(font).horizontalAdvance(letter)
+    return liveries.look(p).initial_advance(letter, font)
 
 
 def gilt_letter(
     painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
 ) -> None:
     """Draw the initial `letter` in `font` with its baseline starting at
-    `baseline`: in a House theme with quartered initials, a small
-    illuminated letter (illumination.quartered_letter); in one with plain
-    initials, the heading's ink alone; otherwise the rubric's colour with
-    a gilt edge."""
-    look = liveries.look(p)
-    if look.quartered_initials:
-        quartered_letter(painter, letter, font, baseline, pigments(p))
-    elif look.plain_initials:
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        path = QPainterPath()
-        path.addText(baseline, font, letter)
-        painter.fillPath(path, QColor(p["heading"]))
-    else:
-        rubric_letter(painter, letter, font, baseline, p)
+    `baseline`, as the theme's look paints one (families.Look.
+    paint_initial): the rubric's colour with a gilt edge, unless a House
+    paints its own."""
+    liveries.look(p).paint_initial(painter, letter, font, baseline, p)
+
+
+#: Scriptorum's own look, for letters gilded whatever the House.
+_SCRIPTORUM = families.Look()
 
 
 def rubric_letter(
     painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
 ) -> None:
     """Draw `letter` in `font` with its baseline starting at `baseline`, in
-    the rubric's colour with a gilt edge: a gold hairline along its left
-    edges that fades out across the letter, as light catches raised gold."""
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    path = QPainterPath()
-    path.addText(baseline, font, letter)
-    painter.fillPath(path, QColor(p["heading"]))
-    box = path.boundingRect()
-    edge = QLinearGradient(box.left(), 0, box.left() + box.width() * 0.55, 0)
-    # The edge shines up to white gold; on a dark page, where the initial
-    # is gold already, it starts at white to show.
-    edge.setColorAt(0.0, QColor(PIGMENTS["lead-white" if p.dark else "gold-light"]))
-    edge.setColorAt(0.4, QColor(PIGMENTS["gold-light"]))
-    edge.setColorAt(0.7, QColor(PIGMENTS["gold"]))
-    edge.setColorAt(1.0, shade(PIGMENTS["gold"], 0))
-    painter.strokePath(path, QPen(QBrush(edge), 1.7))
+    the rubric's colour with a gilt edge round its outline, in any theme."""
+    _SCRIPTORUM.paint_initial(painter, letter, font, baseline, p)
+
+
+def rubric_advance(text: str, font: QFont) -> float:
+    """How far rubric_letter's letter, or gilt_word's word, `text` in
+    `font` reaches along its line, its gilt edge on either side included."""
+    return _SCRIPTORUM.initial_advance(text, font)
 
 
 def gilt_word(
     painter: QPainter, word: str, font: QFont, baseline: QPointF, p: Palette
 ) -> None:
     """Draw `word` as rubric_letter draws one letter, each letter with its
-    own gilt edge: for a title, where every letter is a capital's size."""
-    metrics = QFontMetricsF(font)
-    for i, letter in enumerate(word):
-        if letter.isspace():
-            continue
-        x = baseline.x() + metrics.horizontalAdvance(word[:i])
-        rubric_letter(painter, letter, font, QPointF(x, baseline.y()), p)
+    own gilt edge: for a title, where every letter is a capital's size.
+    Every edge is drawn before any letter, so however close two letters
+    are set, neither's gold lies over the other."""
+    rubric_letter(painter, word, font, baseline, p)
