@@ -347,7 +347,7 @@ On a step with a list, its add button is named for what it adds, such as **Spend
 
 1. **Concept.** Edit type (any type, while the character is In Creation) and Edit Year Born. A magus also has Edit House, a button to add The Gift and Hermetic Magus if they're missing, and Add the House Virtue. A Mythic Companion chooses their status Virtue.
 <!-- tui -->
-2. **Virtues and Flaws.** The step shows the Virtue points spent against those allowed, and the Flaw points and Minor Flaws against their limits. `a` adds a Virtue (F2 in the picker for Flaws), the Add a Flaw button opens the picker on Flaws, and `d` removes the chosen one. Its rules show below the list.
+2. **Virtues and Flaws.** The step shows the Virtue points spent against those allowed, and the Flaw points and Minor Flaws against their limits. `a` adds a Virtue (the picker's Type, Tier, Category and Book narrow the list), the Add a Flaw button opens the picker on Flaws, and `d` removes the chosen one. Its rules show below the list.
 <!-- /tui -->
 <!-- gui -->
 2. **Virtues and Flaws.** The step shows the Virtue points spent against those allowed, and the Flaw points and Minor Flaws against their limits. Add a Virtue adds a Virtue, the Add a Flaw button adds a Flaw, and Remove removes the chosen one. Its rules show in the Inspector.

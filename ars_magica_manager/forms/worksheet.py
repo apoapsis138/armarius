@@ -68,6 +68,7 @@ from ..rules import creation_xp as cx
 from ..rules import xp as xp_rules
 from . import creation as creation_forms
 from . import spell as spell_forms
+from . import virtue as virtue_forms
 from .familiar import ability_choices, parameter_fields
 
 Record = Character | Covenant | Laboratory
@@ -471,7 +472,12 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
             key=lambda entry: entry.name,
         )
         return [
-            Choice(escape(e.name), e.id, escape(e.description or e.summary))
+            Choice(
+                escape(e.name),
+                e.id,
+                escape(e.description or e.summary),
+                facets=virtue_forms.virtue_flaw_facets(e),
+            )
             for e in statuses
         ]
 
@@ -559,9 +565,23 @@ def add_house_virtue(character: Character) -> Command:
 
     if len(house.virtues) == 1:
         return Act(lambda: add(house.virtues[0]))
+    by_id = catalog.load_virtue_flaw_catalog_by_id()
+
+    def offered() -> list[Choice]:
+        return [
+            Choice(
+                escape(house_virtue_name(o)),
+                o,
+                facets=virtue_forms.virtue_flaw_facets(entry)
+                if (entry := by_id.get(o["vf_id"]))
+                else (),
+            )
+            for o in house.virtues
+        ]
+
     return Choose(
         f"House {escape(house.name)}'s free Virtue",
-        lambda: [Choice(escape(house_virtue_name(o)), o) for o in house.virtues],
+        offered,
         add,
         kind=PickerKind.CATALOG,
         catalog="virtues_flaws",

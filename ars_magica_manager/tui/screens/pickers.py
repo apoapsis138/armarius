@@ -15,14 +15,12 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.events import Key
 from textual.widgets import (
     Button,
-    Checkbox,
     DirectoryTree,
     Input,
     Label,
     ListItem,
     ListView,
     OptionList,
-    Select,
     SelectionList,
     Static,
 )
@@ -41,7 +39,6 @@ from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
 from ...markup import escape
 from ...models import (
-    VIRTUE_FLAW_TIER_COST,
     Ability,
     AbilityDef,
     CovenantBoonHookDef,
@@ -52,11 +49,9 @@ from ...models import (
     ShapeMaterialBonus,
     ShapeMaterialDef,
     Spell,
-    VirtueFlawDef,
     VirtueFlawInstance,
 )
 from ...rules import creation_access as access
-from ...rules.vf_eligibility import VirtueFlawChooser
 from .closing import while_open
 from .fields import FieldsDialog, ModalDialog
 from .prompts import (
@@ -64,11 +59,7 @@ from .prompts import (
     _ability_from,
     _lab_choice_dialog,
     _param_dialog,
-    param_choices,
 )
-
-_VIRTUE_FLAW_ITEM_ID_PREFIX = "vf-"
-
 
 _LAB_VIRTUE_FLAW_ITEM_ID_PREFIX = "labvf-"
 
@@ -100,9 +91,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     Subclasses set `PICKER_TITLE`, `EMPTY_MESSAGE` and `THINGS` (what the
     list holds, in the plural, which the search prompt names:
     commands.search_prompt), the defaults for the matching constructor
-    arguments, `LIST_VIEW_ID`
-    (kept distinct per picker, not shared, so existing tests that query e.g.
-    "#vf-picker-list" by id keep working) and the `_load_entries`/
+    arguments, `LIST_VIEW_ID` (kept distinct per picker, so a test can
+    query its list by id) and the `_load_entries`/
     `_search_text`/`_label_for`/`_item_id`/`_on_entry_selected` hooks below
     (an entry's item id is its option's id). A picker that shows the
     highlighted entry's details under the list sets `DETAILS_HEIGHT` (its
@@ -453,325 +443,6 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         if entry is None:
             return
         self._on_entry_selected(entry)
-
-
-#: The picker's "Show" choices: one side of the ledger, or both.
-_VF_SIDES: list[tuple[str, str]] = [
-    ("Virtues", "Virtue"),
-    ("Flaws", "Flaw"),
-    ("Virtues & Flaws", "both"),
-]
-_VF_SIDE_TITLES: dict[str, str] = {
-    "Virtue": "Add a Virtue",
-    "Flaw": "Add a Flaw",
-    "both": "Add a Virtue or Flaw",
-}
-#: The core book's Virtue/Flaw types, listed first in the Type filter.
-_VF_CORE_TYPES: tuple[str, ...] = (
-    "General",
-    "Hermetic",
-    "Supernatural",
-    "Social Status",
-    "Personality",
-    "Story",
-    "Tainted",
-)
-
-
-def _vf_types(entries: Sequence[VirtueFlawDef]) -> list[str]:
-    """Every printed type among `entries`: the core book's in its order,
-    then the supplements' alphabetically."""
-    printed = {t for e in entries for t in (e.category, *e.extra_categories)}
-    core = [t for t in _VF_CORE_TYPES if t in printed]
-    return core + sorted(printed - set(core))
-
-
-def _hidden_note(entry: Any) -> str:
-    """Why nobody in particular can take `entry`: the saga hides it."""
-    return "hidden in this saga" if catalog.hidden(entry) else ""
-
-
-class VirtueFlawPickerScreen(
-    SearchablePickerScreen[VirtueFlawDef, VirtueFlawInstance | None]
-):
-    """Pick a character Virtue/Flaw from the catalog, prompting for
-    parameters if needed. Dismisses with the new instance, or None if
-    cancelled.
-
-    Opened on one side (Virtues or Flaws, from the section it was launched
-    from), with a filter bar: that side or both (F2 cycles), a printed type,
-    a tier, and whether to list the entries `chooser` can't take (F3), each
-    marked with why (VirtueFlawChooser). The search also matches
-    each entry's summary, which shows under the list for the chosen row.
-
-    Laboratories have their own, separate Virtue/Flaw catalog and picker
-    -- see LabVirtueFlawPickerScreen -- since a lab's Virtues & Flaws
-    (ArM5 Covenants, Chapter 9) are a completely different list from a character's
-    (Chapter 4), even though both use the same VirtueFlawInstance shape
-    and Free/Minor/Major tiers.
-    """
-
-    EMPTY_MESSAGE: ClassVar[str] = "(no more Virtues/Flaws available)"
-    THINGS: ClassVar[str] = "Virtues and Flaws"
-    LIST_VIEW_ID: ClassVar[str] = "vf-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 12
-
-    BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("f2", "cycle_side", "Virtues/Flaws/Both"),
-        Binding("f3", "toggle_ineligible", "Show ineligible"),
-    ]
-
-    DEFAULT_CSS = """
-    VirtueFlawPickerScreen #picker-search {
-        margin-bottom: 0;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-filters {
-        width: 1fr;
-        height: 1;
-        margin: 1 0 0 0;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-filters Select {
-        margin-right: 2;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-side {
-        width: 19;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-type {
-        width: 28;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-tier {
-        width: 14;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-status {
-        color: $text-muted;
-        margin-bottom: 1;
-    }
-    """
-
-    def __init__(
-        self,
-        taken: Sequence[VirtueFlawInstance] = (),
-        *,
-        side: str = "both",
-        chooser: VirtueFlawChooser | None = None,
-        own_abilities: Sequence[str] = (),
-        refusal: Callable[[VirtueFlawInstance], str] | None = None,
-    ) -> None:
-        super().__init__(_VF_SIDE_TITLES[side])
-        #: The character's own Abilities, offered with the catalog's when a
-        #: Virtue or Flaw names an {ability}.
-        self._own_abilities = list(own_abilities)
-        #: The character's Virtues & Flaws: an entry already taken is only
-        #: offered again if it is repeatable (catalog.virtue_flaw_offerable),
-        #: and a repeat is refused past its limits once its parameters are
-        #: known (catalog.virtue_flaw_repeat_refusal).
-        self._taken = list(taken)
-        #: Who is choosing; None: nobody in particular, everything is offered.
-        self._chooser = chooser
-        #: Why the chooser can't take an entry with given parameters, from
-        #: their own scores ("Great Intelligence needs Intelligence at
-        #: +3"); "" if they can. Choices it refuses are not offered.
-        self._instance_refusal = refusal
-        self._catalog = catalog.virtue_flaws_by_name(catalog.load_virtue_flaw_catalog())
-        #: Why the chooser can't take an entry, by id ("" if it can).
-        self._refusals: dict[str, str] = {}
-        # The filters: "Virtue", "Flaw" or "both"; a printed type and a
-        # tier (None: any); and whether ineligible entries are listed.
-        self._side = side
-        self._type: str | None = None
-        self._tier: str | None = None
-        self._show_ineligible = False
-        self._hidden = 0
-
-    # -- the filter bar --
-
-    def _compose_filters(self) -> ComposeResult:
-        with Horizontal(id="vf-picker-filters"):
-            yield Select(
-                _VF_SIDES,
-                value=self._side,
-                allow_blank=False,
-                id="vf-picker-side",
-                compact=True,
-            )
-            yield Select(
-                [(t, t) for t in _vf_types(self._catalog)],
-                prompt="Type: any",
-                id="vf-picker-type",
-                compact=True,
-            )
-            yield Select(
-                [(tier, tier) for tier in VIRTUE_FLAW_TIER_COST],
-                prompt="Tier: any",
-                id="vf-picker-tier",
-                compact=True,
-            )
-            yield Checkbox("Show ineligible", id="vf-picker-ineligible", compact=True)
-        yield Static(id="vf-picker-status")
-
-    def action_cycle_side(self) -> None:
-        sides = [value for _, value in _VF_SIDES]
-        following = sides[(sides.index(self._side) + 1) % len(sides)]
-        self.query_one("#vf-picker-side", Select).value = following
-
-    def action_toggle_ineligible(self) -> None:
-        self.query_one("#vf-picker-ineligible", Checkbox).toggle()
-
-    async def on_select_changed(self, event: Select.Changed) -> None:
-        event.stop()
-        value = event.value if isinstance(event.value, str) else None
-        before = (self._side, self._type, self._tier)
-        if event.select.id == "vf-picker-side" and value is not None:
-            self._side = value
-            self.query_one("#picker-title", Label).update(_VF_SIDE_TITLES[value])
-        elif event.select.id == "vf-picker-type":
-            self._type = value
-        elif event.select.id == "vf-picker-tier":
-            self._tier = value
-        if (self._side, self._type, self._tier) != before:
-            await self._refilter()
-
-    async def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
-        event.stop()
-        self._show_ineligible = event.value
-        await self._refilter()
-
-    async def _refilter(self) -> None:
-        if self.is_mounted:
-            await self._render_list(self.query_one("#picker-search", Input).value)
-
-    # -- the searchable list --
-
-    def _load_entries(self) -> list[VirtueFlawDef]:
-        entries = [
-            entry
-            for entry in self._catalog
-            if catalog.virtue_flaw_offerable(entry, self._taken)
-        ]
-        chooser = self._chooser
-        self._refusals = {
-            entry.id: (chooser.refusal(entry) if chooser else _hidden_note(entry))
-            or self._no_choice_left(entry)
-            for entry in entries
-        }
-        return entries
-
-    def _choices(self, entry: VirtueFlawDef) -> dict[str, list[tuple[str, str]]]:
-        """The parameter choices offered for `entry`: a lone parameter's
-        values the chooser's own refusal turns down are left out."""
-        found = param_choices(entry, self._taken, self._own_abilities)
-        refusal = self._instance_refusal
-        if refusal is not None and len(entry.parameters) == 1:
-            param = entry.parameters[0]
-            if param in found:
-                found[param] = [
-                    (label, value)
-                    for label, value in found[param]
-                    if not refusal(VirtueFlawInstance(entry.id, {param: value}))
-                ]
-        return found
-
-    def _no_choice_left(self, entry: VirtueFlawDef) -> str:
-        """Why `entry` is ineligible when the chooser's own refusal turns
-        down every value of its lone parameter ("" otherwise)."""
-        if self._instance_refusal is None or len(entry.parameters) != 1:
-            return ""
-        param = entry.parameters[0]
-        if param != "characteristic":
-            return ""
-        if self._choices(entry).get(param):
-            return ""
-        return "no Characteristic qualifies"
-
-    def _candidates(self) -> list[VirtueFlawDef]:
-        listed = [
-            entry
-            for entry in self._entries
-            if self._side in ("both", entry.side)
-            and (
-                self._type is None
-                or self._type in (entry.category, *entry.extra_categories)
-            )
-            and self._tier in (None, entry.tier)
-        ]
-        eligible = [entry for entry in listed if not self._refusals[entry.id]]
-        self._hidden = len(listed) - len(eligible)
-        return listed if self._show_ineligible else eligible
-
-    def _match(self, entries: list[VirtueFlawDef], needle: str) -> list[VirtueFlawDef]:
-        """Entries whose name matches come first, then the rest (their type
-        or summary matches)."""
-        matches = super()._match(entries, needle)
-        return sorted(matches, key=lambda entry: needle not in entry.name.lower())
-
-    def _filled(self, shown: list[VirtueFlawDef]) -> None:
-        if self._show_ineligible:
-            hidden = f"{self._hidden} ineligible marked (F3 hides them)"
-        else:
-            hidden = f"{self._hidden} ineligible hidden (F3 shows them)"
-        self.query_one("#vf-picker-status", Static).update(
-            f"{len(shown)} listed, {hidden}.  F2: Virtues / Flaws / Both"
-        )
-
-    def _details(self, entry: VirtueFlawDef) -> str:
-        """The entry's book text (its summary if it has none), source and
-        (if any) why it's ineligible."""
-        facts = [f"Source: {entry.source}"]
-        if refusal := self._refusals.get(entry.id):
-            facts.append(f"Ineligible: {refusal}")
-        text = entry.description or entry.summary
-        return f"[dim]{escape('   '.join(facts))}[/]\n{escape(text)}"
-
-    def _search_text(self, entry: VirtueFlawDef) -> str:
-        return (
-            f"{entry.name} {entry.type} {entry.category_label} {entry.tier} "
-            f"{entry.summary}"
-        )
-
-    def _label_for(self, entry: VirtueFlawDef) -> str:
-        needs = catalog.needs_note(entry.name, entry.parameters)
-        facts = f"{entry.tier} {entry.type}, {entry.category_label}"
-        label = escape(f"{catalog.blank_name(entry.name)}  [{facts}]{needs}")
-        if refusal := self._refusals.get(entry.id):
-            label += f"  [dim]({escape(refusal)})[/]"
-        return label
-
-    def _item_id(self, entry: VirtueFlawDef) -> str:
-        return f"{_VIRTUE_FLAW_ITEM_ID_PREFIX}{entry.id}"
-
-    def _on_entry_selected(self, entry: VirtueFlawDef) -> None:
-        if not entry.parameters:
-            self._add(entry, {})
-            return
-
-        def handle_params(params: dict[str, str] | None) -> None:
-            if params is not None:
-                self._add(entry, params)
-
-        self.app.push_screen(
-            _param_dialog(
-                catalog.blank_name(entry.name), entry.parameters, self._choices(entry)
-            ),
-            handle_params,
-        )
-
-    def _add(self, entry: VirtueFlawDef, params: dict[str, str]) -> None:
-        """Dismiss with the new instance, unless it's a repeat the book
-        doesn't allow: then say why and stay open to pick again."""
-        instance = VirtueFlawInstance(vf_id=entry.id, params=params)
-        refusal = catalog.virtue_flaw_repeat_refusal(entry, self._taken, params)
-        if not refusal and self._instance_refusal is not None:
-            refusal = self._instance_refusal(instance)
-        if refusal:
-            self.app.notify(refusal, severity="warning")
-            return
-        self.dismiss(instance)
 
 
 class LabVirtueFlawPickerScreen(

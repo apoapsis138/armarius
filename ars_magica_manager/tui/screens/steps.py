@@ -37,7 +37,7 @@ from ...commands import (
     Then,
     bar,
     blank,
-    facet,
+    filter_values,
     heading,
     in_headings,
     passes,
@@ -179,7 +179,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
             for index, each in enumerate(self.filters):
                 if not isinstance(each, Facet):
                     continue
-                values = each.values(facet(c, each.name) for c in listed)
+                values = each.values(filter_values(listed, each.name))
                 select = self.query_one(f"#choose-filter-{index}", Select)
                 kept = self.chosen[each.name]
                 select.set_options([(escape(v), v) for v in values])
@@ -202,7 +202,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
             for index, each in enumerate(self.filters):
                 key = f"choose-filter-{index}"
                 if isinstance(each, Facet):
-                    values = each.values(facet(c, each.name) for c in self.choices)
+                    values = each.values(filter_values(self.choices, each.name))
                     yield Select(
                         [(escape(v), v) for v in values],
                         prompt=any_label(each.name),
@@ -244,7 +244,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
             return
         values: list[str | None] = [
             None,
-            *first.values(facet(c, first.name) for c in self._listed()),
+            *first.values(filter_values(self._listed(), first.name)),
         ]
         now = self.chosen[first.name]
         at = values.index(now) if now in values else 0

@@ -3010,6 +3010,15 @@ Click **Read in full** under its summary in the inspector.
 
 The Add list shows a long entry's summary too, and [Read in full](help:read-in-full) opens it before you take it.
 
+The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Type** (Virtue, Flaw, Quality or Inferiority), **Tier** (Minor, Major or Free), **Category** (General, Hermetic, Supernatural and the rest) and **Book**. Every picker of Virtues and Flaws has the same four, in character creation and during the saga alike. One printed under two categories, or in two books, is found under each. The Add list offers only what the character may take, from books in play.
+<!-- tui -->
+F3 lists the rest too,
+<!-- /tui -->
+<!-- gui -->
+**Show everything** lists the rest too,
+<!-- /gui -->
+each marked with why, such as "(book not in play)" or "(needs The Gift)". A Virtue the rules don't allow can still be taken this way, as the troupe decides.
+
 A magus's House Virtue is marked Free and counts no points (Ars Magica Definitive Edition, Chapter 3: Characters, Hermetic Houses).
 
 The catalog lists a supplement's Virtues and Flaws only while its book is in play (Saga Content's Books in Play). Some supplements print a Virtue or Flaw the Definitive Edition also prints, such as Art & Academe's Failed Student or The Church's Brother-Priest (the DE's Brother Chaplain). The catalog then has the Definitive Edition's alone, with its name, tier and text, whichever books are in play.
