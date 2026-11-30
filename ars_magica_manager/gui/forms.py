@@ -106,6 +106,42 @@ def _shown_text(value: object) -> str:
     return "" if value is None else str(value)
 
 
+def mnemonic_labels(labels: list[str]) -> list[str]:
+    """Each of a form's `labels` with its shortcut letter marked (&): the
+    first letter of it no label before has taken, or none when every
+    letter is taken. A label's own & is doubled, to show as itself."""
+    taken: set[str] = set()
+    marked: list[str] = []
+    for label in labels:
+        free = next(
+            (
+                at
+                for at, letter in enumerate(label)
+                if letter.isalpha() and letter.lower() not in taken
+            ),
+            None,
+        )
+        words = label.replace("&", "&&")
+        if free is not None:
+            taken.add(label[free].lower())
+            at = free + label[:free].count("&")
+            words = words[:at] + "&" + words[at:]
+        marked.append(words)
+    return marked
+
+
+def _takes_focus(field: QWidget) -> QWidget | None:
+    """The part of a form's `field` the keyboard goes to: a picker's
+    button, a list's rows, or the field itself; None for one shown only."""
+    if isinstance(field, _PickerField):
+        return field.button
+    if isinstance(field, _ListField):
+        return field.list
+    if field.focusPolicy() == Qt.FocusPolicy.NoFocus:
+        return None
+    return field
+
+
 class FormWindow(Window):
     """A form as a window (style/window_frame.py): its title over a hedera
     rule, a body, an error line and its buttons (Cancel, then the
@@ -201,21 +237,7 @@ class FieldsDialog(FormWindow):
         self.values: dict[str, Any] = {}
         self.inputs: dict[str, QWidget] = {}
         self.rows: dict[str, tuple[QLabel, QWidget]] = {}
-
-        body = QWidget()
-        self.form = QFormLayout(body)
-        self.form.setContentsMargins(0, 4, 8, 4)
-        self.form.setHorizontalSpacing(16)
-        self.form.setVerticalSpacing(8)
-        for spec in fields:
-            self._add_row(spec)
-        area = QScrollArea()
-        area.setWidgetResizable(True)
-        area.setWidget(body)
-        area.setMinimumWidth(520)
-        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.area, self.body = area, body
-        self.column.addWidget(area, 1)
+        self.column.addWidget(self._fields_area(fields), 1)
         self.live_line = QLabel()
         self.live_line.setTextFormat(Qt.TextFormat.RichText)
         self.live_line.setWordWrap(True)
@@ -247,6 +269,28 @@ class FieldsDialog(FormWindow):
         #: Close (any other label) has nothing to lose.
         self.cancels = cancel_label == "Cancel"
         self.opened_with = self._as_they_stand()
+
+    def _fields_area(self, fields: list[DialogField]) -> QScrollArea:
+        """The fields, a labelled row each, in a box that scrolls once
+        the window is as tall as it may be (_size_window)."""
+        body = QWidget()
+        self.form = QFormLayout(body)
+        self.form.setContentsMargins(0, 4, 8, 4)
+        self.form.setHorizontalSpacing(16)
+        self.form.setVerticalSpacing(8)
+        for spec in fields:
+            self._add_row(spec)
+        self._tie_labels()
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(body)
+        area.setMinimumWidth(520)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Tab goes to the fields, not the box round them; it scrolls to
+        # the field Tab reaches.
+        area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.area, self.body = area, body
+        return area
 
     def _size_window(self, *, grow: bool = False) -> None:
         """Wide enough for the longest label and its field
@@ -314,6 +358,21 @@ class FieldsDialog(FormWindow):
         if spec.kind != "info":
             self.inputs[spec.key] = widget
 
+    def _tie_labels(self) -> None:
+        """Make each label the buddy of the field it names, so a screen
+        reader reads them together and Alt with the label's underlined
+        letter (mnemonic_labels) jumps to the field."""
+        tied = [
+            (label, target)
+            for key, (label, _shown) in self.rows.items()
+            if key in self.inputs
+            and (target := _takes_focus(self.inputs[key])) is not None
+        ]
+        marked = mnemonic_labels([label.text() for label, _ in tied])
+        for (label, target), words in zip(tied, marked, strict=True):
+            label.setText(words)
+            label.setBuddy(target)
+
     def _input(self, spec: DialogField) -> QWidget:
         changed = self._changed(spec)
         if spec.kind in _LINE_KINDS:
@@ -326,6 +385,8 @@ class FieldsDialog(FormWindow):
         if spec.kind == "area":
             box = QPlainTextEdit(_shown_text(spec.value))
             box.setFixedHeight(120)
+            # Tab leaves the box for the next field, as in every other.
+            box.setTabChangesFocus(True)
             box.textChanged.connect(changed)
             return box
         if spec.kind == "select":

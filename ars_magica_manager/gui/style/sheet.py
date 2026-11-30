@@ -159,6 +159,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         border-bottom-color: {p["button-shadow"]};
         border-radius: 4px;
         padding: 2px 8px;
+        outline: none;
     }}
     QPushButton:hover {{
         color: {p["heading"]};

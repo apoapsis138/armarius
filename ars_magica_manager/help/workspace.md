@@ -220,6 +220,9 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A record's page is a book of chapters. The rail on the left lists them, and a click shows one. A chapter longer than the window scrolls. Come back to a page and it opens on the chapter you left it at, until the app is closed.
 - Click a card or row to choose it. A card for a covenant, person, laboratory or familiar opens its page.
 - The trail goes back up. Leaving a page cancels a form left open on it.
+- **Tab** moves from the rail, where a page starts, through the chapter on show and the Inspector, then the page's header and the top bar, the window's own buttons last. **Shift+Tab** goes back. On the rail, Up and Down turn to the chapter above or below. Space presses the button Tab is on.
+- Whatever Tab lands on, a button, chip, card, list or chapter on the rail, wears a ring in the theme's heading ink. It goes at the next click, and comes back at the next key.
+- In a form, Tab goes through its fields from the top, then its buttons, then the title bar's. Hold **Alt** and each label shows a letter underlined: press it to jump to that field. In a box of several lines, Tab moves on rather than typing a tab.
 - Drag the app's name in the middle of the top bar to move the window, and double-click it to maximise. Resize it from its edges and corners. A form opens inside the screen, shrunk to fit if it must. See [How to fit the window to your screen](help:guide-window-size).
 
 ### What the buttons act on

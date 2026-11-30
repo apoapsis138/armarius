@@ -1003,6 +1003,11 @@ class Codex(QSplitter):
     def chapters(self) -> list[str]:
         return [self.rail.item(i).text() for i in range(self.rail.count())]
 
+    def tab_parts(self) -> list[QWidget]:
+        """Where Tab goes first on a record's page, in order: the rail
+        (with what is at its foot), the chapter on show, the inspector."""
+        return [self.side, self.pages, self.inspector]
+
     def choose_row(self, listed: str, record_id: str) -> bool:
         """Choose `record_id`'s row of the `listed` list on the chapter on
         show (offer_rows), and scroll it into view; False when the

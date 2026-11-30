@@ -175,7 +175,7 @@ from .session_page import SessionPage
 from .settings_window import SettingsWindow
 from .sheet_header import finish_editing
 from .stores import SPOT_LISTS, StorePage
-from .style import gilding, snapping
+from .style import focus_ring, gilding, snapping, tab_order
 from .style.frame import (
     MAXIMISE,
     BarRule,
@@ -245,13 +245,15 @@ from .worksheet import WorksheetPage
 
 
 def dress_application(app: QApplication, p: Palette) -> None:
-    """Give the whole app the theme `p`: its font, style sheet, gilding and
-    choice marks (the window does it on every theme change; a probe that
-    draws a window does it too, so its pictures match the app)."""
+    """Give the whole app the theme `p`: its font, style sheet, gilding,
+    choice marks and focus ring (the window does it on every theme change;
+    a probe that draws a window does it too, so its pictures match the
+    app)."""
     app.setFont(data_font(DATA))
     app.setStyleSheet(style_sheet(p, pictures.SERIF))
     gilding.gild_application(app, p)
     choices.ink_choices(app, p)
+    focus_ring.ring_application(app, p)
 
 
 #: Each page's help topic (help_text: a page's id), most specific first.
@@ -2223,6 +2225,23 @@ class MainWindow(QMainWindow):
                 old.hide()
                 old.deleteLater()
         layout.addWidget(page)
+        # A record's page opens with the focus on its rail, where Tab
+        # starts, not where Qt put it when the old page went (the bar).
+        codex = getattr(page, "codex", None)
+        if isinstance(codex, Codex):
+            codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def focusNextPrevChild(self, next: bool) -> bool:
+        """Tab and Shift+Tab go through the page before the window's own
+        buttons, though the bar was built first: a record's page through
+        its rail, chapter and inspector (Codex.tab_parts), then the rest
+        of it (its header), then the bar (tab_order.py)."""
+        page = self.title if self.title is not None else self.page()
+        if page is None:
+            return super().focusNextPrevChild(next)
+        codex = getattr(page, "codex", None)
+        parts = codex.tab_parts() if isinstance(codex, Codex) else []
+        return tab_order.move(self, next, [*parts, page], [self.controls])
 
     def _name(self, place: Place) -> str:
         saga = self.saga

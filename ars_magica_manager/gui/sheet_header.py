@@ -311,11 +311,8 @@ class CharacteristicCard(ClickableCard):
         self.typed = typed
         self.editing: ScoreField | None = None
         if edit is not None:
+            # Focused from the keyboard, it wears the focus ring.
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-            self.setStyleSheet(
-                self.styleSheet()
-                + f" QFrame#card:focus {{ border:1px solid {p['accent']}; }}"
-            )
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         # Not Qt's own handling, which is one more press (a click, showing

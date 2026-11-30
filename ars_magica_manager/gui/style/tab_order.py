@@ -1,0 +1,83 @@
+"""Where Tab goes in a window: through the parts it names first, in that
+order, then the rest of the window, then the parts it names last (its own
+title bar's buttons), each part in the order Qt would visit it. A window
+names its parts; this walks them (Window.tab_first and tab_last, and the
+main window's page: Template Method, the steps of one Tab order every
+window shares).
+
+Qt's own order is the order widgets were made in, so a window's title bar,
+made before its contents, would otherwise come first."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QWidget
+
+
+def _takes_tab(widget: QWidget, window: QWidget) -> bool:
+    """Whether Tab may stop at `widget`, as Qt's own Tab decides it: it
+    takes Tab focus, is shown and enabled, belongs to `window` (not a
+    window opened over it) and hands its focus to no other widget."""
+    return (
+        bool(widget.focusPolicy() & Qt.FocusPolicy.TabFocus)
+        and widget.isVisible()
+        and widget.isEnabled()
+        and widget.window() is window
+        and widget.focusProxy() is None
+    )
+
+
+def stops(
+    window: QWidget, first: Sequence[QWidget], last: Sequence[QWidget] = ()
+) -> list[QWidget]:
+    """Every widget Tab stops at in `window`, in order: those inside each
+    of `first`, then the rest, then those inside each of `last`."""
+    found: list[QWidget] = []
+    seen: set[QWidget] = set()
+    step = window.nextInFocusChain()
+    while step is not None and step is not window and step not in seen:
+        widget: QWidget = step
+        seen.add(widget)
+        if _takes_tab(widget, window):
+            found.append(widget)
+        step = widget.nextInFocusChain()
+
+    def inside(part: QWidget) -> list[QWidget]:
+        return [w for w in found if w is part or part.isAncestorOf(w)]
+
+    ahead = [w for part in first for w in inside(part)]
+    behind = [w for part in last for w in inside(part) if w not in ahead]
+    rest = [w for w in found if w not in ahead and w not in behind]
+    ordered: list[QWidget] = []
+    for widget in (*ahead, *rest, *behind):
+        if widget not in ordered:
+            ordered.append(widget)
+    return ordered
+
+
+def move(
+    window: QWidget,
+    forward: bool,
+    first: Sequence[QWidget],
+    last: Sequence[QWidget] = (),
+) -> bool:
+    """Move the focus to the next stop (the previous, going back) in
+    `window`'s order, coming round at the ends: what a window's
+    focusNextPrevChild does with Tab and Shift+Tab. With no focus in the
+    window, Tab starts at the first stop and Shift+Tab at the last."""
+    order = stops(window, first, last)
+    if not order:
+        return False
+    focus = window.focusWidget()
+    if focus is not None and focus in order:
+        at = order.index(focus)
+        step = order[(at + (1 if forward else -1)) % len(order)]
+    else:
+        step = order[0] if forward else order[-1]
+    reason = (
+        Qt.FocusReason.TabFocusReason if forward else Qt.FocusReason.BacktabFocusReason
+    )
+    step.setFocus(reason)
+    return True

@@ -123,9 +123,9 @@ class GlyphButton(QAbstractButton):
         self.p = p
         self.setFixedSize(40, height)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(
-            {MINIMISE: "Minimise", MAXIMISE: "Maximise", CLOSE: "Close"}[kind]
-        )
+        name = {MINIMISE: "Minimise", MAXIMISE: "Maximise", CLOSE: "Close"}[kind]
+        self.setToolTip(name)
+        self.setAccessibleName(name)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
 
     def paintEvent(self, event: QPaintEvent) -> None:
