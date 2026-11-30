@@ -30,6 +30,7 @@ from ars_magica_manager.tui.screens import (
     VirtueFlawPickerScreen,
     WorkspaceScreen,
 )
+from ars_magica_manager.tui.screens.prompts import MenuScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -310,3 +311,25 @@ async def test_a_companion_can_become_a_mythic_companion():
         app.screen.query_one("#btn-save", Button).press()
         await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
     assert storage.load_saga("test_saga").characters[0].type == "mythic companion"
+
+
+async def test_a_menu_is_a_short_numbered_list_on_the_same_key():
+    # Inventory's a asks which kind of item to add as a menu: each kind
+    # numbered, its number picking it.
+    storage.save_saga(_saga_with_bare_character())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-inventory")
+        await pilot.press("a")
+        await _wait_for_screen(pilot, app, MenuScreen)
+        menu = app.screen
+        assert menu.menu_title == "Add which kind of item?"
+        assert [(n, label) for n, _, label in menu.items] == [
+            ("1", "Weapon"),
+            ("2", "Armor"),
+            ("3", "Item"),
+        ]
+        await pilot.press("3")
+        await _wait_for_screen(pilot, app, FieldsDialog)
+        assert "Add a Item" in app.screen.title_text

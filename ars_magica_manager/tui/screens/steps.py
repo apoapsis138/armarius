@@ -1,6 +1,7 @@
 """Running the core's command steps (commands.py) in the terminal: a Form
 as a FieldsDialog, a Choose as a searchable list (`ChooseScreen`, F3
-listing what isn't offered too), a Confirm as a ConfirmScreen, a ChooseFile as the
+listing what isn't offered too) or, for a menu, a short numbered list
+(MenuScreen), a Confirm as a ConfirmScreen, a ChooseFile as the
 list of files (CsvFilePickerScreen); an Act runs at once and a Refuse is shown as a warning. The desktop runs the same
 steps in its own dialogs (gui/forms.py), so a button whose steps live in
 the core behaves the same in both."""
@@ -19,6 +20,7 @@ from textual.widgets import Input, Select, Static
 
 from ... import hosting
 from ...commands import (
+    OTHER,
     RECENT,
     Choice,
     Choose,
@@ -28,6 +30,7 @@ from ...commands import (
     Form,
     Go,
     Outcome,
+    PickerKind,
     Question,
     Refuse,
     Then,
@@ -41,7 +44,7 @@ from ..heraldry import beside
 from .fields import FieldsDialog
 from .handout_reading import HandoutReading
 from .pickers import CsvFilePickerScreen, SearchablePickerScreen
-from .prompts import ConfirmScreen, terminal_fields
+from .prompts import ConfirmScreen, MenuScreen, terminal_fields
 
 
 class ChooseScreen(SearchablePickerScreen[int, int | None]):
@@ -277,6 +280,8 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
         )
         dialog.help_id = form.help_id or None
         app.push_screen(dialog, handle_values)
+    elif isinstance(step, Choose) and step.kind is PickerKind.MENU:
+        _show_menu(app, step, answer)
     elif isinstance(step, Choose):
         choose = step
         screen = ChooseScreen(choose, choose.choices())
@@ -304,16 +309,49 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
             handle_path,
         )
     else:
+        variant = "error" if step.yes_label in ("Delete", "Remove") else "primary"
+        question = ConfirmScreen(
+            step.question,
+            yes_label=step.yes_label,
+            yes_variant=variant,
+            other_label=step.other_label if step.other is not None else "",
+        )
 
         def handle_confirmed(confirmed: bool | None) -> None:
             if confirmed:
-                answer(True)
+                answer(OTHER if question.chose_other else True)
 
-        variant = "error" if step.yes_label in ("Delete", "Remove") else "primary"
+        app.push_screen(question, handle_confirmed)
+
+
+#: What picks each entry of a menu, in order.
+MENU_LETTERS = "123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def _show_menu(app: App[Any], step: Choose, answer: Callable[[object], None]) -> None:
+    """A menu (commands.PickerKind.MENU) as a short list, each entry
+    picked by its number; one too long to number is listed to search."""
+    choices = step.choices()
+    if len(choices) > len(MENU_LETTERS):
+        screen = ChooseScreen(step, choices)
         app.push_screen(
-            ConfirmScreen(step.question, yes_label=step.yes_label, yes_variant=variant),
-            handle_confirmed,
+            screen,
+            lambda index: None if index is None else answer(choices[index].value),
         )
+        return
+    menu = MenuScreen(
+        escape(step.title),
+        [
+            (letter, str(index), escape(choice.label))
+            for index, (letter, choice) in enumerate(zip(MENU_LETTERS, choices))
+        ],
+    )
+
+    def handle_entry(key: str | None) -> None:
+        if key is not None:
+            answer(choices[int(key)].value)
+
+    app.push_screen(menu, handle_entry)
 
 
 def _reading(form: Form) -> Callable[[dict[str, Any]], Screen[None]] | None:

@@ -11,7 +11,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import answering, buttons, click, section_buttons
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from screen_helpers import _saga_with_familiar, _sample_saga_with_covenant
@@ -21,7 +21,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui import window as window_module
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
-from ars_magica_manager.gui.forms import TALLEST_WINDOW, FieldsDialog
+from ars_magica_manager.gui.forms import TALLEST_WINDOW, FieldsDialog, MenuDrop
 from ars_magica_manager.gui.region import NeighbourPage
 from ars_magica_manager.gui.tribunal import TribunalPage
 from ars_magica_manager.gui.widgets import NewCard
@@ -317,9 +317,13 @@ def test_more_import_reads_a_file_chosen_in_the_open_window(app, tmp_path):
     before = len(storage.load_saga("test_saga").books)
     _saga_chapter(window, "Saga Management")
     asked = answering(window, "Books", str(csv), True, "Skip")
-    _buttons(window)["Import"].click()
+    import_button = _buttons(window)["Import"]
+    click(import_button)
+    # What to import drops from the button, as a menu.
+    assert isinstance(asked[0], MenuDrop) and asked[0].opener is import_button
     assert asked[1].windowTitle() == "Import books (as unassigned books)"
     assert "Import 2 books from books.csv" in asked[2].question
+    assert isinstance(asked[3], MenuDrop)
     assert asked[3].windowTitle().startswith("A book named On the Theory of Magic")
     books = storage.load_saga("test_saga").books
     assert [b.name for b in books[before:]] == ["Notes on Flame"]

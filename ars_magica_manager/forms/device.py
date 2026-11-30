@@ -24,6 +24,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     notes,
@@ -164,6 +165,8 @@ def choose_shape_material(_current: Any = None) -> Choose:
         shape_material_choices,
         Picked,
         empty="(no bonuses)",
+        kind=PickerKind.CATALOG,
+        catalog="shapes_materials",
     )
 
 

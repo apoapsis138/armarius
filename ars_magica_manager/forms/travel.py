@@ -17,7 +17,7 @@ from typing import Any
 
 from .. import atlas, diaries
 from .. import goods as gd
-from ..commands import Choice, Choose, Form, Picked, notes
+from ..commands import Choice, Choose, Form, Picked, PickerKind, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
 from ..models import CalendarEntry, Character, Covenant, Saga
@@ -87,6 +87,7 @@ def choose_traveller(saga: Saga, title: str = "Who Goes") -> Callable[[Any], Cho
             ],
             Picked,
             empty="The saga has no characters.",
+            kind=PickerKind.RECORD,
         )
 
     return choose

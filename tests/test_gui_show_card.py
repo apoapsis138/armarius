@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, assert_framed, section_buttons
+from gui_steps import answering, assert_framed, click, section_buttons
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage, QScreen
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton
@@ -34,7 +34,7 @@ from ars_magica_manager.gui.chronicle_pane import (
     ShownCopy,
     ShownPicture,
 )
-from ars_magica_manager.gui.forms import ChooseDialog
+from ars_magica_manager.gui.forms import ChooseDialog, MenuDrop
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
 
@@ -238,11 +238,16 @@ def test_a_character_a_player_plays_has_a_handouts_card_on_its_diary(
     assert isinstance(page, CharacterSheet)
     page.open_chapter("Diary")
 
-    asked = answering(window, None)
-    section_buttons(page, "Handouts")["Open Handouts"].click()
+    opener = section_buttons(page, "Handouts")["Open Handouts"]
+    # The last entry is the Handout shown (the first searches their words).
+    asked = answering(window, lambda d: d.list.setCurrentRow(d.list.count() - 1), "Pin")
+    click(opener)
 
-    [chooser] = asked
+    chooser, arranging = asked
     assert isinstance(chooser, ChooseDialog)
+    # What to do with the chosen Handout drops as a menu.
+    assert isinstance(arranging, MenuDrop) and arranging.opener is opener
+    assert arranging.entries() == ["Open", "Rename", "Pin", "Move to folder"]
     window.show_character(saga.characters[1].id)  # Brigit, Ben's
     other = window.page()
     assert isinstance(other, CharacterSheet)

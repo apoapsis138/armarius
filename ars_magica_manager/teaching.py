@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import uuid
 
-from .commands import Choice, Choose, Command, Form, Refuse, notes
+from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import Character, Saga, SeasonPlan, TeachRequest, XpAllocation
@@ -157,7 +157,7 @@ def requests_command(saga: Saga, character: Character) -> Command:
             return notes("The ask is cleared.")
         return _answer(saga, request)
 
-    return Choose(TITLE, choices, chosen, help_id=HELP_ID)
+    return Choose(TITLE, choices, chosen, help_id=HELP_ID, kind=PickerKind.RECORD)
 
 
 ACCEPT, DECLINE = "accept", "decline"

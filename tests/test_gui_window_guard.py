@@ -4,7 +4,8 @@ Window (docs/adr/0033-every-window-wears-the-apps-frame.md, "Every window
 wears the app's frame; only the system's file pickers stay native"): a
 QDialog subclass that isn't one, a bare QDialog made in place, or one of
 Qt's stock dialogs (QMessageBox, QInputDialog and the rest). The system's
-file picker, QFileDialog, is the one exception."""
+file picker, QFileDialog, is one exception; a menu's stand-in (MenuDrop),
+never shown itself as its menu drops instead, the other."""
 
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from PySide6 import QtPrintSupport, QtWidgets
 from PySide6.QtWidgets import QDialog, QFileDialog
 
 from ars_magica_manager import gui
+from ars_magica_manager.gui.forms import MenuDrop
 from ars_magica_manager.gui.style.window_frame import Window
 
 #: Qt's own dialogs, which draw the system's title bar: every QDialog
@@ -115,7 +117,7 @@ def test_every_desktop_window_is_a_window() -> None:
     unframed = sorted(
         f"{cls.__module__}.{cls.__qualname__}"
         for cls in dialogs
-        if not issubclass(cls, (Window, QFileDialog))
+        if not issubclass(cls, (Window, QFileDialog, MenuDrop))
     )
     assert unframed == [], (
         "These windows don't wear the app's frame; build them on Window "

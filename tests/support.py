@@ -1033,6 +1033,24 @@ async def choose(pilot, app, text: str):
     return picker
 
 
+async def pick_from_menu(pilot, app, text: str):
+    """Wait for a menu a step asks (MenuScreen; `menu` presses More or
+    New's own) and press the number of the first entry whose label has
+    `text`. Returns the menu."""
+    from ars_magica_manager.tui.screens.prompts import MenuScreen
+
+    assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
+    await pilot.pause()
+    menu = app.screen
+    letter = next(
+        letter
+        for letter, _key, label in menu.items
+        if letter and text in strip_markup(label)
+    )
+    await pilot.press(letter)
+    return menu
+
+
 def quiet(saga):
     """`saga` with the default for an unplanned season set to Nothing, for
     a test of what a season with nothing planned does."""

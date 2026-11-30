@@ -15,7 +15,7 @@ from typing import Any
 
 from .. import catalog, entry_reading, sourcebooks
 from .. import sheet_text as st
-from ..commands import Choice, Choose, Command, Form, SectionOps, delete
+from ..commands import Choice, Choose, Command, Form, PickerKind, SectionOps, delete
 from ..form_spec import DialogField, attr
 from ..handout_layout import Reading
 from ..markup import escape
@@ -222,6 +222,8 @@ def ability_ops(
             ],
             chosen,
             empty="(no more Abilities available)",
+            kind=PickerKind.CATALOG,
+            catalog="abilities",
         ),
         edit=edit,
         remove=lambda index: delete(abilities, index, abilities[index].name),

@@ -27,6 +27,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     not_offered,
     notes,
@@ -370,6 +371,8 @@ def sample_childhood(saga: Saga, character: Character) -> Choose:
         ],
         lambda childhood: use_childhood(character, childhood),
         empty="(no sample childhoods in play)",
+        kind=PickerKind.CATALOG,
+        catalog="childhoods",
     )
 
 
@@ -400,7 +403,13 @@ def training_package(character: Character) -> Choose:
         rows = tuple(packages.package_xp(package, years))
         return with_blanks(f"{package.name} ({years} years)", rows, apply)
 
-    return Choose("Take a training package", offered, chosen)
+    return Choose(
+        "Take a training package",
+        offered,
+        chosen,
+        kind=PickerKind.CATALOG,
+        catalog="training_packages",
+    )
 
 
 def drop_package(character: Character, note: str) -> Command:
@@ -471,7 +480,13 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
         ]
         character.virtues_flaws.append(VirtueFlawInstance(vf_id))
 
-    return Choose("Choose the Mythic Companion status Virtue", offered, chosen)
+    return Choose(
+        "Choose the Mythic Companion status Virtue",
+        offered,
+        chosen,
+        kind=PickerKind.CATALOG,
+        catalog="virtues_flaws",
+    )
 
 
 def choose_tradition(saga: Saga, character: Character) -> Command:
@@ -495,6 +510,8 @@ def choose_tradition(saga: Saga, character: Character) -> Command:
         "Choose the character's tradition",
         lambda: [Choice(escape(t.name), t.id, escape(t.description)) for t in offered],
         chosen,
+        kind=PickerKind.CATALOG,
+        catalog="traditions",
     )
 
 
@@ -544,6 +561,8 @@ def add_house_virtue(character: Character) -> Command:
         f"House {escape(house.name)}'s free Virtue",
         lambda: [Choice(escape(house_virtue_name(o)), o) for o in house.virtues],
         add,
+        kind=PickerKind.CATALOG,
+        catalog="virtues_flaws",
     )
 
 
@@ -562,6 +581,7 @@ def characteristic_array(character: Character) -> Choose:
             for array in cch.GROG_ARRAYS
         ],
         lambda array: array_placement(character, array),
+        kind=PickerKind.MENU,
     )
 
 
@@ -649,6 +669,8 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
         others=lambda: spell_forms.spell_choices(
             saga, {k.spell_id for k in character.spells_known}, in_play=False
         ),
+        kind=PickerKind.CATALOG,
+        catalog="spells",
     )
 
 
@@ -982,6 +1004,7 @@ def starting_income(saga: Saga, covenant: Covenant) -> Choose:
             Choice(escape(c.label), c) for c in cov.income_choices(saga, covenant)
         ],
         chosen,
+        kind=PickerKind.MENU,
     )
 
 
@@ -1040,6 +1063,8 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
         ],
         chosen,
         empty="(no Covenant Situations in play)",
+        kind=PickerKind.CATALOG,
+        catalog="covenant_situations",
     )
 
 
@@ -1082,6 +1107,7 @@ def base_covenant(saga: Saga, covenant: Covenant) -> Choose:
             for b in base_covenants.BASE_COVENANTS
         ],
         chosen,
+        kind=PickerKind.MENU,
     )
 
 
@@ -1129,6 +1155,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
         chosen,
         empty="(no books a new covenant may buy)",
         others=lambda: books(True),
+        kind=PickerKind.RECORD,
     )
 
 
@@ -1176,6 +1203,8 @@ def choose_ability(saga: Saga, title: str = "Choose an Ability") -> Choose:
         lambda: ability_choices(saga, []),
         chosen,
         others=lambda: ability_choices(saga, [], in_play=False),
+        kind=PickerKind.CATALOG,
+        catalog="abilities",
     )
 
 

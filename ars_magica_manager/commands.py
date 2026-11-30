@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Generator, MutableSequence, Sequence
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -112,17 +113,35 @@ class Choice:
     read: Callable[[], Reading] | None = None
 
 
+class PickerKind(Enum):
+    """Which kind of picker a Choose is, which decides its parts: a
+    catalog picker lists a catalog's entries (it names the catalog); a
+    record picker lists things in the saga; a menu is a short fixed set of
+    verbs or kinds, with no search, filters or Show everything, which the
+    desktop drops from the button that opens it and the terminal shows as
+    a short option list. The fourth kind, a yes-or-no question, is a
+    `Confirm`, not a Choose."""
+
+    CATALOG = "catalog"
+    RECORD = "record"
+    MENU = "menu"
+
+
 @dataclass(frozen=True)
 class Choose:
     """A list to choose one entry from, searchable; `apply` gets the
     chosen entry's value. `others` are the entries not offered (from a
     book not in play, or ones the rules say this record can't take),
     listed too only when the user asks to see everything, each marked
-    with why (`not_offered`)."""
+    with why (`not_offered`). `kind` says which kind of picker it is, and
+    a catalog picker names its `catalog`."""
 
     title: str
     choices: Callable[[], list[Choice]]
     apply: Callable[[Any], Any]
+    kind: PickerKind = field(kw_only=True)
+    #: The catalog a catalog picker lists ("spells", "virtues_flaws").
+    catalog: str = field(default="", kw_only=True)
     empty: str = "Nothing to choose from."
     others: Callable[[], list[Choice]] | None = None
     #: The list's own help page (help/*.md), if it has one.
@@ -134,6 +153,19 @@ class Choose:
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
+
+    def __post_init__(self) -> None:
+        if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
+            raise ValueError(
+                f"{self.title!r}: a catalog picker, and only one, names its catalog"
+            )
+        if self.kind is PickerKind.MENU and (
+            self.filters or self.recent is not None or self.others is not None
+        ):
+            raise ValueError(
+                f"{self.title!r}: a menu has no filters, recent entries or "
+                "Show everything"
+            )
 
 
 #: The heading a Choose's recent entries are listed under.
@@ -186,13 +218,18 @@ class Confirm:
     it where a front-end titles its questions ("" for its own).
     `roll_result` marks a question that shows a roll's result and asks
     whether to keep it (Take Harm, a Disputatio): a Table roll posts its
-    text as the roll's result (table_rolls.result_lines)."""
+    text as the roll's result (table_rolls.result_lines). With `other`,
+    a question with a second answer besides Yes, on its own button
+    (`other_label`): answering it (OTHER) runs `other` instead, and No
+    still changes nothing."""
 
     question: str
     apply: Callable[[], Any]
     yes_label: str = "Delete"
     title: str = ""
     roll_result: bool = False
+    other_label: str = ""
+    other: Callable[[], Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -279,6 +316,15 @@ CANCELLED = Cancelled()
 
 
 @dataclass(frozen=True)
+class Other:
+    """The answer to a Confirm when the user takes its other answer
+    (Confirm.other) rather than Yes."""
+
+
+OTHER = Other()
+
+
+@dataclass(frozen=True)
 class Empty:
     """The outcome of a run whose list had nothing to choose from: the
     front-end tells the user `why` under `title`. Nothing is saved."""
@@ -310,8 +356,8 @@ def saves(outcome: Outcome) -> bool:
 def steps(first: object) -> Generator[Question, object, Outcome]:
     """Run `first` and each step it leads to: yields every step that needs
     an answer (a Form, Choose, Confirm or ChooseFile) and is sent the
-    answer (the form's values, the chosen value, True, the file's path) or
-    CANCELLED; an Act runs at once. Returns the Outcome. Drawing the steps,
+    answer (the form's values, the chosen value, True or OTHER, the file's
+    path) or CANCELLED; an Act runs at once. Returns the Outcome. Drawing the steps,
     saving and redrawing are the front-end's."""
     step = first
     while True:
@@ -325,6 +371,8 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
                 return CANCELLED
             if isinstance(step, Form | Choose | ChooseFile):
                 step = step.apply(given)
+            elif isinstance(given, Other) and step.other is not None:
+                step = step.other()
             else:
                 step = step.apply()
         elif isinstance(step, Refuse | Go | Then):

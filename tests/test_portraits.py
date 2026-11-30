@@ -17,8 +17,9 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import portraits, storage
-from ars_magica_manager.commands import ChooseFile
+from ars_magica_manager.commands import OTHER, ChooseFile
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Character
 
@@ -86,9 +87,11 @@ def test_the_sheet_frames_the_portrait_and_choosing_one_shows_it(app, tmp_path):
     assert isinstance(page, CharacterSheet) and page.portrait.has_picture()
     saved = storage.load_saga(saga.id).characters[0]
     assert saved.portrait and (storage.portraits_dir() / saved.portrait).is_file()
-    # With one set, it can be taken off again.
-    answering(window, "Remove the portrait")
+    # With one set, a question offers another picture, or none.
+    asked = answering(window, OTHER)
     page.portrait.clicked()
+    assert isinstance(asked[0], ConfirmDialog)
+    assert asked[0].other.text() == "Remove"
     page = window.page()
     assert isinstance(page, CharacterSheet) and not page.portrait.has_picture()
     assert storage.load_saga(saga.id).characters[0].portrait == ""

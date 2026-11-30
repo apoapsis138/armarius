@@ -26,7 +26,16 @@ from . import sheet_text as st
 from . import spells as spl
 from .arts import ART_DESCRIPTIONS, ARTS
 from .boon_hook_text import boon_hook_info_text
-from .commands import Act, Choice, Choose, Command, Confirm, Refuse, SectionOps
+from .commands import (
+    Act,
+    Choice,
+    Choose,
+    Command,
+    Confirm,
+    PickerKind,
+    Refuse,
+    SectionOps,
+)
 from .covenants import boon_hook_points, covenant_boon_points, covenant_hook_points
 from .forms import animal as animal_forms
 from .forms import character as cf
@@ -1757,6 +1766,7 @@ def _buy_something(saga: Saga, record: Record) -> Choose:
             for label, start in resource_adds(saga, covenant)
         ],
         lambda start: start(),
+        kind=PickerKind.MENU,
     )
 
 

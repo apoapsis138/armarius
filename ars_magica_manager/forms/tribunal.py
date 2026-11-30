@@ -18,6 +18,7 @@ from ..commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     delete,
@@ -846,6 +847,7 @@ def treasury_ops(tribunal: Tribunal) -> SectionOps:
                 )
             ],
             lambda kind: _treasury_form(tribunal, kind, None),
+            kind=PickerKind.MENU,
         )
 
     def edit(index: int) -> Command:

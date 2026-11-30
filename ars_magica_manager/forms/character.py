@@ -19,7 +19,7 @@ from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
-from ..commands import Choice, Choose, Form, SectionOps, delete, names
+from ..commands import Choice, Choose, Form, PickerKind, SectionOps, delete, names
 from ..form_spec import (
     EMPHASIS_HINT,
     DialogField,
@@ -1331,6 +1331,7 @@ def inventory_ops(
             "Add which kind of item?",
             lambda: [Choice(label, kind) for label, kind in INVENTORY_KINDS],
             lambda kind: form(kind, None),
+            kind=PickerKind.MENU,
         ),
         edit=lambda index: form(inventory[index].kind, index),
         remove=lambda index: delete(

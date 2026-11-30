@@ -31,7 +31,17 @@ from .. import (
     transfer,
 )
 from .. import spells as spl
-from ..commands import Choice, Choose, ChooseFile, Command, Confirm, Form, Refuse, notes
+from ..commands import (
+    Choice,
+    Choose,
+    ChooseFile,
+    Command,
+    Confirm,
+    Form,
+    PickerKind,
+    Refuse,
+    notes,
+)
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Book, Covenant, Saga, Spell
@@ -97,6 +107,7 @@ def import_data(saga: Saga, covenant: Covenant | None = None) -> Command:
         ],
         chosen,
         help_id="import-data",
+        kind=PickerKind.MENU,
     )
 
 
@@ -570,6 +581,7 @@ def _ask_about_duplicates[T: Book | Spell](
             f"Add this one as well?{more}",
             lambda: [Choice(label, value) for value, label in DUPLICATE_ANSWERS],
             answer,
+            kind=PickerKind.MENU,
         )
 
     return step(0)
