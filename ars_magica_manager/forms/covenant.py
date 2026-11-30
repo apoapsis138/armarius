@@ -28,6 +28,7 @@ from .. import covenants as cov_rules
 from .. import economics as eco
 from .. import goods as gd
 from ..commands import (
+    Answer,
     Choice,
     Choose,
     Command,
@@ -989,8 +990,11 @@ def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Co
         apply,
         yes_label="Draw from Wealth",
         title=row.name,
-        other_label=f"Edit {row.name}",
-        other=lambda: economics_row_form(covenant, "savings", row),
+        others=(
+            Answer(
+                f"Edit {row.name}", lambda: economics_row_form(covenant, "savings", row)
+            ),
+        ),
     )
 
 

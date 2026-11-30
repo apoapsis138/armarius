@@ -3,7 +3,7 @@ list of DialogField specs (form_spec.py)."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any, ClassVar, cast, overload
 
 from textual import events
@@ -115,6 +115,19 @@ class ConfirmScreen(ModalDialog[bool]):
         width: 100%;
         height: auto;
     }
+
+    /* More answers than Yes and No: wider, each button only as wide as
+       its words, so all of them fit at 80 columns. */
+    #confirm-dialog.many-answers {
+        width: 76;
+        max-width: 100%;
+    }
+
+    #confirm-dialog.many-answers Button {
+        width: auto;
+        min-width: 8;
+        margin-right: 1;
+    }
     """
 
     def __init__(
@@ -124,30 +137,31 @@ class ConfirmScreen(ModalDialog[bool]):
         yes_label: str = "Yes",
         yes_variant: ButtonVariant = "error",
         safe_answer: bool = False,
-        other_label: str = "",
+        other_labels: Sequence[str] = (),
     ) -> None:
         """`safe_answer` is the answer a stray key should give: False (No) for
         the usual "Delete X?"; True when No is the risky choice, which also
-        focuses Yes and makes Escape answer Yes. With `other_label`, a second
-        answer on its own button between Yes and No: it dismisses with True,
-        `chose_other` set."""
+        focuses Yes and makes Escape answer Yes. With `other_labels`, more
+        answers, each on its own button after Yes (No is then Cancel): one
+        dismisses with True, `chosen_other` its place among them."""
         super().__init__()
         self.message = message
         self.yes_label = yes_label
         self.yes_variant: ButtonVariant = yes_variant
         self.safe_answer = safe_answer
-        self.other_label = other_label
-        self.chose_other = False
+        self.other_labels = tuple(other_labels)
+        self.chosen_other: int | None = None
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="confirm-dialog", classes="dialog-box"):
+        many = " many-answers" if self.other_labels else ""
+        with Vertical(id="confirm-dialog", classes=f"dialog-box{many}"):
             with VerticalScroll(id="confirm-scroll"):
                 yield Static(self.message, id="confirm-message")
             with Horizontal(id="confirm-buttons"):
                 yield Button(self.yes_label, id="btn-yes", variant=self.yes_variant)
-                if self.other_label:
-                    yield Button(self.other_label, id="btn-other")
-                yield Button("No", id="btn-no")
+                for index, label in enumerate(self.other_labels):
+                    yield Button(label, id=f"btn-other-{index}")
+                yield Button("Cancel" if self.other_labels else "No", id="btn-no")
 
     def on_mount(self) -> None:
         # A query, not query_one: the screen may already have been closed
@@ -169,8 +183,10 @@ class ConfirmScreen(ModalDialog[bool]):
         self.dismiss(False)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        self.chose_other = event.button.id == "btn-other"
-        self.dismiss(event.button.id in ("btn-yes", "btn-other"))
+        pressed = event.button.id or ""
+        if pressed.startswith("btn-other-"):
+            self.chosen_other = int(pressed.removeprefix("btn-other-"))
+        self.dismiss(pressed != "btn-no")
 
 
 class FieldsDialog[ResultT = dict[str, Any]](ModalDialog[ResultT | None]):

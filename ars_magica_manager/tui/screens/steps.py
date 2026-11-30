@@ -21,7 +21,6 @@ from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 from ... import hosting
 from ...catalog_filters import Facet, Filter, LevelRange, Tick, any_label, count
 from ...commands import (
-    OTHER,
     RECENT,
     Choice,
     Choose,
@@ -30,6 +29,7 @@ from ...commands import (
     Finished,
     Form,
     Go,
+    Other,
     Outcome,
     PickerKind,
     Question,
@@ -449,12 +449,13 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
             step.question,
             yes_label=step.yes_label,
             yes_variant="error" if deletes else "primary",
-            other_label=step.other_label,
+            other_labels=step.labels[1:],
         )
 
         def handle_confirmed(confirmed: bool | None) -> None:
             if confirmed:
-                answer(OTHER if question.chose_other else True)
+                other = question.chosen_other
+                answer(True if other is None else Other(other))
 
         app.push_screen(question, handle_confirmed)
 
@@ -465,23 +466,20 @@ MENU_LETTERS = "123456789abcdefghijklmnopqrstuvwxyz"
 
 def _show_menu(app: App[Any], step: Choose, answer: Callable[[object], None]) -> None:
     """A menu (commands.PickerKind.MENU) as a short list, each entry
-    picked by its number; one too long to number is listed to search."""
+    picked by its number or letter, the highlighted one's detail under
+    it. A menu is a short fixed set: a list that can grow long is a
+    record picker instead."""
     choices = step.choices()
     if len(choices) > len(MENU_LETTERS):
-        screen = ChooseScreen(step, choices)
-        screen.help_id = step.help_id or None
-        app.push_screen(
-            screen,
-            lambda index: None if index is None else answer(choices[index].value),
-        )
-        return
-    # The title and labels are markup already, as a list's are.
+        raise ValueError(f"{step.title!r}: too long for a menu; ask a record picker")
+    # The title, labels and details are markup already, as a list's are.
     menu = MenuScreen(
         step.title,
         [
             (letter, str(index), choice.label)
             for index, (letter, choice) in enumerate(zip(MENU_LETTERS, choices))
         ],
+        {str(index): choice.detail for index, choice in enumerate(choices)},
     )
     menu.help_id = step.help_id or None
 

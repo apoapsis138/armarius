@@ -18,7 +18,7 @@ from support import wait_until
 from textual.widgets import Button, Input, Select, Static
 
 from ars_magica_manager import storage
-from ars_magica_manager.commands import Choice, Choose, Confirm, PickerKind
+from ars_magica_manager.commands import Answer, Choice, Choose, Confirm, PickerKind
 from ars_magica_manager.markup import escape
 from ars_magica_manager.models import Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
@@ -190,6 +190,7 @@ async def test_a_menu_keeps_its_markup_and_its_help_page():
         lambda: [Choice("Weak  [dim]200 Build Points[/]", "weak")],
         print,
         kind=PickerKind.MENU,
+        anchor="Arrange",
         help_id="import-data",
     )
     app = ArsMagicaManagerApp()
@@ -202,13 +203,58 @@ async def test_a_menu_keeps_its_markup_and_its_help_page():
         assert shown.help_id == "import-data"
 
 
+async def test_a_menu_shows_the_highlighted_entrys_detail_under_it():
+    menu = Choose(
+        "Import Data",
+        lambda: [
+            Choice("Books", "books", "Books exported from the Library."),
+            Choice("Spells", "spells", "Spells exported from a sheet."),
+        ],
+        print,
+        kind=PickerKind.MENU,
+        anchor="Import",
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        run_steps(app, menu, print)
+        await _wait_for_screen(pilot, app, MenuScreen)
+        detail = app.screen.query_one("#menu-detail", Static)
+        assert str(detail.render()) == "Books exported from the Library."
+        await pilot.press("down")
+        assert await wait_until(
+            pilot, lambda: str(detail.render()) == "Spells exported from a sheet."
+        )
+
+
+async def test_a_question_with_four_answers_shows_each_whole_at_80_columns():
+    question = Confirm(
+        "A book named On Flame is already in the saga.",
+        print,
+        yes_label="Skip",
+        others=tuple(
+            Answer(label, print) for label in ("Skip All", "Duplicate", "Duplicate All")
+        ),
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        run_steps(app, question, print)
+        await _wait_for_screen(pilot, app, ConfirmScreen)
+        await pilot.pause()
+        box = app.screen.query_one("#confirm-buttons").content_region
+        clipped = [
+            str(b.label)
+            for b in app.screen.query(Button)
+            if not box.contains_region(b.region)
+        ]
+        assert not clipped, f"answers cut off: {clipped}"
+
+
 async def test_a_question_that_deletes_wears_the_delete_colour():
     question = Confirm(
         "Delete the story?",
         print,
         yes_label="Delete Both",
-        other_label="Keep Chapters",
-        other=print,
+        others=(Answer("Keep Chapters", print),),
     )
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(140, 50)) as pilot:

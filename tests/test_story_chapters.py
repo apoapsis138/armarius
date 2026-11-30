@@ -198,8 +198,8 @@ def test_deleting_a_story_with_chapters_asks_what_becomes_of_them():
     assert ops.remove is not None
     asked = ops.remove(covenant.diary.index(story))
     assert isinstance(asked, Confirm) and "1 chapter" in asked.question
-    assert asked.other is not None and asked.other_label == "Keep Chapters"
-    asked.other()
+    assert asked.labels == ("Delete Both", "Keep Chapters")
+    asked.others[0].apply()
     assert story not in covenant.diary
     assert covenant.diary[-1].category == CHAPTER
     shown = strip_markup(

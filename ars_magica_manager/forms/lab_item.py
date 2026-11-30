@@ -526,7 +526,13 @@ def install(saga: Saga, lab: Laboratory) -> Command:
             new_device(saga, lab) if which == NEW_DEVICE else item_flow(saga, lab, None)
         )
 
-    return Choose("Install a magic item", offered, chosen, kind=PickerKind.MENU)
+    return Choose(
+        "Install a magic item",
+        offered,
+        chosen,
+        kind=PickerKind.MENU,
+        anchor="Install a magic item",
+    )
 
 
 def new_device(saga: Saga, lab: Laboratory) -> Form:

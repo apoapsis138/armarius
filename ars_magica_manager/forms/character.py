@@ -1332,6 +1332,7 @@ def inventory_ops(
             lambda: [Choice(label, kind) for label, kind in INVENTORY_KINDS],
             lambda kind: form(kind, None),
             kind=PickerKind.MENU,
+            anchor="Add",
         ),
         edit=lambda index: form(inventory[index].kind, index),
         remove=lambda index: delete(

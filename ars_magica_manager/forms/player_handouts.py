@@ -259,6 +259,8 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
         lambda step: steps[step](),
         help_id=HELP_ID,
         kind=PickerKind.MENU,
+        # Asked after the list the character sheet's button opens.
+        anchor="Open Handouts",
     )
 
 

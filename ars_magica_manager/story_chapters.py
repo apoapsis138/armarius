@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import place_events, sessions, threats, world
-from .commands import Command, Confirm, Form, Refuse, notes
+from .commands import Answer, Command, Confirm, Form, Refuse, notes
 from .form_spec import DialogField, pairs
 from .markup import escape
 from .models import (
@@ -242,8 +242,7 @@ def delete_story(covenant: Covenant, entry: CovenantDiaryEntry) -> Confirm:
         f"the story, or keep {them} in the Diary.",
         both,
         yes_label="Delete Both",
-        other_label="Keep Chapters",
-        other=story_only,
+        others=(Answer("Keep Chapters", story_only),),
     )
 
 

@@ -17,13 +17,13 @@ steps the same way, in place.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QColor, QCursor, QFontMetrics, QKeyEvent, QMouseEvent
+from PySide6.QtGui import QColor, QCursor, QFontMetrics, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -53,7 +53,6 @@ from .. import form_spec
 from ..catalog_filters import NOTHING_MATCHES
 from ..commands import (
     CANCELLED,
-    OTHER,
     RECENT,
     Cancelled,
     Choice,
@@ -64,6 +63,7 @@ from ..commands import (
     Finished,
     Form,
     FormCard,
+    Other,
     Picked,
     PickerKind,
     Question,
@@ -941,34 +941,44 @@ class ChooseDialog(FormWindow):
         self.accept()
 
 
+def _menu_words(text: str) -> str:
+    """`text` as a menu entry shows it: an & doubled, or Qt takes it for a
+    shortcut."""
+    return plain(text).replace("&", "&&")
+
+
 class MenuDrop(QDialog):
     """A menu (a Choose of kind commands.PickerKind.MENU): its few entries
-    drop from the button that asked it (`opener`; at the pointer when none
-    is found), headed by the Choose's title, each entry's detail its
+    drop from `anchor`, the button that asks it (at the pointer when it
+    isn't on show), headed by the Choose's title, each entry's detail its
     tooltip. exec() returns Accepted once an entry is picked, `chosen`
     then holding its value; clicking away cancels. The dialog itself is
     never shown: it stands in for the menu wherever a step's window is
     asked (MainWindow.ask), as the other steps' windows do."""
 
     def __init__(
-        self, title: str, choices: list[Choice], parent: QWidget | None = None
+        self,
+        title: str,
+        choices: list[Choice],
+        anchor: QAbstractButton | None = None,
+        parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(plain(title))
         self.choices = choices
         self.chosen: Any = None
         #: The button the menu drops from.
-        self.opener = _opener()
-        self.menu = QMenu(parent)
+        self.anchor = anchor
+        self.menu = QMenu(self)
         self.menu.setToolTipsVisible(True)
         # A section's words are drawn or not as the style likes, and the
         # app's draws a bare rule: the question heads it as an entry that
         # can't be picked.
-        heading = self.menu.addAction(plain(title))
+        heading = self.menu.addAction(_menu_words(title))
         heading.setEnabled(False)
         self.menu.addSeparator()
         for choice in choices:
-            action = self.menu.addAction(plain(choice.label))
+            action = self.menu.addAction(_menu_words(choice.label))
             action.setToolTip(plain(choice.detail))
             action.triggered.connect(
                 lambda _checked=False, value=choice.value: self._pick(value)
@@ -988,58 +998,36 @@ class MenuDrop(QDialog):
 
     def exec(self) -> int:
         self.setResult(QDialog.DialogCode.Rejected)
-        opener = self.opener
-        if opener is not None and opener.isVisible():
-            self.menu.exec(opener.mapToGlobal(opener.rect().bottomLeft()))
+        anchor = self.anchor
+        if anchor is not None and shiboken6.isValid(anchor) and anchor.isVisible():
+            self.menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
         else:
             self.menu.exec(QCursor.pos())
+        # Never shown, so never closed: let go of it and its menu, as
+        # Window.exec does.
+        self.deleteLater()
         return self.result()
 
 
-class PressedButton(QObject):
-    """Watches the whole app for the button last pressed, by a click or by
-    Space or Enter on it, so a menu its press asks can drop from it."""
-
-    KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
-
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self.button: QAbstractButton | None = None
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # On the press, not the release: a dialog's default button is
-        # clicked as Enter goes down.
-        kind = event.type()
-        if isinstance(watched, QAbstractButton) and (
-            (
-                kind == QEvent.Type.MouseButtonPress
-                and isinstance(event, QMouseEvent)
-                and event.button() == Qt.MouseButton.LeftButton
-            )
-            or (
-                kind == QEvent.Type.KeyPress
-                and isinstance(event, QKeyEvent)
-                and event.key() in self.KEYS
-            )
-        ):
-            self.button = watched
-        return False
-
-
-def watch_buttons() -> None:
-    """Start watching for the button last pressed (once per app)."""
-    app = QApplication.instance()
-    if app is not None and app.findChild(PressedButton) is None:
-        app.installEventFilter(PressedButton(app))
-
-
-def _opener() -> QAbstractButton | None:
-    """The button a menu is asked from: the one last pressed, while it
-    is still there."""
-    app = QApplication.instance()
-    watcher = app.findChild(PressedButton) if app is not None else None
-    button = watcher.button if watcher is not None else None
-    return button if button is not None and shiboken6.isValid(button) else None
+def anchor_button(parent: QWidget | None, words: str) -> QAbstractButton | None:
+    """The button in `parent`'s window called `words` (a menu's anchor):
+    of several (an Add on each section), the one with the focus, which a
+    click or a key on it gives, else the one under the pointer, else the
+    first on show, else the first; None when there is none."""
+    window = parent.window() if parent is not None else QApplication.activeWindow()
+    if window is None:
+        return None
+    found = [
+        button
+        for button in window.findChildren(QAbstractButton)
+        if plain(button.text()).strip() == words
+    ]
+    focused = window.focusWidget()
+    ranked = sorted(
+        found,
+        key=lambda b: (b is not focused, not b.underMouse(), not b.isVisibleTo(window)),
+    )
+    return ranked[0] if ranked else None
 
 
 class CardsDialog(FormWindow):
@@ -1192,9 +1180,10 @@ CONFIRM_WIDTH = 460
 
 
 class ConfirmDialog(FormWindow):
-    """A yes-or-no question; Accepted means yes. With `other_label`, a
-    second answer on its own button beside Yes: taking it accepts too,
-    and `chose_other` says so."""
+    """A yes-or-no question; Accepted means yes. With `other_labels`, more
+    answers, each on its own button after Yes: taking one accepts too,
+    and `chosen_other` says which (its place among them). Being a window,
+    not a menu, a click elsewhere doesn't answer it."""
 
     controls = (CLOSE,)
 
@@ -1206,7 +1195,7 @@ class ConfirmDialog(FormWindow):
         *,
         yes_label: str = "Delete",
         title: str = "",
-        other_label: str = "",
+        other_labels: Sequence[str] = (),
     ) -> None:
         super().__init__(title or "Are you sure?", p, yes_label, parent)
         words = QLabel(to_html(question, p))
@@ -1220,26 +1209,42 @@ class ConfirmDialog(FormWindow):
         self.save.setDefault(False)
         self.cancel.setDefault(True)
         self.finish()
-        self.chose_other = False
-        #: The second answer's button, between Cancel and Yes (None: a
-        #: plain yes-or-no question).
-        self.other: QPushButton | None = None
-        if other_label:
-            self.other = QPushButton(other_label)
-            self.other.setObjectName("other-answer")
-            self.other.setAutoDefault(False)
-            self.other.clicked.connect(self._take_other)
-            self.buttons_row.insertWidget(
-                self.buttons_row.indexOf(self.save), self.other
+        #: Which of the other answers was taken (None: Yes, or none).
+        self.chosen_other: int | None = None
+        #: The other answers' buttons, in order after Yes (none: a plain
+        #: yes-or-no question).
+        self.others: list[QPushButton] = []
+        for index, label in enumerate(other_labels):
+            button = QPushButton(label)
+            button.setObjectName("other-answer")
+            button.setAutoDefault(False)
+            button.clicked.connect(
+                lambda _checked=False, index=index: self._take_other(index)
             )
-        # Tall enough for every line of the question at this width: a
-        # wrapped question doesn't make its window grow by itself.
+            self.buttons_row.insertWidget(
+                self.buttons_row.indexOf(self.save) + 1 + index, button
+            )
+            self.others.append(button)
+        # Wide enough for every answer, and tall enough for every line of
+        # the question at that width: a wrapped question doesn't make its
+        # window grow by itself.
         outer = self.layout()
-        tall = outer.totalHeightForWidth(CONFIRM_WIDTH) if outer is not None else 0
-        self.resize(CONFIRM_WIDTH, max(200, tall))
+        margins = outer.contentsMargins() if outer is not None else None
+        sides = margins.left() + margins.right() if margins is not None else 0
+        wide = max(CONFIRM_WIDTH, self.buttons_row.sizeHint().width() + sides)
+        tall = outer.totalHeightForWidth(wide) if outer is not None else 0
+        self.resize(wide, max(200, tall))
 
-    def _take_other(self) -> None:
-        self.chose_other = True
+    def answer_buttons(self) -> list[QPushButton]:
+        """Yes's button, then the other answers'."""
+        return [self.save, *self.others]
+
+    def answers(self) -> list[str]:
+        """Every answer's words, in order."""
+        return [button.text() for button in self.answer_buttons()]
+
+    def _take_other(self, index: int) -> None:
+        self.chosen_other = index
         self.accept()
 
 
@@ -1347,7 +1352,9 @@ def step_dialog(
         if not choices and step.others is None:
             return None
         if step.kind is PickerKind.MENU:
-            return MenuDrop(step.title, choices, parent)
+            return MenuDrop(
+                step.title, choices, anchor_button(parent, step.anchor), parent
+            )
         return ChooseDialog(
             step.title,
             choices,
@@ -1363,14 +1370,14 @@ def step_dialog(
         parent,
         yes_label=step.yes_label,
         title=step.title,
-        other_label=step.other_label,
+        other_labels=step.labels[1:],
     )
 
 
 def reply(step: Step, dialog: QDialog) -> Any:
     """What an (accepted) dialog holds, as commands.steps wants the answer:
-    the form's values, the chosen value, the file's path, or True (OTHER
-    for a question's other answer)."""
+    the form's values, the chosen value, the file's path, or True (an
+    Other for one of a question's other answers)."""
     if isinstance(step, Form) and step.reading is not None:
         return {}  # a copy to read: closing it answers with no values
     if isinstance(step, Form):
@@ -1382,8 +1389,8 @@ def reply(step: Step, dialog: QDialog) -> Any:
     if isinstance(step, ChooseFile):
         assert isinstance(dialog, QFileDialog)
         return Path(dialog.selectedFiles()[0])
-    if isinstance(dialog, ConfirmDialog) and dialog.chose_other:
-        return OTHER
+    if isinstance(dialog, ConfirmDialog) and dialog.chosen_other is not None:
+        return Other(dialog.chosen_other)
     return True
 
 
@@ -1392,8 +1399,8 @@ def answer(step: Step, dialog: QDialog) -> object:
     step, or what the steps end with."""
     given = reply(step, dialog)
     if isinstance(step, Confirm):
-        if given is OTHER and step.other is not None:
-            return step.other()
+        if isinstance(given, Other):
+            return step.others[given.index].apply()
         return step.apply()
     return step.apply(given)
 

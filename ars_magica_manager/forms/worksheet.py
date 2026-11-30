@@ -603,6 +603,7 @@ def characteristic_array(character: Character) -> Choose:
         ],
         lambda array: array_placement(character, array),
         kind=PickerKind.MENU,
+        anchor="Fill from an array",
     )
 
 
@@ -1024,6 +1025,7 @@ def starting_income(saga: Saga, covenant: Covenant) -> Choose:
         ],
         chosen,
         kind=PickerKind.MENU,
+        anchor="Set starting income",
     )
 
 
@@ -1127,6 +1129,7 @@ def base_covenant(saga: Saga, covenant: Covenant) -> Choose:
         ],
         chosen,
         kind=PickerKind.MENU,
+        anchor="Use a base covenant",
     )
 
 

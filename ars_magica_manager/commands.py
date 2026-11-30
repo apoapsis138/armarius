@@ -134,8 +134,8 @@ class Choose:
     chosen entry's value. `others` are the entries not offered (from a
     book not in play, or ones the rules say this record can't take),
     listed too only when the user asks to see everything, each marked
-    with why (`not_offered`). `kind` says which kind of picker it is, and
-    a catalog picker names its `catalog`."""
+    with why (`not_offered`). `kind` says which kind of picker it is, a
+    catalog picker names its `catalog`, and a menu its `anchor`."""
 
     title: str
     choices: Callable[[], list[Choice]]
@@ -163,11 +163,18 @@ class Choose:
     #: What the list holds, in the plural ("spells"), which its search
     #: prompt names (search_prompt); "" for a plain "Search…".
     things: str = ""
+    #: A menu's button: the words on the button that asks it ("Add",
+    #: "Buy something"), which the desktop drops it from.
+    anchor: str = field(default="", kw_only=True)
 
     def __post_init__(self) -> None:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
             raise ValueError(
                 f"{self.title!r}: a catalog picker, and only one, names its catalog"
+            )
+        if (self.kind is PickerKind.MENU) != bool(self.anchor):
+            raise ValueError(
+                f"{self.title!r}: a menu, and only one, names the button that asks it"
             )
         if self.kind is PickerKind.MENU and (
             self.filters or self.recent is not None or self.others is not None
@@ -282,29 +289,48 @@ def not_offered(choice: Choice, why: str) -> Choice:
 
 
 @dataclass(frozen=True)
+class Answer:
+    """One of a question's answers besides Yes (Confirm.others): its
+    button's words, and what taking it runs."""
+
+    label: str
+    apply: Callable[[], Any]
+
+
+@dataclass(frozen=True)
 class Confirm:
     """A yes-or-no question (markup); `apply` runs on Yes. `title` heads
     it where a front-end titles its questions ("" for its own).
     `roll_result` marks a question that shows a roll's result and asks
     whether to keep it (Take Harm, a Disputatio): a Table roll posts its
-    text as the roll's result (table_rolls.result_lines). With `other`,
-    a question with a second answer besides Yes, on its own button
-    (`other_label`): answering it (OTHER) runs `other` instead, and No
-    still changes nothing."""
+    text as the roll's result (table_rolls.result_lines). With `others`,
+    a question with more answers than Yes, each on its own button after
+    Yes's: taking one (Other(i)) runs its own apply instead, and No still
+    changes nothing."""
 
     question: str
     apply: Callable[[], Any]
     yes_label: str = "Delete"
     title: str = ""
     roll_result: bool = False
-    other_label: str = ""
-    other: Callable[[], Any] | None = None
+    others: tuple[Answer, ...] = ()
 
     def __post_init__(self) -> None:
-        if bool(self.other_label) != (self.other is not None):
+        if len(set(self.labels)) != len(self.labels) or not all(self.labels):
             raise ValueError(
-                f"{self.question!r}: an other answer, and only one, has its other_label"
+                f"{self.question!r}: each answer has words of its own: {self.labels}"
             )
+
+    @property
+    def labels(self) -> tuple[str, ...]:
+        """Every answer's words, in order: Yes's, then the others'."""
+        return (self.yes_label, *(answer.label for answer in self.others))
+
+    def reply(self, label: str) -> object:
+        """The answer commands.steps wants for taking the answer called
+        `label`: True for Yes, else Other(i)."""
+        index = self.labels.index(label)
+        return True if index == 0 else Other(index - 1)
 
 
 @dataclass(frozen=True)
@@ -392,10 +418,13 @@ CANCELLED = Cancelled()
 
 @dataclass(frozen=True)
 class Other:
-    """The answer to a Confirm when the user takes its other answer
-    (Confirm.other) rather than Yes."""
+    """The answer to a Confirm when the user takes one of its other
+    answers (Confirm.others[index]) rather than Yes."""
+
+    index: int = 0
 
 
+#: The first of a question's other answers.
 OTHER = Other()
 
 
@@ -431,7 +460,7 @@ def saves(outcome: Outcome) -> bool:
 def steps(first: object) -> Generator[Question, object, Outcome]:
     """Run `first` and each step it leads to: yields every step that needs
     an answer (a Form, Choose, Confirm or ChooseFile) and is sent the
-    answer (the form's values, the chosen value, True or OTHER, the file's
+    answer (the form's values, the chosen value, True or Other, the file's
     path) or CANCELLED; an Act runs at once. Returns the Outcome. Drawing the steps,
     saving and redrawing are the front-end's."""
     step = first
@@ -447,9 +476,9 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
             if isinstance(step, Form | Choose | ChooseFile):
                 step = step.apply(given)
             elif isinstance(given, Other):
-                if step.other is None:
-                    raise ValueError(f"{step.question!r} has no other answer")
-                step = step.other()
+                if not 0 <= given.index < len(step.others):
+                    raise ValueError(f"{step.question!r} has no other answer {given}")
+                step = step.others[given.index].apply()
             else:
                 step = step.apply()
         elif isinstance(step, Refuse | Go | Then):

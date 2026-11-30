@@ -441,6 +441,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             lambda: [Choice(LINK_NOUNS.get(k, k), k) for k in kinds],
             lambda kind: link_form(kind, None),
             kind=PickerKind.MENU,
+            anchor="Add",
         )
 
     def remove(index: int) -> Command:

@@ -13,8 +13,6 @@ import pytest
 pytest.importorskip("PySide6")
 
 from gui_steps import answering, click, section_buttons
-from PySide6.QtCore import Qt
-from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
@@ -22,7 +20,7 @@ from support import everything_saga
 from ars_magica_manager import storage
 from ars_magica_manager.commands import Choice
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import MenuDrop, watch_buttons
+from ars_magica_manager.gui.forms import MenuDrop, anchor_button
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.gui.worksheet import WorksheetPage
 from ars_magica_manager.models import Saga
@@ -63,7 +61,7 @@ def _drop(window: MainWindow, button: QPushButton, entry: Any) -> list[QDialog]:
     click(button)
     menu = asked[0]
     assert isinstance(menu, MenuDrop)
-    assert menu.opener is button
+    assert menu.anchor is button
     assert menu.chosen is not None
     return asked
 
@@ -80,7 +78,7 @@ def test_the_inventory_add_drops_a_menu_of_kinds() -> None:
     click(button)
     menu = asked[0]
     assert isinstance(menu, MenuDrop)
-    assert menu.opener is button
+    assert menu.anchor is button
     assert menu.entries() == ["Weapon", "Armor", "Item"]
     assert storage.load_saga(saga.id).characters[0].inventory[-1].name == "Lantern"
 
@@ -101,20 +99,40 @@ def test_a_menu_is_headed_by_its_question_in_words() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_a_menu_asked_by_enter_drops_from_that_button() -> None:
-    # A dialog's default button is clicked as Enter goes down, before the
-    # key comes up: the menu it asks drops from it all the same.
-    watch_buttons()
-    window = QDialog()
-    button = QPushButton("Add", window)
-    button.setAutoDefault(True)
+def test_an_ampersand_in_a_menu_is_shown_as_written() -> None:
+    menu = MenuDrop("Salt & Iron", [Choice("Pin & file", "pin")])
+    heading, _rule, entry = menu.menu.actions()
+    assert [heading.iconText(), entry.iconText()] == ["Salt & Iron", "Pin & file"]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_menu_asked_without_a_click_drops_from_its_declared_button() -> None:
+    # Asked by its shortcut, with no button pressed: the menu drops from
+    # the button it names all the same.
+    saga = everything_saga()
+    window = _window(saga)
+    window.open_siege(saga.sieges[0].id)
+    page = _page(window)
+    asked = answering(window, None)
+    page.act("siege_actions")
+    menu = asked[0]
+    assert isinstance(menu, MenuDrop)
+    assert menu.anchor is _button(page, "Siege Actions")
+
+
+@pytest.mark.usefixtures("app")
+def test_of_two_buttons_with_the_same_words_the_one_clicked_anchors_it() -> None:
+    window = QWidget()
+    first, second = QPushButton("Add", window), QPushButton("Add", window)
     menus: list[MenuDrop] = []
-    button.clicked.connect(lambda: menus.append(MenuDrop("Add which?", [])))
-    window.show()
-    button.setFocus()
-    QTest.keyClick(button, Qt.Key.Key_Return)
-    assert menus and menus[0].opener is button
-    window.close()
+    for button in (first, second):
+        button.clicked.connect(
+            lambda: menus.append(
+                MenuDrop("Add which?", [], anchor_button(window, "Add"))
+            )
+        )
+    click(second)
+    assert menus and menus[0].anchor is second
 
 
 @pytest.mark.usefixtures("app")

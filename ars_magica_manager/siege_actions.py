@@ -348,4 +348,5 @@ def actions(saga: Saga, siege: Siege | None) -> Command:
         lambda key: STEPS[key][1](saga, siege),
         help_id=HELP_ID,
         kind=PickerKind.MENU,
+        anchor=TITLE,
     )
