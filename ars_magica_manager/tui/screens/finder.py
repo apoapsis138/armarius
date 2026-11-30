@@ -22,7 +22,7 @@ class FinderScreen(SearchablePickerScreen[saga_index.Entry, saga_index.Entry | N
 
     PICKER_TITLE: ClassVar[str] = "Find"
     EMPTY_MESSAGE: ClassVar[str] = "(the saga has no records yet)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "A name, a place or a Tribunal..."
+    THINGS: ClassVar[str] = "records"
     LIST_VIEW_ID: ClassVar[str] = "finder-list"
 
     help_id = "find"

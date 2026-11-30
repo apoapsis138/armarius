@@ -153,6 +153,9 @@ class Choose:
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
+    #: What the list holds, in the plural ("spells"), which its search
+    #: prompt names (search_prompt); "" for a plain "Search…".
+    things: str = ""
     #: A menu's button: the words on the button that asks it ("Add",
     #: "Buy something"), which the desktop drops it from.
     anchor: str = field(default="", kw_only=True)
@@ -177,6 +180,13 @@ class Choose:
 
 #: The heading a Choose's recent entries are listed under.
 RECENT = "Recent"
+
+
+def search_prompt(things: str = "") -> str:
+    """A picker's search prompt, naming what it lists: "Search spells…"
+    ("Search…" for a list that names nothing). Every picker in both
+    front-ends asks this, so the words agree."""
+    return f"Search {things}…" if things else "Search…"
 
 
 def facet(choice: Choice, name: str) -> str:

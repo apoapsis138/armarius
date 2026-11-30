@@ -68,7 +68,7 @@ async def test_spell_picker_details_follow_the_highlight():
         details = picker.query_one("#picker-details-text", Static)
         first, second = (picker._by_item_id[i] for i in picker.shown_ids()[:2])
         assert first.name in str(details.render())
-        await pilot.press("down", "down")  # into the list, then the next row
+        await pilot.press("down")  # the next row, typing still in the search box
         assert await wait_until(pilot, lambda: second.name in str(details.render()))
 
 
@@ -101,7 +101,7 @@ async def test_catalog_picker_details_follow_the_highlight(make_picker, describe
         first, second = (picker._by_item_id[i] for i in picker.shown_ids()[:2])
         assert " ".join(describe(first).split())[:40] in shown()
         assert "Source: " in shown()
-        await pilot.press("down", "down")
+        await pilot.press("down")
         assert await wait_until(
             pilot, lambda: " ".join(describe(second).split())[:40] in shown()
         )
