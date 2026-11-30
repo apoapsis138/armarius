@@ -85,6 +85,7 @@ from .style.pieces import (
     card_grid,
     chapter_title,
     chip,
+    data_font,
     display_name,
     mix,
     scrolling_page,
@@ -93,6 +94,7 @@ from .style.pieces import (
     tier_badge,
 )
 from .style.pieces import heading as heading_font
+from .style.tokens import DATA, LABEL, VALUE
 from .themes import HOVER_WASH, WASH, Palette
 
 #: What the app's other modules take from style through here.
@@ -1061,7 +1063,7 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
         getattr(view, "header", None),
     ):
         if header is not None:
-            header().setFont(serif(11.5, caps=True))
+            header().setFont(serif(LABEL, caps=True))
     # A table chosen by the row keeps a margin for the chosen row's leaf.
     margin = view.selectionBehavior() == QAbstractItemView.SelectionBehavior.SelectRows
     inner = view.itemDelegate()
@@ -1130,7 +1132,7 @@ def arts_heat_grid(
     view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     view.verticalHeader().setDefaultSectionSize(34)
-    view.verticalHeader().setFont(serif(12, italic=True))
+    view.verticalHeader().setFont(serif(VALUE, italic=True))
     table_style(view, p)
     view.setFixedHeight(
         34 * len(TECHNIQUES) + view.horizontalHeader().sizeHint().height() + 4
@@ -1186,7 +1188,7 @@ def _table_model(table: Table, p: Palette) -> QStandardItemModel:
             shown, colour, bold, italic = words(cell_of(row, c))
             cell = QStandardItem(shown)
             cell.setEditable(False)
-            font = serif(12.5) if c == 0 else cell.font()
+            font = serif(VALUE) if c == 0 else data_font(DATA)
             font.setBold(bold or heading)
             font.setItalic(italic)
             font.setStrikeOut(table.markup and struck(cell_of(row, c)))
@@ -1305,9 +1307,9 @@ def level_box(prefix: str) -> QSpinBox:
 
 def ledger_table(columns: list[str], p: Palette) -> QTableWidget:
     """A ledger whose rows are refilled as data changes (fill_ledger) and
-    chosen one at a time by id (ledger_choice), in the body serif: the
-    app's style sheet sets a bare table in its display face. The core's
-    fixed tables are table_view's instead."""
+    chosen one at a time by id (ledger_choice): its names in the book face
+    and its figures in the data face, as a table_view's. The core's fixed
+    tables are table_view's instead."""
     table = QTableWidget(0, len(columns))
     table.setHorizontalHeaderLabels(columns)
     table.verticalHeader().hide()
@@ -1318,7 +1320,7 @@ def ledger_table(columns: list[str], p: Palette) -> QTableWidget:
     # narrow window never scrolls sideways.
     table.setWordWrap(True)
     table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-    table.setFont(serif(13))
+    table.setFont(data_font(DATA))
     table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
     table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
     table_style(table, p)
@@ -1327,13 +1329,16 @@ def ledger_table(columns: list[str], p: Palette) -> QTableWidget:
 
 def fill_ledger(table: QTableWidget, rows: list[tuple[str, list[str]]]) -> None:
     """Put `rows` (an id, then each column's words) in `table`, keeping the
-    chosen row chosen when it is still there, else choosing the first."""
+    chosen row chosen when it is still there, else choosing the first. The
+    first column names the row, in the book face; the rest are figures."""
     chosen = ledger_choice(table)
     table.setRowCount(len(rows))
     for row, (row_id, cells) in enumerate(rows):
         for column, words in enumerate(cells):
             item = QTableWidgetItem(words)
             item.setData(Qt.ItemDataRole.UserRole, row_id)
+            if column == 0:
+                item.setFont(serif(VALUE))
             table.setItem(row, column, item)
     ids = [row_id for row_id, _ in rows]
     if ids:

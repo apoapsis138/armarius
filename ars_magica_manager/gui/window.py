@@ -37,7 +37,6 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
-    QFont,
     QKeySequence,
     QShortcut,
     QShowEvent,
@@ -187,6 +186,8 @@ from .style.frame import (
     native_frame_event,
 )
 from .style.paper import Paper
+from .style.pieces import data_font
+from .style.tokens import DATA
 from .themes import (
     Palette,
     Theme,
@@ -247,7 +248,7 @@ def dress_application(app: QApplication, p: Palette) -> None:
     """Give the whole app the theme `p`: its font, style sheet, gilding and
     choice marks (the window does it on every theme change; a probe that
     draws a window does it too, so its pictures match the app)."""
-    app.setFont(QFont(pictures.UI, 10))
+    app.setFont(data_font(DATA))
     app.setStyleSheet(style_sheet(p, pictures.SERIF))
     gilding.gild_application(app, p)
     choices.ink_choices(app, p)

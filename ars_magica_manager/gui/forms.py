@@ -78,6 +78,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
+from .style.tokens import HINT, LABEL, VALUE, XS
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
@@ -119,7 +120,7 @@ class FormWindow(Window):
     ) -> None:
         super().__init__(title, p, parent)
         self.heading = self.add_heading(title)
-        self.error = text("", p["text-error"], serif(12, italic=True), wrap=True)
+        self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
         self.error.hide()
         self.cancel = QPushButton("Cancel")
         self.cancel.clicked.connect(self.reject)
@@ -283,7 +284,7 @@ class FieldsDialog(FormWindow):
         panel = InspectorFrame(heading, self.p)
         box = QVBoxLayout(panel)
         box.setContentsMargins(InspectorFrame.MARGIN, 44, 20, 16)
-        self.live_line.setFont(serif(13))
+        self.live_line.setFont(serif(VALUE))
         box.addWidget(self.live_line)
         return panel
 
@@ -292,17 +293,17 @@ class FieldsDialog(FormWindow):
     def _add_row(self, spec: DialogField) -> None:
         widget = self._input(spec)
         label = QLabel(plain(spec.label))
-        label.setFont(serif(12.5))
+        label.setFont(serif(LABEL))
         label.setStyleSheet(f"color:{self.p['label']}; background:transparent")
         if spec.hint:
             cell = QWidget()
             stack = QVBoxLayout(cell)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(1)
+            stack.setSpacing(XS)
             stack.addWidget(widget)
             stack.addWidget(
                 text(
-                    plain(spec.hint), self.p["dim"], serif(10.5, italic=True), wrap=True
+                    plain(spec.hint), self.p["dim"], serif(HINT, italic=True), wrap=True
                 )
             )
             shown: QWidget = cell
@@ -360,7 +361,7 @@ class FieldsDialog(FormWindow):
             return text(
                 plain(_shown_text(spec.value)),
                 self.p["foreground"],
-                serif(12.5),
+                serif(VALUE),
                 wrap=True,
             )
         raise ValueError(f"The desktop can't draw a {spec.kind!r} field yet.")

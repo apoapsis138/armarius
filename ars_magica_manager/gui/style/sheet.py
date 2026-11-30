@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ...style.palettes import Palette, wash_style
 from . import liveries
+from .tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE
 
 
 def style_sheet(p: Palette, serif: str) -> str:
@@ -30,14 +31,14 @@ def style_sheet(p: Palette, serif: str) -> str:
         border-radius: 0px;
         padding: 3px 7px;
         font-family: "{serif}";
-        font-size: 11pt;
+        font-size: {HINT.size}pt;
     }}
     QComboBox QAbstractItemView {{
         background: {p["surface"]};
         border: 1px solid {p["label"]};
         outline: none;
         font-family: "{serif}";
-        font-size: 12.5pt;
+        font-size: {VALUE.size}pt;
         font-style: normal;
         padding: 6px 0;
     }}
@@ -74,7 +75,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QTabBar::tab {{
         font-family: "{heading}";
-        font-size: 13pt;
+        font-size: {HEADING.size}pt;
         background: transparent;
         color: {p["label"]};
         padding: 4px 12px;
@@ -87,7 +88,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     QTabBar::tab:hover {{ color: {p["foreground"]}; }}
     QLabel#sectionTitle {{
         font-family: "{heading}";
-        font-size: 14pt;
+        font-size: {HEADING.size}pt;
         font-weight: 600;
         color: {p[look.heading_ink]};
         border-bottom: 1px solid {p["rule-strong"]};
@@ -95,7 +96,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QLabel#sheetName {{
         font-family: "{title}";
-        font-size: 24pt;
+        font-size: {PAGE_TITLE.size}pt;
         color: {p["foreground"]};
     }}
     QFrame#details {{
@@ -105,7 +106,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     QFrame#details QLabel {{ background: transparent; }}
     QPushButton#crumb {{
         font-family: "{serif}";
-        font-size: 12.5pt;
+        font-size: {VALUE.size}pt;
         color: {p["label"]};
         background: transparent;
         border: none;
@@ -117,17 +118,17 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: transparent;
         border: none;
         font-family: "{serif}";
-        font-size: 12.5pt;
+        font-size: {VALUE.size}pt;
         font-style: italic;
         padding: 3px 30px 7px 6px;
     }}
     QComboBox::drop-down {{ width: 0; border: none; }}
-    QComboBox#quiet {{ font-size: 11pt; padding: 1px 30px 6px 4px; }}
+    QComboBox#quiet {{ font-size: {LABEL.size}pt; padding: 1px 30px 6px 4px; }}
     QAbstractSpinBox {{
         background: transparent;
         border: none;
         font-family: "{serif}";
-        font-size: 12.5pt;
+        font-size: {VALUE.size}pt;
         font-style: italic;
         padding: 3px 2px 7px 6px;
     }}
@@ -150,7 +151,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QPushButton {{
         font-family: "{serif}";
-        font-size: 11pt;
+        font-size: {LABEL.size}pt;
         color: {p["label"]};
         background: transparent;
         border: 1px solid transparent;
@@ -167,7 +168,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         color: {p["dim"]};
         border-color: transparent;
     }}
-    QDialog QPushButton {{ font-size: 12pt; padding: 3px 14px; }}
+    QDialog QPushButton {{ padding: 3px 14px; }}
     QDialog QPushButton:default {{ color: {p["heading"]}; }}
     QPushButton#picker {{
         color: {p["foreground"]};

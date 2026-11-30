@@ -1,0 +1,1 @@
+**Steadier type on the desktop.** Field labels, buttons, captions and column titles share one size in the book face, so captions, buttons and column titles are a little larger, hints are easier to read, and figures in tables share one plain face so they line up. Cards and pages keep even spacing.
