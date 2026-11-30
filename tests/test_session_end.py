@@ -26,7 +26,7 @@ def test_a_session_awards_confidence_and_counts_deeds():
     lines = session_end.end_session(saga, hero, values)
     assert hero.background.confidence_points == 2
     assert hero.reputations[0].score == 2
-    assert lines[0].startswith("2 Confidence Point(s)")
+    assert lines[0].startswith("2 Confidence Points")
     assert hero.diary[-1].name == "End of session"
     idle = session_end.end_session(saga, hero, {"played": False, "bonus": True})
-    assert idle[0].startswith("0 Confidence Point(s)")
+    assert idle[0].startswith("0 Confidence Points")

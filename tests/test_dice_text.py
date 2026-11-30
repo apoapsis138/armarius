@@ -73,7 +73,7 @@ def test_a_lone_roll_of_botch_dice() -> None:
 
 def test_a_typed_die_is_said_as_typed() -> None:
     assert dice_text.dice_line(7, NINE, 16, 15) == (
-        "Die 7 (typed), Characteristic + Ability +9 = 16 vs 15: succeeds by 1"
+        "Die 7 (entered), Characteristic + Ability +9 = 16 vs 15: succeeds by 1"
     )
 
 

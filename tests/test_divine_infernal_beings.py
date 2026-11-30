@@ -90,7 +90,7 @@ def test_the_choirs_least_might_traits_and_powers():
     cherub.powers[0].might_cost = 4
     found = " ".join(db.problems(cherub))
     assert "Contemplative +4 (p. 22)" in found and "Wise +4, not +2" in found
-    assert "Angelic Mantle costs 2 point(s), Init +12, not 4, +12" in found
+    assert "Angelic Mantle costs 2 points, Init +12, not 4, +12" in found
     cherub.powers = [p for p in cherub.powers if p.name != "The Chariot"]
     assert "Missing powers: The Chariot (p. 22)" in " ".join(db.problems(cherub))
 

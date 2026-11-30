@@ -17,7 +17,7 @@ from typing import Any
 from .. import chronicle, table_rules
 from ..commands import Form, notes
 from ..form_spec import DialogField
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import Saga, Session
 
 #: Hands a request to the host; the reason it was refused, or None.
@@ -138,7 +138,8 @@ def confidence_form(
                 "_left",
                 "",
                 "info",
-                f"{name}: Confidence Score {score}, {left} point(s) left this Session.",
+                f"{name}: Confidence Score {score}, "
+                f"{plural(left, 'point')} left this Session.",
             ),
             DialogField(
                 "points",
@@ -180,7 +181,7 @@ def free_roll_form(saga: Saga, session: Session, who: str, submit: Submit) -> Fo
                 "Modifier",
                 "int",
                 0,
-                hint="Characteristic + Ability + anything else, typed in.",
+                hint="Characteristic + Ability + anything else, added up.",
             ),
             DialogField(
                 "botch_dice",

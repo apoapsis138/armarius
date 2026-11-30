@@ -8,7 +8,7 @@ from typing import Any
 
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
-from .markup import escape
+from .markup import escape, plural
 from .models import Character, DiaryEntry, Saga, ScoredTrait
 from .rules import confidence, nobility
 
@@ -100,7 +100,7 @@ def end_session(saga: Saga, character: Character, values: dict[str, Any]) -> lis
     points = confidence.points_earned(bool(values.get("played")), chosen)
     confidence.award(character, points)
     lines = [
-        f"{points} Confidence Point(s): "
+        f"{plural(points, 'Confidence Point')}: "
         + (
             ", ".join(confidence.AWARDS[k] for k in confidence.AWARDS if k in chosen)
             or "none"

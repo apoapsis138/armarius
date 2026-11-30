@@ -184,8 +184,8 @@ def purification_choice_problem(
     for name, n in taken_from.items():
         if n > points.get(name, 0):
             return (
-                f"{name.capitalize()} has only {points.get(name, 0)} Aging "
-                f"Point(s) to take off."
+                f"{name.capitalize()} has only "
+                f"{plural(points.get(name, 0), 'Aging Point')} to take off."
             )
     return ""
 

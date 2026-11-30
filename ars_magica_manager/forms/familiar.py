@@ -501,7 +501,7 @@ def bond_power_fields(power: BondPower | None) -> list[DialogField]:
             "Work out the modified level",
             "check",
             bool(attr(power, "worked_out", False)),
-            hint="Unticked: Level is the modified level typed. Ticked: it's the effect "
+            hint="Unticked: Level is the modified level entered. Ticked: it's the effect "
             "level, with uses, Penetration and the ticks below added (DE pp. "
             "256-258, 267-268).",
         ),

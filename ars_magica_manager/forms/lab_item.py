@@ -272,7 +272,7 @@ def points_fields(level: int, benefit: LabItemBenefit | None) -> list[DialogFiel
             ),
             DialogField(
                 f"specialization_points{n}",
-                f"Specialization {n + 1} points",
+                f"Points for Specialization {n + 1}",
                 "optint",
                 grant.points if grant else None,
             ),
@@ -291,7 +291,7 @@ def points_fields(level: int, benefit: LabItemBenefit | None) -> list[DialogFiel
             ),
             DialogField(
                 f"characteristic_points{n}",
-                f"Characteristic {n + 1} points",
+                f"Points for Characteristic {n + 1}",
                 "optint",
                 grant.points if grant else None,
             ),

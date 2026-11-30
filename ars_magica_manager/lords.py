@@ -25,7 +25,7 @@ from .armies import TITLES, WEALTH, army_of, title, wealth
 from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import escape, plural
 from .models import DiaryEntry, Neighbour, Saga, details_list
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
@@ -615,7 +615,7 @@ def redeem(
     entry["spent"] = [*entry.get("spent", []), text]
     who = _who(saga, entry)
     line = f"{lord.name} rewarded {who}: {text}."
-    lines = [line, f"They owe {who} {entry['points']} point(s) now."]
+    lines = [line, f"They owe {who} {plural(entry['points'], 'point')} now."]
     if reward.requires:
         lines.append(f"It asks {reward.requires}.")
     if reward.granter:

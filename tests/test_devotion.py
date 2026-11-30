@@ -538,7 +538,7 @@ def test_a_neglected_feast_loses_points():
     values = _values(form, saint="Saint Bartholomew", how=dv.NEGLECT, points=3)
     lines = form.apply(values)
     assert dv.devotion(thomas, "Saint Bartholomew").points == 4
-    assert lines[0].startswith("3 Devotion Point(s) lost")
+    assert lines[0].startswith("3 Devotion Points lost")
 
 
 # -- Indulgence, Vigil or Fast --

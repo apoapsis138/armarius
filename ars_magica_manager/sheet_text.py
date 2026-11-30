@@ -580,7 +580,7 @@ def combat_text(character: Character, weapon: Possession) -> str:
         lines.append(f"[dim]Counted: {escape(counted)}.[/]")
     if totals.ability is None:
         lines.append(
-            "[dim]Typed in by hand, so no Combat Ability is counted: choose it "
+            "[dim]Entered by hand, so no Combat Ability is counted: choose it "
             "from the weapon catalog to add one.[/]"
         )
     else:

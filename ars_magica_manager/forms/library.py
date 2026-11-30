@@ -271,7 +271,7 @@ def _spell_field(
         "picker",
         spell_id,
         placeholder=(
-            f"Unknown: {attr(book, 'spell_name', '')} -- choose the spell..."
+            f"Unknown: {attr(book, 'spell_name', '')} — choose the spell..."
             if unknown
             else "(choose the spell...)"
         ),

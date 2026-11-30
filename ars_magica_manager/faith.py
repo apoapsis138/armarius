@@ -12,6 +12,7 @@ Resistance (Score x 10) is worked out by the rules (rules.penetration)."""
 
 from __future__ import annotations
 
+from .markup import plural
 from .models import Character, DiaryEntry, Saga, VirtueFlawInstance
 
 #: The True Faith Virtue's catalog id.
@@ -62,7 +63,7 @@ def gain_in_play(saga: Saga, character: Character, score: int, points: int) -> s
     if score > b.true_faith_score:
         gained.append(f"True Faith Score {b.true_faith_score} to {score}")
     if points > b.faith_points:
-        gained.append(f"{points - b.faith_points} Faith Point(s)")
+        gained.append(plural(points - b.faith_points, "Faith Point"))
     if not gained:
         return ""
     if score > 0 and not has_true_faith(character):

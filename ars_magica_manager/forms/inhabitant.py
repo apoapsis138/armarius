@@ -33,8 +33,8 @@ from ..models import (
 from ..rules import covenfolk, derived
 
 #: The grog chooser's first entry: someone with no character sheet.
-NEW_PERSON = "(New person -- not from a character sheet)"
-NEW_ANIMAL = "(New animal -- not from a character sheet)"
+NEW_PERSON = "(New person — not from a character sheet)"
+NEW_ANIMAL = "(New animal — not from a character sheet)"
 
 
 def new_entry_label(kind: str) -> str:

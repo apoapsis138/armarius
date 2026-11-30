@@ -430,7 +430,7 @@ def house_rule_fields(saga: Saga, existing: HouseRule | None) -> list[DialogFiel
             placeholder="e.g. Form, or Ability (blank: nothing)",
             hint="What is chosen as it is taken, comma-separated. "
             + ", ".join(c.title() for c in hr.LISTED_CHOICES)
-            + " are picked from a list; anything else is typed.",
+            + " are picked from a list; anything else is entered.",
             show_if=lambda values: kind(values) in hr.ASKING_KINDS,
         ),
         *source_field(saga, chosen.source if chosen is not None else ""),

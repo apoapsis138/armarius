@@ -112,7 +112,7 @@ def ship_fields(
             attr(ship, "ship_type", "") or None,
             options=rules.type_options(),
             allow_blank=True,
-            placeholder="(typed in)",
+            placeholder="(entered by hand)",
             fills=fills,
             hint="The book's table fills size, cargo and crew (HP p. 54); "
             "change any of them.",
@@ -547,7 +547,7 @@ def _their_options(saga: Saga, record: Possession) -> list[tuple[str, str]]:
     )
     return [
         *((label, key) for _, label, key in found),
-        ("Another: typed in below", TYPED),
+        ("Another: enter it below", TYPED),
     ]
 
 

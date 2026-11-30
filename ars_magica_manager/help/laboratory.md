@@ -433,7 +433,7 @@ and four Arts count, no more than two of them Techniques. Clicking one
 shows where its points come from.
 <!-- /gui -->
 The scores are worked out from the Features, their Focus, the Virtues and
-Flaws and the sources typed below.
+Flaws and the sources entered below.
 <!-- tui -->
 `Space` turns the chosen Specialization off or back on.
 <!-- /tui -->

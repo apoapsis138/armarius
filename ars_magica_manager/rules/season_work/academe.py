@@ -9,6 +9,7 @@ import random
 from dataclasses import replace
 
 from ... import book_kinds, catalog
+from ...markup import plural
 from ...models import ArtworkPlan, Book, Character, Formula, Saga, SeasonPlan
 from .. import activity_groups as groups
 from .. import (
@@ -411,8 +412,9 @@ def _instill(
     points = max(0, total - art.instill_level)
     result.progress.append(("instilling", name, art.instill_level, points))
     result.notes.append(
-        f"Instilling a level {art.instill_level} effect: total {total}, {points} "
-        f"point(s) toward it; {artistry.instill_fatigue(art.instill_level)} "
+        f"Instilling a level {art.instill_level} effect: total {total}, "
+        f"{plural(points, 'point')} toward it; "
+        f"{artistry.instill_fatigue(art.instill_level)} "
         "Fatigue level(s) lost while they work on it (A&A p. 135)."
     )
 

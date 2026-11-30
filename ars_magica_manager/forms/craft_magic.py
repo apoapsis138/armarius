@@ -37,7 +37,7 @@ def _elaborate(values: dict[str, Any]) -> bool:
 def craft_fields() -> list[DialogField]:
     """What Craft by Magic asks."""
     tasks = [(f"{name} ({ease}): {what}", name) for name, ease, what in cm.CRAFT_TASKS]
-    tasks.append(("A mundane Ease Factor or Workshop Total, typed", TYPED))
+    tasks.append(("A mundane Ease Factor or Workshop Total, entered", TYPED))
     return [
         DialogField(
             "technique",

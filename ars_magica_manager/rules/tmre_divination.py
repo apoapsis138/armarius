@@ -455,7 +455,7 @@ def outcome(divination: Divination, rolled: dice.Roll) -> str:
     head = f"{rolled.modifiers:+d} + {shown} = {rolled.total}"
     if divination.kind == SYMBOLIC:
         if rolled.die.botched:
-            return f"{head}: a botch -- the reading misleads (p. 63)."
+            return f"{head}: a botch — the reading misleads (p. 63)."
         return f"{head}: {symbolic_reading(rolled.total)} (p. 63)."
     ease = ease_of(divination)
     if rolled.die.botched:
@@ -544,12 +544,12 @@ def duration_outcome(rolled: dice.Roll, units: int, unit: str) -> str:
     ease = rolled.ease_factor or 0
     head = f"{rolled.modifiers:+d} + {shown} = {rolled.total} against {ease}"
     if rolled.die.botched:
-        return f"{head}: a botch -- the spell botches."
+        return f"{head}: a botch — the spell botches."
     if rolled.succeeded:
         return f"{head}: the spell lasts {units} {unit}, as reckoned."
     miss = ease - rolled.total
     return (
-        f"{head}: miscalculated -- it lasts anywhere from {max(0, units - miss)} "
+        f"{head}: miscalculated — it lasts anywhere from {max(0, units - miss)} "
         f"to {units + miss} {unit} (the storyguide's choice; they find out when "
         "it ends)."
     )
@@ -566,7 +566,7 @@ def favorable_hour_outcome(rolled: dice.Roll, bonus: int) -> str:
         f"{rolled.modifiers:+d} + {shown} = {rolled.total} against {rolled.ease_factor}"
     )
     if rolled.die.botched:
-        return f"{head}: a botch -- spells cast in that hour take -{bonus}."
+        return f"{head}: a botch — spells cast in that hour take -{bonus}."
     if rolled.succeeded:
         return f"{head}: +{bonus} to spells cast in the favorable hour."
     return f"{head}: the reckoning is wrong; the hour brings nothing."
@@ -589,7 +589,7 @@ def horoscope_outcome(rolled: dice.Roll, what: str) -> str:
         f"{rolled.modifiers:+d} + {shown} = {rolled.total} against {rolled.ease_factor}"
     )
     if rolled.die.botched:
-        return f"{head}: a botch -- the {what} is faulty and they don't know it."
+        return f"{head}: a botch — the {what} is faulty and they don't know it."
     if rolled.succeeded:
         return f"{head}: the {what} is sound."
     return f"{head}: the {what} is faulty, and they know it."

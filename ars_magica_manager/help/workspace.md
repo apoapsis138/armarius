@@ -1190,7 +1190,7 @@ The Virtues, Flaws, Boons and Hooks made for this saga, and its own Abilities. T
 <!-- /gui -->
 what the entry is For, which is fixed once the entry is made. That's a Character Virtue or Flaw, a Laboratory Virtue or Flaw, a Covenant Boon or Hook, or an Ability. Then its Name, Type, Tier, Category, whether it can be taken more than once, what it Asks for, a Description and, once the saga has sources of its own, the Source it comes from.
 
-**Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is typed. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
+**Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is entered. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
 
 **An Ability** is one the saga adds beside the catalog's, most often a Supernatural Ability designed for a tradition of House Ex Miscellanea or a storyguide's character (Houses of Hermes: Societates pp. 103-106). You give:
 
@@ -1631,7 +1631,7 @@ Every roll the app makes shows its dice in the same words wherever it shows: a r
 
 A contested roll shows both sides' dice. Certamen puts each beside its total (Rego 15 (Stress die 6) against Carolus's 12 (Stress die 3)); an Invocation shows your simple die and the storyguide's (Simple die 9, +5 = 14 against 15 + Simple die 2 = 17); a blow in a fight and a Twilight list the dice in the order rolled, attacker or character first (DE pp. 228, 231).
 
-A die you type in yourself reads Die 7 (typed), and adds no further line: only the dice the app rolls are shown. Two rolls use fixed seeds and show no dice: a generated book-pack character and Hibernia's bidding.
+A die you type in yourself reads Die 7 (entered), and adds no further line: only the dice the app rolls are shown. Two rolls use fixed seeds and show no dice: a generated book-pack character and Hibernia's bidding.
 
 **See also:** [The Chronicle](help:chronicle), [Table rolls](help:table-rolls)
 
@@ -1697,7 +1697,7 @@ Preview: turn on Virtual Tabletop in Settings.
 A roll made from the Chronicle rather than from a sheet. You say what to roll, never the number: the host's computer rolls every die.
 
 - **Die**: a stress die, or a simple die, on which a 0 counts as ten (DE p. 7).
-- **Modifier**: the Characteristic, Ability and anything else, added up and typed in.
+- **Modifier**: the Characteristic, Ability and anything else, added up and entered.
 - **Botch dice**: for a stress die, one most of the time, more when disaster is likelier, 0 when a botch isn't possible (DE pp. 7-8). From 0 to 10.
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.

@@ -385,7 +385,7 @@ def _from_castle_field(saga: Saga, siege: Siege | None) -> list[DialogField]:
             None,
             options=found,
             allow_blank=True,
-            placeholder="(typed below)",
+            placeholder="(enter below)",
             hint="Fills the castle's name, Garrison, Defenses, Supplies and moat from "
             "the lord's Castles list (p. 111), and links them as holder.",
         ),
@@ -422,7 +422,7 @@ def _expert_fields(saga: Saga, s: Siege) -> list[DialogField]:
             s.experts.get(role) or None,
             options=people,
             allow_blank=True,
-            placeholder="(the total typed below)",
+            placeholder="(enter the total below)",
             hint=f"Intelligence + {rules.EXPERT_ABILITIES[role]} from their sheet"
             + (
                 "; Profession: Sapper can't be used untrained, Profession: "
