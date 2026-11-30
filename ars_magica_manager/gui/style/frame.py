@@ -258,7 +258,7 @@ class DragStrip(QWidget):
 
 
 class BarRule(QWidget):
-    """A thin upright rule in the palette's rule colour with a clear gap
+    """A thin upright rule in the palette's rule-strong colour with a clear gap
     either side, to set a title bar's buttons apart into groups."""
 
     #: The gap on each side of the rule, in pixels.
@@ -275,7 +275,7 @@ class BarRule(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
-        painter.setPen(QPen(QColor(self.p["rule"]), 1))
+        painter.setPen(QPen(QColor(self.p["rule-strong"]), 1))
         inset = self.height() // 4
         painter.drawLine(self.GAP, inset, self.GAP, self.height() - inset)
 
