@@ -1,8 +1,8 @@
 """The terminal picker's keys and words (SearchablePickerScreen), the same
 as the desktop's: focus opens in the search box, Up, Down, PgUp and PgDn
 move the list while typing, Enter chooses, Ctrl+L empties the search, and
-the search prompt names what is listed. (The books list's "None" on F4 is
-in test_sourcebooks.py.)"""
+the search prompt names what is listed, and a long row ends in "…". (The
+books list's "None" on F4 is in test_sourcebooks.py.)"""
 
 from screen_helpers import _wait_for_picker_ready
 from support import wait_until

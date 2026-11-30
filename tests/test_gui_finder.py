@@ -67,6 +67,7 @@ def test_ctrl_f_finds_a_character_and_enter_opens_their_page(app):
     corner = button.mapToGlobal(button.rect().bottomRight())
     assert abs(finder.geometry().right() - corner.x()) <= 3
     assert QApplication.focusWidget() is finder.field
+    assert finder.field.placeholderText() == "Search records…"  # as the terminal's
     QTest.keyClicks(finder.field, magus.name[:4].lower())
     assert finder.shown()[0] == magus.name
     QTest.keyClick(finder.field, Qt.Key.Key_Return)

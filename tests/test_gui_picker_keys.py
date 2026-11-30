@@ -14,6 +14,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QListWidgetItem, QToolButton
 
@@ -76,6 +77,16 @@ def test_down_and_up_in_the_search_box_move_the_chosen_row() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_shift_down_stays_with_the_search_box() -> None:
+    dialog = _opened(_add_a_spell())
+    first = dialog.list.currentRow()
+
+    QTest.keyClick(dialog.search, Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+
+    assert dialog.list.currentRow() == first
+
+
+@pytest.mark.usefixtures("app")
 def test_the_clear_button_empties_the_search() -> None:
     dialog = _opened(_add_a_spell())
     everything = len(dialog.shown())
@@ -119,6 +130,20 @@ def test_a_long_row_ends_in_an_ellipsis_with_a_tooltip_and_no_sideways_scroll() 
     assert _row(dialog, LONG).toolTip() == LONG
     assert _row(dialog, "Short").toolTip() == ""
     assert not dialog.list.horizontalScrollBar().isVisible()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_row_only_a_little_narrower_than_the_list_still_has_its_tooltip() -> None:
+    """A row's padding and the style's text margin take room too, so a
+    label a few pixels narrower than the list is drawn ending in "…"."""
+    dialog = _opened(ChooseDialog("Choose a tale", [Choice("x", 1)], SCRIPTORUM))
+    metrics = QFontMetrics(dialog.list.font())
+    near = "Tale"
+    while metrics.horizontalAdvance(near + "x") < dialog.list.viewport().width() - 8:
+        near += "x"
+    dialog = _opened(ChooseDialog("Choose a tale", [Choice(near, 1)], SCRIPTORUM))
+
+    assert _row(dialog, near).toolTip() == near
 
 
 @pytest.mark.usefixtures("app")

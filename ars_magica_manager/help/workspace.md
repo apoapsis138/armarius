@@ -188,8 +188,8 @@ Every list to choose from, such as Add a spell's or a Virtue's, works the same w
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
 - **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
 - **Ctrl+L** empties the search box.
-- **F3** shows everything, the entries from books out of play and those hidden in this saga too, marked. F3 again hides them.
-- A row too long for the list ends in "…". The details under the list show it in full.
+- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. F3 again hides them.
+- A row too long for the list ends in "…".
 
 ### Where you are, the details panel and the theme
 <!-- help: workspace-status -->
@@ -262,7 +262,7 @@ Every list to choose from, such as Add a spell's or a Virtue's, works the same w
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.
 - **Enter** or **Choose** takes the highlighted entry, and **Esc** or **Cancel** closes the list without choosing.
 - The clear button at the right of the search box, there once you've typed, empties it.
-- **Show everything**, or **F3**, lists the entries from books out of play and those hidden in this saga too, marked. F3 again hides them.
+- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. F3 again hides them.
 - A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme

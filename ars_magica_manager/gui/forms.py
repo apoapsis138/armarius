@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSplitter,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -782,12 +783,15 @@ class ChooseDialog(FormWindow):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """Up, Down, PgUp and PgDn typed in the search box move the list,
-        so the keyboard chooses without leaving the box."""
+        so the keyboard chooses without leaving the box (with Shift or
+        Ctrl held they stay the box's own)."""
         if (
             watched is self.search
             and isinstance(event, QKeyEvent)
             and event.type() == QEvent.Type.KeyPress
             and event.key() in _LIST_KEYS
+            and event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+            == Qt.KeyboardModifier.NoModifier
         ):
             QApplication.sendEvent(self.list, event)
             return True
@@ -798,7 +802,13 @@ class ChooseDialog(FormWindow):
     def _tip_long_rows(self) -> None:
         """Give each row too long for the list its whole text as a tooltip
         (the list ends it in "…"); a row that fits has none."""
-        room = self.list.viewport().width() - 2 * self.list.spacing() - XS
+        # Each side loses the row's padding (XS) and the style's text
+        # margin, and a chosen row its left border (within another XS).
+        style = self.list.style()
+        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        room = (
+            self.list.viewport().width() - 2 * (self.list.spacing() + XS + margin) - XS
+        )
         for row in range(self.list.count()):
             item = self.list.item(row)
             font = item.data(Qt.ItemDataRole.FontRole) or self.list.font()
