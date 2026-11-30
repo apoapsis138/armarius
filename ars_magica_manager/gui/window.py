@@ -2217,7 +2217,7 @@ class MainWindow(QMainWindow):
             return None
         return next((f for f in saga.familiars if f.id == familiar_id), None)
 
-    def _show(self, page: QWidget, turned: bool = True) -> None:
+    def _show(self, page: QWidget, turned: bool) -> None:
         """Put `page` in place of the one on show. A record's page opened
         (`turned` to), or drawn again under a focus that went with the old
         page, has the focus on its rail, where Tab starts, not where Qt

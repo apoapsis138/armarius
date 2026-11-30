@@ -1,9 +1,9 @@
 """Where Tab goes in a window: through the parts it names first, in that
 order, then the rest of the window, then the parts it names last (its own
 title bar's buttons), each part in the order Qt would visit it. A window
-names its parts; this walks them (Window.tab_first and tab_last, and the
-main window's page: Template Method, the steps of one Tab order every
-window shares).
+names its parts; this walks them (Window.tab_last, and the main window's
+rail, chapter and Inspector: Template Method, the steps of one Tab order
+every window shares).
 
 Qt's own order is the order widgets were made in, so a window's title bar,
 made before its contents, would otherwise come first."""

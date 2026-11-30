@@ -23,9 +23,11 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import FieldsDialog, mnemonic_labels
 from ars_magica_manager.gui.style import focus_ring
 from ars_magica_manager.gui.style.frame import CLOSE
+from ars_magica_manager.gui.style.liveries import THEMES
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.style.palettes import contrast
 
 
 @pytest.fixture(scope="module")
@@ -132,6 +134,13 @@ def test_a_control_tabbed_to_wears_a_ring_in_heading_ink(app):
     assert ring.colour == QColor(window.palette_["heading"])
     assert ring.geometry() == button.rect()
     window.close()
+
+
+@pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.name)
+def test_the_ring_stands_out_from_the_page_in_every_theme(theme):
+    # DESIGN.md, Colour vision: a focus ring is a mark, at least 3:1.
+    p = theme.palette
+    assert contrast(p["heading"], p["background"]) >= 3
 
 
 def test_the_rail_rings_its_current_chapter(app):

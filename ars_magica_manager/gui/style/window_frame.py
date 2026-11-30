@@ -5,10 +5,9 @@ is built on (docs/adr/0033). No system title bar but the app's own
 opening size fitted to the screen. Inside, the theme's paper and a column
 for a subclass to fill, with a heading over the hedera rule to put at its
 top (Template Method: the frame is the same skeleton for every window,
-and each kind fills in its body). Tab goes through the column before the
-title bar's buttons; a window can name parts to go first or last
-(tab_first, tab_last), as the main window does with a page's rail,
-chapter and Inspector.
+and each kind fills in its body). Tab goes through the column, then the
+title bar's buttons (tab_last names them), and a window opens on its
+first field (tab_order.py).
 """
 
 from __future__ import annotations
@@ -152,11 +151,6 @@ class Window(QDialog):
             self.grips = Grips(self)
         return bar
 
-    def tab_first(self) -> list[QWidget]:
-        """The parts Tab goes through first, in order: none by default, so
-        Tab starts at the top of the column."""
-        return []
-
     def tab_last(self) -> list[QWidget]:
         """The parts Tab goes through last: the title bar's buttons."""
         return [self.window_buttons]
@@ -164,7 +158,7 @@ class Window(QDialog):
     def focusNextPrevChild(self, next: bool) -> bool:
         """Tab and Shift+Tab go through the column before the title bar's
         buttons, though the bar was built first (tab_order.py)."""
-        return tab_order.move(self, next, self.tab_first(), self.tab_last())
+        return tab_order.move(self, next, [], self.tab_last())
 
     def showEvent(self, event: QShowEvent) -> None:
         """Every window opens fitted to its screen, where Qt put it (over
@@ -178,7 +172,7 @@ class Window(QDialog):
             # It opens at its first field, not at the title bar's buttons,
             # which Qt would choose. Never at a button: Enter there would
             # press it, not the window's default (Save).
-            order = tab_order.stops(self, self.tab_first(), self.tab_last())
+            order = tab_order.stops(self, [], self.tab_last())
             field = next((w for w in order if not isinstance(w, QPushButton)), None)
             if field is not None and not self.window_buttons.isAncestorOf(field):
                 field.setFocus(Qt.FocusReason.TabFocusReason)
