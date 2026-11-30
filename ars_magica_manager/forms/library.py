@@ -263,6 +263,7 @@ def _spell_field(
             Picked,
             empty="(no spells)",
             others=lambda: spell_forms.spell_choices(saga, set(), in_play=False),
+            things="spells",
         )
 
     return DialogField(

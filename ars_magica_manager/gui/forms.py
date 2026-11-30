@@ -21,10 +21,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QColor, QFontMetrics, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -64,6 +65,7 @@ from ..commands import (
     filter_values,
     heading,
     passes,
+    search_prompt,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
@@ -78,7 +80,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
-from .style.tokens import HINT, LABEL, VALUE, XS
+from .style.tokens import HINT, LABEL, PICKER_HEIGHT, PICKER_WIDTH, VALUE, XS
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
@@ -676,6 +678,9 @@ class _ListField(QWidget):
 #: The button under a picker's preview that reads an entry in full.
 READ_IN_FULL = "Read in full"
 
+#: The keys the search box hands to the list.
+_LIST_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+
 
 class ChooseDialog(FormWindow):
     """A searchable list of `choices`, with the highlighted one's details
@@ -701,9 +706,7 @@ class ChooseDialog(FormWindow):
         #: The Choose drawn, for its filters and recent entries.
         self.step = step
         self.recent = step.recent() if step is not None and step.recent else []
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Search…")
-        self.search.textChanged.connect(self.refilter)
+        self.search = self._make_search(step)
         self.column.addWidget(self.search)
         #: A drop-down per filter the Choose has, by its name.
         self.filters: dict[str, QComboBox] = {}
@@ -714,13 +717,13 @@ class ChooseDialog(FormWindow):
         self.everything = QCheckBox("Show everything")
         self.everything.setToolTip(
             "Also list what isn't offered here (from books not in play, or "
-            "what the rules say can't be taken), marked with why."
+            "what the rules say can't be taken), marked with why. F3 ticks or "
+            "clears it."
         )
         self.everything.toggled.connect(lambda on: self._list_everything(on, others))
         self.everything.setVisible(others is not None)
         self.column.addWidget(self.everything)
-        self.list = QListWidget()
-        self.list.setFont(serif(12.5))
+        self.list = self._make_list()
         self.details = QLabel()
         self.details.setTextFormat(Qt.TextFormat.RichText)
         self.details.setWordWrap(True)
@@ -751,7 +754,63 @@ class ChooseDialog(FormWindow):
         self.save.clicked.connect(self.try_save)
         self.finish()
         self.refilter("")
-        self.resize(760 if not details.isHidden() else 520, 620)
+        self.resize(PICKER_WIDTH, PICKER_HEIGHT)
+        # Typing starts at once: the search box, not the title bar's button.
+        self.search.setFocus()
+        self.search.installEventFilter(self)
+
+    def _make_search(self, step: Choose | None) -> QLineEdit:
+        """The search box, prompting with what is listed, with a button
+        that empties it."""
+        search = QLineEdit()
+        search.setPlaceholderText(search_prompt(step.things if step else ""))
+        search.setClearButtonEnabled(True)
+        search.textChanged.connect(self.refilter)
+        return search
+
+    def _make_list(self) -> QListWidget:
+        """The list of choices: one line a row, a row too long for it
+        ending in "…" (its tooltip has the whole), never a sideways scroll
+        bar."""
+        listed = QListWidget()
+        listed.setFont(serif(12.5))
+        listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        listed.setTextElideMode(Qt.TextElideMode.ElideRight)
+        listed.setWordWrap(False)
+        listed.viewport().installEventFilter(self)
+        return listed
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Up, Down, PgUp and PgDn typed in the search box move the list,
+        so the keyboard chooses without leaving the box."""
+        if (
+            watched is self.search
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() in _LIST_KEYS
+        ):
+            QApplication.sendEvent(self.list, event)
+            return True
+        if watched is self.list.viewport() and event.type() == QEvent.Type.Resize:
+            self._tip_long_rows()
+        return super().eventFilter(watched, event)
+
+    def _tip_long_rows(self) -> None:
+        """Give each row too long for the list its whole text as a tooltip
+        (the list ends it in "…"); a row that fits has none."""
+        room = self.list.viewport().width() - 2 * self.list.spacing() - XS
+        for row in range(self.list.count()):
+            item = self.list.item(row)
+            font = item.data(Qt.ItemDataRole.FontRole) or self.list.font()
+            wide = QFontMetrics(font).horizontalAdvance(item.text())
+            item.setToolTip(item.text() if wide > room else "")
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """F3 ticks or clears Show everything, as in every picker."""
+        if event.key() == Qt.Key.Key_F3 and self.everything.isVisibleTo(self):
+            self.everything.toggle()
+            return
+        super().keyPressEvent(event)
 
     def _add_filters(self, step: Choose, choices: list[Choice]) -> None:
         """A row of drop-downs over the list, one per filter, each "any"
@@ -808,6 +867,7 @@ class ChooseDialog(FormWindow):
             item = QListWidgetItem(plain(choice.label))
             item.setData(Qt.ItemDataRole.UserRole, index)
             self.list.addItem(item)
+        self._tip_long_rows()
         self.empty.setVisible(not listed)
         if listed:
             self.list.setCurrentRow(self._first_entry())

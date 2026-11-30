@@ -61,6 +61,7 @@ def choose_guideline(
         ],
         filters=(FORM, TECHNIQUE),
         help_id="invent-spell-guideline",
+        things="guidelines",
     )
 
 

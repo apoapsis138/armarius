@@ -180,6 +180,17 @@ A character's node shows its type, such as "Leandro (magus)". A covenant, labora
 
 The footer shows the keys that work where focus is at its left, and the ones that always work at its right: New, Advance Season, Help, Back and Quit.
 
+### Choosing from a list
+<!-- help: picker-keys -->
+
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, and each letter typed narrows the list.
+
+- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
+- **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
+- **Ctrl+L** empties the search box.
+- **F3** shows everything, the entries from books out of play and those hidden in this saga too, marked. F3 again hides them.
+- A row too long for the list ends in "…". The details under the list show it in full.
+
 ### Where you are, the details panel and the theme
 <!-- help: workspace-status -->
 
@@ -242,6 +253,17 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
+
+### Choosing from a list
+<!-- help: picker-keys; gui -->
+
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box. Each letter typed narrows the list.
+
+- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.
+- **Enter** or **Choose** takes the highlighted entry, and **Esc** or **Cancel** closes the list without choosing.
+- The clear button at the right of the search box, there once you've typed, empties it.
+- **Show everything**, or **F3**, lists the entries from books out of play and those hidden in this saga too, marked. F3 again hides them.
+- A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme
 <!-- help: workspace-status; gui -->
@@ -338,7 +360,7 @@ The app remembers each choice on this computer.
 Find opens any record in the saga by its name, without going through the pages above it.
 
 <!-- tui -->
-**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Down** moves into the list and **Enter** opens the chosen match, or the first one if you press it in the box. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
+**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Up** and **Down** move the highlight while you go on typing, and **Enter** opens the highlighted match. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
 <!-- /tui -->
 <!-- gui -->
 **Find**, in the top bar just left of Help, or **Ctrl+F** on any page of a saga, drops a box under the button with the matches below it. Each letter typed narrows the list. **Up** and **Down** choose a match and **Enter** opens it, or click one. It opens below the page on show, so the trail leads back. **Esc**, or a click anywhere else, closes Find. It lists sixty matches at most, and says how many more there are.
@@ -1021,7 +1043,7 @@ The sourcebooks the saga uses, and the saga's own sources.
 <!-- help: section-books-in-play -->
 
 <!-- tui -->
-Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses. The core book is always in play.
+Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses: Space ticks one, `F2` ticks all and `F4` none. The core book is always in play.
 <!-- /tui -->
 <!-- gui -->
 Every sourcebook as a card, with whether it's in play. The core book comes first, then the supplements under the book lines they belong to, then the saga's own sources. The book lines are:

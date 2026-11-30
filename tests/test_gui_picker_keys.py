@@ -1,0 +1,139 @@
+"""The desktop picker's keys, size and rows (ChooseDialog): it opens with
+focus in the search box, Up, Down, PgUp and PgDn move the list while
+typing, a clear button empties the search, F3 shows everything, a row too
+long for the list ends in "…" with the whole text in a tooltip and no
+sideways scroll bar, and every picker is the same size."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+pytest.importorskip("PySide6")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QListWidgetItem, QToolButton
+
+from ars_magica_manager import commands
+from ars_magica_manager.commands import Choice
+from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
+from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.models import Character, Saga
+
+
+@pytest.fixture(scope="module")
+def app() -> QApplication:
+    application = QApplication.instance() or QApplication([])
+    assert isinstance(application, QApplication)
+    assert pictures.register_fonts() == []
+    return application
+
+
+def _add_a_spell(books_in_play: list[str] | None = None) -> ChooseDialog:
+    """Add a spell; with `books_in_play` the others are out of play."""
+    magus = Character(id="m", name="Magus", type="magus")
+    saga = Saga(id="s", name="Saga", characters=[magus], books_in_play=books_in_play)
+    step = spell_forms.known_spell_ops(saga, magus).add
+    assert step is not None
+    choose = step()
+    assert isinstance(choose, commands.Choose)
+    dialog = step_dialog(choose, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    return dialog
+
+
+def _opened(dialog: ChooseDialog) -> ChooseDialog:
+    dialog.show()
+    QApplication.processEvents()
+    return dialog
+
+
+@pytest.mark.usefixtures("app")
+def test_the_picker_opens_with_focus_in_the_search_box() -> None:
+    dialog = _opened(_add_a_spell())
+
+    assert dialog.focusWidget() is dialog.search
+
+
+@pytest.mark.usefixtures("app")
+def test_down_and_up_in_the_search_box_move_the_chosen_row() -> None:
+    dialog = _opened(_add_a_spell())
+    first = dialog.list.currentRow()
+
+    QTest.keyClick(dialog.search, Qt.Key.Key_Down)
+    QTest.keyClick(dialog.search, Qt.Key.Key_Down)
+    moved = dialog.list.currentRow()
+    QTest.keyClick(dialog.search, Qt.Key.Key_Up)
+
+    assert moved > first
+    assert first < dialog.list.currentRow() < moved
+    assert dialog.focusWidget() is dialog.search
+
+
+@pytest.mark.usefixtures("app")
+def test_the_clear_button_empties_the_search() -> None:
+    dialog = _opened(_add_a_spell())
+    everything = len(dialog.shown())
+    dialog.search.setText("Lance")
+    assert len(dialog.shown()) < everything
+    [clear] = dialog.search.findChildren(QToolButton)
+
+    clear.click()
+
+    assert dialog.search.text() == ""
+    assert len(dialog.shown()) == everything
+
+
+@pytest.mark.usefixtures("app")
+def test_f3_shows_everything_and_f3_again_hides_it() -> None:
+    dialog = _opened(_add_a_spell(books_in_play=[]))
+    in_play = len(dialog.shown())
+
+    QTest.keyClick(dialog.search, Qt.Key.Key_F3)
+    listed = len(dialog.shown())
+    QTest.keyClick(dialog.search, Qt.Key.Key_F3)
+
+    assert listed > in_play
+    assert len(dialog.shown()) == in_play
+
+
+LONG = "Tale of " + " and ".join(["the Wandering Quaesitor"] * 6)
+
+
+def _row(dialog: ChooseDialog, label: str) -> QListWidgetItem:
+    [item] = dialog.list.findItems(label, Qt.MatchFlag.MatchExactly)
+    return item
+
+
+@pytest.mark.usefixtures("app")
+def test_a_long_row_ends_in_an_ellipsis_with_a_tooltip_and_no_sideways_scroll() -> None:
+    dialog = _opened(
+        ChooseDialog("Choose a tale", [Choice(LONG, 1), Choice("Short", 2)], SCRIPTORUM)
+    )
+
+    assert _row(dialog, LONG).toolTip() == LONG
+    assert _row(dialog, "Short").toolTip() == ""
+    assert not dialog.list.horizontalScrollBar().isVisible()
+
+
+@pytest.mark.usefixtures("app")
+def test_every_picker_is_720_by_620_with_or_without_details() -> None:
+    with_details = _opened(_add_a_spell())
+    without = _opened(ChooseDialog("Choose a tale", [Choice("Short", 2)], SCRIPTORUM))
+
+    assert (with_details.width(), with_details.height()) == (720, 620)
+    assert (without.width(), without.height()) == (720, 620)
+
+
+@pytest.mark.usefixtures("app")
+def test_the_search_prompt_names_the_things_searched() -> None:
+    named = _add_a_spell()
+    unnamed = ChooseDialog("Choose a tale", [Choice("Short", 2)], SCRIPTORUM)
+
+    assert named.search.placeholderText() == "Search spells…"
+    assert unnamed.search.placeholderText() == "Search…"

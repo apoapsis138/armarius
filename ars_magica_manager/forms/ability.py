@@ -222,6 +222,7 @@ def ability_ops(
             ],
             chosen,
             empty="(no more Abilities available)",
+            things="Abilities",
         ),
         edit=edit,
         remove=lambda index: delete(abilities, index, abilities[index].name),
