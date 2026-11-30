@@ -147,17 +147,28 @@ def changing_button(
 
 
 def chip_row(
-    label: str, chips: Sequence[tuple[str, bool, Callable[[], None]]], p: Palette
+    label: str,
+    chips: Sequence[tuple[str, bool, Callable[[], None]]],
+    p: Palette,
+    *,
+    fill: bool = False,
 ) -> QWidget:
     """A line of chips after an italic `label`: each its words, lit or not,
-    and what clicking it does (Ahead's Show, a history's records)."""
+    and what clicking it does (Ahead's Show, a history's records). With
+    `fill`, a lit chip is filled as well as coloured (a filter bar's chosen
+    value), so being chosen never shows by colour alone."""
     row = QWidget()
     line = QHBoxLayout(row)
     line.setContentsMargins(0, 0, 0, 0)
     line.setSpacing(6)
     line.addWidget(text(label, p["label"], serif(11, italic=True)))
     for words, lit, on_click in chips:
-        chip = chip_button(words, p["heading"] if lit else p["label"], on_click)
+        chip = chip_button(
+            words,
+            p["heading"] if lit else p["label"],
+            on_click,
+            filled=p["surface"] if fill and lit else "",
+        )
         chip.setCheckable(True)
         chip.setChecked(lit)
         line.addWidget(chip)

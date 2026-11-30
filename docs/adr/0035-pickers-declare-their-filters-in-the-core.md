@@ -1,0 +1,37 @@
+---
+status: accepted
+---
+
+# Pickers declare their filters in the core
+
+A picker is one of four kinds (`commands.PickerKind`), and its kind, not how many entries it has, decides its parts:
+
+- a **catalog picker** (Virtues and Flaws, spells, Abilities) has search, the count, its catalog's filters, Show everything and the highlighted entry's rules beside the list;
+- a **record picker** (the saga's characters, books, places) has search and the count;
+- a **menu** is a few things to do next, with no search;
+- a **question** has only answers to give.
+
+Size would split one kind across two looks: a spell picker in a saga with one book in play would lose its filters, and a short record list would turn into a menu. Kind keeps a picker the same wherever it opens, so the storyguide learns each kind once.
+
+A catalog picker's filters and headings are declared once, in `catalog_filters.CATALOGS`, keyed by the catalog a `Choose` names. Each filter is one of a few kinds, and each kind says which entries pass it from the entry's value (`Choice.facets`) and what is wanted:
+
+- a **Facet**: one value per entry, chosen from the values the entries have, in a set order (the Arts' order) or A-Z;
+- a **LevelRange**: a level from one figure to another, either end open;
+- a **Tick**: only the entries that have it, such as Ritual.
+
+**Show everything**, the fourth, stays the picker's own (`Choose.others`): it adds entries rather than narrowing them.
+
+`commands.bar` gives a step's filters (the step's own, else its catalog's), `commands.passes` tests an entry against them, and `commands.heading` gives the value that heads it. Each front-end builds its bar from the same declaration: the desktop's `FilterBar` and the terminal's filter row. On the desktop a facet with two to four values is drawn as chips, one with more as a drop-down; the terminal draws every facet as a drop-down, as its row has no room for chips. Show everything gathers the entries it adds under the same headings as the offered ones (`commands.in_headings`), and offers their values in the facets. The words ("Any Form", "312 of 1,319", the nothing-matches sentence) are the core's.
+
+The kind of a filter is declared, not worked out from its values: a level is a range, not a drop-down of sixty figures, and Ritual is a tick whether or not a catalog has three values for it. Only the drawing of a Facet depends on how many values it has.
+
+## Considered options
+
+- **Each front-end builds its own filters** (as before, from `Choose.filters` and the first filter as the heading): the two drifted, and every picker over spells had to name its filters again.
+- **The kind worked out from the values** (a number becomes a range, two values a tick): fewer declarations, but a catalog's bar would change shape as books come in and out of play.
+
+## Consequences
+
+- A catalog's filters are one entry in `CATALOGS`; its entries give a facet for each filter's name.
+- A step that names its own `filters` keeps them; a picker's headings can be named apart from its filters (`Choose.headings`).
+- Every picker with filters draws the same bar and says the same words when nothing matches.

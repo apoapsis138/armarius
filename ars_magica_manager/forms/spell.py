@@ -7,14 +7,18 @@ from __future__ import annotations
 from typing import Any
 
 from .. import catalog, sourcebooks
+from .. import catalog_filters as cf
 from .. import spells as spl
+from ..arts import FORMS
 from ..commands import (
     Choice,
     Choose,
     Form,
     PickerKind,
+    Refuse,
     SectionOps,
     delete,
+    facet,
     not_offered,
     picked,
 )
@@ -22,6 +26,9 @@ from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
 from . import experimental_effects
+
+#: Why Show everything marks a spell the magus knows already.
+ALREADY_KNOWN = "already known"
 
 
 def known_spell_name(saga: Saga, known: KnownSpell) -> str:
@@ -144,17 +151,28 @@ def spell_choices(
         if sourcebooks.in_play(source, books) != in_play:
             continue
         choice = _spell_choice(saga, spell, origin)
-        found.append(choice if in_play else not_offered(choice, "book not in play"))
-    return found
+        found.append(choice if in_play else not_offered(choice, cf.OUT_OF_PLAY))
+    # Under the Form headings in the book's order, the saga's own and
+    # invented spells among the catalog's.
+    rank = {form: i for i, form in enumerate(FORMS)}
+    return sorted(found, key=lambda c: rank.get(facet(c, cf.FORM), len(rank)))
 
 
 def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
     shorthand = spl.shorthand(spell)
+    book = sourcebooks.SOURCEBOOKS.get(origin, origin)
     return Choice(
         f"{escape(spell.name)}  [dim]{escape(shorthand)}  {escape(origin)}[/]",
         spell.id,
         spl.detail_text(saga, spell),
         shorthand,
+        (
+            (cf.TECHNIQUE, spell.technique),
+            (cf.FORM, spell.form),
+            (cf.LEVEL, "" if spell.level is None else str(spell.level)),
+            (cf.RITUAL, cf.RITUAL if spell.ritual else ""),
+            (cf.BOOK, book),
+        ),
     )
 
 
@@ -207,17 +225,35 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
     known = character.spells_known
 
     def add() -> Choose:
-        def apply(spell_id: str) -> None:
+        title = f"Add a spell {escape(character.name)} knows"
+
+        def apply(spell_id: str) -> Refuse | None:
+            if spell_id in {k.spell_id for k in known}:
+                return Refuse(
+                    title,
+                    f"{escape(character.name)} knows "
+                    f"{escape(known_spell_name(saga, KnownSpell(spell_id)))} already.",
+                )
             known.append(KnownSpell(spell_id=spell_id))
+            return None
+
+        def others() -> list[Choice]:
+            ids = {k.spell_id for k in known}
+            return [
+                *spell_choices(saga, ids, in_play=False),
+                *(
+                    not_offered(_spell_choice(saga, spell, origin), ALREADY_KNOWN)
+                    for spell, origin in spl.pickable_spells(saga)
+                    if spell.id in ids
+                ),
+            ]
 
         return Choose(
-            f"Add a spell {escape(character.name)} knows",
+            title,
             lambda: spell_choices(saga, {k.spell_id for k in known}),
             apply,
             empty="(no spells)",
-            others=lambda: spell_choices(
-                saga, {k.spell_id for k in known}, in_play=False
-            ),
+            others=others,
             kind=PickerKind.CATALOG,
             catalog="spells",
         )

@@ -1,0 +1,138 @@
+"""Each catalog's standard filters and headings, declared once and drawn
+by both front-ends as a filter bar over a catalog picker, with the words
+every bar shares.
+
+A filter is one of three kinds, each saying which entries pass it from
+the entry's value for it (commands.Choice.facets) and what is wanted: a
+`Facet` (one value per entry, chosen from those the entries have), a
+`LevelRange` (from and to) and a `Tick` (only the entries that have it).
+Show everything, the fourth, is the picker's own (commands.Choose.others).
+
+`CATALOGS` is the registry: a catalog picker (commands.Choose of kind
+CATALOG) takes its filters, in bar order, and its headings from its
+catalog's entry here.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from typing import Any, ClassVar
+
+from .arts import FORMS, TECHNIQUES
+
+#: A facet with at most this many values is drawn as chips; with more,
+#: as a drop-down.
+CHIPS_AT_MOST = 4
+
+#: What a list says when its search and filters leave nothing.
+NOTHING_MATCHES = "Nothing matches: clear the filters or tick Show everything."
+
+#: Why Show everything marks an entry: its book isn't in play.
+OUT_OF_PLAY = "book not in play"
+
+
+@dataclass(frozen=True)
+class Facet:
+    """A filter with one value per entry, chosen from the values the
+    entries have: `order` first, in its order, then the others A-Z if
+    `alphabetical`, else in the order the entries first have them."""
+
+    name: str
+    order: tuple[str, ...] = ()
+    alphabetical: bool = False
+
+    #: Nothing chosen: every entry passes.
+    blank: ClassVar[Any] = None
+
+    def values(self, found: Iterable[str]) -> list[str]:
+        """The values offered, from those the entries have (`found`)."""
+        present = list(dict.fromkeys(v for v in found if v))
+        ranked = [v for v in self.order if v in present]
+        rest = [v for v in present if v not in ranked]
+        if self.alphabetical:
+            rest.sort(key=str.lower)
+        return ranked + rest
+
+    def passes(self, value: str, wanted: str | None) -> bool:
+        return wanted is None or value == wanted
+
+
+@dataclass(frozen=True)
+class LevelRange:
+    """A filter on a level from one figure to another, either end open
+    (None). An entry with no level (a General spell) passes only while
+    neither end is set."""
+
+    name: str
+
+    blank: ClassVar[Any] = (None, None)
+
+    def passes(self, value: str, wanted: tuple[int | None, int | None]) -> bool:
+        low, high = wanted
+        if low is None and high is None:
+            return True
+        if not value.lstrip("-").isdigit():
+            return False
+        level = int(value)
+        return (low is None or level >= low) and (high is None or level <= high)
+
+
+@dataclass(frozen=True)
+class Tick:
+    """A filter ticked to list only the entries that have it (a value
+    for it at all): Ritual."""
+
+    name: str
+
+    blank: ClassVar[Any] = False
+
+    def passes(self, value: str, wanted: bool) -> bool:
+        return not wanted or bool(value)
+
+
+Filter = Facet | LevelRange | Tick
+
+
+@dataclass(frozen=True)
+class CatalogFilters:
+    """A catalog's standard filters, in bar order, and the filter whose
+    value heads its list ("" for A-Z with no headings)."""
+
+    filters: tuple[Filter, ...]
+    headings: str = ""
+
+
+#: The spells catalog's filters (the names its entries' facets use).
+TECHNIQUE, FORM, LEVEL, RITUAL, BOOK = "Technique", "Form", "Level", "Ritual", "Book"
+
+#: Each catalog's filters and headings, by the catalog a picker names
+#: (commands.Choose.catalog).
+CATALOGS: dict[str, CatalogFilters] = {
+    "spells": CatalogFilters(
+        (
+            Facet(TECHNIQUE, TECHNIQUES),
+            Facet(FORM, FORMS),
+            LevelRange(LEVEL),
+            Tick(RITUAL),
+            Facet(BOOK, alphabetical=True),
+        ),
+        headings=FORM,
+    ),
+}
+
+
+def as_chips(values: list[str]) -> bool:
+    """Whether a facet offering `values` is drawn as chips (2 to
+    CHIPS_AT_MOST of them) rather than a drop-down."""
+    return 2 <= len(values) <= CHIPS_AT_MOST
+
+
+def any_label(name: str) -> str:
+    """A filter's words with nothing chosen: "Any Form"."""
+    return f"Any {name}"
+
+
+def count(shown: int, total: int) -> str:
+    """How many entries a list shows of those it has: "312 of 1,319"."""
+    return f"{shown:,} of {total:,}"

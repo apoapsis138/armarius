@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import form_spec
+from ..catalog_filters import NOTHING_MATCHES
 from ..commands import (
     CANCELLED,
     OTHER,
@@ -66,9 +67,10 @@ from ..commands import (
     PickerKind,
     Question,
     Refuse,
+    bar,
     drive,
-    filter_values,
     heading,
+    in_headings,
     passes,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
@@ -77,6 +79,7 @@ from ..handout_layout import Preview
 from ..markup import escape
 from ..shows import WITHDRAWN_NOTE
 from . import shields, sounds
+from .filter_bar import FilterBar
 from .handout_copy import copy_window
 from .handout_page import preview_window
 from .handout_print import print_handout
@@ -94,7 +97,6 @@ from .widgets import (
     ToggleSwitch,
     card_grid,
     edit_button,
-    filter_choice,
     serif,
     table_style,
     text,
@@ -707,14 +709,18 @@ class ChooseDialog(FormWindow):
         #: The Choose drawn, for its filters and recent entries.
         self.step = step
         self.recent = step.recent() if step is not None and step.recent else []
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Search…")
-        self.search.textChanged.connect(self.refilter)
-        self.column.addWidget(self.search)
-        #: A drop-down per filter the Choose has, by its name.
-        self.filters: dict[str, QComboBox] = {}
-        if step is not None and step.filters:
-            self._add_filters(step, choices)
+        #: The step's empty sentence, for a list with nothing to offer.
+        self.empty_words = plain(empty)
+        #: Search, the count, the step's filters and Clear filters.
+        self.filters = bar(step) if step is not None else ()
+        self.bar = FilterBar(
+            self.filters,
+            choices,
+            p,
+            lambda: self.refilter(self.search.text()),
+        )
+        self.search = self.bar.search
+        self.column.addWidget(self.bar)
         #: Lists the entries not offered too, each marked with why (the
         #: terminal's F3); only for a list that has any.
         self.everything = QCheckBox("Show everything")
@@ -724,7 +730,7 @@ class ChooseDialog(FormWindow):
         )
         self.everything.toggled.connect(lambda on: self._list_everything(on, others))
         self.everything.setVisible(others is not None)
-        self.column.addWidget(self.everything)
+        self.bar.add_to_row(self.everything)
         self.list = QListWidget()
         self.list.setFont(serif(12.5))
         self.details = QLabel()
@@ -759,47 +765,33 @@ class ChooseDialog(FormWindow):
         self.refilter("")
         self.resize(760 if not details.isHidden() else 520, 620)
 
-    def _add_filters(self, step: Choose, choices: list[Choice]) -> None:
-        """A row of drop-downs over the list, one per filter, each "any"
-        until a value is chosen."""
-        row = QHBoxLayout()
-        for name in step.filters:
-            combo = filter_choice(
-                f"{name}: any",
-                [(f"{name}: {v}", v) for v in filter_values(choices, name)],
-            )
-            combo.currentIndexChanged.connect(
-                lambda _index: self.refilter(self.search.text())
-            )
-            self.filters[name] = combo
-            row.addWidget(combo)
-        row.addStretch(1)
-        self.column.addLayout(row)
-
     def _list_everything(
         self, on: bool, others: Callable[[], list[Choice]] | None
     ) -> None:
         self.choices = [*self.offered, *(others() if on and others else [])]
+        if self.step is not None:
+            every = self.choices
+            self.choices = [every[i] for i in in_headings(self.step, every)]
+        self.bar.offer(self.choices)
         self.refilter(self.search.text())
-
-    def wanted(self) -> dict[str, str | None]:
-        """Each filter's chosen value (None: any)."""
-        return {name: combo.currentData() for name, combo in self.filters.items()}
 
     def refilter(self, words: str) -> None:
         """List the choices whose label or search words have every word
         typed and that every filter lets through, under their headings;
         with nothing typed or chosen, the recent ones first."""
         wanted = words.lower().split()
-        chosen = self.wanted()
+        chosen = self.bar.wanted()
+        narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
         self.list.clear()
         listed: list[tuple[str, Choice, int]] = []
-        if not wanted and not any(v is not None for v in chosen.values()):
+        if not narrowed:
             listed += [(RECENT, choice, -1 - i) for i, choice in enumerate(self.recent)]
         for index, choice in enumerate(self.choices):
             haystack = f"{plain(choice.label)} {choice.search}".lower()
-            if all(word in haystack for word in wanted) and passes(choice, chosen):
+            if all(word in haystack for word in wanted) and passes(
+                choice, chosen, self.filters
+            ):
                 under = heading(self.step, choice) if self.step is not None else ""
                 listed.append((under, choice, index))
         heading_now = ""
@@ -814,6 +806,10 @@ class ChooseDialog(FormWindow):
             item = QListWidgetItem(plain(choice.label))
             item.setData(Qt.ItemDataRole.UserRole, index)
             self.list.addItem(item)
+        self.bar.show_count(
+            sum(1 for _, _, index in listed if index >= 0), len(self.choices)
+        )
+        self.empty.setText(NOTHING_MATCHES if narrowed else self.empty_words)
         self.empty.setVisible(not listed)
         if listed:
             self.list.setCurrentRow(self._first_entry())

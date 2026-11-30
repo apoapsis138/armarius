@@ -8,6 +8,7 @@ worksheet's panels (worksheet.py) say which."""
 
 from __future__ import annotations
 
+import dataclasses
 import random
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -641,13 +642,11 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
                 continue
             cap = magus.spell_cap(saga, character, spell)
             found.append(
-                Choice(
-                    choice.label,
-                    choice.value,
-                    choice.detail
+                dataclasses.replace(
+                    choice,
+                    detail=choice.detail
                     + f"\n[b]{escape(character.name)}'s Lab Total for it (aura 3):[/]"
                     f" {cap}",
-                    choice.search,
                 )
             )
         return found

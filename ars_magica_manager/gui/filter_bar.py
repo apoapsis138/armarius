@@ -1,0 +1,214 @@
+"""The filter bar over a desktop picker, built from the core's
+declaration of its filters (commands.bar, catalog_filters): the search
+box with the count at its right, then the filters on one row under it,
+then Clear filters at the row's end.
+
+Each kind of filter draws its own way (Builder over the declaration): a
+facet of 2 to 4 values as chips, filled when chosen; a facet of more as
+a drop-down; a level range as From and To; a tick as a check box.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QHBoxLayout,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .. import catalog_filters as cf
+from ..catalog_filters import Facet, Filter, LevelRange, Tick
+from ..commands import Choice, blank, facet
+from .style.tokens import HINT, LABEL, XS, S
+from .themes import Palette
+from .widgets import (
+    ANY_LEVEL,
+    chip_row,
+    clear_layout,
+    filter_choice,
+    level_box,
+    serif,
+    text,
+)
+
+
+class FilterBar(QWidget):
+    """Search, the count and `filters` over `choices`: `changed` is called
+    whenever the search or a filter changes. `controls` holds each filter's
+    control by its name (a level range's as its From and To)."""
+
+    def __init__(
+        self,
+        filters: Sequence[Filter],
+        choices: Sequence[Choice],
+        p: Palette,
+        changed: Callable[[], None],
+    ) -> None:
+        super().__init__()
+        self.p = p
+        self.filters = tuple(filters)
+        self._changed = changed
+        self._chosen: dict[str, Any] = blank(self.filters)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(XS)
+        top = QHBoxLayout()
+        top.setSpacing(S)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search…")
+        self.search.textChanged.connect(lambda _words: changed())
+        top.addWidget(self.search, 1)
+        #: "312 of 1,319": the entries listed of those there are.
+        self.count = text("", p["dim"], serif(HINT, italic=True))
+        top.addWidget(self.count)
+        column.addLayout(top)
+        #: Each filter's control, by its name.
+        self.controls: dict[str, Any] = {}
+        #: The facets drawn as chips, with the values they offer.
+        self._chips: dict[Facet, list[str]] = {}
+        #: The row's end, where a picker adds its own (Show everything).
+        self.row = QHBoxLayout()
+        self.row.setSpacing(S)
+        for each in self.filters:
+            self._add(each, [facet(c, each.name) for c in choices])
+        self.row.addStretch(1)
+        self.clear = QPushButton("Clear filters")
+        self.clear.setFont(serif(LABEL))
+        self.clear.clicked.connect(self.clear_filters)
+        self.clear.setVisible(bool(self.filters))
+        self.row.addWidget(self.clear)
+        column.addLayout(self.row)
+
+    def _add(self, each: Filter, found: list[str]) -> None:
+        if isinstance(each, Facet):
+            values = each.values(found)
+            if cf.as_chips(values):
+                holder = QWidget()
+                QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
+                self.controls[each.name] = holder
+                self._chips[each] = values
+                self._draw_chips(each, values)
+                self.row.addWidget(holder)
+                return
+            combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
+            combo.currentIndexChanged.connect(
+                lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
+            )
+            self.controls[each.name] = combo
+            self.row.addWidget(combo)
+        elif isinstance(each, LevelRange):
+            low, high = level_box(f"{each.name} from"), level_box("to")
+            for spin in (low, high):
+                spin.valueChanged.connect(
+                    lambda _v, name=each.name, ends=(low, high): self._set(
+                        name, tuple(_level(s) for s in ends)
+                    )
+                )
+                self.row.addWidget(spin)
+            self.controls[each.name] = (low, high)
+        elif isinstance(each, Tick):
+            tick = QCheckBox(each.name)
+            tick.toggled.connect(lambda on, name=each.name: self._set(name, on))
+            self.controls[each.name] = tick
+            self.row.addWidget(tick)
+
+    def _draw_chips(self, each: Facet, values: list[str]) -> None:
+        holder: QWidget = self.controls[each.name]
+        layout = holder.layout()
+        assert layout is not None
+        clear_layout(layout)
+        chosen = self._chosen[each.name]
+        layout.addWidget(
+            chip_row(
+                f"{each.name}:",
+                [
+                    (
+                        v,
+                        v == chosen,
+                        lambda v=v: self._pick_chip(each, values, v),
+                    )
+                    for v in values
+                ],
+                self.p,
+                fill=True,
+            )
+        )
+
+    def _pick_chip(self, each: Facet, values: list[str], value: str) -> None:
+        """Choose `value`, or, chosen already, go back to any."""
+        self._chosen[each.name] = None if self._chosen[each.name] == value else value
+        self._draw_chips(each, values)
+        self._changed()
+
+    def _set(self, name: str, wanted: Any) -> None:
+        self._chosen[name] = wanted
+        self._changed()
+
+    def wanted(self) -> dict[str, Any]:
+        """What each filter wants now, by name (its blank: any)."""
+        return dict(self._chosen)
+
+    def narrowed(self) -> bool:
+        """Whether any filter is set."""
+        return any(self._chosen[f.name] != f.blank for f in self.filters)
+
+    def add_to_row(self, widget: QWidget) -> None:
+        """Put a picker's own control (Show everything) at the row's end,
+        before Clear filters."""
+        self.row.insertWidget(self.row.indexOf(self.clear) - 1, widget)
+
+    def offer(self, choices: Sequence[Choice]) -> None:
+        """Offer each facet the values `choices` have (Show everything
+        adding books out of play), keeping what is chosen."""
+        for each in self.filters:
+            if not isinstance(each, Facet):
+                continue
+            values = each.values(facet(c, each.name) for c in choices)
+            control = self.controls[each.name]
+            if each in self._chips:
+                if self._chosen[each.name] not in values:
+                    self._chosen[each.name] = None
+                self._chips[each] = values
+                self._draw_chips(each, values)
+                continue
+            assert isinstance(control, QComboBox)
+            control.blockSignals(True)
+            while control.count() > 1:
+                control.removeItem(1)
+            for value in values:
+                control.addItem(value, value)
+            control.setCurrentIndex(max(0, control.findData(self._chosen[each.name])))
+            control.blockSignals(False)
+            self._chosen[each.name] = control.currentData()
+
+    def show_count(self, shown: int, total: int) -> None:
+        self.count.setText(cf.count(shown, total))
+
+    def clear_filters(self) -> None:
+        """Every filter back to any, the list redrawn once."""
+        changed, self._changed = self._changed, lambda: None
+        for control in self.controls.values():
+            if isinstance(control, QComboBox):
+                control.setCurrentIndex(0)
+            elif isinstance(control, QCheckBox):
+                control.setChecked(False)
+            elif isinstance(control, tuple):
+                for spin in control:
+                    spin.setValue(ANY_LEVEL)
+        self._chosen = blank(self.filters)
+        for each, values in self._chips.items():
+            self._draw_chips(each, values)
+        self._changed = changed
+        changed()
+
+
+def _level(spin: QSpinBox) -> int | None:
+    return None if spin.value() == ANY_LEVEL else spin.value()

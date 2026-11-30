@@ -1,0 +1,128 @@
+"""The terminal's filter row over a picker, from the same core declaration
+as the desktop's bar: Add a spell's Technique, Form, Level from/to,
+Ritual and Book, the count and Clear filters."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from screen_helpers import _sample_saga_with_covenant
+from support import wait_until
+from textual.app import App
+from textual.widgets import Button, Checkbox, Input, OptionList, Select, Static
+
+from ars_magica_manager import arts, sourcebooks
+from ars_magica_manager import catalog_filters as cf
+from ars_magica_manager.commands import Choose
+from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.tui.screens.steps import ChooseScreen
+
+
+def _add_a_spell(*, core_only: bool = False) -> Choose:
+    saga = _sample_saga_with_covenant()
+    if core_only:
+        saga.books_in_play = [sourcebooks.CORE]
+    magus = next(c for c in saga.characters if c.type == "magus")
+    ops = spell_forms.known_spell_ops(saga, magus)
+    assert ops.add is not None
+    step = ops.add()
+    assert isinstance(step, Choose)
+    return step
+
+
+def _listed(picker: ChooseScreen) -> bool:
+    """Whether the picker is up with its list filled."""
+    return bool(picker.query("#choose-list")) and bool(picker.shown_ids())
+
+
+def _count(picker: ChooseScreen) -> tuple[int, int]:
+    words = str(picker.query_one("#choose-count", Static).render())
+    shown, total = words.replace(",", "").split(" of ")
+    return int(shown), int(total)
+
+
+async def test_add_a_spells_filter_row_narrows_the_list_and_clears() -> None:
+    step = _add_a_spell()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        shown, total = _count(picker)
+        assert shown == total == len(picker.shown_ids()) > 1000
+
+        form = picker.query_one("#choose-filter-1", Select)
+        assert str(form.prompt) == "Any Form"
+        form.value = "Ignem"
+        assert await wait_until(pilot, lambda: _count(picker)[0] < total)
+        ignem = _count(picker)[0]
+        assert ignem == len(picker.shown_ids())
+        options = picker.query_one("#choose-list", OptionList)
+        assert "Ignem" in str(options.get_option_at_index(0).prompt)
+
+        picker.query_one("#choose-filter-2-from", Input).value = "10"
+        picker.query_one("#choose-filter-2-to", Input).value = "20"
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < ignem)
+        ranged = _count(picker)[0]
+
+        picker.query_one("#choose-filter-3", Checkbox).value = True
+        assert await wait_until(pilot, lambda: _count(picker)[0] < ranged)
+
+        picker.query_one("#choose-clear", Button).press()
+        assert await wait_until(pilot, lambda: _count(picker) == (total, total))
+        assert form.is_blank()
+
+
+async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
+    step = _add_a_spell(core_only=True)
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        book = picker.query_one("#choose-filter-4", Select)
+        in_play = len(book._options)  # pyright: ignore[reportPrivateUsage]
+        total = _count(picker)[1]
+        picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: _count(picker)[1] > total)
+        headings = [
+            picker._heading(int(e.removeprefix("choice-")))  # pyright: ignore[reportPrivateUsage]
+            for e in picker.shown_ids()
+        ]
+        starts = [h for i, h in enumerate(headings) if i == 0 or headings[i - 1] != h]
+        assert starts[:10] == list(arts.FORMS)
+        assert len(starts) == len(set(starts))
+        assert len(book._options) > in_play  # pyright: ignore[reportPrivateUsage]
+
+
+async def test_the_whole_filter_row_shows_at_120_columns() -> None:
+    step = _add_a_spell()
+    app: App[Any] = App()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        ends = [
+            *picker.query("#choose-filters > *").results(),
+            picker.query_one("#choose-clear", Button),
+        ]
+        for widget in ends:
+            right = widget.region.right - 1
+            hit = picker.get_widget_at(right, widget.region.y)[0]
+            assert hit is widget or widget in hit.ancestors, widget
+
+
+async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:
+    step = _add_a_spell()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        picker.query_one("#picker-search", Input).value = "no spell is called this"
+        options = picker.query_one("#choose-list", OptionList)
+        assert await wait_until(
+            pilot,
+            lambda: str(options.get_option_at_index(0).prompt) == cf.NOTHING_MATCHES,
+        )
+        assert _count(picker)[0] == 0
