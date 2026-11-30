@@ -73,6 +73,7 @@ from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
 from .style.pieces import PAGE_MARGIN
+from .style.tokens import LABEL
 from .themes import Palette
 from .widgets import (
     FOOT_GAP,
@@ -120,7 +121,7 @@ class Caption(QLabel):
         self.words, self.short = words, short
         self.fellows = fellows
         fellows.append(self)
-        self.setFont(serif(10.5, caps=True))
+        self.setFont(serif(LABEL, caps=True))
         self.setStyleSheet(f"color:{colour}; background:transparent;")
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setText(words)

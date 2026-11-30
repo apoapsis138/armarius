@@ -1,0 +1,38 @@
+"""The desktop's type and spacing scale: six type roles, each one size in
+one face, and five spacing steps. Pages and dialogs draw with these, never
+a raw point size, spacing or margin (tests/test_type_tokens.py keeps it so).
+
+EB Garamond sets everything but data: a table's figures (each column
+after its first) and typed field text are in the system's UI face
+(Segoe UI on Windows), where figures line up and read quickly.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from ...style import fonts
+
+
+class Role(NamedTuple):
+    """What a piece of text is for: its size in points and its face."""
+
+    size: float
+    face: str
+
+
+#: A record's name over its page.
+PAGE_TITLE = Role(24, fonts.SERIF)
+#: A section's or chapter's heading, and a tab.
+HEADING = Role(14, fonts.SERIF)
+#: A field's label (in small capitals on a sheet), a button, a caption.
+LABEL = Role(12, fonts.SERIF)
+#: A field's value and running text.
+VALUE = Role(12.5, fonts.SERIF)
+#: A table's figures and typed field text.
+DATA = Role(10, fonts.UI)
+#: A hint under a field, a tooltip, an aside (in italic).
+HINT = Role(11, fonts.SERIF)
+
+#: The spacing steps, in pixels, from a hair's gap to a section's.
+XS, S, M, L, XL = SPACING = (4, 8, 12, 18, 24)

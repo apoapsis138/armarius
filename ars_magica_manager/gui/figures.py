@@ -52,6 +52,7 @@ from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
 from .style.paper import lift, shade
 from .style.pieces import initial_letter
+from .style.tokens import LABEL
 from .themes import Palette
 from .widgets import mix, serif, text
 
@@ -182,7 +183,7 @@ def fact_grid(
         stack = QVBoxLayout(cell)
         stack.setContentsMargins(0, 0, 0, 0)
         stack.setSpacing(0)
-        stack.addWidget(text(fact.label, p["label"], serif(9.5, caps=True)))
+        stack.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True)))
         extra = (beside or {}).get(fact.label)
         if fact.missing:
             value = text("—", p["dim"], serif(13))

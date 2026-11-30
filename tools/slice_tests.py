@@ -318,6 +318,15 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_edit_shared.py",
         "test_activity_picker.py",
     ),
+    # The type and spacing scale, and the font pieces that ask for it.
+    "ars_magica_manager/gui/style/tokens.py": (
+        "test_type_tokens.py",
+        "test_gui_type_roles.py",
+    ),
+    "ars_magica_manager/gui/style/pieces.py": (
+        "test_type_tokens.py",
+        "test_gui_type_roles.py",
+    ),
     # The frame every window wears: the frame tests, and the forms on it.
     "ars_magica_manager/gui/style/window_frame.py": (
         "test_gui_frame.py",
