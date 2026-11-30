@@ -25,7 +25,7 @@ from ars_magica_manager.tui.screens import SelectableList, SpellListView
 
 #: The spells catalog's filters in bar order: Technique, Form, Level,
 #: Ritual, Book (catalog_filters).
-FORM, RITUAL = 1, 3
+FORM, RITUAL, BOOK = 1, 3, 4
 
 
 def _view(app: ArsMagicaManagerApp, name: str) -> Widget:
@@ -97,7 +97,10 @@ async def test_saga_contents_spell_filters_come_back_but_not_the_search() -> Non
     again = ArsMagicaManagerApp()
     async with again.run_test(size=(140, 50)) as pilot:
         view = await _open_spells(pilot, again)
-        assert view.query_one(f"#spell-filter-{FORM}", Select).value == "Ignem"
+        form = view.query_one(f"#spell-filter-{FORM}", Select)
+        assert form.value == "Ignem"
+        # It shows it too, not "Any Form".
+        assert str(form.query_one("#label", Static).render()) == "Ignem"
         assert view.query_one(f"#spell-filter-{RITUAL}", Checkbox).value
         assert view.query_one("#spell-search", Input).value == ""
         assert 0 < _count(view, "spell")[0] < total
@@ -140,6 +143,22 @@ async def test_a_magus_known_spells_search_filter_count_and_clear() -> None:
         view.query_one("#known-spell-clear", Button).press()
         assert await wait_until(pilot, lambda: _count(view, "known-spell") == (3, 3))
         assert _rows(view) == 3
+
+
+async def test_a_magus_known_spell_filters_fit_a_120_column_terminal() -> None:
+    # The sheet beside the tree leaves the row about 80 columns, and Book,
+    # the last drop-down, ran past its edge ("Any B").
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        row = view.query_one("#known-spell-filters")
+        await pilot.pause()
+        book = view.query_one(f"#known-spell-filter-{BOOK}", Select)
+        assert book.region.right <= row.content_region.right
+        assert book.region.width >= len("Any Book") + 2
 
 
 async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> None:

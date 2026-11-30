@@ -114,6 +114,16 @@ def test_saga_contents_spell_filters_come_back_but_not_the_search() -> None:
     assert all(s.form == "Ignem" and s.ritual for s in again.shown_spells)
 
 
+@pytest.mark.usefixtures("app")
+def test_a_squeezed_filter_bar_keeps_the_ritual_ticks_whole_label() -> None:
+    # Saga Content's list beside the Inspector at 1366 wide left the bar
+    # about 760 pixels, and the tick gave up its label ("Ritua") first.
+    # The drop-downs and level boxes give up width; the tick never does.
+    page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    tick = _ritual(page.spell_bar)
+    assert tick.minimumWidth() >= tick.sizeHint().width()
+
+
 def _magus_saga() -> Saga:
     saga = _sample_saga_with_covenant()
     magus = saga.characters[0]

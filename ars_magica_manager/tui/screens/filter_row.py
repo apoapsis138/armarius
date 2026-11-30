@@ -43,8 +43,12 @@ class FilterRow(Vertical):
         height: 1;
     }
 
+    /* A drop-down gives up width where the row is narrow (a sheet beside
+       the tree at 120 columns), so the last one stays on screen. */
     FilterRow .filter-controls Select {
-        width: 17;
+        width: 1fr;
+        max-width: 17;
+        min-width: 10;
         margin-right: 1;
     }
 
@@ -100,15 +104,17 @@ class FilterRow(Vertical):
                 wanted = self.chosen[each.name]
                 if isinstance(each, Facet):
                     values = each.values(facet(c, each.name) for c in self._choices)
-                    select: Select[str] = Select(
+                    # The value is given here, not set afterwards: set
+                    # before the Select is drawn, it shows "Any Form".
+                    # A blank isn't a value it takes, so it is left out.
+                    kept = {"value": wanted} if wanted in values else {}
+                    yield Select(
                         [(escape(v), v) for v in values],
                         prompt=any_label(each.name),
                         id=key,
                         compact=True,
+                        **kept,
                     )
-                    if wanted in values:
-                        select.value = wanted
-                    yield select
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
                     for end, typed in zip(("from", "to"), wanted, strict=True):

@@ -96,11 +96,14 @@ class FilterBar(QWidget):
             self._add(each, [facet(c, each.name) for c in choices])
         # Each control takes its full width where there's room and gives
         # some up where there isn't (a large font, a narrow picker), so
-        # the row never widens the picker.
+        # the row never widens the picker. A tick keeps its whole label
+        # ("Ritual", not "Ritua").
         for index in range(self.row.count()):
             item = self.row.itemAt(index)
             control = item.widget() if item is not None else None
-            if control is not None:
+            if isinstance(control, QCheckBox):
+                control.setMinimumWidth(control.sizeHint().width())
+            elif control is not None:
                 control.setMinimumWidth(
                     min(control.minimumSizeHint().width(), SHRINK_TO)
                 )
