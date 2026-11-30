@@ -15,7 +15,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from gui_steps import answering
 from PySide6.QtCore import QPoint, QPointF
 from PySide6.QtGui import QImage, QPainter, QRegion
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QWidget,
+)
 from support import everything_saga
 
 from ars_magica_manager import medallions, storage
@@ -64,6 +70,19 @@ def _chapter(window: MainWindow, name: str) -> None:
     page = window.page()
     assert page is not None
     page.codex.open_chapter(name)  # type: ignore[attr-defined]
+    QApplication.processEvents()
+
+
+def _scroll_to(window: MainWindow, radius: float) -> None:
+    """Scroll the page's medallion of `radius` into view."""
+    page = window.page()
+    assert page is not None
+    medallion = next(m for m in page.findChildren(Medallion) if m.radius == radius)
+    area = medallion.parentWidget()
+    while area is not None and not isinstance(area, QScrollArea):
+        area = area.parentWidget()
+    assert area is not None
+    area.ensureWidgetVisible(medallion)
     QApplication.processEvents()
 
 
@@ -183,7 +202,9 @@ def test_every_placement_draws_in_the_saga_set(app, monkeypatch):
 
     assert drawn_on(lambda: window.open_seasons()) >= {17, 24, 16}
     assert drawn_on(lambda: window.open_covenant("cov1")) >= {17, SEAL_RADIUS}
-    assert drawn_on(lambda: _chapter(window, "Seasons")) >= {20, 16}
+    assert drawn_on(lambda: _chapter(window, "Seasons")) >= {16}
+    # The chapter's heading sits below what Ahead plans, near the fold.
+    assert drawn_on(lambda: _scroll_to(window, radius=20)) >= {20}
     window.show_character("mag1")
     assert drawn_on(lambda: _chapter(window, "Planning")) >= {20}
     assert drawn_on(lambda: _chapter(window, "Diary")) >= {16}
