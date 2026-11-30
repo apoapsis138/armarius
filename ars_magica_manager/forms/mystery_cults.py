@@ -18,7 +18,16 @@ from typing import Any
 
 from .. import mystery_cults as mc
 from .. import world
-from ..commands import Choice, Choose, Command, Confirm, Form, Refuse, SectionOps
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Confirm,
+    Form,
+    PickerKind,
+    Refuse,
+    SectionOps,
+)
 from ..form_spec import DialogField, attr, pairs
 from ..markup import escape, fit
 from ..models import (
@@ -1689,4 +1698,5 @@ def mystagogue_experiment(
         f"{title}: which cult?",
         lambda: [Choice(escape(saga.custom_cults[c].name), (c, d)) for c, d in found],
         start,
+        kind=PickerKind.RECORD,
     )

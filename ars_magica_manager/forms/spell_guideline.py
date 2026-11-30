@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ..arts import FORMS, TECHNIQUES
-from ..commands import Choice, Choose, Picked, not_offered
+from ..commands import Choice, Choose, Picked, PickerKind, not_offered
 from ..markup import escape
 from ..models import Saga, SpellDesign, SpellGuidelineDef
 from ..rules import spell_guidelines as sg
@@ -62,6 +62,8 @@ def choose_guideline(
         filters=(FORM, TECHNIQUE),
         help_id="invent-spell-guideline",
         things="guidelines",
+        kind=PickerKind.CATALOG,
+        catalog="spell_guidelines",
     )
 
 

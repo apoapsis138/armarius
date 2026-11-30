@@ -74,7 +74,9 @@ async def test_the_search_prompt_names_the_things_listed():
 
 async def test_a_long_row_is_one_line_ending_in_an_ellipsis():
     tale = "Tale of " + " and ".join(["the Wandering Quaesitor"] * 6)
-    step = commands.Choose("Choose a tale", list, lambda value: value)
+    step = commands.Choose(
+        "Choose a tale", list, lambda value: value, kind=commands.PickerKind.RECORD
+    )
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
         picker = ChooseScreen(

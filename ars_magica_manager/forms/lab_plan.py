@@ -31,6 +31,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     notes,
@@ -207,6 +208,8 @@ def choose_template(
         ],
         help_id="invent-spell-start",
         filters=(FROM,),
+        kind=PickerKind.CATALOG,
+        catalog="spells",
     )
 
 

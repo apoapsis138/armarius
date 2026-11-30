@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import chronicle, host_table, references, viewing
-from ..commands import Choice, Choose, Form, Picked, Refuse, notes
+from ..commands import Choice, Choose, Form, Picked, PickerKind, Refuse, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
 from ..models import Saga, Session
@@ -76,6 +76,7 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
             lambda: [Choice(escape(person(p)), p) for p in people],
             Picked,
             empty="No one else is at the Session.",
+            kind=PickerKind.RECORD,
         )
 
     def record(each: Any) -> str:
@@ -92,6 +93,7 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
             Picked,
             empty="No records to link.",
             filters=("Kind",),
+            kind=PickerKind.RECORD,
         )
 
     def name_new_links(values: dict[str, Any]) -> dict[str, Any]:

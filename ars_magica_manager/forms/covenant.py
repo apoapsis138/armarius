@@ -33,6 +33,7 @@ from ..commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     delete,
@@ -457,6 +458,8 @@ def add_boon_hook(saga: Saga, covenant: Covenant, kind: str) -> Choose:
         details,
         empty=f"(no more {kind}s available)",
         things=f"{kind}s",
+        kind=PickerKind.CATALOG,
+        catalog="boons_hooks",
     )
 
 
@@ -809,6 +812,8 @@ def buy_from_goods(saga: Saga, covenant: Covenant) -> Choose:
             if gd.buying_prices(good)
         ],
         lambda good: _buy_good_form(saga, covenant, good),
+        kind=PickerKind.CATALOG,
+        catalog="goods",
     )
 
 
@@ -957,14 +962,14 @@ def economics_row_form(
     )
 
 
-#: The emergency draw's choices.
-DRAW, EDIT_ROW = "draw", "edit"
+#: What the emergency draw asks.
+DRAW_QUESTION = "Draw from Wealth to cover the deficit?"
 
 
-def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Choose:
-    """With a deficit, editing Emergency Savings first offers to cover it
-    from Wealth: all of it, or as much as Wealth holds; or to edit the row
-    as usual."""
+def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Confirm:
+    """With a deficit, editing Emergency Savings first asks whether to
+    cover it from Wealth: all of it, or as much as Wealth holds; or to
+    edit the row as usual instead."""
     deficit = -summary.surplus_deficit
     draw = eco.emergency_draw(summary)
     outcome = (
@@ -974,27 +979,18 @@ def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Ch
         f"{deficit - draw} stays uncovered."
     )
 
-    def apply(choice: str) -> Form | list[str]:
-        if choice == EDIT_ROW:
-            return economics_row_form(covenant, "savings", row)
+    def apply() -> list[str]:
         eco.draw_from_wealth(covenant, draw)
         return notes(f"Drew {draw} from Wealth to cover the deficit.")
 
-    return Choose(
-        "Draw from Wealth to cover the deficit?",
-        lambda: [
-            Choice(
-                "Draw from Wealth",
-                DRAW,
-                f"Deficit: {deficit}    Wealth: {summary.wealth}\n{outcome}",
-            ),
-            Choice(
-                f"Edit {row.name} instead",
-                EDIT_ROW,
-                "Type the savings and notes yourself.",
-            ),
-        ],
+    return Confirm(
+        f"{DRAW_QUESTION}\n\nDeficit: {deficit}    Wealth: {summary.wealth}\n"
+        f"{outcome}\n\nOr edit {escape(row.name)} to type the savings yourself.",
         apply,
+        yes_label="Draw from Wealth",
+        title=row.name,
+        other_label=f"Edit {row.name}",
+        other=lambda: economics_row_form(covenant, "savings", row),
     )
 
 

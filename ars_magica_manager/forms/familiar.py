@@ -19,7 +19,16 @@ from .. import familiars as fam
 from .. import possessions as pos
 from .. import sheet_text as st
 from ..arts import FORMS, TECHNIQUES
-from ..commands import Choice, Choose, Command, Form, SectionOps, delete, not_offered
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Form,
+    PickerKind,
+    SectionOps,
+    delete,
+    not_offered,
+)
 from ..form_spec import DialogField, attr, description_field, pairs
 from ..markup import escape
 from ..models import (
@@ -417,6 +426,8 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
                 saga, [a.name for a in abilities], in_play=False
             ),
             things="Abilities",
+            kind=PickerKind.CATALOG,
+            catalog="abilities",
         )
 
     def edit(index: int) -> Form:

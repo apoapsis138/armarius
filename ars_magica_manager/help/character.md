@@ -49,8 +49,9 @@ Creation Worksheet, which walks through the creation steps.
 
 <!-- gui -->
 The frame over the rail, the height of the header, holds the character's
-portrait. Click it to choose a picture from anywhere on the computer, and
-click again to change or remove it. The app keeps a copy in the save
+portrait. Click it to choose a picture from anywhere on the computer.
+Click it again and a question offers **Choose Another** or **Remove**
+(the frame then shows the symbol below). The app keeps a copy in the save
 folder's `portraits`
 folder, so moving or deleting the original doesn't lose it. A portrait
 can be up to 5 MB in an export or on the troupe's Remote seats; a larger
@@ -4359,11 +4360,11 @@ in both, and it's given away the same way.
 
 <!-- tui -->
 The character's Weapons, Armor and Other Items, in one list. `a` asks
-which kind first.
+which kind first, in a menu: `1` Weapon, `2` Armor, `3` Item.
 <!-- /tui -->
 <!-- gui -->
 The character's Weapons, Armor and Other Items, each kind in its own
-table. **Add** asks which kind first.
+table. **Add** asks which kind first, in a menu dropped from the button.
 <!-- /gui -->
 Choosing a weapon shows its Initiative, Attack, Defence and Damage totals
 and the character's Soak, worked out from the weapon and the character (DE

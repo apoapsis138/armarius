@@ -22,7 +22,16 @@ from .. import record_links, sourcebooks, storyguides, traditions, viewing
 from .. import saga_content as sc
 from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
-from ..commands import Act, Choice, Choose, Confirm, Form, Refuse, SectionOps
+from ..commands import (
+    Act,
+    Choice,
+    Choose,
+    Confirm,
+    Form,
+    PickerKind,
+    Refuse,
+    SectionOps,
+)
 from ..form_spec import DialogField, attr, description_field, pairs
 from ..markup import escape
 from ..models import (
@@ -1138,6 +1147,8 @@ def hide_entry_choose(saga: Saga, key: str) -> Choose:
         lambda: [entry_choice(entry) for entry in hideable(saga, key)],
         lambda entry_id: sc.hide_entry(saga, key, entry_id),
         empty="Every entry is hidden already.",
+        kind=PickerKind.CATALOG,
+        catalog=key,
     )
 
 

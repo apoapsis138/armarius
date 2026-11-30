@@ -23,6 +23,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -68,6 +69,7 @@ def _choose_picture(saga: Saga) -> Command:
             ),
         ],
         chosen,
+        kind=PickerKind.RECORD,
     )
 
 

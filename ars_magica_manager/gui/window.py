@@ -149,7 +149,13 @@ from .conflicts import FightPage, SiegePage
 from .covenant import CovenantPage
 from .familiar import FamiliarPage
 from .finder import FinderPanel, SwitcherPanel, eye_icon, magnifier_icon
-from .forms import ConfirmDialog, NoticeDialog, ask_question, run_steps
+from .forms import (
+    ConfirmDialog,
+    NoticeDialog,
+    ask_question,
+    run_steps,
+    watch_buttons,
+)
 from .help import HelpPage
 
 if TYPE_CHECKING:
@@ -443,6 +449,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Armarius")
         self.setWindowIcon(app_icon())
+        # A menu drops from the button that asked it (forms.MenuDrop).
+        watch_buttons()
         # The window draws its own title bar (frame.py).
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         #: The theme the desktop is drawn in (liveries.THEMES).

@@ -18,11 +18,14 @@ from support import picker_labels, wait_until
 from textual.widgets import Button, Input, Label, Select, Static
 
 from ars_magica_manager import catalog, storage
+from ars_magica_manager.commands import Choice, Choose, Confirm, PickerKind
+from ars_magica_manager.markup import escape
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules.vf_eligibility import VirtueFlawChooser
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import (
     AbilityPickerScreen,
+    ConfirmScreen,
     CovenantBoonHookPickerScreen,
     FieldsDialog,
     LabVirtueFlawPickerScreen,
@@ -30,7 +33,8 @@ from ars_magica_manager.tui.screens import (
     VirtueFlawPickerScreen,
     WorkspaceScreen,
 )
-from ars_magica_manager.tui.screens.steps import ChooseScreen
+from ars_magica_manager.tui.screens.prompts import MenuScreen
+from ars_magica_manager.tui.screens.steps import ChooseScreen, run_steps
 
 
 async def test_overlapping_picker_refills_leave_only_the_newest():
@@ -310,3 +314,60 @@ async def test_a_companion_can_become_a_mythic_companion():
         app.screen.query_one("#btn-save", Button).press()
         await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
     assert storage.load_saga("test_saga").characters[0].type == "mythic companion"
+
+
+async def test_a_menu_is_a_short_numbered_list_on_the_same_key():
+    # Inventory's a asks which kind of item to add as a menu: each kind
+    # numbered, its number picking it.
+    storage.save_saga(_saga_with_bare_character())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-inventory")
+        await pilot.press("a")
+        await _wait_for_screen(pilot, app, MenuScreen)
+        menu = app.screen
+        assert menu.menu_title == "Add which kind of item?"
+        assert [(n, label) for n, _, label in menu.items] == [
+            ("1", "Weapon"),
+            ("2", "Armor"),
+            ("3", "Item"),
+        ]
+        await pilot.press("3")
+        await _wait_for_screen(pilot, app, FieldsDialog)
+        assert "Add a Item" in app.screen.title_text
+
+
+async def test_a_menu_keeps_its_markup_and_its_help_page():
+    # A menu's title and entries are markup already, as a list's are: a
+    # record's own brackets stay escaped once, its dim note stays dim.
+    menu = Choose(
+        f"Arrange {escape('Liber [Ignem]')}",
+        lambda: [Choice("Weak  [dim]200 Build Points[/]", "weak")],
+        print,
+        kind=PickerKind.MENU,
+        help_id="import-data",
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        run_steps(app, menu, print)
+        await _wait_for_screen(pilot, app, MenuScreen)
+        shown = app.screen
+        assert shown.menu_title == r"Arrange Liber \[Ignem]"
+        assert shown.items[0][2] == "Weak  [dim]200 Build Points[/]"
+        assert shown.help_id == "import-data"
+
+
+async def test_a_question_that_deletes_wears_the_delete_colour():
+    question = Confirm(
+        "Delete the story?",
+        print,
+        yes_label="Delete Both",
+        other_label="Keep Chapters",
+        other=print,
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        run_steps(app, question, print)
+        await _wait_for_screen(pilot, app, ConfirmScreen)
+        assert app.screen.query_one("#btn-yes", Button).variant == "error"

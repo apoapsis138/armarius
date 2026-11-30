@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import place_events, sessions, threats, world
-from .commands import Choice, Choose, Command, Form, Refuse, notes
+from .commands import Command, Confirm, Form, Refuse, notes
 from .form_spec import DialogField, pairs
 from .markup import escape
 from .models import (
@@ -217,32 +217,33 @@ def facts(saga: Saga, record: Any) -> list[Fact]:
 
 # -- deleting a story --
 
-KEEP, DROP = "keep", "drop"
 
-
-def delete_story(covenant: Covenant, entry: CovenantDiaryEntry) -> Choose:
-    """Delete a story that has chapters: keep them in the Diary (each
-    then names a story since deleted), or delete them with it."""
+def delete_story(covenant: Covenant, entry: CovenantDiaryEntry) -> Confirm:
+    """Delete a story that has chapters: with them (Yes), or keeping them
+    in the Diary (its other answer), each then naming a story since
+    deleted."""
     count = len(story_chapters(covenant, entry))
     name = escape(entry.name or "(unnamed)")
 
-    def apply(choice: str) -> None:
-        if choice == DROP:
-            covenant.diary[:] = [
-                e
-                for e in covenant.diary
-                if not (e.category == CHAPTER and e.story_id == entry.id)
-            ]
+    def story_only() -> None:
         covenant.diary[:] = [e for e in covenant.diary if e is not entry]
 
-    plural = "" if count == 1 else "s"
-    return Choose(
-        f"Delete {name}? It has {count} chapter{plural}",
-        lambda: [
-            Choice(f"Delete the story, keep its chapter{plural} in the Diary", KEEP),
-            Choice(f"Delete the story and its chapter{plural}", DROP),
-        ],
-        apply,
+    def both() -> None:
+        covenant.diary[:] = [
+            e
+            for e in covenant.diary
+            if not (e.category == CHAPTER and e.story_id == entry.id)
+        ]
+        story_only()
+
+    plural, them = ("", "it") if count == 1 else ("s", "them")
+    return Confirm(
+        f"Delete {name}? It has {count} chapter{plural}: delete {them} with "
+        f"the story, or keep {them} in the Diary.",
+        both,
+        yes_label="Delete Both",
+        other_label="Keep Chapters",
+        other=story_only,
     )
 
 

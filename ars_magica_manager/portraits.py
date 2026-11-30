@@ -13,7 +13,7 @@ import shutil
 from pathlib import Path
 
 from . import storage
-from .commands import Choice, Choose, ChooseFile, Command
+from .commands import ChooseFile, Command, Confirm
 from .markup import escape
 from .models import Character, Saga
 from .picture_files import SUFFIXES, safe_name
@@ -78,23 +78,16 @@ def choose_picture(saga: Saga, character: Character) -> ChooseFile:
 
 def portrait(saga: Saga, character: Character) -> Command:
     """Choose the character's portrait: straight to the pictures while
-    they have none, else a new one or none."""
+    they have none, else asks: another picture, or none."""
     if path(character) is None:
         return choose_picture(saga, character)
-
-    def chosen(key: str) -> Command | None:
-        if key == "choose":
-            return choose_picture(saga, character)
-        remove_portrait(character)
-        return None
-
-    return Choose(
-        f"Portrait of {escape(character.name)}",
-        lambda: [
-            Choice("Choose another picture", "choose", "Copied into the save folder."),
-            Choice(
-                "Remove the portrait", "remove", "The sheet shows the House symbol."
-            ),
-        ],
-        chosen,
+    return Confirm(
+        f"Choose another picture for {escape(character.name)}'s portrait (it is "
+        "copied into the save folder), or remove the portrait (the sheet then "
+        "shows the House symbol)?",
+        lambda: choose_picture(saga, character),
+        yes_label="Choose Another",
+        title=f"Portrait of {escape(character.name)}",
+        other_label="Remove",
+        other=lambda: remove_portrait(character),
     )

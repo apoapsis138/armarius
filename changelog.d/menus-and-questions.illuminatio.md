@@ -1,0 +1,1 @@
+**Menus drop from their button.** A short choice of what to do next, such as Add's Weapon, Armor or Item, drops from the button you clicked, not a list window; in the terminal it is a numbered list on the same key. Drawing Emergency Savings, deleting a story with chapters and changing a portrait now ask a plain question.

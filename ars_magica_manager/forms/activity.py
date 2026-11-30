@@ -10,7 +10,7 @@ activity is listed under its group without another table to keep."""
 from __future__ import annotations
 
 from .. import sourcebooks
-from ..commands import Choice, Choose, Picked, not_offered
+from ..commands import Choice, Choose, Picked, PickerKind, not_offered
 from ..markup import escape
 from ..models import SEASONS, Character, Saga
 from ..rules import activities as season_rules
@@ -131,4 +131,6 @@ def choose_activity(
         filters=(TYPE, BOOK),
         recent=recent,
         things="activities",
+        kind=PickerKind.CATALOG,
+        catalog="activities",
     )

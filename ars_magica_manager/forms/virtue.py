@@ -31,6 +31,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     not_offered,
@@ -689,6 +690,8 @@ def choose_virtue_flaw(
             f"(no {side}s available)" if side and not category else "(none available)"
         ),
         others=adder.others,
+        kind=PickerKind.CATALOG,
+        catalog="virtues_flaws",
     )
 
 
@@ -774,6 +777,8 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         chosen,
         empty="(no more Virtues/Flaws available)",
         things=f"Laboratory {ADD_THINGS[side]}",
+        kind=PickerKind.CATALOG,
+        catalog="lab_virtues_flaws",
     )
 
 
@@ -969,6 +974,8 @@ def virtue_flaw_ops(saga: Saga, owner: Owner, side: str | None = None) -> Sectio
             empty="(no more Virtues/Flaws available)",
             others=adder.others,
             things=ADD_THINGS[side],
+            kind=PickerKind.CATALOG,
+            catalog="virtues_flaws",
         )
 
     def edit(row: int) -> Command:

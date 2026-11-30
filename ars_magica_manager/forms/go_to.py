@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import connections, neighbours, references
-from ..commands import Act, Choice, Choose, Command, Go, Refuse
+from ..commands import Act, Choice, Choose, Command, Go, PickerKind, Refuse
 from ..markup import escape
 from ..models import Creature, Neighbour, Saga
 from ..references import Fact, Ref
@@ -95,6 +95,7 @@ def go_to(saga: Saga, record: Any) -> Command:
         Go,
         filters=("Named as",),
         help_id="go-to",
+        kind=PickerKind.RECORD,
     )
 
 
