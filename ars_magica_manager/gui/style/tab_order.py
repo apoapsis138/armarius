@@ -57,6 +57,21 @@ def stops(
     return ordered
 
 
+def _past(focus: QWidget, order: list[QWidget], forward: bool) -> QWidget:
+    """The stop Tab goes to from `focus`, a widget it never stops at (a
+    link clicked in a label): the first stop after it in Qt's own chain
+    (before it, going back), as Qt would choose."""
+    seen: set[QWidget] = {focus}
+    step = focus.nextInFocusChain() if forward else focus.previousInFocusChain()
+    while step is not None and step not in seen:
+        widget: QWidget = step
+        if widget in order:
+            return widget
+        seen.add(widget)
+        step = widget.nextInFocusChain() if forward else widget.previousInFocusChain()
+    return order[0] if forward else order[-1]
+
+
 def move(
     window: QWidget,
     forward: bool,
@@ -74,6 +89,8 @@ def move(
     if focus is not None and focus in order:
         at = order.index(focus)
         step = order[(at + (1 if forward else -1)) % len(order)]
+    elif focus is not None:
+        step = _past(focus, order, forward)
     else:
         step = order[0] if forward else order[-1]
     reason = (

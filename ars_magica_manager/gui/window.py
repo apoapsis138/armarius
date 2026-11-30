@@ -1939,6 +1939,7 @@ class MainWindow(QMainWindow):
             # A longer page turned for another record or page.
             sounds.play("page-long")
         self._leave_chapter()
+        turned = not self.trail or self.trail[-1] != trail[-1]
         self.trail = trail
         jumped = self._jumped_from
         if jumped is not None and not (
@@ -1957,7 +1958,7 @@ class MainWindow(QMainWindow):
         page = self._build(trail[-1])
         self._reopen_chapter(trail[-1], page)
         self._open_spot(page)
-        self._show(page)
+        self._show(page, turned)
         self._draw_trail()
         self._draw_advance()
         self._draw_chronicle()
@@ -2216,19 +2217,27 @@ class MainWindow(QMainWindow):
             return None
         return next((f for f in saga.familiars if f.id == familiar_id), None)
 
-    def _show(self, page: QWidget) -> None:
+    def _show(self, page: QWidget, turned: bool = True) -> None:
+        """Put `page` in place of the one on show. A record's page opened
+        (`turned` to), or drawn again under a focus that went with the old
+        page, has the focus on its rail, where Tab starts, not where Qt
+        put it (the bar). Drawn again (a save, a change from another
+        copy), the focus stays on the bar if it was there."""
         layout = self.sheet_layout
+        focus = QApplication.focusWidget()
+        lost = focus is None
         while layout.count():
             item = layout.takeAt(0)
             old = item.widget() if item is not None else None
             if old is not None:
+                lost = lost or (
+                    focus is not None and (old is focus or old.isAncestorOf(focus))
+                )
                 old.hide()
                 old.deleteLater()
         layout.addWidget(page)
-        # A record's page opens with the focus on its rail, where Tab
-        # starts, not where Qt put it when the old page went (the bar).
         codex = getattr(page, "codex", None)
-        if isinstance(codex, Codex):
+        if isinstance(codex, Codex) and (turned or lost):
             codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def focusNextPrevChild(self, next: bool) -> bool:

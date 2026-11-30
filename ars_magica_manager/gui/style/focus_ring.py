@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QColor, QFocusEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QAbstractSpinBox,
@@ -111,12 +111,20 @@ class FocusRings(QObject):
             if not self.keyboard:
                 self.keyboard = True
                 self.place()
-        elif kind == QEvent.Type.MouseButtonPress:
+        elif kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+            # Another filter may take the press; the release still says
+            # the mouse is in use.
             if self.keyboard:
                 self.keyboard = False
                 self.drop()
         elif kind in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
-            # Qt has already moved the focus when it sends either.
+            # Qt has already moved the focus when it sends either; a click
+            # moving it means the mouse is in use, whoever saw the press.
+            if (
+                isinstance(event, QFocusEvent)
+                and event.reason() == Qt.FocusReason.MouseFocusReason
+            ):
+                self.keyboard = False
             self.place()
         return False
 

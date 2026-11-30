@@ -204,3 +204,59 @@ def test_a_form_opens_on_its_first_field_and_tabs_to_its_buttons_last(app):
         not isinstance(s, QLineEdit) or s in dialog.inputs.values() for s in stops
     )
     dialog.close()
+
+
+def test_a_form_with_no_field_to_type_in_never_opens_on_a_button(app):
+    # Enter on a button would press it, not Save.
+    dialog = FieldsDialog(
+        "Test", [DialogField("about", "About", "info", "Words.")], PALETTES[0]
+    )
+    dialog.show()
+    QTest.qWaitForWindowActive(dialog)
+    app.processEvents()
+    assert not isinstance(QApplication.focusWidget(), QPushButton)
+    dialog.close()
+
+
+def test_drawn_again_the_page_leaves_the_focus_on_the_bar(app):
+    window = _character_page(app)
+    window.help.setFocus(Qt.FocusReason.TabFocusReason)
+    window.redraw()
+    app.processEvents()
+    assert QApplication.focusWidget() is window.help
+    window.close()
+
+
+def test_a_page_opened_from_the_bar_starts_at_its_rail(app):
+    window = _character_page(app)
+    window.help.setFocus(Qt.FocusReason.TabFocusReason)
+    window.open_seasons()
+    app.processEvents()
+    assert QApplication.focusWidget() is _codex(window).rail
+    window.close()
+
+
+def test_tab_from_a_clicked_label_goes_on_to_the_next_stop(app):
+    window = _character_page(app)
+    stops = _round(window)
+    after = stops[3]
+    parent = after.parentWidget()
+    assert parent is not None
+    label = QLabel("<a href='x'>a link</a>", parent)
+    label.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+    label.show()
+    QWidget.setTabOrder(label, after)
+    label.setFocus(Qt.FocusReason.MouseFocusReason)
+    assert _tab(window) is after
+    window.close()
+
+
+def test_focus_moved_by_a_click_drops_the_ring(app):
+    # Even when another filter took the press itself.
+    window = _character_page(app)
+    _tab(window)
+    assert _ring() is not None
+    window.help.setFocus(Qt.FocusReason.MouseFocusReason)
+    app.processEvents()
+    assert _ring() is None
+    window.close()

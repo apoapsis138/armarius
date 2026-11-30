@@ -175,9 +175,13 @@ class Window(QDialog):
             keep_on_screen(self)
         super().showEvent(event)
         if self.focusWidget() is None:
-            # It opens at its first stop (a form's first field), not at
-            # the title bar's buttons, which Qt would choose.
-            self.focusNextPrevChild(True)
+            # It opens at its first field, not at the title bar's buttons,
+            # which Qt would choose. Never at a button: Enter there would
+            # press it, not the window's default (Save).
+            order = tab_order.stops(self, self.tab_first(), self.tab_last())
+            field = next((w for w in order if not isinstance(w, QPushButton)), None)
+            if field is not None and not self.window_buttons.isAncestorOf(field):
+                field.setFocus(Qt.FocusReason.TabFocusReason)
 
     def nativeEvent(
         self, eventType: QByteArray | bytes | bytearray | memoryview, message: int
