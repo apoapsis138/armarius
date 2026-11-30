@@ -2,18 +2,20 @@
 # Linux machines: formatting, lint and types once per system, and the full
 # test suite split four ways per system (pytest --shard, tools/shards.py),
 # the eight quarters running side by side. They run on every push and pull
-# request to main (the one long-lived branch, always releasable), and by
-# hand from the Actions tab.
+# request to main (the one long-lived branch, always releasable) and to a
+# spec-* branch, and by hand from the Actions tab. This is where the full suite and the boot check run: on a
+# contributor's own computer the slice checks do (CONTRIBUTING.md,
+# "Checks").
 #
 # A pull request that changes only the docs-only files below (the `changes`
 # job) runs the fast tier instead of the full suite (`-m "not ui"`, once per
-# system); lint, format and types still run. Pushes to main and runs by
-# hand always run the full suite. Changelog fragments (changelog.d/*.md)
+# system); lint, format and types still run. Changelog fragments (changelog.d/*.md)
 # count as docs: the fast tier checks them, and so does the walkthroughs
 # PDF (data/tutorials/*.pdf; the tutorial saves beside it are data, and run
 # the full suite). NOTICE.md and docs/screenshots/
 # are left off the list on purpose: tests read NOTICE.md, and the help
-# site copies the screenshots.
+# site copies the screenshots. Pushes to main or a spec-* branch, and runs
+# by hand, always run the full suite.
 #
 # A pull request's description is checked too (`pr-body`). An edit to it
 # alone doesn't rerun this workflow (it would cancel the suite), so
@@ -27,9 +29,9 @@ name: Checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "spec-*"]
   pull_request:
-    branches: [main]
+    branches: [main, "spec-*"]
   workflow_dispatch:
 
 permissions:
@@ -123,6 +125,11 @@ jobs:
       # or a collection or setup error, fails the job.
       - name: Tests (shard ${{ matrix.shard }} of 4)
         run: uv run python tools/ci_tests.py -q -n auto --dist worksteal --shard=${{ matrix.shard }}/4
+      # Both front-ends start, as a person would start them (offscreen, on a
+      # throwaway saga), once per system.
+      - name: Boot both front-ends
+        if: matrix.shard == 1
+        run: uv run python tools/boot_smoke.py
 
   # A docs-only pull request's lighter run: the fast tier, no screen tests.
   fast-tests:

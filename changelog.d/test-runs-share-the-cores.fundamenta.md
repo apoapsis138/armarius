@@ -1,0 +1,1 @@
+**Test runs share the computer.** Two checks of the code can now run their tests at once on one computer, each on its share of the processor's cores, instead of waiting in turn. The whole suite runs on GitHub for code changes, so it no longer ties up a contributor's machine.

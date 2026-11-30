@@ -20,15 +20,19 @@ slice runs only those that match what changed since the last commit
   fixtures, the dependencies) runs every screen test.
 
 This narrows what runs during a story, not what runs before one is handed
-over: the full suite still runs once, before handing over (CONTRIBUTING.md).
+over: the full suite runs in the Checks workflow on the pull request
+(CONTRIBUTING.md, "Checks"). The run takes its share of the cores
+(runner_turns.parallel), never `-n auto`.
 """
 
 from __future__ import annotations
 
+import itertools
 import subprocess
 import sys
 from pathlib import Path
 
+import runner_turns
 from tiers import is_screen_test_file, test_files
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -668,6 +672,24 @@ def screen_tests_for(changed: list[str]) -> list[Path]:
     return sorted(chosen)
 
 
+def _own_workers(extra: list[str]) -> bool:
+    """Whether `extra` says how to spread the run itself: a worker count
+    (`-n 3`, `-n3`, `--numprocesses=3`) or no workers (`-p no:xdist`)."""
+    return any(
+        arg.startswith(("-n", "--numprocesses"))
+        or arg == "-pno:xdist"
+        or (arg, after) == ("-p", "no:xdist")
+        for arg, after in itertools.pairwise([*extra, ""])
+    )
+
+
+def pytest_command(extra: list[str], files: list[str]) -> list[str]:
+    """The slice's pytest run: on a run's share of the cores
+    (runner_turns.parallel), unless `extra` says how to spread it."""
+    spread = [] if _own_workers(extra) else runner_turns.parallel()
+    return [sys.executable, "-m", "pytest", "-q", *spread, *extra, *files]
+
+
 def main(argv: list[str]) -> int:
     dry_run = "--dry-run" in argv
     extra = [a for a in argv if a != "--dry-run"]
@@ -678,18 +700,7 @@ def main(argv: list[str]) -> int:
     print(f"screen tests for this slice ({len(screens)}):")
     for p in screens:
         print(f"  {p.name}")
-    command = [
-        sys.executable,
-        "-m",
-        "pytest",
-        "-q",
-        "-n",
-        "auto",
-        "--dist",
-        "worksteal",
-        *extra,
-        *(str(p.relative_to(ROOT)) for p in fast + screens),
-    ]
+    command = pytest_command(extra, [str(p.relative_to(ROOT)) for p in fast + screens])
     if dry_run:
         return 0
     return subprocess.run(command, cwd=ROOT, check=False).returncode

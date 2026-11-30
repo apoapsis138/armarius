@@ -1,7 +1,7 @@
 """The checks after each slice of a story, in one call.
 
     uv run python tools/story_check.py          # a slice
-    uv run python tools/story_check.py --full   # once per story
+    uv run python tools/story_check.py --full   # the whole suite (CI runs it)
     uv run python tools/story_check.py --goldens  # regenerate the goldens
 
 Runs, in order: the tests (the slice's from `slice_tests.py`, or with
@@ -13,9 +13,9 @@ tool's output), and the exit code is nonzero if any failed.
 
 The folder is marked busy while it runs (`folder_busy.py`), so another run
 sharing it waits before a stash, pull, branch switch or reset. Its tests
-wait for this computer's test-runner turn (`runner_turns.py`), so runs
-from other worktrees don't compete for the CPU; the wait doesn't count
-against the limits.
+take one of this computer's test-runner turns and run on that run's share
+of the cores (`runner_turns.py`), so runs from other worktrees don't
+compete for the CPU; a wait for a turn doesn't count against the limits.
 
 A test run past its limit (FULL_LIMIT, SLICE_LIMIT) is stopped with
 every worker it started, and said; the conftest also fails a test whose
@@ -52,13 +52,16 @@ from rerun_once import (
 UV = ["uv", "run"]
 #: Where flaky tests are noted, one line each (pytest's own ignored cache).
 FLAKY_LOG = ROOT / ".pytest_cache" / "flaky_tests.txt"
-PARALLEL = ["-q", "-n", "auto", "--dist", "worksteal"]
+#: Each run takes its share of the cores (runner_turns.WORKERS), so two
+#: can share the computer; never `-n auto`.
+PARALLEL = ["-q", *runner_turns.parallel()]
 
 
 #: The longest a test run may take (seconds) before it is stopped, every
-#: worker with it: the full suite takes about four minutes.
-FULL_LIMIT = 600
-SLICE_LIMIT = 420
+#: worker with it. On a run's share of a 24-core machine the full suite
+#: takes about six minutes alone and up to nine beside another run.
+FULL_LIMIT = 900
+SLICE_LIMIT = 600
 #: How often a run waiting for another's test-runner turn looks again
 #: (seconds); the wait doesn't count against the limits.
 TURN_EVERY = 5.0
@@ -137,9 +140,18 @@ def tests_step(command: list[str], limit: float) -> tuple[bool, str]:
 
 #: Regenerating the golden files: the sheet text in parallel, and the
 #: dispatch matrix in one process (its shards write one file), side by
-#: side. The matrix takes about ten minutes; run this in the background.
+#: side, within one run's share of the cores (the matrix takes one of its
+#: workers). The matrix takes about ten minutes; run this in the background.
 GOLDENS = (
-    [*UV, "python", "-m", "pytest", *PARALLEL, "tests/test_sheet_text.py"],
+    [
+        *UV,
+        "python",
+        "-m",
+        "pytest",
+        "-q",
+        *runner_turns.parallel(max(1, runner_turns.WORKERS - 1)),
+        "tests/test_sheet_text.py",
+    ],
     [
         *UV,
         "python",
@@ -231,7 +243,10 @@ def main(argv: list[str]) -> int:
     if bad:
         return 1
     if not full:
-        print("\nAll clear. Story done? Run it once with --full.")
+        print(
+            "\nAll clear. The full suite runs in the Checks workflow on the "
+            "pull request (--full runs it here, to reproduce a failure)."
+        )
     else:
         print(
             "\nAll clear. On commit, the version: MINOR if the story adds or "

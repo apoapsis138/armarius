@@ -34,4 +34,4 @@
 
 ### Checks
 
-<!-- story_check --full: N passed; anything else run. -->
+<!-- story_check: N passed; the full suite runs in the Checks workflow; anything else run. -->

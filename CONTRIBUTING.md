@@ -14,21 +14,30 @@ Tests run in two tiers.
   `pyright` in one call. `tools/slice_tests.py --dry-run` lists which tests
   it picks: the fast tier (every test file that isn't a screen test) plus
   the screen tests matching the files changed since the last commit.
-- **One run at a time on a computer:** story_check's tests wait while
-  another worktree's are running (it says whose), since runs sharing the
-  cores stop at their time limit and flake. The lint and type checks
-  don't wait, and neither does a single test run on its own
+- **Test runs share a computer's cores:** several worktrees may be worked
+  in on one machine, and test runs that together ask for more workers
+  than there are cores stop at their time limit and flake (more workers
+  than cores make the Pilot tests time out). So `tools/runner_turns.py`
+  is the one place that says how a run uses the computer: up to
+  `RUNS_AT_ONCE` story_check test runs may go at once, each on `WORKERS`
+  pytest workers, its share of the cores (`-n WORKERS --dist worksteal`,
+  never `-n auto`). Another waits for a turn (it says whose they are). The lint and type
+  checks don't wait, and neither does a single test run on its own
   (`uv run python -m pytest -p no:xdist tests/<file>.py::<test>`). Run the
   suite only through story_check, never a bare `pytest -n auto`, which
-  doesn't take the turn.
-- **Before handing a change over:** `uv run python tools/story_check.py
-  --full` runs the whole suite in parallel (`python -m pytest -q -n auto
-  --dist worksteal`, one worker per core; more workers than cores make the
-  Pilot tests time out). Both modes rerun each failure once alone, by its
-  exact test id. One that fails again is real; one that passes alone is
-  flaky, and **a flaky test fails the check too**: fix its waits (see
-  "Textual and Pilot gotchas"). Flaky ones are named and added to
-  `.pytest_cache/flaky_tests.txt`, the list still to fix.
+  takes every core and no turn.
+- **The full suite runs in the Checks workflow,** not on your computer:
+  on pull requests into `main` or a `spec-*` branch and on every push to
+  either, with the boot check (`boot_smoke.py`,
+  both front-ends start) after; "Branches" has which pull requests run
+  it. `uv run python tools/story_check.py --full` still runs both
+  locally, on a run's share of the cores; use it to reproduce a failure
+  the workflow found, not as a step before every pull request.
+- **Failures are rerun once alone,** by their exact test id, in both
+  modes and in the workflow. One that fails again is real; one that
+  passes alone is flaky, and **a flaky test fails story_check too**: fix
+  its waits (see "Textual and Pilot gotchas"). Flaky ones are named and
+  added to `.pytest_cache/flaky_tests.txt`, the list still to fix.
 - **pyright must report 0 errors.** It checks `ars_magica_manager/`,
   `tools/` and `main.py` in basic mode. Every parameter is annotated
   (`self`/`cls` aside); `reportMissingParameterType` is on.
@@ -229,9 +238,11 @@ recompose, and sheets built every tab on open.
   rhythm" below). Its `release/X.Y.Z` branch is an ordinary short-lived
   one, gone once it merges; there is no long-lived release branch.
 - The Checks workflow (`.github/workflows/checks.yml`) runs on Windows and
-  Linux for every push and pull request to `main`: formatting, lint and
-  pyright once per system, and the full suite split into four shards per
-  system that run side by side (`pytest --shard=k/4`). Its last job,
+  Linux for every push and pull request to `main` or to a `spec-*`
+  branch: formatting, lint and pyright once per system, and the
+  full suite split into four shards per system that run side by side
+  (`pytest --shard=k/4`). This is where the full suite runs; locally,
+  story_check runs the slice (see "Checks"). Its last job,
   `checks`, passes only when every job that should run did; it is the one
   status to require in branch protection.
 - A pull request that changes only docs (README.md, CONTRIBUTING.md,
@@ -242,7 +253,8 @@ recompose, and sheets built every tab on open.
   pyright as usual, and the fast tier (`-m "not ui"`) once per system in
   place of the sharded suite. NOTICE.md and the screenshots are left out
   because tests read NOTICE.md and the help site copies the screenshots.
-  Pushes to `main` and runs by hand always run the full suite.
+  Pushes to `main` or a `spec-*` branch, and runs by hand, always run
+  the full suite.
 - The shards are balanced by each test file's running time, from
   `tools/test_durations.json`; a file not in it counts as a typical file of
   its tier. When the suite has changed a lot, measure it again (the steps
@@ -267,8 +279,8 @@ apply; never leave one empty.
   seats it touches.
 - **Story** (STORY-n, or each story the change covers), **Pattern** (the design pattern and why), **Rules**
   (book and printed page, errata too), **Help** (topics changed),
-  **Changelog** (the fragment's file) and **Checks** (`story_check --full`'s
-  count, and anything else run).
+  **Changelog** (the fragment's file) and **Checks** (story_check's count,
+  the Checks workflow for the full suite, and anything else run).
 
 The description is about the change, not about who made it or how.
 `tools/check_pr_body.py` checks it in the Checks workflow and again on

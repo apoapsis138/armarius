@@ -142,7 +142,7 @@ only. To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ```bash
 uv run python tools/story_check.py          # the tests for what changed, ruff and pyright
-uv run python tools/story_check.py --full   # the whole suite, in parallel
+uv run python tools/story_check.py --full   # the whole suite (CI runs it on pull requests)
 uv run --group build pyinstaller armarius.spec --noconfirm   # a Build, in dist/Armarius
 ```
 

@@ -30,7 +30,21 @@ def check(tmp_path, monkeypatch):
     # The computer's turn, kept apart from the real one: this test may run
     # inside a story_check that holds it.
     monkeypatch.setattr(module.runner_turns, "LOCK", tmp_path / "runner.lock")
+    # One run at a time, so another run holding its turn makes this one wait.
+    monkeypatch.setattr(module.runner_turns, "RUNS_AT_ONCE", 1)
     return module
+
+
+@pytest.mark.parametrize("argv", [[], ["--full"]])
+def test_the_tests_run_on_the_runs_share_of_the_cores(check, monkeypatch, argv):
+    # Never `-n auto`: a run takes its share (runner_turns.WORKERS), so two
+    # can share the computer.
+    runs = fake_runs(check, monkeypatch, {})
+    assert check.main(argv) == 0
+    tests = runs.commands[0]
+    at = tests.index("-n")
+    assert tests[at + 1] == str(check.runner_turns.WORKERS)
+    assert "auto" not in tests
 
 
 def fake_runs(check, monkeypatch, failed: dict[str, bool]) -> FakeRuns:
