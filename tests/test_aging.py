@@ -78,7 +78,7 @@ def test_the_table_gives_aging_points_and_lowers_characteristics():
     assert magus.aging.aging_points == {"intelligence": 1}
     assert magus.aging.decrepitude_points == 1 and magus.aging.aging_due == []
     assert magus.aging.apparent_age == 50
-    assert lines[0].result == "apparent age +1, 1 Aging Point(s)"
+    assert lines[0].result == "apparent age +1, 1 Aging Point"
     assert magus.diary[-1].activity == "Aging"
 
 

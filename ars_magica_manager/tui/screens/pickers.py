@@ -960,7 +960,7 @@ class AbilityPickerScreen(SearchablePickerScreen[AbilityDef, Ability | None]):
 
     def _label_for(self, entry: AbilityDef) -> str:
         needs = catalog.needs_note(entry.name, entry.parameters)
-        return f"{entry.name}  [{entry.category}]{needs}"
+        return f"{catalog.blank_name(entry.name)}  [{entry.category}]{needs}"
 
     def _item_id(self, entry: AbilityDef) -> str:
         return f"{_ABILITY_ITEM_ID_PREFIX}{entry.id}"

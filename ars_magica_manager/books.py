@@ -1209,7 +1209,7 @@ def form_problem(values: dict[str, Any]) -> str | None:
         return "Choose the spell (use the Spells view to add one of your own)."
     ability = values.get("ability") or ""
     if "{" in ability and not values.get("ability_detail"):
-        return f"{ability} needs its Ability detail filled in."
+        return f"{catalog.blank_name(ability)} needs its Ability detail filled in."
     for key in ("level", "quality"):
         if (values.get(key) or 0) < 0:
             return f"{key.capitalize()} can't be negative."

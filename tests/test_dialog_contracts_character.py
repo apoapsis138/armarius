@@ -125,7 +125,7 @@ CONTRACTS: dict[str, Contract] = {
             c.aging.decrepitude_points,
         ),
         expected=("harsh", 1, 44, 6),
-        live={"#fields-live": "Total: 6 Aging Point(s)."},
+        live={"#fields-live": "Total: 6 Aging Points."},
     ),
     # Hugo's Dexterity is highest, so the array's first +2 starts there.
     "array placement": Contract(

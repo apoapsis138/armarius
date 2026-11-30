@@ -4,6 +4,7 @@ saga, and shows the same core text as the terminal sheet."""
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 
@@ -756,6 +757,9 @@ def test_choosing_a_lab_total_or_characteristic_shows_it_in_the_inspector(app):
     assert page.inspector.title.text() == "Creo Ignem"
     assert "Lab Total 26" in plain(page.inspector.body.text())
     safety = page.characteristic_cards[4]
+    # Each card says where its total comes from, in the storyguide's words.
+    assert re.search(r"[+-]\d+ entered · [+-]\d+ Virtues & Flaws", _texts(safety))
+    assert "typed" not in _texts(page)
     safety.clicked()
     assert page.inspector.title.text() == "Safety"
 

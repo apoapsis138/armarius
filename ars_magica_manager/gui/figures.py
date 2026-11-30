@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import artwork, health_edits, medallions, references, viewing, world
-from ..markup import markdown_text
+from ..markup import a_or_an, markdown_text
 from ..models import Attitude, Saga
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
@@ -447,7 +447,7 @@ class WoundBox(QWidget):
         if on_click is not None:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
             if not marks:
-                self.setToolTip(f"Add a {name} wound")
+                self.setToolTip(f"Add {a_or_an(name)} wound")
             elif count:
                 self.setToolTip(f"Clear {marks}")
             else:
@@ -471,7 +471,7 @@ class WoundBox(QWidget):
     def tip_at(self, at: QPoint) -> str:
         """The tooltip at `at`: heal on the badge, add elsewhere."""
         if self._at_badge(QPointF(at)):
-            return f"Heal a {self.name} wound"
+            return f"Heal {a_or_an(self.name)} wound"
         return self.toolTip()
 
     def event(self, event: QEvent) -> bool:

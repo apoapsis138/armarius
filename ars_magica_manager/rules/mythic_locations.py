@@ -41,6 +41,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from ..arts import ARTS
+from ..markup import plural
 from ..models import Character, Spell
 from . import aging
 from .lab import ability_score, lab_text_usable, points_per_season
@@ -234,7 +235,7 @@ def purify(
         if taken <= 0:
             continue
         record.aging_points[name] -= taken
-        changes.append(f"{taken} Aging Point(s) off {name.capitalize()}.")
+        changes.append(f"{plural(taken, 'Aging Point')} off {name.capitalize()}.")
     return changes
 
 

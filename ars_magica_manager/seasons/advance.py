@@ -738,9 +738,9 @@ def _record_cells(
                     f"{line.activity}: {line.what}" if line.what else line.activity
                 )
                 if line.result.startswith("not carried out"):
-                    did += f" -- {problem(escape(line.result))}"
+                    did += f" — {problem(escape(line.result))}"
                 elif line.result:
-                    did += f" -- {escape(line.result)}"
+                    did += f" — {escape(line.result)}"
             people.append((line.name, did))
         groups.append((covenant.name if covenant else "No covenant", people))
     return groups

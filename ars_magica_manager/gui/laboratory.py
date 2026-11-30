@@ -51,7 +51,7 @@ from ..forms import laboratory as lf
 from ..forms import library as library_forms
 from ..forms import menu as menu_forms
 from ..forms import menu_steps
-from ..markup import escape, markdown_text
+from ..markup import escape, markdown_text, plural
 from ..models import LAB_TEXT_KINDS, Book, Laboratory, Saga
 from ..sections import LAB_ITEMS_SECTION, LAB_TRAITS_SECTION
 from ..sheets import laboratory as ls
@@ -325,7 +325,7 @@ class LaboratoryPage(QWidget):
             caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
             from_vf = characteristic.virtues + characteristic.flaws
             working = text(
-                f"{characteristic.manual:+d} typed · {from_vf:+d} Virtues & Flaws",
+                f"{characteristic.manual:+d} entered · {from_vf:+d} Virtues & Flaws",
                 p["dim"],
             )
             working.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -428,7 +428,7 @@ class LaboratoryPage(QWidget):
             choose_cards(cards, chooser)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
                     *(
                         cards
