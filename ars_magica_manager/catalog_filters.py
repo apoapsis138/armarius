@@ -106,6 +106,10 @@ class CatalogFilters:
 #: The spells catalog's filters (the names its entries' facets use).
 TECHNIQUE, FORM, LEVEL, RITUAL, BOOK = "Technique", "Form", "Level", "Ritual", "Book"
 
+#: The filter a record picker offers when its entries mix kinds (a
+#: magus, a companion and a grog), from each entry's value for it.
+KIND = "Kind"
+
 #: Each catalog's filters and headings, by the catalog a picker names
 #: (commands.Choose.catalog).
 CATALOGS: dict[str, CatalogFilters] = {

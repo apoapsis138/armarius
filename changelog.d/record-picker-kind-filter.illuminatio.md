@@ -1,0 +1,1 @@
+**Filter a list of mixed records by kind.** A picker of the saga's records whose entries are of more than one kind has a Kind filter in the same bar: Who Goes narrows to magi, companions or grogs, and Choose a Picture to maps, portraits or handout pictures. A picker of one kind shows no filter of a single value.

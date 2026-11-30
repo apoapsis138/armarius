@@ -20,12 +20,13 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSpinBox,
 )
-from screen_helpers import _sample_saga_with_covenant
+from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 
 from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose, PickerKind
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import travel
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -153,6 +154,35 @@ def test_a_filter_of_a_few_values_is_chips_filled_when_chosen() -> None:
         if b.text() in kinds
     }
     assert chosen == {"Character": False, "Covenant": True, "Book": False}
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
+    saga = _saga_with_people()
+    grogs = sum(1 for c in saga.characters if c.type == "grog" and c.name)
+    assert 0 < grogs < len(saga.characters)
+    dialog = step_dialog(travel.choose_traveller(saga)(None), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    total = _count(dialog)[1]
+    grog = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Grog")
+    grog.click()
+    assert _count(dialog) == (grogs, total)
+    assert len(dialog.shown()) == grogs
+    grog.click()
+    assert _count(dialog) == (total, total)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_record_picker_of_one_kind_has_no_filter_row() -> None:
+    saga = _saga_with_people()
+    for character in saga.characters:
+        character.type = "magus"
+    dialog = step_dialog(travel.choose_traveller(saga)(None), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.bar.controls == {}
+    assert not dialog.bar.clear.isVisibleTo(dialog)
     dialog.close()
 
 
