@@ -1373,7 +1373,7 @@ On a degree with no Script, `a` writes one. Otherwise `a` adds a component, with
 
 Every spell the saga knows: the catalog's spells from the books in play, and the saga's own.
 
-Some are left out until the Source filter asks for them, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
+Some are left out until **Show everything** is ticked, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
 <!-- tui -->
 The list stretches down to a details panel that shows the chosen spell in full.
 <!-- /tui -->
@@ -1388,7 +1388,7 @@ The Inspector shows the spell last clicked in full.
 **You type:** the saga's own spells, with **Add** and **Edit**. Catalog spells are read-only, so to make your own version of one, add a spell with Add. **Delete** deletes only the saga's own spells.
 <!-- /gui -->
 
-**The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The section title shows how many spells are listed out of how many there are.
+**The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The filter bar's count shows how many spells are listed out of how many there are.
 
 ### The spells
 <!-- help: section-spells -->
@@ -1411,10 +1411,14 @@ The filters apply as you change them:
 <!-- /gui -->
 
 - **Search** looks in spell names and descriptions. Every word must match.
-- **Source** is one sourcebook (its spells, in play or not), "The saga's own", or "Not in play" for the catalog spells the saga leaves out.
-- **Technique** and **Form** each also match a spell that has it as a requisite.
-- **Ritual** is Rituals or Formulaic.
-- **Level** runs from and to. General spells pass any level range.
+- **Technique** and **Form** each match a spell's own Technique or Form.
+- **Level** runs from and to. A General spell shows only while neither end is set.
+- **Ritual**, ticked, lists only Ritual spells.
+- **Book** is one sourcebook, or "Saga" for the saga's own spells.
+- **Show everything** also lists the spells the saga leaves out, marked "(not in play)".
+- **Clear filters** sets every filter back to any. The count beside it shows how many spells are listed.
+
+The filters, not the search, are kept on this computer and come back the next time the app opens. A book no longer offered goes back to any.
 
 ### Importing spells
 <!-- help: spells-import -->

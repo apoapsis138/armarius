@@ -1136,12 +1136,14 @@ class WorkspaceBase(Screen[None]):
         self._run_menu("New", self._new_items())
 
     def _filter_target(self) -> str | None:
-        """What / filters here: the Lab Texts list, the Spells list or the
-        Region's neighbours."""
+        """What / filters here: the Lab Texts list, the Spells list, a
+        magus's Known Spells or the Region's neighbours."""
         if self._active_section() == LAB_TEXTS_SECTION:
             return "lab_texts"
         if self._active_section() == SPELL_SECTION:
             return "spells"
+        if self._active_section() == "section-known-spells":
+            return "known_spells"
         if self._active_section() in self._NEIGHBOUR_GROUP_SECTIONS:
             return "neighbours"
         if self._active_section() == HANDOUTS_SECTION:
@@ -1156,9 +1158,10 @@ class WorkspaceBase(Screen[None]):
             self._filter_neighbours()
         elif target == "handouts":
             self._filter_handouts()
-        elif target == "spells":
+        elif target in ("spells", "known_spells"):
+            search = "#spell-search" if target == "spells" else "#known-spell-search"
             try:
-                self.query_one("#spell-search").focus()
+                self.query_one(search).focus()
             except NoMatches:
                 pass
 

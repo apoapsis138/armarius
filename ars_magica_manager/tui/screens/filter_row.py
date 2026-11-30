@@ -1,0 +1,330 @@
+"""The terminal's filter row, built from the core's declaration of a list's
+filters (catalog_filters) as the desktop's bar is (gui/filter_bar.py): a
+facet as a drop-down, a level range as From and To, a tick as a check
+box, and under them Clear filters and the count. A picker (ChooseScreen)
+and a page list (PageListBar) both use it.
+
+Its widgets' ids start with the `prefix` it is given ("choose": the row
+`#choose-filters`, a filter `#choose-filter-1`, a range's ends
+`#choose-filter-2-from`/`-to`, `#choose-clear` and `#choose-count`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from textual.app import ComposeResult
+from textual.containers import Horizontal, Vertical
+from textual.css.query import NoMatches
+from textual.message import Message
+from textual.widgets import Button, Checkbox, Input, Label, Select, Static
+
+from ... import page_lists as pls
+from ...catalog_filters import Facet, Filter, LevelRange, Tick, any_label, count
+from ...commands import Choice, blank, facet, search_prompt
+from ...markup import escape
+from ...page_lists import PageList
+from .widgets import FILTER_BAR_CLASS
+
+
+class FilterRow(Vertical):
+    """`filters` over `choices`, each starting at what `chosen` wants (its
+    blank: any). Posts FilterRow.Changed whenever a filter changes;
+    `chosen` holds what each filter wants, by name."""
+
+    DEFAULT_CSS = """
+    FilterRow {
+        height: auto;
+    }
+
+    FilterRow .filter-controls {
+        width: 1fr;
+        height: 1;
+    }
+
+    FilterRow .filter-controls Select {
+        width: 17;
+        margin-right: 1;
+    }
+
+    FilterRow .filter-controls Input {
+        width: 6;
+        margin-right: 1;
+    }
+
+    FilterRow .filter-controls Label, FilterRow .filter-controls Checkbox {
+        margin-right: 1;
+    }
+
+    FilterRow .filter-count-row {
+        width: 1fr;
+        height: 1;
+        margin-bottom: 1;
+    }
+
+    FilterRow .filter-count {
+        width: 1fr;
+        text-align: right;
+        color: $text-muted;
+    }
+    """
+
+    class Changed(Message):
+        """A filter of the row changed (or Clear filters set them all to
+        any)."""
+
+        def __init__(self, row: FilterRow) -> None:
+            super().__init__()
+            self.row = row
+
+    def __init__(
+        self,
+        filters: Sequence[Filter],
+        choices: Sequence[Choice],
+        *,
+        prefix: str,
+        chosen: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__()
+        self.filters = tuple(filters)
+        self.prefix = prefix
+        self._choices = list(choices)
+        #: What each filter wants, by name (its blank: any).
+        self.chosen: dict[str, Any] = blank(self.filters) | (chosen or {})
+
+    def compose(self) -> ComposeResult:
+        with Horizontal(id=f"{self.prefix}-filters", classes="filter-controls"):
+            for index, each in enumerate(self.filters):
+                key = f"{self.prefix}-filter-{index}"
+                wanted = self.chosen[each.name]
+                if isinstance(each, Facet):
+                    values = each.values(facet(c, each.name) for c in self._choices)
+                    select: Select[str] = Select(
+                        [(escape(v), v) for v in values],
+                        prompt=any_label(each.name),
+                        id=key,
+                        compact=True,
+                    )
+                    if wanted in values:
+                        select.value = wanted
+                    yield select
+                elif isinstance(each, LevelRange):
+                    yield Label(each.name)
+                    for end, typed in zip(("from", "to"), wanted, strict=True):
+                        yield Input(
+                            "" if typed is None else str(typed),
+                            placeholder=end,
+                            type="integer",
+                            id=f"{key}-{end}",
+                            compact=True,
+                        )
+                elif isinstance(each, Tick):
+                    yield Checkbox(each.name, bool(wanted), id=key, compact=True)
+        # Clear filters and the count share the line under the row, which
+        # a spell picker's five filters fill at 120 columns.
+        with Horizontal(id=f"{self.prefix}-count-row", classes="filter-count-row"):
+            yield Button("Clear filters", id=f"{self.prefix}-clear", compact=True)
+            yield Static(id=f"{self.prefix}-count", classes="filter-count")
+
+    def narrowed(self) -> bool:
+        """Whether any filter is set."""
+        return any(self.chosen[f.name] != f.blank for f in self.filters)
+
+    def show_count(self, shown: int, total: int) -> None:
+        self.query_one(f"#{self.prefix}-count", Static).update(count(shown, total))
+
+    def offer(self, choices: Sequence[Choice]) -> bool:
+        """Offer each facet's drop-down the values `choices` have (a
+        picker's F3 adding books out of play), keeping what is chosen;
+        whether a value chosen is no longer offered (and so let go)."""
+        self._choices = list(choices)
+        dropped = False
+        with self.prevent(Select.Changed):
+            for index, each in enumerate(self.filters):
+                if not isinstance(each, Facet):
+                    continue
+                values = each.values(facet(c, each.name) for c in choices)
+                select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
+                kept = self.chosen[each.name]
+                select.set_options([(escape(v), v) for v in values])
+                if kept in values:
+                    select.value = kept
+                elif kept is not None:
+                    self.chosen[each.name] = None
+                    dropped = True
+        return dropped
+
+    def next_value(self) -> None:
+        """The first filter's next value, after the last back to any (a
+        picker's F2)."""
+        first = self.filters[0] if self.filters else None
+        if not isinstance(first, Facet):
+            return
+        values: list[str | None] = [
+            None,
+            *first.values(facet(c, first.name) for c in self._choices),
+        ]
+        now = self.chosen[first.name]
+        at = values.index(now) if now in values else 0
+        following = values[(at + 1) % len(values)]
+        select = self.query_one(f"#{self.prefix}-filter-0", Select)
+        if following is None:
+            select.clear()
+        else:
+            select.value = following
+
+    def clear(self) -> None:
+        """Every filter back to any; one Changed is posted."""
+        with self.prevent(Select.Changed, Checkbox.Changed, Input.Changed):
+            for select in self.query(Select).results(Select):
+                select.clear()
+            for tick in self.query(Checkbox).results(Checkbox):
+                tick.value = False
+            for typed in self.query(Input).results(Input):
+                typed.value = ""
+        self.chosen = blank(self.filters)
+        self.post_message(self.Changed(self))
+
+    def _filter_at(self, widget_id: str | None) -> tuple[Filter, str] | None:
+        """The filter a row widget sets, and which end of a range ("")."""
+        index, _, end = (
+            (widget_id or "").removeprefix(f"{self.prefix}-filter-").partition("-")
+        )
+        if not index.isdigit():
+            return None
+        return self.filters[int(index)], end
+
+    def _set(self, name: str, wanted: Any) -> None:
+        if self.chosen[name] != wanted:
+            self.chosen[name] = wanted
+            self.post_message(self.Changed(self))
+
+    def on_select_changed(self, event: Select.Changed) -> None:
+        event.stop()
+        found = self._filter_at(event.select.id)
+        if found is not None:
+            self._set(
+                found[0].name, event.value if isinstance(event.value, str) else None
+            )
+
+    def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
+        event.stop()
+        found = self._filter_at(event.checkbox.id)
+        if found is not None:
+            self._set(found[0].name, event.value)
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        event.stop()
+        found = self._filter_at(event.input.id)
+        if found is None:
+            return
+        each, end = found
+        low, high = self.chosen[each.name]
+        typed = int(event.value) if event.value.lstrip("-").isdigit() else None
+        self._set(each.name, (typed, high) if end == "from" else (low, typed))
+
+    def on_button_pressed(self, event: Button.Pressed) -> None:
+        if event.button.id == f"{self.prefix}-clear":
+            event.stop()
+            self.clear()
+
+
+class PageListBar(Vertical):
+    """A page list's search box and filter row (page_lists), built from its
+    declaration as a picker's row is: whenever the search or a filter
+    changes, `show` gets the entries of those `listed` that match, the
+    count says how many, and the filters (not the search) are kept for the
+    next launch. It starts on the filters last kept. `beside` goes at the
+    search box's right (Saga Content's Show everything). In a sheet
+    section, the section's stop is the list under it, not its search
+    (widgets.section_stop).
+
+    Ids start with `prefix`: the search box is `#<prefix>-search`."""
+
+    DEFAULT_CSS = """
+    PageListBar {
+        height: auto;
+        padding: 0 1;
+    }
+
+    PageListBar .page-list-search-row {
+        height: 1;
+        width: 1fr;
+        margin-bottom: 1;
+    }
+
+    PageListBar .page-list-search-row Input {
+        width: 1fr;
+        margin-right: 2;
+    }
+    """
+
+    def __init__(
+        self,
+        page: PageList,
+        listed: Callable[[], Sequence[Choice]],
+        show: Callable[[list[Choice]], None],
+        *,
+        prefix: str,
+        beside: Sequence[Any] = (),
+    ) -> None:
+        super().__init__(classes=FILTER_BAR_CLASS)
+        self.page = page
+        self.listed = listed
+        self._show = show
+        self.prefix = prefix
+        self._beside = list(beside)
+        entries = listed()
+        self.row = FilterRow(
+            page.filters, entries, prefix=prefix, chosen=pls.kept(page, entries)
+        )
+
+    def compose(self) -> ComposeResult:
+        with Horizontal(classes="page-list-search-row"):
+            yield Input(
+                placeholder=search_prompt(self.page.things),
+                id=f"{self.prefix}-search",
+                compact=True,
+            )
+            yield from self._beside
+        yield self.row
+
+    def on_mount(self) -> None:
+        self.refilter()
+
+    def matching(self, entries: Sequence[Choice] | None = None) -> list[Choice]:
+        """The entries listed (or `entries`) that match the search and the
+        filters; before the bar is drawn, only the filters (nothing is
+        typed yet)."""
+        try:
+            words = self.query_one(f"#{self.prefix}-search", Input).value
+        except NoMatches:
+            words = ""
+        listed = self.listed() if entries is None else entries
+        return pls.matching(self.page, listed, words, self.row.chosen)
+
+    def refilter(self) -> None:
+        """Show the entries that match again (after the search, a filter or
+        the list's entries changed)."""
+        entries = self.listed()
+        shown = self.matching(entries)
+        self._show(shown)
+        self.row.show_count(len(shown), len(entries))
+
+    def offer(self) -> None:
+        """Offer the filters the values the entries listed now have (Show
+        everything), then show again."""
+        self.row.offer(self.listed())
+        pls.keep(self.page, self.row.chosen)
+        self.refilter()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id == f"{self.prefix}-search":
+            event.stop()
+            self.refilter()
+
+    def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
+        event.stop()
+        pls.keep(self.page, self.row.chosen)
+        self.refilter()

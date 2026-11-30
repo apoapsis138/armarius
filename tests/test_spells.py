@@ -1,9 +1,11 @@
 import pytest
 
 from ars_magica_manager import catalog, sourcebooks
+from ars_magica_manager import page_lists as pls
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager import spells as sp
 from ars_magica_manager.arts import FORMS, TECHNIQUES
+from ars_magica_manager.commands import blank
 from ars_magica_manager.models import (
     Character,
     KnownSpell,
@@ -177,29 +179,36 @@ def _saga_with_own_spell() -> tuple[Saga, Spell]:
     return Saga(id="s", name="S", spells=[own]), own
 
 
-def test_filters_narrow_the_list_and_combine():
+def test_the_spells_lists_search_and_filters_narrow_it_and_combine():
     saga, own = _saga_with_own_spell()
     everything = sp.all_spells(saga)
     assert everything[-1] is own
-    names = lambda **f: [s.name for s in sp.filter_spells(saga, everything, **f)]
-    assert names(text="pilum")[0] == "Pilum of Fire"
+    entries = pls.spell_entries(saga, everything)
+    page = pls.SAGA_CONTENT_SPELLS
+
+    def names(words: str = "", **chosen: object) -> list[str]:
+        wanted = blank(page.filters) | chosen
+        shown = pls.matching(page, entries, words, wanted)
+        return [everything[e.value].name for e in shown]
+
+    assert names("pilum")[0] == "Pilum of Fire"
     # Every word, any case; a description that names the spell matches too.
-    assert "Pilum of Fire" in names(text="FIRE pilum")
-    assert "Ball of Abysmal Flame" not in names(text="FIRE pilum")
-    assert names(source=sp.OWN_SOURCE) == ["Candle of Truth"]
-    assert "Candle of Truth" not in names(source="DE")
-    rituals = sp.filter_spells(saga, everything, ritual=True)
-    assert rituals and all(s.ritual for s in rituals)
-    # A Form also matches a requisite: Eyes of the Cat is MuCo(An).
-    assert "Eyes of the Cat" in names(form="Animal")
-    ranged = sp.filter_spells(saga, everything, min_level=30, max_level=30)
-    assert {s.level for s in ranged} == {30, None}  # General passes any range
-    both = names(technique="Creo", form="Ignem", max_level=20)
+    assert "Pilum of Fire" in names("FIRE pilum")
+    assert "Ball of Abysmal Flame" not in names("FIRE pilum")
+    assert names(Book="Saga") == ["Candle of Truth"]
+    rituals = names(Ritual=True)
+    assert rituals and all(s.ritual for s in everything if s.name in rituals)
+    # A Form is the spell's own: Eyes of the Cat is MuCo(An).
+    assert "Eyes of the Cat" in names(Form="Corpus")
+    assert "Eyes of the Cat" not in names(Form="Animal")
+    ranged = {s.level for s in everything if s.name in names(Level=(30, 30))}
+    assert ranged == {30}
+    both = names(Technique="Creo", Form="Ignem", Level=(None, 20))
     assert "Pilum of Fire" in both and "Ball of Abysmal Flame" not in both
 
 
-def test_only_spells_in_play_are_listed_unless_asked_for():
-    saga, own = _saga_with_own_spell()
+def test_a_spell_out_of_play_says_why():
+    saga, _own = _saga_with_own_spell()
     saga.books_in_play = []  # the core book only
     everything = sp.all_spells(saga)
     by_id = catalog.load_spell_catalog_by_id()
@@ -208,14 +217,7 @@ def test_only_spells_in_play_are_listed_unless_asked_for():
         next(s for s in everything if "DE" not in sourcebooks.books_of(s.source)),
     )
     assert sourcebooks.books_of(pilum.source) == {"DE"}
-    listed = sp.filter_spells(saga, everything)
-    assert pilum in listed and own in listed and other not in listed
     assert sp.out_of_play(saga, other) == "book not in play"
-    # "Not in play" lists the rest; a book's own Source lists it anyway.
-    out = sp.filter_spells(saga, everything, source=sp.OUT_OF_PLAY_SOURCE)
-    assert other in out and pilum not in out and own not in out
-    book = next(iter(sourcebooks.books_of(other.source)))
-    assert other in sp.filter_spells(saga, everything, source=book)
     assert "(not in play)" in sp.row_label(saga, other)
     assert "Not in play" in sp.detail_text(saga, other)
     assert "(not in play)" not in sp.row_label(saga, pilum)
@@ -225,7 +227,6 @@ def test_only_spells_in_play_are_listed_unless_asked_for():
     catalog.use_saga(saga)
     try:
         assert sp.out_of_play(saga, pilum) == "hidden in this saga"
-        assert pilum not in sp.filter_spells(saga, everything)
     finally:
         catalog.use_saga(None)
 

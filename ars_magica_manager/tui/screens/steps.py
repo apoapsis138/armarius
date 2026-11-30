@@ -14,12 +14,10 @@ from typing import Any, ClassVar
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Horizontal
 from textual.screen import Screen
-from textual.widgets import Button, Checkbox, Input, Label, Select, Static
+from textual.widgets import Input, Static
 
 from ... import hosting
-from ...catalog_filters import Facet, Filter, LevelRange, Tick, any_label, count
 from ...commands import (
     OTHER,
     RECENT,
@@ -36,16 +34,14 @@ from ...commands import (
     Refuse,
     Then,
     bar,
-    blank,
-    facet,
     heading,
     in_headings,
     passes,
     steps,
 )
-from ...markup import escape
 from ..heraldry import beside
 from .fields import FieldsDialog
+from .filter_row import FilterRow
 from .handout_reading import HandoutReading
 from .pickers import CsvFilePickerScreen, SearchablePickerScreen
 from .prompts import ConfirmScreen, MenuScreen, terminal_fields
@@ -74,39 +70,6 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     #: The line a readable entry's preview ends with.
     READ_HINT: ClassVar[str] = "[dim]F4: Read in full shows all of it.[/]"
 
-    DEFAULT_CSS = """
-    ChooseScreen #choose-filters {
-        width: 1fr;
-        height: 1;
-    }
-
-    ChooseScreen #choose-filters Select {
-        width: 17;
-        margin-right: 1;
-    }
-
-    ChooseScreen #choose-filters Input {
-        width: 6;
-        margin-right: 1;
-    }
-
-    ChooseScreen #choose-filters Label, ChooseScreen #choose-filters Checkbox {
-        margin-right: 1;
-    }
-
-    ChooseScreen #choose-count-row {
-        width: 1fr;
-        height: 1;
-        margin-bottom: 1;
-    }
-
-    ChooseScreen #choose-count {
-        width: 1fr;
-        text-align: right;
-        color: $text-muted;
-    }
-    """
-
     def __init__(self, step: Choose, choices: list[Choice]) -> None:
         super().__init__(step.title, empty_message=step.empty, things=step.things)
         self.step = step
@@ -116,8 +79,13 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         self._narrowed = bool(self.others)
         #: The filters offered, from the step's declaration (commands.bar).
         self.filters = bar(step)
-        #: What each filter wants, by name (its blank: any).
-        self.chosen: dict[str, Any] = blank(self.filters)
+        #: The filter row over the list (filter_row), when it has filters.
+        self.row = FilterRow(self.filters, choices, prefix="choose")
+
+    @property
+    def chosen(self) -> dict[str, Any]:
+        """What each filter wants, by name (its blank: any)."""
+        return self.row.chosen
 
     def _all(self) -> list[Choice]:
         return [*self.choices, *self.others, *self.recent]
@@ -133,7 +101,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         return True
 
     def _filtering(self) -> bool:
-        return any(self.chosen[f.name] != f.blank for f in self.filters)
+        return self.row.narrowed()
 
     def _listed(self) -> list[Choice]:
         """The entries listed: the offered, and with F3 the others too."""
@@ -158,37 +126,14 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     def _filled(self, shown: list[int]) -> None:
         if self.filters:
-            self.query_one("#choose-count", Static).update(
-                count(
-                    sum(1 for e in shown if not self._is_recent(e)), len(self._listed())
-                )
+            self.row.show_count(
+                sum(1 for e in shown if not self._is_recent(e)), len(self._listed())
             )
 
     def action_toggle_other_books(self) -> None:
         super().action_toggle_other_books()
-        if self._offer():
+        if self.filters and self.row.offer(self._listed()):
             self.run_worker(self._refilter(), exclusive=True, group="picker-books")
-
-    def _offer(self) -> bool:
-        """Offer each facet's drop-down the values of the entries listed
-        (F3 adding books out of play), keeping what is chosen; whether a
-        value chosen is no longer offered (and so let go)."""
-        listed = self._listed()
-        dropped = False
-        with self.prevent(Select.Changed):
-            for index, each in enumerate(self.filters):
-                if not isinstance(each, Facet):
-                    continue
-                values = each.values(facet(c, each.name) for c in listed)
-                select = self.query_one(f"#choose-filter-{index}", Select)
-                kept = self.chosen[each.name]
-                select.set_options([(escape(v), v) for v in values])
-                if kept in values:
-                    select.value = kept
-                elif kept is not None:
-                    self.chosen[each.name] = None
-                    dropped = True
-        return dropped
 
     def _heading(self, entry: int) -> str:
         return (
@@ -196,104 +141,19 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         )
 
     def _compose_filters(self) -> ComposeResult:
-        if not self.filters:
-            return
-        with Horizontal(id="choose-filters"):
-            for index, each in enumerate(self.filters):
-                key = f"choose-filter-{index}"
-                if isinstance(each, Facet):
-                    values = each.values(facet(c, each.name) for c in self.choices)
-                    yield Select(
-                        [(escape(v), v) for v in values],
-                        prompt=any_label(each.name),
-                        id=key,
-                        compact=True,
-                    )
-                elif isinstance(each, LevelRange):
-                    yield Label(each.name, classes="choose-filter-label")
-                    for end in ("from", "to"):
-                        yield Input(
-                            placeholder=end,
-                            type="integer",
-                            id=f"{key}-{end}",
-                            classes="choose-level",
-                            compact=True,
-                        )
-                elif isinstance(each, Tick):
-                    yield Checkbox(each.name, id=key, compact=True)
-        # Clear filters and the count share the line under the row, which
-        # a spell picker's five filters fill at 120 columns.
-        with Horizontal(id="choose-count-row"):
-            yield Button("Clear filters", id="choose-clear", compact=True)
-            yield Static(id="choose-count")
-
-    def _filter_at(self, widget_id: str | None) -> tuple[Filter, str] | None:
-        """The filter a row widget sets, and which end of a range ("")."""
-        index, _, end = (widget_id or "").removeprefix("choose-filter-").partition("-")
-        if not index.isdigit():
-            return None
-        return self.filters[int(index)], end
+        if self.filters:
+            yield self.row
 
     async def _refilter(self) -> None:
         await self._render_list(self.query_one("#picker-search", Input).value)
 
     def action_next_filter_value(self) -> None:
         """The first filter's next value, after the last back to any."""
-        first = self.filters[0] if self.filters else None
-        if not isinstance(first, Facet):
-            return
-        values: list[str | None] = [
-            None,
-            *first.values(facet(c, first.name) for c in self._listed()),
-        ]
-        now = self.chosen[first.name]
-        at = values.index(now) if now in values else 0
-        following = values[(at + 1) % len(values)]
-        select = self.query_one("#choose-filter-0", Select)
-        if following is None:
-            select.clear()
-        else:
-            select.value = following
+        if self.filters:
+            self.row.next_value()
 
-    async def on_select_changed(self, event: Select.Changed) -> None:
+    async def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
-        found = self._filter_at(event.select.id)
-        if found is not None:
-            value = event.value if isinstance(event.value, str) else None
-            self.chosen[found[0].name] = value
-            await self._refilter()
-
-    async def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
-        event.stop()
-        found = self._filter_at(event.checkbox.id)
-        if found is not None:
-            self.chosen[found[0].name] = event.value
-            await self._refilter()
-
-    async def on_input_changed(self, event: Input.Changed) -> None:
-        found = self._filter_at(event.input.id)
-        if found is None:
-            await super().on_input_changed(event)
-            return
-        each, end = found
-        low, high = self.chosen[each.name]
-        typed = int(event.value) if event.value.lstrip("-").isdigit() else None
-        self.chosen[each.name] = (typed, high) if end == "from" else (low, typed)
-        await self._refilter()
-
-    async def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id != "choose-clear":
-            super().on_button_pressed(event)
-            return
-        event.stop()
-        with self.prevent(Select.Changed, Checkbox.Changed, Input.Changed):
-            for select in self.query("#choose-filters Select").results(Select):
-                select.clear()
-            for tick in self.query("#choose-filters Checkbox").results(Checkbox):
-                tick.value = False
-            for typed in self.query("#choose-filters Input").results(Input):
-                typed.value = ""
-        self.chosen = blank(self.filters)
         await self._refilter()
 
     def _update_books_note(self) -> None:
