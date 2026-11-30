@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from ars_magica_manager.catalog_filters import KIND, Facet
 from ars_magica_manager.commands import (
     OTHER,
     Answer,
@@ -18,7 +19,10 @@ from ars_magica_manager.commands import (
     Confirm,
     Finished,
     PickerKind,
+    bar,
     drive,
+    facet,
+    passes,
 )
 
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
@@ -113,8 +117,10 @@ def test_a_question_answered_another_way_runs_that_answers_step():
         ),
     )
     assert isinstance(drive(question, lambda _q: OTHER), Finished)
-    assert isinstance(drive(question, lambda q: q.reply("Keep All")), Finished)
-    assert isinstance(drive(question, lambda q: q.reply("Delete Both")), Finished)
+    assert isinstance(drive(question, lambda _q: question.reply("Keep All")), Finished)
+    assert isinstance(
+        drive(question, lambda _q: question.reply("Delete Both")), Finished
+    )
     assert ran == ["story only", "nothing", "both"]
 
 
@@ -156,6 +162,55 @@ def test_every_menu_names_the_button_that_asks_it():
         if _kind(call) == "MENU" and "anchor" not in _keywords(call)
     ]
     assert not unnamed, "a menu with no anchor=: " + "; ".join(unnamed)
+
+
+def _people(*kinds: str) -> list[Choice]:
+    return [
+        Choice(f"{kind} {n}", (kind, n), facets=((KIND, kind),))
+        for n, kind in enumerate(kinds)
+    ]
+
+
+def test_a_record_picker_over_mixed_kinds_offers_a_kind_filter():
+    entries = _people("Magus", "Companion", "Grog", "Magus")
+    step = Choose("Who goes?", lambda: entries, print, kind=PickerKind.RECORD)
+    (kind,) = bar(step, entries)
+    assert isinstance(kind, Facet) and kind.name == KIND
+    assert kind.values(facet(c, KIND) for c in entries) == [
+        "Magus",
+        "Companion",
+        "Grog",
+    ]
+    assert [c.label for c in entries if passes(c, {KIND: "Magus"}, (kind,))] == [
+        "Magus 0",
+        "Magus 3",
+    ]
+
+
+def test_a_record_picker_over_one_kind_has_no_filter():
+    entries = _people("Magus", "Magus")
+    step = Choose("Who goes?", lambda: entries, print, kind=PickerKind.RECORD)
+    assert bar(step, entries) == ()
+    assert bar(step, []) == ()
+
+
+def test_kinds_only_show_everything_lists_still_give_a_kind_filter():
+    entries = _people("Summa", "Summa")
+    step = Choose(
+        "Buy which book?",
+        lambda: entries,
+        print,
+        others=lambda: _people("Tractatus"),
+        kind=PickerKind.RECORD,
+    )
+    (kind,) = bar(step, entries)
+    assert kind.name == KIND
+
+
+def test_only_a_record_picker_takes_its_kinds_from_its_entries():
+    entries = _people("Magus", "Grog")
+    menu = Choose("Add", lambda: entries, print, kind=PickerKind.MENU, anchor="Add")
+    assert bar(menu, entries) == ()
 
 
 @pytest.mark.parametrize(

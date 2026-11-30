@@ -27,7 +27,7 @@ def _add_a_spell() -> tuple[Saga, Character, Choose]:
 
 def test_add_a_spell_has_the_spells_catalogs_five_filters_headed_by_form():
     _, _, step = _add_a_spell()
-    assert [f.name for f in commands.bar(step)] == [
+    assert [f.name for f in commands.bar(step, step.choices())] == [
         "Technique",
         "Form",
         "Level",
@@ -43,11 +43,12 @@ def test_add_a_spell_has_the_spells_catalogs_five_filters_headed_by_form():
 
 def _listed(saga: Saga, step: Choose, **wanted: object) -> list[Spell]:
     """The spells Add a spell lists with `wanted` chosen in its bar."""
-    filters = commands.bar(step)
+    entries = step.choices()
+    filters = commands.bar(step, entries)
     chosen = {**commands.blank(filters), **wanted}
     found = [
         catalog.find_spell(saga, c.value)
-        for c in step.choices()
+        for c in entries
         if commands.passes(c, chosen, filters)
     ]
     return [s for s in found if s is not None]
@@ -112,15 +113,10 @@ def test_show_everything_keeps_each_form_under_one_heading():
 def test_the_worksheets_spell_picker_filters_like_add_a_spell():
     saga, magus, _ = _add_a_spell()
     step = worksheet_forms.learn_spell(saga, magus, "apprenticeship_spells")
-    ignem = [
-        c
-        for c in step.choices()
-        if commands.passes(
-            c,
-            {**commands.blank(commands.bar(step)), "Form": "Ignem"},
-            commands.bar(step),
-        )
-    ]
+    entries = step.choices()
+    filters = commands.bar(step, entries)
+    wanted = {**commands.blank(filters), "Form": "Ignem"}
+    ignem = [c for c in entries if commands.passes(c, wanted, filters)]
     assert ignem and all(commands.heading(step, c) == "Ignem" for c in ignem)
 
 
@@ -137,8 +133,13 @@ def _add_a_virtue(kind: str = "grog") -> tuple[Saga, Character, Choose]:
 
 def test_add_a_virtue_has_type_tier_category_and_book_listed_a_to_z():
     _, _, step = _add_a_virtue()
-    assert [f.name for f in commands.bar(step)] == ["Type", "Tier", "Category", "Book"]
     offered = step.choices()
+    assert [f.name for f in commands.bar(step, offered)] == [
+        "Type",
+        "Tier",
+        "Category",
+        "Book",
+    ]
     assert {commands.heading(step, c) for c in offered} == {""}
     names = [c.value.name for c in offered]
     assert names == sorted(names, key=str.lower)
@@ -146,11 +147,12 @@ def test_add_a_virtue_has_type_tier_category_and_book_listed_a_to_z():
 
 def test_add_a_virtues_filters_read_the_catalogs_own_fields():
     _, _, step = _add_a_virtue("magus")
-    filters = commands.bar(step)
+    entries = step.choices()
+    filters = commands.bar(step, entries)
 
     def passing(**wanted: object) -> list:
         chosen = {**commands.blank(filters), **wanted}
-        return [c.value for c in step.choices() if commands.passes(c, chosen, filters)]
+        return [c.value for c in entries if commands.passes(c, chosen, filters)]
 
     minor_hermetic = passing(Tier="Minor", Category="Hermetic")
     assert minor_hermetic and all(
@@ -168,7 +170,7 @@ def test_a_virtue_printed_under_two_categories_or_books_is_found_under_each():
     _, _, step = _add_a_virtue("magus")
     assert step.others is not None
     listed = [*step.choices(), *step.others()]
-    filters = commands.bar(step)
+    filters = commands.bar(step, listed)
 
     def passing(**wanted: object) -> set[str]:
         chosen = {**commands.blank(filters), **wanted}
@@ -208,7 +210,7 @@ def test_every_virtue_picker_offers_the_catalogs_filters():
     ]
     for step in pickers:
         choices = step.choices()
-        assert [f.name for f in commands.bar(step)] == [
+        assert [f.name for f in commands.bar(step, choices)] == [
             "Type",
             "Tier",
             "Category",

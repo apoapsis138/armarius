@@ -20,6 +20,7 @@ from .. import covenants as cov_rules
 from .. import inhabitants as inh
 from .. import sheet_text as st
 from ..arts import ART_DESCRIPTIONS, ARTS
+from ..catalog_filters import KIND
 from ..commands import (
     Act,
     Choice,
@@ -1148,6 +1149,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
             book,
             bk.detail_text(saga, book),
             f"{book.type} {library.subject(book, saga)} {book.author} {book.language}",
+            facets=((KIND, book.type),),
         )
 
     def books(over: bool) -> list[Choice]:

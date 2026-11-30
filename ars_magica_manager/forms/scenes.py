@@ -25,6 +25,7 @@ from typing import Any
 
 from .. import chronicle, host_table, scene_play, scenes
 from .. import sessions as ss
+from ..catalog_filters import KIND
 from ..commands import (
     Choice,
     Choose,
@@ -97,8 +98,8 @@ def _choose_actor(saga: Saga, leave_out: set[str]) -> Command:
     return Choose(
         "Choose an Actor",
         lambda: [
-            Choice(escape(name), ref)
-            for name, ref in scenes.actor_choices(saga)
+            Choice(escape(name), ref, facets=((KIND, kind),))
+            for kind, name, ref in scenes.actor_choices(saga)
             if ref not in leave_out
         ],
         Picked,
@@ -111,12 +112,12 @@ def _choose_showable(saga: Saga) -> Command:
     return Choose(
         "Choose What to Show",
         lambda: [
-            Choice(escape(name), ref, facets=(("Kind", heading),))
+            Choice(escape(name), ref, facets=((KIND, heading),))
             for heading, name, ref in scenes.showable_choices(saga)
         ],
         Picked,
         empty="The saga has nothing with a page to show yet.",
-        filters=("Kind",),
+        headings=KIND,
         kind=PickerKind.RECORD,
     )
 

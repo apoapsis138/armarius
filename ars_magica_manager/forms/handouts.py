@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import handouts, scenes
+from ..catalog_filters import KIND
 from ..commands import (
     Choice,
     Choose,
@@ -64,8 +65,8 @@ def _choose_picture(saga: Saga) -> Command:
         lambda: [
             Choice("A new picture file...", _NEW),
             *(
-                Choice(escape(label), ref)
-                for label, ref in handouts.picture_choices(saga)
+                Choice(escape(label), ref, facets=((KIND, kind),))
+                for kind, label, ref in handouts.picture_choices(saga)
             ),
         ],
         chosen,

@@ -17,6 +17,7 @@ from typing import Any
 
 from .. import atlas, diaries
 from .. import goods as gd
+from ..catalog_filters import KIND
 from ..commands import Choice, Choose, Form, Picked, PickerKind, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
@@ -81,7 +82,7 @@ def choose_traveller(saga: Saga, title: str = "Who Goes") -> Callable[[Any], Cho
         return Choose(
             title,
             lambda: [
-                Choice(escape(c.name), c.id)
+                Choice(escape(c.name), c.id, facets=((KIND, c.type.title()),))
                 for c in sorted(saga.characters, key=lambda c: c.name)
                 if c.name
             ],
