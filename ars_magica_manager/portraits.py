@@ -87,7 +87,7 @@ def portrait(saga: Saga, character: Character) -> Command:
         "shows the House symbol)?",
         lambda: choose_picture(saga, character),
         yes_label="Choose Another",
-        title=f"Portrait of {character.name}",
+        title=f"Portrait of {escape(character.name)}",
         other_label="Remove",
         other=lambda: remove_portrait(character),
     )

@@ -114,6 +114,23 @@ def test_a_question_answered_the_other_way_runs_its_other_step():
     assert ran == ["story only", "both"]
 
 
+@pytest.mark.parametrize(
+    "pair",
+    [{"other_label": "Keep Chapters"}, {"other": lambda: None}],
+)
+def test_a_questions_other_answer_comes_with_its_button(pair: dict[str, object]):
+    with pytest.raises(ValueError, match="other"):
+        Confirm("Delete the story?", print, **pair)  # type: ignore[arg-type]
+
+
+def test_a_plain_question_answered_the_other_way_runs_nothing():
+    ran: list[str] = []
+    question = Confirm("Delete the story?", lambda: ran.append("deleted"))
+    with pytest.raises(ValueError, match="other"):
+        drive(question, lambda _q: OTHER)
+    assert ran == []
+
+
 def test_a_catalog_picker_without_its_catalog_is_refused():
     with pytest.raises(ValueError, match="catalog"):
         Choose("Add", list, print, kind=PickerKind.CATALOG)

@@ -23,7 +23,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QColor, QCursor, QKeyEvent
+from PySide6.QtGui import QColor, QCursor, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -895,7 +895,12 @@ class MenuDrop(QDialog):
         self.opener = _opener()
         self.menu = QMenu(parent)
         self.menu.setToolTipsVisible(True)
-        self.menu.addSection(plain(title))
+        # A section's words are drawn or not as the style likes, and the
+        # app's draws a bare rule: the question heads it as an entry that
+        # can't be picked.
+        heading = self.menu.addAction(plain(title))
+        heading.setEnabled(False)
+        self.menu.addSeparator()
         for choice in choices:
             action = self.menu.addAction(plain(choice.label))
             action.setToolTip(plain(choice.detail))
@@ -936,11 +941,17 @@ class PressedButton(QObject):
         self.button: QAbstractButton | None = None
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # On the press, not the release: a dialog's default button is
+        # clicked as Enter goes down.
         kind = event.type()
         if isinstance(watched, QAbstractButton) and (
-            kind == QEvent.Type.MouseButtonRelease
+            (
+                kind == QEvent.Type.MouseButtonPress
+                and isinstance(event, QMouseEvent)
+                and event.button() == Qt.MouseButton.LeftButton
+            )
             or (
-                kind == QEvent.Type.KeyRelease
+                kind == QEvent.Type.KeyPress
                 and isinstance(event, QKeyEvent)
                 and event.key() in self.KEYS
             )
@@ -1286,7 +1297,7 @@ def step_dialog(
         parent,
         yes_label=step.yes_label,
         title=step.title,
-        other_label=step.other_label if step.other is not None else "",
+        other_label=step.other_label,
     )
 
 

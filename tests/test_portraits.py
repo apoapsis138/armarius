@@ -17,10 +17,11 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import portraits, storage
-from ars_magica_manager.commands import OTHER, ChooseFile
+from ars_magica_manager.commands import OTHER, ChooseFile, Confirm
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Character
 
 
@@ -63,6 +64,16 @@ def test_only_pictures_are_taken(tmp_path):
         portraits.set_portrait(saga, saga.characters[0], notes)
     step = portraits.portrait(saga, saga.characters[0])
     assert isinstance(step, ChooseFile) and ".jpg" in step.suffixes
+
+
+def test_the_portrait_question_keeps_a_bracketed_name(app, tmp_path):
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    magus.name = "Ann [the Red]"
+    portraits.set_portrait(saga, magus, _picture(tmp_path))
+    question = portraits.portrait(saga, magus)
+    assert isinstance(question, Confirm)
+    assert plain(question.title) == "Portrait of Ann [the Red]"
 
 
 def test_an_older_save_or_a_missing_file_has_no_portrait():

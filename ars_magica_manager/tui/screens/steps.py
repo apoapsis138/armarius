@@ -309,12 +309,12 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
             handle_path,
         )
     else:
-        variant = "error" if step.yes_label in ("Delete", "Remove") else "primary"
+        deletes = step.yes_label.startswith(("Delete", "Remove"))
         question = ConfirmScreen(
             step.question,
             yes_label=step.yes_label,
-            yes_variant=variant,
-            other_label=step.other_label if step.other is not None else "",
+            yes_variant="error" if deletes else "primary",
+            other_label=step.other_label,
         )
 
         def handle_confirmed(confirmed: bool | None) -> None:
@@ -334,18 +334,21 @@ def _show_menu(app: App[Any], step: Choose, answer: Callable[[object], None]) ->
     choices = step.choices()
     if len(choices) > len(MENU_LETTERS):
         screen = ChooseScreen(step, choices)
+        screen.help_id = step.help_id or None
         app.push_screen(
             screen,
             lambda index: None if index is None else answer(choices[index].value),
         )
         return
+    # The title and labels are markup already, as a list's are.
     menu = MenuScreen(
-        escape(step.title),
+        step.title,
         [
-            (letter, str(index), escape(choice.label))
+            (letter, str(index), choice.label)
             for index, (letter, choice) in enumerate(zip(MENU_LETTERS, choices))
         ],
     )
+    menu.help_id = step.help_id or None
 
     def handle_entry(key: str | None) -> None:
         if key is not None:

@@ -231,6 +231,12 @@ class Confirm:
     other_label: str = ""
     other: Callable[[], Any] | None = None
 
+    def __post_init__(self) -> None:
+        if bool(self.other_label) != (self.other is not None):
+            raise ValueError(
+                f"{self.question!r}: an other answer, and only one, has its other_label"
+            )
+
 
 @dataclass(frozen=True)
 class Refuse:
@@ -371,7 +377,9 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
                 return CANCELLED
             if isinstance(step, Form | Choose | ChooseFile):
                 step = step.apply(given)
-            elif isinstance(given, Other) and step.other is not None:
+            elif isinstance(given, Other):
+                if step.other is None:
+                    raise ValueError(f"{step.question!r} has no other answer")
                 step = step.other()
             else:
                 step = step.apply()

@@ -236,11 +236,10 @@ def delete_story(covenant: Covenant, entry: CovenantDiaryEntry) -> Confirm:
         ]
         story_only()
 
-    plural = "" if count == 1 else "s"
+    plural, them = ("", "it") if count == 1 else ("s", "them")
     return Confirm(
-        f"Delete {name}? It has {count} chapter{plural}: delete "
-        f"{'it' if count == 1 else 'them'} with the story, or keep "
-        f"{'it' if count == 1 else 'them'} in the Diary.",
+        f"Delete {name}? It has {count} chapter{plural}: delete {them} with "
+        f"the story, or keep {them} in the Diary.",
         both,
         yes_label="Delete Both",
         other_label="Keep Chapters",

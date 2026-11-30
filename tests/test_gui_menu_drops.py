@@ -13,13 +13,16 @@ import pytest
 pytest.importorskip("PySide6")
 
 from gui_steps import answering, click, section_buttons
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import storage
+from ars_magica_manager.commands import Choice
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import MenuDrop
+from ars_magica_manager.gui.forms import MenuDrop, watch_buttons
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.gui.worksheet import WorksheetPage
 from ars_magica_manager.models import Saga
@@ -80,6 +83,38 @@ def test_the_inventory_add_drops_a_menu_of_kinds() -> None:
     assert menu.opener is button
     assert menu.entries() == ["Weapon", "Armor", "Item"]
     assert storage.load_saga(saga.id).characters[0].inventory[-1].name == "Lantern"
+
+
+@pytest.mark.usefixtures("app")
+def test_a_menu_is_headed_by_its_question_in_words() -> None:
+    # A section's words are drawn or not as the style likes (the app's
+    # draws a bare rule), so the question heads the menu as an entry that
+    # can't be picked.
+    menu = MenuDrop(
+        r"A book named Liber \[Ignem] is already in the saga.",
+        [Choice("Skip", "skip"), Choice("Duplicate", "duplicate")],
+    )
+    heading, *rest = menu.menu.actions()
+    assert heading.text() == "A book named Liber [Ignem] is already in the saga."
+    assert not heading.isEnabled() and not heading.isSeparator()
+    assert [a.text() for a in rest if not a.isSeparator()] == ["Skip", "Duplicate"]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_menu_asked_by_enter_drops_from_that_button() -> None:
+    # A dialog's default button is clicked as Enter goes down, before the
+    # key comes up: the menu it asks drops from it all the same.
+    watch_buttons()
+    window = QDialog()
+    button = QPushButton("Add", window)
+    button.setAutoDefault(True)
+    menus: list[MenuDrop] = []
+    button.clicked.connect(lambda: menus.append(MenuDrop("Add which?", [])))
+    window.show()
+    button.setFocus()
+    QTest.keyClick(button, Qt.Key.Key_Return)
+    assert menus and menus[0].opener is button
+    window.close()
 
 
 @pytest.mark.usefixtures("app")
