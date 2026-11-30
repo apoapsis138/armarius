@@ -16,7 +16,7 @@ terminal's Conflicts view does.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -201,7 +201,7 @@ def _arms_of(saga: Saga, covenant_id: str, fallback: heraldic.Arms) -> heraldic.
 
 #: A button's words, concept and act, and for one a menu drops from, its
 #: anchor (widgets.set_anchor).
-ButtonRows = list[
+ButtonRows = Sequence[
     tuple[str, str, Callable[[], None]] | tuple[str, str, Callable[[], None], str]
 ]
 
