@@ -3007,7 +3007,6 @@ async def reopen_dialog(
 
 #: Screens a dialog is opened through (not the dialog itself).
 _ON_THE_WAY = (
-    scr.VirtueFlawPickerScreen,
     ListFieldScreen,
     scr.RemovalPickerScreen,
     scr.AbilityPickerScreen,

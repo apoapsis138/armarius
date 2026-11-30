@@ -10,6 +10,7 @@ from ars_magica_manager import arts, catalog, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose, Refuse
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.models import Character, Saga, Spell
 
@@ -121,6 +122,99 @@ def test_the_worksheets_spell_picker_filters_like_add_a_spell():
         )
     ]
     assert ignem and all(commands.heading(step, c) == "Ignem" for c in ignem)
+
+
+def _add_a_virtue(kind: str = "grog") -> tuple[Saga, Character, Choose]:
+    saga = _sample_saga_with_covenant()
+    saga.characters.append(Character(id="grog1", name="Wulf", type="grog"))
+    who = next(c for c in saga.characters if c.type == kind)
+    ops = virtue_forms.virtue_flaw_ops(saga, who, "Virtue")
+    assert ops.add is not None
+    step = ops.add()
+    assert isinstance(step, Choose)
+    return saga, who, step
+
+
+def test_add_a_virtue_has_type_tier_category_and_book_listed_a_to_z():
+    _, _, step = _add_a_virtue()
+    assert [f.name for f in commands.bar(step)] == ["Type", "Tier", "Category", "Book"]
+    offered = step.choices()
+    assert {commands.heading(step, c) for c in offered} == {""}
+    names = [c.value.name for c in offered]
+    assert names == sorted(names, key=str.lower)
+
+
+def test_add_a_virtues_filters_read_the_catalogs_own_fields():
+    _, _, step = _add_a_virtue("magus")
+    filters = commands.bar(step)
+
+    def passing(**wanted: object) -> list:
+        chosen = {**commands.blank(filters), **wanted}
+        return [c.value for c in step.choices() if commands.passes(c, chosen, filters)]
+
+    minor_hermetic = passing(Tier="Minor", Category="Hermetic")
+    assert minor_hermetic and all(
+        e.tier == "Minor" and "Hermetic" in (e.category, *e.extra_categories)
+        for e in minor_hermetic
+    )
+    core = passing(Book="Ars Magica Definitive Edition")
+    assert core and all(
+        sourcebooks.CORE in sourcebooks.books_of(e.source) for e in core
+    )
+    assert passing(Type="Virtue") == passing()
+
+
+def test_a_virtue_printed_under_two_categories_or_books_is_found_under_each():
+    _, _, step = _add_a_virtue("magus")
+    assert step.others is not None
+    listed = [*step.choices(), *step.others()]
+    filters = commands.bar(step)
+
+    def passing(**wanted: object) -> set[str]:
+        chosen = {**commands.blank(filters), **wanted}
+        return {c.value.id for c in listed if commands.passes(c, chosen, filters)}
+
+    two_categories = next(c.value for c in listed if c.value.extra_categories)
+    second = two_categories.extra_categories[0]
+    assert two_categories.id in passing(Category=second)
+    assert second in commands.filter_values(listed, "Category")
+
+    two_books = next(c.value for c in listed if ";" in c.value.source)
+    later = sourcebooks.first_book(two_books.source.split(";")[1].strip())
+    assert later is not None
+    title = sourcebooks.SOURCEBOOKS.get(later, later)
+    assert two_books.id in passing(Book=title)
+
+
+def test_show_everything_marks_a_virtue_the_grog_cant_take_with_why():
+    _, grog, step = _add_a_virtue()
+    assert step.others is not None
+    others = step.others()
+    gift = next(c for c in others if c.value.id in catalog.GIFT_IDS)
+    assert "(not for grogs)" in gift.label
+    # Out of play and not allowed both go under the same filters.
+    assert commands.facet(gift, "Type") == "Virtue"
+    # Listed, it can still be taken: the troupe decides.
+    assert step.apply(gift.value) is None
+    assert gift.value.id in {vf.vf_id for vf in grog.virtues_flaws}
+
+
+def test_every_virtue_picker_offers_the_catalogs_filters():
+    saga, _, _ = _add_a_virtue()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    pickers = [
+        virtue_forms.choose_virtue_flaw(saga, magus, "Flaw"),
+        worksheet_forms.mythic_status(saga, magus),
+    ]
+    for step in pickers:
+        choices = step.choices()
+        assert [f.name for f in commands.bar(step)] == [
+            "Type",
+            "Tier",
+            "Category",
+            "Book",
+        ]
+        assert choices and all(commands.facet(c, "Tier") for c in choices), step.title
 
 
 def test_the_bars_words():

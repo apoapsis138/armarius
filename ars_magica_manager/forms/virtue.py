@@ -21,6 +21,7 @@ from functools import partial
 from typing import Any
 
 from .. import catalog, entry_reading, sourcebooks
+from .. import catalog_filters as cf
 from .. import laboratories as lab_rules
 from .. import sheet_text as st
 from ..arts import ARTS, FORMS, TECHNIQUES
@@ -721,7 +722,21 @@ def virtue_flaw_choice(entry: VirtueFlawDef) -> Choice:
         entry,
         detail,
         f"{entry.type} {entry.category_label} {entry.tier} {entry.summary}",
+        virtue_flaw_facets(entry),
         read=partial(entry_page, entry) if long else None,
+    )
+
+
+def virtue_flaw_facets(entry: VirtueFlawDef) -> tuple[tuple[str, str], ...]:
+    """A character catalog entry's value for each of the Virtues & Flaws
+    catalog's filters (catalog_filters.CATALOGS): its type, its tier, each
+    category it is printed under and each book it cites, by title, in the
+    order printed (the first is the one its label names)."""
+    return (
+        (cf.TYPE, entry.type),
+        (cf.TIER, entry.tier),
+        *((cf.CATEGORY, c) for c in (entry.category, *entry.extra_categories)),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
     )
 
 
