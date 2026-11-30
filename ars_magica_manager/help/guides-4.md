@@ -458,7 +458,7 @@ The spells become the saga's own, and you can edit them on [Spells](help:tab-con
 ### When a name is already taken
 <!-- help: guide-import-export-duplicates -->
 
-When an imported book or spell has the name of one already in the saga (spell names compared in any case), the app asks about each one, as [What can be imported](help:import-data-kinds) says. **Skip** leaves it out, and **Duplicate** adds it anyway. **Skip All** and **Duplicate All** give the same answer for the rest of that import.
+When an imported book or spell has the name of one already in the saga (spell names compared in any case), the app asks about each one, as [What can be imported](help:import-data-kinds) says. **Skip** leaves it out, and **Duplicate** adds it anyway. **Skip All** and **Duplicate All** give the same answer for the rest of that import. Enter takes Skip, and Cancel (or Esc) stops the import with nothing added.
 
 ### Keeping backups
 <!-- help: guide-import-export-backups -->

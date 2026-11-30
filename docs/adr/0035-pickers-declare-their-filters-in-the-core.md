@@ -17,13 +17,13 @@ A catalog picker's filters and headings are declared once, in `catalog_filters.C
 
 - a **Facet**: one value per entry, chosen from the values the entries have, in a set order (the Arts' order) or A-Z;
 - a **LevelRange**: a level from one figure to another, either end open;
-- a **Tick**: only the entries that have it, such as Ritual.
+- a **Tick**: only the entries that have it. (A spell's Ritual was one, until either Ritual or Formulaic had to be listed alone: it is now a facet, Type.)
 
 **Show everything**, the fourth, stays the picker's own (`Choose.others`): it adds entries rather than narrowing them.
 
 `commands.bar` gives a step's filters (the step's own, else its catalog's), `commands.passes` tests an entry against them, and `commands.heading` gives the value that heads it. Each front-end builds its bar from the same declaration: the desktop's `FilterBar` and the terminal's filter row. On the desktop a facet with two to four values is drawn as chips, one with more as a drop-down; the terminal draws every facet as a drop-down, as its row has no room for chips. Show everything gathers the entries it adds under the same headings as the offered ones (`commands.in_headings`), and offers their values in the facets. The words ("Any Form", "312 of 1,319", the nothing-matches sentence) are the core's.
 
-The kind of a filter is declared, not worked out from its values: a level is a range, not a drop-down of sixty figures, and Ritual is a tick whether or not a catalog has three values for it. Only the drawing of a Facet depends on how many values it has.
+The kind of a filter is declared, not worked out from its values: a level is a range, not a drop-down of sixty figures, and a spell's Type is a facet of Ritual and Formulaic however many of each a saga has. Only the drawing of a Facet depends on how many values it has.
 
 ## Considered options
 

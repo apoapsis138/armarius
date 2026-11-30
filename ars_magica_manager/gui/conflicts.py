@@ -35,7 +35,15 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import arms as heraldic
-from .. import conflicts, fights, medallions, seat, section_verbs, sieges
+from .. import (
+    conflicts,
+    fights,
+    medallions,
+    seat,
+    section_verbs,
+    siege_actions,
+    sieges,
+)
 from ..commands import Command
 from ..models import FATIGUE_LEVELS, WALLS, Fight, Saga, Siege
 from ..rules import fight as fight_rules
@@ -49,7 +57,7 @@ from .style.illumination import gold
 from .style.ornaments import gloss_box, ledger_entry
 from .style.paper import shade
 from .themes import DRAWN, PIGMENTS, Palette
-from .widgets import edit_button, scrolling_page
+from .widgets import edit_button, scrolling_page, set_anchor
 
 Run = Callable[[Command], None]
 
@@ -191,7 +199,11 @@ def _arms_of(saga: Saga, covenant_id: str, fallback: heraldic.Arms) -> heraldic.
     return (heraldic.arms_of(covenant) if covenant else None) or fallback
 
 
-ButtonRows = list[tuple[str, str, Callable[[], None]]]
+#: A button's words, concept and act, and for one a menu drops from, its
+#: anchor (widgets.set_anchor).
+ButtonRows = list[
+    tuple[str, str, Callable[[], None]] | tuple[str, str, Callable[[], None], str]
+]
 
 
 def _offered(rows: ButtonRows) -> ButtonRows:
@@ -206,8 +218,9 @@ def buttons(rows: ButtonRows, p: Palette) -> QWidget:
     line = QHBoxLayout(box)
     line.setContentsMargins(0, 0, 0, 0)
     line.setSpacing(6)
-    for words, concept, act in rows:
-        line.addWidget(edit_button(words, p, act, concept))
+    for words, concept, act, *anchor in rows:
+        button = edit_button(words, p, act, concept)
+        line.addWidget(set_anchor(button, anchor[0] if anchor else ""))
     line.addStretch(1)
     return box
 
@@ -1482,7 +1495,12 @@ class SiegePage(QWidget):
                         "combat",
                         lambda: self.act("next_siege_event"),
                     ),
-                    ("Siege Actions", "update", lambda: self.act("siege_actions")),
+                    (
+                        siege_actions.TITLE,
+                        "update",
+                        lambda: self.act("siege_actions"),
+                        siege_actions.ANCHOR,
+                    ),
                     ("Edit Siege", "edit", self.edit),
                     ("Delete Siege", "delete", self.delete),
                 ]

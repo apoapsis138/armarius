@@ -654,6 +654,30 @@ async def test_importing_duplicates_asks_about_each(tmp_path):
     assert names == ["On Flame", "Notes", "Pilum", "On Flame"]
 
 
+async def test_enter_on_a_duplicate_takes_skip_not_cancel(tmp_path):
+    saga = _sample_saga_with_covenant()
+    saga.books = [Book(id="x1", name="On Flame", type="Other")]
+    storage.save_saga(saga)
+    csv_path = _write_books_csv(tmp_path)
+
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _open_workspace(pilot)
+        await menu(pilot, app, "m", "Import")
+        await pick_from_menu(pilot, app, "Books")
+        await _pick_csv(pilot, app, csv_path)
+        await pilot.press("y")
+        await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+        await pilot.pause()
+        await pilot.press("enter")
+        await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
+        # Skipped, and the rest imported: Cancel would have kept none.
+        await wait_until(pilot, lambda: len(app.screen.saga.books) == 3)
+
+    names = [b.name for b in storage.load_saga("test_saga").books]
+    assert names == ["On Flame", "Notes", "Pilum"]
+
+
 async def test_duplicate_all_adds_every_duplicate_without_asking_again(tmp_path):
     storage.save_saga(_sample_saga_with_covenant())
     csv_path = _write_books_csv(tmp_path)

@@ -163,8 +163,13 @@ class Choose:
     #: What the list holds, in the plural ("spells"), which its search
     #: prompt names (search_prompt); "" for a plain "Search…".
     things: str = ""
-    #: A menu's button: the words on the button that asks it ("Add",
-    #: "Buy something"), which the desktop drops it from.
+    #: What a search matches besides the name, which the search prompt
+    #: says after `things` ("by name or Arts (e.g. CrIg)"); "" for none.
+    search_hint: str = ""
+    #: A menu's button: a name the button that asks it is marked with
+    #: ("inventory_add", "buy_something"), which the desktop drops it
+    #: from; never matched against the button's words, so two sections'
+    #: Adds each drop their own.
     anchor: str = field(default="", kw_only=True)
 
     def __post_init__(self) -> None:
@@ -189,11 +194,16 @@ class Choose:
 RECENT = "Recent"
 
 
-def search_prompt(things: str = "") -> str:
-    """A picker's search prompt, naming what it lists: "Search spells…"
+#: The search hint of a list of spells, whose search matches their Arts.
+SPELL_SEARCH_HINT = "by name or Arts (e.g. CrIg)"
+
+
+def search_prompt(things: str = "", hint: str = "") -> str:
+    """A picker's search prompt, naming what it lists and, given a `hint`,
+    what a search matches: "Search spells by name or Arts (e.g. CrIg)…"
     ("Search…" for a list that names nothing). Every picker in both
     front-ends asks this, so the words agree."""
-    return f"Search {things}…" if things else "Search…"
+    return " ".join(part for part in ("Search", things, hint) if part) + "…"
 
 
 def facet(choice: Choice, name: str) -> str:
@@ -304,9 +314,11 @@ class Confirm:
     `roll_result` marks a question that shows a roll's result and asks
     whether to keep it (Take Harm, a Disputatio): a Table roll posts its
     text as the roll's result (table_rolls.result_lines). With `others`,
-    a question with more answers than Yes, each on its own button after
-    Yes's: taking one (Other(i)) runs its own apply instead, and No still
-    changes nothing."""
+    a question with more answers than Yes, each on a button of its own:
+    taking one (Other(i)) runs its own apply instead, and No still
+    changes nothing. `default` names the safe answer, the one Enter takes
+    (one of `labels`); "" leaves it No, so a stray Enter changes
+    nothing. Escape is always No."""
 
     question: str
     apply: Callable[[], Any]
@@ -314,11 +326,17 @@ class Confirm:
     title: str = ""
     roll_result: bool = False
     others: tuple[Answer, ...] = ()
+    default: str = ""
 
     def __post_init__(self) -> None:
         if len(set(self.labels)) != len(self.labels) or not all(self.labels):
             raise ValueError(
                 f"{self.question!r}: each answer has words of its own: {self.labels}"
+            )
+        if self.default and self.default not in self.labels:
+            raise ValueError(
+                f"{self.question!r}: the default {self.default!r} is not one of "
+                f"its answers {self.labels}"
             )
 
     @property
@@ -520,6 +538,9 @@ class SectionOps:
     #: The row Edit and Delete act on while none is chosen (None: they
     #: wait for a choice), such as the meeting's step in hand.
     unchosen: Callable[[], int] | None = None
+    #: The anchor the section's Add is marked with, when Add asks a menu
+    #: (the menu's Choose.anchor); "" when it asks none.
+    anchor: str = ""
 
 
 def delete(entries: MutableSequence[Any], index: int, name: str) -> Confirm:

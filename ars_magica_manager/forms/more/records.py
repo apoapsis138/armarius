@@ -145,7 +145,7 @@ ENTRIES: tuple[MoreAction, ...] = (
     ),
     # The Handouts of whoever plays this character (forms/player_handouts).
     MoreAction(
-        "my_handouts",
+        player_handouts.MINE,
         "u",
         "Handouts",
         step=lambda page: player_handouts.mine(page.saga, page.record_to_delete()),

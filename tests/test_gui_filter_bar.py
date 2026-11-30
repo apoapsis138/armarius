@@ -15,7 +15,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QPushButton,
     QSpinBox,
@@ -73,22 +72,31 @@ def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() ->
     assert _count(dialog) == (ignem, total)
     assert dialog.list.item(0).text() == "Ignem"
 
+    # Ritual and Formulaic are two chips, so either can be shown alone.
+    def chip(words: str) -> QPushButton:
+        return next(
+            b for b in dialog.bar.findChildren(QPushButton) if b.text() == words
+        )
+
+    chip("Ritual").click()
+    rituals = len(dialog.shown())
+    assert 0 < rituals < ignem
+    assert _count(dialog)[0] == rituals
+    chip("Formulaic").click()
+    formulaic = len(dialog.shown())
+    assert formulaic == ignem - rituals
+
     low, high = dialog.bar.controls[cf.LEVEL]
     assert isinstance(low, QSpinBox) and isinstance(high, QSpinBox)
     low.setValue(10)
     high.setValue(20)
     ranged = len(dialog.shown())
-    assert 0 < ranged < ignem
-
-    ritual = dialog.bar.controls[cf.RITUAL]
-    assert isinstance(ritual, QCheckBox)
-    ritual.click()
-    assert len(dialog.shown()) < ranged
-    assert _count(dialog)[0] == len(dialog.shown())
+    assert 0 < ranged < formulaic
+    assert _count(dialog)[0] == ranged
 
     dialog.bar.clear.click()
     assert _count(dialog) == (total, total)
-    assert form.currentText() == "Any Form" and not ritual.isChecked()
+    assert form.currentText() == "Any Form"
     dialog.close()
 
 

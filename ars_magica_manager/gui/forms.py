@@ -50,7 +50,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import form_spec
-from ..catalog_filters import NOTHING_MATCHES
+from ..catalog_filters import nothing_matches
 from ..commands import (
     CANCELLED,
     RECENT,
@@ -93,6 +93,7 @@ from .style.tokens import HINT, LABEL, PICKER_HEIGHT, PICKER_WIDTH, VALUE, XS
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
+    ANCHOR,
     ClickableCard,
     Inspector,
     TitledRows,
@@ -730,7 +731,9 @@ class ChooseDialog(FormWindow):
             "clears it."
         )
         self.everything.toggled.connect(lambda on: self._list_everything(on, others))
-        self.everything.setVisible(others is not None)
+        #: Whether the list has Show everything, which nothing matching names.
+        self.has_others = others is not None
+        self.everything.setVisible(self.has_others)
         self.bar.add_to_row(self.everything)
         self.list = self._make_list()
         self.details = QLabel()
@@ -777,7 +780,9 @@ class ChooseDialog(FormWindow):
         filters = FilterBar(
             self.filters, choices, self.p, lambda: self.refilter(self.search.text())
         )
-        filters.search.setPlaceholderText(search_prompt(step.things if step else ""))
+        filters.search.setPlaceholderText(
+            search_prompt(step.things, step.search_hint) if step else search_prompt()
+        )
         filters.search.setClearButtonEnabled(True)
         return filters
 
@@ -879,7 +884,11 @@ class ChooseDialog(FormWindow):
         self.bar.show_count(
             sum(1 for _, _, index in listed if index >= 0), len(self.choices)
         )
-        self.empty.setText(NOTHING_MATCHES if narrowed else self.empty_words)
+        self.empty.setText(
+            nothing_matches(self.has_others and not self.everything.isChecked())
+            if narrowed
+            else self.empty_words
+        )
         self.empty.setVisible(not listed)
         if listed:
             self.list.setCurrentRow(self._first_entry())
@@ -1009,18 +1018,19 @@ class MenuDrop(QDialog):
         return self.result()
 
 
-def anchor_button(parent: QWidget | None, words: str) -> QAbstractButton | None:
-    """The button in `parent`'s window called `words` (a menu's anchor):
-    of several (an Add on each section), the one with the focus, which a
-    click or a key on it gives, else the one under the pointer, else the
-    first on show, else the first; None when there is none."""
+def anchor_button(parent: QWidget | None, anchor: str) -> QAbstractButton | None:
+    """The button in `parent`'s window marked with a menu's `anchor`
+    (widgets.set_anchor), never one that only has the same words: of
+    several (Open Handouts and Manage's Handouts), the one with the focus,
+    which a click or a key on it gives, else the one under the pointer,
+    else the first on show, else the first; None when there is none."""
     window = parent.window() if parent is not None else QApplication.activeWindow()
-    if window is None:
+    if window is None or not anchor:
         return None
     found = [
         button
         for button in window.findChildren(QAbstractButton)
-        if plain(button.text()).strip() == words
+        if button.property(ANCHOR) == anchor
     ]
     focused = window.focusWidget()
     ranked = sorted(
@@ -1181,9 +1191,11 @@ CONFIRM_WIDTH = 460
 
 class ConfirmDialog(FormWindow):
     """A yes-or-no question; Accepted means yes. With `other_labels`, more
-    answers, each on its own button after Yes: taking one accepts too,
-    and `chosen_other` says which (its place among them). Being a window,
-    not a menu, a click elsewhere doesn't answer it."""
+    answers, each on its own button between Cancel and Yes (the main
+    answer on the right, as on every window): taking one accepts too,
+    and `chosen_other` says which (its place among them). Enter takes
+    Cancel, or the answer called `default_label` when there is one. Being
+    a window, not a menu, a click elsewhere doesn't answer it."""
 
     controls = (CLOSE,)
 
@@ -1196,6 +1208,7 @@ class ConfirmDialog(FormWindow):
         yes_label: str = "Delete",
         title: str = "",
         other_labels: Sequence[str] = (),
+        default_label: str = "",
     ) -> None:
         super().__init__(title or "Are you sure?", p, yes_label, parent)
         words = QLabel(to_html(question, p))
@@ -1211,7 +1224,7 @@ class ConfirmDialog(FormWindow):
         self.finish()
         #: Which of the other answers was taken (None: Yes, or none).
         self.chosen_other: int | None = None
-        #: The other answers' buttons, in order after Yes (none: a plain
+        #: The other answers' buttons, in order before Yes (none: a plain
         #: yes-or-no question).
         self.others: list[QPushButton] = []
         for index, label in enumerate(other_labels):
@@ -1221,10 +1234,18 @@ class ConfirmDialog(FormWindow):
             button.clicked.connect(
                 lambda _checked=False, index=index: self._take_other(index)
             )
-            self.buttons_row.insertWidget(
-                self.buttons_row.indexOf(self.save) + 1 + index, button
-            )
+            # Between Cancel and Yes: the main answer stays on the right.
+            self.buttons_row.insertWidget(self.buttons_row.indexOf(self.save), button)
             self.others.append(button)
+        # The question's safe answer, when it names one, takes Enter in
+        # Cancel's place (commands.Confirm.default); Escape stays Cancel.
+        safe = [b for b in self.answer_buttons() if b.text() == default_label]
+        if safe:
+            self.cancel.setDefault(False)
+            self.cancel.setAutoDefault(False)
+            safe[0].setAutoDefault(True)
+            safe[0].setDefault(True)
+            safe[0].setFocus()
         # Wide enough for every answer, and tall enough for every line of
         # the question at that width: a wrapped question doesn't make its
         # window grow by itself.
@@ -1371,6 +1392,7 @@ def step_dialog(
         yes_label=step.yes_label,
         title=step.title,
         other_labels=step.labels[1:],
+        default_label=step.default,
     )
 
 

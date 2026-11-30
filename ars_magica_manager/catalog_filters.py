@@ -27,6 +27,15 @@ CHIPS_AT_MOST = 4
 
 #: What a list says when its search and filters leave nothing.
 NOTHING_MATCHES = "Nothing matches: clear the filters or tick Show everything."
+#: What a list with no Show everything says when nothing is left.
+NOTHING_MATCHES_ALL_SHOWN = "Nothing matches: clear the filters."
+
+
+def nothing_matches(can_show_more: bool) -> str:
+    """What a list says when nothing is left, naming Show everything only
+    where it would list more (the list has it, not yet ticked)."""
+    return NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
+
 
 #: Why Show everything marks an entry: its book isn't in play.
 OUT_OF_PLAY = "book not in play"
@@ -103,12 +112,17 @@ class CatalogFilters:
     headings: str = ""
 
 
-#: The spells catalog's filters (the names its entries' facets use).
-TECHNIQUE, FORM, LEVEL, RITUAL, BOOK = "Technique", "Form", "Level", "Ritual", "Book"
+#: The spells catalog's filters (the names its entries' facets use; Type
+#: as the Virtues & Flaws').
+TECHNIQUE, FORM, LEVEL, BOOK = "Technique", "Form", "Level", "Book"
 
 #: The Virtues & Flaws catalog's filters (the names its entries' facets
 #: use; Book as the spells').
 TYPE, TIER, CATEGORY = "Type", "Tier", "Category"
+
+#: A spell's type: Ritual or Formulaic, "either type of spell" (ArM5 DE
+#: p. 213; Errata p. 10), each its own chip so either can be listed alone.
+RITUAL, FORMULAIC = "Ritual", "Formulaic"
 
 #: The core book's Virtue and Flaw categories, in its order (DE Chapter
 #: 4), offered before the supplements' own, A-Z.
@@ -138,7 +152,7 @@ CATALOGS: dict[str, CatalogFilters] = {
             Facet(TECHNIQUE, TECHNIQUES),
             Facet(FORM, FORMS),
             LevelRange(LEVEL),
-            Tick(RITUAL),
+            Facet(TYPE, (RITUAL, FORMULAIC)),
             Facet(BOOK, alphabetical=True),
         ),
         headings=FORM,

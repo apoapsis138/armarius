@@ -21,6 +21,7 @@ from .. import inhabitants as inh
 from .. import sheet_text as st
 from ..arts import ART_DESCRIPTIONS, ARTS
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Act,
     Choice,
     Choose,
@@ -587,6 +588,13 @@ def add_house_virtue(character: Character) -> Command:
     )
 
 
+#: The anchors of the worksheet's buttons that ask a menu, each shared by
+#: the button (worksheet.Action) and the menu it asks.
+FILL_FROM_AN_ARRAY = "fill_from_an_array"
+STARTING_INCOME = "starting_income"
+BASE_COVENANT = "base_covenant"
+
+
 def characteristic_array(character: Character) -> Choose:
     """Choose one of the pre-bought arrays of 7 points, then place its
     scores on the Characteristics (array_placement)."""
@@ -603,7 +611,7 @@ def characteristic_array(character: Character) -> Choose:
         ],
         lambda array: array_placement(character, array),
         kind=PickerKind.MENU,
-        anchor="Fill from an array",
+        anchor=FILL_FROM_AN_ARRAY,
     )
 
 
@@ -689,6 +697,8 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
         others=lambda: spell_forms.spell_choices(
             saga, {k.spell_id for k in character.spells_known}, in_play=False
         ),
+        things="spells",
+        search_hint=SPELL_SEARCH_HINT,
         kind=PickerKind.CATALOG,
         catalog="spells",
     )
@@ -1025,7 +1035,7 @@ def starting_income(saga: Saga, covenant: Covenant) -> Choose:
         ],
         chosen,
         kind=PickerKind.MENU,
-        anchor="Set starting income",
+        anchor=STARTING_INCOME,
     )
 
 
@@ -1129,7 +1139,7 @@ def base_covenant(saga: Saga, covenant: Covenant) -> Choose:
         ],
         chosen,
         kind=PickerKind.MENU,
-        anchor="Use a base covenant",
+        anchor=BASE_COVENANT,
     )
 
 

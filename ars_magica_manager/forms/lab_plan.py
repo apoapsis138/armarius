@@ -25,6 +25,7 @@ from .. import spell_parameters as sp
 from .. import spells as spl
 from ..arts import ARTS, FORMS, TECHNIQUES
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Choice,
     Choose,
     Command,
@@ -207,6 +208,8 @@ def choose_template(
             for c in spell_forms.spell_choices(saga, set(), in_play=False)
         ],
         help_id="invent-spell-start",
+        things="spells",
+        search_hint=SPELL_SEARCH_HINT,
         filters=(FROM,),
         kind=PickerKind.CATALOG,
         catalog="spells",

@@ -3363,16 +3363,16 @@ Once shared, a spell stays shared.
 The picker lists the spells under their Form, in the book's order, with
 the [filters](help:workspace-keys) above them: **Technique**, **Form**, a
 **Level** from and to (a General spell shows only while neither is
-set), **Ritual** for rituals alone, and **Book**. It offers only spells
-from books in play that the magus doesn't know yet.
+set), a **Type** of Ritual or Formulaic, and **Book**. It offers only
+spells from books in play that the magus doesn't know yet.
 <!-- tui -->
-F3 lists the rest too,
+F3 lists the spells of books out of play too,
 <!-- /tui -->
 <!-- gui -->
-**Show everything** lists the rest too,
+**Show everything** lists the spells of books out of play too,
 <!-- /gui -->
-each marked "(book not in play)" or "(already known)". Choosing one the
-magus knows already is refused, with a note saying so.
+each marked "(book not in play)". A spell the magus knows already is
+never listed.
 A spell already known from a book that goes out of play stays, marked "(not in play)".
 
 A demon-hunter's spells say what they do at their level (Realms of Power: The Infernal pp. 121-122, with the Errata's levels):

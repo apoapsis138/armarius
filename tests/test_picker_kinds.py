@@ -6,6 +6,7 @@ Confirm: no Choose offers just two fixed answers."""
 from __future__ import annotations
 
 import ast
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -49,6 +50,22 @@ def _kind(call: ast.Call) -> str:
     """The kind a Choose names, as written (PickerKind.MENU -> "MENU")."""
     value = _keywords(call).get("kind")
     return value.attr if isinstance(value, ast.Attribute) else ""
+
+
+def test_every_spell_catalog_picker_says_it_searches_spells_by_arts():
+    unnamed = [
+        where
+        for where, call in _chooses()
+        if isinstance(catalog := _keywords(call).get("catalog"), ast.Constant)
+        and catalog.value == "spells"
+        and not (
+            isinstance(things := _keywords(call).get("things"), ast.Constant)
+            and things.value == "spells"
+            and isinstance(hint := _keywords(call).get("search_hint"), ast.Name)
+            and hint.id == "SPELL_SEARCH_HINT"
+        )
+    ]
+    assert not unnamed, "a spell picker with no search hint: " + "; ".join(unnamed)
 
 
 def test_every_choose_declares_its_kind():
@@ -122,6 +139,13 @@ def test_a_question_answered_another_way_runs_that_answers_step():
 def test_each_of_a_questions_answers_has_words_of_its_own(label: str):
     with pytest.raises(ValueError, match="words of its own"):
         Confirm("Delete the story?", print, others=(Answer(label, print),))
+
+
+def test_a_questions_default_is_one_of_its_answers():
+    with pytest.raises(ValueError, match="not one of its answers"):
+        Confirm("Delete the story?", print, default="Keep")
+    kept = Confirm("Delete the story?", print, others=(Answer("Keep", print),))
+    assert replace(kept, default="Keep").default == "Keep"
 
 
 def test_a_plain_question_answered_the_other_way_runs_nothing():
