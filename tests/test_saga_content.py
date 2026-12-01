@@ -4,7 +4,7 @@ and single entries it hides from its pickers."""
 from dataclasses import asdict
 
 from screen_helpers import _show_tab, _wait_for_picker_ready
-from support import picker_rows, wait_until
+from support import picker_rows, strip_markup, wait_until
 from textual.widgets import Checkbox, Collapsible, Input, Static, Tree
 from textual.widgets.tree import TreeNode
 
@@ -335,6 +335,16 @@ def test_hide_an_entry_offers_its_catalogs_own_filters():
 
         assert step.catalog == key
         assert wanted <= {name for name, _ in first.facets}, key
+
+
+def test_hide_an_entrys_details_and_search_name_its_book_in_full():
+    """The details name the book as the Book filter does, and typing its
+    title finds the entry, as the search hint ("by name or book") says."""
+    lab = next(e for e in catalog.load_lab_virtue_flaw_catalog() if e.source == "HP")
+    choice = scf.entry_choice(lab, "lab_virtues_flaws")
+
+    assert strip_markup(choice.detail) == "Source: Hermetic Projects"
+    assert "Hermetic Projects" in choice.search
 
 
 async def test_the_spells_tab_lists_only_spells_in_play():

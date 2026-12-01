@@ -479,7 +479,7 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     an informed one."""
 
     PICKER_TITLE: ClassVar[str] = "Choose the spell"
-    EMPTY_MESSAGE: ClassVar[str] = "No spells are in play."
+    EMPTY_MESSAGE: ClassVar[str] = "No spells to choose."
     THINGS: ClassVar[str] = "spells"
     SEARCH_HINT: ClassVar[str] = SPELL_SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "spell-chooser-list"

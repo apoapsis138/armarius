@@ -151,6 +151,12 @@ ADD_THINGS: dict[str | None, str] = {
     "Flaw": "Flaws",
     None: "Virtues and Flaws",
 }
+#: What each side's empty Add picker says.
+NONE_LEFT: dict[str | None, str] = {
+    "Virtue": "No more Virtues to take.",
+    "Flaw": "No more Flaws to take.",
+    None: "No more Virtues or Flaws to take.",
+}
 
 
 def param_choices(
@@ -824,7 +830,7 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         title,
         offered,
         chosen,
-        empty="No more Virtues or Flaws to take.",
+        empty=NONE_LEFT[side],
         things=f"Laboratory {ADD_THINGS[side]}",
         others=others,
         kind=PickerKind.CATALOG,
@@ -1022,7 +1028,7 @@ def virtue_flaw_ops(saga: Saga, owner: Owner, side: str | None = None) -> Sectio
             ADD_TITLES[side],
             lambda: [virtue_flaw_choice(entry) for entry in adder.offered()],
             adder.chosen,
-            empty="No more Virtues or Flaws to take.",
+            empty=NONE_LEFT[side],
             others=adder.others,
             things=ADD_THINGS[side],
             kind=PickerKind.CATALOG,

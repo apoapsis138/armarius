@@ -35,6 +35,7 @@ from ars_magica_manager.commands import (
 )
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import go_to, travel
+from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms.neighbour import choose_ruler
 from ars_magica_manager.memberships import choose_member
 from ars_magica_manager.models import (
@@ -42,12 +43,44 @@ from ars_magica_manager.models import (
     Character,
     Combatant,
     Creature,
+    Laboratory,
     Link,
     Neighbour,
     Saga,
 )
 
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
+
+
+@pytest.mark.parametrize(
+    ("side", "said"),
+    [
+        ("Virtue", "No more Virtues to take."),
+        ("Flaw", "No more Flaws to take."),
+        (None, "No more Virtues or Flaws to take."),
+    ],
+)
+def test_an_empty_add_virtue_or_flaw_names_the_side_it_adds(
+    side: str | None, said: str
+) -> None:
+    lab = Laboratory(id="lab", covenant_id=None, name="Tower")
+    saga = Saga(id="s", name="S", laboratories=[lab])
+    magus = Character(id="m", name="M", type="magus")
+    for owner in (lab, magus):
+        add = virtue_forms.virtue_flaw_ops(saga, owner, side).add
+        assert add is not None
+        step = add()
+        assert isinstance(step, Choose) and step.empty == said, owner
+
+
+def test_a_spell_picker_over_every_spell_does_not_blame_the_books_in_play() -> None:
+    # It lists every spell whatever its book: empty only when none exist.
+    from ars_magica_manager.tui.screens.pickers import SpellChooserScreen
+
+    assert SpellChooserScreen.EMPTY_MESSAGE == "No spells to choose."
+    source = (ROOT / "forms" / "library.py").read_text(encoding="utf-8")
+    assert "No spells are in play." not in source
+
 
 #: What a menu leaves out: it is a short fixed set, not a list to narrow.
 NOT_ON_A_MENU = {"filters", "recent", "others"}

@@ -1152,12 +1152,14 @@ ENTRY_FACETS: dict[str, Callable[[Any], tuple[tuple[str, str], ...]]] = {
 
 def entry_choice(entry: Any, key: str = "") -> Choice:
     """A shared entry as Hide an entry lists it: its name and source, with
-    its value for each of catalog `key`'s filters."""
+    its value for each of catalog `key`'s filters. Its details and search
+    name the book in full, as the Book filter does."""
     source = getattr(entry, "source", "")
     label = f"{entry.name}  [{source}]" if source else entry.name
     facets = ENTRY_FACETS.get(key, lambda _entry: ())(entry)
-    detail = f"[dim]{escape('Source: ' + source)}[/]" if source else ""
-    return Choice(escape(label), entry.id, detail, source, facets)
+    book = sourcebooks.titles(source) if source else ""
+    detail = f"[dim]{escape('Source: ' + book)}[/]" if source else ""
+    return Choice(escape(label), entry.id, detail, f"{source} {book}".strip(), facets)
 
 
 def hide_entry_choose(saga: Saga, key: str) -> Choose:
