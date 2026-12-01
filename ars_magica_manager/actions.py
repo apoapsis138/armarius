@@ -441,7 +441,7 @@ _THEN: dict[str, str] = {
 #: a Started row per player covenant, and has nothing to add toward
 #: without one).
 _BUTTONS: dict[str, str] = {
-    HANDOUTS_SECTION: "Write a Handout",
+    HANDOUTS_SECTION: "Add a Handout",
     ATTITUDE_SECTION: "",
 }
 

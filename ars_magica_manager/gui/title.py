@@ -42,7 +42,7 @@ from .style.ornaments import (
     corner_flourishes,
 )
 from .style.paper import Paper
-from .style.tokens import HEADING, HINT, LABEL, M, S
+from .style.tokens import HEADING, HINT, M, S
 from .themes import Palette, wash_style
 from .updates import UpdateLine, UpdateNotices
 from .widgets import serif, text
@@ -132,7 +132,7 @@ def _choice_button(choice: tp.TitleChoice, p: Palette, first: bool) -> QPushButt
     column.setSpacing(0)
     for words, colour, font in (
         (choice.label, p["heading"], serif(HEADING)),
-        (choice.detail, p["label"], serif(LABEL, italic=True)),
+        (choice.detail, p["label"], serif(HINT, italic=True)),
     ):
         if not words:
             continue

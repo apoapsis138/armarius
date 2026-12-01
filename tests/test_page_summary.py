@@ -8,7 +8,7 @@ from support import everything_saga
 from ars_magica_manager import page_summary as ps
 from ars_magica_manager import references, stores, viewing
 from ars_magica_manager import worksheet as ws
-from ars_magica_manager.models import SeasonPlan
+from ars_magica_manager.models import FULL, LINE, SKETCH, SeasonPlan
 from ars_magica_manager.references import Fact
 from ars_magica_manager.sheets import covenant as cvs
 from ars_magica_manager.sheets import creature as crs
@@ -102,6 +102,23 @@ def test_a_covenant_summary_leaves_the_header_to_say_its_aura() -> None:
     assert "Aura" not in labels
     assert not labels & {f.label for f in cvs.charter_facts(saga, covenant)}
     assert ps.covenant(saga, None).subtitle == ""
+
+
+@pytest.mark.parametrize("detail", [FULL, SKETCH, LINE])
+def test_a_covenant_summary_repeats_none_of_its_headers_facts(detail: str) -> None:
+    saga = everything_saga()
+    covenant = saga.covenants[0]
+    covenant.detail = detail
+    header = (
+        cvs.charter_facts(saga, covenant)
+        if detail == FULL
+        else cvs.sketch_facts(saga, covenant)
+    )
+    labels = {f.label for f in ps.covenant(saga, covenant.id).facts}
+    assert "Laboratories" in labels
+    assert not labels & {f.label for f in header}
+    # Only a covenant told in a line, with no aura seal, gives its aura.
+    assert ("Aura" in labels) == (detail == LINE)
 
 
 def test_saga_contents_summary_leaves_the_header_its_facts() -> None:

@@ -146,8 +146,11 @@ class SettingsChapter:
             chosen.setToolTip("Click to change it.")
             return chosen
         if seat.read_only():
-            # Whoever sits here can't change the saga: read only, drawn as it stands.
+            # Whoever sits here can't change the saga: read only, drawn as it
+            # stands; greyed, it still says why.
             switch = ToggleSwitch(card.on, p, None)
+            if card.refused:
+                switch.setToolTip(card.refused)
         else:
             switch = ToggleSwitch(card.on, p, lambda: self._change(card))
             switch.setToolTip(

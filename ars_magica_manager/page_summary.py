@@ -22,6 +22,7 @@ from . import worksheet as ws
 from .forms import advance
 from .markup import escape
 from .models import (
+    FULL,
     LINE,
     Character,
     Covenant,
@@ -34,6 +35,7 @@ from .models import (
     character_age,
 )
 from .references import Fact
+from .sheets import covenant as cvs
 from .sheets import region as region_sheet
 from .sheets import saga_content as scs
 
@@ -85,10 +87,10 @@ def saga(saga: Saga) -> Summary:
 
 
 def covenant(saga: Saga, covenant_id: str | None) -> Summary:
-    """A covenant's page: only what its header lacks (which gives its
-    season and aura): how many people and laboratories it has; a covenant
-    told in a line, whose header has no aura seal, its aura too. For the
-    characters of no covenant, how many of each kind."""
+    """A covenant's page: only what its header lacks (its facts, and its
+    aura seal but on a covenant told in a line): how many people and
+    laboratories it has. For the characters of no covenant, how many of
+    each kind."""
     found = saga.covenant(covenant_id) if covenant_id else None
     if found is None:
         return Summary(
@@ -99,9 +101,17 @@ def covenant(saga: Saga, covenant_id: str | None) -> Summary:
             ),
         )
     card = ov.covenant_card(saga, found)
-    sealed = found.detail != LINE
-    facts = tuple(f for f in card.facts if not (sealed and f.label == "Aura"))
-    return Summary(card.name, facts=facts)
+    header = (
+        cvs.charter_facts(saga, found)
+        if found.detail == FULL
+        else cvs.sketch_facts(saga, found)
+    )
+    shown = {f.label for f in header}
+    if found.detail != LINE:
+        shown.add(ov.AURA)  # its aura seal
+    return Summary(
+        card.name, facts=tuple(f for f in card.facts if f.label not in shown)
+    )
 
 
 def character(saga: Saga, character: Character) -> Summary:

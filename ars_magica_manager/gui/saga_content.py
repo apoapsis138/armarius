@@ -330,12 +330,16 @@ class SagaContentPage(QWidget):
                 ),
             )
             switch.setEnabled(group.in_play)
-            if not switch.read_only:
+            # Greyed, it says why, whoever sits here; read only, it keeps
+            # the tooltip saying who changes it.
+            if not group.in_play:
                 switch.setToolTip(
                     f"Put {group.title} in play on Books in Play to offer its"
                     " traditions."
-                    if not group.in_play
-                    else "Click to offer none of them."
+                )
+            elif not switch.read_only:
+                switch.setToolTip(
+                    "Click to offer none of them."
                     if group.state == scs.ALL_OFFERED
                     else "Click to offer all of them."
                 )
@@ -366,13 +370,13 @@ class SagaContentPage(QWidget):
             row.on and group.in_play, self.p, None if seat.read_only() else toggle
         )
         switch.setEnabled(group.in_play)
-        if not switch.read_only:
+        if not group.in_play:
             switch.setToolTip(
                 f"Put {group.title} in play on Books in Play to offer it."
-                if not group.in_play
-                else "Click to stop offering it."
-                if row.on
-                else "Click to offer it."
+            )
+        elif not switch.read_only:
+            switch.setToolTip(
+                "Click to stop offering it." if row.on else "Click to offer it."
             )
         return switch
 

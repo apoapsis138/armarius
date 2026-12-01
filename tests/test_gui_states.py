@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 from support import everything_saga
 
-from ars_magica_manager import ahead, players, seat, storage
+from ars_magica_manager import ahead, players, saga_content, seat, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.style.pieces import TIER_BADGE, heading_ink, tier_badge
 from ars_magica_manager.gui.style.sheet import style_sheet
@@ -258,6 +258,8 @@ def test_on_a_players_seat_traditions_switches_read_as_switches(
     app: QApplication,
 ) -> None:
     window, ana = _seated_window()
+    assert window.saga is not None
+    saga_content.set_books_in_play(window.saga, [])  # the supplements out of play
     window.open_content()
     window.sit_as(ana)
     window.page().codex.open_chapter("Traditions")  # type: ignore[union-attr]
@@ -267,6 +269,10 @@ def test_on_a_players_seat_traditions_switches_read_as_switches(
     for switch in switches:
         if switch.isEnabled():
             _reads_as_a_switch(switch)
+    # A greyed switch still says why it is greyed: its book is out of play.
+    greyed = [s for s in switches if not s.isEnabled()]
+    assert greyed
+    assert all(s.toolTip().startswith("Put ") for s in greyed)
     window.sit_as(None)
     window.close()
 
