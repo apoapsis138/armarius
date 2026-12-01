@@ -997,13 +997,11 @@ class ChooseDialog(FormWindow):
         typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
-        self.bar.waits.forget_replaced(chosen)
+        kept = self.bar.waits.kept(chosen, self.bar.shown())
         if self.memory is not None and self.step is not None and chosen != self._had:
             self._had = chosen
             picker = self.step.picker
-            self.memory[picker] = remembered(
-                self.memory.get(picker), chosen, self.bar.waits.kept(self.bar.shown())
-            )
+            self.memory[picker] = remembered(self.memory.get(picker), chosen, kept)
         narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
         self.list.clear()

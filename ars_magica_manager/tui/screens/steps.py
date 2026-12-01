@@ -120,13 +120,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         this picker opens; one left off the row, or waiting for F3, keeps
         what it had (commands.remembered), unless `forgotten` (a value
         waiting for F3 that Clear filters let go)."""
-        self._waits.forget_replaced(self.chosen)
+        kept = self._waits.kept(self.chosen, self.row.shown())
         if self.memory is not None and self.filters:
             picker = self.step.picker
             self.memory[picker] = remembered(
-                self.memory.get(picker),
-                self.chosen,
-                self._waits.kept(self.row.shown()) | set(forgotten),
+                self.memory.get(picker), self.chosen, kept | set(forgotten)
             )
 
     @property
@@ -198,10 +196,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     def action_toggle_other_books(self) -> None:
         super().action_toggle_other_books()
         # Before the row lets go of a value its entries no longer offer.
+        listed = self._listed()
         wanted = self._waits.show_everything(
-            self._show_other_books, dict(self.chosen), self._listed()
+            self._show_other_books, dict(self.chosen), listed
         )
-        if self.filters and self.row.offer(self._listed()):
+        if self.filters and self.row.offer(listed):
             self._remember()
             self.run_worker(self._refilter(), exclusive=True, group="picker-books")
         if wanted:

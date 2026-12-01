@@ -515,12 +515,9 @@ class PageListBar(Vertical):
         """Keep the filters chosen for the next launch (page_lists.keep);
         one waiting for Show everything keeps what it had, unless
         `forgotten` (Clear filters let it go)."""
-        self.waits.forget_replaced(self.row.chosen)
-        pls.keep(
-            self.page,
-            self.row.chosen,
-            self.waits.kept(self.row.shown()) | set(forgotten),
-        )
+        chosen = self.row.chosen
+        kept = self.waits.kept(chosen, self.row.shown())
+        pls.keep(self.page, chosen, kept | set(forgotten))
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == f"{self.prefix}-search":

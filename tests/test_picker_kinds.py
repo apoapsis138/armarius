@@ -713,17 +713,17 @@ def test_a_value_waiting_for_show_everything_is_kept_track_of_once() -> None:
     # Opened at any, the kept value waiting and not written over.
     opened = waits.open({KIND: "Companion"}, listed)
     assert opened == {KIND: None}
-    assert waits.kept({KIND}) == set()
+    assert waits.kept(opened, {KIND}) == set()
     # Show everything ticked: chosen, nothing waiting.
     assert waits.show_everything(True, opened, [*listed, *extra]) == {KIND: "Companion"}
-    assert waits.kept({KIND}) == {KIND}
+    assert waits.kept({KIND: "Companion"}, {KIND}) == {KIND}
     # Cleared: the value only its entries offer waits again.
     assert waits.show_everything(False, {KIND: "Companion"}, listed) == {}
-    assert waits.kept({KIND}) == set()
+    assert waits.kept({KIND: None}, {KIND}) == set()
     assert waits.show_everything(True, {KIND: None}, listed) == {KIND: "Companion"}
-    # Something else chosen meanwhile: the waiting value goes.
+    # Something else chosen meanwhile: the waiting value goes, and is kept.
     waits.show_everything(False, {KIND: "Companion"}, listed)
-    waits.forget_replaced({KIND: "Grog"})
+    assert waits.kept({KIND: "Grog"}, {KIND}) == {KIND}
     assert waits.show_everything(True, {KIND: "Grog"}, listed) == {}
     # Clear filters lets go of it, naming it.
     waits.show_everything(False, {KIND: "Companion"}, listed)

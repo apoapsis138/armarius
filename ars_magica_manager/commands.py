@@ -384,14 +384,12 @@ class Waiting:
         self.values = waiting(self.filters, chosen, listed)
         return chosen | dict.fromkeys(self.values)
 
-    def forget_replaced(self, chosen: dict[str, Any]) -> None:
-        """The filters now want `chosen`: forget each waiting value whose
-        filter has something else chosen."""
+    def kept(self, chosen: dict[str, Any], shown: Collection[str]) -> set[str]:
+        """The filters now want `chosen`: each waiting value whose filter
+        has something else chosen is forgotten. The filters of those
+        `shown` (by name) whose value is kept as chosen now: not one still
+        waiting, which keeps what it had."""
         self.values = {n: v for n, v in self.values.items() if chosen.get(n) is None}
-
-    def kept(self, shown: Collection[str]) -> set[str]:
-        """The filters of those `shown` (by name) whose value is kept as
-        chosen now: not one waiting, which keeps what it had."""
         return set(shown) - set(self.values)
 
     def show_everything(
