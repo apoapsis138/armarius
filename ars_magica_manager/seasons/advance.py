@@ -710,9 +710,11 @@ def make_record(saga: Saga, worked: Sequence[rules.Outcome]) -> SeasonRecord:
     return SeasonRecord(saga.current_year, saga.current_season, lines)
 
 
-def record_label(record: SeasonRecord) -> str:
-    """ "Spring 1220 (3 people)": a record's row in the Seasons list."""
-    return f"{record.season} {record.year} ({len(record.lines)} people)"
+def record_label(saga: Saga, record: SeasonRecord) -> str:
+    """ "Spring 1220 (3 people)": a record's row in the Seasons list,
+    counting the people whoever is looking may read."""
+    people = len(viewing.record_lines(saga, record))
+    return f"{record.season} {record.year} ({people} people)"
 
 
 def _record_cells(
@@ -744,7 +746,9 @@ def _record_cells(
                 elif line.result:
                     did += f" — {escape(line.result)}"
             people.append((line.name, did))
-        groups.append((covenant.name if covenant else "No covenant", people))
+        groups.append(
+            (viewing.name_of(covenant) if covenant else "No covenant", people)
+        )
     return groups
 
 
@@ -752,7 +756,7 @@ def record_text(saga: Saga, record: SeasonRecord) -> str:
     """A season's record as markup: grouped by covenant, one line a person
     with what they did and what it gave."""
     lines = [f"[b]{record.season} {record.year}[/]"]
-    if not record.lines:
+    if not viewing.record_lines(saga, record):
         return lines[0] + "\n[dim]Nobody's season was planned or applied.[/]"
     for heading, people in _record_cells(saga, record):
         lines += ["", f"[b]{escape(heading)}[/]"]

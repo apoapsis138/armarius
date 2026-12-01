@@ -160,7 +160,10 @@ class SeasonsSheetView(SheetView):
                     "are applied (t).[/]",
                 )
             ]
-        return [(i, escape(seasons.record_label(r))) for i, r in enumerate(records)]
+        return [
+            (i, escape(seasons.record_label(self.saga, r)))
+            for i, r in enumerate(records)
+        ]
 
     def _record_text(self) -> str:
         records = self._records()

@@ -25,6 +25,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -1039,10 +1040,20 @@ class CardsDialog(FormWindow):
         # Tab stops at a card, a click doesn't: after a click Enter still
         # presses Save, not the card again.
         drawn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        drawn.clicked = lambda: self.choose(card)
+        drawn.clicked = lambda: self._clicked(card, drawn)
         if not self._on(card):
             self._shade(drawn, False)
         return drawn
+
+    def _clicked(self, card: FormCard, drawn: ClickableCard) -> None:
+        """Choose `card`; a click on it also takes the focus off any other
+        card Tab reached, so Enter presses Save rather than choosing that
+        one again. Enter or Space on a card is pressed on the card that
+        holds the focus, so it stays there."""
+        held = QApplication.focusWidget()
+        if held is not None and held is not drawn and held in self.cards.values():
+            held.clearFocus()
+        self.choose(card)
 
     def _shade(self, drawn: ClickableCard, on: bool) -> None:
         """A card off is faded in place of the lift's shadow: a card has

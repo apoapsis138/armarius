@@ -12,6 +12,8 @@ from ars_magica_manager.models import (
     FULL,
     LINE,
     SKETCH,
+    Covenant,
+    Saga,
     SeasonPlan,
     SeasonRecord,
     SeasonRecordLine,
@@ -237,6 +239,44 @@ def test_seasons_count_and_show_only_the_records_a_player_may_read() -> None:
     assert known.name in cells and hidden.name not in cells
     assert {f.label: f.value for f in ps.seasons(saga).facts}["Recorded"] == "3"
     assert hidden.name in str(seasons.record_table(saga, mixed).rows)
+
+
+def _hidden_covenant(saga: Saga) -> Covenant:
+    found = next(c for c in saga.covenants if viewing.can_be_unknown(c))
+    found.known = False
+    return found
+
+
+def test_a_players_season_record_names_no_one_they_dont_know_of() -> None:
+    # Not in a row's head count, a covenant's heading, a covenant's own
+    # line (a vis harvest), nor by an empty table where all are hidden.
+    saga = everything_saga()
+    hidden, known = saga.characters[0], saga.characters[1]
+    hidden.known = False
+    cov = _hidden_covenant(saga)
+    mixed = SeasonRecord(
+        1219,
+        "Summer",
+        [
+            SeasonRecordLine(hidden.id, hidden.name),
+            SeasonRecordLine(known.id, known.name, cov.id),
+            SeasonRecordLine(cov.id, cov.name, cov.id, "Vis harvest"),
+        ],
+    )
+    unseen = SeasonRecord(1219, "Spring", [SeasonRecordLine(hidden.id, hidden.name)])
+    saga.season_records = [unseen, mixed]
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        label = seasons.record_label(saga, mixed)
+        text = seasons.record_text(saga, mixed)
+        empty = seasons.record_text(saga, unseen)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER, saga)
+    assert label == "Summer 1219 (1 people)"
+    assert known.name in text
+    assert cov.name not in text and hidden.name not in text
+    assert "Nobody's season" in empty and hidden.name not in empty
+    assert seasons.record_label(saga, mixed) == "Summer 1219 (3 people)"
 
 
 def test_a_neighbour_with_no_card_facts_gives_a_short_summary(

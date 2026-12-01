@@ -790,26 +790,39 @@ def line_readable(
 def record_lines(
     saga: Saga, record: SeasonRecord, viewer: Viewer | None = None
 ) -> list[SeasonRecordLine]:
-    """The lines of a season's record the viewer may read: a line of a
-    character they may not read is the storyguide's (a character since
-    deleted keeps its line, as a record gone does)."""
+    """The lines of a season's record the viewer may read: a line is of
+    the character, covenant or laboratory its id names, and one of a
+    record they may not read is the storyguide's (a record since deleted
+    keeps its line, as a record gone does)."""
     looking = viewer or _in_use
     if reads_everything(looking, saga):
         return list(record.lines)
-    return [
-        line
-        for line in record.lines
-        if (found := saga.character(line.character_id)) is None
-        or readable(looking, found, saga)
-    ]
+    hidden = _unreadable_ids(saga, looking)
+    return [line for line in record.lines if line.character_id not in hidden]
+
+
+def _unreadable_ids(saga: Saga, viewer: Viewer) -> set[str]:
+    """The ids of the characters, covenants and laboratories `viewer` may
+    not read: what a season record's line can be of."""
+    return {
+        r.id
+        for r in (*saga.characters, *saga.covenants, *saga.laboratories)
+        if not readable(viewer, r, saga)
+    }
 
 
 def season_records(saga: Saga, viewer: Viewer | None = None) -> list[SeasonRecord]:
     """The seasons recorded that the viewer may read, oldest first: each
     with a line they may read, and each in which nobody's season was
     planned (it still passed)."""
+    looking = viewer or _in_use
+    if reads_everything(looking, saga):
+        return list(saga.season_records)
+    hidden = _unreadable_ids(saga, looking)
     return [
-        r for r in saga.season_records if not r.lines or record_lines(saga, r, viewer)
+        r
+        for r in saga.season_records
+        if not r.lines or any(line.character_id not in hidden for line in r.lines)
     ]
 
 

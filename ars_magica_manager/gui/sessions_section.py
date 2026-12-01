@@ -103,7 +103,7 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
         edit_button("Print Previously On", p, lambda: run(print_recap(saga)), PRINT),
     ]
     return section(
-        f"Sessions ({len(shown)})",
+        f"Sessions ({len(saga.sessions)})",
         p,
         rows if shown else empty_line(ops, p),
         buttons=buttons,
