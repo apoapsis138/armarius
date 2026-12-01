@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QGridLayout,
-    QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -40,6 +39,7 @@ from .themes import Palette
 from .widgets import (
     chapter_title,
     edit_button,
+    rule,
     scrolling_page,
     serif,
     set_anchor,
@@ -236,14 +236,6 @@ def _worksheet_once_creating(controls: RecordControls) -> Callable[[], None] | N
     if record is None or world.promoted(getattr(record, "detail", FULL)) != FULL:
         return None
     return lambda: controls.worksheet(record.id)
-
-
-def rule(p: Palette) -> QWidget:
-    """A thin line between the record's files and its Delete."""
-    line = QLabel()
-    line.setFixedHeight(1)
-    line.setStyleSheet(f"background:{p['rule']}")
-    return line
 
 
 class ModeToggle(QWidget):

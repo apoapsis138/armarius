@@ -420,7 +420,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
                 label += f"  [dim]({self._out_of_play_note(entry)})[/]"
             options.append(Option(label, id=item_id))
         if said:
-            # Only actions are left: the list still says nothing matches.
+            # No record is listed, only actions: the list still says why.
             options.append(nothing)
         option_list.add_options(options)
         lead = first if first is not None else matches[0]

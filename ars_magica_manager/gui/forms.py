@@ -119,6 +119,7 @@ from .widgets import (
     ToggleSwitch,
     card_grid,
     edit_button,
+    rule,
     serif,
     table_style,
     text,
@@ -1060,10 +1061,7 @@ class ChooseDialog(FormWindow):
         # No margin above or below: the style sheet's row padding already
         # takes most of the row, and the line is centred in what is left.
         around.setContentsMargins(XS, 0, XS, 0)
-        line = QLabel()
-        line.setFixedHeight(1)
-        line.setStyleSheet(f"background:{self.p['rule']}")
-        around.addWidget(line, 0, Qt.AlignmentFlag.AlignVCenter)
+        around.addWidget(rule(self.p), 0, Qt.AlignmentFlag.AlignVCenter)
         self.list.setItemWidget(item, holder)
 
     def _first_entry(self) -> int:
