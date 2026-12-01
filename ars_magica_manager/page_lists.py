@@ -1,6 +1,7 @@
-"""The page lists on the filter bar (Saga Content's Spells, a character's
-Spells), each declared as a picker is: what it lists and the filters it
-offers, here a catalog's (catalog_filters.CATALOGS). Both front-ends build
+"""The page lists on the filter bar (Saga Content's Spells and Handouts, a
+character's Spells, The Region's neighbours), each declared as a picker
+is: what it lists and the filters it offers, a catalog's
+(catalog_filters.CATALOGS) or its own. Both front-ends build
 the page's bar from the declaration, and narrow its entries (Choices with
 their facets) with commands.passes.
 
@@ -18,38 +19,64 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import catalog, hosting, settings
+from . import catalog, hosting, neighbours, settings
 from . import spells as spl
-from .catalog_filters import CATALOGS, Facet, Filter
+from .catalog_filters import CATALOGS, KIND, Facet, Filter
 from .commands import Choice, blank, filter_values, passes
 from .models import Character, Saga, Spell
 
 #: The settings file's key for every page list's chosen filters.
 SETTING = "page_filters"
 
+#: What a page list with no Show everything says when its search and
+#: filters leave nothing.
+NOTHING_MATCHES = "Nothing matches: clear the search or the filters."
+
 
 @dataclass(frozen=True)
 class PageList:
     """A list on a page with the filter bar over it: its key in the
     settings file, what it holds in the plural (its search prompt), and
-    the catalog whose filters it offers."""
+    the catalog whose filters it offers, or its `own` filters when it
+    lists no catalog (the Region's neighbours)."""
 
     key: str
     things: str
-    catalog: str
+    catalog: str = ""
+    own: tuple[Filter, ...] = ()
 
     @property
     def filters(self) -> tuple[Filter, ...]:
-        """Its filters, in bar order: its catalog's."""
-        return CATALOGS[self.catalog].filters
+        """Its filters, in bar order: its own, else its catalog's."""
+        return self.own or CATALOGS[self.catalog].filters
 
 
 SAGA_CONTENT_SPELLS = PageList("saga_content_spells", "spells", "spells")
 CHARACTER_SPELLS = PageList("character_spells", "spells", "spells")
 
+#: The Region's and the Handouts' filters (the names their entries'
+#: facets use; Kind as a record picker's).
+TRIBUNAL, REGION, STORY = "Tribunal", "Region", "Story"
+
+#: The Region's neighbours: whose lands, which region (a place inside no
+#: other) and which kind, in New Neighbour's order.
+REGION_NEIGHBOURS = PageList(
+    "region_neighbours",
+    "neighbours",
+    own=(
+        Facet(TRIBUNAL, alphabetical=True),
+        Facet(REGION, alphabetical=True),
+        Facet(KIND, tuple(k.name for k in neighbours.KINDS.values())),
+    ),
+)
+
+#: The written Handouts, by the Story each belongs to.
+HANDOUTS = PageList("handouts", "Handouts", own=(Facet(STORY, alphabetical=True),))
+
 #: Every page list on the filter bar, by its key (Registry).
 PAGE_LISTS: dict[str, PageList] = {
-    page.key: page for page in (SAGA_CONTENT_SPELLS, CHARACTER_SPELLS)
+    page.key: page
+    for page in (SAGA_CONTENT_SPELLS, CHARACTER_SPELLS, REGION_NEIGHBOURS, HANDOUTS)
 }
 
 

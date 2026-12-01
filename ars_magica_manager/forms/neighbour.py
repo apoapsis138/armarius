@@ -346,67 +346,6 @@ def group_ops(saga: Saga, group: str) -> SectionOps:
     )
 
 
-def filter_form(saga: Saga) -> Form:
-    """Narrow the Region's lists of neighbours to a region (a place that
-    sits inside no other) and a kind; both blank shows them all."""
-    wanted = neighbour_filter.current(saga)
-
-    def fields() -> list[DialogField]:
-        lands = neighbour_filter.tribunals(saga)
-        return [
-            *(
-                [
-                    DialogField(
-                        "tribunal",
-                        "Tribunal's lands",
-                        "select",
-                        wanted.tribunal or None,
-                        options=[(escape(t.name), t.id) for t in lands],
-                        allow_blank=True,
-                        placeholder="(any)",
-                        hint="What lies in its lands, whoever it belongs to.",
-                    )
-                ]
-                if lands
-                else []
-            ),
-            DialogField(
-                "region",
-                "Region",
-                "select",
-                wanted.region or None,
-                options=[
-                    (escape(p.name), p.id) for p in neighbour_filter.regions(saga)
-                ],
-                allow_blank=True,
-                placeholder="(any)",
-                hint="A neighbour inside it at any depth, or the region itself.",
-            ),
-            DialogField(
-                "kind",
-                "Kind",
-                "select",
-                wanted.kind or None,
-                options=[(k.name, k.key) for k in neighbour_filter.kinds(saga)],
-                allow_blank=True,
-                placeholder="(any)",
-                hint="Blank them all to show every neighbour.",
-            ),
-        ]
-
-    def apply(values: dict[str, Any]) -> None:
-        neighbour_filter.choose(
-            saga,
-            neighbour_filter.Filter(
-                region=values.get("region") or "",
-                kind=values.get("kind") or "",
-                tribunal=values.get("tribunal") or "",
-            ),
-        )
-
-    return Form("Filter Neighbours", fields, apply, save_label="Filter")
-
-
 def region_ops(saga: Saga) -> dict[str, SectionOps]:
     """Every list of the Region the core edits, by section id: each
     group's, and the open stories (whose Edit is their Diary entry's)."""

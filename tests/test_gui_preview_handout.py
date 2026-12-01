@@ -51,7 +51,6 @@ def _letter(saga: Saga) -> None:
             ],
         )
     ]
-    handouts.choose_story(saga, "")
 
 
 def _page(saga: Saga, ran: list[commands.Command]) -> SagaContentPage:

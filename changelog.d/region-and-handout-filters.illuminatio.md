@@ -1,0 +1,1 @@
+**Filter neighbours and Handouts on the same bar.** The Region's neighbours and Saga Content's Handouts have the spell pages' filter bar, on the desktop and in the terminal: search, a count and Clear filters, with Tribunal, Region and Kind for neighbours and Story for Handouts. It replaces their old filter forms, and the filters come back next launch.

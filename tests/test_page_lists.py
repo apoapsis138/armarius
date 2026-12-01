@@ -26,10 +26,9 @@ def test_the_spell_lists_take_the_spells_catalogs_filters() -> None:
     for page in (pls.SAGA_CONTENT_SPELLS, pls.CHARACTER_SPELLS):
         assert page.filters == cf.CATALOGS["spells"].filters
         assert page.things == "spells"
-    assert set(pls.PAGE_LISTS) == {
-        pls.SAGA_CONTENT_SPELLS.key,
-        pls.CHARACTER_SPELLS.key,
-    }
+    assert {pls.SAGA_CONTENT_SPELLS.key, pls.CHARACTER_SPELLS.key} <= set(
+        pls.PAGE_LISTS
+    )
 
 
 def test_a_spells_entry_has_the_pickers_facets() -> None:

@@ -16,7 +16,6 @@ from ars_magica_manager import (
     handout_arrangement,
     handout_layout,
     handout_list,
-    handouts,
     paths,
     shows,
     viewing,
@@ -194,7 +193,6 @@ def test_no_live_record_is_offered_for_a_written_handout() -> None:
 def test_show_from_the_list_starts_on_the_chosen_handout() -> None:
     saga, _session, _book = _begun()
     _letter(saga)
-    handouts.choose_story(saga, "")
 
     form = show_forms.show_handout(saga, 0)
 
