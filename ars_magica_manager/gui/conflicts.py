@@ -92,6 +92,19 @@ def _text(g: QPainter, at: QPointF, words: str, f: QFont, colour: str) -> None:
     g.drawText(at, words)
 
 
+#: A fighter's Fatigue pips: one per level past Fresh.
+PIPS = len(FATIGUE_LEVELS) - 1
+
+
+def _pips(g: QPainter, fx: float, cy: float, level: int, colour: str) -> None:
+    """The Fatigue pips from `fx`, on the line `cy`, the first `level`
+    filled."""
+    for k in range(PIPS):
+        g.setPen(QPen(QColor(colour), 1))
+        g.setBrush(QBrush(QColor(colour)) if k < level else Qt.BrushStyle.NoBrush)
+        g.drawEllipse(QRectF(fx + k * 13, cy - 5, 10, 10))
+
+
 #: The breach ring's radius, and the gap between it and its label.
 RING, RING_GAP = 28, 6
 
@@ -558,10 +571,19 @@ class FightBody(QWidget):
         down = fighter.down()
         f = font(VALUE, italic=down)
         name = fighter.name + ("  (vanguard)" if vanguard else "")
+        names = QRectF(row.left(), row.top(), row.width() * 0.4, row.height())
+        right = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight
+        room = names.width()
+        if fighter.combatant.out and not fighter.wounds.dead:
+            # Why the fighter is out goes beside the name, set right.
+            hint = font(HINT, italic=True)
+            out = _elided(fighter.combatant.out, hint, room / 2)
+            _boxed(g, names, out, hint, p["label"], right)
+            room -= QFontMetricsF(hint).horizontalAdvance(out) + 8
         _boxed(
             g,
-            QRectF(row.left(), row.top(), row.width() * 0.4, row.height()),
-            _elided(name, f, row.width() * 0.4),
+            names,
+            _elided(name, f, max(0.0, room)),
             f,
             p["dim"] if down else p["foreground"],
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -588,20 +610,14 @@ class FightBody(QWidget):
                 g.drawRect(box)
                 x += 12
             x += 6
-        # The Fatigue pips, or a fallen fighter's state in their place, set
-        # right in the room the wound boxes leave.
-        pips = len(FATIGUE_LEVELS) - 1
-        fx = row.right() - pips * 13
-        column = QRectF(x, row.top(), row.right() - x, row.height())
-        right = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight
+        fx = row.right() - PIPS * 13
         if w.dead:
-            f = font(HINT, bold=True)
-            _boxed(g, column, "Dead", f, p["heading"], right)
-            return
-        if fighter.combatant.out:
-            f = font(HINT, italic=True)
-            out = _elided(fighter.combatant.out, f, column.width())
-            _boxed(g, column, out, f, p["label"], right)
+            # "Dead" in the pips' place, set right in the room the wound
+            # boxes leave (at least the pips' own, should many wounds fill
+            # the row).
+            left = min(x, fx)
+            column = QRectF(left, row.top(), row.right() - left, row.height())
+            _boxed(g, column, "Dead", font(HINT, bold=True), p["heading"], right)
             return
         holder = (
             fighter.character if fighter.character is not None else fighter.combatant
@@ -611,13 +627,7 @@ class FightBody(QWidget):
             if holder.fatigue_level in FATIGUE_LEVELS
             else 0
         )
-        for k in range(pips):
-            pip = QRectF(fx + k * 13, cy - 5, 10, 10)
-            g.setPen(QPen(QColor(p["text-accent"]), 1))
-            g.setBrush(
-                QBrush(QColor(p["text-accent"])) if k < level else Qt.BrushStyle.NoBrush
-            )
-            g.drawEllipse(pip)
+        _pips(g, fx, cy, level, p["text-accent"])
 
     def _blow(self, g: QPainter, rect: QRectF) -> None:
         p, fight = self.p, self.fight

@@ -307,7 +307,7 @@ def test_a_siege_between_lords_names_and_flies_their_arms(app):
     assert any(t.startswith("Sieges (") for t in titles)
 
 
-def test_a_fallen_fighters_state_takes_the_fatigue_column_clear_of_its_wounds(
+def test_a_dead_fighter_shows_dead_in_the_fatigue_column_an_out_one_keeps_its_pips(
     app, monkeypatch
 ):
     saga = _saga()
@@ -334,22 +334,42 @@ def test_a_fallen_fighters_state_takes_the_fatigue_column_clear_of_its_wounds(
             real_text(g, at, words, *a),
         ),
     )
+    pips: list[QPointF] = []
+    real_pips = drawing._pips
+    monkeypatch.setattr(
+        drawing,
+        "_pips",
+        lambda g, fx, cy, *a: (pips.append(QPointF(fx, cy)), real_pips(g, fx, cy, *a)),
+    )
     page = FightPage(saga, fight, PALETTES[0], lambda _c: None, lambda _c: None)
     page.resize(1366, 768)
     page.grab()
 
-    for state in ("Dead", "Disengaged"):
-        [rect] = [r for r, words in boxed if words == state]
-        last_wound = max(
-            at.x()
-            for at, words in letters
-            if words == "I" and abs(at.y() - rect.center().y() - 4) < 2
+    def on_row(rect: QRectF, at: QPointF, drop: float = 0) -> bool:
+        # The two sides' rows share their lines; a side is ~400 px wide.
+        return (
+            abs(at.y() - drop - rect.center().y()) < 2
+            and abs(at.x() - rect.center().x()) < 420
         )
-        assert rect.left() > last_wound + 12 + 2  # the I box, and room after
-        assert (
-            QFontMetricsF(drawing.font(drawing.HINT)).horizontalAdvance(state)
-            <= rect.width()
+
+    def row_letter(rect: QRectF, letter: str) -> float:
+        return next(
+            at.x() for at, words in letters if words == letter and on_row(rect, at, 4)
         )
+
+    # Dead takes the pips' place, after the wound boxes, and fits there.
+    [rect] = [r for r, words in boxed if words == "Dead"]
+    assert rect.left() > row_letter(rect, "I") + 12 + 2  # the I box, and room after
+    assert not [at for at in pips if on_row(rect, at)]
+    assert (
+        QFontMetricsF(drawing.font(drawing.HINT)).horizontalAdvance("Dead")
+        <= rect.width()
+    )
+    # An out fighter's Fatigue still matters: its word goes beside its
+    # name, before the wound boxes, and its pips stay.
+    [rect] = [r for r, words in boxed if words == "Disengaged"]
+    assert rect.right() <= row_letter(rect, "L")
+    assert [at for at in pips if on_row(rect, at)]
 
 
 # -- the siege page's chronicle --
