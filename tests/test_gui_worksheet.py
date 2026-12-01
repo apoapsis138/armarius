@@ -28,7 +28,13 @@ from ars_magica_manager.gui.manage import ModeToggle
 from ars_magica_manager.gui.pages import RecordHeader
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.gui.worksheet import MeterBar, WorksheetPage, step_mark
+from ars_magica_manager.gui.worksheet import (
+    MeterBar,
+    WorksheetPage,
+    budget_view,
+    step_mark,
+)
+from ars_magica_manager.markup import aligned
 from ars_magica_manager.models import VirtueFlawInstance
 from ars_magica_manager.style import fonts
 from ars_magica_manager.worksheet_feedback import Meter
@@ -201,6 +207,30 @@ def test_a_steps_meters_are_labelled_as_its_fields_are(app):
     font = meter.label_font()
     assert font.family() == fonts.SERIF
     assert font.capitalization() == QFont.Capitalization.SmallCaps
+
+
+def test_a_meters_empty_track_is_drawn_in_the_track_colour(app):
+    meter = MeterBar(Meter("Native Language", 0, 75), SCRIPTORUM)
+    meter.resize(600, MeterBar.HEIGHT)
+    image = meter.grab().toImage()
+    # The track starts after the label's 180 pixels (30% of 600).
+    ink = image.pixelColor(300, MeterBar.HEIGHT // 2)
+    want = QColor(SCRIPTORUM["track"])
+    assert abs(ink.red() - want.red()) <= 4
+    assert abs(ink.green() - want.green()) <= 4
+    assert abs(ink.blue() - want.blue()) <= 4
+
+
+def test_a_budgets_field_values_keep_their_bold(app):
+    view = budget_view(
+        aligned([("Points", "[b]3 spent, 4 left[/]"), ("Age", "25")]), SCRIPTORUM
+    )
+    total = next(
+        label for label in view.findChildren(QLabel) if "3 spent" in label.text()
+    )
+    assert "font-weight:700" in total.text() or total.font().bold()
+    age = next(label for label in view.findChildren(QLabel) if label.text() == "25")
+    assert not age.font().bold()
 
 
 def test_a_rows_verbs_are_greyed_out_where_they_cant_act(app):
