@@ -11,6 +11,8 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QApplication
 from screen_helpers import _sample_saga_with_covenant
 
@@ -66,10 +68,54 @@ def test_the_help_body_is_the_book_face_about_75_characters_a_line_centred() -> 
     font = page.page.document().defaultFont()
     assert (font.family(), font.pointSizeF()) == (fonts.SERIF, tokens.VALUE.size)
     longest = max(len(line.strip()) for line in _lines(page))
-    assert 60 <= longest <= 90, longest
+    assert 65 <= longest <= 85, longest
     margins = page.page.viewportMargins()
     assert margins.left() > 100
     assert abs(margins.left() - margins.right()) <= 1
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_wheel_scrolls_over_the_bands_beside_the_column() -> None:
+    window, page = _help_at_1366x768()
+    browser = page.page
+    bar = browser.verticalScrollBar()
+    assert bar.maximum() > 0
+    bar.setValue(0)
+    band = QPointF(10, browser.height() / 2)
+    wheel = QWheelEvent(
+        band,
+        browser.mapToGlobal(band),
+        QPoint(),
+        QPoint(0, -120),
+        Qt.MouseButton.NoButton,
+        Qt.KeyboardModifier.NoModifier,
+        Qt.ScrollPhase.NoScrollPhase,
+        False,
+    )
+    QApplication.sendEvent(browser, wheel)
+    assert bar.value() > 0
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_code_block_keeps_its_monospace_face() -> None:
+    window, page = _help_at_1366x768()
+    page.show_topic("guide-hosting-zerotier")
+    for _ in range(6):
+        QApplication.processEvents()
+    faces: set[str] = set()
+    block = page.page.document().begin()
+    while block.isValid():
+        if block.blockFormat().nonBreakableLines() and block.text().strip():
+            fragments = block.begin()
+            while not fragments.atEnd():
+                fragment = fragments.fragment()
+                if fragment.isValid():
+                    faces.add(fragment.charFormat().font().family())
+                fragments += 1
+        block = block.next()
+    assert faces == {"monospace"}
     window.close()
 
 

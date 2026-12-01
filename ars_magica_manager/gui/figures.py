@@ -217,14 +217,15 @@ class FactPair(QLabel):
     """One of a card's facts on one line: its label in small capitals, then
     its value; a value not set is a dim dash. A value longer than the card
     is wide wraps, but non-breaking spaces hold the label and the value's
-    first word together, so a label never ends a line alone."""
+    first word together, so a label never ends a line alone. A value of
+    several lines keeps its breaks."""
 
     def __init__(self, fact: cs.Fact, p: Palette) -> None:
-        self.label = fact.label
+        self.fact_label = fact.label
         shown = (
             f'<span style="color:{p["dim"]}">—</span>'
             if fact.missing
-            else html.escape(fact.value)
+            else html.escape(fact.value).replace("\n", "<br>")
         )
         label = html.escape(fact.label).replace(" ", "&nbsp;")
         super().__init__(
@@ -235,16 +236,18 @@ class FactPair(QLabel):
         self.setFont(serif(VALUE))
         self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
         self.setWordWrap(True)
-
-    def sizeHint(self) -> QSize:
-        """As wide as the pair on one line (a wrapping label would ask for
-        less, and wrap the pair sooner than it must)."""
+        # Worked out once: the layout asks for the size hint on every pass.
         document = QTextDocument()
         document.setDefaultFont(self.font())
         document.setDocumentMargin(0)
         document.setHtml(self.text())
+        self._one_line = math.ceil(document.idealWidth())
+
+    def sizeHint(self) -> QSize:
+        """As wide as the pair on one line (a wrapping label would ask for
+        less, and wrap the pair sooner than it must)."""
         margins = self.contentsMargins()
-        width = math.ceil(document.idealWidth()) + margins.left() + margins.right()
+        width = self._one_line + margins.left() + margins.right()
         return QSize(width, self.heightForWidth(width))
 
 

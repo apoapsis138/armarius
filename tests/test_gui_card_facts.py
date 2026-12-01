@@ -77,12 +77,13 @@ def test_cards_facts_never_split_a_label_from_its_value_at_1366x768() -> None:
         assert card is not None, pair.text()
         inside = card.contentsRect()
         where = pair.mapTo(card, pair.rect().topLeft())
-        assert where.x() + pair.width() <= inside.right() + 1, pair.label
+        label = pair.fact_label
+        assert where.x() + pair.width() <= inside.right() + 1, label
         one_line = pair.fontMetrics().lineSpacing() * 1.6
         if pair.sizeHint().width() <= pair.width():
-            assert pair.height() < one_line, pair.label
-        assert _first_line(pair, pair.width()).startswith(pair.label)
-        assert len(_first_line(pair, pair.width())) > len(pair.label) + 1, pair.label
+            assert pair.height() < one_line, label
+        assert _first_line(pair, pair.width()).startswith(label)
+        assert len(_first_line(pair, pair.width())) > len(label) + 1, label
     window.close()
 
 
@@ -127,3 +128,11 @@ def test_a_missing_value_is_a_dim_dash() -> None:
     pair = box.findChild(FactPair)
     assert pair is not None
     assert "—" in pair.text() and PALETTES[0]["dim"] in pair.text()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_value_of_several_lines_keeps_its_line_breaks() -> None:
+    box = card_facts([Fact("Concerns", "A <rival>\nA debt")], PALETTES[0])
+    pair = box.findChild(FactPair)
+    assert pair is not None
+    assert "A &lt;rival&gt;<br>A debt" in pair.text()

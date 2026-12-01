@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, QUrl
+from PySide6.QtCore import QEvent, Qt, QUrl
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -24,8 +24,10 @@ from PySide6.QtGui import (
     QTextCharFormat,
     QTextCursor,
     QTextDocument,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import (
+    QApplication,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -51,25 +53,41 @@ _HERE_HEADING = "THIS SCREEN"
 _TOPIC = Qt.ItemDataRole.UserRole
 #: The page's measure: about this many characters to a line, as a book's.
 MEASURE = 75
+#: Running text whose mean letter width sets the measure.
+_SAMPLE = "The quick brown fox jumps over the lazy dog, and then rests a while. "
 
 
 class MeasuredPage(QTextBrowser):
     """Help's page: the body in the book face at the value size, set to
-    about MEASURE characters a line in a column centred in the space."""
+    about MEASURE characters a line in a column centred in the space by
+    the viewport's margins (a document's root frame ignores its own side
+    margins). The wheel still scrolls over the bands beside the column."""
 
     def __init__(self) -> None:
         super().__init__()
-        self.setFont(serif(VALUE))
-        self.document().setDefaultFont(serif(VALUE))
-
-    def measure(self) -> int:
-        """The column's width, in pixels."""
-        return round(QFontMetricsF(serif(VALUE)).averageCharWidth() * MEASURE)
+        body = serif(VALUE)
+        self.setFont(body)
+        self.document().setDefaultFont(body)
+        # The column holds MEASURE characters of running text plus the
+        # document's margins. A sentence's mean advance, not the font's
+        # average character width, which runs wide for a book face.
+        mean = QFontMetricsF(body).horizontalAdvance(_SAMPLE) / len(_SAMPLE)
+        self.measure = round(mean * MEASURE + 2 * self.document().documentMargin())
 
     def resizeEvent(self, event: QResizeEvent) -> None:
-        side = max(0, (self.width() - self.measure()) // 2)
+        bar = self.verticalScrollBar()
+        room = self.contentsRect().width() - (bar.width() if bar.isVisible() else 0)
+        side = max(0, (room - self.measure) // 2)
         self.setViewportMargins(side, 0, side, 0)
         super().resizeEvent(event)
+
+    def event(self, event: QEvent) -> bool:
+        # A wheel over the bands beside the column lands on the frame, not
+        # the viewport, and a scroll area leaves it unhandled there.
+        if event.type() == QEvent.Type.Wheel and isinstance(event, QWheelEvent):
+            QApplication.sendEvent(self.viewport(), event)
+            return True
+        return super().event(event)
 
 
 class HelpPage(QWidget):
@@ -224,8 +242,11 @@ class HelpPage(QWidget):
 
     def _rubricate(self) -> None:
         """Set the page's headings in the serif, in the heading colour,
-        as the rest of the app's are, and its code and key names in the
-        data face."""
+        as the rest of the app's are, and its inline code and key names
+        (marked fixed pitch; a code block is set in the monospace family
+        instead, and keeps it) in the data face. The ranges are found
+        first and coloured after, since merging a format can split the
+        fragments being walked."""
         heading = QTextCharFormat()
         heading.setForeground(QColor(self.p["heading"]))
         heading.setFontFamilies([pictures.SERIF])
@@ -234,26 +255,27 @@ class HelpPage(QWidget):
         code = QTextCharFormat()
         code.setFont(data_font(DATA))
         code.setFontFixedPitch(False)
-        block = self.page.document().begin()
+        document = self.page.document()
+        ranges: list[tuple[int, int, QTextCharFormat]] = []
+        block = document.begin()
         while block.isValid():
             if block.blockFormat().headingLevel():
-                cursor = QTextCursor(block)
-                cursor.select(QTextCursor.SelectionType.BlockUnderCursor)
-                cursor.mergeCharFormat(heading)
+                ranges.append((block.position(), block.length() - 1, heading))
             fragments = block.begin()
             while not fragments.atEnd():
                 fragment = fragments.fragment()
                 found = fragment.charFormat() if fragment.isValid() else None
-                if found is not None and (found.isAnchor() or found.fontFixedPitch()):
-                    cursor = QTextCursor(self.page.document())
-                    cursor.setPosition(fragment.position())
-                    cursor.setPosition(
-                        fragment.position() + fragment.length(),
-                        QTextCursor.MoveMode.KeepAnchor,
-                    )
-                    cursor.mergeCharFormat(link if found.isAnchor() else code)
+                if found is not None and found.isAnchor():
+                    ranges.append((fragment.position(), fragment.length(), link))
+                elif found is not None and found.fontFixedPitch():
+                    ranges.append((fragment.position(), fragment.length(), code))
                 fragments += 1
             block = block.next()
+        for start, length, format_ in ranges:
+            cursor = QTextCursor(document)
+            cursor.setPosition(start)
+            cursor.setPosition(start + length, QTextCursor.MoveMode.KeepAnchor)
+            cursor.mergeCharFormat(format_)
 
     def _scroll_to(self, topic_id: str) -> None:
         """Scroll the page to `topic_id`'s heading (its top for a page)."""
