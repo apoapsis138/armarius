@@ -13,7 +13,6 @@ from textual.widgets import Checkbox, Input, Select, Static, TabPane, TextArea, 
 
 from ars_magica_manager import (
     battles,
-    handouts,
     library_holding,
     place_events,
     sieges,
@@ -885,7 +884,7 @@ async def test_the_handouts_list_edits_and_deletes_the_chosen_handout():
         assert app.screen is workspace
 
 
-async def test_slash_narrows_the_handouts_to_one_story_and_e_follows_it():
+async def test_the_handouts_bar_narrows_to_one_story_and_e_follows_it():
     case = ListCase(
         ("saga_content",),
         "section-handouts",
@@ -904,20 +903,23 @@ async def test_slash_narrows_the_handouts_to_one_story_and_e_follows_it():
     ]
     storage.save_saga(saga)
     app = ArsMagicaManagerApp()
-    try:
-        async with app.run_test(size=(140, 70)) as pilot:
-            _workspace, view = await _open(pilot, app, case)
-            await _press(pilot, app, "slash", FieldsDialog)
-            dialog = app.screen
-            dialog.query_one("#fld-story", Select).value = "st1"
-            dialog.query_one("#btn-save").press()
-            assert await wait_until(pilot, lambda: app.screen is _workspace)
-            # Row 0 is now the tower's: e opens it, not the first written.
-            await _choose_row(pilot, view, case, 0)
-            await _press(pilot, app, "e", FieldsDialog)
-            assert app.screen.query_one("#fld-title", Input).value == "Of the tower"
-    finally:
-        handouts.choose_story(saga, "")
+    async with app.run_test(size=(140, 70)) as pilot:
+        workspace, view = await _open(pilot, app, case)
+        # / goes to the list's search, over the filter row.
+        await pilot.press("slash")
+        assert await wait_until(
+            pilot, lambda: getattr(app.focused, "id", None) == "handout-search"
+        )
+        story = view.query_one("#handout-filter-0", Select)
+        assert str(story.prompt) == "Any Story"
+        story.value = "The Black Tower"
+        count = view.query_one("#handout-count", Static)
+        assert await wait_until(pilot, lambda: str(count.render()) == "1 of 2")
+        assert app.screen is workspace
+        # Row 0 is now the tower's: e opens it, not the first written.
+        await _choose_row(pilot, view, case, 0)
+        await _press(pilot, app, "e", FieldsDialog)
+        assert app.screen.query_one("#fld-title", Input).value == "Of the tower"
 
 
 # -- Saga Content's own lists --

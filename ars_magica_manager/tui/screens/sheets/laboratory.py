@@ -652,9 +652,9 @@ class LaboratorySheetView(SheetView):
         }
 
     def _lab_text_list(self) -> LabTextListView:
-        """The Lab Texts database, read for the lab's owner;
-        rebuilt with the lab's other books (a book's Type can change) and
-        when the owner does."""
+        """The Lab Texts database, read for the lab's owner; listed again
+        with the lab's other books (a book's Type can change) and when the
+        owner does (Readable only follows them)."""
         view = LabTextListView(
             self.saga,
             lambda: lt.texts_of(self.saga, "laboratory", self.laboratory.id),

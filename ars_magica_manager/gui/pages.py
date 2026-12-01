@@ -48,6 +48,7 @@ from .. import (
     viewing,
     world,
 )
+from .. import page_lists as pls
 from .. import saga_overview as ov
 from ..commands import Command, SectionOps
 from ..forms import diary as diary_forms
@@ -71,6 +72,7 @@ from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
 from .figures import fact_grid
+from .filter_bar import page_list_bar
 from .menus import ICONS as menu_icons
 from .menus import Placer
 from .saga_settings import SettingsChapter
@@ -88,7 +90,6 @@ from .widgets import (
     clear_layout,
     display_name,
     edit_button,
-    filter_choice,
     scrolling_page,
     serif,
     set_anchor,
@@ -487,59 +488,6 @@ def group_cards(
     return card_grid(cards)
 
 
-class NeighbourFilterBar(QWidget):
-    """What the Region's neighbours are narrowed to, as quiet drop-downs
-    on one line (neighbour_filter.Filter): a Tribunal's lands (while a
-    place names one), a region and a kind."""
-
-    def __init__(self, saga: Saga, p: Palette) -> None:
-        super().__init__()
-        self.saga = saga
-        wanted = neighbour_filter.current(saga)
-        self.region = filter_choice(
-            "Every region", [(r.name, r.id) for r in neighbour_filter.regions(saga)]
-        )
-        self.kind = filter_choice(
-            "Every kind", [(k.name, k.key) for k in neighbour_filter.kinds(saga)]
-        )
-        lands = neighbour_filter.tribunals(saga)
-        #: Whose lands, only while some place names a Tribunal.
-        self.tribunal = (
-            filter_choice("Every Tribunal", [(t.name, t.id) for t in lands])
-            if lands
-            else None
-        )
-        row = QHBoxLayout(self)
-        # Level with the heading's words beside it.
-        row.setContentsMargins(0, 8, 0, 0)
-        row.setSpacing(10)
-        row.addStretch(1)
-        row.addWidget(text("Show", p["dim"], serif(12, italic=True)))
-        shown = [(self.region, wanted.region), (self.kind, wanted.kind)]
-        if self.tribunal is not None:
-            shown.insert(0, (self.tribunal, wanted.tribunal))
-        for combo, value in shown:
-            combo.setObjectName("quiet")
-            combo.setCurrentIndex(max(combo.findData(value or None), 0))
-            row.addWidget(combo)
-
-    def wanted(self) -> neighbour_filter.Filter:
-        return neighbour_filter.Filter(
-            region=self.region.currentData() or "",
-            kind=self.kind.currentData() or "",
-            tribunal=(
-                self.tribunal.currentData() or "" if self.tribunal is not None else ""
-            ),
-        )
-
-    def changed(self, then: Callable[[], None]) -> None:
-        """Call `then` whenever a drop-down changes."""
-        for combo in (self.region, self.kind, self.tribunal):
-            if combo is None:
-                continue
-            combo.currentIndexChanged.connect(lambda _index: then())
-
-
 def _region_facts(saga: Saga, p: Palette, open_neighbour: Open) -> QWidget:
     """The Region's facts, Threat due with a leaf that opens the threat."""
     beside: dict[str, QWidget] = {}
@@ -733,11 +681,11 @@ def region_chapter(
     adds one; its facts (Threat due with a leaf that opens the threat),
     under the Neighbours heading with `buttons` (More's actions on the
     Region) at its right,
-    then each group's neighbours the filter lets through as cards, the
-    filter's quiet drop-downs at the right of the first group's heading,
-    and the New card that adds one; then the troupe's open stories. A
-    line of chips under the heading turns the groups into the Region by
-    place, each name a link `follow` opens."""
+    then a line of chips that turns the groups into the Region by place,
+    each name a link `follow` opens; the filter bar (page_lists, while
+    there are neighbours and the groups show); each group's neighbours
+    the bar lets through as cards, and the New card that adds one; then
+    the troupe's open stories."""
     facts = _region_facts(saga, p, open_neighbour)
     opened = follow or (
         lambda found: open_neighbour(found.id) if found.kind == "neighbours" else None
@@ -746,56 +694,70 @@ def region_chapter(
     parts: list[QWidget] = [
         *_tribunals_parts(saga, p, open_tribunal, new_tribunal),
         _heading_with(chapter_title(region_sheet.neighbours_title(saga), p), buttons),
+        facts,
     ]
-    groups = QWidget()
-    holder = QVBoxLayout(groups)
-    holder.setContentsMargins(0, 0, 0, 0)
-    holder.setSpacing(12)
-    bar = NeighbourFilterBar(saga, p) if saga.neighbours else None
 
-    def heading(words: str, first: bool) -> QWidget:
-        """A group's heading; the first shown carries the filter."""
-        title = chapter_title(words, p)
-        return title if bar is None or not first else _heading_with(title, [bar], 16)
+    def holder() -> tuple[QWidget, QVBoxLayout]:
+        widget = QWidget()
+        column = QVBoxLayout(widget)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(12)
+        return widget, column
 
-    def fill() -> None:
-        if bar is not None:
-            bar.setParent(None)
-        clear_layout(holder)
-        holder.addWidget(_view_chips(saga, p, fill))
+    # The chips and the groups are drawn again as they change; the bar
+    # between them stays, so typing in its search keeps its place.
+    chips, chips_column = holder()
+    groups, groups_column = holder()
+    #: The groups whose every card was asked for.
+    every: set[str] = set()
+
+    def fill_groups() -> None:
+        clear_layout(groups_column)
         if region_sheet.view(saga) == region_sheet.BY_PLACE:
-            holder.addWidget(_by_place(saga, p, opened))
+            groups_column.addWidget(_by_place(saga, p, opened))
             return
-        first = True
         for group in neighbours.groups_shown(saga):
             members = neighbour_filter.shown(saga, group.key)
             if not members:
                 continue
-            holder.addWidget(heading(region_sheet.group_title(saga, group.key), first))
-            first = False
-            holder.addWidget(
-                group_cards(saga, group.key, members, every, p, open_neighbour, fill)
+            groups_column.addWidget(
+                chapter_title(region_sheet.group_title(saga, group.key), p)
             )
-        if saga.neighbours and first:
-            if bar is not None:
-                holder.addWidget(bar)
-            holder.addWidget(
-                text("None match the filter.", p["dim"], serif(12.5, italic=True))
+            groups_column.addWidget(
+                group_cards(
+                    saga, group.key, members, every, p, open_neighbour, fill_groups
+                )
+            )
+        if saga.neighbours and not groups_column.count():
+            groups_column.addWidget(
+                text(pls.NOTHING_MATCHES, p["dim"], serif(12.5, italic=True))
             )
 
-    #: The groups whose every card was asked for.
-    every: set[str] = set()
+    bar = (
+        page_list_bar(
+            pls.REGION_NEIGHBOURS,
+            lambda: neighbour_filter.entries(saga),
+            p,
+            lambda _shown: fill_groups(),
+            narrow=lambda chosen, typed: neighbour_filter.choose(saga, chosen, typed),
+        )
+        if saga.neighbours
+        else None
+    )
 
-    def refilter() -> None:
-        assert bar is not None
-        neighbour_filter.choose(saga, bar.wanted())
-        fill()
+    def fill() -> None:
+        clear_layout(chips_column)
+        chips_column.addWidget(_view_chips(saga, p, fill))
+        # Only the groups are filtered, not the Region by place. (Shown
+        # only once on the page: a widget shown with no parent is a window.)
+        if bar is not None and region_sheet.view(saga) == region_sheet.BY_PLACE:
+            bar.hide()
+        elif bar is not None and bar.parentWidget() is not None:
+            bar.show()
+        fill_groups()
 
-    parts.append(facts)
-    if bar is not None:
-        bar.changed(refilter)
     fill()
-    parts.append(groups)
+    parts += [chips, *([bar] if bar is not None else []), groups]
     if new is not None:
         parts.append(card_grid(with_new([], new)))
     elif not saga.neighbours:

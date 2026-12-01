@@ -14,6 +14,7 @@ from screen_helpers import (
     _select,
     _select_character,
     _select_covenant,
+    _show_tab,
 )
 from support import click_when_shown, close_worksheet, menu, wait_until
 from textual.widgets import Collapsible, Input, ListView, Select, Static, Tree
@@ -333,4 +334,7 @@ async def test_selecting_character_shows_sheet_fields():
         assert "Affinity with Creo" in _character_vf_labels(view)
         creo_row = view._art_row_label("Creo")
         assert "Creo (Cr)" in creo_row and "10" in creo_row and "55" in creo_row
+        # Known Spells, with its search and filter bar, is built with the
+        # Hermetic Magic tab, the first time that tab is shown.
+        await _show_tab(pilot, app, "tab-hermetic")
         assert "Ball of Abysmal Flame" in _known_spell_labels(view)

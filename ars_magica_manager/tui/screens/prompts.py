@@ -22,10 +22,8 @@ from textual.widgets.option_list import Option
 
 from ... import hosted_signin
 from ... import house_rules as hr
-from ... import lab_texts as lt
 from ... import players as pl
 from ... import saga_content as sc
-from ...arts import FORMS, TECHNIQUES
 from ...commands import Form, Picked
 from ...form_spec import DialogField, pairs
 from ...forms import ability as ability_forms
@@ -42,7 +40,6 @@ from ...forms.advance import AdvanceText
 from ...markup import escape
 from ...models import (
     LAB_ACTIVITIES,
-    LAB_TEXT_KINDS,
     SEASONS,
     Ability,
     ArcaneConnection,
@@ -330,55 +327,6 @@ def _ritual_again_dialog(
         validate=problem,
         live=live,
         build=lambda values: (values["vis_art"], values["vis_from"]),
-    )
-
-
-def _lab_text_filter_dialog(current: lt.Filter) -> FieldsDialog[lt.Filter]:
-    """Narrow a laboratory's Lab Texts: by kind, Technique,
-    Form, a range of levels, and to those its owner can read. Everything
-    left blank shows them all. Builds the Filter."""
-
-    def build(values: dict[str, Any]) -> lt.Filter:
-        return lt.Filter(
-            kind=values.get("kind") or "",
-            technique=values.get("technique") or "",
-            form=values.get("form") or "",
-            min_level=values.get("min_level"),
-            max_level=values.get("max_level"),
-            readable=bool(values.get("readable")),
-        )
-
-    def choice(key: str, label: str, value: str, options: Sequence[str]):
-        return DialogField(
-            key,
-            label,
-            "select",
-            value or None,
-            options=[(option, option) for option in options],
-            allow_blank=True,
-            placeholder="(any)",
-        )
-
-    return FieldsDialog(
-        "Filter Lab Texts",
-        [
-            choice("kind", "Kind", current.kind, LAB_TEXT_KINDS),
-            choice("technique", "Technique", current.technique, TECHNIQUES),
-            choice("form", "Form", current.form, FORMS),
-            DialogField("min_level", "Lowest level", "optint", current.min_level),
-            DialogField("max_level", "Highest level", "optint", current.max_level),
-            DialogField(
-                "readable",
-                "Readable only",
-                "check",
-                current.readable,
-                hint="Leaves out raw texts the laboratory's owner hasn't decoded. "
-                "Blank everything to show them all.",
-            ),
-        ],
-        save_label="Filter",
-        validate=lambda values: lt.filter_problem(build(values)),
-        build=build,
     )
 
 

@@ -1,7 +1,9 @@
-"""The page lists on the filter bar (Saga Content's Spells, a character's
-Spells), each declared as a picker is: what it lists and the filters it
-offers, here a catalog's (catalog_filters.CATALOGS). Both front-ends build
-the page's bar from the declaration, and narrow its entries (Choices with
+"""The page lists on the filter bar (Saga Content's Spells and Handouts, a
+character's Spells, a laboratory's Lab Texts, the Armarium, the Custodia
+Mirabilium and The Region's neighbours), each declared as a picker is:
+what it lists and the filters it offers, a catalog's
+(catalog_filters.CATALOGS) or its own. Both front-ends build the page's
+bar from the declaration (Builder), and narrow its entries (Choices with
 their facets) with commands.passes.
 
 The filters chosen on a page list (never its typed search) are kept in
@@ -18,38 +20,124 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import catalog, hosting, settings
+from . import catalog, hosting, neighbours, settings, stores
+from . import lab_texts as lt
 from . import spells as spl
-from .catalog_filters import CATALOGS, Facet, Filter
+from .arts import FORMS, TECHNIQUES
+from .catalog_filters import (
+    CATALOGS,
+    FORM,
+    KIND,
+    LEVEL,
+    NOTHING_MATCHES_ALL_SHOWN,
+    TECHNIQUE,
+    Facet,
+    Filter,
+    LevelRange,
+    Tick,
+)
 from .commands import Choice, blank, filter_values, passes
-from .models import Character, Saga, Spell
+from .models import LAB_TEXT_KINDS, Book, Character, Saga, Spell
+from .rules import book_seasons as bs
+from .rules import library
 
 #: The settings file's key for every page list's chosen filters.
 SETTING = "page_filters"
+
+#: What a page list with no Show everything says when its search and
+#: filters leave nothing: a picker's words.
+NOTHING_MATCHES = NOTHING_MATCHES_ALL_SHOWN
 
 
 @dataclass(frozen=True)
 class PageList:
     """A list on a page with the filter bar over it: its key in the
     settings file, what it holds in the plural (its search prompt), and
-    the catalog whose filters it offers."""
+    the catalog whose filters it offers, or its `own` filters where it
+    lists no catalog (Lab Texts, the Armarium, the Region's neighbours)."""
 
     key: str
     things: str
-    catalog: str
+    catalog: str = ""
+    own: tuple[Filter, ...] = ()
 
     @property
     def filters(self) -> tuple[Filter, ...]:
-        """Its filters, in bar order: its catalog's."""
-        return CATALOGS[self.catalog].filters
+        """Its filters, in bar order: its own, else its catalog's."""
+        return self.own or CATALOGS[self.catalog].filters
 
 
 SAGA_CONTENT_SPELLS = PageList("saga_content_spells", "spells", "spells")
 CHARACTER_SPELLS = PageList("character_spells", "spells", "spells")
 
+#: Lab Texts' tick for the texts the laboratory's owner can read.
+READABLE = "Readable only"
+
+#: The facets of Lab Texts and the stores are drop-downs, never chips: the
+#: bar sits in a page's column, and a row of chips would run past its edge.
+LAB_TEXTS = PageList(
+    "lab_texts",
+    "Lab Texts",
+    own=(
+        Facet(KIND, LAB_TEXT_KINDS, chips=False),
+        Facet(TECHNIQUE, TECHNIQUES, chips=False),
+        Facet(FORM, FORMS, chips=False),
+        LevelRange(LEVEL),
+        Tick(READABLE),
+    ),
+)
+
+#: The Armarium's and the Custodia's filters: who holds an item and its
+#: type, named in lower case so they read "Any holder", "Any type".
+HOLDER, TYPE = "holder", "type"
+
+
+def _store_list(store: stores.Store) -> PageList:
+    return PageList(
+        store.key,
+        store.nouns,
+        own=(
+            Facet(HOLDER, (stores.UNASSIGNED_WORDS,), alphabetical=True, chips=False),
+            Facet(TYPE, store.kinds, chips=False),
+        ),
+    )
+
+
+#: The Armarium's and the Custodia's lists, by the store's key.
+STORE_LISTS: dict[str, PageList] = {
+    key: _store_list(store) for key, store in stores.STORES.items()
+}
+
+#: The Region's and the Handouts' filters (the names their entries'
+#: facets use; Kind as a record picker's).
+TRIBUNAL, REGION, STORY = "Tribunal", "Region", "Story"
+
+#: The Region's neighbours: whose lands, which region (a place inside no
+#: other) and which kind, in New Neighbour's order.
+REGION_NEIGHBOURS = PageList(
+    "region_neighbours",
+    "neighbours",
+    own=(
+        Facet(TRIBUNAL, alphabetical=True),
+        Facet(REGION, alphabetical=True),
+        Facet(KIND, tuple(k.name for k in neighbours.KINDS.values())),
+    ),
+)
+
+#: The written Handouts, by the Story each belongs to.
+HANDOUTS = PageList("handouts", "Handouts", own=(Facet(STORY, alphabetical=True),))
+
 #: Every page list on the filter bar, by its key (Registry).
 PAGE_LISTS: dict[str, PageList] = {
-    page.key: page for page in (SAGA_CONTENT_SPELLS, CHARACTER_SPELLS)
+    page.key: page
+    for page in (
+        SAGA_CONTENT_SPELLS,
+        CHARACTER_SPELLS,
+        LAB_TEXTS,
+        *STORE_LISTS.values(),
+        REGION_NEIGHBOURS,
+        HANDOUTS,
+    )
 }
 
 
@@ -103,6 +191,64 @@ def known_spell_entries(saga: Saga, character: Character) -> list[Choice]:
             zip(character.spells_known, spells, strict=True)
         )
     ]
+
+
+def lab_text_entries(
+    saga: Saga, reader: Character | None, texts: Sequence[Book]
+) -> list[Choice]:
+    """`texts` as Lab Texts' entries, in their order: each its name, its
+    position in `texts` as its value, its spell and author (as the table
+    names them) for the search,
+    and its kind, Arts, level and whether `reader` (the laboratory's
+    owner) can use it as its facets."""
+    entries = []
+    for index, book in enumerate(texts):
+        technique, form = lt.arts(saga, book)
+        spell = library.book_spell(saga, book)
+        spell_name = spell.name if spell is not None else book.spell_name
+        entries.append(
+            Choice(
+                book.name,
+                index,
+                search=f"{spell_name} {bs.author_name(saga, book)}",
+                facets=(
+                    (KIND, lt.kind(book)),
+                    (TECHNIQUE, technique),
+                    (FORM, form),
+                    (LEVEL, str(lt.level(saga, book))),
+                    (READABLE, READABLE if lt.can_use(reader, book) else ""),
+                ),
+            )
+        )
+    return entries
+
+
+def store_entries(saga: Saga, store: stores.Store) -> list[Choice]:
+    """Every item of `store` as its list's entries, in list order: each
+    its name, its position in the store's items as its value, its other
+    columns for the search, and its holder ("Covenant: Fengheld", or
+    Unassigned) and type as its facets."""
+    entries = []
+    for index, item in enumerate(store.items(saga)):
+        name, *rest = store.cells(saga, item)
+        holder = store.holder(saga, item)
+        entries.append(
+            Choice(
+                name,
+                index,
+                search=" ".join(rest),
+                facets=(
+                    (
+                        HOLDER,
+                        stores.holder_label(holder)
+                        if holder is not None
+                        else stores.UNASSIGNED_WORDS,
+                    ),
+                    (TYPE, store.kind(item)),
+                ),
+            )
+        )
+    return entries
 
 
 def matching(

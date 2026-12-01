@@ -67,10 +67,8 @@ from ....actions import (
     NodeKind,
 )
 from ....forms import creation as creation_forms
-from ....forms import handouts as handout_forms
 from ....forms import menu as menu_forms
 from ....forms import menu_refresh, menu_steps, more
-from ....forms import neighbour as neighbour_forms
 from ....forms import page as page_forms
 from ....forms.more import MORE_MENU, NEW_MENU
 from ....markup import escape
@@ -1137,28 +1135,28 @@ class WorkspaceBase(Screen[None]):
 
     def _filter_target(self) -> str | None:
         """What / filters here: the Lab Texts list, the Spells list, a
-        magus's Known Spells or the Region's neighbours."""
+        magus's Known Spells, a store or the Region's neighbours."""
         if self._active_section() == LAB_TEXTS_SECTION:
             return "lab_texts"
         if self._active_section() == SPELL_SECTION:
             return "spells"
         if self._active_section() == section_verbs.KNOWN_SPELLS_SECTION:
             return "known_spells"
+        if self._active_section() in self._STORE_SECTIONS:
+            return "store"
         if self._active_section() in self._NEIGHBOUR_GROUP_SECTIONS:
             return "neighbours"
         if self._active_section() == HANDOUTS_SECTION:
             return "handouts"
         return None
 
+    _STORE_SECTIONS: ClassVar[frozenset[str]] = frozenset(
+        store.section for store in stores.STORES.values()
+    )
+
     def action_filter(self) -> None:
         target = self._filter_target()
-        if target == "lab_texts":
-            self.action_filter_lab_texts()
-        elif target == "neighbours":
-            self._filter_neighbours()
-        elif target == "handouts":
-            self._filter_handouts()
-        elif target in self._PAGE_LIST_SEARCH:
+        if target in self._PAGE_LIST_SEARCH:
             try:
                 self.query_one(self._PAGE_LIST_SEARCH[target]).focus()
             except NoMatches:
@@ -1167,36 +1165,17 @@ class WorkspaceBase(Screen[None]):
     #: A page list's search box (tui/screens/filter_row.PageListBar), by
     #: the filter target whose `/` moves to it.
     _PAGE_LIST_SEARCH: ClassVar[dict[str, str]] = {
+        "lab_texts": "#lab-text-search",
         "spells": "#spell-search",
         "known_spells": "#known-spell-search",
+        "store": "#store-search",
+        "neighbours": "#region-search",
+        "handouts": "#handout-search",
     }
-
-    def action_filter_lab_texts(self) -> None:
-        raise NotImplementedError
 
     _NEIGHBOUR_GROUP_SECTIONS: ClassVar[frozenset[str]] = frozenset(
         g.section_id for g in neighbours.GROUPS
     )
-
-    def _filter_neighbours(self) -> None:
-        """/ on a list of the Region: narrow every list to a region and a
-        kind (neighbour_filter), then redraw them and their titles."""
-
-        def done(_end: object) -> None:
-            if self._region_sheet_view is not None:
-                self._region_sheet_view.refresh_all()
-
-        run_steps(self.app, neighbour_forms.filter_form(self.saga), done)
-
-    def _filter_handouts(self) -> None:
-        """/ on the Handouts list: narrow it to one Story
-        (handouts.current_story), then redraw it and its title."""
-
-        def done(_end: object) -> None:
-            if self._saga_content_view is not None:
-                self._saga_content_view.refresh_all()
-
-        run_steps(self.app, handout_forms.filter_form(self.saga), done)
 
     def _key_labels(self) -> dict[str, str]:
         """Footer labels that depend on where focus is: what d deletes, and

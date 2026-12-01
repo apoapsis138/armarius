@@ -1193,7 +1193,7 @@
         "e": "notice: No books here yet.",
         "d": "notice: No books here yet.",
         "m": "(disabled)",
-        "slash": "FieldsDialog: Filter Lab Texts"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-lab-books": {
@@ -1489,7 +1489,7 @@
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
-        "slash": "FieldsDialog: Narrow the Handouts"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-players": {
@@ -2019,7 +2019,7 @@
         "e": "FieldsDialog: Edit Gottfried of Arnsberg",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-church": {
@@ -2029,7 +2029,7 @@
         "e": "FieldsDialog: Edit Archbishop of Cologne",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-universities": {
@@ -2039,7 +2039,7 @@
         "e": "FieldsDialog: Edit The Studium of Cologne",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-factions": {
@@ -2049,7 +2049,7 @@
         "e": "FieldsDialog: Edit The Black Pool Coven",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-threats": {
@@ -2059,7 +2059,7 @@
         "e": "FieldsDialog: Edit The Hollow Crown",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-places": {
@@ -2069,7 +2069,7 @@
         "e": "FieldsDialog: Edit The Siebengebirge",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-customs": {
@@ -2079,7 +2079,7 @@
         "e": "FieldsDialog: Edit The Weavers' Peace",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-stories": {
@@ -3419,7 +3419,7 @@
         "e": "FieldsDialog: Edit Summa",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Summa",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     }
   },
@@ -3431,7 +3431,7 @@
         "e": "FieldsDialog: Edit an Enchanted Device",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Wand",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     }
   }

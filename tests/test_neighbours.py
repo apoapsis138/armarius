@@ -22,8 +22,17 @@ from ars_magica_manager import (
     towns,
     universities,
 )
+from ars_magica_manager import page_lists as pls
 from ars_magica_manager.actions import NodeKind
-from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
+from ars_magica_manager.catalog_filters import Facet
+from ars_magica_manager.commands import (
+    Choose,
+    Confirm,
+    Form,
+    Refuse,
+    blank,
+    filter_values,
+)
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.models import Attitude, Neighbour, Reason, Saga
 from ars_magica_manager.rules import dice
@@ -193,16 +202,19 @@ def test_the_desktop_lists_neighbours_and_opens_one():
     assert any("owes the Archbishop" in w for w in words)
 
 
-def test_the_region_s_lists_narrow_to_a_region_and_a_kind():
+def test_the_region_s_lists_narrow_to_a_region_a_kind_and_a_search():
     saga = everything_saga()
     soest = saga.neighbour("soest")
     assert soest is not None
     soest.place_id = "drachenfels"  # inside the Siebengebirge, two deep
-    assert [r.id for r in neighbour_filter.regions(saga)] == ["siebengebirge"]
-    assert [k.key for k in neighbour_filter.kinds(saga)][:2] == ["lord", "town"]
-    form = neighbour_forms.filter_form(saga)
-    assert [f.label for f in form.fields()] == ["Region", "Kind"]
-    form.apply({"region": "siebengebirge", "kind": None})
+    page = pls.REGION_NEIGHBOURS
+    entries = neighbour_filter.entries(saga)
+    assert [f.name for f in page.filters] == ["Tribunal", "Region", "Kind"]
+    assert filter_values(entries, "Region") == ["The Siebengebirge"]
+    kinds = page.filters[2]
+    assert isinstance(kinds, Facet)
+    assert kinds.values(filter_values(entries, "Kind"))[:2] == ["Lord", "Town"]
+    neighbour_filter.choose(saga, blank(page.filters) | {"Region": "The Siebengebirge"})
     assert region_sheet.group_title(saga, "lords") == "Lords and Towns (1 of 2)"
     assert [row[0] for row in region_sheet.group_grid(saga, "lords").rows] == ["Soest"]
     # The region itself shows among the places, beside what it holds.
@@ -216,42 +228,95 @@ def test_the_region_s_lists_narrow_to_a_region_and_a_kind():
     facts = {f.label: f.value for f in region_sheet.facts(saga)}
     assert facts["Showing"] == "in The Siebengebirge"
     assert "Showing" not in {f.label for f in region_sheet.facts(saga, False)}
-    form = neighbour_forms.filter_form(saga)
-    form.apply({"region": "siebengebirge", "kind": "lord"})
-    assert region_sheet.group_grid(saga, "lords").rows == []
-    assert region_sheet.group_grid(saga, "lords").empty == "None match the filter."
-    assert neighbour_filter.describe(saga, neighbour_filter.current(saga)) == (
-        "Lord, in The Siebengebirge"
+    neighbour_filter.choose(
+        saga, blank(page.filters) | {"Region": "The Siebengebirge", "Kind": "Lord"}
     )
-    neighbour_filter.choose(saga, neighbour_filter.Filter())
+    assert region_sheet.group_grid(saga, "lords").rows == []
+    assert region_sheet.group_grid(saga, "lords").empty == (
+        "Nothing matches: clear the search or the filters."
+    )
+    assert neighbour_filter.describe(saga) == "Lord, in The Siebengebirge"
+    # The search narrows the lists too, and Edit counts the rows it leaves.
+    neighbour_filter.choose(saga, blank(page.filters), "gott")
+    assert region_sheet.group_title(saga, "lords") == "Lords and Towns (1 of 2)"
+    edit = neighbour_forms.group_ops(saga, "lords").edit(0)
+    assert isinstance(edit, Form) and edit.fields()[0].value == "Gottfried of Arnsberg"
+    assert neighbour_filter.describe(saga) == 'matching "gott"'
+    neighbour_filter.choose(saga, blank(page.filters))
     assert region_sheet.group_title(saga, "lords") == "Lords and Towns (2)"
 
 
-def test_the_desktop_filter_bar_narrows_the_region_s_cards():
+def test_the_region_starts_on_the_filters_kept_from_last_time():
+    saga = everything_saga()
+    page = pls.REGION_NEIGHBOURS
+    pls.keep(page, blank(page.filters) | {"Kind": "Town"})
+    assert neighbour_filter.current(saga)["Kind"] == "Town"
+    assert region_sheet.group_title(saga, "lords") == "Lords and Towns (1 of 2)"
+
+
+def test_the_desktop_filter_bar_narrows_the_region_s_cards(
+    monkeypatch: pytest.MonkeyPatch,
+):
     pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtWidgets import QApplication, QLabel
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QApplication, QComboBox, QLabel
 
-    from ars_magica_manager.gui.pages import NeighbourFilterBar, SagaPage
+    from ars_magica_manager.gui.filter_bar import FilterBar
+    from ars_magica_manager.gui.pages import SagaPage
     from ars_magica_manager.gui.themes import PALETTES
 
     QApplication.instance() or QApplication([])
     saga = everything_saga()
-    page = SagaPage(saga, PALETTES[0], lambda _id: None)
-    # The Region is built when first opened.
-    assert page.findChild(NeighbourFilterBar) is None
-    page.codex.open_chapter("The Region")
-    bar = page.findChild(NeighbourFilterBar)
-    assert bar is not None
-    bar.kind.setCurrentIndex(bar.kind.findData("town"))
-    assert neighbour_filter.current(saga).kind == "town"
-    titles = [label.text() for label in page.findChildren(QLabel)]
-    assert any("Lords and Towns (1 of 2)" in title for title in titles)
-    assert not any("The Church" in title for title in titles)
-    # The filter sits on the first list's heading line, and stays there.
-    assert bar.parent() is not None and bar.parent() is not page
-    bar.kind.setCurrentIndex(bar.kind.findData("church"))
-    assert bar.parent() is not None
+    total = len(saga.neighbours)
+
+    def region() -> tuple[SagaPage, FilterBar]:
+        page = SagaPage(saga, PALETTES[0], lambda _id: None)
+        # The Region is built when first opened.
+        assert page.findChild(FilterBar) is None
+        page.codex.open_chapter("The Region")
+        bar = page.findChild(FilterBar)
+        assert bar is not None
+        return page, bar
+
+    def titles(page: SagaPage) -> list[str]:
+        return [label.text() for label in page.findChildren(QLabel)]
+
+    page, bar = region()
+    assert bar.count.text() == f"{total} of {total}"
+    # No place names a Tribunal's lands: that filter offers nothing.
+    assert bar.controls["Tribunal"].isHidden()
+    kind = bar.controls["Kind"]
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Kind"
+    # Chosen as a player would: the drop-down clicked, then the arrow keys.
+    QTest.mouseClick(kind, Qt.MouseButton.LeftButton)
+    QTest.keyClick(kind, Qt.Key.Key_Escape)
+    for _ in range(kind.count()):
+        if kind.currentText() == "Town":
+            break
+        QTest.keyClick(kind, Qt.Key.Key_Down)
+    assert neighbour_filter.current(saga)["Kind"] == "Town"
+    assert any("Lords and Towns (1 of 2)" in t for t in titles(page))
+    assert not any("The Church" in t for t in titles(page))
+    assert bar.count.text() == f"1 of {total}"
+    # Clear filters lists them all; the search narrows them as a filter does,
+    # the bar staying where it is.
+    bar.clear.click()
+    assert any("Lords and Towns (2)" in t for t in titles(page))
+    bar.search.setText("gott")
+    assert page.findChild(FilterBar) is bar
+    assert any("Lords and Towns (1 of 2)" in t for t in titles(page))
+    assert bar.count.text() == f"1 of {total}"
+    bar.search.setText("")
+    # The filters (not the search) come back after the settings are read
+    # again, as after a restart.
+    kind.setCurrentIndex(kind.findData("Town"))
+    monkeypatch.setattr(neighbour_filter, "_CURRENT", {})
+    page, bar = region()
+    again = bar.controls["Kind"]
+    assert isinstance(again, QComboBox) and again.currentText() == "Town"
+    assert any("Lords and Towns (1 of 2)" in t for t in titles(page))
 
 
 def test_the_desktop_opens_the_threat_that_is_due():

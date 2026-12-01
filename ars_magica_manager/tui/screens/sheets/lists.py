@@ -228,6 +228,11 @@ class BookListView(Vertical):
         cap = max(DETAILS_PANEL_MIN_HEIGHT, min(DETAILS_PANEL_MAX_HEIGHT, spare - 1))
         panel.styles.max_height = cap
 
+    def _above_list(self) -> ComposeResult:
+        """What the section shows over its column header (Lab Texts' search
+        and filters): nothing."""
+        yield from ()
+
     def _book_list(self) -> ComposeResult:
         # Closed while a covenant's Library shows its subjects instead.
         with SheetSection(
@@ -236,6 +241,7 @@ class BookListView(Vertical):
             classes="books-section",
             collapsed=self._view == lh.SUBJECTS,
         ):
+            yield from self._above_list()
             yield TableHeader(self._header(), classes="books-header")
             yield SelectableList(
                 self._rows(), id=f"{self.section_id}-list", multi=True, group=self.group
@@ -555,10 +561,10 @@ class SessionsView(Vertical):
 
 class LabTextListView(BookListView):
     """A laboratory's Lab Texts database: the book list with the
-    Lab Texts' own columns (lab_texts.table_header), narrowed by a filter
-    and read for one reader, the laboratory's owner (`reader`, called as
-    the list is built). Always inline: the sheet's shared panel shows the
-    chosen text."""
+    Lab Texts' own columns (lab_texts.table_header), under its search and
+    filters (page_lists, kept for the next launch), read for one reader,
+    the laboratory's owner (`reader`, called as the list is built). Always
+    inline: the sheet's shared panel shows the chosen text."""
 
     def __init__(
         self,
@@ -571,7 +577,14 @@ class LabTextListView(BookListView):
     ) -> None:
         self._all_texts = books
         self._reader = reader
-        self.filter = lt.Filter()
+        #: The entries the bar has just matched, while it lists them.
+        self._matched: list[Choice] | None = None
+        self.bar = PageListBar(
+            pls.LAB_TEXTS,
+            lambda: pls.lab_text_entries(saga, reader(), books()),
+            self._list_matching,
+            prefix="lab-text",
+        )
         super().__init__(
             saga,
             self._shown,
@@ -587,13 +600,40 @@ class LabTextListView(BookListView):
         return self._reader()
 
     def _shown(self) -> list[Book]:
-        return lt.filtered(self.saga, self._reader(), self._all_texts(), self.filter)
+        """The texts the search and the filters let through."""
+        texts = self._all_texts()
+        matched = self.bar.matching() if self._matched is None else self._matched
+        return [texts[entry.value] for entry in matched]
+
+    def _list_matching(self, shown: list[Choice]) -> None:
+        """List the texts of the entries the bar matched (not matching
+        them again)."""
+        self._matched = shown
+        try:
+            super().rebuild()
+        finally:
+            self._matched = None
+
+    def _above_list(self) -> ComposeResult:
+        yield self.bar
+
+    def rebuild(self) -> None:
+        """List the texts again (after a book edit, or the owner changed):
+        the filters offer the values the texts have now, and the bar counts
+        them."""
+        if self.bar.is_mounted:
+            self.bar.offer()
+        else:
+            super().rebuild()
 
     def _title(self, checked: int = 0) -> str:
-        title = lt.title(len(self._books), len(self._all_texts()), self.filter)
+        """Every text the lab holds (the bar counts those listed)."""
+        title = counted(self.title_text, len(self._all_texts()))
         return title + (f" - {checked} marked" if checked else "")
 
-    def _rows(self) -> list[tuple[int, str]]:
+    def _rows(self) -> list[tuple[int | None, str]]:
+        if not self._books and self._all_texts():
+            return [(None, f"[dim]{pls.NOTHING_MATCHES}[/]")]
         reader = self._reader()
         return [
             (i, lt.row_label(self.saga, reader, b, self._layout))
@@ -615,10 +655,6 @@ class LabTextListView(BookListView):
             self.query_one(SelectableList).relabel([label for _, label in self._rows()])
         except NoMatches:
             return
-
-    def set_filter(self, wanted: lt.Filter) -> None:
-        self.filter = wanted
-        self.rebuild()
 
     def detail_text(self, index: int | None) -> str:
         book = (
