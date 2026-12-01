@@ -27,7 +27,7 @@ from textual.widgets.option_list import Option
 
 from ... import catalog, sourcebooks
 from ... import spells as spl
-from ...catalog_filters import nothing_listed
+from ...catalog_filters import NOTHING_MATCHES_UNFILTERED, nothing_listed
 from ...commands import SPELL_SEARCH_HINT, has_words, search_prompt
 from ...hosting import ConfinedFolder
 from ...markup import escape
@@ -573,7 +573,7 @@ class RemovalPickerScreen(ModalDialog[int | None]):
     def on_mount(self) -> None:
         list_view = self.query_one("#removal-picker-list", ListView)
         if not self.labels:
-            list_view.append(ListItem(Label("(nothing to remove)")))
+            list_view.append(ListItem(Label(NOTHING_MATCHES_UNFILTERED)))
             return
 
         for index, label in enumerate(self.labels):

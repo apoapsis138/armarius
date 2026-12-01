@@ -338,13 +338,21 @@ def test_hide_an_entry_offers_its_catalogs_own_filters():
 
 
 def test_hide_an_entrys_details_and_search_name_its_book_in_full():
-    """The details name the book as the Book filter does, and typing its
-    title finds the entry, as the search hint ("by name or book") says."""
+    """The details name the book as the Book filter does, with its page
+    where known, and typing its title finds the entry, as the search hint
+    ("by name or book") says."""
+    alexandrite = next(
+        e for e in catalog.load_shape_material_catalog() if e.name == "Alexandrite"
+    )
+    choice = scf.entry_choice(alexandrite, "shapes_materials")
+    assert strip_markup(choice.detail) == (
+        "Source: Houses of Hermes: Mystery Cults, p. 137"
+    )
+    assert "Houses of Hermes: Mystery Cults" in choice.search
+    # A catalog that keeps no page gives the book alone.
     lab = next(e for e in catalog.load_lab_virtue_flaw_catalog() if e.source == "HP")
-    choice = scf.entry_choice(lab, "lab_virtues_flaws")
-
-    assert strip_markup(choice.detail) == "Source: Hermetic Projects"
-    assert "Hermetic Projects" in choice.search
+    lab_choice = scf.entry_choice(lab, "lab_virtues_flaws")
+    assert strip_markup(lab_choice.detail) == "Source: Hermetic Projects"
 
 
 async def test_the_spells_tab_lists_only_spells_in_play():

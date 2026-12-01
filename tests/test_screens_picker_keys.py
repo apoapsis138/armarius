@@ -7,14 +7,14 @@ books list's "None" on F4 is in test_sourcebooks.py.)"""
 
 from screen_helpers import _wait_for_picker_ready
 from support import wait_until
-from textual.widgets import Input, OptionList
+from textual.widgets import Input, Label, ListItem, OptionList
 
 from ars_magica_manager import commands
 from ars_magica_manager.forms import saga_content as saga_content_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import SpellChooserScreen
+from ars_magica_manager.tui.screens import RemovalPickerScreen, SpellChooserScreen
 from ars_magica_manager.tui.screens.finder import FinderScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
@@ -179,6 +179,26 @@ async def test_an_empty_list_that_show_everything_would_fill_says_to_tick_it():
             )
             picker.dismiss(None)
             await pilot.pause()
+
+
+async def test_an_empty_which_one_picker_says_nothing_matches():
+    # The generic "which one?" picker has no sentence of its own.
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = RemovalPickerScreen("Remove which?", [])
+        app.push_screen(picker)
+        await pilot.pause()
+
+        assert await wait_until(
+            pilot,
+            lambda: (
+                [
+                    str(label.content)
+                    for label in picker.query(ListItem).first().query(Label)
+                ]
+                == [commands.NOTHING_MATCHES_UNFILTERED]
+            ),
+        )
 
 
 async def test_a_long_row_wraps_in_a_picker_with_no_details():
