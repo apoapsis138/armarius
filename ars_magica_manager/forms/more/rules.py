@@ -1065,10 +1065,6 @@ def boosts_spell(facts: ActionFacts, section: str) -> bool:
     )
 
 
-def _filters_lab_texts(_facts: ActionFacts, section: str) -> bool:
-    return section == LAB_TEXTS_SECTION
-
-
 def performs_ritual(facts: ActionFacts, section: str) -> bool:
     lab = facts.selected_laboratory
     return (
@@ -1277,5 +1273,4 @@ SECTION_RULES: dict[str, Callable[[ActionFacts, str], bool]] = {
     "add": _has_verb("add"),
     "remove": _has_verb("remove"),
     "edit": _has_verb("edit"),
-    "filter_lab_texts": _filters_lab_texts,
 }

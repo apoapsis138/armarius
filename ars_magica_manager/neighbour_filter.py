@@ -2,7 +2,7 @@
 lands, a region (a place that sits inside no other, such as the Black
 Forest) and a kind.
 
-Pattern: Specification, as lab_texts.Filter is: one value says whether a
+Pattern: Specification, as a page list's filters are: one value says whether a
 neighbour matches, whichever front-end's controls built it. The filter
 is kept for each saga while the app runs, here in the core, so the
 lists, their titles and the rows Edit and Delete act on always agree."""

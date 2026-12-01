@@ -61,12 +61,12 @@ def _answer(form: Form, **chosen: object) -> dict[str, object]:
 
 def test_a_store_lists_every_item_with_its_holder_or_unassigned():
     saga = _saga()
-    rows = stores.grid(saga, ARMARIUM, stores.shown(saga, ARMARIUM)).rows
+    rows = stores.grid(saga, ARMARIUM, ARMARIUM.items(saga)).rows
     assert [(r[0], r[3]) for r in rows] == [
         ("On Flames", saga.covenants[0].name),
         ("A Lost Summa", "Unassigned"),
     ]
-    devices = stores.grid(saga, CUSTODIA, stores.shown(saga, CUSTODIA)).rows
+    devices = stores.grid(saga, CUSTODIA, CUSTODIA.items(saga)).rows
     # The first effect and how many more; a talisman says so.
     assert devices == [
         [
@@ -88,23 +88,11 @@ def test_a_codex_volume_names_its_codex():
     assert names == ["On Flames (in The Red Codex)", "A Lost Summa (in The Red Codex)"]
 
 
-def test_the_filter_narrows_by_holder_unassigned_and_type():
+def test_the_title_counts_the_store_and_unassigned_is_what_no_one_holds():
+    # The search and filters are the page list's (test_page_lists.py).
     saga = _saga()
-    cov = f"covenant:{saga.covenants[0].id}"
-    assert [b.id for b in stores.shown(saga, ARMARIUM, stores.Filter(cov))] == ["b1"]
-    unassigned = stores.Filter(stores.UNASSIGNED)
-    assert [b.id for b in stores.shown(saga, ARMARIUM, unassigned)] == ["b2"]
-    summae = stores.Filter(kind="Art Summa")
-    assert [b.id for b in stores.shown(saga, ARMARIUM, summae)] == ["b2"]
-    listed = stores.shown(saga, ARMARIUM, summae)
-    assert stores.title(saga, ARMARIUM, listed) == "Books (1 of 2)"
-    # Only those who hold something are offered.
-    choices = stores.holder_choices(saga, ARMARIUM)
-    assert choices == [
-        ("All holders", ""),
-        ("Unassigned", stores.UNASSIGNED),
-        (f"Covenant: {saga.covenants[0].name}", cov),
-    ]
+    assert stores.title(saga, ARMARIUM) == "Books (2)"
+    assert [b.id for b in stores.unassigned(saga, ARMARIUM)] == ["b2"]
 
 
 def test_add_makes_an_item_with_no_holder():

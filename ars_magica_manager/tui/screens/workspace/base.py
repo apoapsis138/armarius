@@ -1137,24 +1137,28 @@ class WorkspaceBase(Screen[None]):
 
     def _filter_target(self) -> str | None:
         """What / filters here: the Lab Texts list, the Spells list, a
-        magus's Known Spells or the Region's neighbours."""
+        magus's Known Spells, a store or the Region's neighbours."""
         if self._active_section() == LAB_TEXTS_SECTION:
             return "lab_texts"
         if self._active_section() == SPELL_SECTION:
             return "spells"
         if self._active_section() == section_verbs.KNOWN_SPELLS_SECTION:
             return "known_spells"
+        if self._active_section() in self._STORE_SECTIONS:
+            return "store"
         if self._active_section() in self._NEIGHBOUR_GROUP_SECTIONS:
             return "neighbours"
         if self._active_section() == HANDOUTS_SECTION:
             return "handouts"
         return None
 
+    _STORE_SECTIONS: ClassVar[frozenset[str]] = frozenset(
+        store.section for store in stores.STORES.values()
+    )
+
     def action_filter(self) -> None:
         target = self._filter_target()
-        if target == "lab_texts":
-            self.action_filter_lab_texts()
-        elif target == "neighbours":
+        if target == "neighbours":
             self._filter_neighbours()
         elif target == "handouts":
             self._filter_handouts()
@@ -1167,12 +1171,11 @@ class WorkspaceBase(Screen[None]):
     #: A page list's search box (tui/screens/filter_row.PageListBar), by
     #: the filter target whose `/` moves to it.
     _PAGE_LIST_SEARCH: ClassVar[dict[str, str]] = {
+        "lab_texts": "#lab-text-search",
         "spells": "#spell-search",
         "known_spells": "#known-spell-search",
+        "store": "#store-search",
     }
-
-    def action_filter_lab_texts(self) -> None:
-        raise NotImplementedError
 
     _NEIGHBOUR_GROUP_SECTIONS: ClassVar[frozenset[str]] = frozenset(
         g.section_id for g in neighbours.GROUPS
