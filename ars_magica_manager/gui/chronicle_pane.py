@@ -83,7 +83,7 @@ from .style.ornaments import ShortRule
 from .style.paper import paper
 from .style.pieces import heading as heading_font
 from .style.pieces import heading_ink
-from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, S
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import edit_button, serif, text
@@ -338,7 +338,7 @@ class DiceRow(QWidget):
             )
             if exploded:
                 # The chain, left to right: what the next die is multiplied by.
-                times = text(f"×{2 ** (index + 1)}", p["label"], number_font(10))
+                times = text(f"×{2 ** (index + 1)}", p["label"], number_font(DATA.size))
                 times.setObjectName("doubled")
                 times.setToolTip("A 1: roll again and double")
                 row.addWidget(times)
@@ -711,7 +711,7 @@ def request_card(
         who.setObjectName("who")
         row.addWidget(who)
         row.addStretch(1)
-        shown = text(result, p["label"], number_font(11, bold=False))
+        shown = text(result, p["label"], number_font(DATA.size, bold=False))
         shown.setObjectName("result")
         row.addWidget(shown)
         for label, act in rolls:

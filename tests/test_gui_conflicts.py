@@ -11,13 +11,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPointF
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtCore import QPointF, QRectF
+from PySide6.QtGui import QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from support import everything_saga
 
 from ars_magica_manager import battles, conflicts, fights, medallions, sieges, storage
 from ars_magica_manager.commands import CANCELLED, Form
+from ars_magica_manager.gui import conflicts as drawing
 from ars_magica_manager.gui import medallions as drawn
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.conflicts import FightPage, SiegeBody, SiegePage
@@ -304,6 +305,51 @@ def test_a_siege_between_lords_names_and_flies_their_arms(app):
     fief = NeighbourPage(saga, gottfried, PALETTES[0])
     titles = [label.text() for label in fief.findChildren(QLabel)]
     assert any(t.startswith("Sieges (") for t in titles)
+
+
+def test_a_fallen_fighters_state_takes_the_fatigue_column_clear_of_its_wounds(
+    app, monkeypatch
+):
+    saga = _saga()
+    fight = saga.fights[0]
+    dead, out = fight.sides[1].combatants[:2]
+    dead.wounds.incapacitated = dead.wounds.dead = True
+    out.out = "Disengaged"
+    boxed: list[tuple[QRectF, str]] = []
+    letters: list[tuple[QPointF, str]] = []
+    real_boxed, real_text = drawing._boxed, drawing._text
+    monkeypatch.setattr(
+        drawing,
+        "_boxed",
+        lambda g, rect, words, *a: (
+            boxed.append((rect, words)),
+            real_boxed(g, rect, words, *a),
+        ),
+    )
+    monkeypatch.setattr(
+        drawing,
+        "_text",
+        lambda g, at, words, *a: (
+            letters.append((at, words)),
+            real_text(g, at, words, *a),
+        ),
+    )
+    page = FightPage(saga, fight, PALETTES[0], lambda _c: None, lambda _c: None)
+    page.resize(1366, 768)
+    page.grab()
+
+    for state in ("Dead", "Disengaged"):
+        [rect] = [r for r, words in boxed if words == state]
+        last_wound = max(
+            at.x()
+            for at, words in letters
+            if words == "I" and abs(at.y() - rect.center().y() - 4) < 2
+        )
+        assert rect.left() > last_wound + 12 + 2  # the I box, and room after
+        assert (
+            QFontMetricsF(drawing.font(drawing.HINT)).horizontalAdvance(state)
+            <= rect.width()
+        )
 
 
 # -- the siege page's chronicle --
