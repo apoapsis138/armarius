@@ -16,11 +16,14 @@ from screen_helpers import (
 from support import picker_labels, wait_until
 from textual.app import App, ComposeResult
 from textual.binding import Binding
+from textual.containers import Vertical
 from textual.screen import ModalScreen, Screen
-from textual.widgets import Button, Input, Static
+from textual.widgets import Button, Collapsible, Input, Static
 
 from ars_magica_manager import storage
+from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import VirtueFlawInstance
+from ars_magica_manager.sections import FAVOURS_SECTION
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import (
     CovenantBoonHookPickerScreen,
@@ -155,6 +158,68 @@ async def test_selectable_list_set_rows_replaces_everything_and_handles_empty():
         assert "none recorded" in str(widget.options[0].prompt)
         assert widget.selected_data_index is None
         assert app.chosen[:3] == [0, 1, 5]
+
+
+class _SectionScreen(Screen[None]):
+    """An empty Favours list inside its section, on a screen that offers
+    a (or doesn't)."""
+
+    def __init__(self, adds: bool) -> None:
+        super().__init__()
+        self.adds = adds
+
+    def compose(self) -> ComposeResult:
+        with Collapsible(title="Favours", id=FAVOURS_SECTION):
+            yield SelectableList([], id="the-list")
+        yield SelectableList([], id="loose-list")
+        # A section with no words of its own, on a tab that has some.
+        with (
+            Vertical(id="tab-diary"),
+            Collapsible(title="Other", id="section-other"),
+        ):
+            yield SelectableList([], id="other-list")
+
+    def offers_add(self, section_id: str) -> bool:
+        return self.adds and section_id == FAVOURS_SECTION
+
+
+class _SectionHarness(App[None]):
+    def __init__(self, adds: bool) -> None:
+        super().__init__()
+        self.adds = adds
+
+    def on_mount(self) -> None:
+        self.push_screen(_SectionScreen(self.adds))
+
+
+async def test_an_empty_sections_list_says_what_it_holds_and_what_adds_the_first():
+    for adds, sentence in (
+        (True, "No Favours yet: a adds the first."),
+        (False, "No Favours yet."),
+    ):
+        app = _SectionHarness(adds)
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            listed = app.screen.query_one("#the-list", SelectableList)
+            assert [str(o.prompt) for o in listed.options] == [f"[$label]{sentence}[/]"]
+            assert listed.options[0].disabled
+            # Emptied again later, it says the same.
+            listed.set_rows([(0, "one")])
+            listed.set_rows([])
+            assert sentence in str(listed.options[0].prompt)
+            # A core list's stand-in row gives way to the sentence too...
+            listed.set_rows([(None, EmptyNote("None owed."))])
+            assert [str(o.prompt) for o in listed.options] == [f"[$label]{sentence}[/]"]
+            # ...but a row that can't be chosen and isn't one stays.
+            listed.set_rows([(None, "+ 5 unnamed magi, 5 votes")])
+            assert [str(o.prompt) for o in listed.options] == [
+                "[b]+ 5 unnamed magi, 5 votes[/]"
+            ]
+            # A list in no section keeps the plain placeholder, and so does
+            # one in a section without words, whatever tab it is on.
+            for other in ("#loose-list", "#other-list"):
+                found = app.screen.query_one(other, SelectableList)
+                assert "none recorded" in str(found.options[0].prompt)
 
 
 def _styled_words(static) -> set[tuple[str, str]]:

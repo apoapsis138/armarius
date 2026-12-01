@@ -19,7 +19,7 @@ from ..commands import (
     confirm_delete,
 )
 from ..form_spec import EMPHASIS_HINT, DialogField, attr, pairs
-from ..markup import cant_add_title, escape
+from ..markup import EmptyNote, cant_add_title, escape
 from ..models import (
     ATTITUDE_RANGE,
     FULL,
@@ -695,7 +695,7 @@ def magi_rows(saga: Saga, covenant: Covenant) -> list[tuple[int | None, str]]:
             )
         )
     if not rows:
-        rows.append((None, "[$label]No magi written down.[/]"))
+        rows.append((None, EmptyNote("[$label]No magi written down.[/]")))
     return rows
 
 

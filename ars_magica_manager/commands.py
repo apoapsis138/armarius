@@ -366,6 +366,9 @@ class SectionOps:
     #: The row Edit and Delete act on while none is chosen (None: they
     #: wait for a choice), such as the meeting's step in hand.
     unchosen: Callable[[], int] | None = None
+    #: The section's id, as section_verbs.ops_of keys it (for the words an
+    #: empty section shows, actions.EMPTY_WORDS).
+    section: str = ""
 
 
 def delete(entries: MutableSequence[Any], index: int, name: str) -> Confirm:

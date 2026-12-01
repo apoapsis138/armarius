@@ -15,11 +15,9 @@ from .. import section_verbs
 from ..models import Saga
 from ..sections import PLAYERS_SECTION
 from ..sheets import saga_content as scs
-from .character_sheet import section
-from .editing import Chooser, Run, choose_rows, verb_buttons
-from .style.tokens import VALUE
+from .editing import Chooser, Run, choose_rows, empty_line, section, verb_buttons
 from .themes import Palette
-from .widgets import cells_table, edit_button, serif, text
+from .widgets import cells_table, edit_button
 
 Inspect = Callable[[str, str, str], None]
 
@@ -52,16 +50,13 @@ def players_section(
         if row is not None:
             invite(saga.players[row].id)
 
-    buttons = verb_buttons(
-        section_verbs.ops_of(saga, saga)[PLAYERS_SECTION], chooser, run, p
-    )
+    ops = section_verbs.ops_of(saga, saga)[PLAYERS_SECTION]
+    buttons = verb_buttons(ops, chooser, run, p)
     if buttons and saga.players:  # not on a copy that may not change them
         buttons.append(edit_button("Issue Invite", p, issue, "players"))
     return section(
         f"Players ({len(saga.players)})",
         p,
-        rows
-        if saga.players
-        else text("None yet.", p["dim"], serif(VALUE, italic=True)),
+        rows if saga.players else empty_line(ops, p),
         buttons=buttons,
     )

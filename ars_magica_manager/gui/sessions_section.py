@@ -31,12 +31,18 @@ from ..models import Saga, Session
 from ..sections import SESSIONS_SECTION
 from ..sheets import saga_content as scs
 from . import print_sheet
-from .character_sheet import section
-from .editing import Chooser, RowVerb, Run, choose_rows, verb_buttons
+from .editing import (
+    Chooser,
+    RowVerb,
+    Run,
+    choose_rows,
+    empty_line,
+    section,
+    verb_buttons,
+)
 from .menus import ICONS
-from .style.tokens import VALUE
 from .themes import Palette
-from .widgets import cells_table, edit_button, serif, text
+from .widgets import cells_table, edit_button
 
 Inspect = Callable[[str, str, str], None]
 
@@ -60,8 +66,9 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
         ),
     )
     choose_rows(rows, chooser)
+    ops = section_verbs.ops_of(saga, saga)[SESSIONS_SECTION]
     buttons = verb_buttons(
-        section_verbs.ops_of(saga, saga)[SESSIONS_SECTION],
+        ops,
         chooser,
         run,
         p,
@@ -98,7 +105,7 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
     return section(
         f"Sessions ({len(saga.sessions)})",
         p,
-        rows if shown else text("None yet.", p["dim"], serif(VALUE, italic=True)),
+        rows if shown else empty_line(ops, p),
         buttons=buttons,
     )
 

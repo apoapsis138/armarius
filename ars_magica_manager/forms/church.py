@@ -20,7 +20,7 @@ from typing import Any
 from .. import catalog, table_rolls
 from ..commands import Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import ChoiceReads, DialogField, pairs
-from ..markup import add_title, escape, fit
+from ..markup import EmptyNote, add_title, escape, fit
 from ..models import (
     SEASONS,
     CanonCase,
@@ -758,7 +758,7 @@ def petitions_header() -> str:
 def petition_rows(character: Character) -> list[tuple[int | None, str]]:
     found = character.church.petitions
     if not found:
-        return [(None, "[dim]None yet. Petition the Church with a.[/]")]
+        return [(None, EmptyNote("[dim]None yet. Petition the Church with a.[/]"))]
     return [(n, petition_entry(p).row) for n, p in enumerate(found)]
 
 
@@ -1207,7 +1207,7 @@ def canon_header() -> str:
 def canon_rows(character: Character) -> list[tuple[int | None, str]]:
     found = character.church.cases
     if not found:
-        return [(None, "[dim]None. Add a case with a.[/]")]
+        return [(None, EmptyNote("[dim]None. Add a case with a.[/]"))]
     return [(n, case_entry(c).row) for n, c in enumerate(found)]
 
 

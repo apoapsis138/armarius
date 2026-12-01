@@ -43,7 +43,14 @@ from .character_sheet import (
     trait_section,
 )
 from .direct_edits import fatigue_ladder, wound_track
-from .editing import Chooser, RunRedrawn, follower, run_nothing, verb_buttons
+from .editing import (
+    Chooser,
+    RunRedrawn,
+    empty_line,
+    follower,
+    run_nothing,
+    verb_buttons,
+)
 from .figures import fact_grid, prose
 from .manage import RecordControls
 from .pages import page_header
@@ -218,10 +225,13 @@ class CreaturePage(QWidget):
             if inspect is not None:
                 inspect(row)
 
+        ops = self.ops[section_id]
         body = (
-            table_view(grid.table(), p, choose) if grid.rows else _none(grid.empty, p)
+            table_view(grid.table(), p, choose)
+            if grid.rows
+            else empty_line(ops, p, otherwise=grid.empty)
         )
-        buttons = verb_buttons(self.ops[section_id], chooser, self.run, p)
+        buttons = verb_buttons(ops, chooser, self.run, p)
         return section(title, p, body, buttons=buttons)
 
     def _traits(self) -> QWidget:
@@ -236,7 +246,7 @@ class CreaturePage(QWidget):
         vf_body = (
             table_view(vf_grid.table(), p, chooser.choose)
             if c.virtues_flaws
-            else _none("None yet.", p)
+            else empty_line(self.ops[CREATURE_VF_SECTION], p)
         )
         abilities_chooser = Chooser()
 
@@ -256,7 +266,7 @@ class CreaturePage(QWidget):
         abilities = (
             ability_view(crs.ability_table(c), p, show)
             if c.abilities
-            else _none("None yet.", p)
+            else empty_line(self.ops[CREATURE_ABILITIES_SECTION], p)
         )
         return scrolling_page(
             p,

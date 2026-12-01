@@ -2008,6 +2008,12 @@ class WorkspaceBase(Screen[None]):
             and seat.may_plan(self.saga, record)
         )
 
+    def offers_add(self, section_id: str) -> bool:
+        """Whether a adds to `section_id` for whoever is signed in: what
+        an empty list there names (widgets.OffersAdd)."""
+        ops = self._section_ops.get(section_id)
+        return ops is not None and ops.add is not None and self._player_may("add")
+
     def _may_change_here(self) -> bool:
         """Whether whoever is signed in may change the record on show."""
         return seat.may_change(self.saga, self._record_on_show())

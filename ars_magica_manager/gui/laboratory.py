@@ -72,6 +72,7 @@ from .editing import (
     Chooser,
     Run,
     choose_cards,
+    empty_line,
     give_verb,
     verb_buttons,
 )
@@ -454,16 +455,14 @@ class LaboratoryPage(QWidget):
                 for card in ls.virtue_flaw_cards(lab, side, self.saga)
             ]
             choose_cards(cards, chooser)
+            ops = table[section_of_side[side]]
             stack.addWidget(
                 section(
                     f"{side}s  ·  {plural(points, 'point')}",
                     p,
-                    *(
-                        cards
-                        or [text(f"No {side}s.", p["dim"], serif(VALUE, italic=True))]
-                    ),
+                    *(cards or [empty_line(ops, p)]),
                     buttons=verb_buttons(
-                        table[section_of_side[side]],
+                        ops,
                         chooser,
                         self.run,
                         p,
@@ -572,12 +571,15 @@ class LaboratoryPage(QWidget):
             )
             for entry in lab.specialties
         ]
+        ops = self._table()[section_verbs.LAB_SPECIALTIES_SECTION]
         return section(
             f"Specialization sources ({len(rows)})",
             p,
-            trait_list(rows, p, chooser.choose),
+            trait_list(rows, p, chooser.choose)
+            if rows
+            else empty_line(ops, p, otherwise="None recorded."),
             buttons=verb_buttons(
-                self._table()[section_verbs.LAB_SPECIALTIES_SECTION],
+                ops,
                 chooser,
                 self.run,
                 p,
@@ -647,9 +649,7 @@ class LaboratoryPage(QWidget):
         return section(
             title,
             p,
-            card_grid(cards, 3)
-            if cards
-            else text(none, p["dim"], serif(VALUE, italic=True)),
+            card_grid(cards, 3) if cards else empty_line(ops, p, otherwise=none),
             buttons=verb_buttons(ops, chooser, self.run, p),
         )
 
@@ -755,7 +755,9 @@ class LaboratoryPage(QWidget):
                 p,
                 card_grid(phials, 4)
                 if phials
-                else text(none, p["dim"], serif(VALUE, italic=True)),
+                else empty_line(
+                    table[section_verbs.LAB_RAW_VIS_SECTION], p, otherwise=none
+                ),
                 buttons=verb_buttons(
                     table[section_verbs.LAB_RAW_VIS_SECTION],
                     chooser,
@@ -920,17 +922,21 @@ class LaboratoryPage(QWidget):
         choose_cards(entries, diary)
         return scrolling_page(
             p,
-            chapter_title("Seasons", p),
             self._planning(),
             *self._season_work(),
-            legend(p),
-            self.calendar,
+            # Titled as the character sheet's calendar is, by the one
+            # section builder, so no heading stands alone over nothing.
+            section("Seasons", p, legend(p), self.calendar),
             section(
                 f"Diary ({len(lab.diary)})",
                 p,
                 card_grid(list(reversed(entries)), 2)
                 if entries
-                else text("Nothing written yet.", p["dim"], serif(VALUE, italic=True)),
+                else empty_line(
+                    self._table()[section_verbs.LAB_DIARY_SECTION],
+                    p,
+                    otherwise="Nothing written yet.",
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.LAB_DIARY_SECTION],
                     diary,

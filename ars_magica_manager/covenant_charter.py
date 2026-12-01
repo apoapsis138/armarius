@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import charter_templates, world
-from .markup import escape, fit
+from .markup import EmptyNote, escape, fit
 from .models import (
     CENSURE_EXPELLED,
     CENSURE_LOWERED,
@@ -611,7 +611,7 @@ def rows(charter: CovenantCharter) -> list[tuple[int | None, str]]:
     """The terminal list's rows: each clause (by its index), under a
     heading for its section once any clause has one."""
     if not charter.clauses:
-        return [(None, "[dim]No clauses yet: a to add the first.[/]")]
+        return [(None, EmptyNote("[dim]No clauses yet: a to add the first.[/]"))]
     found: list[tuple[int | None, str]] = []
     for name, indexes in grouped(charter):
         if name:

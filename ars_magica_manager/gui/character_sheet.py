@@ -139,12 +139,13 @@ from .editing import (
     RowVerb,
     Run,
     RunRedrawn,
-    Section,
     choose_cards,
     choose_rows,
+    empty_line,
     follower,
     give_verb,
     run_nothing,
+    section,
     verb_buttons,
 )
 from .figures import (
@@ -166,7 +167,6 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
-from .style.ornaments import FleuronRule
 from .style.pieces import NameTitle, data_font
 from .style.pieces import heading as heading_font
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
@@ -357,101 +357,6 @@ def side_by_side(*widgets: QWidget, spacing: int = 24) -> QWidget:
     return box
 
 
-#: How many buttons sit beside a section's title, and how wide they and
-#: each row under it may be: a chapter at its narrowest, beside the
-#: inspector in a 1280-wide window, is about 720 pixels.
-SIDE_BUTTONS = 6
-SIDE_WIDTH = 440
-ROW_WIDTH = 680
-
-
-def _button_rows(controls: list[QWidget], shown: set[int]) -> list[list[QWidget]]:
-    """`controls` in rows: the first beside the title (at most SIDE_BUTTONS
-    of those shown, SIDE_WIDTH wide), the rest under it, each ROW_WIDTH
-    wide, so a chapter never scrolls sideways. A hidden control keeps its
-    place and takes no room."""
-    rows: list[list[QWidget]] = [[]]
-    count = width = 0
-    for control in controls:
-        if id(control) in shown:
-            size = control.sizeHint().width()
-            limit = SIDE_WIDTH if len(rows) == 1 else ROW_WIDTH
-            full = len(rows) == 1 and count == SIDE_BUTTONS
-            if count and (full or width + size > limit):
-                rows.append([])
-                count = width = 0
-            count += 1
-            width += size
-        rows[-1].append(control)
-    return rows
-
-
-def section(
-    title: str,
-    p: Palette,
-    *widgets: QWidget,
-    edits: dict[str, Callable[[], None]] | None = None,
-    buttons: Sequence[QWidget] = (),
-    emblem: QWidget | None = None,
-    part: str = "",
-) -> Section:
-    """A titled part of a chapter; `edits` (label -> what clicking it
-    does) and `buttons` sit beside the title, and their steps open as
-    windows over the page. Past SIDE_BUTTONS of them, the
-    rest go on a row of their own under the title, so a narrow window
-    never scrolls sideways. `emblem` (a season's medallion) goes before
-    the title, and the buttons then stay level with the title's words."""
-    box = Section()
-    column = box.column
-    if seat.read_only(part):
-        edits, buttons = None, ()
-    controls = [
-        edit_button(words, p, on_click) for words, on_click in (edits or {}).items()
-    ] + list(buttons)
-    if controls:
-        # The buttons sit on the title's own line, above its rule, so they
-        # read as the section's and not the one above.
-        # Count only the buttons on offer (verb_buttons hides those with
-        # nothing to act on).
-        shown = [
-            c
-            for c in controls
-            if not (
-                c.testAttribute(Qt.WidgetAttribute.WA_WState_ExplicitShowHide)
-                and c.isHidden()
-            )
-        ]
-        rows = _button_rows(controls, set(map(id, shown)))
-        beside, under = rows[0], rows[1:]
-        head = QVBoxLayout()
-        head.setSpacing(XS)
-        row = QHBoxLayout()
-        row.setSpacing(XS)
-        row.addWidget(chapter_title(title, p, rule=False, emblem=emblem), 1)
-        level = (
-            Qt.AlignmentFlag.AlignBottom
-            if emblem is None
-            else Qt.AlignmentFlag.AlignVCenter
-        )
-        for control in beside:
-            row.addWidget(control, 0, level)
-        head.addLayout(row)
-        for line in under:
-            more = QHBoxLayout()
-            more.setSpacing(XS)
-            more.addStretch(1)
-            for control in line:
-                more.addWidget(control)
-            head.addLayout(more)
-        head.addWidget(FleuronRule(p))
-        column.addLayout(head)
-    else:
-        column.addWidget(chapter_title(title, p, emblem=emblem))
-    for widget in widgets:
-        column.addWidget(widget)
-    return box
-
-
 def secrets_chapter(
     saga: Saga, record: Any, p: Palette, run: Callable[[Command], None]
 ) -> QWidget:
@@ -546,7 +451,9 @@ def trait_section(
     return section(
         f"{title} ({len(rows)})",
         p,
-        trait_list(rows, p, chooser.choose, [st.trait_xp(t) for t in traits]),
+        trait_list(rows, p, chooser.choose, [st.trait_xp(t) for t in traits])
+        if rows
+        else empty_line(ops, p, otherwise="None recorded."),
         buttons=[*verb_buttons(ops, chooser, run, p), *more],
     )
 
@@ -612,7 +519,7 @@ def device_section(
     return section(
         f"Enchanted Devices ({devices})",
         p,
-        view if targets else TextBlock("[dim]None recorded.[/]", p),
+        view if targets else empty_line(ops, p, otherwise="None recorded."),
         buttons=verb_buttons(ops, chooser, run, p, more=more),
     )
 
@@ -1393,7 +1300,11 @@ class CharacterSheet(QWidget):
                 p,
                 table_view(effect_rows, p, effects.choose)
                 if effect_rows.rows
-                else TextBlock("[dim]None recorded.[/]", p),
+                else empty_line(
+                    verbs[traditions.effects_section(tradition.id)],
+                    p,
+                    otherwise="None recorded.",
+                ),
                 buttons=verb_buttons(
                     verbs[traditions.effects_section(tradition.id)],
                     effects,
@@ -1492,7 +1403,7 @@ class CharacterSheet(QWidget):
                 section(
                     f"{side}s  ·  {plural(points, 'point')}",
                     p,
-                    *cards,
+                    *(cards or [empty_line(ops, p)]),
                     buttons=verb_buttons(ops, chooser, self.run, p),
                 )
             )
@@ -1519,18 +1430,13 @@ class CharacterSheet(QWidget):
                 else None
             )
         )
+        ops = self._table()[POWERS_SECTION]
         return section(
             power_forms.title(c),
             p,
-            table_view(rows, p, chooser.choose)
-            if rows.rows
-            else TextBlock(
-                "[dim]No powers: a Greater, Lesser, Personal, Ritual or Focus Power "
-                "Virtue grants them.[/]",
-                p,
-            ),
+            table_view(rows, p, chooser.choose) if rows.rows else empty_line(ops, p),
             TextBlock("\n".join(power_forms.budget_lines(c, self.saga)), p),
-            buttons=verb_buttons(self._table()[POWERS_SECTION], chooser, self.run, p),
+            buttons=verb_buttons(ops, chooser, self.run, p),
         )
 
     def _vf_card(
@@ -1788,7 +1694,16 @@ class CharacterSheet(QWidget):
             section(
                 cs.gear_title(c),
                 p,
-                *(tables or [TextBlock("[dim]None recorded.[/]", p)]),
+                *(
+                    tables
+                    or [
+                        empty_line(
+                            self._table()[section_verbs.INVENTORY_SECTION],
+                            p,
+                            otherwise="None recorded.",
+                        )
+                    ]
+                ),
                 buttons=[
                     *verb_buttons(
                         self._table()[section_verbs.INVENTORY_SECTION],
@@ -1895,11 +1810,7 @@ class CharacterSheet(QWidget):
                 TextBlock(agent_forms.header(c), p),
                 table_view(agent_forms.table(c), p, show)
                 if c.agents
-                else TextBlock(
-                    "[dim]None yet: people won over through a personal bond "
-                    "(LoM p. 22).[/]",
-                    p,
-                ),
+                else empty_line(self._table()[AGENTS_SECTION], p),
                 TextBlock(f"[dim]{escape(agent_forms.NOT_AGENTS)}[/]", p),
                 buttons=verb_buttons(
                     self._table()[AGENTS_SECTION], chooser, self.run, p, more=more
@@ -1919,7 +1830,7 @@ class CharacterSheet(QWidget):
             p,
             table_view(cs.raw_vis_table(c.raw_vis), p, chooser.choose)
             if c.raw_vis
-            else TextBlock("[dim]None recorded.[/]", p),
+            else empty_line(ops, p, otherwise="None recorded."),
             buttons=verb_buttons(
                 ops,
                 chooser,
@@ -2064,7 +1975,11 @@ class CharacterSheet(QWidget):
                 p,
                 table_view(labs.diary_table(diary), p, show_entry)
                 if diary
-                else TextBlock("[dim]None recorded.[/]", p),
+                else empty_line(
+                    self._table()[section_verbs.DIARY_SECTION],
+                    p,
+                    otherwise="None recorded.",
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.DIARY_SECTION],
                     entries,
@@ -2164,7 +2079,9 @@ class CharacterSheet(QWidget):
                 section(
                     title,
                     p,
-                    church_ledger(entries, p, chooser, self.inspect, empty),
+                    church_ledger(entries, p, chooser, self.inspect, empty)
+                    if entries
+                    else empty_line(ops[section_id], p, otherwise=plain(empty)),
                     buttons=verb_buttons(ops[section_id], chooser, self.run, p),
                 )
             )
@@ -2219,7 +2136,9 @@ def _criamon_chapter(
             chooser,
             inspect,
             criamon_forms.STIGMATA_EMPTY,
-        ),
+        )
+        if c.enigma.stigmata
+        else empty_line(ops[STIGMATA_SECTION], p),
         buttons=verb_buttons(ops[STIGMATA_SECTION], chooser, run, p),
     )
     return scrolling_page(p, path, stations, stigmata)
@@ -2467,7 +2386,9 @@ def table_section(
     nouns: tuple[str, str, str] = ("Add", "Edit", "Delete"),
 ) -> QWidget:
     """`table` under `title`, with the core's Add, Edit and Delete (named
-    `nouns`, and `more`) acting on the row chosen."""
+    `nouns`, and `more`) acting on the row chosen. Empty, it says what
+    adds the first (editing.empty_line; `empty` for a section with no
+    words in the table)."""
     chooser = Chooser()
 
     def choose(row: int) -> None:
@@ -2478,7 +2399,7 @@ def table_section(
     body = (
         table_view(table, p, choose)
         if table.rows
-        else text(empty, p["dim"], serif(VALUE, italic=True))
+        else empty_line(ops, p, otherwise=empty)
     )
     return section(
         title,
@@ -2509,7 +2430,6 @@ def relations(
                 ops[world_forms.ATTITUDE_SECTION],
                 p,
                 run,
-                empty="There is no player covenant to have an attitude toward.",
             )
         )
     parts.append(
@@ -2519,7 +2439,6 @@ def relations(
             ops[world_forms.FAVOURS_SECTION],
             p,
             run,
-            empty="None owed.",
         )
     )
     if not links:
@@ -2531,7 +2450,6 @@ def relations(
             ops[world_forms.LINKS_SECTION],
             p,
             run,
-            empty="No links.",
             more=[
                 (
                     "Open",

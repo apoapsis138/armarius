@@ -159,10 +159,9 @@ def test_the_storyguides_list_says_whether_each_is_revealed_in_words():
     assert second.startswith("A long hidden plot") and second.endswith("Not revealed")
 
 
-def test_a_record_without_secrets_says_so():
-    assert secret_forms.NONE_YET in secret_forms.secrets_text(
-        Neighbour(id="n", name="N")
-    )
+def test_a_record_without_secrets_leaves_saying_so_to_its_list():
+    # The Secrets list's empty sentence says it once (actions.EMPTY_WORDS).
+    assert secret_forms.secrets_text(Neighbour(id="n", name="N")) == ""
     shown = secret_forms.secrets_text(
         Neighbour(id="n", name="N", secrets=as_secrets("*Cursed*"))
     )
