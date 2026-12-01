@@ -15,6 +15,7 @@ from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import RemovalPickerScreen, SpellChooserScreen
+from ars_magica_manager.tui.screens.filter_row import FilterRow
 from ars_magica_manager.tui.screens.finder import FinderScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
@@ -133,6 +134,11 @@ async def test_nothing_matching_in_hide_an_entry_says_to_clear_its_filters():
         await _wait_for_picker_ready(pilot, app)
         picker.query_one("#picker-search", Input).value = "zzqx"
         rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
+        # Every filter on Any: there is nothing to clear.
+        assert await wait_until(
+            pilot, lambda: rows.render_line(0).text.strip() == "Nothing matches."
+        )
+        picker.query_one(FilterRow).choose({"Form": "Ignem"})
 
         assert await wait_until(
             pilot,

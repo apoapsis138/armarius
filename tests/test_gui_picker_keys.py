@@ -182,6 +182,9 @@ def test_nothing_matching_in_a_picker_with_nothing_to_clear_says_only_so() -> No
     for dialog in (everything, alone):
         QTest.keyClicks(dialog.search, "zzqx")
 
+    # Every filter on Any: nothing to clear, only Show everything to tick.
+    assert everything.empty.text() == "Nothing matches: tick Show everything."
+    everything.bar.choose(everything.bar.wanted() | {"Form": "Ignem"})
     assert everything.empty.text() == (
         "Nothing matches: clear the filters or tick Show everything."
     )
@@ -212,6 +215,8 @@ def test_nothing_matching_with_everything_shown_only_says_clear_the_filters() ->
     dialog = _opened(_add_a_spell(books_in_play=[]))
     dialog.everything.setChecked(True)
     QTest.keyClicks(dialog.search, "zzqx")
+    assert dialog.empty.text() == "Nothing matches."
+    dialog.bar.choose(dialog.bar.wanted() | {"Form": "Ignem"})
 
     assert dialog.empty.text() == "Nothing matches: clear the filters."
 
