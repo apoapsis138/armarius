@@ -160,19 +160,12 @@ def spell_choices(
 
 def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
     shorthand = spl.shorthand(spell)
-    book = sourcebooks.SOURCEBOOKS.get(origin, origin)
     return Choice(
         f"{escape(spell.name)}  [dim]{escape(shorthand)}  {escape(origin)}[/]",
         spell.id,
         spl.detail_text(saga, spell),
         shorthand,
-        (
-            (cf.TECHNIQUE, spell.technique),
-            (cf.FORM, spell.form),
-            (cf.LEVEL, "" if spell.level is None else str(spell.level)),
-            (cf.RITUAL, cf.RITUAL if spell.ritual else ""),
-            (cf.BOOK, book),
-        ),
+        spl.facets(spell, origin),
     )
 
 

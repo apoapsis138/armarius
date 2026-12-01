@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 from screen_helpers import _show_tab
 from support import picker_rows, wait_until
-from textual.widgets import Collapsible, Input, Tree
+from textual.widgets import Checkbox, Collapsible, Input, Static, Tree
 from textual.widgets.tree import TreeNode
 
 from ars_magica_manager import catalog, sourcebooks, storage
@@ -322,20 +322,21 @@ async def test_the_spells_tab_lists_only_spells_in_play():
         # The Spells tab is built on its first visit: wait for the switch to
         # finish (its list focused) before reaching into it.
         await _show_tab(pilot, app, "tab-content-spells")
-        section = view.query_one("#section-spells", Collapsible)
+        count = view.query_one("#spell-count", Static)
         assert await wait_until(
-            pilot, lambda: section.title == f"Spells ({core} of {every})"
+            pilot, lambda: str(count.render()) == f"{core:,} of {core:,}"
         )
-        view.query_one("#spell-source").value = "__out__"
+        # Show everything lists the rest too, each marked.
+        view.query_one("#spell-everything", Checkbox).value = True
         assert await wait_until(
-            pilot, lambda: section.title == f"Spells ({every - core} of {every})"
+            pilot, lambda: str(count.render()) == f"{every:,} of {every:,}"
         )
         rows = view.query_one("#spell-list", SelectableList)
-        assert "(not in play)" in rows._rows[0][1]
-        # Putting every book in play lists them all.
-        view.query_one("#spell-source").clear()
+        assert any("(not in play)" in label for _index, label in rows._rows)
+        # Putting every book in play lists them all without it.
+        view.query_one("#spell-everything", Checkbox).value = False
         sc.set_books_in_play(workspace.saga, sourcebooks.SUPPLEMENTS)
         workspace._saga_content_changed()
         assert await wait_until(
-            pilot, lambda: section.title == f"Spells ({every} of {every})"
+            pilot, lambda: str(count.render()) == f"{every:,} of {every:,}"
         )

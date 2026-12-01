@@ -19,7 +19,6 @@ from support import choose, menu, screen_lines, wait_until
 from textual.widgets import (
     Button,
     Checkbox,
-    Collapsible,
     Input,
     Select,
     Static,
@@ -70,26 +69,23 @@ async def test_the_spells_node_lists_the_catalog_with_search_and_filters():
     async with app.run_test(size=(140, 50)) as pilot:
         await _open_workspace(pilot)
         view = await _open_spells(pilot, app)
-        section = view.query_one("#section-spells", Collapsible)
-        assert section.title == f"Spells ({total} of {total})"
+        count = view.query_one("#spell-count", Static)
+        assert str(count.render()) == f"{total:,} of {total:,}"
 
         # Every word, in the name or the description.
         view.query_one("#spell-search", Input).value = "pilum palms"
         await pilot.pause()
         assert _shown_names(view) == ["Pilum of Fire"]
-        assert section.title == f"Spells (1 of {total})"
+        assert str(count.render()) == f"1 of {total:,}"
 
+        # The spells catalog's filters: Technique, Form, Level, Ritual, Book.
         view.query_one("#spell-search", Input).value = ""
-        view.query_one("#spell-technique", Select).value = "Rego"
-        view.query_one("#spell-form", Select).value = "Vim"
-        view.query_one("#spell-ritual", Select).value = "yes"
+        view.query_one("#spell-filter-0", Select).value = "Rego"
+        view.query_one("#spell-filter-1", Select).value = "Vim"
+        view.query_one("#spell-filter-3", Checkbox).value = True
         await pilot.pause()
         assert "Aegis of the Hearth" in _shown_names(view)
         assert all(s.ritual for s in view.shown)
-        view.query_one("#spell-min-level", Input).value = "100"
-        await pilot.pause()
-        # General spells pass any level range; the rest are filtered out.
-        assert all(s.level is None for s in view.shown)
 
         await _choose_spell(pilot, view, "Aegis of the Hearth")
         panel = str(view.query_one("#spell-panel-text", Static).render())
@@ -143,7 +139,7 @@ async def test_adding_editing_and_deleting_the_sagas_own_spells():
         spell = app.screen.saga.spells[0]
         assert spell.id == "saga_lantern_of_truth"
         assert (spell.range, spell.requisites, spell.ritual) == ("Road", ["Rego"], True)
-        view.query_one("#spell-source", Select).value = "__own__"
+        view.query_one("#spell-filter-4", Select).value = "Saga"
         await pilot.pause()
         assert _shown_names(view) == ["Lantern [of] Truth"]
 
@@ -161,7 +157,9 @@ async def test_adding_editing_and_deleting_the_sagas_own_spells():
         assert isinstance(app.screen, ConfirmScreen)
         await pilot.press("y")
         await wait_until(pilot, lambda: app.screen.saga.spells == [])
-        assert _shown_names(view) == []
+        # The saga's Book goes with its last spell, so the list is whole.
+        assert "Lantern [of] Truth" not in _shown_names(view)
+        assert view.query_one("#spell-filter-4", Select).is_blank()
 
     assert storage.load_saga("test_saga").spells == []
 

@@ -15,7 +15,6 @@ from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import saga_content as sc
-from ars_magica_manager import spells as spl
 from ars_magica_manager import storage, traditions
 from ars_magica_manager.forms import saga_content as scf
 from ars_magica_manager.gui import pictures
@@ -95,8 +94,9 @@ def test_a_saga_spell_is_added_and_deleted(app):
     before = [s.name for s in storage.load_saga(saga_id).spells]
     assert "Spark" in before
     page = _page(window)
-    page.spell_source.setCurrentIndex(page.spell_source.findData(spl.OWN_SOURCE))
-    page.spell_search.setText("Spark")
+    book = page.spell_bar.controls["Book"]
+    book.setCurrentIndex(book.findData("Saga"))
+    page.spell_bar.search.setText("Spark")
     controls = section_buttons(page, "Spells")
     assert controls["Delete"].isEnabled()  # the only spell shown
     asked = answering(window, True)

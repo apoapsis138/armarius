@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import catalog, experiment_text, sourcebooks, storage
+from . import catalog_filters as cf
 from .arts import ART_ABBREVIATIONS, ART_LOOKUP, FORMS, TECHNIQUES
 from .catalog import name_key
 from .csv_import import parse_rows, read_text_any, skipped_preview
@@ -39,6 +40,19 @@ def pickable_spells(saga: Saga) -> list[tuple[Spell, str]]:
     for character in saga.characters:
         found += [(s, f"{character.name}'s") for s in character.invented_spells]
     return found
+
+
+def facets(spell: Spell, origin: str) -> tuple[tuple[str, str], ...]:
+    """A spell's value for each of the spells catalog's filters
+    (catalog_filters.CATALOGS), `origin` being where it's from as
+    pickable_spells gives it: a book's title, "Saga" or a magus's."""
+    return (
+        (cf.TECHNIQUE, spell.technique),
+        (cf.FORM, spell.form),
+        (cf.LEVEL, "" if spell.level is None else str(spell.level)),
+        (cf.RITUAL, cf.RITUAL if spell.ritual else ""),
+        (cf.BOOK, sourcebooks.SOURCEBOOKS.get(origin, origin)),
+    )
 
 
 def all_spell_ids(saga: Saga) -> set[str]:
@@ -216,12 +230,6 @@ _SHORT_NAMES = {
     "Boundary": "Bound",
 }
 
-#: The Source filter's value for the saga's own spells.
-OWN_SOURCE = "__own__"
-#: The Source filter's value for the catalog spells the saga leaves out:
-#: from books not in play, or hidden on Saga Content.
-OUT_OF_PLAY_SOURCE = "__out__"
-
 
 def source_label(saga: Saga, spell: Spell) -> str:
     """A spell's Source column: its book, or for the saga's own the saga
@@ -235,15 +243,6 @@ def source_text(spell: Spell) -> str:
     """Where a spell is printed: "Magi of Hermes, p. 56"."""
     title = sourcebooks.titles(spell.source)
     return f"{title}, p. {spell.page}" if spell.page else title
-
-
-def catalog_sources() -> list[tuple[str, str]]:
-    """(abbreviation, title) of every book catalog spells come from, in
-    sourcebooks order, for the Source filter."""
-    cited = {
-        b for s in catalog.load_spell_catalog() for b in sourcebooks.books_of(s.source)
-    }
-    return [(k, v) for k, v in sourcebooks.SOURCEBOOKS.items() if k in cited]
 
 
 def all_spells(saga: Saga) -> list[Spell]:
@@ -271,61 +270,6 @@ def out_of_play(saga: Saga, spell: Spell) -> str:
     if catalog.hidden(spell):
         return "hidden in this saga"
     return ""
-
-
-def filter_spells(
-    saga: Saga,
-    spells: list[Spell],
-    *,
-    text: str = "",
-    technique: str | None = None,
-    form: str | None = None,
-    ritual: bool | None = None,
-    source: str | None = None,
-    min_level: int | None = None,
-    max_level: int | None = None,
-) -> list[Spell]:
-    """The spells that pass every filter given. `text` matches the name or the
-    description, every word of it (in any order, any case). `form` also
-    matches a requisite Form, `technique` a requisite Technique. A General
-    spell passes any level range. `source` is a sourcebooks key (that
-    book's spells, in play or not), OWN_SOURCE for the saga's own, or
-    OUT_OF_PLAY_SOURCE for the spells the saga leaves out; with no source,
-    only the spells in play pass."""
-    words = text.lower().split()
-    shown = []
-    for spell in spells:
-        if words:
-            haystack = f"{spell.name} {spell.description}".lower()
-            if not all(word in haystack for word in words):
-                continue
-        if technique and technique not in (spell.technique, *spell.requisites):
-            continue
-        if form and form not in (spell.form, *spell.requisites):
-            continue
-        if ritual is not None and spell.ritual != ritual:
-            continue
-        if source == OWN_SOURCE and not is_own(saga, spell):
-            continue
-        if source in (None, OWN_SOURCE) and out_of_play(saga, spell):
-            continue
-        if source == OUT_OF_PLAY_SOURCE and not out_of_play(saga, spell):
-            continue
-        if (
-            source
-            and source not in (OWN_SOURCE, OUT_OF_PLAY_SOURCE)
-            and (
-                is_own(saga, spell) or source not in sourcebooks.books_of(spell.source)
-            )
-        ):
-            continue
-        if spell.level is not None:
-            if min_level is not None and spell.level < min_level:
-                continue
-            if max_level is not None and spell.level > max_level:
-                continue
-        shown.append(spell)
-    return shown
 
 
 def _short(value: str) -> str:

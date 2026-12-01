@@ -66,6 +66,11 @@ class Facet:
         number (as_chips)."""
         return self.chips and as_chips(values)
 
+    def restore(self, saved: object, offered: list[str]) -> str | None:
+        """What was wanted, read back from the settings file: a value no
+        longer offered (a book out of play) is any."""
+        return saved if isinstance(saved, str) and saved in offered else None
+
 
 @dataclass(frozen=True)
 class LevelRange:
@@ -86,6 +91,18 @@ class LevelRange:
         level = int(value)
         return (low is None or level >= low) and (high is None or level <= high)
 
+    def restore(
+        self, saved: object, offered: list[str]
+    ) -> tuple[int | None, int | None]:
+        """What was wanted, read back from the settings file (a [from,
+        to] pair); anything else is any."""
+        if not isinstance(saved, list | tuple) or len(saved) != 2:
+            return self.blank
+        low, high = saved
+        if not all(_level_or_none(end) for end in (low, high)):
+            return self.blank
+        return low, high
+
 
 @dataclass(frozen=True)
 class Tick:
@@ -98,6 +115,15 @@ class Tick:
 
     def passes(self, value: str, wanted: bool) -> bool:
         return not wanted or bool(value)
+
+    def restore(self, saved: object, offered: list[str]) -> bool:
+        """What was wanted, read back from the settings file."""
+        return saved if isinstance(saved, bool) else False
+
+
+def _level_or_none(end: object) -> bool:
+    """Whether a saved end of a level range is a level, or open (None)."""
+    return end is None or (isinstance(end, int) and not isinstance(end, bool))
 
 
 Filter = Facet | LevelRange | Tick
