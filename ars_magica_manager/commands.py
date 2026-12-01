@@ -31,7 +31,7 @@ from . import record_links
 from .catalog_filters import CATALOGS, KIND, CatalogFilters, Facet, Filter
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
-from .markup import escape
+from .markup import escape, plain
 from .models import Saga
 
 
@@ -192,6 +192,9 @@ class Choose:
 
 #: The heading a Choose's recent entries are listed under.
 RECENT = "Recent"
+#: The heading Show everything's entries are listed under, after the
+#: offered ones, in a list with no headings of its own.
+NOT_OFFERED = "Not offered"
 
 
 #: The search hint of a list of spells, whose search matches their Arts.
@@ -270,27 +273,57 @@ def passes(
     )
 
 
-def heading(step: Choose, choice: Choice) -> str:
+def heading(step: Choose, choice: Choice, offered: bool = True) -> str:
     """The heading `choice` is listed under: its value of the step's
     headings filter, else of its catalog's, else (a list not yet
-    declaring headings) of its first filter; "" for none."""
+    declaring headings) of its first filter; "" for none. In a list with
+    none, an entry only Show everything lists (not `offered`) goes under
+    NOT_OFFERED."""
     declared = _declared(step)
     by = step.headings or (
         declared.headings if declared is not None else next(iter(step.filters), "")
     )
-    return facet(choice, by) if by else ""
+    if by:
+        return facet(choice, by)
+    return "" if offered else NOT_OFFERED
 
 
-def in_headings(step: Choose, choices: Sequence[Choice]) -> list[int]:
+def in_headings(
+    step: Choose, choices: Sequence[Choice], offered: int | None = None
+) -> list[int]:
     """The positions of `choices` gathered under their headings, each
     heading once, in the order the headings first come (Show everything's
-    entries joining the offered ones under the same Form); in their own
-    order within one."""
-    under = [heading(step, choice) for choice in choices]
+    entries joining the offered ones under the same Form, or after them
+    all under NOT_OFFERED); in their own order within one. The first
+    `offered` are offered (all by default), the rest Show everything's."""
+    first_other = len(choices) if offered is None else offered
+    under = [heading(step, choice, i < first_other) for i, choice in enumerate(choices)]
     first: dict[str, int] = {}
     for each in under:
         first.setdefault(each, len(first))
     return sorted(range(len(choices)), key=lambda i: first[under[i]])
+
+
+def name_first(
+    choices: Sequence[Choice], words: Sequence[str], under: Sequence[str] = ()
+) -> list[int]:
+    """The positions of `choices` (those a search for the lower-cased
+    `words` matched), the entries whose name has every word first, then
+    those matched by their other words; ranked within each run of
+    entries under one heading (`under`, by position; none: one run), in
+    their own order otherwise. An entry's name is its label up to the
+    first double space ("Pilum of Fire  [dim]PeIg 15[/]")."""
+
+    def named(choice: Choice) -> bool:
+        name = plain(choice.label).split("  ", 1)[0].lower()
+        return all(word in name for word in words)
+
+    # Each entry's run: how many times the heading changed before it.
+    run, runs = 0, [0] * len(choices)
+    for i in range(1, len(under)):
+        run += under[i] != under[i - 1]
+        runs[i] = run
+    return sorted(range(len(choices)), key=lambda i: (runs[i], not named(choices[i])))
 
 
 def not_offered(choice: Choice, why: str) -> Choice:

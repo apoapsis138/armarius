@@ -2435,6 +2435,7 @@ foot of its details; in the Add list, press `F4`.
 Click **Read in full** under its summary in the inspector, or under the
 preview in the Add list.
 <!-- /gui -->
+
 The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Category** (General, Academic, Arcane, Martial, Supernatural or Hedge Art, in the book's order) and **Book**. A familiar's Add list, and the one that chooses a specialist's Ability for a new covenant, have the same two.
 
 **Divination** (Supernatural) is given at 1 by Divination & Augury or Hermetic Dream Interpreter. A magus with either may buy it at creation (The Mysteries Revised Edition pp. 59, 62).
@@ -3020,6 +3021,8 @@ F3 lists the rest too,
 **Show everything** lists the rest too,
 <!-- /gui -->
 each marked with why, such as "(book not in play)" or "(needs The Gift)". A Virtue the rules don't allow can still be taken this way, as the troupe decides.
+
+Choosing a Mythic Companion's status Virtue, or a magus's House Virtue where the House offers a choice, uses the same list and filters. It offers what is from books in play and not hidden in this saga, and Show everything (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
 
 A magus's House Virtue is marked Free and counts no points (Ars Magica Definitive Edition, Chapter 3: Characters, Hermetic Houses).
 
