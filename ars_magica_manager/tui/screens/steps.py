@@ -30,13 +30,17 @@ from ...commands import (
     Other,
     Outcome,
     PickerKind,
+    PickerMemory,
     Question,
     Refuse,
     Then,
     bar,
     heading,
     in_headings,
+    memory_key,
     passes,
+    picker_memory,
+    restored,
     steps,
 )
 from ..heraldry import beside
@@ -70,7 +74,13 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     #: The line a readable entry's preview ends with.
     READ_HINT: ClassVar[str] = "[dim]F4: Read in full shows all of it.[/]"
 
-    def __init__(self, step: Choose, choices: list[Choice]) -> None:
+    def __init__(
+        self,
+        step: Choose,
+        choices: list[Choice],
+        *,
+        memory: PickerMemory | None = None,
+    ) -> None:
         super().__init__(
             step.title,
             empty_message=step.empty,
@@ -84,8 +94,23 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         self._narrowed = bool(self.others)
         #: The filters offered, from the step's declaration (commands.bar).
         self.filters = bar(step, choices)
+        #: The app's memory of each picker's filters, which this one opens
+        #: with and keeps its own in (commands.PickerMemory).
+        self.memory = memory
+        kept = memory.get(memory_key(step)) if memory is not None else None
         #: The filter row over the list (filter_row), when it has filters.
-        self.row = FilterRow(self.filters, choices, prefix="choose")
+        self.row = FilterRow(
+            self.filters,
+            choices,
+            prefix="choose",
+            chosen=restored(self.filters, kept, choices),
+        )
+
+    def _remember(self) -> None:
+        """Keep the filters chosen in the app's memory, for the next time
+        this picker opens."""
+        if self.memory is not None and self.filters:
+            self.memory[memory_key(self.step)] = dict(self.chosen)
 
     @property
     def chosen(self) -> dict[str, Any]:
@@ -138,6 +163,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     def action_toggle_other_books(self) -> None:
         super().action_toggle_other_books()
         if self.filters and self.row.offer(self._listed()):
+            self._remember()
             self.run_worker(self._refilter(), exclusive=True, group="picker-books")
 
     def _heading(self, entry: int) -> str:
@@ -159,6 +185,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     async def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
+        self._remember()
         await self._refilter()
 
     def _update_books_note(self) -> None:
@@ -284,7 +311,7 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
         _show_menu(app, step, answer)
     elif isinstance(step, Choose):
         choose = step
-        screen = ChooseScreen(choose, choose.choices())
+        screen = ChooseScreen(choose, choose.choices(), memory=picker_memory(app))
         screen.help_id = choose.help_id or None
 
         def handle_index(index: int | None) -> None:

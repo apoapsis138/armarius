@@ -251,6 +251,52 @@ def blank(filters: Sequence[Filter]) -> dict[str, Any]:
     return {f.name: f.blank for f in filters}
 
 
+def restored(
+    filters: Sequence[Filter], saved: object, entries: Sequence[Choice]
+) -> dict[str, Any]:
+    """What each of `filters` wants, read back from `saved` (what was
+    chosen, by filter name) over `entries`: its blank where nothing was
+    kept, or what was kept is no longer offered (a facet's value no entry
+    has) or has the wrong shape."""
+    chosen = blank(filters)
+    if not isinstance(saved, dict):
+        return chosen
+    for each in filters:
+        if each.name not in saved:
+            continue
+        offered = (
+            each.values(filter_values(entries, each.name))
+            if isinstance(each, Facet)
+            else []
+        )
+        chosen[each.name] = each.restore(saved[each.name], offered)
+    return chosen
+
+
+#: The filters each picker had last, while the app is open: what was
+#: chosen, by filter name, under the picker's `memory_key`. Each
+#: front-end's app object holds its own (a seat its own, never sent to
+#: the host), and nothing of it is saved; the typed search is never kept.
+PickerMemory = dict[str, dict[str, Any]]
+
+#: The name of the PickerMemory a front-end's app object holds.
+PICKER_MEMORY = "picker_filters"
+
+
+def memory_key(step: Choose) -> str:
+    """Which picker `step` is, for the filters it remembers: a catalog
+    picker by its catalog (every Add a spell shares one), a record picker
+    by its title."""
+    return step.catalog or f"{step.kind.value}:{step.title}"
+
+
+def picker_memory(holder: object) -> PickerMemory | None:
+    """The PickerMemory `holder` keeps (a front-end's app object), or None
+    for one that keeps none."""
+    kept = getattr(holder, PICKER_MEMORY, None)
+    return kept if isinstance(kept, dict) else None
+
+
 def passes(
     choice: Choice, chosen: dict[str, Any], filters: Sequence[Filter] = ()
 ) -> bool:

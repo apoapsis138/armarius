@@ -76,8 +76,9 @@ class Facet:
         return self.chips and as_chips(values)
 
     def restore(self, saved: object, offered: list[str]) -> str | None:
-        """What was wanted, read back from the settings file: a value no
-        longer offered (a book out of play) is any."""
+        """What was wanted, read back (from the settings file or a
+        picker's memory): a value no longer offered (a book out of play)
+        is any."""
         return saved if isinstance(saved, str) and saved in offered else None
 
 
@@ -103,8 +104,8 @@ class LevelRange:
     def restore(
         self, saved: object, offered: list[str]
     ) -> tuple[int | None, int | None]:
-        """What was wanted, read back from the settings file (a [from,
-        to] pair); anything else is any."""
+        """What was wanted, read back (a [from, to] pair, from the
+        settings file or a picker's memory); anything else is any."""
         if not isinstance(saved, list | tuple) or len(saved) != 2:
             return self.blank
         low, high = saved
@@ -126,7 +127,8 @@ class Tick:
         return not wanted or bool(value)
 
     def restore(self, saved: object, offered: list[str]) -> bool:
-        """What was wanted, read back from the settings file."""
+        """What was wanted, read back (from the settings file or a
+        picker's memory)."""
         return saved if isinstance(saved, bool) else False
 
 

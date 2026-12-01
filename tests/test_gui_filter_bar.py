@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QPushButton,
     QSpinBox,
+    QWidget,
 )
 from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 
@@ -33,6 +34,7 @@ from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
 from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.window import MainWindow
 
 
 @pytest.fixture(scope="module")
@@ -43,7 +45,9 @@ def app() -> QApplication:
     return application
 
 
-def _add_a_spell(*, core_only: bool = False) -> ChooseDialog:
+def _add_a_spell(
+    *, core_only: bool = False, parent: QWidget | None = None
+) -> ChooseDialog:
     saga = _sample_saga_with_covenant()
     if core_only:
         saga.books_in_play = [sourcebooks.CORE]
@@ -52,7 +56,7 @@ def _add_a_spell(*, core_only: bool = False) -> ChooseDialog:
     assert ops.add is not None
     step = ops.add()
     assert isinstance(step, Choose)
-    dialog = step_dialog(step, SCRIPTORUM, None)
+    dialog = step_dialog(step, SCRIPTORUM, parent)
     assert isinstance(dialog, ChooseDialog)
     return dialog
 
@@ -102,6 +106,51 @@ def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() ->
     assert _count(dialog) == (total, total)
     assert form.currentText() == "Any Form"
     dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_reopens_with_its_filters_but_not_its_search() -> None:
+    window = MainWindow(saga_ids=[])
+    first = _add_a_spell(parent=window)
+    form = first.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    form.setCurrentIndex(form.findData("Ignem"))
+    first.search.setText("flame")
+    first.close()
+
+    again = _add_a_spell(parent=window)
+    form = again.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    assert form.currentData() == "Ignem"
+    assert again.search.text() == ""
+    assert again.list.item(0).text() == "Ignem"
+    assert _count(again)[0] < _count(again)[1]
+    again.close()
+    # Another window (another app) starts with no filters chosen.
+    elsewhere = _add_a_spell(parent=MainWindow(saga_ids=[]))
+    assert not elsewhere.bar.narrowed()
+    elsewhere.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_not_offering_a_kept_filter_leaves_it_kept() -> None:
+    window = MainWindow(saga_ids=[])
+    first = _add_a_spell(parent=window)
+    book = first.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    book.setCurrentIndex(book.findData("Covenants"))
+    first.close()
+    # A picker of the same catalog without that book opens on any Book,
+    # and opening it changes nothing kept.
+    narrower = _add_a_spell(core_only=True, parent=window)
+    assert not narrower.bar.narrowed()
+    narrower.close()
+
+    again = _add_a_spell(parent=window)
+    book = again.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    assert book.currentData() == "Covenants"
+    again.close()
 
 
 @pytest.mark.usefixtures("app")

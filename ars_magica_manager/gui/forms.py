@@ -66,13 +66,17 @@ from ..commands import (
     Other,
     Picked,
     PickerKind,
+    PickerMemory,
     Question,
     Refuse,
     bar,
     drive,
     heading,
     in_headings,
+    memory_key,
     passes,
+    picker_memory,
+    restored,
     search_prompt,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
@@ -691,6 +695,17 @@ READ_IN_FULL = "Read in full"
 _LIST_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
 
 
+def _picker_memory_of(widget: QWidget | None) -> PickerMemory | None:
+    """The memory of pickers' filters kept by the window `widget` is in
+    (the main window, past any dialog it opened), or None outside one."""
+    while widget is not None:
+        kept = picker_memory(widget)
+        if kept is not None:
+            return kept
+        widget = widget.parentWidget()
+    return None
+
+
 class ChooseDialog(FormWindow):
     """A searchable list of `choices`, with the highlighted one's details
     beside it, and Read in full under them for an entry that can be read
@@ -768,11 +783,31 @@ class ChooseDialog(FormWindow):
         self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
         self.save.clicked.connect(self.try_save)
         self.finish()
-        self.refilter("")
+        self._list_first(step, choices, _picker_memory_of(parent))
         self.resize(PICKER_WIDTH, PICKER_HEIGHT)
         # Typing starts at once: the search box, not the title bar's button.
         self.search.setFocus()
         self.search.installEventFilter(self)
+
+    def _list_first(
+        self, step: Choose | None, choices: list[Choice], memory: PickerMemory | None
+    ) -> None:
+        """List the entries on opening, under the filters this picker had
+        last (the window's `memory`), or none."""
+        #: The window's memory of each picker's filters, which this one
+        #: opens with and keeps its own in (commands.PickerMemory).
+        self.memory = memory
+        #: The filters as last remembered: the memory is written only when
+        #: they change from these, so opening a picker that offers less of
+        #: its catalog (a value let go) forgets nothing.
+        self._had: dict[str, Any] = {}
+        if step is not None and memory is not None:
+            kept = memory.get(memory_key(step))
+            self._had = restored(self.filters, kept, choices)
+            # Choosing them lists the entries (refilter).
+            self.bar.choose(self._had)
+        else:
+            self.refilter("")
 
     def _make_bar(self, step: Choose | None, choices: list[Choice]) -> FilterBar:
         """The filter bar, its search box prompting with what is listed,
@@ -855,6 +890,9 @@ class ChooseDialog(FormWindow):
         with nothing typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
+        if self.step is not None and self.memory is not None and chosen != self._had:
+            self._had = chosen
+            self.memory[memory_key(self.step)] = chosen
         narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
         self.list.clear()

@@ -36,3 +36,4 @@ The kind of a filter is declared, not worked out from its values: a level is a r
 - A record picker has no registry entry: `commands.bar` gives it a Kind facet from its entries (`catalog_filters.KIND` in `Choice.facets`) when they, with Show everything's, hold more than one value, so a saga of magi alone shows no Kind filter of one value.
 - A step that names its own `filters` keeps them; a picker's headings can be named apart from its filters (`Choose.headings`).
 - Every picker with filters draws the same bar and says the same words when nothing matches.
+- A picker opens with the filters it had last while the app is open (never its search): each front-end's app object holds a plain dict (`commands.PickerMemory`) keyed by `commands.memory_key` (a catalog picker by its catalog, a record picker by its title), read back with `commands.restored` as a page list's saved filters are. Nothing of it is saved, and a seat keeps its own.

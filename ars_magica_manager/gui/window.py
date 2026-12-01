@@ -96,6 +96,7 @@ from ..commands import (
     Finished,
     Go,
     Picked,
+    PickerMemory,
     Question,
     Refuse,
     Then,
@@ -468,6 +469,9 @@ class MainWindow(QMainWindow):
         #: The chapter each page was last left on, to open it there again
         #: (for this sitting only).
         self._chapters: dict[Place, str] = {}
+        #: The filters each picker had last, to open it with them again
+        #: (for this sitting only; commands.PickerMemory).
+        self.picker_filters: PickerMemory = {}
         #: The row Find asked for on the page opening next: its chapter
         #: and where in it.
         self._spot: tuple[str, saga_index.Spot] | None = None

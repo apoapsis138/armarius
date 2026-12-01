@@ -225,7 +225,8 @@ class FilterBar(QWidget):
 
     def choose(self, chosen: dict[str, Any]) -> None:
         """Set each filter to what `chosen` wants (a page list's kept
-        filters, read back), the list redrawn once."""
+        filters, or a picker's remembered ones, read back), the list
+        redrawn once."""
         changed, self._changed = self._changed, lambda: None
         for each in self.filters:
             wanted = chosen.get(each.name, each.blank)

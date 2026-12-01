@@ -14,15 +14,16 @@ from textual.widgets import Button, Input, OptionList, Select, Static
 
 from ars_magica_manager import arts, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choose
+from ars_magica_manager.commands import Choose, PickerMemory
 from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import Character
+from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens.fields import FieldsDialog
 from ars_magica_manager.tui.screens.prompts import terminal_fields
-from ars_magica_manager.tui.screens.steps import ChooseScreen
+from ars_magica_manager.tui.screens.steps import ChooseScreen, run_steps
 
 
 def _add_a_spell(*, core_only: bool = False) -> Choose:
@@ -83,6 +84,41 @@ async def test_add_a_spells_filter_row_narrows_the_list_and_clears() -> None:
         picker.query_one("#choose-clear", Button).press()
         assert await wait_until(pilot, lambda: _count(picker) == (total, total))
         assert form.is_blank()
+
+
+class _Seat(App[None]):
+    """An app object keeping its pickers' filters, as the terminal's does."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.picker_filters: PickerMemory = {}
+
+
+async def test_a_picker_reopens_with_its_filters_but_not_its_search() -> None:
+    assert ArsMagicaManagerApp().picker_filters == {}
+    step = _add_a_spell()
+    app = _Seat()
+    async with app.run_test(size=(140, 60)) as pilot:
+        run_steps(app, step, lambda _end: None)
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        total = _count(picker)[1]
+        picker.query_one("#choose-filter-1", Select).value = "Ignem"
+        assert await wait_until(pilot, lambda: _count(picker)[0] < total)
+        picker.query_one("#picker-search", Input).value = "flame"
+        await pilot.press("escape")
+        assert await wait_until(pilot, lambda: not isinstance(app.screen, ChooseScreen))
+
+        run_steps(app, step, lambda _end: None)
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        again = app.screen
+        assert isinstance(again, ChooseScreen) and again is not picker
+        assert await wait_until(pilot, lambda: _listed(again))
+        assert again.query_one("#choose-filter-1", Select).value == "Ignem"
+        assert again.query_one("#picker-search", Input).value == ""
+        assert await wait_until(pilot, lambda: _count(again)[0] < total)
 
 
 async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
