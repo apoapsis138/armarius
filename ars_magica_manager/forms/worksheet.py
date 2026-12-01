@@ -589,7 +589,7 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
     books = sourcebooks.saga_books(saga)
 
     def choice(option: dict) -> Choice:
-        # The House's Virtue is free (ArM5 DE p. 280): its Tier says so.
+        # The House's Virtue is free (ArM5 DE p. 272): its Tier says so.
         entry = by_id.get(option["vf_id"])
         facets = virtue_forms.virtue_flaw_facets(entry) if entry else ()
         return Choice(

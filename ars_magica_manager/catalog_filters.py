@@ -73,8 +73,9 @@ class Facet:
 
     def shows(self, values: list[str]) -> bool:
         """Whether this facet, offering `values`, is drawn at all: one of
-        a single value (every Virtue on Add a Virtue) would narrow
-        nothing, so it is hidden, and wants any."""
+        a single value (every Virtue on Add a Virtue) is hidden, and wants
+        any. Choosing it would narrow nothing where every entry has a value
+        for it; it would only leave out an entry that has none."""
         return len(values) > 1
 
     def draws_as_chips(self, values: list[str]) -> bool:

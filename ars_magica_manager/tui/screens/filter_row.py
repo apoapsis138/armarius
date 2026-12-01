@@ -94,8 +94,13 @@ class FilterRow(Vertical):
         self.filters = tuple(filters)
         self.prefix = prefix
         self._choices = list(choices)
-        #: What each filter wants, by name (its blank: any).
+        #: What each filter wants, by name (its blank: any); a hidden
+        #: facet's (Facet.shows) is any from the start, as a page list
+        #: fills its list before the row is drawn.
         self.chosen: dict[str, Any] = blank(self.filters) | (chosen or {})
+        for each in self.filters:
+            if isinstance(each, Facet) and not self._shows(each):
+                self.chosen[each.name] = None
 
     def compose(self) -> ComposeResult:
         with Horizontal(id=f"{self.prefix}-filters", classes="filter-controls"):
@@ -104,9 +109,6 @@ class FilterRow(Vertical):
                 wanted = self.chosen[each.name]
                 if isinstance(each, Facet):
                     values = each.values(filter_values(self._choices, each.name))
-                    shown = each.shows(values)
-                    if not shown:
-                        self.chosen[each.name] = wanted = None
                     # The value is given here, not set afterwards: set
                     # before the Select is drawn, it shows "Any Form".
                     # A blank isn't a value it takes, so it is left out.
@@ -119,7 +121,7 @@ class FilterRow(Vertical):
                         **kept,
                     )
                     # One value narrows nothing (Facet.shows): hidden.
-                    select.display = shown
+                    select.display = each.shows(values)
                     yield select
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
@@ -145,10 +147,12 @@ class FilterRow(Vertical):
         """Whether some filter is on show: a range, a tick, or a facet
         offering a choice."""
         return any(
-            not isinstance(each, Facet)
-            or each.shows(each.values(filter_values(self._choices, each.name)))
-            for each in self.filters
+            not isinstance(each, Facet) or self._shows(each) for each in self.filters
         )
+
+    def _shows(self, each: Facet) -> bool:
+        """Whether `each` is on show over the entries now (Facet.shows)."""
+        return each.shows(each.values(filter_values(self._choices, each.name)))
 
     def narrowed(self) -> bool:
         """Whether any filter is set."""

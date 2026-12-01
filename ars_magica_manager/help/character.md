@@ -3021,9 +3021,9 @@ F3 lists the rest too,
 <!-- /gui -->
 each marked with why, such as "(book not in play)" or "(needs The Gift)". A Virtue the rules don't allow can still be taken this way, as the troupe decides.
 
-Choosing a Mythic Companion's status Virtue, or a magus's House Virtue where the House offers a choice, uses the same list and filters. It offers what is from books in play and not hidden in this saga, and Show everything lists the rest, marked "(book not in play)" or "(hidden in this saga)".
+Choosing a Mythic Companion's status Virtue, or a magus's House Virtue where the House offers a choice, uses the same list and filters. It offers what is from books in play and not hidden in this saga, and Show everything (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
 
-A magus's House Virtue is marked Free and counts no points (Ars Magica Definitive Edition, Chapter 3: Characters, Hermetic Houses). Its list gives each one's Tier as Free.
+A magus's House Virtue is marked Free and counts no points (Ars Magica Definitive Edition, Chapter 3: Characters, Hermetic Houses).
 
 The catalog lists a supplement's Virtues and Flaws only while its book is in play (Saga Content's Books in Play). Some supplements print a Virtue or Flaw the Definitive Edition also prints, such as Art & Academe's Failed Student or The Church's Brother-Priest (the DE's Brother Chaplain). The catalog then has the Definitive Edition's alone, with its name, tier and text, whichever books are in play.
 

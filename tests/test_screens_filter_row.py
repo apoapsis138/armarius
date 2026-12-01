@@ -21,6 +21,7 @@ from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import Character
 from ars_magica_manager.tui.screens.fields import FieldsDialog
+from ars_magica_manager.tui.screens.filter_row import FilterRow
 from ars_magica_manager.tui.screens.prompts import terminal_fields
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
@@ -123,6 +124,19 @@ async def test_a_filter_of_one_value_is_hidden_until_f3_adds_more() -> None:
         assert await wait_until(pilot, lambda: book.display)
         picker.action_toggle_other_books()
         assert await wait_until(pilot, lambda: not book.display)
+
+
+def test_a_hidden_filter_wants_any_before_the_row_is_drawn() -> None:
+    # A page list fills its list before its row is drawn: a value kept for
+    # a filter of one value, so hidden, is any from the start.
+    step = _add_a_spell(core_only=True)
+    row = FilterRow(
+        commands.bar(step, step.choices()),
+        step.choices(),
+        prefix="spells",
+        chosen={cf.BOOK: "Ars Magica Definitive Edition"},
+    )
+    assert row.chosen[cf.BOOK] is None
 
 
 async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:

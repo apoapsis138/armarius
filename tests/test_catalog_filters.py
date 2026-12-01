@@ -297,7 +297,7 @@ def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
 
 def test_a_house_virtue_is_free_so_its_tier_says_free():
     # "Every Hermetic magus receives a free Minor Virtue based on his
-    # House" (ArM5 DE p. 280; Apprentices p. 42).
+    # House" (ArM5 DE p. 272; Apprentices p. 42).
     saga, _, _ = _add_a_virtue()
     magus = next(c for c in saga.characters if c.type == "magus")
     magus.hermetic.house = "house_flambeau"

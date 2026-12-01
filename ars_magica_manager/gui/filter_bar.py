@@ -303,12 +303,16 @@ def page_list_bar(
     everything); when it changes what is listed, `offer` the bar the
     entries, then `refresh` it."""
     start = pls.kept(page, listed())
-    had = [start]
+    # What the bar wanted last; None until `choose(start)` sets it, which
+    # writes nothing even where the bar can't take what was kept (a
+    # hidden facet's value).
+    had: list[dict[str, Any] | None] = [None]
 
     def changed() -> None:
-        if bar.wanted() != had[0]:
-            had[0] = bar.wanted()
-            pls.keep(page, had[0])
+        now = bar.wanted()
+        if had[0] is not None and now != had[0]:
+            pls.keep(page, now)
+        had[0] = now
         entries = listed()
         shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
         show(shown)
