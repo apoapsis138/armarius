@@ -23,7 +23,7 @@ from typing import Any
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import add_title, cant_add_title, escape
 from .models import (
     SEASONS,
     ArcaneConnection,
@@ -297,9 +297,10 @@ def stage_form(project: HermeticProject, stage: ProjectStage | None) -> Form:
         project.stages.append(made)
 
     return Form(
-        "Edit Stage" if stage is not None else "Add Stage",
+        "Edit Stage" if stage is not None else add_title("Stage"),
         lambda: stage_fields(stage),
         apply,
+        save_label="Save" if stage is not None else "Add",
         help_id=STAGED_STAGES_SECTION,
     )
 
@@ -311,7 +312,7 @@ def stages_ops(saga: Saga, holder: Neighbour) -> SectionOps:
     def add() -> Command:
         found = project()
         if found is None:
-            return Refuse("Add Stage", "Show a staged project first.")
+            return Refuse(cant_add_title("Stage"), "Show a staged project first.")
         return stage_form(found, None)
 
     def edit(index: int) -> Command:
@@ -475,10 +476,11 @@ def work_form(
         project.works.append(made)
 
     return Form(
-        "Edit Work" if work is not None else "Add Work",
+        "Edit Work" if work is not None else add_title("Work"),
         lambda: work_fields(saga, covenant, project, work),
         apply,
         validate=validate_work,
+        save_label="Save" if work is not None else "Add",
         help_id=STAGE_WORKS_SECTION,
     )
 
@@ -492,7 +494,7 @@ def works_ops(saga: Saga, holder: Neighbour) -> SectionOps:
     def add() -> Command:
         found = project()
         if found is None or covenant is None:
-            return Refuse("Add Work", "Show a staged project first.")
+            return Refuse(cant_add_title("Work"), "Show a staged project first.")
         return work_form(saga, covenant, found, None)
 
     def edit(index: int) -> Command:

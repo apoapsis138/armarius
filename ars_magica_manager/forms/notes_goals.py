@@ -20,7 +20,7 @@ from typing import Any
 from .. import storage, study_path, viewing
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField
-from ..markup import escape, fit, markdown_text
+from ..markup import add_title, escape, fit, markdown_text
 from ..models import Character, PlayerGoal, Saga
 from ..rules import activities as rules
 from ..sections import NOTES_SECTION
@@ -239,9 +239,10 @@ def goal_form(character: Character, goal: PlayerGoal | None) -> Form:
             for key, value in changed.items():
                 setattr(goal, key, value)
 
-    verb = "New Goal" if goal is None else "Edit Goal"
     return Form(
-        f"{verb} for {escape(character.name)}",
+        add_title("Goal")
+        if goal is None
+        else f"Edit Goal for {escape(character.name)}",
         lambda: goal_fields(character, goal),
         apply,
         validate=goal_problem,

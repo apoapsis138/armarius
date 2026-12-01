@@ -29,7 +29,7 @@ from ..commands import (
 )
 from ..form_spec import DialogField, ListEditor
 from ..handout_layout import Preview
-from ..markup import escape
+from ..markup import add_title, escape
 from ..models import STATIONERY, VELLUM, Handout, Saga
 from ..picture_files import SUFFIXES
 from ..sections import HANDOUTS_SECTION
@@ -184,7 +184,7 @@ def _store(saga: Saga, existing: Handout | None, values: dict[str, Any]) -> Hand
 def handout_form(saga: Saga, existing: Handout | None) -> Form:
     """Write a new Handout (None), or Edit one."""
     title = (
-        "Write a Handout"
+        add_title("Handout")
         if existing is None
         else f"Edit the Handout: {escape(existing.title or '(untitled)')}"
     )

@@ -17,7 +17,7 @@ from .. import covenant_charter as cc
 from .. import tribunal_packages as tp
 from ..commands import Command, Confirm, Form, Refuse, SectionOps, Then, delete
 from ..form_spec import DialogField, pairs
-from ..markup import escape
+from ..markup import add_title, escape
 from ..models import (
     CENSURE_EXPELLED,
     CENSURE_LOWERED,
@@ -783,7 +783,7 @@ def clause_ops(saga: Saga, covenant: Covenant) -> SectionOps:
                 charter.clauses[index] = made
 
         return Form(
-            "Add Clause" if index is None else "Edit Clause",
+            add_title("Clause") if index is None else "Edit Clause",
             lambda: clause_fields(existing, saga.current_year, saga.current_season),
             apply,
             live=clause_live(saga, covenant, index),

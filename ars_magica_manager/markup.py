@@ -33,10 +33,59 @@ def ordinal(number: int) -> str:
     return f"{number}{ {1: 'st', 2: 'nd', 3: 'rd'}.get(number % 10, 'th') }"
 
 
+#: First words whose sound, not their first letter, picks the article: a
+#: vowel said as "you" or "won" takes "a", a silent h takes "an". A short
+#: list of the words the app shows, not a rule of English sounds.
+_SAYS_A = frozenset(
+    {
+        "one",
+        "one-eyed",
+        "once",
+        "unicorn",
+        "uniform",
+        "union",
+        "unique",
+        "unit",
+        "university",
+        "usurer",
+        "use",
+        "usual",
+        "european",
+        "ewe",
+    }
+)
+_SAYS_AN = frozenset({"hour", "honour", "honourable", "honor", "honest", "heir"})
+
+#: Kinds with no plural, or named in the plural: added without an article
+#: ("Add Raw Vis").
+UNCOUNTED = frozenset({"Livestock", "Magus's Tokens", "Raw Vis", "Vis"})
+
+
 def a_or_an(word: str) -> str:
-    """ "a Magic", "an Infernal": `word` after the article its first letter
-    asks for (a vowel takes "an")."""
-    return f"{'an' if word[:1].lower() in 'aeiou' else 'a'} {word}"
+    """ "a Magic", "an Infernal", "a Unicorn", "an Hour": `word` after the
+    article its first letter asks for (a vowel takes "an"), save the few
+    first words said otherwise (_SAYS_A, _SAYS_AN)."""
+    first = word.split(" ", 1)[0].lower()
+    vowel = first[:1] in "aeiou" if first else False
+    an = first in _SAYS_AN or (vowel and first not in _SAYS_A)
+    return f"{'an' if an else 'a'} {word}"
+
+
+def _counted(kind: str) -> str:
+    """`kind` after its article, or alone when it has no plural."""
+    return kind if kind in UNCOUNTED else a_or_an(kind)
+
+
+def add_title(kind: str) -> str:
+    """ "Add a Clause", "Add an Armor", "Add Raw Vis": the title of the
+    form that adds one `kind` to a list."""
+    return f"Add {_counted(kind)}"
+
+
+def cant_add_title(kind: str) -> str:
+    """ "Can't add a Work": the title of a refused Add, naming what it
+    couldn't add (the reason goes below it)."""
+    return f"Can't add {_counted(kind)}"
 
 
 def aligned(rows: Sequence[tuple[str, object]]) -> str:

@@ -23,7 +23,7 @@ from ..arts import ARTS
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
-from ..markup import escape
+from ..markup import add_title, escape
 from ..models import Covenant, Saga, TreasuryEntry, Tribunal
 from ..sections import ARCHAI_SECTION, TOKENS_SECTION
 from . import (
@@ -262,7 +262,7 @@ def token_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
                 magi(tribunal).append(target)
 
         return Form(
-            "Add a Magus's Tokens" if entry is None else "Edit Tokens and Shards",
+            add_title("Magus's Tokens") if entry is None else "Edit Tokens and Shards",
             lambda: token_fields(saga, entry),
             apply,
             validate=_token_problem,

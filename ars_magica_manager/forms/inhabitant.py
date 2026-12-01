@@ -15,7 +15,7 @@ from .. import catalog, covenant_diary
 from .. import inhabitants as inh
 from ..commands import Choice, Choose, Confirm, Form, SectionOps, notes
 from ..form_spec import DialogField, description_field, pairs, year_born_field
-from ..markup import escape
+from ..markup import add_title, escape
 from ..models import (
     COVENANT_ROLES,
     CRAFT_FIELDS,
@@ -319,7 +319,7 @@ def form_title(kind: str, entry: covenfolk.InhabitantEntry | None) -> str:
     """ "Add a Magus", or "Edit <their name>"."""
     singular = inh.KIND_SINGULAR[kind]
     if entry is None:
-        return f"Add a {singular}"
+        return add_title(singular)
     return f"Edit {escape(entry.name or 'this ' + singular.lower())}"
 
 
@@ -599,7 +599,7 @@ def add_inhabitant(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
     if not grogs:
         return inhabitant_form(covenant, kind, None, year=saga.current_year)
     return Choose(
-        f"Add a {inh.KIND_SINGULAR[kind]}",
+        add_title(inh.KIND_SINGULAR[kind]),
         lambda: (
             [Choice(new_entry_label(kind), None)]
             + [Choice(grog_label(g), g, search=g.name) for g in grogs]
@@ -643,7 +643,7 @@ def _add_from_sheets(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose
         return None
 
     return Choose(
-        f"Add a {inh.KIND_SINGULAR[kind]}",
+        add_title(inh.KIND_SINGULAR[kind]),
         lambda: (
             [Choice(NEW_PERSON, None)]
             + [Choice(label(c), c, search=c.name) for c in people]

@@ -1626,9 +1626,10 @@ def _book_work_fields(
         ),
         DialogField(
             "book_level",
-            "Summa Level (blank: the most)",
+            "Summa Level",
             "optint",
             attr(existing, "book_level", None),
+            placeholder="The most",
             show_if=_activity_is(book_seasons.WRITE_SUMMA),
             hint="Each Level below the most adds Quality (+1, +3 for an Ability).",
         ),
@@ -1946,9 +1947,10 @@ def _closing_fields(
         ),
         DialogField(
             "die",
-            "Stress die (blank: rolled)",
+            "Stress die",
             "optint",
             attr(existing, "die", None),
+            placeholder="Rolled",
             show_if=_activity_is(
                 season_rules.VIS_STUDY,
                 apprentice_seasons.SEARCH,
