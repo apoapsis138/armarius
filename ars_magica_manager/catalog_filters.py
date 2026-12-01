@@ -345,8 +345,8 @@ def as_chips(values: list[str]) -> bool:
 #: The game's terms a filter may be named for, which keep their capital
 #: in the bar's words ("Any Form", "Any Tribunal", "Any Book"); every
 #: other word a filter is named for is lower case there ("Any region",
-#: "Any type"). Art and House name no filter yet; they are listed so a
-#: filter named for one keeps its capital from the start.
+#: "Any type"). Art and House are listed though no filter is named for
+#: them, so one that is keeps its capital from the start.
 GAME_TERMS: frozenset[str] = frozenset(
     {TECHNIQUE, FORM, BOOK, "Art", "Tribunal", "House"}
 )

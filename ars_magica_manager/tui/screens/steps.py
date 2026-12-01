@@ -67,7 +67,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     DETAILS_HEIGHT: ClassVar[int] = 10
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("f2", "next_filter_value", "Next type", show=False),
+        Binding("f2", "next_filter_value", "Next filter value", show=False),
         # Named in the preview of an entry that has a page to read (a
         # picker has no Footer), so moving the highlight rebuilds no keys.
         Binding("f4", "read_in_full", "Read in full", show=False),
