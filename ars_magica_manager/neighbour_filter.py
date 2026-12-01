@@ -6,9 +6,9 @@ and the words typed in its search.
 Pattern: Specification, as the page lists' are (page_lists.matching):
 each neighbour is an entry with its facets, and one test says whether it
 passes, whichever front-end's bar chose the filters. What is chosen is
-kept for each saga while the app runs, here in the core, so the lists,
-their titles and the rows Edit and Delete act on always agree; it starts
-on the filters kept from the last launch (page_lists.kept)."""
+kept for each saga while the app runs, in the core (page_lists.chosen),
+so the lists, their titles and the rows Edit and Delete act on always
+agree; it starts on the filters kept from the last launch."""
 
 from __future__ import annotations
 
@@ -16,16 +16,12 @@ from typing import Any
 
 from . import neighbours, places, viewing
 from . import page_lists as pls
-from .commands import Choice, blank, filter_values
+from .commands import Choice, facet_words
 from .models import Neighbour, Saga
 from .rules import sites
 
 #: The Region's page list.
 PAGE = pls.REGION_NEIGHBOURS
-
-#: Each saga's chosen filters and typed search, by its id, while the app
-#: runs.
-_CURRENT: dict[str, tuple[dict[str, Any], str]] = {}
 
 
 def regions(saga: Saga) -> list[Neighbour]:
@@ -43,46 +39,45 @@ def entries(saga: Saga) -> list[Choice]:
     """The neighbours shown as the page list's entries, as entered: each
     its name, its id as its value, its kind's name for the search, and as
     facets the Tribunal whose lands it lies in, the region it is in (or
-    is) and its kind."""
-    ids = {r.id for r in regions(saga)}
+    is) and its kind. A Tribunal and a region are chosen by id and shown
+    by name, told apart from another of that name by a number."""
+    found_regions = regions(saga)
+    ids = {r.id for r in found_regions}
+    tribunals = pls.told_apart((t.id, t.name, "") for t in saga.tribunals)
+    named = pls.told_apart((r.id, r.name, "") for r in found_regions)
     found: list[Choice] = []
     for neighbour in viewing.shown(saga.neighbours):
         kind = neighbours.kind_of(neighbour).name
         lands = places.lands_of(saga, neighbour)
         facets = [(pls.KIND, kind)]
+        labels = []
         if lands is not None:
-            facets.append((pls.TRIBUNAL, lands.name))
-        facets += [
-            (pls.REGION, place.name)
-            for place in (neighbour, *places.inside_of(saga, neighbour))
-            if place.id in ids
-        ]
+            facets.append((pls.TRIBUNAL, lands.id))
+            labels.append((pls.TRIBUNAL, lands.id, tribunals.get(lands.id, lands.name)))
+        for place in (neighbour, *places.inside_of(saga, neighbour)):
+            if place.id in ids:
+                facets.append((pls.REGION, place.id))
+                labels.append((pls.REGION, place.id, named[place.id]))
         found.append(
-            Choice(neighbour.name, neighbour.id, search=kind, facets=tuple(facets))
+            Choice(
+                neighbour.name,
+                neighbour.id,
+                search=kind,
+                facets=tuple(facets),
+                facet_labels=tuple(labels),
+            )
         )
     return found
 
 
 def _chosen(saga: Saga) -> tuple[dict[str, Any], str]:
-    if saga.id not in _CURRENT:
-        _CURRENT[saga.id] = (pls.kept(PAGE, entries(saga)), "")
-    return _CURRENT[saga.id]
-
-
-def _wanted(saga: Saga, found: list[Choice]) -> dict[str, Any]:
-    chosen, _typed = _chosen(saga)
-    return {
-        each.name: wanted
-        if (wanted := chosen.get(each.name)) in filter_values(found, each.name)
-        else None
-        for each in PAGE.filters
-    }
+    return pls.chosen(PAGE, saga.id, lambda: entries(saga))
 
 
 def current(saga: Saga) -> dict[str, Any]:
     """The filters the saga's lists are narrowed by, by name; a value no
     neighbour has now (a region since deleted) narrows nothing."""
-    return _wanted(saga, entries(saga))
+    return pls.offered(PAGE, entries(saga), _chosen(saga)[0])
 
 
 def words(saga: Saga) -> str:
@@ -93,19 +88,15 @@ def words(saga: Saga) -> str:
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
     """Narrow the saga's lists to the filters `chosen` and the words
     `typed` (both front-ends' bars call this whenever either changes)."""
-    _CURRENT[saga.id] = (blank(PAGE.filters) | chosen, typed)
-
-
-def _narrows(wanted: dict[str, Any], typed: str) -> bool:
-    return any(v is not None for v in wanted.values()) or bool(typed.strip())
+    pls.choose(PAGE, saga.id, chosen, typed)
 
 
 def active(saga: Saga) -> bool:
     """Whether a filter is set or a search typed."""
-    if not _narrows(*_chosen(saga)):
+    if not pls.narrows(PAGE, *_chosen(saga)):
         # Nothing chosen: the entries (a walk of every place) aren't built.
         return False
-    return _narrows(current(saga), words(saga))
+    return pls.narrows(PAGE, current(saga), words(saga))
 
 
 def describe(saga: Saga) -> str:
@@ -113,14 +104,20 @@ def describe(saga: Saga) -> str:
     ("" when nothing narrows the lists)."""
     if not active(saga):
         return ""
-    wanted = current(saga)
+    found = entries(saga)
+    wanted = pls.offered(PAGE, found, _chosen(saga)[0])
+
+    def named(name: str) -> str:
+        value = str(wanted[name])
+        return facet_words(found, name).get(value, value)
+
     parts = []
     if wanted.get(pls.KIND):
         parts.append(wanted[pls.KIND])
     if wanted.get(pls.REGION):
-        parts.append(f"in {wanted[pls.REGION]}")
+        parts.append(f"in {named(pls.REGION)}")
     if wanted.get(pls.TRIBUNAL):
-        parts.append(f"in the lands of {wanted[pls.TRIBUNAL]}")
+        parts.append(f"in the lands of {named(pls.TRIBUNAL)}")
     if words(saga).strip():
         parts.append(f'matching "{words(saga).strip()}"')
     return ", ".join(parts)
@@ -130,11 +127,8 @@ def shown(saga: Saga, group_key: str) -> list[Neighbour]:
     """The group's neighbours the saga's filters and search let through,
     as entered."""
     members = neighbours.members(saga, group_key)
-    if not _narrows(*_chosen(saga)):
+    found = pls.let_through(PAGE, saga.id, lambda: entries(saga))
+    if found is None:
         return members
-    found = entries(saga)
-    wanted, typed = _wanted(saga, found), words(saga)
-    if not _narrows(wanted, typed):
-        return members
-    let_through = {e.value for e in pls.matching(PAGE, found, typed, wanted)}
+    let_through = {e.value for e in found}
     return [n for n in members if n.id in let_through]

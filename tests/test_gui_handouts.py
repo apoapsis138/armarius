@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from ars_magica_manager import handout_layout as layout
-from ars_magica_manager import handouts
+from ars_magica_manager import page_lists as pls
 from ars_magica_manager.commands import Form, search_prompt
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.filter_bar import FilterBar
@@ -142,6 +142,8 @@ def test_the_filter_bar_narrows_the_handouts_table(
         )
 
     tower(bar).click()
+    # Chosen by the Story's id, shown by its name.
+    assert bar.wanted()["Story"] == "st1"
     assert _titles(page) == ["Of the tower"]
     assert bar.count.text() == "1 of 3"
     bar.clear.click()
@@ -153,11 +155,36 @@ def test_the_filter_bar_narrows_the_handouts_table(
     # The Story chosen (not the search) comes back after the settings are
     # read again, as after a restart.
     tower(bar).click()
-    monkeypatch.setattr(handouts, "_CHOSEN", {})
+    monkeypatch.setattr(pls, "_CHOSEN", {})
     page = SagaContentPage(saga, SCRIPTORUM)
     page.codex.open_chapter("Handouts")
-    assert _handouts_bar(page).wanted()["Story"] == "The Black Tower"
+    assert _handouts_bar(page).wanted()["Story"] == "st1"
     assert _titles(page) == ["Of the tower"]
+
+
+def test_two_same_named_stories_are_two_choices_each_keeping_its_own(
+    app: QApplication,
+) -> None:
+    saga = _saga()
+    saga.covenants.append(Covenant(id="k", saga_id=saga.id, name="Crintera"))
+    saga.covenants[1].diary = [
+        CovenantDiaryEntry(
+            1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st2"
+        )
+    ]
+    saga.handouts.append(Handout("h3", title="Of Crintera's tower", story_id="st2"))
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    bar = _handouts_bar(page)
+    # Two Stories are two chips, each told apart by its covenant.
+    chips = bar.controls["Story"].findChildren(QPushButton)
+    assert [chip.text() for chip in chips] == [
+        "The Black Tower (Crintera)",
+        "The Black Tower (Fengheld)",
+    ]
+    chips[0].click()
+    assert bar.wanted()["Story"] == "st2"
+    assert _titles(page) == ["Of Crintera's tower"]
 
 
 TEXT = (

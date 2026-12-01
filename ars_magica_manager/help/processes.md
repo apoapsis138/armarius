@@ -94,7 +94,7 @@ To narrow the list:
 <!-- tui -->
   F2 steps through the Types, and back to all of them.
 <!-- /tui -->
-- **Book** shows the activities of one sourcebook, or of the core rules.
+- **Book** shows the activities of one sourcebook, or of the core rules. It's a drop-down of the books A-Z, as on every catalog's list.
 - **Search**: type any part of an activity's name or summary.
 - **Recent**: the character's last three activities, from their plans and Diary, head the list until a Type or Book is chosen or a search typed.
 <!-- tui -->

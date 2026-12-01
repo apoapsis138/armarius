@@ -14,6 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFont
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -27,9 +28,11 @@ from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose, PickerKind
 from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
@@ -37,6 +40,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
 from ars_magica_manager.gui.style.tokens import PICKER_WIDTH
 from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.rules import activity_groups as groups
 
 
 @pytest.fixture(scope="module")
@@ -420,6 +424,55 @@ def test_a_search_lists_what_it_names_first_and_an_extra_says_why() -> None:
     rows = _rows(dialog)
     dialog.list.setCurrentRow(rows.index((commands.NOT_OFFERED, True)) + 1)
     assert "Not offered: " in dialog.details.text()
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_guidelines_technique_filter_narrows_them_under_their_forms() -> None:
+    saga = _sample_saga_with_covenant()
+    dialog = step_dialog(guideline_forms.choose_guideline(saga), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    total = _count(dialog)[1]
+    assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
+    # The guidelines in play are of four Techniques or fewer: chips.
+    creo_chip = next(
+        b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Creo"
+    )
+    creo_chip.click()
+    assert creo_chip.isChecked()
+    creo = dialog.shown()
+    assert 0 < len(creo) == _count(dialog)[0] < total
+    assert all(label.startswith("Cr") for label in creo)
+    # Still headed by Form, in the Arts' order.
+    rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
+    forms = [row for row in rows if row in arts.FORMS]
+    assert forms and forms == sorted(forms, key=arts.FORMS.index)
+    assert rows[0] == forms[0]
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_activities_type_filter_narrows_them_to_one_heading() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    step = activity_forms.choose_activity(saga, magus)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
+    kind = dialog.bar.controls[cf.TYPE]
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Type"
+    # Chosen as a player would: the drop-down clicked, then the arrow keys.
+    QTest.mouseClick(kind, Qt.MouseButton.LeftButton)
+    QTest.keyClick(kind, Qt.Key.Key_Escape)
+    for _ in range(kind.count()):
+        if kind.currentData() == groups.STUDY:
+            break
+        QTest.keyClick(kind, Qt.Key.Key_Down)
+    assert kind.currentData() == groups.STUDY
+    rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
+    assert rows[0] == groups.STUDY
+    assert not {*groups.GROUPS} - {groups.STUDY} & {*rows}
+    assert len(rows) - 1 == len(dialog.shown()) == _count(dialog)[0] > 0
     dialog.close()
 
 

@@ -112,7 +112,8 @@ names and kinds, and its filters are:
   Forest. It shows the region and everything inside it at any depth.
 - **Kind**: lords, towns, places and so on.
 
-Each starts on "Any", and **Clear filters** puts them all back. The
+Each starts on "Any", and **Clear filters** puts them all back. Two
+Tribunals or regions of one name are numbered, such as "Rhine (2)". The
 count says how many neighbours are listed of how many, and each list's
 title how many it shows of its own. The filters, not the search, are
 kept on this computer and come back the next time the app opens, never

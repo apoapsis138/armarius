@@ -47,7 +47,7 @@ def test_the_activity_picker_lists_activities_by_group_then_name():
     saga, magus = _magus()
     step = activity_forms.choose_activity(saga, magus)
     choices = step.choices()
-    assert step.filters == (activity_forms.TYPE, activity_forms.BOOK)
+    assert [f.name for f in commands.bar(step, choices)] == ["Type", "Book"]
     headings = list(dict.fromkeys(commands.heading(step, c) for c in choices))
     assert headings == [g for g in groups.GROUPS if g in headings]
     study = [c.value for c in choices if commands.heading(step, c) == groups.STUDY]
@@ -59,7 +59,8 @@ def test_the_activity_picker_lists_activities_by_group_then_name():
     assert [c.value for c in lab_work] == ["take_over_lab"]
     assert commands.heading(step, lab_work[0]) == groups.ORDER
     practice = next(c for c in choices if c.value == rules.PRACTICE)
-    assert commands.facet(practice, activity_forms.BOOK) == activity_forms.CORE_BOOK
+    # The core book by its title, as every catalog's Book filter names it.
+    assert commands.facet(practice, "Book") == "Ars Magica Definitive Edition"
     assert step.apply("practice") == Picked("practice")
 
 

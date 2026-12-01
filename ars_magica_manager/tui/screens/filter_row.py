@@ -30,7 +30,7 @@ from ...catalog_filters import (
     clamp_level,
     count,
 )
-from ...commands import Choice, blank, filter_values, search_prompt
+from ...commands import Choice, blank, facet_options, search_prompt
 from ...markup import escape
 from ...page_lists import PageList
 from .widgets import FILTER_BAR_CLASS
@@ -123,13 +123,17 @@ class FilterRow(Vertical):
                 key = f"{self.prefix}-filter-{index}"
                 wanted = self.chosen[each.name]
                 if isinstance(each, Facet):
-                    values = each.values(filter_values(self._choices, each.name))
+                    values = facet_options(each, self._choices)
                     # The value is given here, not set afterwards: set
                     # before the Select is drawn, it shows "Any Form".
                     # A blank isn't a value it takes, so it is left out.
-                    kept = {"value": wanted} if wanted in values else {}
+                    kept = (
+                        {"value": wanted}
+                        if wanted in (v for _words, v in values)
+                        else {}
+                    )
                     select: Select[str] = Select(
-                        [(escape(v), v) for v in values],
+                        [(escape(words), v) for words, v in values],
                         prompt=any_label(each.name),
                         id=key,
                         compact=True,
@@ -139,7 +143,7 @@ class FilterRow(Vertical):
                     select.styles.min_width = len(any_label(each.name)) + SELECT_CHROME
                     # One value or none narrows nothing (Facet.shows):
                     # hidden.
-                    select.display = each.shows(values)
+                    select.display = each.shows([v for _words, v in values])
                     yield select
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
@@ -174,7 +178,7 @@ class FilterRow(Vertical):
 
     def _shows(self, each: Facet) -> bool:
         """Whether `each` is on show over the entries now (Facet.shows)."""
-        return each.shows(each.values(filter_values(self._choices, each.name)))
+        return each.shows(_values(each, self._choices))
 
     def narrowed(self) -> bool:
         """Whether any filter is set."""
@@ -194,12 +198,13 @@ class FilterRow(Vertical):
             for index, each in enumerate(self.filters):
                 if not isinstance(each, Facet):
                     continue
-                values = each.values(filter_values(choices, each.name))
+                values = facet_options(each, choices)
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
-                select.display = shown = each.shows(values)
+                offered = [v for _words, v in values]
+                select.display = shown = each.shows(offered)
                 kept = self.chosen[each.name]
-                select.set_options([(escape(v), v) for v in values])
-                if shown and kept in values:
+                select.set_options([(escape(words), v) for words, v in values])
+                if shown and kept in offered:
                     select.value = kept
                 elif kept is not None:
                     self.chosen[each.name] = None
@@ -213,7 +218,7 @@ class FilterRow(Vertical):
         first = self.filters[0] if self.filters else None
         if not isinstance(first, Facet):
             return
-        offered = first.values(filter_values(self._choices, first.name))
+        offered = _values(first, self._choices)
         if not first.shows(offered):
             return
         values: list[str | None] = [None, *offered]
@@ -286,6 +291,11 @@ class FilterRow(Vertical):
         if event.button.id == f"{self.prefix}-clear":
             event.stop()
             self.clear()
+
+
+def _values(each: Facet, choices: Sequence[Choice]) -> list[str]:
+    """The values the facet `each` offers over `choices`, in its order."""
+    return [value for _words, value in facet_options(each, choices)]
 
 
 class PageListBar(Vertical):

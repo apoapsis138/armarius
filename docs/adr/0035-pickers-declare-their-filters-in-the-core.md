@@ -34,5 +34,6 @@ The kind of a filter is declared, not worked out from its values: a level is a r
 
 - A catalog's filters are one entry in `CATALOGS`; its entries give a facet for each filter's name.
 - A record picker has no registry entry: `commands.bar` gives it a Kind facet from its entries (`catalog_filters.KIND` in `Choice.facets`) when they, with Show everything's, hold more than one value, so a saga of magi alone shows no Kind filter of one value.
-- A step that names its own `filters` keeps them; a picker's headings can be named apart from its filters (`Choose.headings`).
+- A catalog picker can't name its own `filters` or `headings`: `Choose` refuses them, and a guard test scans every catalog picker for them. A catalog picker that needs another bar gets a catalog of its own (a spell template picker's `spell_templates`: From, then the spells' filters).
+- A record picker may name its own `filters`. A filter heads nothing by itself: a list is headed only by the `headings` it declares (`Choose.headings`) or its catalog's, and is otherwise A-Z.
 - Every picker with filters draws the same bar and says the same words when nothing matches.

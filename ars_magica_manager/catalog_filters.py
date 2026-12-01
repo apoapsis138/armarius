@@ -10,12 +10,12 @@ Show everything, the fourth, is the picker's own (commands.Choose.others).
 
 `CATALOGS` is the registry: a catalog picker (commands.Choose of kind
 CATALOG) takes its filters, in bar order, and its headings from its
-catalog's entry here.
+catalog's entry here, and never names its own (Choose refuses them).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
@@ -59,13 +59,17 @@ class Facet:
     #: Nothing chosen: every entry passes.
     blank: ClassVar[Any] = None
 
-    def values(self, found: Iterable[str]) -> list[str]:
-        """The values offered, from those the entries have (`found`)."""
+    def values(
+        self, found: Iterable[str], words: Mapping[str, str] | None = None
+    ) -> list[str]:
+        """The values offered, from those the entries have (`found`), A-Z
+        by their `words` where a value is an id (commands.facet_words)."""
+        named = words or {}
         present = list(dict.fromkeys(v for v in found if v))
         ranked = [v for v in self.order if v in present]
         rest = [v for v in present if v not in ranked]
         if self.alphabetical:
-            rest.sort(key=str.lower)
+            rest.sort(key=lambda v: named.get(v, v).lower())
         return ranked + rest
 
     def passes(self, value: str, wanted: str | None) -> bool:
@@ -84,10 +88,18 @@ class Facet:
         number (as_chips)."""
         return self.chips and as_chips(values)
 
-    def restore(self, saved: object, offered: list[str]) -> str | None:
-        """What was wanted, read back from the settings file: a value no
-        longer offered (a book out of play) is any."""
-        return saved if isinstance(saved, str) and saved in offered else None
+    def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> str | None:
+        """What was wanted, read back from the settings file over what is
+        `offered` now, as (words, value): a value no longer offered (a book
+        out of play) is any. A record's words, as a facet saved before it
+        kept ids, find the one record they name, and none when two share
+        them (each now told apart by its words)."""
+        if not isinstance(saved, str):
+            return None
+        if any(value == saved for _words, value in offered):
+            return saved
+        named = [value for words, value in offered if words == saved]
+        return named[0] if len(named) == 1 else None
 
 
 #: The lowest and highest level either end of a level range takes: a
@@ -120,7 +132,7 @@ class LevelRange:
         return (low is None or level >= low) and (high is None or level <= high)
 
     def restore(
-        self, saved: object, offered: list[str]
+        self, saved: object, offered: Sequence[tuple[str, str]]
     ) -> tuple[int | None, int | None]:
         """What was wanted, read back from the settings file (a [from,
         to] pair); anything else is any."""
@@ -144,7 +156,7 @@ class Tick:
     def passes(self, value: str, wanted: bool) -> bool:
         return not wanted or bool(value)
 
-    def restore(self, saved: object, offered: list[str]) -> bool:
+    def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> bool:
         """What was wanted, read back from the settings file."""
         return saved if isinstance(saved, bool) else False
 
@@ -219,9 +231,25 @@ BOON_HOOK_CATEGORIES: tuple[str, ...] = (
 #: drop-down, as a title is too long for a chip.
 BOOK_FACET = Facet(BOOK, alphabetical=True, chips=False)
 
+#: The spells' filters, in bar order: a spell picker's, and a spell
+#: template picker's after From.
+SPELL_FILTERS: tuple[Filter, ...] = (
+    Facet(TECHNIQUE, TECHNIQUES),
+    Facet(FORM, FORMS),
+    LevelRange(LEVEL),
+    Facet(TYPE, (RITUAL, FORMULAIC)),
+    BOOK_FACET,
+)
+
+#: A spell template picker's own filter, which heads it: whether the
+#: magus knows the spell already or it is any other.
+FROM = "From"
+
 #: Each catalog's filters and headings, by the catalog a picker names
-#: (commands.Choose.catalog).
+#: (commands.Choose.catalog): every catalog a picker names has an entry,
+#: one with no filters too (a guard test checks).
 CATALOGS: dict[str, CatalogFilters] = {
+    "activities": CatalogFilters((Facet(TYPE), BOOK_FACET), headings=TYPE),
     "abilities": CatalogFilters(
         (Facet(CATEGORY, ABILITY_CATEGORIES, alphabetical=True), BOOK_FACET)
     ),
@@ -241,14 +269,23 @@ CATALOGS: dict[str, CatalogFilters] = {
             BOOK_FACET,
         ),
     ),
-    "spells": CatalogFilters(
-        (
-            Facet(TECHNIQUE, TECHNIQUES),
-            Facet(FORM, FORMS),
-            LevelRange(LEVEL),
-            Facet(TYPE, (RITUAL, FORMULAIC)),
-            BOOK_FACET,
-        ),
+    # Catalogs with no filters: A-Z, search alone.
+    **{
+        name: CatalogFilters(())
+        for name in (
+            "childhoods",
+            "covenant_situations",
+            "goods",
+            "lab_virtues_flaws",
+            "neighbour_kinds",
+            "traditions",
+            "training_packages",
+        )
+    },
+    "spells": CatalogFilters(SPELL_FILTERS, headings=FORM),
+    "spell_templates": CatalogFilters((Facet(FROM), *SPELL_FILTERS), headings=FROM),
+    "spell_guidelines": CatalogFilters(
+        (Facet(TECHNIQUE, TECHNIQUES), Facet(FORM, FORMS), BOOK_FACET),
         headings=FORM,
     ),
 }

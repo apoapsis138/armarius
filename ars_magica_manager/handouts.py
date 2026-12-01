@@ -28,8 +28,8 @@ from typing import Any
 from . import handout_layout as layout
 from . import handout_markup as hm
 from . import page_lists as pls
-from . import picture_files, record_links, scenes, shapes
-from .commands import Choice, blank, filter_values
+from . import picture_files, record_links, scenes, shapes, story_chapters
+from .commands import Choice
 from .markup import escape
 from .models import Handout, HandoutPicture, Saga
 from .paths import HANDOUTS, MAPS, PORTRAITS
@@ -256,54 +256,54 @@ def place_name(saga: Saga, handout: Handout) -> str:
     return found.name if found is not None else handout.place_name
 
 
+def _story_words(saga: Saga) -> dict[str, str]:
+    """Each Story a Handout belongs to, by its id: its name, told apart
+    from another of that name by its covenant (page_lists.told_apart)."""
+    wanted = {handout.story_id for handout in saga.handouts if handout.story_id}
+    return pls.told_apart(
+        (entry.id, entry.name or "(unnamed)", covenant.name)
+        for covenant in saga.covenants
+        for entry in covenant.diary
+        if entry.id in wanted and story_chapters.is_story(entry)
+    )
+
+
 def entries(saga: Saga) -> list[Choice]:
     """The Handouts as their page list's entries (page_lists.HANDOUTS), in
     the order written: each its title, its position in the saga's list as
-    its value, its Stationery and finder for the search, and its Story's
-    name as its facet."""
-    return [
-        Choice(
-            handout.title or "(untitled)",
-            index,
-            search=f"{handout.stationery} {finder_name(saga, handout)}",
-            facets=((pls.STORY, scenes.story_name(saga, handout.story_id)),),
+    its value, its Stationery and finder for the search, and as its facet
+    its Story's id, with its name as the filter's words."""
+    told = _story_words(saga)
+    found = []
+    for index, handout in enumerate(saga.handouts):
+        story = handout.story_id if handout.story_id in told else ""
+        found.append(
+            Choice(
+                handout.title or "(untitled)",
+                index,
+                search=f"{handout.stationery} {finder_name(saga, handout)}",
+                facets=((pls.STORY, story),) if story else (),
+                facet_labels=((pls.STORY, story, told[story]),) if story else (),
+            )
         )
-        for index, handout in enumerate(saga.handouts)
-    ]
-
-
-#: Each saga's chosen filters and typed search, by the saga's id, while
-#: the app runs. Pattern: Specification, as neighbour_filter's: kept here
-#: in the core, so the list, its title and the rows Edit and Delete act on
-#: always agree, whichever front-end's bar chose them. It starts on the
-#: filters kept from the last launch (page_lists.kept).
-_CHOSEN: dict[str, tuple[dict[str, Any], str]] = {}
+    return found
 
 
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
     """Narrow the list to the filters `chosen` and the words `typed` (both
-    front-ends' bars call this whenever either changes)."""
-    _CHOSEN[saga.id] = (blank(pls.HANDOUTS.filters) | chosen, typed)
+    front-ends' bars call this whenever either changes). Pattern:
+    Specification, the chosen state kept in the core (page_lists.choose)."""
+    pls.choose(pls.HANDOUTS, saga.id, chosen, typed)
 
 
 def shown(saga: Saga) -> list[Handout]:
     """The Handouts the list shows, in the order written: those the
     filters and the search let through. A Story since gone narrows
     nothing."""
-    if saga.id not in _CHOSEN:
-        _CHOSEN[saga.id] = (pls.kept(pls.HANDOUTS, entries(saga)), "")
-    chosen, typed = _CHOSEN[saga.id]
-    if all(v is None for v in chosen.values()) and not typed.strip():
+    found = pls.let_through(pls.HANDOUTS, saga.id, lambda: entries(saga))
+    if found is None:
         return list(saga.handouts)
-    found = entries(saga)
-    wanted = {
-        name: value if value in filter_values(found, name) else None
-        for name, value in chosen.items()
-    }
-    return [
-        saga.handouts[entry.value]
-        for entry in pls.matching(pls.HANDOUTS, found, typed, wanted)
-    ]
+    return [saga.handouts[entry.value] for entry in found]
 
 
 def title(saga: Saga) -> str:

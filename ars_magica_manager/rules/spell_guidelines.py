@@ -107,6 +107,15 @@ def cite(guideline: SpellGuidelineDef) -> str:
     return found
 
 
+def books(guideline: SpellGuidelineDef) -> list[str]:
+    """The books printing it, by title: its supplement's, then the
+    Definitive Edition's where it prints it too (de_page)."""
+    printed = sourcebooks.books_in_order(guideline.source)
+    if guideline.de_page is not None:
+        printed.append(sourcebooks.SOURCEBOOKS[sourcebooks.CORE])
+    return list(dict.fromkeys(printed))
+
+
 def level_text(guideline: SpellGuidelineDef) -> str:
     """Its level as the books print it: "15", or "Gen" for a General one."""
     return "Gen" if guideline.general else str(guideline.level)
