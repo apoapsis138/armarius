@@ -794,16 +794,16 @@ def record_lines(
     the character, covenant or laboratory its id names, and one of a
     record they may not read is the storyguide's (a record since deleted
     keeps its line, as a record gone does)."""
-    looking = viewer or _in_use
-    if reads_everything(looking, saga):
-        return list(record.lines)
-    hidden = _unreadable_ids(saga, looking)
+    hidden = _unreadable_ids(saga, viewer or _in_use)
     return [line for line in record.lines if line.character_id not in hidden]
 
 
 def _unreadable_ids(saga: Saga, viewer: Viewer) -> set[str]:
     """The ids of the characters, covenants and laboratories `viewer` may
-    not read: what a season record's line can be of."""
+    not read: what a season record's line can be of (none for whoever
+    reads the whole saga)."""
+    if reads_everything(viewer, saga):
+        return set()
     return {
         r.id
         for r in (*saga.characters, *saga.covenants, *saga.laboratories)
@@ -815,10 +815,7 @@ def season_records(saga: Saga, viewer: Viewer | None = None) -> list[SeasonRecor
     """The seasons recorded that the viewer may read, oldest first: each
     with a line they may read, and each in which nobody's season was
     planned (it still passed)."""
-    looking = viewer or _in_use
-    if reads_everything(looking, saga):
-        return list(saga.season_records)
-    hidden = _unreadable_ids(saga, looking)
+    hidden = _unreadable_ids(saga, viewer or _in_use)
     return [
         r
         for r in saga.season_records
