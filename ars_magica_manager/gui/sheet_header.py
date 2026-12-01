@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
+from typing import NamedTuple
 
 import shiboken6
 from PySide6.QtCore import (
@@ -167,6 +168,16 @@ FIELD_LIMIT = 999
 FIELD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)
 
 
+class Typing(NamedTuple):
+    """A field's typing as it stood: its `text`, where the `cursor` was,
+    and the `chosen` (selected) characters from `start`."""
+
+    text: str
+    cursor: int
+    start: int = -1
+    chosen: int = 0
+
+
 class ScoreField(QSpinBox):
     """A card's score while it is edited: a whole number, the arrow keys
     stepping it by 1. Enter, or a click anywhere outside it (and outside
@@ -199,6 +210,41 @@ class ScoreField(QSpinBox):
     def save(self, move: int = 0) -> None:
         self.interpretText()
         self._finish(self.value(), move)
+
+    def drop(self) -> Typing:
+        """Let the field go unfinished, neither saved nor cancelled (its
+        cards are laid out again): what was typed in it, as it stood."""
+        self._done = True
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
+        line = self.lineEdit()
+        typing = (
+            Typing(
+                line.text(),
+                line.cursorPosition(),
+                line.selectionStart(),
+                len(line.selectedText()),
+            )
+            if line is not None
+            else Typing(self.text(), len(self.text()))
+        )
+        # Then let go of the focus (losing it tidies a half-typed score),
+        # so its cards going hand it to no other control (Tab's next stop,
+        # scrolled into view) before the field opened in their place.
+        self.clearFocus()
+        return typing
+
+    def resume(self, typing: Typing) -> None:
+        """Take up `typing` where a field dropped it."""
+        line = self.lineEdit()
+        if line is None:
+            return
+        line.setText(typing.text)
+        if typing.chosen:
+            line.setSelection(typing.start, typing.chosen)
+        else:
+            line.setCursorPosition(typing.cursor)
 
     def event(self, event: QEvent) -> bool:
         # Esc and Enter are the field's while it is open, not the window's
@@ -459,6 +505,22 @@ class CharacteristicCards(QWidget):
         if inspected:
             self.cards[name].clicked()
 
+    def take_edit(self) -> tuple[str, Typing] | None:
+        """The Characteristic whose card is being edited and the typing in
+        its field, the field let go (ScoreField.drop): for the cards laid
+        out in their place to carry on with it (resume)."""
+        for name, card in self.cards.items():
+            if card.editing is not None:
+                return name, card.editing.drop()
+        return None
+
+    def resume(self, name: str, typing: Typing) -> None:
+        """Edit `name`'s card again, its field's `typing` as it stood."""
+        card = self.cards[name]
+        card.start()
+        if card.editing is not None:
+            card.editing.resume(typing)
+
 
 #: Each way the cards can sit, by its setting's value: its label in the
 #: Manage chapter and the cards in a row (one row: all eight side by
@@ -545,6 +607,9 @@ class HeaderGrid(QLayout):
         assert where in self.PLACES
         old = self._items.pop(where, None)
         if old is not None and (gone := old.widget()) is not None:
+            # Hidden first: a widget placed since events were last handled
+            # is still to be shown, and would open as a window of its own.
+            gone.hide()
             gone.setParent(None)
             gone.deleteLater()
         self.addChildWidget(widget)
@@ -873,13 +938,21 @@ class SheetHeader(QWidget):
 
     def lay(self, layout: str = "") -> None:
         """Lay the cards out as `layout`, or as last chosen (in one row
-        while compact), keeping the chosen card outlined."""
+        while compact), keeping the chosen card outlined and any score
+        being typed open in its card, as typed."""
         old = self.grid.widget_at("cards")
         chosen = layout or characteristics_layout()
         cards = self.cards(ONE_ROW if self.compact else chosen)
+        editing = None
         if isinstance(old, CharacteristicCards):
             cards.chooser.choose(old.chooser.index)
+            editing = old.take_edit()
         self.grid.place("cards", cards)
+        if editing is not None:
+            # Shown now, not when the grid is next laid out, so the field
+            # takes the focus.
+            cards.show()
+            cards.resume(*editing)
 
     def cards_widget(self) -> CharacteristicCards:
         """The cards as laid out now (lay places them as it is built)."""

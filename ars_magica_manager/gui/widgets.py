@@ -796,6 +796,9 @@ class Inspector(QFrame):
         and `extra` under the words (pictures of the choices)."""
         self._ink_in()
         if self.extra is not None:
+            # Hidden first: one put here since events were last handled is
+            # still to be shown, and would open as a window of its own.
+            self.extra.hide()
             self.extra.setParent(None)
             self.extra.deleteLater()
         self.extra = extra

@@ -33,7 +33,7 @@ from . import (
 )
 from . import sessions as ss
 from .actions import SECTION_WORDS
-from .commands import Choose, Confirm, Form, SectionOps
+from .commands import Act, Choose, Confirm, Form, SectionOps
 from .forms import ability as ability_forms
 from .forms import agents as agent_forms
 from .forms import ahead as ahead_forms
@@ -432,7 +432,7 @@ _PLAIN_WORDS = frozenset({"Save", "Add", "Confirm"})
 
 def worded(step: Any, word: str) -> Any:
     """`step` with `word` on the main button of each form it leads to
-    (through a choice, a question or a Next), where that button says no
+    (through a choice, a question, a step done at once or a Next), where that button says no
     action of its own (_PLAIN_WORDS)."""
     if isinstance(step, Form):
         on_values = step.apply
@@ -447,6 +447,9 @@ def worded(step: Any, word: str) -> Any:
     if isinstance(step, Confirm):
         on_yes = step.apply
         return replace(step, apply=lambda: worded(on_yes(), word))
+    if isinstance(step, Act):
+        on_act = step.apply
+        return replace(step, apply=lambda: worded(on_act(), word))
     return step
 
 

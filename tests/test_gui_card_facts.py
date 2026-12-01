@@ -123,6 +123,16 @@ def test_a_long_value_wraps_after_its_first_word_beside_the_label() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_pair_asks_for_its_one_line_width_in_its_new_font() -> None:
+    pair = FactPair(Fact("Aura", "Magic 5"), PALETTES[0])
+    before = pair.sizeHint().width()
+    larger = pair.font()
+    larger.setPointSizeF(larger.pointSizeF() * 2)
+    pair.setFont(larger)
+    assert pair.sizeHint().width() > before * 1.5
+
+
+@pytest.mark.usefixtures("app")
 def test_a_missing_value_is_a_dim_dash() -> None:
     box = card_facts([Fact("Aura", "")], PALETTES[0])
     pair = box.findChild(FactPair)

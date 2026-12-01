@@ -211,6 +211,28 @@ def test_a_forms_labels_are_buddies_of_their_fields(app):
     dialog.close()
 
 
+def test_shortcut_letters_go_only_to_the_rows_shown(app):
+    # A hidden row takes no letter from a shown one, and gets its own once
+    # it shows.
+    fields = [
+        DialogField("kind", "Kind", "check", False),
+        DialogField("keeper", "Keeper", "text", "", show_if=lambda v: v["kind"]),
+        DialogField("kept", "Kept", "text", ""),
+    ]
+    dialog = FieldsDialog("Test", fields, PALETTES[0])
+    dialog.show()
+    QTest.qWaitForWindowActive(dialog)
+    label = {key: row[0] for key, row in dialog.rows.items()}
+    assert label["kept"].text() == "K&ept"
+    assert "&" not in label["keeper"].text()
+    dialog.inputs["kind"].setChecked(True)  # pyright: ignore[reportAttributeAccessIssue]
+    app.processEvents()
+    assert label["keeper"].text() == "K&eeper"
+    assert label["kept"].text() == "Ke&pt"
+    dialog.inputs["kind"].setChecked(False)  # pyright: ignore[reportAttributeAccessIssue]
+    dialog.close()
+
+
 def test_mnemonics_take_each_labels_first_free_letter():
     assert mnemonic_labels(["Name", "Notes", "Age", "Virtues & Flaws", "N"]) == [
         "&Name",

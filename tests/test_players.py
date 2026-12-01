@@ -9,7 +9,7 @@ from support import everything_saga, new_screen, settled, wait_until
 from textual.widgets import Button, Checkbox, Input, ListView, Static, Tree
 
 from ars_magica_manager import players as pl
-from ars_magica_manager import storage
+from ars_magica_manager import seat, storage
 from ars_magica_manager.models import Book, Character, Player, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SagaPickerScreen, WorkspaceScreen
@@ -445,3 +445,25 @@ async def _sheet_of(pilot, workspace, key: str):
     view = await wait_until(pilot, mounted)
     assert view is not None, key
     return view
+
+
+async def test_a_stewards_empty_lists_offer_a_by_their_own_section(in_a_browser):
+    """A Steward adds to the plans of the character they steward and to no
+    other list on its sheet, whichever section has the focus: an empty
+    list's sentence names a by the list's own section."""
+    saga, ana, _hedda = _troupe()
+    saga.character("comp1").background.steward_id = ana.id
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        ws = await _workspace_as(app, pilot, saga, ana)
+        await _show(pilot, ws, ("character", "comp1"))
+        others = [
+            section
+            for section, ops in ws._section_ops.items()
+            if ops.add is not None and section != seat.PLANS_PART
+        ]
+        assert seat.PLANS_PART in ws._section_ops and others
+        for active in (None, seat.PLANS_PART, others[0]):
+            ws._active_section = lambda active=active: active
+            assert ws.offers_add(seat.PLANS_PART), active
+            assert not any(ws.offers_add(s) for s in others), active

@@ -1994,17 +1994,18 @@ class WorkspaceBase(Screen[None]):
         storyguide's own window, which never signs in."""
         return getattr(self.app, "player", None)
 
-    def _player_may(self, action: str) -> bool:
-        """Whether whoever is signed in may run `action` here:
-        the storyguide anything; a player moves around and reads anywhere,
-        and changes only what they may change (players.may_change)."""
+    def _player_may(self, action: str, section: str | None = None) -> bool:
+        """Whether whoever is signed in may run `action` here, in
+        `section` (the active one if not named): the storyguide anything;
+        a player moves around and reads anywhere, and changes only what
+        they may change (players.may_change)."""
         record = self._record_on_show()
         if seat.may_act(self.saga, self._signed_in(), action, record):
             return True
         # A Steward plans the character's seasons, and changes nothing else.
         return (
             action in ("add", "edit", "delete")
-            and self._active_section() == seat.PLANS_PART
+            and (section or self._active_section()) == seat.PLANS_PART
             and seat.may_plan(self.saga, record)
         )
 
@@ -2012,7 +2013,11 @@ class WorkspaceBase(Screen[None]):
         """Whether a adds to `section_id` for whoever is signed in: what
         an empty list there names (widgets.OffersAdd)."""
         ops = self._section_ops.get(section_id)
-        return ops is not None and ops.add is not None and self._player_may("add")
+        return (
+            ops is not None
+            and ops.add is not None
+            and self._player_may("add", section_id)
+        )
 
     def _may_change_here(self) -> bool:
         """Whether whoever is signed in may change the record on show."""

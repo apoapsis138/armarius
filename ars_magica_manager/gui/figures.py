@@ -271,18 +271,25 @@ class FactPair(QLabel):
         self.setFont(serif(VALUE))
         self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
         self.setWordWrap(True)
-        # Worked out once: the layout asks for the size hint on every pass.
-        document = QTextDocument()
-        document.setDefaultFont(self.font())
-        document.setDocumentMargin(0)
-        document.setHtml(self.text())
-        self._one_line = math.ceil(document.idealWidth())
+        self._measured: tuple[str, int] = ("", 0)
+
+    def _one_line(self) -> int:
+        """The pair's width on one line, worked out again only when its
+        font has changed: the layout asks for the size hint on every pass."""
+        font = self.font().key()
+        if self._measured[0] != font:
+            document = QTextDocument()
+            document.setDefaultFont(self.font())
+            document.setDocumentMargin(0)
+            document.setHtml(self.text())
+            self._measured = (font, math.ceil(document.idealWidth()))
+        return self._measured[1]
 
     def sizeHint(self) -> QSize:
         """As wide as the pair on one line (a wrapping label would ask for
         less, and wrap the pair sooner than it must)."""
         margins = self.contentsMargins()
-        width = self._one_line + margins.left() + margins.right()
+        width = self._one_line() + margins.left() + margins.right()
         return QSize(width, self.heightForWidth(width))
 
 

@@ -48,13 +48,13 @@ def stops(
         return [w for w in found if w is part or part.isAncestorOf(w)]
 
     ahead = [w for part in first for w in inside(part)]
-    behind = [w for part in last for w in inside(part) if w not in ahead]
-    rest = [w for w in found if w not in ahead and w not in behind]
-    ordered: list[QWidget] = []
-    for widget in (*ahead, *rest, *behind):
-        if widget not in ordered:
-            ordered.append(widget)
-    return ordered
+    behind = [w for part in last for w in inside(part)]
+    # Sets for membership, so a window's stops are sorted in one pass, not
+    # a pass over the list for each stop.
+    placed = set(ahead) | set(behind)
+    rest = [w for w in found if w not in placed]
+    # A widget in two parts keeps its first place.
+    return list(dict.fromkeys((*ahead, *rest, *behind)))
 
 
 def _past(focus: QWidget, order: list[QWidget], forward: bool) -> QWidget:
@@ -62,10 +62,11 @@ def _past(focus: QWidget, order: list[QWidget], forward: bool) -> QWidget:
     link clicked in a label): the first stop after it in Qt's own chain
     (before it, going back), as Qt would choose."""
     seen: set[QWidget] = {focus}
+    stops = set(order)
     step = focus.nextInFocusChain() if forward else focus.previousInFocusChain()
     while step is not None and step not in seen:
         widget: QWidget = step
-        if widget in order:
+        if widget in stops:
             return widget
         seen.add(widget)
         step = widget.nextInFocusChain() if forward else widget.previousInFocusChain()
