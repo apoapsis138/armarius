@@ -18,6 +18,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QDialog,
     QPushButton,
     QSpinBox,
     QWidget,
@@ -26,7 +27,7 @@ from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 
 from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choice, Choose, PickerKind
+from ars_magica_manager.commands import Choice, Choose, PickerKind, PickerMemory
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms
@@ -37,9 +38,10 @@ from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
+from ars_magica_manager.gui.forms import ChooseDialog, FieldsDialog, step_dialog
 from ars_magica_manager.gui.style.tokens import PICKER_WIDTH
 from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.rules import activity_groups as groups
 
 
@@ -51,7 +53,7 @@ def app() -> QApplication:
     return application
 
 
-def _add_a_spell(*, core_only: bool = False) -> ChooseDialog:
+def _add_a_spell_step(*, core_only: bool = False) -> Choose:
     saga = _sample_saga_with_covenant()
     if core_only:
         saga.books_in_play = [sourcebooks.CORE]
@@ -60,7 +62,14 @@ def _add_a_spell(*, core_only: bool = False) -> ChooseDialog:
     assert ops.add is not None
     step = ops.add()
     assert isinstance(step, Choose)
-    dialog = step_dialog(step, SCRIPTORUM, None)
+    return step
+
+
+def _add_a_spell(
+    *, core_only: bool = False, memory: PickerMemory | None = None
+) -> ChooseDialog:
+    step = _add_a_spell_step(core_only=core_only)
+    dialog = step_dialog(step, SCRIPTORUM, None, memory=memory)
     assert isinstance(dialog, ChooseDialog)
     return dialog
 
@@ -110,6 +119,170 @@ def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() ->
     assert _count(dialog) == (total, total)
     assert form.currentText() == "Any Form"
     dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_reopens_with_its_filters_but_not_its_search() -> None:
+    kept: PickerMemory = {}
+    first = _add_a_spell(memory=kept)
+    form = first.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    form.setCurrentIndex(form.findData("Ignem"))
+    first.search.setText("flame")
+    first.close()
+
+    again = _add_a_spell(memory=kept)
+    form = again.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    assert form.currentData() == "Ignem"
+    assert again.search.text() == ""
+    assert again.list.item(0).text() == "Ignem"
+    assert _count(again)[0] < _count(again)[1]
+    again.close()
+    # Another window (another app) keeps its own: none chosen yet.
+    elsewhere = _add_a_spell(memory={})
+    assert not elsewhere.bar.narrowed()
+    elsewhere.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_form_hands_the_memory_on_to_the_pickers_its_fields_open() -> None:
+    kept: PickerMemory = {}
+    form = step_dialog(
+        commands.Form("A form", list, dict), SCRIPTORUM, None, memory=kept
+    )
+    assert isinstance(form, FieldsDialog)
+    opened: list[QDialog] = []
+
+    def ask(dialog: QDialog) -> int:
+        opened.append(dialog)
+        return 0  # backed out of
+
+    form.ask = ask
+    # A field's steps (a picker field's chooser) run over the form.
+    unused = _link_a_record("message_link")
+    unused.close()
+    form.run(unused.step)
+    (picker,) = opened
+    assert isinstance(picker, ChooseDialog)
+    assert picker.memory is kept
+    form.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_main_window_hands_its_own_memory_to_the_pickers_it_opens() -> None:
+    window = MainWindow(saga_ids=[])
+    opened: list[QDialog] = []
+
+    def ask(dialog: QDialog) -> int:
+        opened.append(dialog)
+        return 0  # backed out of
+
+    window.ask = ask
+    window._answer(_add_a_spell_step())
+    (dialog,) = opened
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.memory is window.picker_filters
+    dialog.close()
+    window.close()
+
+
+def _link_a_record(
+    picker: str,
+    kinds: tuple[str, ...] = ("Character", "Covenant", "Book"),
+    *,
+    memory: PickerMemory | None = None,
+    parent: QWidget | None = None,
+) -> ChooseDialog:
+    """A record picker titled Link a record, declared as `picker`, over a
+    record of each of `kinds`, remembering its filters in `memory`."""
+    step = Choose(
+        "Link a record",
+        lambda: [Choice(f"{kind} 0", kind, facets=(("Kind", kind),)) for kind in kinds],
+        commands.Picked,
+        filters=("Kind",),
+        kind=PickerKind.RECORD,
+        picker=picker,
+    )
+    dialog = step_dialog(step, SCRIPTORUM, parent, memory=memory)
+    assert isinstance(dialog, ChooseDialog)
+    return dialog
+
+
+@pytest.mark.usefixtures("app")
+def test_two_pickers_of_one_title_each_remember_their_own_filters() -> None:
+    kept: PickerMemory = {}
+    first = _link_a_record("message_link", memory=kept)
+    covenant = next(
+        b for b in first.bar.findChildren(QPushButton) if b.text() == "Covenant"
+    )
+    covenant.click()
+    first.close()
+
+    other = _link_a_record("scene_link", memory=kept)
+    assert not other.bar.narrowed()
+    other.close()
+    again = _link_a_record("message_link", memory=kept)
+    assert again.shown() == ["Covenant 0"]
+    again.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_outside_the_main_window_remembers_what_it_is_given() -> None:
+    kept: PickerMemory = {}
+    outside = QWidget()
+    first = _link_a_record("message_link", memory=kept, parent=outside)
+    next(
+        b for b in first.bar.findChildren(QPushButton) if b.text() == "Covenant"
+    ).click()
+    first.close()
+
+    again = _link_a_record("message_link", memory=kept, parent=outside)
+    assert again.shown() == ["Covenant 0"]
+    again.close()
+    # Without the memory handed down, nothing is remembered.
+    forgetful = _link_a_record("message_link", parent=outside)
+    assert not forgetful.bar.narrowed()
+    forgetful.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_whose_kept_filter_is_left_off_its_row_still_keeps_it() -> None:
+    kept: PickerMemory = {}
+    first = _link_a_record("message_link", memory=kept)
+    next(
+        b for b in first.bar.findChildren(QPushButton) if b.text() == "Covenant"
+    ).click()
+    first.close()
+    # Over covenants alone, Kind narrows nothing and is left off the row.
+    alone = _link_a_record("message_link", ("Covenant",), memory=kept)
+    assert not alone.bar.controls["Kind"].isVisibleTo(alone)
+    alone.close()
+
+    again = _link_a_record("message_link", memory=kept)
+    assert again.shown() == ["Covenant 0"]
+    again.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_not_offering_a_kept_filter_leaves_it_kept() -> None:
+    kept: PickerMemory = {}
+    first = _add_a_spell(memory=kept)
+    book = first.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    book.setCurrentIndex(book.findData("Covenants"))
+    first.close()
+    # A picker of the same catalog without that book opens on any Book,
+    # and opening it changes nothing kept.
+    narrower = _add_a_spell(core_only=True, memory=kept)
+    assert not narrower.bar.narrowed()
+    narrower.close()
+
+    again = _add_a_spell(memory=kept)
+    book = again.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    assert book.currentData() == "Covenants"
+    again.close()
 
 
 @pytest.mark.usefixtures("app")

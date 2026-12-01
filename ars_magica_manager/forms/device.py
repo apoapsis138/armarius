@@ -169,6 +169,7 @@ def choose_shape_material(_current: Any = None) -> Choose:
         empty="(no bonuses)",
         things="shapes and materials",
         kind=PickerKind.CATALOG,
+        picker="shape_material_bonus",
         catalog="shapes_materials",
     )
 

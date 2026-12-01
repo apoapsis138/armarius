@@ -89,11 +89,12 @@ class Facet:
         return self.chips and as_chips(values)
 
     def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> str | None:
-        """What was wanted, read back from the settings file over what is
-        `offered` now, as (words, value): a value no longer offered (a book
-        out of play) is any. A record's words, as a facet saved before it
-        kept ids, find the one record they name, and none when two share
-        them (each now told apart by its words)."""
+        """What was wanted, read back (from the settings file or a
+        picker's memory) over what is `offered` now, as (words, value): a
+        value no longer offered (a book out of play) is any. A record's
+        words, as a facet saved before it kept ids, find the one record
+        they name, and none when two share them (each now told apart by
+        its words)."""
         if not isinstance(saved, str):
             return None
         if any(value == saved for _words, value in offered):
@@ -134,8 +135,8 @@ class LevelRange:
     def restore(
         self, saved: object, offered: Sequence[tuple[str, str]]
     ) -> tuple[int | None, int | None]:
-        """What was wanted, read back from the settings file (a [from,
-        to] pair); anything else is any."""
+        """What was wanted, read back (a [from, to] pair, from the
+        settings file or a picker's memory); anything else is any."""
         if not isinstance(saved, list | tuple) or len(saved) != 2:
             return self.blank
         low, high = saved
@@ -157,7 +158,8 @@ class Tick:
         return not wanted or bool(value)
 
     def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> bool:
-        """What was wanted, read back from the settings file."""
+        """What was wanted, read back (from the settings file or a
+        picker's memory)."""
         return saved if isinstance(saved, bool) else False
 
 

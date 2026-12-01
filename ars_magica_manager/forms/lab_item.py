@@ -253,6 +253,7 @@ def choose_grant(
         offered,
         chosen,
         kind=PickerKind.CATALOG,
+        picker="lab_item_virtue",
         catalog="lab_virtues_flaws",
     )
 

@@ -535,4 +535,5 @@ def shape_form(saga: Saga, covenant: Covenant) -> Command:
         chosen,
         help_id=HELP_ID,
         kind=PickerKind.RECORD,
+        picker="shape_the_land",
     )

@@ -157,7 +157,14 @@ def requests_command(saga: Saga, character: Character) -> Command:
             return notes("The ask is cleared.")
         return _answer(saga, request)
 
-    return Choose(TITLE, choices, chosen, help_id=HELP_ID, kind=PickerKind.RECORD)
+    return Choose(
+        TITLE,
+        choices,
+        chosen,
+        help_id=HELP_ID,
+        kind=PickerKind.RECORD,
+        picker="teaching_request",
+    )
 
 
 ACCEPT, DECLINE = "accept", "decline"

@@ -268,6 +268,7 @@ def _spell_field(
             things="spells",
             search_hint=SPELL_SEARCH_HINT,
             kind=PickerKind.CATALOG,
+            picker="library_spell",
             catalog="spells",
         )
 

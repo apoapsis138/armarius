@@ -71,6 +71,7 @@ def _choose_picture(saga: Saga) -> Command:
         ],
         chosen,
         kind=PickerKind.RECORD,
+        picker="choose_picture",
     )
 
 

@@ -42,7 +42,7 @@ from .catalog_filters import (
     LevelRange,
     Tick,
 )
-from .commands import Choice, blank, facet_options, filter_values, passes
+from .commands import Choice, blank, filter_values, passes, restored
 from .models import LAB_TEXT_KINDS, Book, Character, Covenant, Saga, Spell
 from .rules import book_seasons as bs
 from .rules import library
@@ -390,16 +390,7 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
     what was saved is no longer offered (a facet's value no entry has) or
     has the wrong shape. A record's name, as saved before facets kept ids,
     still finds the one record of that name (Facet.restore)."""
-    saved = _saved().get(page.key)
-    chosen = blank(page.filters)
-    if not isinstance(saved, dict):
-        return chosen
-    for each in page.filters:
-        if each.name not in saved:
-            continue
-        options = facet_options(each, entries) if isinstance(each, Facet) else []
-        chosen[each.name] = each.restore(saved[each.name], options)
-    return chosen
+    return restored(page.filters, _saved().get(page.key), entries)
 
 
 def keep(page: PageList, chosen: dict[str, Any]) -> None:

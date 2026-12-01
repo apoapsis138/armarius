@@ -11,6 +11,7 @@ from textual.reactive import reactive
 from textual.screen import Screen
 
 from .. import __version__, hosting, paths, title_page, updates
+from ..commands import PickerMemory
 from ..markup import escape
 from ..models import Player
 from ..settings import load_settings, update_settings
@@ -41,6 +42,13 @@ class ArsMagicaManagerApp(App[None]):
     ]
 
     CSS = APP_CSS
+
+    def __init__(self) -> None:
+        super().__init__()
+        #: The filters each picker had last, to open it with them again
+        #: (for this sitting only, and each browser or SSH copy its own;
+        #: commands.PickerMemory).
+        self.picker_filters: PickerMemory = {}
 
     def get_theme_variable_defaults(self) -> dict[str, str]:
         """The app's own CSS variables (themes.py) for a theme that doesn't

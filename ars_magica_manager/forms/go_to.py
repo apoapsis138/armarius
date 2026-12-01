@@ -99,6 +99,7 @@ def go_to(saga: Saga, record: Any) -> Command:
         headings=NAMED_AS,
         help_id="go-to",
         kind=PickerKind.RECORD,
+        picker="go_to",
     )
 
 
