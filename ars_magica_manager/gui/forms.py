@@ -78,7 +78,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
-from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XS, L, M, S
+from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XL, XS, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
@@ -1055,8 +1055,6 @@ class ConfirmDialog(FormWindow):
 
 #: The longest notice title kept on one line.
 NOTICE_TITLE_WIDTH = 32
-#: The longest line of a notice's title set without wrapping.
-NOTICE_LINE_WIDTH = 40
 
 
 def notice_title(title: str) -> str:
@@ -1085,9 +1083,11 @@ class NoticeDialog(FormWindow):
         heading = notice_title(plain(title))
         self.heading.setText(heading)
         # Wrapping a short title leaves a gap under it, so only a line
-        # still too long after the break wraps.
+        # still wider than the paper after the break wraps.
+        room = NARROW - 2 * XL
+        measure = self.heading.fontMetrics()
         self.heading.setWordWrap(
-            any(len(line) > NOTICE_LINE_WIDTH for line in heading.split("\n"))
+            any(measure.horizontalAdvance(line) > room for line in heading.split("\n"))
         )
         body = QLabel(to_html(words, p))
         body.setTextFormat(Qt.TextFormat.RichText)

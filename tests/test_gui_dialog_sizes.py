@@ -71,3 +71,18 @@ def test_dialogs_open_at_the_scales_widths() -> None:
         tokens.NARROW,
         tokens.NARROW,
     ]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_long_heading_keeps_its_dialogs_width() -> None:
+    p = PALETTES[0]
+    form = FieldsDialog(
+        "Add a Laboratory Personality Trait",
+        [DialogField("name", "Name", "text", "")],
+        p,
+    )
+    notice = NoticeDialog("The Laboratories Were Moved", "Both are at the tower.", p)
+    for dialog in (form, notice):
+        dialog.show()
+    QApplication.processEvents()
+    assert [form.width(), notice.width()] == [tokens.WIDE, tokens.NARROW]

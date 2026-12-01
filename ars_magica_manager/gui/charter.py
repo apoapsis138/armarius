@@ -96,21 +96,22 @@ class SealCell(QWidget):
         g.setFont(f)
         g.setPen(self.p["foreground"] if self.shown.seal else self.p["dim"])
         top = 2 * r + 12
-        g.drawText(
-            QRectF(0, top, self.width(), 18),
-            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            name,
-        )
+        self._line(g, top, name)
         f.setItalic(True)
-        f.setPointSizeF(HINT.size)
         g.setFont(f)
         g.setPen(self.p["label"] if self.shown.seal else self.p["dim"])
-        g.drawText(
-            QRectF(0, top + 17, self.width(), 18),
-            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            self._under(),
-        )
+        self._line(g, top + 17, self._under())
         g.end()
+
+    def _line(self, g: QPainter, top: float, words: str) -> None:
+        """`words` centred under the seal, cut short to the cell (the
+        tooltip has them whole)."""
+        room = self.width() - 2 * XS
+        g.drawText(
+            QRectF(XS, top, room, 18),
+            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
+            g.fontMetrics().elidedText(words, Qt.TextElideMode.ElideRight, room),
+        )
 
 
 #: A standing as the line under a seal says it.

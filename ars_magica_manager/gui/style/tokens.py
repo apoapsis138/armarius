@@ -38,6 +38,6 @@ HINT = Role(11, fonts.SERIF)
 #: The spacing steps, in pixels, from a hair's gap to a section's.
 XS, S, M, L, XL = SPACING = (4, 8, 12, 18, 24)
 
-#: A dialog's width, in pixels: a short confirmation or picker, a form, and
-#: a wide form or table.
+#: A window's width, in pixels: a question or notice, a small window such as
+#: Settings, and a form or a picker with its details beside the list.
 NARROW, MEDIUM, WIDE = 420, 520, 720
