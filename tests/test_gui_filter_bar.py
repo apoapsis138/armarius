@@ -12,13 +12,15 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QPushButton,
     QSpinBox,
+    QWidget,
 )
 from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 
@@ -35,6 +37,7 @@ from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
+from ars_magica_manager.gui.style.tokens import PICKER_WIDTH
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.rules import activity_groups as groups
 
@@ -245,6 +248,86 @@ def test_add_a_virtues_chips_keep_their_whole_words() -> None:
     dialog.close()
 
 
+def _controls(dialog: ChooseDialog) -> list[QWidget]:
+    """Each filter's control on the bar (a level range's From and To)."""
+    found: list[QWidget] = []
+    for control in dialog.bar.controls.values():
+        found += control if isinstance(control, tuple) else [control]
+    return found
+
+
+def test_the_filter_row_wraps_rather_than_squeeze_a_control(
+    app: QApplication,
+) -> None:
+    # A large font: the spell picker's five filters no longer fit one line
+    # of the picker's width.
+    font = app.font()
+    large = QFont(font)
+    large.setPointSizeF(font.pointSizeF() * 1.6)
+    app.setFont(large)
+    try:
+        dialog = _add_a_spell()
+        dialog.show()
+        QApplication.processEvents()
+        controls = [c for c in _controls(dialog) if c.isVisible()]
+        squeezed = [c for c in controls if c.width() < c.sizeHint().width()]
+        assert not squeezed, [(type(c).__name__, c.width()) for c in squeezed]
+        assert len({c.mapTo(dialog.bar, QPoint()).y() for c in controls}) > 1
+        assert dialog.width() == PICKER_WIDTH
+        dialog.close()
+    finally:
+        app.setFont(font)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_filter_of_one_value_is_hidden_until_show_everything_adds_more() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
+    assert add is not None
+    dialog = _dialog(add())
+    dialog.show()
+    # Every entry is a Virtue: Type would narrow nothing.
+    assert not dialog.bar.controls[cf.TYPE].isVisibleTo(dialog)
+    assert dialog.bar.controls[cf.TIER].isVisibleTo(dialog)
+    dialog.close()
+
+    # Only the core book in play: Book is hidden, until Show everything
+    # lists the spells of the other books.
+    spells = _add_a_spell(core_only=True)
+    spells.show()
+    book = spells.bar.controls[cf.BOOK]
+    assert not book.isVisibleTo(spells)
+    spells.everything.setChecked(True)
+    assert book.isVisibleTo(spells)
+    spells.everything.setChecked(False)
+    assert not book.isVisibleTo(spells)
+    spells.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_filter_show_everything_brings_back_follows_the_chips_rule() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
+    assert add is not None
+    dialog = _dialog(add())
+    dialog.show()
+    # Show everything adds the animal Qualities: Type has two values, so
+    # it comes back as chips, as it would have been with them from the start.
+    dialog.everything.setChecked(True)
+    kind = dialog.bar.controls[cf.TYPE]
+    assert not isinstance(kind, QComboBox)
+    assert kind.isVisibleTo(dialog)
+    everything = _count(dialog)[0]
+    quality = next(b for b in kind.findChildren(QPushButton) if b.text() == "Quality")
+    quality.click()
+    assert 0 < _count(dialog)[0] < everything
+    dialog.everything.setChecked(False)
+    assert not dialog.bar.controls[cf.TYPE].isVisibleTo(dialog)
+    dialog.close()
+
+
 @pytest.mark.usefixtures("app")
 def test_nothing_matching_says_what_to_do() -> None:
     dialog = _add_a_spell()
@@ -274,6 +357,52 @@ def test_show_everything_joins_each_form_and_offers_the_books_out_of_play() -> N
     book.setCurrentIndex(book.count() - 1)
     shown = dialog.shown()
     assert shown and all("(book not in play)" in label for label in shown)
+    dialog.close()
+
+
+def _add_a_virtue() -> ChooseDialog:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
+    assert add is not None
+    return _dialog(add())
+
+
+def _rows(dialog: ChooseDialog) -> list[tuple[str, bool]]:
+    """Each row listed: its text, and whether it is a heading."""
+    return [
+        (item.text(), item.data(Qt.ItemDataRole.UserRole) is None)
+        for item in (dialog.list.item(row) for row in range(dialog.list.count()))
+    ]
+
+
+@pytest.mark.usefixtures("app")
+def test_show_everything_lists_its_extras_last_under_not_offered() -> None:
+    dialog = _add_a_virtue()
+    offered = len(dialog.shown())
+    assert not any(head for _, head in _rows(dialog))
+    dialog.everything.setChecked(True)
+    rows = _rows(dialog)
+    assert [text for text, head in rows if head] == [commands.NOT_OFFERED]
+    assert rows[offered] == (commands.NOT_OFFERED, True)
+    assert all("(" in text for text, _ in rows[offered + 1 :])
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_search_lists_what_it_names_first_and_an_extra_says_why() -> None:
+    dialog = _add_a_virtue()
+    dialog.search.setText("magic")
+    named = ["magic" in label.split("  ")[0].lower() for label in dialog.shown()]
+    # Those named Magic first, then those whose text says it.
+    assert True in named and False in named
+    assert named == sorted(named, reverse=True)
+
+    dialog.search.clear()
+    dialog.everything.setChecked(True)
+    rows = _rows(dialog)
+    dialog.list.setCurrentRow(rows.index((commands.NOT_OFFERED, True)) + 1)
+    assert "Not offered: " in dialog.details.text()
     dialog.close()
 
 

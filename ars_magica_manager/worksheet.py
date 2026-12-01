@@ -311,7 +311,10 @@ def _concept_actions(saga: Saga, record: Record) -> list[Action]:
             and not any(cv.held_option(character, o) for o in house.virtues)
         ):
             actions.append(
-                Action("Add the House Virtue", lambda: wf.add_house_virtue(character))
+                Action(
+                    "Add the House Virtue",
+                    lambda: wf.add_house_virtue(saga, character),
+                )
             )
     if character.type == "mythic companion":
         actions.append(

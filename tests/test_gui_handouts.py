@@ -18,7 +18,6 @@ from PySide6.QtGui import QColor, QFontMetricsF, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QDialog,
     QLabel,
     QPushButton,
@@ -98,34 +97,66 @@ def _handouts_bar(page: SagaContentPage) -> FilterBar:
     return bar
 
 
+def _two_stories() -> Saga:
+    """`_saga` with a second Story and a Handout for it, so the bar's Story
+    has a choice to offer (Facet.shows)."""
+    saga = _saga()
+    saga.covenants[0].diary.append(
+        CovenantDiaryEntry(
+            1221, name="The Drowned Mill", category=STORY_EVENT, status="Open", id="st2"
+        )
+    )
+    saga.handouts.append(Handout("h3", title="Of the mill", story_id="st2"))
+    return saga
+
+
+def test_the_handouts_bar_hides_a_story_filter_with_one_story(
+    app: QApplication,
+) -> None:
+    page = SagaContentPage(_saga(), SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    bar = _handouts_bar(page)
+    assert bar.controls["Story"].isHidden()
+    # Its only filter hidden, the bar has nothing to clear.
+    assert bar.clear.isHidden()
+    assert bar.wanted()["Story"] is None
+
+
 def test_the_filter_bar_narrows_the_handouts_table(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    saga = _saga()
+    saga = _two_stories()
     page = SagaContentPage(saga, SCRIPTORUM)
     page.codex.open_chapter("Handouts")
-    assert _titles(page) == ["Of nothing", "Of the tower"]
+    every = ["Of nothing", "Of the tower", "Of the mill"]
+    assert sorted(_titles(page)) == sorted(every)
     bar = _handouts_bar(page)
-    assert bar.count.text() == "2 of 2"
+    assert bar.count.text() == "3 of 3"
+    # Two Stories: chips, each filled when chosen.
     story = bar.controls["Story"]
-    assert isinstance(story, QComboBox) and story.itemText(0) == "Any Story"
-    story.setCurrentIndex(story.findData("The Black Tower"))
+    assert not story.isHidden() and not bar.clear.isHidden()
+
+    def tower(on: FilterBar) -> QPushButton:
+        return next(
+            b for b in on.findChildren(QPushButton) if b.text() == "The Black Tower"
+        )
+
+    tower(bar).click()
     assert _titles(page) == ["Of the tower"]
-    assert bar.count.text() == "1 of 2"
+    assert bar.count.text() == "1 of 3"
     bar.clear.click()
-    assert _titles(page) == ["Of nothing", "Of the tower"]
+    assert sorted(_titles(page)) == sorted(every)
     bar.search.setText("nothing")
     assert _titles(page) == ["Of nothing"]
     assert _handouts_bar(page) is bar
     bar.search.setText("")
     # The Story chosen (not the search) comes back after the settings are
     # read again, as after a restart.
-    story.setCurrentIndex(story.findData("The Black Tower"))
+    tower(bar).click()
     monkeypatch.setattr(handouts, "_CHOSEN", {})
     page = SagaContentPage(saga, SCRIPTORUM)
     page.codex.open_chapter("Handouts")
-    again = _handouts_bar(page).controls["Story"]
-    assert isinstance(again, QComboBox) and again.currentText() == "The Black Tower"
+    assert _handouts_bar(page).wanted()["Story"] == "The Black Tower"
     assert _titles(page) == ["Of the tower"]
 
 
