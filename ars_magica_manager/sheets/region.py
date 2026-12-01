@@ -182,9 +182,16 @@ def group_title(saga: Saga, group_key: str) -> str:
 def _empty(saga: Saga, words: str) -> str:
     """A list's words when it shows nothing: `words`, or that the
     filter lets none through."""
-    if neighbour_filter.current(saga).active:
+    if _filtered(saga):
         return "None match the filter."
     return words
+
+
+def _filtered(saga: Saga) -> bool:
+    """Whether the lists show only what the filter lets through (each
+    grid's `filtered`: its empty line then says so in the terminal, not
+    the section's sentence)."""
+    return neighbour_filter.current(saga).active
 
 
 def places_grid(saga: Saga) -> Grid:
@@ -207,6 +214,7 @@ def places_grid(saga: Saga) -> Grid:
         list(range(len(rows))),
         _empty(saga, "None yet: add a forest, a ruin or a regio here."),
         caps=[26, 26, 10, 9, 0],
+        filtered=_filtered(saga),
     )
 
 
@@ -245,6 +253,7 @@ def threats_grid(saga: Saga) -> Grid:
         _empty(saga, "None yet: add a threat here."),
         styles,
         caps=[24, 8, 14, 26, 0],
+        filtered=_filtered(saga),
     )
 
 
@@ -267,6 +276,7 @@ def customs_grid(saga: Saga) -> Grid:
         list(range(len(rows))),
         _empty(saga, "None yet: add a custom, a law or a piece of lore here."),
         caps=[30, 26, 0],
+        filtered=_filtered(saga),
     )
 
 
@@ -303,6 +313,7 @@ def group_grid(saga: Saga, group_key: str) -> Grid:
         _empty(saga, f"None yet: add a {kinds} here."),
         styles,
         caps=[26, 10, 20, 15, 0],
+        filtered=_filtered(saga),
     )
 
 

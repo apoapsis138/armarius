@@ -25,6 +25,7 @@ from ars_magica_manager import (
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
 from ars_magica_manager.forms import neighbour as neighbour_forms
+from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import Attitude, Neighbour, Reason, Saga
 from ars_magica_manager.rules import dice
 from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION
@@ -227,6 +228,31 @@ def test_the_region_s_lists_narrow_to_a_region_and_a_kind():
     assert region_sheet.group_title(saga, "lords") == "Lords and Towns (2)"
 
 
+def test_a_filter_that_lets_none_through_says_so_on_every_region_list():
+    # The terminal shows a section's "No Lords or Towns yet" sentence in
+    # place of a row that only stands in for rows (EmptyNote); while a
+    # filter hides them, the filter's line is no such stand-in.
+    saga = everything_saga()
+    neighbour_filter.choose(
+        saga, neighbour_filter.Filter(region="siebengebirge", kind="church")
+    )
+    emptied = [
+        g for g in neighbours.GROUPS if not region_sheet.group_grid(saga, g.key).rows
+    ]
+    assert "lords" in [g.key for g in emptied]
+    for group in emptied:
+        lines = region_sheet.group_grid(saga, group.key).lines()
+        assert len(lines) == 1, group.key
+        _, label = lines[0]
+        assert "None match the filter." in label, group.key
+        assert not isinstance(label, EmptyNote), group.key
+    # With no filter on, an empty list stands in for its rows as before.
+    neighbour_filter.choose(saga, neighbour_filter.Filter())
+    saga.neighbours = []
+    _, label = region_sheet.group_grid(saga, "lords").lines()[0]
+    assert isinstance(label, EmptyNote)
+
+
 def test_the_desktop_filter_bar_narrows_the_region_s_cards():
     pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -252,6 +278,10 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards():
     assert bar.parent() is not None and bar.parent() is not page
     bar.kind.setCurrentIndex(bar.kind.findData("church"))
     assert bar.parent() is not None
+    # A filter that lets none through says so.
+    bar.region.setCurrentIndex(bar.region.findData("siebengebirge"))
+    words = [label.text() for label in page.findChildren(QLabel)]
+    assert "None match the filter." in words
 
 
 def test_the_desktop_opens_the_threat_that_is_due():
