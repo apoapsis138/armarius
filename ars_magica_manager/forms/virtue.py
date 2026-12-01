@@ -742,11 +742,20 @@ def virtue_flaw_facets(entry: VirtueFlawDef) -> tuple[tuple[str, str], ...]:
 
 
 def lab_virtue_flaw_choice(entry: LabVirtueFlawDef) -> Choice:
+    """A laboratory catalog entry as the Add list offers it, with its
+    value for each of the catalog's filters (catalog_filters.CATALOGS):
+    its type, tier, category and each book it cites, by title."""
     return Choice(
         escape(f"{entry.name}  [{entry.type}, {entry.tier}, cost {entry.cost}]"),
         entry,
         lab_rules.vf_entry_text(entry),
         f"{entry.type} {entry.category} {entry.tier}",
+        (
+            (cf.TYPE, entry.type),
+            (cf.TIER, entry.tier),
+            (cf.CATEGORY, entry.category),
+            *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
+        ),
     )
 
 
@@ -772,14 +781,34 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
             save_label="Confirm",
         )
 
+    def why_not(entry: LabVirtueFlawDef) -> str:
+        """Why `entry` isn't offered ("" if it is)."""
+        if not sourcebooks.in_play(entry.source, books):
+            return cf.OUT_OF_PLAY
+        return cf.HIDDEN_HERE if catalog.hidden(entry) else ""
+
+    def takeable() -> list[LabVirtueFlawDef]:
+        """The side's entries the lab doesn't hold (or may hold again), A
+        to Z."""
+        return sorted(
+            (
+                entry
+                for entry in catalog.load_lab_virtue_flaw_catalog()
+                if side in (None, entry.type)
+                and (entry.repeatable or entry.id not in held)
+            ),
+            key=lambda entry: entry.name.lower(),
+        )
+
     def offered() -> list[Choice]:
+        return [lab_virtue_flaw_choice(e) for e in takeable() if not why_not(e)]
+
+    def others() -> list[Choice]:
+        """Those not offered, each marked with why, for Show everything."""
         return [
-            lab_virtue_flaw_choice(entry)
-            for entry in catalog.load_lab_virtue_flaw_catalog()
-            if side in (None, entry.type)
-            and (entry.repeatable or entry.id not in held)
-            and sourcebooks.in_play(entry.source, books)
-            and not catalog.hidden(entry)
+            not_offered(lab_virtue_flaw_choice(e), why)
+            for e in takeable()
+            if (why := why_not(e))
         ]
 
     title = {
@@ -793,6 +822,7 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         chosen,
         empty="(no more Virtues/Flaws available)",
         things=f"Laboratory {ADD_THINGS[side]}",
+        others=others,
         kind=PickerKind.CATALOG,
         picker="lab_virtue_or_flaw",
         catalog="lab_virtues_flaws",

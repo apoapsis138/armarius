@@ -13,7 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -393,6 +393,23 @@ def test_shape_and_materials_book_drop_down_narrows_the_list() -> None:
     assert not any("Hearth" in label for label in dialog.shown())
     book.setCurrentIndex(book.findText("Any Book"))
     assert any("Hearth" in label for label in dialog.shown())
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_shape_and_materials_details_show_the_bonus_its_book_and_page() -> None:
+    # Covenants p. 88: a Book, +6 to changing thoughts.
+    dialog = _dialog(device_forms.choose_shape_material())
+    dialog.bar.search.setText("changing thoughts")
+    rows = dialog.shown()
+    dialog.list.setCurrentRow(next(i for i, r in enumerate(rows) if "Book" in r))
+    shown = QTextDocument()
+    shown.setHtml(dialog.details.text())
+    lines = [" ".join(line.split()) for line in shown.toPlainText().splitlines()]
+    assert "+6 to changing thoughts" in lines
+    assert lines.index("Source: Covenants, p. 88") > lines.index(
+        "+6 to changing thoughts"
+    )
     dialog.close()
 
 

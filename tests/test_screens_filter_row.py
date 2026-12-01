@@ -500,6 +500,31 @@ async def test_a_devices_shape_and_material_field_opens_the_filtered_picker() ->
         assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < total)
 
 
+async def test_the_shape_and_material_details_show_the_bonus_its_book_and_page() -> (
+    None
+):
+    # Covenants p. 88: a Book, +6 to changing thoughts.
+    step = device_forms.choose_shape_material()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        picker.query_one("#picker-search", Input).value = "changing thoughts"
+        details = picker.query_one("#picker-details-text", Static)
+
+        def shown() -> list[str]:
+            return [
+                " ".join(line.split()) for line in str(details.render()).split("\n")
+            ]
+
+        assert await wait_until(pilot, lambda: "+6 to changing thoughts" in shown())
+        lines = shown()
+        assert lines.index("Source: Covenants, p. 88") > lines.index(
+            "+6 to changing thoughts"
+        )
+
+
 async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:
     # With books out of play, so F3 has spells to show.
     step = _add_a_spell(core_only=True)

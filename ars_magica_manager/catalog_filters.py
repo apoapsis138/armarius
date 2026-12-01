@@ -229,6 +229,11 @@ BOON_HOOK_CATEGORIES: tuple[str, ...] = (
     "Surroundings",
 )
 
+#: The laboratory Virtue and Flaw categories in the book's order:
+#: Structure (Covenants p. 113), Outfittings (p. 115), Supernatural
+#: (p. 117).
+LAB_CATEGORIES: tuple[str, ...] = ("Structure", "Outfittings", "Supernatural")
+
 #: Every catalog's Book filter: the books by title, A-Z, always a
 #: drop-down, as a title is too long for a chip.
 BOOK_FACET = Facet(BOOK, alphabetical=True, chips=False)
@@ -262,6 +267,16 @@ CATALOGS: dict[str, CatalogFilters] = {
             BOOK_FACET,
         ),
     ),
+    # A laboratory's are Virtues or Flaws (Covenants p. 113), Major, Minor
+    # or Free as a character's (p. 109).
+    "lab_virtues_flaws": CatalogFilters(
+        (
+            Facet(TYPE, ("Virtue", "Flaw")),
+            Facet(TIER, ("Minor", "Major", "Free")),
+            Facet(CATEGORY, LAB_CATEGORIES, alphabetical=True),
+            BOOK_FACET,
+        ),
+    ),
     "shapes_materials": CatalogFilters((BOOK_FACET,)),
     "virtues_flaws": CatalogFilters(
         (
@@ -278,7 +293,6 @@ CATALOGS: dict[str, CatalogFilters] = {
             "childhoods",
             "covenant_situations",
             "goods",
-            "lab_virtues_flaws",
             "neighbour_kinds",
             "traditions",
             "training_packages",

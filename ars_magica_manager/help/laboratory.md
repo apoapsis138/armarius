@@ -275,6 +275,13 @@ side.
 **You type:** which Virtues and Flaws the laboratory has, chosen from the
 catalog.
 
+The list runs A to Z, with **Type**, **Tier**, **Category** and **Book**
+[filters](help:workspace-keys) above it. Type is Virtue or Flaw, and
+Category is the book's Structure, Outfittings or Supernatural (Covenants
+pp. 113-117). It offers what is from books in play and not hidden in this
+saga. **Show everything** (`F3`) lists the rest, marked "(book not in
+play)" or "(hidden in this saga)".
+
 **The app works out:** the points each side comes to and what they add to
 the Characteristics, Specializations and Lab Totals.
 
@@ -626,7 +633,11 @@ Specialization and Characteristic points, is set under
 DE's table under **From DE's table**, or typed. The list runs A to Z, a row
 for each bonus, with a **Book** [filter](help:workspace-keys) above it.
 Typing a bonus's words finds it: "heat" finds the Hearth's +7 to create
-fire and heat.
+fire and heat. The details under the list give the chosen bonus, such as
+"+6 to changing thoughts", with its book and page. It offers the bonuses
+from books in play and not hidden in
+this saga. **Show everything** (`F3`) lists the rest, marked "(book not in
+play)" or "(hidden in this saga)".
 
 **Using an effect** shows what it does at the table (DE p. 259).
 
