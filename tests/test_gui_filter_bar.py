@@ -327,6 +327,17 @@ def test_a_kept_value_only_show_everything_offers_comes_back_when_ticked() -> No
 
 
 @pytest.mark.usefixtures("app")
+def test_clear_filters_lets_go_of_a_value_waiting_for_show_everything() -> None:
+    kept: PickerMemory = {"add_spell": {cf.BOOK: "Covenants"}}
+    narrower = _add_a_spell(core_only=True, memory=kept)
+    narrower.bar.clear.click()
+    assert kept["add_spell"].get(cf.BOOK) is None
+    narrower.everything.setChecked(True)
+    assert narrower.bar.wanted()[cf.BOOK] is None
+    narrower.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_add_a_virtues_type_and_tier_chips_and_category_drop_down() -> None:
     saga = _sample_saga_with_covenant()
     magus = next(c for c in saga.characters if c.type == "magus")

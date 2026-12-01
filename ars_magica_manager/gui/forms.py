@@ -890,7 +890,20 @@ class ChooseDialog(FormWindow):
             search_prompt(step.things, step.search_hint) if step else search_prompt()
         )
         filters.search.setClearButtonEnabled(True)
+        # Pressed comes before the filters clear: a value waiting for Show
+        # everything is let go of too.
+        filters.clear.pressed.connect(self._let_go_of_waiting)
         return filters
+
+    def _let_go_of_waiting(self) -> None:
+        """Forget the values waiting for Show everything, here and in the
+        window's memory (Clear filters)."""
+        names, self._waiting = set(self._waiting), {}
+        if names and self.memory is not None and self.step is not None:
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), dict.fromkeys(names), names
+            )
 
     def _make_details(self, p: Palette) -> QWidget:
         """The highlighted entry's details beside the list (`details`),

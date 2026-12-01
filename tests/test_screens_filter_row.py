@@ -268,6 +268,35 @@ async def test_a_kept_value_only_f3_offers_comes_back_when_it_is_pressed() -> No
         assert app.picker_filters["add_spell"][cf.BOOK] == "Covenants"
 
 
+async def test_clear_filters_lets_go_of_a_value_waiting_for_f3() -> None:
+    step = _add_a_spell(core_only=True)
+    app = _Seat()
+    app.picker_filters["add_spell"] = {cf.BOOK: "Covenants"}
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = await _opened(pilot, app, step)
+        picker.query_one("#choose-clear", Button).press()
+        assert await wait_until(
+            pilot, lambda: app.picker_filters["add_spell"].get(cf.BOOK) is None
+        )
+        picker.action_toggle_other_books()
+        await pilot.pause()
+        assert picker.query_one(FilterRow).chosen[cf.BOOK] is None
+
+
+async def test_a_value_is_never_chosen_on_a_hidden_drop_down() -> None:
+    step = _add_a_spell(core_only=True)
+    row = FilterRow(commands.bar(step, step.choices()), step.choices(), prefix="t")
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 20)) as pilot:
+        await app.mount(row)
+        await pilot.pause()
+        book = row.query_one("#t-filter-4", Select)
+        assert not book.display
+        row.choose({cf.BOOK: "Ars Magica Definitive Edition"})
+        await pilot.pause()
+        assert book.is_blank() and row.chosen[cf.BOOK] is None
+
+
 def test_a_hidden_filter_wants_any_before_the_row_is_drawn() -> None:
     # A page list fills its list before its row is drawn: a value kept for
     # a filter of one value, so hidden, is any from the start.

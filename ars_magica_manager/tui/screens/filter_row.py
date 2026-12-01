@@ -143,11 +143,12 @@ class FilterRow(Vertical):
 
     class Changed(Message):
         """A filter of the row changed (or Clear filters set them all to
-        any)."""
+        any: `cleared`)."""
 
-        def __init__(self, row: FilterRow) -> None:
+        def __init__(self, row: FilterRow, cleared: bool = False) -> None:
             super().__init__()
             self.row = row
+            self.cleared = cleared
 
     def __init__(
         self,
@@ -276,9 +277,10 @@ class FilterRow(Vertical):
 
     def choose(self, wanted: dict[str, str]) -> None:
         """Set each facet named in `wanted` to its value there, where its
-        drop-down offers it; each change is posted as a choice is."""
+        drop-down is on show and offers it; each change is posted as a
+        choice is."""
         for index, each in enumerate(self.filters):
-            if isinstance(each, Facet) and each.name in wanted:
+            if isinstance(each, Facet) and each.name in wanted and self._shows(each):
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
                 if wanted[each.name] in _values(each, self._choices):
                     select.value = wanted[each.name]
@@ -312,7 +314,7 @@ class FilterRow(Vertical):
             for typed in self.query(Input).results(Input):
                 typed.value = ""
         self.chosen = blank(self.filters)
-        self.post_message(self.Changed(self))
+        self.post_message(self.Changed(self, cleared=True))
 
     def _filter_at(self, widget_id: str | None) -> tuple[Filter, str] | None:
         """The filter a row widget sets, and which end of a range ("")."""

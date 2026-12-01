@@ -8,7 +8,7 @@ the core behaves the same in both."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -114,10 +114,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
             chosen=had | dict.fromkeys(self._waiting),
         )
 
-    def _remember(self) -> None:
+    def _remember(self, forgotten: Collection[str] = ()) -> None:
         """Keep the filters chosen in the app's memory, for the next time
         this picker opens; one left off the row, or waiting for F3, keeps
-        what it had (commands.remembered)."""
+        what it had (commands.remembered), unless `forgotten` (a value
+        waiting for F3 that Clear filters let go)."""
         # A value waiting for F3 goes once another is chosen.
         self._waiting = {
             n: v for n, v in self._waiting.items() if self.chosen[n] is None
@@ -127,7 +128,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
             self.memory[picker] = remembered(
                 self.memory.get(picker),
                 self.chosen,
-                self.row.shown() - set(self._waiting),
+                (self.row.shown() - set(self._waiting)) | set(forgotten),
             )
 
     @property
@@ -228,7 +229,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     async def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
-        self._remember()
+        # Clear filters lets go of a value waiting for F3 too.
+        forgotten = set(self._waiting) if event.cleared else set()
+        if event.cleared:
+            self._waiting = {}
+        self._remember(forgotten)
         await self._refilter()
 
     def _update_books_note(self) -> None:
