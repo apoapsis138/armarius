@@ -87,6 +87,24 @@ def test_cards_facts_never_split_a_label_from_its_value_at_1366x768() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_saga_pages_seasons_and_content_cards_use_fact_pairs() -> None:
+    saga = everything_saga()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1366, 768)
+    window.show()
+    window.open_saga(saga.id)
+    page = window.page()
+    assert page is not None
+    for chapter, card in (("Seasons", "seasons"), ("Saga Settings", "content")):
+        page.codex.open_chapter(chapter)  # type: ignore[attr-defined]
+        _settle()
+        pairs = getattr(page, card).findChildren(FactPair)
+        assert pairs, chapter
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_a_long_value_wraps_after_its_first_word_beside_the_label() -> None:
     box = card_facts(
         [Fact("Found at", "The Black Forest, beyond the old Roman road to Mainz")],

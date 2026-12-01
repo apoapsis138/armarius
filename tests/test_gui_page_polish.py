@@ -21,6 +21,7 @@ from ars_magica_manager.gui.ahead import ahead_section
 from ars_magica_manager.gui.figures import DROP_CAP_LENGTH, BookSpine, prose, trait_list
 from ars_magica_manager.gui.sheet_header import CharacteristicCards
 from ars_magica_manager.gui.style import tokens
+from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import serif
 from ars_magica_manager.models import Characteristics
@@ -83,9 +84,13 @@ def test_a_spine_title_is_at_the_label_size_at_least() -> None:
     assert BookSpine.TITLE_SIZE == tokens.LABEL
 
 
-def test_hint_text_is_italic(app: QApplication) -> None:
-    assert serif(tokens.HINT).italic()
-    assert not serif(tokens.LABEL).italic()
+def test_a_tooltip_hint_is_italic_and_small_data_text_stays_upright(
+    app: QApplication,
+) -> None:
+    tooltip = style_sheet(P, "EB Garamond").split("QToolTip {", 1)[1].split("}", 1)[0]
+    assert "font-style: italic;" in tooltip
+    # Dice lines, PINs and XP figures share the hint size but aren't hints.
+    assert not serif(tokens.HINT).italic()
 
 
 @pytest.mark.usefixtures("app")

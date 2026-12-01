@@ -1494,7 +1494,7 @@ class SagaPage(QWidget):
             p,
             symbol_label(artwork.icon("season"), p),
         )
-        past.column.addWidget(fact_grid([cs.Fact("Recorded", str(kept))], p, 4))
+        past.column.addWidget(card_facts([cs.Fact("Recorded", str(kept))], p))
         past.clicked = open_seasons
         self.seasons = past
         heading = QWidget()
@@ -1530,7 +1530,7 @@ class SagaPage(QWidget):
             p,
             symbol_label(artwork.icon("library"), p),
         )
-        content.column.addWidget(fact_grid(scs.header_facts(self.saga), p, 4))
+        content.column.addWidget(card_facts(scs.header_facts(self.saga), p))
         content.clicked = open_content
         self.content = content
         return content

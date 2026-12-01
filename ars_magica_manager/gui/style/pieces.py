@@ -28,7 +28,7 @@ from ...style.palettes import Palette
 from . import families, gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
-from .tokens import DATA, HEADING, HINT, XS, L, M, Role, S
+from .tokens import DATA, HEADING, XS, L, M, Role, S
 
 
 def _points(size: float | Role) -> float:
@@ -43,14 +43,13 @@ def serif(
     caps: bool = False,
 ) -> QFont:
     """The book face at a type role's size (tokens); a bare number only
-    where tests/test_type_tokens.py's RAW still counts it. A hint is
-    always italic, as its role says."""
+    where tests/test_type_tokens.py's RAW still counts it."""
     assert not isinstance(size, Role) or size.face == fonts.SERIF, size
     font = QFont(fonts.SERIF)
     # Runes, which EB Garamond hasn't, come from the bundled runic face.
     font.setFamilies([fonts.SERIF, fonts.RUNIC])
     font.setPointSizeF(_points(size))
-    font.setItalic(italic or size == HINT)
+    font.setItalic(italic)
     font.setBold(bold)
     if caps:
         font.setCapitalization(QFont.Capitalization.SmallCaps)
