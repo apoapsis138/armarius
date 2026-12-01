@@ -358,7 +358,7 @@ CONTRACTS: dict[str, Contract] = {
     ),
     "add creature attack": Contract(
         prefill={"Attack": "", "Init": "0"},
-        edits={"Attack": "Bite", "Init": "1", "Damage (blank = n/a)": "7"},
+        edits={"Attack": "Bite", "Init": "1", "Damage": "7"},
         saved=lambda s: [(a.name, a.init, a.damage) for a in s.creatures[0].attacks],
         expected=[("Kick", 4, 5), ("Bite", 1, 7)],
         invalid={"Attack": ""},

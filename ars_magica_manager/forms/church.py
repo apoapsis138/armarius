@@ -20,7 +20,7 @@ from typing import Any
 from .. import catalog, table_rolls
 from ..commands import Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import ChoiceReads, DialogField, pairs
-from ..markup import escape, fit
+from ..markup import add_title, escape, fit
 from ..models import (
     SEASONS,
     CanonCase,
@@ -487,7 +487,7 @@ def ordination_ops(saga: Saga, character: Character) -> SectionOps:
                 career.ordinations[index] = made
 
         return Form(
-            "Add Ordination" if index is None else "Edit Ordination",
+            add_title("Ordination") if index is None else "Edit Ordination",
             lambda: ordination_fields(existing, saga),
             apply,
             live=lambda values: ORDINATION_RULE,
@@ -1333,7 +1333,7 @@ def canon_form(saga: Saga, character: Character, index: int | None = None) -> Co
         career.standing = cl.case_standing(career)
 
     return Form(
-        "Add Canon Case" if index is None else "Edit Canon Case",
+        add_title("Canon Case") if index is None else "Edit Canon Case",
         lambda: canon_fields(saga, character, existing),
         apply,
         live=canon_live,

@@ -241,18 +241,20 @@ def natural_weapon_fields(weapon: Possession | None) -> list[DialogField]:
         DialogField("weapon_init", "Init", "int", attr(weapon, "weapon_init", 0)),
         DialogField(
             "weapon_attack",
-            "Attack (blank = n/a)",
+            "Attack",
             "optint",
             attr(weapon, "weapon_attack", 0),
+            placeholder="n/a",
         ),
         DialogField(
             "weapon_defense", "Defense", "int", attr(weapon, "weapon_defense", 0)
         ),
         DialogField(
             "weapon_damage",
-            "Damage (blank = n/a)",
+            "Damage",
             "optint",
             attr(weapon, "weapon_damage", 0),
+            placeholder="n/a",
         ),
         description_field(attr(weapon, "description", "")),
     ]
@@ -518,9 +520,10 @@ def bond_power_fields(power: BondPower | None) -> list[DialogField]:
         ),
         DialogField(
             "instilling_progress",
-            "Instilling (blank = finished)",
+            "Instilling",
             "optint",
             attr(power, "instilling_progress", None),
+            placeholder="Finished",
             hint="0 to instil it as lab work (the lab's Planning tab).",
         ),
         experimental_effects.effects_field(

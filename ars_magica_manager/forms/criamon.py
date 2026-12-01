@@ -16,7 +16,7 @@ from typing import Any
 from .. import catalog
 from ..commands import Form, SectionOps, delete, notes
 from ..form_spec import DialogField, pairs
-from ..markup import escape, fit
+from ..markup import add_title, escape, fit
 from ..models import SEASONS, Character, Saga, SeasonPlan, Stigma
 from ..models.criamon import GHOST_GUIDE, HOUSE_GUIDE, STIGMA_KINDS
 from ..rules import criamon as cr
@@ -782,7 +782,7 @@ def stigma_ops(saga: Saga, character: Character) -> SectionOps:
                 found.append(made)
 
         return Form(
-            "Add Stigma" if index is None else "Edit Stigma",
+            add_title("Stigma") if index is None else "Edit Stigma",
             lambda: stigma_fields(existing, saga),
             apply,
             live=lambda _values: STIGMA_RULE,

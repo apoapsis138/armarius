@@ -466,9 +466,10 @@ def fields(existing: Agent | None) -> list[DialogField]:
         ),
         DialogField(
             "resistance",
-            "Resistance left (blank: table's; 0: recruited)",
+            "Resistance left",
             "optint",
             a.resistance,
+            hint="Blank: the table's; 0: recruited.",
         ),
         DialogField(
             "bond_trait",

@@ -33,7 +33,7 @@ from . import towns
 from .commands import Command, Confirm, Form, Refuse, SectionOps
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import BULLET, escape
+from .markup import BULLET, cant_add_title, escape
 from .models import Character, Neighbour, Saga, details_list
 from .neighbour_lists import KindList, KindTab, list_ops
 from .rules import scores
@@ -539,7 +539,9 @@ def member_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
 
     def added() -> Command:
         if not towns.guilds(neighbour):
-            return Refuse("Add a Member", "Add the guild first, then its members.")
+            return Refuse(
+                cant_add_title("Member"), "Add the guild first, then its members."
+            )
         return add()
 
     return replace(base, add=added)

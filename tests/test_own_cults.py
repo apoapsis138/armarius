@@ -592,9 +592,9 @@ def test_the_script_form_refuses(saga, change, says):
 
 def test_add_on_a_degree_without_a_script_writes_one(saga):
     form = cf.script_ops(saga, lambda: 0, lambda: 2).add()
-    assert isinstance(form, Form) and form.title == "Add Script"
+    assert isinstance(form, Form) and form.title == "Add a Script"
     form = cf.script_ops(saga, lambda: 0, lambda: 0).add()
-    assert isinstance(form, Form) and form.title.startswith("Add Component")
+    assert isinstance(form, Form) and form.title.startswith("Add a Component")
 
 
 def test_adding_a_second_special_place_is_refused(saga):

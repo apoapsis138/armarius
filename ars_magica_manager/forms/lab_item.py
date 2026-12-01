@@ -24,7 +24,7 @@ from .. import catalog, sourcebooks
 from .. import laboratories as lab_rules
 from ..commands import Choice, Choose, Command, Confirm, Form, Refuse, SectionOps, Then
 from ..form_spec import DialogField, pairs
-from ..markup import escape
+from ..markup import add_title, cant_add_title, escape
 from ..models import (
     FEATURE_VIRTUE_POINTS,
     FOCUS_FLAWS,
@@ -425,7 +425,7 @@ def points_form(
     level = enchantment.modified_level(device, effect)
     same = benefit is not None and not benefit.granted_id
     return Form(
-        "Add a magic item" if benefit is None else "Edit a magic item",
+        add_title("Magic Item") if benefit is None else "Edit a magic item",
         lambda: points_fields(level, benefit if same else None),
         lambda values: save(saga, lab, benefit, choice, points_from(values)),
         validate=lambda values: points_problem(level, values),
@@ -445,10 +445,10 @@ def item_flow(
     """Add (`benefit` None) or edit what one effect gives the lab: the
     choice of effect, then the Virtue it grants or the points it buys.
     `chosen` (effect_value) is a new one's effect, when known."""
-    title = "Add a magic item" if benefit is None else "Edit a magic item"
+    title = add_title("Magic Item") if benefit is None else "Edit a magic item"
     if not effect_options(saga, lab, benefit):
         return Refuse(
-            title,
+            cant_add_title("Magic Item") if benefit is None else title,
             "No enchanted device with an effect is kept in this laboratory. "
             "Add one under Enchanted Devices (Inventory), or move one here, "
             "first.",

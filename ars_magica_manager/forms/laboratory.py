@@ -20,7 +20,7 @@ from .. import catalog, places, viewing
 from .. import laboratories as lab_rules
 from ..commands import Act, Command, Confirm, Form, Refuse, SectionOps, delete
 from ..form_spec import DialogField, attr, covenant_options, description_field, pairs
-from ..markup import escape
+from ..markup import a_or_an, add_title, escape
 from ..models import (
     FEATURE_VIRTUE_POINTS,
     LAB_CHARACTERISTICS,
@@ -243,7 +243,7 @@ def specialty_ops(saga: Saga, lab: Laboratory) -> SectionOps:
             _reconciled(saga, lab, change)
 
         return Form(
-            "Add a Specialization source"
+            add_title("Specialization Source")
             if index is None
             else "Edit a Specialization source",
             lambda: specialty_entry_fields(existing),
@@ -608,18 +608,16 @@ class NamedList:
     attr: str  # the Laboratory list: "rooms" or "inventory_items"
     noun: str  # "Room"
     plural: str  # "Rooms"
-    article: str  # "a Room"
     example: str  # the Name field's placeholder
 
 
 #: Per sheet section, its name + description list.
 NAMED_LISTS = {
-    "section-lab-rooms": NamedList("rooms", "Room", "Rooms", "a Room", "e.g. Vault"),
+    "section-lab-rooms": NamedList("rooms", "Room", "Rooms", "e.g. Vault"),
     "section-lab-items": NamedList(
         "inventory_items",
-        "Equipment & Stores entry",
+        "Equipment & Stores Entry",
         "Equipment & Stores entries",
-        "an Equipment & Stores entry",
         "e.g. Silver Mirror",
     ),
 }
@@ -641,9 +639,8 @@ def named_ops(lab: Laboratory, section: str) -> SectionOps:
             else:
                 entries[index] = entry
 
-        verb = "Add" if index is None else "Edit"
         return Form(
-            f"{verb} {spec.article}",
+            add_title(spec.noun) if index is None else f"Edit {a_or_an(spec.noun)}",
             lambda: named_description_fields(spec.example, existing),
             apply,
         )

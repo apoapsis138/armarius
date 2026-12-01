@@ -23,7 +23,7 @@ from .arts import FORMS
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape, plural
+from .markup import add_title, cant_add_title, escape, plural
 from .models import (
     SEASONS,
     Character,
@@ -716,7 +716,7 @@ def beast_form(saga: Saga, project: HermeticProject, beast: Beast | None) -> For
         project.beasts.append(made)
 
     return Form(
-        "Edit Beast" if beast is not None else "Add Beast",
+        "Edit Beast" if beast is not None else add_title("Beast"),
         lambda: beast_fields(saga, beast),
         apply,
         validate=validate_beast,
@@ -731,7 +731,7 @@ def beasts_ops(saga: Saga, holder: Neighbour) -> SectionOps:
     def add() -> Command:
         found = project()
         if found is None:
-            return Refuse("Add Beast", "Show a menagerie first.")
+            return Refuse(cant_add_title("Beast"), "Show a menagerie first.")
         return beast_form(saga, found, None)
 
     def edit(index: int) -> Command:

@@ -32,7 +32,8 @@ from . import (
     traditions,
 )
 from . import sessions as ss
-from .commands import SectionOps
+from .actions import SECTION_WORDS
+from .commands import Choose, Confirm, Form, SectionOps
 from .forms import ability as ability_forms
 from .forms import agents as agent_forms
 from .forms import ahead as ahead_forms
@@ -423,17 +424,61 @@ BUILDERS: dict[type, OpsBuilder] = {
 }
 
 
+#: The main-button words a form reached from Add or Edit may carry and
+#: still be given that verb's word. Any other (Next, Roll, Call the roll)
+#: is the form's own step or action, and stays.
+_PLAIN_WORDS = frozenset({"Save", "Add", "Confirm"})
+
+
+def worded(step: Any, word: str) -> Any:
+    """`step` with `word` on the main button of each form it leads to
+    (through a choice, a question or a Next), where that button says no
+    action of its own (_PLAIN_WORDS)."""
+    if isinstance(step, Form):
+        on_values = step.apply
+        return replace(
+            step,
+            save_label=word if step.save_label in _PLAIN_WORDS else step.save_label,
+            apply=lambda values: worded(on_values(values), word),
+        )
+    if isinstance(step, Choose):
+        on_choice = step.apply
+        return replace(step, apply=lambda value: worded(on_choice(value), word))
+    if isinstance(step, Confirm):
+        on_yes = step.apply
+        return replace(step, apply=lambda: worded(on_yes(), word))
+    return step
+
+
+def _worded_ops(section: str, ops: SectionOps) -> SectionOps:
+    """`ops` with its forms' main buttons agreeing with the verb: Add on a
+    section that adds a row of a kind (actions.SECTION_WORDS), Save on any
+    Edit (Decorator, reduced to dataclasses.replace)."""
+    add, edit = ops.add, ops.edit
+    return replace(
+        ops,
+        add=(lambda: worded(add(), "Add"))
+        if add is not None and section in SECTION_WORDS
+        else add,
+        edit=(lambda row: worded(edit(row), "Save")) if edit is not None else None,
+    )
+
+
 def ops_of(saga: Saga, record: object) -> dict[str, SectionOps]:
     """Every section of `record`'s sheet that has Add, Edit and Delete, by
     the section's id (empty for a kind of record the table does not hold).
-    A sheet that looks up many sections builds this once. For a record
-    whoever sits in this copy may not change (seat.may_change) every
+    A sheet that looks up many sections builds this once. Each form an Add
+    or Edit opens says Add or Save on its main button (_worded_ops). For a
+    record whoever sits in this copy may not change (seat.may_change) every
     section keeps its rows but has no verbs: a player's page of another's
     character has no Add, Edit or Delete."""
     build = BUILDERS.get(type(record))
     if build is None:
         return {}
-    table = build(saga, record)
+    table = {
+        section: _worded_ops(section, ops)
+        for section, ops in build(saga, record).items()
+    }
     if seat.may_change(saga, record):
         return table
     return {

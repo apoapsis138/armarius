@@ -214,7 +214,7 @@ def select_choices(spec: DialogField) -> tuple[list[tuple[str, str]], str | None
 
 def year_born_field(value: int | None) -> DialogField:
     """Year Born is never required: blank means Unknown."""
-    return DialogField("year_born", "Year Born (blank = Unknown)", "optint", value)
+    return DialogField("year_born", "Year Born", "optint", value, placeholder="Unknown")
 
 
 def pairs(values: Iterable[str]) -> list[tuple[str, str]]:

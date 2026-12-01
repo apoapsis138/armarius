@@ -27,7 +27,7 @@ from ..form_spec import (
     pairs,
     year_born_field,
 )
-from ..markup import a_or_an, escape, problem
+from ..markup import a_or_an, add_title, escape, problem
 from ..models import (
     COMPANION_TYPES,
     FATIGUE_LEVELS,
@@ -1265,7 +1265,7 @@ def research_goal_ops(character: Character) -> SectionOps:
                 goals[index] = goal
 
         return Form(
-            "Add Research Goal" if index is None else "Edit Research Goal",
+            add_title("Research Goal") if index is None else "Edit Research Goal",
             lambda: research_goal_fields(existing),
             apply,
             validate=research_goal_problem,

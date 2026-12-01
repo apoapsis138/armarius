@@ -16,7 +16,7 @@ from .. import goods as gd
 from .. import saga_content as sc
 from ..commands import Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField, description_field
-from ..markup import BULLET, escape, fit
+from ..markup import BULLET, add_title, cant_add_title, escape, fit
 from ..models import COMMODITY, COMMON, GoodDef, GoodPurity, Purity, Saga
 from ..models.goods import PRICE_PATTERN
 from ..sections import GOODS_SECTION
@@ -552,7 +552,7 @@ def ops(saga: Saga) -> SectionOps:
             catalog.use_saga(saga)
 
         return Form(
-            "Add a Good" if existing is None else f"Edit {escape(existing.name)}",
+            add_title("Good") if existing is None else f"Edit {escape(existing.name)}",
             lambda: fields(saga, existing),
             apply,
             validate=lambda values: problem(saga, existing, values),
@@ -664,7 +664,7 @@ def add_purity(saga: Saga, index: int | None) -> Form | Refuse:
     content, kept with the saga."""
     listed = gd.listed(saga)
     if index is None or not 0 <= index < len(listed):
-        return Refuse("Add a Purity", "Choose a good first.")
+        return Refuse(cant_add_title("Purity"), "Choose a good first.")
     good = listed[index]
     if not gd.takes_purities(good):
         why = (
@@ -672,7 +672,7 @@ def add_purity(saga: Saga, index: int | None) -> Form | Refuse:
             if good.purity is not None
             else f"The table doesn't price {good.name} by purity."
         )
-        return Refuse("Add a Purity", escape(why))
+        return Refuse(cant_add_title("Purity"), escape(why))
 
     def apply(values: dict[str, Any]) -> None:
         removed = {
@@ -690,7 +690,7 @@ def add_purity(saga: Saga, index: int | None) -> Form | Refuse:
             )
 
     return Form(
-        f"Add a Purity: {escape(good.name)}",
+        f"{add_title('Purity')}: {escape(good.name)}",
         lambda: purity_fields(saga, good),
         apply,
         validate=purity_problem,
