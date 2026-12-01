@@ -181,7 +181,7 @@ async def test_a_spell_learnt_offers_its_form_on_the_filter_row() -> None:
 
 
 #: The stores' filters in bar order: Holder, Type (page_lists).
-HOLDER, TYPE = 0, 1
+STORE_HOLDER, STORE_TYPE = 0, 1
 
 
 def _store_saga() -> Saga:
@@ -224,9 +224,9 @@ async def test_the_armarium_search_filter_count_and_clear() -> None:
         assert [b.name for b in view.shown] == ["Quires Lost"]  # pyright: ignore[reportAttributeAccessIssue]
         view.query_one("#store-search", Input).value = ""
 
-        holder = view.query_one(f"#store-filter-{HOLDER}", Select)
+        holder = view.query_one(f"#store-filter-{STORE_HOLDER}", Select)
         assert str(holder.prompt) == "Any holder"
-        assert str(view.query_one(f"#store-filter-{TYPE}", Select).prompt) == (
+        assert str(view.query_one(f"#store-filter-{STORE_TYPE}", Select).prompt) == (
             "Any type"
         )
         holder.value = "Unassigned"
@@ -270,18 +270,20 @@ async def test_the_armarium_filters_come_back_and_find_clears_them() -> None:
     async with app.run_test(size=(140, 50)) as pilot:
         view = await _open_store(pilot, app)
         total = len(view.shown)  # pyright: ignore[reportAttributeAccessIssue]
-        view.query_one(f"#store-filter-{TYPE}", Select).value = "Tractatus"
+        view.query_one(f"#store-filter-{STORE_TYPE}", Select).value = "Tractatus"
         assert await wait_until(pilot, lambda: _count(view, "store")[0] < total)
 
     again = ArsMagicaManagerApp()
     async with again.run_test(size=(140, 50)) as pilot:
         view = await _open_store(pilot, again)
-        assert view.query_one(f"#store-filter-{TYPE}", Select).value == "Tractatus"
+        assert (
+            view.query_one(f"#store-filter-{STORE_TYPE}", Select).value == "Tractatus"
+        )
         assert {b.type for b in view.shown} == {"Tractatus"}  # pyright: ignore[reportAttributeAccessIssue]
         # Find's book that the filter hides: the filter is let go.
         assert view.choose("b-lost")  # pyright: ignore[reportAttributeAccessIssue]
         assert _count(view, "store")[0] == total
-        assert view.query_one(f"#store-filter-{TYPE}", Select).is_blank()
+        assert view.query_one(f"#store-filter-{STORE_TYPE}", Select).is_blank()
 
 
 async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> None:

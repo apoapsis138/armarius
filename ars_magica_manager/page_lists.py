@@ -28,6 +28,7 @@ from .catalog_filters import (
     FORM,
     KIND,
     LEVEL,
+    NOTHING_MATCHES_ALL_SHOWN,
     TECHNIQUE,
     Facet,
     Filter,
@@ -43,8 +44,8 @@ from .rules import library
 SETTING = "page_filters"
 
 #: What a page list with no Show everything says when its search and
-#: filters leave nothing.
-NOTHING_MATCHES = "Nothing matches: clear the search or the filters."
+#: filters leave nothing: a picker's words.
+NOTHING_MATCHES = NOTHING_MATCHES_ALL_SHOWN
 
 
 @dataclass(frozen=True)
