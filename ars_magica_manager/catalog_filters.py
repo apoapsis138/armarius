@@ -128,16 +128,19 @@ class LevelRange:
     """A filter on a level from one figure to another, either end open
     (None), each end from LOWEST_LEVEL to HIGHEST_LEVEL. An entry with no
     level (a General spell, which "may be learned at any level", ArM5 DE
-    p. 313) passes whatever is set."""
+    p. 313) passes whatever is set, unless `any_level` is False: a spell
+    known is known at one level alone (DE p. 314), so a known one with no
+    level recorded passes only an open range."""
 
     name: str
+    any_level: bool = True
 
     blank: ClassVar[Any] = (None, None)
 
     def passes(self, value: str, wanted: tuple[int | None, int | None]) -> bool:
         low, high = wanted
         if not value.lstrip("-").isdigit():
-            return True
+            return self.any_level or wanted == self.blank
         level = int(value)
         return (low is None or level >= low) and (high is None or level <= high)
 

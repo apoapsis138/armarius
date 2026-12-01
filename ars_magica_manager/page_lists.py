@@ -36,6 +36,7 @@ from .catalog_filters import (
     KIND,
     LEVEL,
     NOTHING_MATCHES_ALL_SHOWN,
+    SPELL_FILTERS,
     TECHNIQUE,
     Facet,
     Filter,
@@ -74,7 +75,18 @@ class PageList:
 
 
 SAGA_CONTENT_SPELLS = PageList("saga_content_spells", "spells", "spells")
-CHARACTER_SPELLS = PageList("character_spells", "spells", "spells")
+
+#: Known Spells: the spells catalog's filters, a General spell filtered by
+#: the level it is known at (ArM5 DE p. 314), none recorded being none.
+CHARACTER_SPELLS = PageList(
+    "character_spells",
+    "spells",
+    "spells",
+    own=tuple(
+        LevelRange(LEVEL, any_level=False) if each.name == LEVEL else each
+        for each in SPELL_FILTERS
+    ),
+)
 
 #: Lab Texts' tick for the texts the laboratory's owner can read.
 READABLE = "Readable only"

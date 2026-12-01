@@ -41,8 +41,13 @@ def _spells() -> list[Choice]:
 
 def test_the_spell_lists_take_the_spells_catalogs_filters() -> None:
     for page in (pls.SAGA_CONTENT_SPELLS, pls.CHARACTER_SPELLS):
-        assert page.filters == cf.CATALOGS["spells"].filters
+        # Known Spells' Level differs only in a General spell known
+        # (test_known_spells_filter_a_general_spell_by_the_level_it_is_known_at).
+        assert [f.name for f in page.filters] == [
+            f.name for f in cf.CATALOGS["spells"].filters
+        ]
         assert page.things == "spells"
+    assert pls.SAGA_CONTENT_SPELLS.filters == cf.CATALOGS["spells"].filters
     assert {pls.SAGA_CONTENT_SPELLS.key, pls.CHARACTER_SPELLS.key} <= set(
         pls.PAGE_LISTS
     )
@@ -322,6 +327,35 @@ def test_a_known_spells_book_is_where_it_is_from() -> None:
     magus.spells_known = [KnownSpell(spell_id=own.id), KnownSpell(spell_id=pilum.id)]
     books = [dict(e.facets)[cf.BOOK] for e in pls.known_spell_entries(saga, magus)]
     assert books == ["Saga", "Ars Magica Definitive Edition"]
+
+
+def test_known_spells_filter_a_general_spell_by_the_level_it_is_known_at() -> None:
+    # A General spell "may be learned at any level", but one known is known
+    # at that level alone (ArM5 DE p. 314): Known Spells filters a version
+    # learnt at 20 as a level 20 spell, and hides one known at no recorded
+    # level once a range is set. A list to learn from keeps it listed.
+    saga = _sample_saga_with_covenant()
+    every = spl.all_spells(saga)
+    aegis = next(s for s in every if s.name == "Aegis of the Hearth")
+    pilum = next(s for s in every if s.name == "Pilum of Fire")
+    assert aegis.level is None and pilum.level == 20
+    magus = saga.characters[0]
+    learnt = spl.add_invented_spell(
+        saga, magus, aegis.name, aegis.technique, aegis.form
+    )
+    learnt.level = 20
+    magus.spells_known = [KnownSpell(spell_id=s.id) for s in (pilum, aegis, learnt)]
+    known = pls.known_spell_entries(saga, magus)
+
+    def shown(page: pls.PageList, entries: list[Choice], low: int | None) -> list[int]:
+        chosen = blank(page.filters) | {cf.LEVEL: (low, None)}
+        return [entry.value for entry in pls.matching(page, entries, "", chosen)]
+
+    assert shown(pls.CHARACTER_SPELLS, known, None) == [0, 1, 2]
+    assert shown(pls.CHARACTER_SPELLS, known, 15) == [0, 2]
+    assert shown(pls.CHARACTER_SPELLS, known, 25) == []
+    catalog = pls.spell_entries(saga, [aegis])
+    assert shown(pls.SAGA_CONTENT_SPELLS, catalog, 25) == [0]
 
 
 def test_chosen_filters_come_back_from_the_settings_file() -> None:
