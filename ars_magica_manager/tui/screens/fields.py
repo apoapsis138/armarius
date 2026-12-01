@@ -138,18 +138,22 @@ class ConfirmScreen(ModalDialog[bool]):
         yes_variant: ButtonVariant = "error",
         safe_answer: bool = False,
         other_labels: Sequence[str] = (),
+        default_label: str = "",
     ) -> None:
         """`safe_answer` is the answer a stray key should give: False (No) for
         the usual "Delete X?"; True when No is the risky choice, which also
         focuses Yes and makes Escape answer Yes. With `other_labels`, more
         answers, each on its own button after Yes (No is then Cancel): one
-        dismisses with True, `chosen_other` its place among them."""
+        dismisses with True, `chosen_other` its place among them.
+        `default_label` names the answer focused, so Enter takes it
+        (commands.Confirm.default); Escape still answers No."""
         super().__init__()
         self.message = message
         self.yes_label = yes_label
         self.yes_variant: ButtonVariant = yes_variant
         self.safe_answer = safe_answer
         self.other_labels = tuple(other_labels)
+        self.default_label = default_label
         self.chosen_other: int | None = None
 
     def compose(self) -> ComposeResult:
@@ -166,7 +170,12 @@ class ConfirmScreen(ModalDialog[bool]):
     def on_mount(self) -> None:
         # A query, not query_one: the screen may already have been closed
         # (and emptied) by the time its Mount is handled.
-        for button in self.query("#btn-yes" if self.safe_answer else "#btn-no"):
+        focused = "#btn-yes" if self.safe_answer else "#btn-no"
+        if self.default_label == self.yes_label:
+            focused = "#btn-yes"
+        elif self.default_label in self.other_labels:
+            focused = f"#btn-other-{self.other_labels.index(self.default_label)}"
+        for button in self.query(focused):
             button.focus()
 
     def action_cancel(self) -> None:

@@ -12,7 +12,7 @@ from ...sections import (
     SESSION_SCENES_SECTION,
     SESSIONS_SECTION,
 )
-from .. import downtime, player_handouts, scene_verbs
+from .. import downtime, importing, player_handouts, scene_verbs
 from .. import handouts as handout_forms
 from .. import hosting as hosting_forms
 from .. import message as message_forms
@@ -219,7 +219,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         in_section=opens_show,
     ),
     MoreAction(
-        "import_data",
+        importing.ACTION,
         "i",
         "Import",
         step=import_command,

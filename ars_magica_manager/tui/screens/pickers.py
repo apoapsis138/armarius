@@ -32,8 +32,8 @@ from ... import saga_content as sc
 from ... import sheet_text as st
 from ... import spells as spl
 from ...boon_hook_text import boon_hook_entry_text, boon_hook_names
-from ...catalog_filters import NOTHING_MATCHES
-from ...commands import search_prompt
+from ...catalog_filters import nothing_matches
+from ...commands import SPELL_SEARCH_HINT, search_prompt
 from ...forms import covenant as covenant_forms
 from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
@@ -115,6 +115,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     PICKER_TITLE: ClassVar[str] = "Pick"
     EMPTY_MESSAGE: ClassVar[str] = "(nothing available)"
     THINGS: ClassVar[str] = ""
+    #: What a search matches besides the name, for the search prompt.
+    SEARCH_HINT: ClassVar[str] = ""
     LIST_VIEW_ID: ClassVar[str] = "picker-list"
     #: The details panel's height in rows; 0: no panel.
     DETAILS_HEIGHT: ClassVar[int] = 0
@@ -137,7 +139,11 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
 
     SearchablePickerScreen #picker-dialog > OptionList {
         height: 1fr;
-        /* A row too long for the list ends in "…", one line per entry. */
+    }
+
+    /* With no details pane to read the rest in, a long row wraps; beside
+       one it ends in "…", one line per entry. */
+    SearchablePickerScreen.-with-details #picker-dialog > OptionList {
         text-wrap: nowrap;
         text-overflow: ellipsis;
     }
@@ -162,6 +168,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         *,
         empty_message: str = "",
         things: str = "",
+        search_hint: str = "",
         books: frozenset[str] | None = None,
     ) -> None:
         super().__init__()
@@ -177,7 +184,9 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._show_other_books = False
         self._other_books = 0
         self.empty_message = empty_message or self.EMPTY_MESSAGE
-        self.search_placeholder = search_prompt(things or self.THINGS)
+        self.search_placeholder = search_prompt(
+            things or self.THINGS, search_hint or self.SEARCH_HINT
+        )
         self._entries: list[EntryT] = []
         self._by_item_id: dict[str, EntryT] = {}
         #: One refill at a time; a refill a newer query has superseded is
@@ -362,7 +371,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._filled(matches)
         self._show_details(matches[0] if matches else None)
         if not matches:
-            option_list.add_option(Option(escape(NOTHING_MATCHES), disabled=True))
+            more = self._narrowed and not self._show_other_books
+            option_list.add_option(Option(escape(nothing_matches(more)), disabled=True))
             return
 
         options = []
@@ -703,6 +713,7 @@ class CatalogEntryPickerScreen(SearchablePickerScreen[Any, str | None]):
     PICKER_TITLE: ClassVar[str] = "Hide an Entry"
     EMPTY_MESSAGE: ClassVar[str] = "(every entry is hidden already)"
     THINGS: ClassVar[str] = "entries"
+    SEARCH_HINT: ClassVar[str] = "by name or book"
     LIST_VIEW_ID: ClassVar[str] = "catalog-entry-picker-list"
 
     def __init__(self, saga: Saga, key: str) -> None:
@@ -747,6 +758,7 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     PICKER_TITLE: ClassVar[str] = "Choose the spell"
     EMPTY_MESSAGE: ClassVar[str] = "(no spells)"
     THINGS: ClassVar[str] = "spells"
+    SEARCH_HINT: ClassVar[str] = SPELL_SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "spell-chooser-list"
     DETAILS_HEIGHT: ClassVar[int] = 12
 

@@ -33,7 +33,14 @@ from .editing import Chooser, Run, verb_buttons
 from .markup_html import plain
 from .pages import page_header
 from .themes import Palette
-from .widgets import Codex, edit_button, scrolling_page, serif, table_view
+from .widgets import (
+    Codex,
+    edit_button,
+    scrolling_page,
+    serif,
+    set_anchor,
+    table_view,
+)
 
 #: The record kinds' icons (artwork.ICON_NAMES).
 _ICONS = {"character": "character", "covenant": "covenant", "laboratory": "laboratory"}
@@ -119,11 +126,14 @@ class WorksheetPage(QWidget):
         found = rules.checks(saga, record, step.key)
         parts.append(section("Creation Checks", p, TextBlock(ws.check_lines(found), p)))
         buttons = [
-            edit_button(
-                action.label,
-                p,
-                lambda start=action.start: self.run(start()),
-                "edit",
+            set_anchor(
+                edit_button(
+                    action.label,
+                    p,
+                    lambda start=action.start: self.run(start()),
+                    "edit",
+                ),
+                action.anchor,
             )
             for action in panel.actions(saga, record)
         ]
@@ -160,6 +170,7 @@ class WorksheetPage(QWidget):
         ops = SectionOps(
             add=(lambda: add(saga, record)) if add is not None else None,
             rows=lambda: [plain(row.label).strip().split("  ")[0] for row in rows],
+            anchor=step_list.anchor,
         )
 
         def verb(which: str) -> Callable[[int], Command]:

@@ -1,6 +1,6 @@
 """The terminal's filter row over a picker, from the same core declaration
 as the desktop's bar: Add a spell's Technique, Form, Level from/to,
-Ritual and Book, the count and Clear filters."""
+Type (Ritual or Formulaic) and Book, the count and Clear filters."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import pytest
 from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 from support import wait_until
 from textual.app import App
-from textual.widgets import Button, Checkbox, Input, OptionList, Select, Static
+from textual.widgets import Button, Input, OptionList, Select, Static
 
 from ars_magica_manager import arts, sourcebooks
 from ars_magica_manager import catalog_filters as cf
@@ -64,13 +64,18 @@ async def test_add_a_spells_filter_row_narrows_the_list_and_clears() -> None:
         options = picker.query_one("#choose-list", OptionList)
         assert "Ignem" in str(options.get_option_at_index(0).prompt)
 
+        # Ritual or Formulaic, either alone, as the desktop's two chips.
+        kind = picker.query_one("#choose-filter-3", Select)
+        assert str(kind.prompt) == "Any Type"
+        kind.value = "Ritual"
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < ignem)
+        rituals = _count(picker)[0]
+        kind.value = "Formulaic"
+        assert await wait_until(pilot, lambda: _count(picker)[0] == ignem - rituals)
+
         picker.query_one("#choose-filter-2-from", Input).value = "10"
         picker.query_one("#choose-filter-2-to", Input).value = "20"
-        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < ignem)
-        ranged = _count(picker)[0]
-
-        picker.query_one("#choose-filter-3", Checkbox).value = True
-        assert await wait_until(pilot, lambda: _count(picker)[0] < ranged)
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < ignem - rituals)
 
         picker.query_one("#choose-clear", Button).press()
         assert await wait_until(pilot, lambda: _count(picker) == (total, total))
@@ -195,7 +200,8 @@ async def test_the_terminal_virtue_picker_searches_its_side_and_f3_shows_everyth
 
 
 async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:
-    step = _add_a_spell()
+    # With books out of play, so F3 has spells to show.
+    step = _add_a_spell(core_only=True)
     app: App[Any] = App()
     async with app.run_test(size=(140, 60)) as pilot:
         picker = ChooseScreen(step, step.choices())
@@ -208,3 +214,12 @@ async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:
             lambda: str(options.get_option_at_index(0).prompt) == cf.NOTHING_MATCHES,
         )
         assert _count(picker)[0] == 0
+        # With everything shown, only the filters are left to clear.
+        picker.action_toggle_other_books()
+        assert await wait_until(
+            pilot,
+            lambda: (
+                str(options.get_option_at_index(0).prompt)
+                == cf.NOTHING_MATCHES_ALL_SHOWN
+            ),
+        )

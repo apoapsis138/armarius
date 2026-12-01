@@ -12,15 +12,17 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from gui_steps import answering, click, section_buttons
+from gui_steps import answering, buttons, click, section_buttons
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import storage
 from ars_magica_manager.commands import Choice
+from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import MenuDrop, anchor_button
+from ars_magica_manager.gui.widgets import set_anchor
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.gui.worksheet import WorksheetPage
 from ars_magica_manager.models import Saga
@@ -84,6 +86,23 @@ def test_the_inventory_add_drops_a_menu_of_kinds() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_inventory_menu_asked_with_another_add_focused_drops_from_its_own() -> None:
+    saga = _sample_saga_with_covenant()
+    window = _window(saga)
+    window.show_character("char1")
+    page = _page(window)
+    page.open_chapter("Inventory")
+    own = section_buttons(page, "Personal Gear")["Add"]
+    other = next(b for b in buttons(page, "Add") if b is not own)
+    other.setFocus()
+    asked = answering(window, None)
+    page.run(character_forms.inventory_ops(saga.characters[0]).add())
+    menu = asked[0]
+    assert isinstance(menu, MenuDrop)
+    assert menu.anchor is own
+
+
+@pytest.mark.usefixtures("app")
 def test_a_menu_is_headed_by_its_question_in_words() -> None:
     # A section's words are drawn or not as the style likes (the app's
     # draws a bare rule), so the question heads the menu as an entry that
@@ -121,14 +140,30 @@ def test_a_menu_asked_without_a_click_drops_from_its_declared_button() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_of_two_buttons_with_the_same_words_the_one_clicked_anchors_it() -> None:
+def test_a_menu_drops_from_the_button_naming_its_anchor_not_one_with_its_words() -> (
+    None
+):
+    # Two sections' Adds: a shortcut with focus on the first still drops
+    # the second's menu from the second.
     window = QWidget()
-    first, second = QPushButton("Add", window), QPushButton("Add", window)
+    first = set_anchor(QPushButton("Add", window), "gear_add")
+    second = set_anchor(QPushButton("Add", window), "links_add")
+    first.setFocus()
+    assert anchor_button(window, "links_add") is second
+    assert anchor_button(window, "gear_add") is first
+    assert anchor_button(window, "Add") is None
+
+
+@pytest.mark.usefixtures("app")
+def test_of_two_buttons_with_one_anchor_the_one_clicked_anchors_it() -> None:
+    window = QWidget()
+    first = set_anchor(QPushButton("Handouts", window), "handouts")
+    second = set_anchor(QPushButton("Open Handouts", window), "handouts")
     menus: list[MenuDrop] = []
     for button in (first, second):
         button.clicked.connect(
             lambda: menus.append(
-                MenuDrop("Add which?", [], anchor_button(window, "Add"))
+                MenuDrop("Do what?", [], anchor_button(window, "handouts"))
             )
         )
     click(second)
@@ -194,6 +229,15 @@ def test_a_characters_fill_from_an_array_drops_the_arrays() -> None:
     saga.characters[0].in_creation = True
     window, page = _worksheet(saga, "char1", "characteristics")
     asked = _drop(window, _button(page, "Fill from an array"), _first)
+    assert len(asked) == 2
+
+
+@pytest.mark.usefixtures("app")
+def test_a_characters_equipment_step_drops_the_kinds_from_its_add() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].in_creation = True
+    window, page = _worksheet(saga, "char1", "equipment")
+    asked = _drop(window, _button(page, "Add an item"), "Item")
     assert len(asked) == 2
 
 

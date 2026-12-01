@@ -24,8 +24,8 @@ from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SelectableList, SpellListView
 
 #: The spells catalog's filters in bar order: Technique, Form, Level,
-#: Ritual, Book (catalog_filters).
-FORM, RITUAL, BOOK = 1, 3, 4
+#: Type (Ritual or Formulaic), Book (catalog_filters).
+FORM, TYPE, BOOK = 1, 3, 4
 
 
 def _view(app: ArsMagicaManagerApp, name: str) -> Widget:
@@ -90,7 +90,7 @@ async def test_saga_contents_spell_filters_come_back_but_not_the_search() -> Non
         view = await _open_spells(pilot, app)
         total = _count(view, "spell")[1]
         view.query_one(f"#spell-filter-{FORM}", Select).value = "Ignem"
-        view.query_one(f"#spell-filter-{RITUAL}", Checkbox).value = True
+        view.query_one(f"#spell-filter-{TYPE}", Select).value = "Ritual"
         view.query_one("#spell-search", Input).value = "ward"
         assert await wait_until(pilot, lambda: _count(view, "spell")[0] < total)
 
@@ -101,7 +101,7 @@ async def test_saga_contents_spell_filters_come_back_but_not_the_search() -> Non
         assert form.value == "Ignem"
         # It shows it too, not "Any Form".
         assert str(form.query_one("#label", Static).render()) == "Ignem"
-        assert view.query_one(f"#spell-filter-{RITUAL}", Checkbox).value
+        assert view.query_one(f"#spell-filter-{TYPE}", Select).value == "Ritual"
         assert view.query_one("#spell-search", Input).value == ""
         assert 0 < _count(view, "spell")[0] < total
         assert all(s.form == "Ignem" and s.ritual for s in view.shown)
@@ -186,7 +186,7 @@ async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> Non
         await _select_character(pilot, app)
         await _open_section(pilot, app, "section-known-spells")
         view = _view(app, "_character_sheet_view")
-        view.query_one(f"#known-spell-filter-{RITUAL}", Checkbox).value = True
+        view.query_one(f"#known-spell-filter-{TYPE}", Select).value = "Ritual"
         view.query_one("#known-spell-search", Input).value = "aegis"
         assert await wait_until(pilot, lambda: _count(view, "known-spell") == (1, 3))
 
@@ -195,6 +195,6 @@ async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> Non
         await _select_character(pilot, again)
         await _open_section(pilot, again, "section-known-spells")
         view = _view(again, "_character_sheet_view")
-        assert view.query_one(f"#known-spell-filter-{RITUAL}", Checkbox).value
+        assert view.query_one(f"#known-spell-filter-{TYPE}", Select).value == "Ritual"
         assert view.query_one("#known-spell-search", Input).value == ""
         assert _count(view, "known-spell") == (1, 3) and _rows(view) == 1

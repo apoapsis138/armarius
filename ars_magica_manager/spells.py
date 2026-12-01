@@ -50,7 +50,7 @@ def facets(spell: Spell, origin: str) -> tuple[tuple[str, str], ...]:
         (cf.TECHNIQUE, spell.technique),
         (cf.FORM, spell.form),
         (cf.LEVEL, "" if spell.level is None else str(spell.level)),
-        (cf.RITUAL, cf.RITUAL if spell.ritual else ""),
+        (cf.TYPE, cf.RITUAL if spell.ritual else cf.FORMULAIC),
         (cf.BOOK, sourcebooks.SOURCEBOOKS.get(origin, origin)),
     )
 

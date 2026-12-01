@@ -83,6 +83,9 @@ _DETAILS = {
 }
 
 TITLE = "Import Data"
+#: More's Import: the action's key, and the anchor its button is marked
+#: with, which the menu of what to import drops from.
+ACTION = "import_data"
 
 
 def import_data(saga: Saga, covenant: Covenant | None = None) -> Command:
@@ -109,7 +112,7 @@ def import_data(saga: Saga, covenant: Covenant | None = None) -> Command:
         chosen,
         help_id="import-data",
         kind=PickerKind.MENU,
-        anchor="Import",
+        anchor=ACTION,
     )
 
 
@@ -592,6 +595,8 @@ def _ask_about_duplicates[T: Book | Spell](
             yes_label=yes_label,
             title=TITLE,
             others=tuple(Answer(label, answer(value)) for value, label in rest),
+            # Enter skips this one: Cancel would drop the whole import.
+            default=yes_label,
         )
 
     return step(0)

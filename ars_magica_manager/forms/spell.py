@@ -11,11 +11,11 @@ from .. import catalog_filters as cf
 from .. import spells as spl
 from ..arts import FORMS
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Choice,
     Choose,
     Form,
     PickerKind,
-    Refuse,
     SectionOps,
     delete,
     facet,
@@ -26,9 +26,6 @@ from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
 from . import experimental_effects
-
-#: Why Show everything marks a spell the magus knows already.
-ALREADY_KNOWN = "already known"
 
 
 def known_spell_name(saga: Saga, known: KnownSpell) -> str:
@@ -220,34 +217,21 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
     def add() -> Choose:
         title = f"Add a spell {escape(character.name)} knows"
 
-        def apply(spell_id: str) -> Refuse | None:
-            if spell_id in {k.spell_id for k in known}:
-                return Refuse(
-                    title,
-                    f"{escape(character.name)} knows "
-                    f"{escape(known_spell_name(saga, KnownSpell(spell_id)))} already.",
-                )
+        def apply(spell_id: str) -> None:
             known.append(KnownSpell(spell_id=spell_id))
-            return None
 
-        def others() -> list[Choice]:
-            ids = {k.spell_id for k in known}
-            return [
-                *spell_choices(saga, ids, in_play=False),
-                *(
-                    not_offered(_spell_choice(saga, spell, origin), ALREADY_KNOWN)
-                    for spell, origin in spl.pickable_spells(saga)
-                    if spell.id in ids
-                ),
-            ]
-
+        # Show everything adds the spells from books out of play; one the
+        # magus knows already is never listed, so can't be chosen twice.
         return Choose(
             title,
             lambda: spell_choices(saga, {k.spell_id for k in known}),
             apply,
             empty="(no spells)",
-            others=others,
+            others=lambda: spell_choices(
+                saga, {k.spell_id for k in known}, in_play=False
+            ),
             things="spells",
+            search_hint=SPELL_SEARCH_HINT,
             kind=PickerKind.CATALOG,
             catalog="spells",
         )

@@ -19,6 +19,7 @@ from .. import library_holding as lh
 from .. import spells as spl
 from ..arts import ARTS, FORMS, TECHNIQUES
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Choose,
     Command,
     Confirm,
@@ -265,6 +266,7 @@ def _spell_field(
             empty="(no spells)",
             others=lambda: spell_forms.spell_choices(saga, set(), in_play=False),
             things="spells",
+            search_hint=SPELL_SEARCH_HINT,
             kind=PickerKind.CATALOG,
             catalog="spells",
         )

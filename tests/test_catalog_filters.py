@@ -8,7 +8,7 @@ from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import arts, catalog, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choose, Refuse
+from ars_magica_manager.commands import Choose
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
@@ -31,7 +31,7 @@ def test_add_a_spell_has_the_spells_catalogs_five_filters_headed_by_form():
         "Technique",
         "Form",
         "Level",
-        "Ritual",
+        "Type",
         "Book",
     ]
     headings = list(dict.fromkeys(commands.heading(step, c) for c in step.choices()))
@@ -54,7 +54,7 @@ def _listed(saga: Saga, step: Choose, **wanted: object) -> list[Spell]:
     return [s for s in found if s is not None]
 
 
-def test_a_facet_a_level_range_and_a_tick_each_narrow_add_a_spell():
+def test_facets_and_a_level_range_each_narrow_add_a_spell():
     saga, _, step = _add_a_spell()
 
     def _passing(**wanted: object) -> list[Spell]:
@@ -71,32 +71,35 @@ def test_a_facet_a_level_range_and_a_tick_each_narrow_add_a_spell():
     assert {s.level for s in ten_to_twenty} == {10, 15, 20}
     up_to_five = _passing(Level=(None, 5))
     assert up_to_five and all(s.level is not None and s.level <= 5 for s in up_to_five)
-    rituals = _passing(Ritual=True)
+    # A spell is Formulaic or Ritual, "either type of spell" (ArM5 DE p. 213;
+    # Errata p. 10); either can be listed alone.
+    rituals = _passing(Type="Ritual")
     assert rituals and all(s.ritual for s in rituals)
-    assert len(rituals) < len(every)
-    combined = _passing(Form="Vim", Ritual=True, Level=(20, 40))
+    formulaic = _passing(Type="Formulaic")
+    assert formulaic and not any(s.ritual for s in formulaic)
+    assert len(rituals) + len(formulaic) == len(every)
+    combined = _passing(Form="Vim", Type="Ritual", Level=(20, 40))
     assert combined and all(
         s.form == "Vim" and s.ritual and s.level is not None and 20 <= s.level <= 40
         for s in combined
     )
 
 
-def test_show_everything_lists_spells_out_of_play_and_already_known_with_why():
+def test_show_everything_lists_spells_out_of_play_with_why_but_not_those_known():
     saga, magus, step = _add_a_spell()
-    known = magus.spells_known[0].spell_id
+    known = {k.spell_id for k in magus.spells_known}
     saga.books_in_play = [sourcebooks.CORE]
     out_of_play = next(
-        s.id for s in catalog.load_spell_catalog() if s.source != sourcebooks.CORE
+        s.id
+        for s in catalog.load_spell_catalog()
+        if s.source != sourcebooks.CORE and s.id not in known
     )
     assert step.others is not None
     why = {c.value: c.label for c in step.others()}
     assert "(book not in play)" in why[out_of_play]
-    assert "(already known)" in why[known]
-    assert known not in {c.value for c in step.choices()}
-    # Choosing a spell the magus knows already changes nothing.
-    before = list(magus.spells_known)
-    assert isinstance(step.apply(known), Refuse)
-    assert magus.spells_known == before
+    # A spell the magus knows already is neither offered nor listed.
+    assert not known & why.keys()
+    assert not known & {c.value for c in step.choices()}
 
 
 def test_show_everything_keeps_each_form_under_one_heading():
@@ -222,8 +225,11 @@ def test_every_virtue_picker_offers_the_catalogs_filters():
 def test_the_bars_words():
     assert cf.any_label("Form") == "Any Form"
     assert cf.count(312, 1319) == "312 of 1,319"
-    assert cf.NOTHING_MATCHES == (
+    assert cf.nothing_matches(can_show_more=True) == (
         "Nothing matches: clear the filters or tick Show everything."
+    )
+    assert cf.nothing_matches(can_show_more=False) == (
+        "Nothing matches: clear the filters."
     )
     assert not cf.as_chips(["Ritual"])
     assert cf.as_chips(["Virtue", "Flaw", "Quality", "Inferiority"])
