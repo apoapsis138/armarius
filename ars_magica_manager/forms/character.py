@@ -27,7 +27,7 @@ from ..form_spec import (
     pairs,
     year_born_field,
 )
-from ..markup import escape, problem
+from ..markup import a_or_an, add_title, escape, problem
 from ..models import (
     COMPANION_TYPES,
     FATIGUE_LEVELS,
@@ -1265,7 +1265,7 @@ def research_goal_ops(character: Character) -> SectionOps:
                 goals[index] = goal
 
         return Form(
-            "Add Research Goal" if index is None else "Edit Research Goal",
+            add_title("Research Goal") if index is None else "Edit Research Goal",
             lambda: research_goal_fields(existing),
             apply,
             validate=research_goal_problem,
@@ -1304,7 +1304,7 @@ def inventory_ops(
         existing = inventory[index] if index is not None else None
         entry = pos.PossessionEntry(kind, existing) if existing is not None else None
         title = (
-            f"Add a {pos.KIND_SINGULAR[kind]}"
+            f"Add {a_or_an(pos.KIND_SINGULAR[kind])}"
             if existing is None
             else f"Edit {escape(existing.name or 'this item')}"
         )

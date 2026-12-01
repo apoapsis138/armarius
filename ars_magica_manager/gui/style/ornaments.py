@@ -27,6 +27,7 @@ from ...style.palettes import Palette
 from . import liveries
 from .flourish import HEDERA, HEDERA_LEFT, HEDERA_RIGHT, fading, leaf
 from .flourish import alpha as _alpha
+from .tokens import HEADING
 
 #: What other modules take from here.
 __all__ = [
@@ -182,10 +183,12 @@ def gloss_box(painter: QPainter, rect: QRectF, p: Palette, heading: str) -> floa
     corner_flourishes(painter, r.adjusted(4, 4, -4, -4), p, 14)
     painter.setPen(QPen(_alpha(p["heading"], 150), 0.9))
     x = r.left() + InspectorFrame.MARGIN - 8
-    painter.drawLine(QPointF(x, r.top() + 44), QPointF(x, r.bottom() - 14))
+    painter.drawLine(
+        QPointF(x, r.top() + InspectorFrame.TOP), QPointF(x, r.bottom() - 14)
+    )
     cy = r.top() + 22
     font = QFont(heading_family(p))
-    font.setPointSizeF(16)
+    font.setPointSizeF(HEADING.size)
     font.setBold(True)
     font.setCapitalization(QFont.Capitalization.SmallCaps)
     painter.setFont(font)
@@ -206,7 +209,7 @@ def gloss_box(painter: QPainter, rect: QRectF, p: Palette, heading: str) -> floa
         painter.setPen(fading(gilt, near, far, 0.9))
         painter.drawLine(QPointF(near, cy), QPointF(far, cy))
     painter.restore()
-    return r.top() + 44
+    return r.top() + InspectorFrame.TOP
 
 
 def ledger_entry(
@@ -243,6 +246,8 @@ class InspectorFrame(QWidget):
     hedera leaves."""
 
     MARGIN = 24
+    #: The depth of the drawn heading band, which the note starts under.
+    TOP = 44
 
     def __init__(self, heading: str, p: Palette) -> None:
         super().__init__()

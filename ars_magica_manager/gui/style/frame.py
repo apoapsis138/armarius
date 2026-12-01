@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from ...style import fonts
 from ...style.palettes import Palette
 from . import snapping
+from .tokens import HEADING, S
 
 MINIMISE, MAXIMISE, CLOSE = "minimise", "maximise", "close"
 #: The width of a resizing grip along an edge, in pixels.
@@ -123,9 +124,9 @@ class GlyphButton(QAbstractButton):
         self.p = p
         self.setFixedSize(40, height)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip(
-            {MINIMISE: "Minimise", MAXIMISE: "Maximise", CLOSE: "Close"}[kind]
-        )
+        name = {MINIMISE: "Minimise", MAXIMISE: "Maximise", CLOSE: "Close"}[kind]
+        self.setToolTip(name)
+        self.setAccessibleName(name)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -222,7 +223,9 @@ class DragStrip(QWidget):
         self.title = title
         self.maximises = maximises
         self.p = p
-        self.setFont(QFont(fonts.DISPLAY, 13))
+        title_font = QFont(fonts.DISPLAY)
+        title_font.setPointSizeF(HEADING.size)
+        self.setFont(title_font)
 
     def set_palette(self, p: Palette) -> None:
         self.p = p
@@ -258,7 +261,7 @@ class DragStrip(QWidget):
 
 
 class BarRule(QWidget):
-    """A thin upright rule in the palette's rule colour with a clear gap
+    """A thin upright rule in the palette's rule-strong colour with a clear gap
     either side, to set a title bar's buttons apart into groups."""
 
     #: The gap on each side of the rule, in pixels.
@@ -275,7 +278,7 @@ class BarRule(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
-        painter.setPen(QPen(QColor(self.p["rule"]), 1))
+        painter.setPen(QPen(QColor(self.p["rule-strong"]), 1))
         inset = self.height() // 4
         painter.drawLine(self.GAP, inset, self.GAP, self.height() - inset)
 
@@ -288,7 +291,7 @@ class TopStrip(QWidget):
     def __init__(self, host: QWidget, window: QWidget, p: Palette) -> None:
         super().__init__(host)
         row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 8, 0)
+        row.setContentsMargins(0, 0, S, 0)
         row.setSpacing(0)
         self.drag = DragStrip(window, p)
         # Short enough to stay above the title page's gilt frame.

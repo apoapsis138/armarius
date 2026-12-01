@@ -162,7 +162,7 @@ def _book_subject_fields(
         attr(book, "ability", ""), ability_names
     )
     ability_names.append(MASTERY_TEMPLATE)
-    ability_options = pairs(ability_names)
+    ability_options = [(catalog.blank_name(n), n) for n in ability_names]
     if ability and ability not in ability_names:
         ability_options.insert(0, (ability, ability))
 
@@ -216,7 +216,7 @@ def _book_subject_fields(
             "Ability detail",
             "text",
             ability_detail,
-            placeholder="fills the {blank}, e.g. Rhine Tribunal",
+            placeholder="fills the blank, e.g. Rhine Tribunal",
             show_if=shows.templated,
         ),
         _spell_field(saga, book, spell_id, spell_display, shows, spell_picker),
@@ -271,7 +271,7 @@ def _spell_field(
         "picker",
         spell_id,
         placeholder=(
-            f"Unknown: {attr(book, 'spell_name', '')} -- choose the spell..."
+            f"Unknown: {attr(book, 'spell_name', '')} — choose the spell..."
             if unknown
             else "(choose the spell...)"
         ),

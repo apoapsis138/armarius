@@ -189,3 +189,18 @@ def test_needs_you_names_a_story_whose_characters_players_are_all_away():
     assert [i.title for i in away] == ["Aelfric: The Black Tower"]
     saga.sessions = [Session("n")]
     assert not [i for i in attention.items(saga) if i.need == attention.AWAY]
+
+
+def test_a_players_sessions_header_counts_the_sessions_they_see():
+    """The Sessions header and its rows agree at a player's seat: nothing
+    hides a Session from a seat, so "Sessions (n)" never sits over
+    "No Sessions yet."."""
+    from ars_magica_manager import viewing
+
+    saga = _troupe()
+    saga.sessions = [
+        Session("s1", real_date="2026-11-14", played=True),
+        Session("s2", real_date="2026-11-21"),
+    ]
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        assert len(sessions.in_order(saga)) == len(saga.sessions) == 2

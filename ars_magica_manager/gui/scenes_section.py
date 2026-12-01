@@ -13,11 +13,11 @@ from .. import scenes, section_verbs
 from ..forms import scenes as scene_forms
 from ..models import Saga, Session
 from ..sections import SCENES_SECTION, SESSION_SCENES_SECTION
-from .character_sheet import section
-from .editing import Chooser, Run, choose_rows, verb_buttons
+from .editing import Chooser, Run, choose_rows, empty_line, section, verb_buttons
 from .sessions_section import sessions_section
+from .style.tokens import M
 from .themes import Palette
-from .widgets import cells_table, serif, text
+from .widgets import cells_table
 
 Inspect = Callable[[str, str, str], None]
 
@@ -36,19 +36,12 @@ def scenes_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWidge
         ),
     )
     choose_rows(rows, chooser)
-    buttons = verb_buttons(
-        section_verbs.ops_of(saga, saga)[SCENES_SECTION], chooser, run, p
-    )
+    ops = section_verbs.ops_of(saga, saga)[SCENES_SECTION]
+    buttons = verb_buttons(ops, chooser, run, p)
     return section(
         f"Scenes ({len(saga.scenes)})",
         p,
-        rows
-        if saga.scenes
-        else text(
-            "None yet: Add builds one to load into Sessions.",
-            p["dim"],
-            serif(12.5, italic=True),
-        ),
+        rows if saga.scenes else empty_line(ops, p, part=SCENES_SECTION),
         buttons=buttons,
         part=SCENES_SECTION,
     )
@@ -59,7 +52,7 @@ def sessions_and_scenes(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> Q
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(12)
+    column.setSpacing(M)
     column.addWidget(sessions_section(saga, p, run, inspect))
     column.addWidget(scenes_section(saga, p, run, inspect))
     return box
@@ -78,8 +71,9 @@ def session_scenes_section(
         lambda _row: None,
     )
     choose_rows(rows, chooser)
+    ops = section_verbs.ops_of(saga, session)[SESSION_SCENES_SECTION]
     buttons = verb_buttons(
-        section_verbs.ops_of(saga, session)[SESSION_SCENES_SECTION],
+        ops,
         chooser,
         run,
         p,
@@ -91,10 +85,12 @@ def session_scenes_section(
         p,
         rows
         if session.scenes
-        else text(
-            "None yet: Load a Scene brings one from the library, or makes one.",
-            p["dim"],
-            serif(12.5, italic=True),
+        else empty_line(
+            ops,
+            p,
+            part=SESSION_SCENES_SECTION,
+            otherwise="None yet: Load a Scene brings one from the library, "
+            "or makes one.",
         ),
         buttons=buttons,
         part=SESSION_SCENES_SECTION,

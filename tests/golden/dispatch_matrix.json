@@ -45,7 +45,7 @@
     "SheetSection#section-cov-whereabouts": {
       "active": "section-cov-whereabouts",
       "keys": {
-        "a": "FieldsDialog: Add a Stop: Keep",
+        "a": "FieldsDialog: Add a Stop",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "MenuScreen: Add a Stop, Plan Route",
@@ -95,7 +95,7 @@
     "SheetSection#section-cov-clauses": {
       "active": "section-cov-clauses",
       "keys": {
-        "a": "FieldsDialog: Add Clause",
+        "a": "FieldsDialog: Add a Clause",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -245,7 +245,7 @@
     "SheetSection#section-inh-livestock": {
       "active": "section-inh-livestock",
       "keys": {
-        "a": "FieldsDialog: Add a Livestock",
+        "a": "FieldsDialog: Add Livestock",
         "e": "FieldsDialog: Edit Sheep",
         "d": "ConfirmScreen",
         "m": "(disabled)",
@@ -345,7 +345,7 @@
     "SheetSection#section-pos-armor": {
       "active": "section-pos-armor",
       "keys": {
-        "a": "FieldsDialog: Add a Armor",
+        "a": "FieldsDialog: Add an Armor",
         "e": "FieldsDialog: Edit A armor",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give A armor",
@@ -375,7 +375,7 @@
     "SheetSection#section-pos-item": {
       "active": "section-pos-item",
       "keys": {
-        "a": "FieldsDialog: Add a Item",
+        "a": "FieldsDialog: Add an Item",
         "e": "FieldsDialog: Edit A item",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give A item",
@@ -565,7 +565,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Keep",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -737,7 +737,7 @@
     "SheetSection#section-char-canon": {
       "active": "section-char-canon",
       "keys": {
-        "a": "FieldsDialog: Add Canon Case",
+        "a": "FieldsDialog: Add a Canon Case",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -787,7 +787,7 @@
     "SheetSection#section-research-goals": {
       "active": "section-research-goals",
       "keys": {
-        "a": "FieldsDialog: Add Research Goal",
+        "a": "FieldsDialog: Add a Research Goal",
         "e": "FieldsDialog: Edit Research Goal",
         "d": "ConfirmScreen",
         "m": "(disabled)",
@@ -817,7 +817,7 @@
     "SheetSection#section-teff-trad_vitkir": {
       "active": "section-teff-trad_vitkir",
       "keys": {
-        "a": "FieldsDialog: Add Effect or Item",
+        "a": "FieldsDialog: Add an Effect or Item",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -827,7 +827,7 @@
     "SheetSection#section-tbond-trad_vitkir": {
       "active": "section-tbond-trad_vitkir",
       "keys": {
-        "a": "FieldsDialog: Add Bound Being",
+        "a": "FieldsDialog: Add a Bound Being",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -967,7 +967,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Leandro",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1099,8 +1099,8 @@
     "SheetSection#section-lab-specialties": {
       "active": "section-lab-specialties",
       "keys": {
-        "a": "FieldsDialog: Add a Specialization source",
-        "e": "FieldsDialog: Edit a Specialization source",
+        "a": "FieldsDialog: Add a Specialization Source",
+        "e": "FieldsDialog: Edit a Specialization Source",
         "d": "ConfirmScreen",
         "m": "(disabled)",
         "slash": "(disabled)"
@@ -1119,7 +1119,7 @@
     "PinnedCollapsible#section-lab-magic-items": {
       "active": "section-lab-magic-items",
       "keys": {
-        "a": "FieldsDialog: Add a magic item",
+        "a": "FieldsDialog: Add a Magic Item",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1159,8 +1159,8 @@
     "SheetSection#section-lab-items": {
       "active": "section-lab-items",
       "keys": {
-        "a": "FieldsDialog: Add an Equipment & Stores entry",
-        "e": "FieldsDialog: Edit an Equipment & Stores entry",
+        "a": "FieldsDialog: Add an Equipment & Stores Entry",
+        "e": "FieldsDialog: Edit an Equipment & Stores Entry",
         "d": "ConfirmScreen",
         "m": "(disabled)",
         "slash": "(disabled)"
@@ -1415,7 +1415,7 @@
     "SheetSection#section-content-cults": {
       "active": "section-content-cults",
       "keys": {
-        "a": "FieldsDialog: Add Mystery Cult",
+        "a": "FieldsDialog: Add a Mystery Cult",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1485,7 +1485,7 @@
     "SheetSection#section-handouts": {
       "active": "section-handouts",
       "keys": {
-        "a": "FieldsDialog: Write a Handout",
+        "a": "FieldsDialog: Add a Handout",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1567,7 +1567,7 @@
     "SheetSection#section-cov-whereabouts": {
       "active": "section-cov-whereabouts",
       "keys": {
-        "a": "FieldsDialog: Add a Stop: Fengheld",
+        "a": "FieldsDialog: Add a Stop",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "MenuScreen: Add a Stop, Plan Route",
@@ -1597,7 +1597,7 @@
     "SheetSection#section-cov-clauses": {
       "active": "section-cov-clauses",
       "keys": {
-        "a": "FieldsDialog: Add Clause",
+        "a": "FieldsDialog: Add a Clause",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1617,7 +1617,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Fengheld",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1689,7 +1689,7 @@
     "SheetSection#section-trib-arguments": {
       "active": "section-trib-arguments",
       "keys": {
-        "a": "FieldsDialog: Add Argument",
+        "a": "FieldsDialog: Add an Argument",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1819,7 +1819,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Rhine",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1891,7 +1891,7 @@
     "SheetSection#section-trib-tokens": {
       "active": "section-trib-tokens",
       "keys": {
-        "a": "FieldsDialog: Add a Magus's Tokens",
+        "a": "FieldsDialog: Add Magus's Tokens",
         "e": "FieldsDialog: Edit Tokens and Shards",
         "d": "ConfirmScreen",
         "m": "MenuScreen: Neutralize a Shard, The Tribunal's Longevity Ritual, Lend Vis from the Treasury, Repay a Loan of Vis",
@@ -2257,7 +2257,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Gottfried of Arnsberg",
+        "a": "FieldsDialog: Add a Secret",
         "e": "FieldsDialog: Edit Secret of Gottfried of Arnsberg",
         "d": "ConfirmScreen",
         "m": "MenuScreen: Reveal the Secret, Go To",
@@ -2409,7 +2409,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Soest",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2471,7 +2471,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Archbishop of Cologne",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -2543,7 +2543,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of The Studium of Cologne",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2625,7 +2625,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of The Black Pool Coven",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2707,7 +2707,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of The Hollow Crown",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -2849,7 +2849,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of The Drachenfels",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -3075,7 +3075,7 @@
     "SheetSection#section-secrets": {
       "active": "section-secrets",
       "keys": {
-        "a": "FieldsDialog: New Secret of Aeolus",
+        "a": "FieldsDialog: Add a Secret",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",

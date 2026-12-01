@@ -4,7 +4,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -47,7 +47,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -90,7 +90,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -115,8 +115,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Powers (0)
 
-      No powers: a Greater, Lesser, Personal, Ritual or Focus Power Virtue grants
-      them.
+      No Powers yet: a adds the first. A Greater, Lesser, Personal, Ritual or Focus
+      Power Virtue grants them.
 
 
 
@@ -133,7 +133,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -176,7 +176,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -219,7 +219,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -262,7 +262,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -288,7 +288,7 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Effects and Items
 
-      None recorded.
+      No Effects or Items yet: a adds the first.
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Bound Beings
@@ -305,7 +305,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -348,7 +348,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -391,7 +391,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -434,7 +434,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -451,7 +451,7 @@
   agic  6 Research  7 Rune Magic  8 Inventory  9 Agents  0 Planning  Diary  Secrets
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  (none recorded)
+  No Diary Entries yet: a adds the first.
 
 
 
@@ -477,7 +477,7 @@
      Leandro 👁
 
       Setting:        (not set)                Covenant:            Keep
-      Age:            (unknown -- set Year     Assigned Laboratory: Tower
+      Age:            (unknown — set Year      Assigned Laboratory: Tower
       Born)                                    Type:                magus
       Current Year:   1220                     Confidence Score:    0
       Current Season: Spring                   Confidence Points:   0
@@ -497,8 +497,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Secrets (0)
 
-      No secrets yet: add what only you should know, one secret at a time.
-      No secrets yet: add what only you should know, one secret at a time.
+      No Secrets yet: a adds the first.
+
 
 
 

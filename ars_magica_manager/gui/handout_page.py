@@ -48,7 +48,7 @@ from ..models import PROCLAMATION, SEALED_LETTER, VELLUM
 from ..style import fonts
 from ..style.palettes import DRAWN, PIGMENTS
 from .markup_html import to_html
-from .style.gilding import gilt_frame, gilt_word
+from .style.gilding import gilt_frame, gilt_word, rubric_advance
 from .style.illumination import IlluminatedInitial
 from .style.ornaments import Headpiece, ShortRule, corner_flourishes
 from .style.paper import paper, shade
@@ -180,7 +180,7 @@ class Banner(QWidget):
         painter = QPainter(self)
         metrics = QFontMetricsF(self.font_)
         for row, line in enumerate(self.lines):
-            x = max(0.0, (self.width() - metrics.horizontalAdvance(line)) / 2)
+            x = max(0.0, (self.width() - rubric_advance(line, self.font_)) / 2)
             y = metrics.ascent() + 4 + row * metrics.lineSpacing()
             gilt_word(painter, line, self.font_, QPointF(x, y), INK)
         painter.end()

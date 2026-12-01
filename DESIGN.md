@@ -320,6 +320,13 @@ fix afterwards.
 - **One page at a time**, like a book: a trail across the top back to the
   pages above, a rail of chapters on a record's page, and an inspector in
   place of the details panel.
+- **One type scale and one spacing scale** (`gui/style/tokens.py`): six
+  type roles, each one size in one face (page title 24 pt, heading 14,
+  label 12, value 12.5, data 10, hint 11), EB Garamond for all but data
+  (a table's figures, typed field text), which is the UI face;
+  spacing in steps of 4, 8, 12, 18 and 24 px. A raw size, spacing or
+  margin in `gui/` fails `tests/test_type_tokens.py`, whose list of the
+  old ones only shrinks.
 - **Buttons, not letters**: a section's Add / Edit / Delete are buttons
   (Edit and Delete greyed until a row is clicked), New and More are
   buttons and New cards where `menu_forms` places them, and a step opens

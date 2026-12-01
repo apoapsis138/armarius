@@ -24,6 +24,7 @@ import random
 
 from ... import vis
 from ...arts import FORMS, TECHNIQUES
+from ...markup import plural
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
 from .. import casting, dice
@@ -81,7 +82,7 @@ def _invent_rotes(
     names = ", ".join(r.record_name for r in rotes)
     result.notes.append(
         f"Rote Lab Total {total} (Rotes up to level {tn.max_rote_level(total)}): "
-        f"{spent} point(s) invent {names}. Each is cast with no die or Fatigue, "
+        f"{plural(spent, 'point')} spent on {names}. Each is cast with no die or Fatigue, "
         "at half its Rote Casting Score (TMRE pp. 92-93)."
     )
 

@@ -16,7 +16,7 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QEnterEvent,
@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QRadialGradient,
     QResizeEvent,
     QShowEvent,
+    QTextDocument,
 )
 from PySide6.QtWidgets import (
     QGridLayout,
@@ -42,7 +43,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import artwork, health_edits, medallions, references, viewing, world
-from ..markup import markdown_text
+from ..markup import a_or_an, markdown_text
 from ..models import Attitude, Saga
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
@@ -52,8 +53,9 @@ from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
 from .style.paper import lift, shade
 from .style.pieces import initial_letter
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, L, M, S
 from .themes import Palette
-from .widgets import mix, serif, text
+from .widgets import FlowLayout, mix, serif, text
 
 #: How long a dial takes to wind up to its points, in milliseconds.
 WIND_MS = 1100
@@ -62,13 +64,25 @@ WIND_MS = 1100
 class Dial(QWidget):
     """A score that rises as points gather. The arc fills with the points
     toward the next score, winding up when first shown, and the notches
-    around it are those points, one each, lit as they are gained."""
+    around it are those points, one each, lit as they are gained.
+    Compact (set_compact, in a compact header), the ring is smaller and
+    the points toward the next score are left to the tooltip."""
+
+    #: The ring, full and compact; the caption is under it. The compact
+    #: ring sits low enough for its notches (REACH) to clear the top.
+    RING = QRectF(22, 14, 60, 60)
+    COMPACT_RING = QRectF(35, 9, 34, 34)
+    #: How far a reached notch runs out from the full ring's centre.
+    REACH = 43
+    #: The dial's height, full and compact; it is always 104 wide.
+    HEIGHTS = (104, 64)
 
     def __init__(self, dial: cs.Dial, caption: str, colour: str, p: Palette) -> None:
         super().__init__()
         self.dial, self.caption, self.colour, self.p = dial, caption, colour, p
         self.shown = 0.0
-        self.setFixedSize(104, 104)
+        self.ring = self.RING
+        self.setFixedSize(104, self.HEIGHTS[0])
         points = (
             f"{dial.points} of {dial.span} points to {caption} {dial.score + 1}"
             if dial.span
@@ -78,6 +92,22 @@ class Dial(QWidget):
         #: How far round the arc winds (0 to 1).
         self.wound_to = dial.fraction if dial.points or not dial.span else 0.0
         self._wound = False
+
+    def set_compact(self, compact: bool) -> None:
+        """The smaller ring with its caption close under it, or full size."""
+        self.ring = self.COMPACT_RING if compact else self.RING
+        self.setFixedHeight(self.HEIGHTS[compact])
+        self.update()
+
+    def scale(self) -> float:
+        """The ring's size against the full ring's: everything drawn round
+        it is in proportion."""
+        return self.ring.width() / self.RING.width()
+
+    def caption_rect(self) -> QRectF:
+        """Where the caption goes: under the ring, closer when compact."""
+        full = self.ring == self.RING
+        return QRectF(0, self.ring.bottom() + (10 if full else 2), 104, 18)
 
     def _turn(self, value: float) -> None:
         self.shown = value
@@ -98,10 +128,13 @@ class Dial(QWidget):
         p, d = self.p, self.dial
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ring = QRectF(22, 14, 60, 60)
+        ring, scale = self.ring, self.scale()
+        full = ring == self.RING
         # A 240-degree arc open at the bottom; angles are in 1/16 degrees,
-        # counter-clockwise from three o'clock.
-        painter.setPen(self._pen(p["panel"], 7))
+        # counter-clockwise from three o'clock. The track is a thin line
+        # under the fill's band: they sit near one lightness on a light
+        # page, so width tells them apart.
+        painter.setPen(self._pen(p["track"], 2))
         painter.drawArc(ring, 210 * 16, -240 * 16)
         if self.shown > 0:
             painter.setPen(self._pen(self.colour, 7))
@@ -114,20 +147,27 @@ class Dial(QWidget):
             painter.translate(centre)
             painter.rotate(-angle)
             reached = i < d.points
-            colour = self.colour if reached else mix(p["panel"], p["rule"], 0.5)
-            painter.setPen(self._pen(colour, 2.5 if d.span <= 20 else 1.5))
-            painter.drawLine(38, 0, 43 if reached else 41, 0)
+            colour = self.colour if reached else QColor(p["track"])
+            width = 2.5 if d.span <= 20 else 1.5
+            painter.setPen(self._pen(colour, width if reached else width * 0.6))
+            painter.drawLine(
+                QPointF(38 * scale, 0),
+                QPointF((self.REACH if reached else 41) * scale, 0),
+            )
             painter.restore()
         painter.setPen(QColor(p["foreground"]))
-        painter.setFont(serif(19, bold=True))
+        painter.setFont(serif(round(19 * scale), bold=True))
         painter.drawText(ring, Qt.AlignmentFlag.AlignCenter, str(d.score))
         painter.setPen(QColor(p["label"]))
-        painter.setFont(serif(8.5))
-        points = f"{d.points}/{d.span}" if d.span else "—"
-        painter.drawText(QRectF(22, 58, 60, 14), Qt.AlignmentFlag.AlignCenter, points)
+        if full:
+            painter.setFont(serif(8.5))
+            points = f"{d.points}/{d.span}" if d.span else "—"
+            painter.drawText(
+                QRectF(22, 58, 60, 14), Qt.AlignmentFlag.AlignCenter, points
+            )
         painter.setFont(serif(10, caps=True))
         painter.drawText(
-            QRectF(0, 84, 104, 18), Qt.AlignmentFlag.AlignCenter, self.caption
+            self.caption_rect(), Qt.AlignmentFlag.AlignCenter, self.caption
         )
         painter.end()
 
@@ -149,7 +189,7 @@ def linked_value(
             f'<a href="{href}" style="color:{p["primary"]}; '
             f'text-decoration:underline">{html.escape(words)}</a>'
         )
-    label = text("".join(parts), p["foreground"], serif(13.5), wrap=True)
+    label = text("".join(parts), p["foreground"], serif(VALUE), wrap=True)
     label.setTextFormat(Qt.TextFormat.RichText)
     label.setCursor(Qt.CursorShape.PointingHandCursor)
     label.setToolTip("Open " + ", ".join(r.name for r in by_href.values()))
@@ -174,27 +214,27 @@ def fact_grid(
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(28)
-    grid.setVerticalSpacing(10)
+    grid.setHorizontalSpacing(XL)
+    grid.setVerticalSpacing(S)
     # A record the reader may not know of is named nowhere (viewing.facts).
     for i, fact in enumerate(viewing.facts(facts)):
         cell = QWidget()
         stack = QVBoxLayout(cell)
         stack.setContentsMargins(0, 0, 0, 0)
         stack.setSpacing(0)
-        stack.addWidget(text(fact.label, p["label"], serif(9.5, caps=True)))
+        stack.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True)))
         extra = (beside or {}).get(fact.label)
         if fact.missing:
-            value = text("—", p["dim"], serif(13))
+            value = text("—", p["dim"], serif(VALUE))
         elif follow is not None and fact.refs:
             value = linked_value(fact, p, follow)
         else:
             # A value with a button after it keeps to one line, beside it.
-            value = text(fact.value, p["foreground"], serif(13.5), wrap=extra is None)
+            value = text(fact.value, p["foreground"], serif(VALUE), wrap=extra is None)
         if extra is not None and not fact.missing:
             line = QHBoxLayout()
             line.setContentsMargins(0, 0, 0, 0)
-            line.setSpacing(6)
+            line.setSpacing(S)
             line.addWidget(value)
             line.addWidget(extra, 0, Qt.AlignmentFlag.AlignVCenter)
             line.addStretch(1)
@@ -208,16 +248,80 @@ def fact_grid(
     return box
 
 
+class FactPair(QLabel):
+    """One of a card's facts on one line: its label in small capitals, then
+    its value; a value not set is a dim dash. A value longer than the card
+    is wide wraps, but non-breaking spaces hold the label and the value's
+    first word together, so a label never ends a line alone. A value of
+    several lines keeps its breaks."""
+
+    def __init__(self, fact: cs.Fact, p: Palette) -> None:
+        self.fact_label = fact.label
+        shown = (
+            f'<span style="color:{p["dim"]}">—</span>'
+            if fact.missing
+            else html.escape(fact.value).replace("\n", "<br>")
+        )
+        label = html.escape(fact.label).replace(" ", "&nbsp;")
+        super().__init__(
+            f'<span style="font-size:{LABEL.size}pt; font-variant:small-caps;'
+            f' color:{p["label"]}">{label}</span>&nbsp;&nbsp;{shown}'
+        )
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.setFont(serif(VALUE))
+        self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
+        self.setWordWrap(True)
+        self._measured: tuple[tuple[str, str], int] = (("", ""), 0)
+
+    def _one_line(self) -> int:
+        """The pair's width on one line, worked out again only when its
+        font or words have changed: the layout asks for the size hint on
+        every pass."""
+        drawn = (self.font().key(), self.text())
+        if self._measured[0] != drawn:
+            document = QTextDocument()
+            document.setDefaultFont(self.font())
+            document.setDocumentMargin(0)
+            document.setHtml(self.text())
+            self._measured = (drawn, math.ceil(document.idealWidth()))
+        return self._measured[1]
+
+    def sizeHint(self) -> QSize:
+        """As wide as the pair on one line (a wrapping label would ask for
+        less, and wrap the pair sooner than it must)."""
+        margins = self.contentsMargins()
+        width = self._one_line() + margins.left() + margins.right()
+        return QSize(width, self.heightForWidth(width))
+
+
+def card_facts(facts: Sequence[cs.Fact], p: Palette) -> QWidget:
+    """A card's facts as label–value pairs along the line, a pair going
+    whole to the next line when it won't fit (the widget tree's
+    FlowLayout); a page's header and chapters keep `fact_grid`."""
+    box = QWidget()
+    flow = FlowLayout(box, spacing=L, row_spacing=XS)
+    flow.setContentsMargins(0, 0, 0, 0)
+    # A record the reader may not know of is named nowhere (viewing.facts).
+    for fact in viewing.facts(facts):
+        flow.addWidget(FactPair(fact, p))
+    return box
+
+
+#: The shortest text that opens with a drop cap, in characters: a line or
+#: two ("A nice place") reads better plain.
+DROP_CAP_LENGTH = 120
+
+
 def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     """Free text in the book face, with its formatting (markdown_text),
     opening with a rubricated initial that hangs beside it, as the
-    character's name does, when it opens with a letter; nothing recorded is
-    a dim italic line."""
+    character's name does, when it opens with a letter and is
+    DROP_CAP_LENGTH long or more; nothing recorded is a dim italic line."""
     if not words.strip():
-        return text("Nothing recorded yet.", p["dim"], serif(12.5, italic=True))
-    initial = initial and words[:1].isalpha()
+        return text("Nothing recorded yet.", p["dim"], serif(VALUE, italic=True))
+    initial = initial and words[:1].isalpha() and len(words.strip()) >= DROP_CAP_LENGTH
     shown = markdown_text(words[1:] if initial else words)
-    body = text(to_html(shown, p), p["foreground"], serif(13), wrap=True)
+    body = text(to_html(shown, p), p["foreground"], serif(VALUE), wrap=True)
     body.setTextFormat(Qt.TextFormat.RichText)
     body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     if not initial:
@@ -225,7 +329,7 @@ def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     box = QWidget()
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(2)
+    row.setSpacing(XS)
     row.addWidget(initial_letter(words[0], p, 30), 0, Qt.AlignmentFlag.AlignTop)
     row.addWidget(body, 1, Qt.AlignmentFlag.AlignTop)
     return box
@@ -276,10 +380,12 @@ def trait_list(
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(12)
-    grid.setVerticalSpacing(6)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(S)
     if not traits:
-        grid.addWidget(text("None recorded.", p["dim"], serif(12, italic=True)), 0, 0)
+        grid.addWidget(
+            text("None recorded.", p["dim"], serif(VALUE, italic=True)), 0, 0
+        )
     with_xp = any(xp)
     rows: list[_TraitRow] = []
     for row, (name, score) in enumerate(traits):
@@ -287,13 +393,13 @@ def trait_list(
             band = _TraitRow(row, p, lambda index: _chose(rows, index, on_choose))
             grid.addWidget(band, row, 0, 1, 4 if with_xp else 3)
             rows.append(band)
-        label = text(name, p["foreground"], serif(13))
-        number = text(f"{score:+d}", p["heading"], serif(13, bold=True))
+        label = text(name, p["foreground"], serif(VALUE))
+        number = text(f"{score:+d}", p["heading"], serif(HEADING, bold=True))
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         bar = TraitBar(score, p)
         parts: list[QWidget] = [label, number, bar]
         if with_xp:
-            shown = text(xp[row], p["dim"], serif(11.5))
+            shown = text(xp[row], p["dim"], serif(HINT))
             shown.setAlignment(
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
@@ -447,7 +553,7 @@ class WoundBox(QWidget):
         if on_click is not None:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
             if not marks:
-                self.setToolTip(f"Add a {name} wound")
+                self.setToolTip(f"Add {a_or_an(name)} wound")
             elif count:
                 self.setToolTip(f"Clear {marks}")
             else:
@@ -471,7 +577,7 @@ class WoundBox(QWidget):
     def tip_at(self, at: QPoint) -> str:
         """The tooltip at `at`: heal on the badge, add elsewhere."""
         if self._at_badge(QPointF(at)):
-            return f"Heal a {self.name} wound"
+            return f"Heal {a_or_an(self.name)} wound"
         return self.toolTip()
 
     def event(self, event: QEvent) -> bool:
@@ -570,7 +676,7 @@ class WoundTrack(QWidget):
         self._boxes: dict[str, WoundBox] = {}
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
+        row.setSpacing(M)
         for i, band in enumerate(bands):
             colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
             marked = health_edits.MARKED_WOUNDS.get(band.name)
@@ -584,9 +690,9 @@ class WoundTrack(QWidget):
             )
             self._boxes[band.name] = box
             cell = QVBoxLayout()
-            cell.setSpacing(2)
+            cell.setSpacing(XS)
             cell.addWidget(box, 0, Qt.AlignmentFlag.AlignHCenter)
-            name = text(band.name, p["foreground"], serif(10.5, caps=True))
+            name = text(band.name, p["foreground"], serif(LABEL, caps=True))
             name.setAlignment(Qt.AlignmentFlag.AlignCenter)
             cell.addWidget(name)
             damage = f"{band.low}–{band.high}" if band.high else f"{band.low}+"
@@ -651,7 +757,7 @@ class FatigueLadder(QWidget):
         self._chips: dict[str, _Chip] = {}
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(4)
+        row.setSpacing(XS)
         for name, penalty, current in levels:
             words = f"{name} {penalty:+d}" if penalty else name
             offered = clickable and not current
@@ -765,27 +871,43 @@ class Seal(QWidget):
     Loyalty. A subclass draws another face in the same place by overriding
     `face`, so whatever stands in a row of seals lines up with them."""
 
-    #: Where the seal's disc sits; the caption is under it.
+    #: Where the seal's disc sits, full and compact (set_compact, in a
+    #: compact record header); the caption is under it.
     DISC = QRectF(18, 6, 68, 68)
+    COMPACT_DISC = QRectF(30, 2, 44, 44)
+    #: The seal's height, full and compact; it is always 104 wide.
+    HEIGHTS = (104, 64)
 
     def __init__(
         self, value: str, caption: str, colour: str, tooltip: str, p: Palette
     ) -> None:
         super().__init__()
         self.value, self.caption, self.colour, self.p = value, caption, colour, p
-        self.setFixedSize(104, 104)
+        self.disc = self.DISC
+        self.setFixedSize(104, self.HEIGHTS[0])
         self.setToolTip(tooltip)
         lift(self, p, blur=12, drop=2)
+
+    def set_compact(self, compact: bool) -> None:
+        """The seal smaller, its caption close under it, or full size."""
+        self.disc = self.COMPACT_DISC if compact else self.DISC
+        self.setFixedHeight(self.HEIGHTS[compact])
+        self.update()
+
+    def caption_rect(self) -> QRectF:
+        """Where the caption goes: under the disc, closer when compact."""
+        gap = 4 if self.disc == self.DISC else 2
+        return QRectF(0, self.disc.bottom() + gap, 104, 16)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        self.face(painter, self.DISC)
+        self.face(painter, self.disc)
         painter.setPen(QColor(p["label"]))
         painter.setFont(serif(10, caps=True))
         painter.drawText(
-            QRectF(0, 78, 104, 16), Qt.AlignmentFlag.AlignCenter, self.caption
+            self.caption_rect(), Qt.AlignmentFlag.AlignCenter, self.caption
         )
         painter.end()
 
@@ -800,7 +922,10 @@ class Seal(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawEllipse(seal.adjusted(6, 6, -6, -6))
         painter.setPen(QColor(p["foreground"]))
-        painter.setFont(serif(22, bold=True))
+        # 22 pt in the full disc, smaller with a compact one.
+        painter.setFont(
+            serif(round(22 * seal.height() / self.DISC.height()), bold=True)
+        )
         painter.drawText(seal, Qt.AlignmentFlag.AlignCenter, self.value)
 
 
@@ -856,6 +981,14 @@ class FigureSeal(Seal):
             self.saga.current_year,
             self.p,
         )
+
+
+def compact_figures(header: QWidget, compact: bool) -> None:
+    """Draw every seal and dial in `header` compact or full."""
+    for seal in header.findChildren(Seal):
+        seal.set_compact(compact)
+    for dial in header.findChildren(Dial):
+        dial.set_compact(compact)
 
 
 def aura_seal(saga: Saga, aura: cs_lab.Aura, p: Palette) -> Seal:
@@ -915,17 +1048,19 @@ def bar_list(
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(12)
-    grid.setVerticalSpacing(6)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(S)
     for row, (name, score, counts) in enumerate(rows):
         ink = p["foreground"] if counts else p["dim"]
-        label = text(name, ink, serif(13))
+        label = text(name, ink, serif(VALUE))
         if on_choose is not None:
             label.setCursor(Qt.CursorShape.PointingHandCursor)
             label.mousePressEvent = lambda _event, row=row: on_choose(row)
         grid.addWidget(label, row, 0)
         number = text(
-            f"{score:+d}", p["heading"] if counts else p["dim"], serif(13, bold=True)
+            f"{score:+d}",
+            p["heading"] if counts else p["dim"],
+            serif(HEADING, bold=True),
         )
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         grid.addWidget(number, row, 1)
@@ -988,8 +1123,8 @@ class BookSpine(QWidget):
     (the book bound thicker to hold them), and its level and quality at
     the foot; clicking it calls `clicked`."""
 
-    #: The title's size up the spine, in points.
-    TITLE_SIZE = 10.5
+    #: The title's size up the spine: the label size, read at a glance.
+    TITLE_SIZE = LABEL
 
     def __init__(self, spine: cs_cov.Spine, p: Palette) -> None:
         super().__init__()

@@ -25,6 +25,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -39,6 +40,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -78,6 +80,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
+from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XS, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
@@ -105,6 +108,42 @@ def _shown_text(value: object) -> str:
     return "" if value is None else str(value)
 
 
+def mnemonic_labels(labels: list[str]) -> list[str]:
+    """Each of a form's `labels` with its shortcut letter marked (&): the
+    first letter of it no label before has taken, or none when every
+    letter is taken. A label's own & is doubled, to show as itself."""
+    taken: set[str] = set()
+    marked: list[str] = []
+    for label in labels:
+        free = next(
+            (
+                at
+                for at, letter in enumerate(label)
+                if letter.isalpha() and letter.lower() not in taken
+            ),
+            None,
+        )
+        words = label.replace("&", "&&")
+        if free is not None:
+            taken.add(label[free].lower())
+            at = free + label[:free].count("&")
+            words = words[:at] + "&" + words[at:]
+        marked.append(words)
+    return marked
+
+
+def _takes_focus(field: QWidget) -> QWidget | None:
+    """The part of a form's `field` the keyboard goes to: a picker's
+    button, a list's rows, or the field itself; None for one shown only."""
+    if isinstance(field, _PickerField):
+        return field.button
+    if isinstance(field, _ListField):
+        return field.list
+    if field.focusPolicy() == Qt.FocusPolicy.NoFocus:
+        return None
+    return field
+
+
 class FormWindow(Window):
     """A form as a window (style/window_frame.py): its title over a hedera
     rule, a body, an error line and its buttons (Cancel, then the
@@ -119,7 +158,7 @@ class FormWindow(Window):
     ) -> None:
         super().__init__(title, p, parent)
         self.heading = self.add_heading(title)
-        self.error = text("", p["text-error"], serif(12, italic=True), wrap=True)
+        self.error = text("", p["text-error"], serif(VALUE, italic=True), wrap=True)
         self.error.hide()
         self.cancel = QPushButton("Cancel")
         self.cancel.clicked.connect(self.reject)
@@ -200,21 +239,7 @@ class FieldsDialog(FormWindow):
         self.values: dict[str, Any] = {}
         self.inputs: dict[str, QWidget] = {}
         self.rows: dict[str, tuple[QLabel, QWidget]] = {}
-
-        body = QWidget()
-        self.form = QFormLayout(body)
-        self.form.setContentsMargins(0, 4, 8, 4)
-        self.form.setHorizontalSpacing(16)
-        self.form.setVerticalSpacing(8)
-        for spec in fields:
-            self._add_row(spec)
-        area = QScrollArea()
-        area.setWidgetResizable(True)
-        area.setWidget(body)
-        area.setMinimumWidth(520)
-        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.area, self.body = area, body
-        self.column.addWidget(area, 1)
+        self.column.addWidget(self._fields_area(fields), 1)
         self.live_line = QLabel()
         self.live_line.setTextFormat(Qt.TextFormat.RichText)
         self.live_line.setWordWrap(True)
@@ -223,7 +248,7 @@ class FieldsDialog(FormWindow):
         self.picture_label = QLabel()
         self.picture_label.setVisible(False)
         under = QHBoxLayout()
-        under.setSpacing(16)
+        under.setSpacing(L)
         under.addWidget(self.picture_label)
         if inspector:
             under.addWidget(self._inspector(inspector), 1)
@@ -247,6 +272,28 @@ class FieldsDialog(FormWindow):
         self.cancels = cancel_label == "Cancel"
         self.opened_with = self._as_they_stand()
 
+    def _fields_area(self, fields: list[DialogField]) -> QScrollArea:
+        """The fields, a labelled row each, in a box that scrolls once
+        the window is as tall as it may be (_size_window)."""
+        body = QWidget()
+        self.form = QFormLayout(body)
+        self.form.setContentsMargins(0, XS, S, XS)
+        self.form.setHorizontalSpacing(L)
+        self.form.setVerticalSpacing(S)
+        for spec in fields:
+            self._add_row(spec)
+        self._tie_labels()
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(body)
+        area.setMinimumWidth(MEDIUM)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Tab goes to the fields, not the box round them; it scrolls to
+        # the field Tab reaches.
+        area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.area, self.body = area, body
+        return area
+
     def _size_window(self, *, grow: bool = False) -> None:
         """Wide enough for the longest label and its field
         beside it, and tall enough for every field and what is under
@@ -257,7 +304,7 @@ class FieldsDialog(FormWindow):
         frame = 2 * area.frameWidth()
         scrollbar = area.verticalScrollBar().sizeHint().width()
         wide = body.sizeHint().width() + frame + scrollbar + 60
-        width = min(max(700, wide), WIDEST_WINDOW)
+        width = min(max(WIDE, wide), WIDEST_WINDOW)
         if grow:
             width = max(width, self.width())
         self.resize(width, self.height())
@@ -282,8 +329,8 @@ class FieldsDialog(FormWindow):
         its heading."""
         panel = InspectorFrame(heading, self.p)
         box = QVBoxLayout(panel)
-        box.setContentsMargins(InspectorFrame.MARGIN, 44, 20, 16)
-        self.live_line.setFont(serif(13))
+        box.setContentsMargins(InspectorFrame.MARGIN, InspectorFrame.TOP, L, L)
+        self.live_line.setFont(serif(VALUE))
         box.addWidget(self.live_line)
         return panel
 
@@ -292,17 +339,17 @@ class FieldsDialog(FormWindow):
     def _add_row(self, spec: DialogField) -> None:
         widget = self._input(spec)
         label = QLabel(plain(spec.label))
-        label.setFont(serif(12.5))
+        label.setFont(serif(LABEL))
         label.setStyleSheet(f"color:{self.p['label']}; background:transparent")
         if spec.hint:
             cell = QWidget()
             stack = QVBoxLayout(cell)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(1)
+            stack.setSpacing(XS)
             stack.addWidget(widget)
             stack.addWidget(
                 text(
-                    plain(spec.hint), self.p["dim"], serif(10.5, italic=True), wrap=True
+                    plain(spec.hint), self.p["dim"], serif(HINT, italic=True), wrap=True
                 )
             )
             shown: QWidget = cell
@@ -312,6 +359,33 @@ class FieldsDialog(FormWindow):
         self.rows[spec.key] = (label, shown)
         if spec.kind != "info":
             self.inputs[spec.key] = widget
+
+    def _tie_labels(self) -> None:
+        """Make each label the buddy of the field it names, so a screen
+        reader reads them together and Alt with the label's underlined
+        letter (mnemonic_labels) jumps to the field."""
+        #: Each label tied to a field, with its words before any letter
+        #: was marked.
+        self._tied: list[tuple[QLabel, str]] = []
+        for key, (label, _shown) in self.rows.items():
+            if (
+                key in self.inputs
+                and (target := _takes_focus(self.inputs[key])) is not None
+            ):
+                label.setBuddy(target)
+                self._tied.append((label, label.text()))
+        self._mark_letters()
+
+    def _mark_letters(self) -> None:
+        """Give the shortcut letters (mnemonic_labels) to the rows shown
+        only, so a hidden row takes no letter a shown one could have."""
+        shown = [(label, words) for label, words in self._tied if not label.isHidden()]
+        marked = mnemonic_labels([words for _, words in shown])
+        for (label, _words), words in zip(shown, marked, strict=True):
+            label.setText(words)
+        for label, words in self._tied:
+            if label.isHidden():
+                label.setText(words.replace("&", "&&"))
 
     def _input(self, spec: DialogField) -> QWidget:
         changed = self._changed(spec)
@@ -325,6 +399,8 @@ class FieldsDialog(FormWindow):
         if spec.kind == "area":
             box = QPlainTextEdit(_shown_text(spec.value))
             box.setFixedHeight(120)
+            # Tab leaves the box for the next field, as in every other.
+            box.setTabChangesFocus(True)
             box.textChanged.connect(changed)
             return box
         if spec.kind == "select":
@@ -360,7 +436,7 @@ class FieldsDialog(FormWindow):
             return text(
                 plain(_shown_text(spec.value)),
                 self.p["foreground"],
-                serif(12.5),
+                serif(VALUE),
                 wrap=True,
             )
         raise ValueError(f"The desktop can't draw a {spec.kind!r} field yet.")
@@ -456,6 +532,7 @@ class FieldsDialog(FormWindow):
             visible = form_spec.shown(spec, current)
             label.setVisible(visible)
             widget.setVisible(visible)
+        self._mark_letters()
         if self.live is not None:
             words = self.live(current)
             self.live_line.setText(to_html(words, self.p))
@@ -578,7 +655,7 @@ class _ListField(QWidget):
         self.value: list[Any] = list(spec.value) if isinstance(spec.value, list) else []
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(4)
+        column.setSpacing(XS)
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         if spec.rows > 6:
@@ -719,7 +796,7 @@ class ChooseDialog(FormWindow):
         self.everything.setVisible(others is not None)
         self.column.addWidget(self.everything)
         self.list = QListWidget()
-        self.list.setFont(serif(12.5))
+        self.list.setFont(serif(VALUE))
         self.details = QLabel()
         self.details.setTextFormat(Qt.TextFormat.RichText)
         self.details.setWordWrap(True)
@@ -743,14 +820,14 @@ class ChooseDialog(FormWindow):
         if not any(choice.detail for choice in choices):
             details.hide()
         self.column.addWidget(split, 1)
-        self.empty = text(plain(empty), p["dim"], serif(12.5, italic=True))
+        self.empty = text(plain(empty), p["dim"], serif(VALUE, italic=True))
         self.column.addWidget(self.empty)
         self.list.currentRowChanged.connect(self._show)
         self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
         self.save.clicked.connect(self.try_save)
         self.finish()
         self.refilter("")
-        self.resize(760 if not details.isHidden() else 520, 620)
+        self.resize(WIDE if not details.isHidden() else MEDIUM, 620)
 
     def _add_filters(self, step: Choose, choices: list[Choice]) -> None:
         """A row of drop-downs over the list, one per filter, each "any"
@@ -800,7 +877,7 @@ class ChooseDialog(FormWindow):
             if under and under != heading_now:
                 head = QListWidgetItem(under)
                 head.setFlags(Qt.ItemFlag.NoItemFlags)
-                head.setFont(serif(12.5, bold=True, caps=True))
+                head.setFont(serif(VALUE, bold=True, caps=True))
                 head.setForeground(QColor(self.p["heading"]))
                 self.list.addItem(head)
             heading_now = under
@@ -897,21 +974,25 @@ class CardsDialog(FormWindow):
         self.chosen = ""
         self.switches: dict[str, ToggleSwitch] = {}
         self.cards = {card.title: self._card(card) for card in cards}
-        self.column.addWidget(text(lead, p["label"], serif(12, italic=True), wrap=True))
+        self.column.addWidget(
+            text(lead, p["label"], serif(LABEL, italic=True), wrap=True)
+        )
         self.inspector = Inspector(p)
         self.inspector.setFixedWidth(400)
         # A character with many interests scrolls them, beside the inspector.
         listed = QWidget()
         grid = QVBoxLayout(listed)
-        grid.setContentsMargins(0, 0, 8, 0)
+        grid.setContentsMargins(0, 0, S, 0)
         grid.addWidget(card_grid(list(self.cards.values()), 2))
         grid.addStretch(1)
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setWidget(listed)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Tab goes to the cards, not the box round them.
+        area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         body = QHBoxLayout()
-        body.setSpacing(14)
+        body.setSpacing(M)
         body.addWidget(area, 1)
         body.addWidget(self.inspector)
         self.column.addLayout(body, 1)
@@ -932,7 +1013,7 @@ class CardsDialog(FormWindow):
         """`card`'s switch, or the words that stand for one on a card that
         can't change."""
         if card.fixed:
-            return text(card.fixed, self.p["label"], serif(11, italic=True))
+            return text(card.fixed, self.p["label"], serif(HINT, italic=True))
         switch = ToggleSwitch(self._on(card), self.p, lambda: self._toggle(card))
         switch.setEnabled(card.usable)
         return switch
@@ -942,25 +1023,38 @@ class CardsDialog(FormWindow):
         drawn = ClickableCard(
             p, pad=8, edge=p["text-success"] if self._on(card) else p["dim"]
         )
-        drawn.column.setSpacing(2)
+        drawn.column.setSpacing(XS)
         top = QHBoxLayout()
-        top.addWidget(text(card.title, p["foreground"], serif(12.5, bold=True)), 1)
+        top.addWidget(text(card.title, p["foreground"], serif(VALUE, bold=True)), 1)
         switch = self._switch(card)
         if isinstance(switch, ToggleSwitch):
             self.switches[card.title] = switch
         top.addWidget(switch)
         drawn.column.addLayout(top)
         drawn.column.addWidget(
-            text(card.summary, p["foreground"], serif(11.5), wrap=True)
+            text(card.summary, p["foreground"], serif(HINT), wrap=True)
         )
         drawn.column.addWidget(
-            text(card.count, p["label"], serif(11, italic=True), wrap=True)
+            text(card.count, p["label"], serif(HINT, italic=True), wrap=True)
         )
         drawn.column.addStretch(1)
-        drawn.clicked = lambda: self.choose(card)
+        # Tab stops at a card, a click doesn't: after a click Enter still
+        # presses Save, not the card again.
+        drawn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        drawn.clicked = lambda: self._clicked(card, drawn)
         if not self._on(card):
             self._shade(drawn, False)
         return drawn
+
+    def _clicked(self, card: FormCard, drawn: ClickableCard) -> None:
+        """Choose `card`; a click on it also takes the focus off any other
+        card Tab reached, so Enter presses Save rather than choosing that
+        one again. Enter or Space on a card is pressed on the card that
+        holds the focus, so it stays there."""
+        held = QApplication.focusWidget()
+        if held is not None and held is not drawn and held in self.cards.values():
+            held.clearFocus()
+        self.choose(card)
 
     def _shade(self, drawn: ClickableCard, on: bool) -> None:
         """A card off is faded in place of the lift's shadow: a card has
@@ -1014,7 +1108,7 @@ def _scrolled_if_long(label: QLabel, words: str) -> QWidget:
 
 
 #: How wide a yes-or-no question's window is.
-CONFIRM_WIDTH = 460
+CONFIRM_WIDTH = NARROW
 
 
 class ConfirmDialog(FormWindow):
@@ -1035,7 +1129,7 @@ class ConfirmDialog(FormWindow):
         words = QLabel(to_html(question, p))
         words.setTextFormat(Qt.TextFormat.RichText)
         words.setWordWrap(True)
-        words.setFont(serif(13))
+        words.setFont(serif(VALUE))
         self.question = plain(question)
         self.column.addWidget(_scrolled_if_long(words, question), 1)
         self.save.clicked.connect(self.accept)
@@ -1052,8 +1146,6 @@ class ConfirmDialog(FormWindow):
 
 #: The longest notice title kept on one line.
 NOTICE_TITLE_WIDTH = 32
-#: The longest line of a notice's title set without wrapping.
-NOTICE_LINE_WIDTH = 40
 
 
 def notice_title(title: str) -> str:
@@ -1064,6 +1156,22 @@ def notice_title(title: str) -> str:
     if not colon or len(title) <= NOTICE_TITLE_WIDTH:
         return title
     return f"{action}:\n{rest}"
+
+
+def _fit_heading(heading: QLabel, room: int) -> None:
+    """Keep `heading` from widening its window past `room`. Its width is
+    the column's, not its own hint (a wrapped label's hint is a guess at a
+    pleasing line, which another system's fonts can set wider than the
+    room); and a word (or an unwrapped line) wider than the room steps the
+    heading's size down until the label's own least width fits, so nothing
+    is cut off. Measured by the label, not the font, since it rounds up."""
+    heading.setSizePolicy(
+        QSizePolicy.Policy.Ignored, heading.sizePolicy().verticalPolicy()
+    )
+    font = heading.font()
+    while heading.minimumSizeHint().width() > room and font.pointSizeF() > 1:
+        font.setPointSizeF(font.pointSizeF() - 0.5)
+        heading.setFont(font)
 
 
 class NoticeDialog(FormWindow):
@@ -1082,20 +1190,24 @@ class NoticeDialog(FormWindow):
         heading = notice_title(plain(title))
         self.heading.setText(heading)
         # Wrapping a short title leaves a gap under it, so only a line
-        # still too long after the break wraps.
+        # still wider than the paper after the break wraps.
+        margins = self.column.contentsMargins()
+        room = NARROW - margins.left() - margins.right()
+        measure = self.heading.fontMetrics()
         self.heading.setWordWrap(
-            any(len(line) > NOTICE_LINE_WIDTH for line in heading.split("\n"))
+            any(measure.horizontalAdvance(line) > room for line in heading.split("\n"))
         )
+        _fit_heading(self.heading, room)
         body = QLabel(to_html(words, p))
         body.setTextFormat(Qt.TextFormat.RichText)
         body.setWordWrap(True)
-        body.setFont(serif(13))
+        body.setFont(serif(VALUE))
         self.words = plain(words)
         self.column.addWidget(_scrolled_if_long(body, words), 1)
         self.save.clicked.connect(self.accept)
         self.cancel.hide()
         self.finish()
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(NARROW)
 
 
 # -- running steps --

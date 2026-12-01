@@ -7,7 +7,7 @@ import random
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 
-from .. import catalog, deeds, dice_text, manors
+from .. import catalog, deeds, dice_text, manors, viewing
 from .. import economics as eco
 from ..enchanted_devices import new_day
 from ..markup import escape, problem, todo
@@ -710,25 +710,29 @@ def make_record(saga: Saga, worked: Sequence[rules.Outcome]) -> SeasonRecord:
     return SeasonRecord(saga.current_year, saga.current_season, lines)
 
 
-def record_label(record: SeasonRecord) -> str:
-    """ "Spring 1220 (3 people)": a record's row in the Seasons list."""
-    return f"{record.season} {record.year} ({len(record.lines)} people)"
+def record_label(saga: Saga, record: SeasonRecord) -> str:
+    """ "Spring 1220 (3 people)": a record's row in the Seasons list,
+    counting the people whoever is looking may read."""
+    people = len(viewing.record_lines(saga, record))
+    return f"{record.season} {record.year} ({people} people)"
 
 
 def _record_cells(
     saga: Saga, record: SeasonRecord
 ) -> list[tuple[str, list[tuple[str, str]]]]:
     """A season's record grouped by covenant: each covenant's name, then
-    each person's name and what they did and what it gave (markup)."""
+    each person's name and what they did and what it gave (markup), of
+    the people whoever is looking may read."""
+    lines = viewing.record_lines(saga, record)
     order: list[str | None] = []
-    for line in record.lines:
+    for line in lines:
         if line.covenant_id not in order:
             order.append(line.covenant_id)
     groups = []
     for covenant_id in order:
         covenant = saga.covenant(covenant_id)
         people = []
-        for line in record.lines:
+        for line in lines:
             if line.covenant_id != covenant_id:
                 continue
             if not line.activity:
@@ -738,11 +742,13 @@ def _record_cells(
                     f"{line.activity}: {line.what}" if line.what else line.activity
                 )
                 if line.result.startswith("not carried out"):
-                    did += f" -- {problem(escape(line.result))}"
+                    did += f" — {problem(escape(line.result))}"
                 elif line.result:
-                    did += f" -- {escape(line.result)}"
+                    did += f" — {escape(line.result)}"
             people.append((line.name, did))
-        groups.append((covenant.name if covenant else "No covenant", people))
+        groups.append(
+            (viewing.name_of(covenant) if covenant else "No covenant", people)
+        )
     return groups
 
 
@@ -750,7 +756,7 @@ def record_text(saga: Saga, record: SeasonRecord) -> str:
     """A season's record as markup: grouped by covenant, one line a person
     with what they did and what it gave."""
     lines = [f"[b]{record.season} {record.year}[/]"]
-    if not record.lines:
+    if not viewing.record_lines(saga, record):
         return lines[0] + "\n[dim]Nobody's season was planned or applied.[/]"
     for heading, people in _record_cells(saga, record):
         lines += ["", f"[b]{escape(heading)}[/]"]

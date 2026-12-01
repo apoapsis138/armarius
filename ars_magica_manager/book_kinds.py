@@ -158,7 +158,7 @@ PHYSICAL_FORMS: dict[str, Kind] = {
         Kind(
             "Edition de luxe",
             summary="A sumptuous gift copy, heavy to study from: Quality "
-            "reduced by up to (Scribe + Binder + Illuminator) / 2 -- enter it "
+            "reduced by up to (Scribe + Binder + Illuminator) / 2 — enter it "
             "as reduced.",
         ),
         Kind(
@@ -168,7 +168,7 @@ PHYSICAL_FORMS: dict[str, Kind] = {
         Kind(
             "Ex libris",
             summary="A cheap copy for visitors, with no resonant materials; "
-            "often damaged -- enter the Quality it has.",
+            "often damaged — enter the Quality it has.",
         ),
         Kind(
             "Holographic",

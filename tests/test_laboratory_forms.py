@@ -74,7 +74,7 @@ def test_specialization_sources_add_edit_delete_and_refuse_zero():
     assert ops.add and ops.edit and ops.remove
     add = ops.add()
     assert isinstance(add, commands.Form)
-    assert (add.title, add.save_label) == ("Add a Specialization source", "Add")
+    assert (add.title, add.save_label) == ("Add a Specialization Source", "Add")
     zero = _values(add, {"specialization": "Terram", "points": "0"})
     assert add.validate is not None and add.validate(zero) == "Points can't be 0."
     _saved(add, {"specialization": "Terram", "points": "1", "source": "Cave"})
@@ -82,7 +82,7 @@ def test_specialization_sources_add_edit_delete_and_refuse_zero():
     assert ops.rows() == ["Terram +1 (Cave)"]
     edit = ops.edit(0)
     assert isinstance(edit, commands.Form)
-    assert edit.title == "Edit a Specialization source"
+    assert edit.title == "Edit a Specialization Source"
     _saved(edit, {"points": "-2"})
     assert lab.specialties[0].points == -2
     confirm = ops.remove(0)
@@ -152,7 +152,7 @@ def test_rooms_and_equipment_add_edit_delete():
     lab = _saga_with_bare_laboratory().laboratories[0]
     for section, attribute, title in (
         ("section-lab-rooms", "rooms", "Add a Room"),
-        ("section-lab-items", "inventory_items", "Add an Equipment & Stores entry"),
+        ("section-lab-items", "inventory_items", "Add an Equipment & Stores Entry"),
     ):
         ops = lf.named_ops(lab, section)
         assert ops.add and ops.edit and ops.remove

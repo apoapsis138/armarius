@@ -228,7 +228,7 @@ def test_a_tournament_season_counts_toward_prudhomme():
     assert fields["reputation"].value == "0"
     lines = form.apply({"reputation": "0", "prize": True, "company": True})
     assert knight.reputations[0].score == 2
-    assert lines[0].startswith("Prudhomme: 2 experience point(s) (2 as a knight)")
+    assert lines[0].startswith("Prudhomme: 2 experience points (2 as a knight)")
     assert knight.diary[-1].name == "A season at the tourney"
 
 

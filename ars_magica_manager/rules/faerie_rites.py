@@ -49,6 +49,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from ..markup import plural
 from ..models import Character, ScoredTrait, TraditionDef, TraditionEffect
 from . import faerie_sympathy
 from . import hedge_effects as he
@@ -191,8 +192,8 @@ def rite_notes(
     if level:
         conjure = CONJURE in effect.uses
         line = (
-            f"needs {need} point(s) of the Sympathy Traits that apply to its "
-            "target, negatives by their size"
+            f"needs {plural(need, 'point')} of the Sympathy Traits that apply "
+            "to its target, negatives by their size"
             + (", the Traits of both states for a change" if conjure else "")
         )
         if need > have:

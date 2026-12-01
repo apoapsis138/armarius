@@ -34,6 +34,7 @@ from .. import (
     neighbour_filter,
     neighbours,
     open_stories,
+    page_summary,
     picture_files,
     players,
     seat,
@@ -56,6 +57,7 @@ from ..models import Character, Creature, Neighbour, Saga, Session, Tribunal
 from ..picture_files import PictureSource
 from ..references import Fact, Ref
 from ..sections import (
+    BESTIARY_SECTION,
     CONFLICT_BATTLES_SECTION,
     FIGHTS_SECTION,
     PLAYERS_SECTION,
@@ -69,11 +71,15 @@ from ..sheets import saga_content as scs
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
-from .figures import fact_grid
+from .editing import empty_line, empty_list, section
+from .figures import card_facts, compact_figures, fact_grid
+from .medallions import ROOM, Medallion
 from .menus import ICONS as menu_icons
 from .menus import Placer
 from .saga_settings import SettingsChapter
 from .style.ornaments import FleuronButton, ShortRule
+from .style.pieces import COMPACT_PICTURE, NameTitle
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .troupe_print import print_troupe
 from .widgets import (
@@ -85,7 +91,6 @@ from .widgets import (
     chapter_title,
     chip_row,
     clear_layout,
-    display_name,
     edit_button,
     filter_choice,
     scrolling_page,
@@ -153,13 +158,75 @@ def divider(words: str, p: Palette) -> QWidget:
     words in italics under it."""
     box = QWidget()
     column = QVBoxLayout(box)
-    column.setContentsMargins(0, 4, 0, 0)
+    column.setContentsMargins(0, XS, 0, 0)
     column.setSpacing(0)
     column.addWidget(ShortRule(p))
-    label = text(words, p["label"], serif(12, italic=True))
+    label = text(words, p["label"], serif(LABEL, italic=True))
     label.setAlignment(Qt.AlignmentFlag.AlignHCenter)
     column.addWidget(label)
     return box
+
+
+class HeaderSymbol(QLabel):
+    """A record's symbol (the art at `path`) at the head of its page,
+    `size` pixels across, COMPACT_PICTURE in the compact header."""
+
+    def __init__(self, path: Path, colour: str, size: int) -> None:
+        super().__init__()
+        self.path, self.colour, self.size_ = path, colour, size
+        self.set_compact(False)
+
+    def set_compact(self, compact: bool) -> None:
+        side = min(self.size_, COMPACT_PICTURE) if compact else self.size_
+        self.setPixmap(pictures.pixmap(self.path, self.colour, side, 2.0))
+
+
+class RecordHeader(QWidget):
+    """The header over a record's page (a row: `row`), with its `title`
+    and `symbol`. It has two forms, full and compact, the window choosing
+    (set_compact): compact, each part told to take its compact form (the
+    title, the symbol (a medallion in its place too), its seals and dials,
+    and any `switches` the page adds, such as its Characteristic cards'
+    one row)."""
+
+    def __init__(self, title: NameTitle, symbol: QWidget | None = None) -> None:
+        super().__init__()
+        self.title, self.symbol = title, symbol
+        self.compact = False
+        self.switches: list[Callable[[bool], None]] = []
+        #: A medallion symbol's own radius, to go back to from compact.
+        self.radius = symbol.radius if isinstance(symbol, Medallion) else 0.0
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(M)
+        if symbol is not None:
+            self.row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
+        self.row.addWidget(title, 0, Qt.AlignmentFlag.AlignTop)
+        self.row.addStretch(1)
+
+    def set_compact(self, compact: bool) -> None:
+        """Take the compact form (or the full one); nothing to do when it
+        is already in that form."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self.title.set_compact(compact)
+        if isinstance(self.symbol, HeaderSymbol):
+            self.symbol.set_compact(compact)
+        elif isinstance(self.symbol, Medallion):
+            least = min(self.radius, COMPACT_PICTURE / ROOM)
+            self.symbol.set_radius(least if compact else self.radius)
+        compact_figures(self, compact)
+        for switch in self.switches:
+            switch(compact)
+
+
+def record_header(
+    title: str, subtitle: str, p: Palette, symbol: QWidget | None = None
+) -> RecordHeader:
+    """A record's header: `symbol`, the name with a rubricated initial and
+    the line under it; the page adds the rest of the row after it."""
+    return RecordHeader(NameTitle(title, subtitle, p), symbol)
 
 
 def page_header(
@@ -168,42 +235,28 @@ def page_header(
     p: Palette,
     concept: str | None = None,
     emblem: QWidget | None = None,
-) -> QWidget:
+) -> RecordHeader:
     """A page's title: an icon (or `emblem` in its place), the name with a
     rubricated initial and the line under it, as the Character sheet
     opens."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(14)
-    if emblem is not None:
-        row.addWidget(emblem, 0, Qt.AlignmentFlag.AlignTop)
-    elif concept is not None:
-        symbol = QLabel()
-        symbol.setPixmap(pictures.pixmap(artwork.icon(concept), p["heading"], 48, 2.0))
-        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
-    names = QVBoxLayout()
-    names.setSpacing(0)
-    names.addWidget(display_name(title, p))
-    if subtitle:
-        names.addWidget(text(subtitle, p["label"], serif(12.5, italic=True)))
-    row.addLayout(names)
-    row.addStretch(1)
-    return box
+    symbol = emblem
+    if symbol is None and concept is not None:
+        symbol = HeaderSymbol(artwork.icon(concept), p["heading"], COMPACT_PICTURE)
+    return record_header(title, subtitle, p, symbol)
 
 
 def card_title(
     card: Card, title: str, subtitle: str, p: Palette, symbol: QLabel | None
 ) -> None:
     top = QHBoxLayout()
-    top.setSpacing(10)
+    top.setSpacing(S)
     if symbol is not None:
         top.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
     names = QVBoxLayout()
     names.setSpacing(0)
-    names.addWidget(text(title, p["foreground"], serif(16, bold=True), wrap=True))
+    names.addWidget(text(title, p["foreground"], serif(HEADING, bold=True), wrap=True))
     if subtitle:
-        names.addWidget(text(subtitle, p["label"], serif(11.5, italic=True), wrap=True))
+        names.addWidget(text(subtitle, p["label"], serif(HINT, italic=True), wrap=True))
     top.addLayout(names, 1)
     card.column.addLayout(top)
 
@@ -308,13 +361,12 @@ class SagaShelf(QWidget):
                 symbol_label(artwork.icon("saga"), p),
             )
             card.column.addWidget(
-                fact_grid(
+                card_facts(
                     [
                         cs.Fact("Covenants", str(figures.covenants)),
                         cs.Fact("Characters", str(figures.characters)),
                     ],
                     p,
-                    2,
                 )
             )
             delete = edit_button(
@@ -367,7 +419,7 @@ class SagaShelf(QWidget):
                 else text(
                     "No sagas yet: New Saga starts one.",
                     p["dim"],
-                    serif(13, italic=True),
+                    serif(VALUE, italic=True),
                 ),
             )
         )
@@ -400,7 +452,7 @@ def lab_card(figures: ov.LabCard, p: Palette, open_: Open) -> QWidget:
         p,
         symbol_label(artwork.icon("laboratory"), p),
     )
-    card.column.addWidget(fact_grid(list(figures.facts), p, 4))
+    card.column.addWidget(card_facts(list(figures.facts), p))
     card.clicked = lambda: open_(figures.id)
     return card
 
@@ -415,13 +467,13 @@ def action_rows(rows: Sequence[tuple[QWidget, str]], p: Palette) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(16)
-    grid.setVerticalSpacing(14)
+    grid.setHorizontalSpacing(L)
+    grid.setVerticalSpacing(M)
     grid.setColumnStretch(1, 1)
     for row, (button, detail) in enumerate(rows):
         grid.addWidget(button, row, 0, Qt.AlignmentFlag.AlignTop)
         grid.addWidget(
-            text(detail, p["label"], serif(12.5, italic=True), wrap=True), row, 1
+            text(detail, p["label"], serif(VALUE, italic=True), wrap=True), row, 1
         )
     return box
 
@@ -440,7 +492,7 @@ def neighbour_card(
     )
     facts = region_sheet.card_facts(saga, neighbour)
     if facts:
-        card.column.addWidget(fact_grid(facts, p, 1))
+        card.column.addWidget(card_facts(facts, p))
     card.clicked = lambda: open_neighbour(neighbour.id)
     return card
 
@@ -509,10 +561,10 @@ class NeighbourFilterBar(QWidget):
         )
         row = QHBoxLayout(self)
         # Level with the heading's words beside it.
-        row.setContentsMargins(0, 8, 0, 0)
-        row.setSpacing(10)
+        row.setContentsMargins(0, S, 0, 0)
+        row.setSpacing(S)
         row.addStretch(1)
-        row.addWidget(text("Show", p["dim"], serif(12, italic=True)))
+        row.addWidget(text("Show", p["dim"], serif(LABEL, italic=True)))
         shown = [(self.region, wanted.region), (self.kind, wanted.kind)]
         if self.tribunal is not None:
             shown.insert(0, (self.tribunal, wanted.tribunal))
@@ -566,10 +618,10 @@ def story_card(
         symbol_label(artwork.icon("threat"), p),
     )
     facts = [Fact("Concerns", open_stories.concerns_text(saga, story.covenant, entry))]
-    card.column.addWidget(fact_grid(facts, p, 1))
+    card.column.addWidget(card_facts(facts, p))
     if entry.details.strip():
         card.column.addWidget(
-            text(entry.details.strip(), p["foreground"], serif(12.5), wrap=True)
+            text(entry.details.strip(), p["foreground"], serif(VALUE), wrap=True)
         )
     chapters = story_chapters.story_chapters(story.covenant, entry)
     if chapters:
@@ -577,7 +629,7 @@ def story_card(
             text(
                 "\n".join(f"{c.when}: {c.words}" for c in chapters),
                 p["label"],
-                serif(12, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -585,7 +637,7 @@ def story_card(
         saga, lambda covenant: diary_forms.covenant_diary_ops(saga, covenant)
     )
     line = QHBoxLayout()
-    line.setSpacing(6)
+    line.setSpacing(S)
     if ops.edit is not None:
         edit = ops.edit
         line.addWidget(edit_button("Edit", p, lambda: run(edit(row))))
@@ -617,14 +669,14 @@ def stories_part(saga: Saga, p: Palette, run: Callable[[Command], None]) -> QWid
     part = QWidget()
     column = QVBoxLayout(part)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(12)
+    column.setSpacing(M)
     column.addWidget(chapter_title(open_stories.title(saga), p))
     count = len(open_stories.stories(saga))
     if count:
         column.addWidget(card_grid([story_card(saga, i, p, run) for i in range(count)]))
     else:
         column.addWidget(
-            text(open_stories.grid(saga).empty, p["dim"], serif(12.5, italic=True))
+            text(open_stories.grid(saga).empty, p["dim"], serif(VALUE, italic=True))
         )
     return part
 
@@ -641,7 +693,7 @@ def _tribunals_parts(
         chapter_title(f"Tribunals ({len(courts)})", p),
         card_grid(listed, 2)
         if listed
-        else text("None.", p["dim"], serif(12.5, italic=True)),
+        else text("None.", p["dim"], serif(VALUE, italic=True)),
     ]
 
 
@@ -688,7 +740,7 @@ def _by_place(saga: Saga, p: Palette, follow: Callable[[Ref], None]) -> QWidget:
     rows = region_sheet.by_place(saga)
     if not rows:
         return text(
-            "No places yet: add one under Places.", p["dim"], serif(12.5, italic=True)
+            "No places yet: add one under Places.", p["dim"], serif(VALUE, italic=True)
         )
     by_href: dict[str, Ref] = {}
     lines = []
@@ -705,7 +757,7 @@ def _by_place(saga: Saga, p: Palette, follow: Callable[[Ref], None]) -> QWidget:
             f'text-decoration:none">{name}</a>'
             f'&nbsp;&nbsp;<span style="color:{p["label"]}">{html.escape(row.what)}</span>'
         )
-    label = text("<br>".join(lines), p["foreground"], serif(13), wrap=True)
+    label = text("<br>".join(lines), p["foreground"], serif(VALUE), wrap=True)
     label.setTextFormat(Qt.TextFormat.RichText)
     # A wrapped label asks for the width of its longest line; let it take
     # the column's width instead, wrapping the rest.
@@ -748,7 +800,7 @@ def region_chapter(
     groups = QWidget()
     holder = QVBoxLayout(groups)
     holder.setContentsMargins(0, 0, 0, 0)
-    holder.setSpacing(12)
+    holder.setSpacing(M)
     bar = NeighbourFilterBar(saga, p) if saga.neighbours else None
 
     def heading(words: str, first: bool) -> QWidget:
@@ -778,7 +830,7 @@ def region_chapter(
             if bar is not None:
                 holder.addWidget(bar)
             holder.addWidget(
-                text("None match the filter.", p["dim"], serif(12.5, italic=True))
+                text("None match the filter.", p["dim"], serif(VALUE, italic=True))
             )
 
     #: The groups whose every card was asked for.
@@ -797,7 +849,7 @@ def region_chapter(
     if new is not None:
         parts.append(card_grid(with_new([], new)))
     elif not saga.neighbours:
-        parts.append(text("None yet.", p["dim"], serif(12.5, italic=True)))
+        parts.append(text("None yet.", p["dim"], serif(VALUE, italic=True)))
     return scrolling_page(p, *parts, stories_part(saga, p, run))
 
 
@@ -815,7 +867,7 @@ def creature_card(
         symbol_label(artwork.icon(creatures.icon_concept(creature)), p),
     )
     facts = [f for f in crs.facts(saga, creature) if f.label in ("Size", "Found at")]
-    card.column.addWidget(fact_grid(facts, p, 2))
+    card.column.addWidget(card_facts(facts, p))
     card.clicked = lambda: open_creature(creature.id)
     return card
 
@@ -833,9 +885,8 @@ def bestiary_part(
     return [
         chapter_title("The Bestiary", p),
         fact_grid(crs.bestiary_facts(saga), p, 3),
-        card_grid(listed)
-        if listed
-        else text("None yet.", p["dim"], serif(12.5, italic=True)),
+        *([card_grid(listed)] if listed else []),
+        *([] if cards else [empty_list(BESTIARY_SECTION, new is not None, p)]),
     ]
 
 
@@ -852,7 +903,7 @@ def store_card(
         p,
         symbol_label(artwork.icon(store.icon), p),
     )
-    card.column.addWidget(fact_grid(stores.card_facts(saga, store), p, 3))
+    card.column.addWidget(card_facts(stores.card_facts(saga, store), p))
     card.clicked = lambda: open_store(store.key)
     return card
 
@@ -872,17 +923,19 @@ def battle_card(
     row = battles.grid(saga).rows[index]
     card = Card(p, pad=16)
     top = QHBoxLayout()
-    top.setSpacing(10)
+    top.setSpacing(S)
     top.addWidget(symbol_label(artwork.icon("lord"), p), 0, Qt.AlignmentFlag.AlignTop)
     names = QVBoxLayout()
     names.setSpacing(0)
-    names.addWidget(text(entry.name, p["foreground"], serif(16, bold=True), wrap=True))
+    names.addWidget(
+        text(entry.name, p["foreground"], serif(HEADING, bold=True), wrap=True)
+    )
     when = (
         f"{entry.season} {entry.year}"
         + (f", {entry.place}" if entry.place else "")
         + (", at sea" if entry.at_sea else "")
     )
-    names.addWidget(text(when, p["label"], serif(11.5, italic=True), wrap=True))
+    names.addWidget(text(when, p["label"], serif(HINT, italic=True), wrap=True))
     top.addLayout(names, 1)
     card.column.addLayout(top)
     facts = [
@@ -894,7 +947,7 @@ def battle_card(
     if entry.at_sea:
         # A fleet battle: its ships, whose count sets the Weight of Numbers.
         facts.insert(2, Fact("Ships", battles.ships_text(saga, entry)))
-    card.column.addWidget(fact_grid(facts, p, 1))
+    card.column.addWidget(card_facts(facts, p))
     plays = (
         []
         if seat.read_only()
@@ -940,7 +993,7 @@ def _verb_line(card: Card, buttons: list[QPushButton]) -> None:
     if not buttons:
         return
     line = QHBoxLayout()
-    line.setSpacing(6)
+    line.setSpacing(S)
     for button in buttons:
         line.addWidget(button)
     line.addStretch(1)
@@ -962,7 +1015,7 @@ def fight_card(
     card = ClickableCard(p, pad=16)
     card_title(card, fight.name, row[4], p, symbol_label(artwork.icon("combat"), p))
     facts = [Fact("When", row[1]), Fact("Sides", row[2]), Fact("Standing", row[3])]
-    card.column.addWidget(fact_grid(facts, p, 1))
+    card.column.addWidget(card_facts(facts, p))
     _verb_line(card, card_verbs(ops, index, run, p))
     card.clicked = lambda: open_fight(fight.id)
     return card
@@ -990,7 +1043,7 @@ def siege_card(
         Fact("Defenses", row[4]),
         Fact("Supplies", row[5]),
     ]
-    card.column.addWidget(fact_grid(facts, p, 2))
+    card.column.addWidget(card_facts(facts, p))
     _verb_line(card, card_verbs(ops, index, run, p))
     card.clicked = lambda: open_siege(siege.id)
     return card
@@ -1010,7 +1063,7 @@ def conflicts_chapter(
         chapter_title(CONFLICTS_CHAPTER, p),
         fact_grid(conflicts.header_facts(saga), p, 5),
     ]
-    for title, section, cards in (
+    for title, section_id, cards in (
         (
             battles.title(saga),
             CONFLICT_BATTLES_SECTION,
@@ -1036,21 +1089,16 @@ def conflicts_chapter(
             ],
         ),
     ):
-        add = ops[section].add
-        head = QWidget()
-        line = QHBoxLayout(head)
-        line.setContentsMargins(0, 8, 0, 0)
-        line.addWidget(text(title, p["heading"], serif(16, bold=True)))
-        line.addStretch(1)
-        if add is not None:
-            line.addWidget(
-                edit_button("Add", p, lambda add=add: run(add()), "add"),
-            )
-        parts.append(head)
+        add = ops[section_id].add
         parts.append(
-            card_grid(cards)
-            if cards
-            else text("None yet.", p["dim"], serif(12.5, italic=True))
+            section(
+                title,
+                p,
+                card_grid(cards) if cards else empty_line(ops[section_id], p),
+                buttons=[]
+                if add is None
+                else [edit_button("Add", p, lambda add=add: run(add()), "add")],
+            )
         )
     return scrolling_page(p, *parts)
 
@@ -1068,7 +1116,7 @@ def covenant_card(
         p,
         symbol_label(artwork.icon("covenant"), p),
     )
-    card.column.addWidget(fact_grid(list(figures.facts), p, 5))
+    card.column.addWidget(card_facts(list(figures.facts), p))
     card.clicked = lambda: open_covenant(figures.id)
     return card
 
@@ -1085,7 +1133,7 @@ def tribunal_card(
         p,
         symbol_label(artwork.icon("tribunal"), p),
     )
-    card.column.addWidget(fact_grid(tribunal_sheet.facts(saga, tribunal)[5:], p, 3))
+    card.column.addWidget(card_facts(tribunal_sheet.facts(saga, tribunal)[5:], p))
     card.clicked = lambda: open_tribunal(tribunal.id)
     return card
 
@@ -1120,7 +1168,7 @@ def session_card(saga: Saga, session: Session, p: Palette) -> Card:
         sessions.castings_line(saga, session),
     ):
         if line:
-            card.column.addWidget(text(line, p["foreground"], serif(12.5), wrap=True))
+            card.column.addWidget(text(line, p["foreground"], serif(VALUE), wrap=True))
     return card
 
 
@@ -1129,7 +1177,7 @@ def _sessions_part(saga: Saga, p: Palette) -> list[QWidget]:
     recent played."""
 
     def quiet(words: str) -> QWidget:
-        return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+        return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
     coming = sessions.next_planned(saga)
     parts: list[QWidget] = [chapter_title("Next Session", p)]
@@ -1161,7 +1209,7 @@ def _stewards_part(saga: Saga, p: Palette) -> list[QWidget]:
             for c in kept
         )
         rows.append(
-            text(f"{player.name}: {names}", p["foreground"], serif(12.5), wrap=True)
+            text(f"{player.name}: {names}", p["foreground"], serif(VALUE), wrap=True)
         )
     if not rows:
         return []
@@ -1222,7 +1270,7 @@ def troupe_chapter(
     }
 
     def quiet(words: str) -> QWidget:
-        return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+        return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
     # A player seated here (seat.py) is met by their own characters first,
     # then the rest of the troupe's.
@@ -1253,7 +1301,7 @@ def troupe_chapter(
                 f"{teaching.line(saga, r)}: answer it in Teaching Requests on "
                 "This Season.",
                 p["foreground"],
-                serif(12.5, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
             for r in asks
@@ -1346,14 +1394,15 @@ class SagaPage(QWidget):
         self.open_covenant = open_covenant
         self.open_character, self.open_laboratory = open_character, open_laboratory
         column = QVBoxLayout(self)
-        column.setContentsMargins(18, 12, 12, 8)
-        column.setSpacing(10)
-        column.addWidget(page_header(saga.name, ov.saga_card(saga).subtitle, p, "saga"))
+        column.setContentsMargins(L, M, M, S)
+        column.setSpacing(S)
+        self.header = page_header(saga.name, ov.saga_card(saga).subtitle, p, "saga")
+        column.addWidget(self.header)
         if saga.description:
             column.addWidget(
-                text(saga.description, p["foreground"], serif(13), wrap=True)
+                text(saga.description, p["foreground"], serif(VALUE), wrap=True)
             )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.saga(saga))
         opens: dict[str, Callable[[Any], None]] = {
             "character": open_character,
             "covenant": open_covenant,
@@ -1476,13 +1525,13 @@ class SagaPage(QWidget):
             parts.append(
                 card_grid(listed, across)
                 if listed
-                else text("None.", p["dim"], serif(12.5, italic=True))
+                else text("None.", p["dim"], serif(VALUE, italic=True))
             )
         return scrolling_page(p, *parts)
 
     def _seasons(self, open_seasons: Callable[[], None]) -> QWidget:
         p, saga = self.p, self.saga
-        kept = len(saga.season_records)
+        kept = len(viewing.season_records(saga))
         past = ClickableCard(p, pad=16)
         card_title(
             past,
@@ -1491,13 +1540,13 @@ class SagaPage(QWidget):
             p,
             symbol_label(artwork.icon("season"), p),
         )
-        past.column.addWidget(fact_grid([cs.Fact("Recorded", str(kept))], p, 4))
+        past.column.addWidget(card_facts([cs.Fact("Recorded", str(kept))], p))
         past.clicked = open_seasons
         self.seasons = past
         heading = QWidget()
         row = QHBoxLayout(heading)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
+        row.setSpacing(S)
         row.addWidget(chapter_title("The Date", p), 1)
         for button in self._buttons("Seasons"):
             row.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
@@ -1508,7 +1557,7 @@ class SagaPage(QWidget):
                 f"It is {saga.current_season} {saga.current_year}. Advance Season, "
                 "at the top of the window, plays the season out.",
                 p["foreground"],
-                serif(13),
+                serif(VALUE),
                 wrap=True,
             ),
             chapter_title("Records", p),
@@ -1527,7 +1576,7 @@ class SagaPage(QWidget):
             p,
             symbol_label(artwork.icon("library"), p),
         )
-        content.column.addWidget(fact_grid(scs.header_facts(self.saga), p, 4))
+        content.column.addWidget(card_facts(scs.header_facts(self.saga), p))
         content.clicked = open_content
         self.content = content
         return content
@@ -1574,7 +1623,7 @@ class SagaPage(QWidget):
         parts: list[QWidget] = [
             action_rows(rows, p)
             if rows
-            else text("Nothing to manage.", p["dim"], serif(12.5, italic=True))
+            else text("Nothing to manage.", p["dim"], serif(VALUE, italic=True))
         ]
         if players is not None and viewing.reads(part=PLAYERS_SECTION):
             # Who may sign in, beside Host for Players (the host's only).
@@ -1589,7 +1638,7 @@ class SagaPage(QWidget):
                     "the host's to change, on their own computer: the Players, "
                     "and Host for Players.",
                     p["dim"],
-                    serif(12.5, italic=True),
+                    serif(VALUE, italic=True),
                     wrap=True,
                 )
             )

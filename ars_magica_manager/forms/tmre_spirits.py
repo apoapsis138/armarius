@@ -13,7 +13,7 @@ from .. import scene_aura, table_rolls
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
-from ..markup import BULLET, escape
+from ..markup import BULLET, escape, plural
 from ..models import Character, Saga
 from ..rules import dice, penetration, realms
 from ..rules import hybrid_magic as hybrid
@@ -364,7 +364,10 @@ def _seasons(points: int, level: int) -> str:
     if points <= 0:
         return "no points a season: it can't be invented."
     seasons = round_up(level / points)
-    return f"{points} point(s) a season, {seasons} season(s) for level {level}."
+    return (
+        f"{plural(points, 'point')} a season, "
+        f"{plural(seasons, 'season')} for level {level}."
+    )
 
 
 def lines(character: Character, values: dict[str, Any]) -> list[str]:
@@ -457,8 +460,8 @@ def _daimon_pact(character: Character, values: dict[str, Any], might: int) -> li
     pact = ts.daimon_pact(level, might, gathered)
     theurgist = ts.HERMETIC_THEURGY in ts.held_virtues(character)
     said = [
-        f"Each casting that penetrates the Daimon's Might gathers {pact.points} "
-        f"point(s) (level {level} - Might {might}); the Aspect comes at {might}."
+        f"Each casting that penetrates the Daimon's Might gathers "
+        f"{plural(pact.points, 'point')} (level {level} - Might {might}); the Aspect comes at {might}."
     ]
     if pact.at_once:
         said.append("Twice its Might: one penetrating casting calls it.")
@@ -582,7 +585,8 @@ def _familiar(character: Character, values: dict[str, Any], might: int) -> list[
         f"worse aura {aura:+d}) against {level} (Might + 25): "
         + ("enough" if total >= level else "short")
         + f"; {ts.bonding_vis(total)} pawn(s) of {technique} or {form} vis.",
-        f"{ts.familiar_pyramid_points(might)} point(s) buy its Intelligence, "
+        f"{plural(ts.familiar_pyramid_points(might), 'point')} for its "
+        "Intelligence, "
         "Perception and Communication.",
         "The Hekate Cord adds its score to a Stamina roll for each Might point "
         "the familiar spends (up to 5).",
@@ -608,7 +612,7 @@ def _blending(values: dict[str, Any]) -> list[str]:
     level = ts.blending_level(bonuses)
     return [
         f"A Rego Vim effect (Muto, Corpus and the item's Form requisites) of "
-        f"level {level}; {ts.blending_warping(level)} Warping Point(s).",
+        f"level {level}; {plural(ts.blending_warping(level), 'Warping Point')}.",
         "They may attune one of its bonuses in the first season.",
     ]
 

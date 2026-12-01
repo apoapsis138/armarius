@@ -168,7 +168,7 @@ A character's node shows its type, such as "Leandro (magus)". A covenant, labora
 ### What the keys act on
 <!-- help: workspace-keys -->
 
-**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry.
+**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry. An empty section says what it holds and, where you may add, what adds the first, such as "No Favours yet: a adds the first." The desktop names its button instead, such as Add.
 
 - **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
 - **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.
@@ -220,7 +220,25 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A record's page is a book of chapters. The rail on the left lists them, and a click shows one. A chapter longer than the window scrolls. Come back to a page and it opens on the chapter you left it at, until the app is closed.
 - Click a card or row to choose it. A card for a covenant, person, laboratory or familiar opens its page.
 - The trail goes back up. Leaving a page cancels a form left open on it.
+- **Tab** moves from the rail, where a page starts, through the chapter on show and the Inspector, then the page's header and the top bar, the window's own buttons last. **Shift+Tab** goes back. On the rail, Up and Down turn to the chapter above or below. Space presses the button Tab is on. On a card, the "New" cards among them, Enter or Space does what a click does, and a card below the window's edge scrolls into view.
+- Whatever Tab lands on, a button, chip, card, list or chapter on the rail, wears a ring in the theme's heading ink. A card's ring is drawn just outside its edge, so a chosen card shows its own outline and the ring together. It goes at the next click, and comes back at the next key.
+- In a form, Tab goes through its fields from the top, then its buttons, then the title bar's. Hold **Alt** and each label shows a letter underlined: press it to jump to that field. On a tick box it ticks or unticks it, and on a field chosen from a list it opens the list. In a box of several lines, Tab moves on rather than typing a tab.
 - Drag the app's name in the middle of the top bar to move the window, and double-click it to maximise. Resize it from its edges and corners. A form opens inside the screen, shrunk to fit if it must. See [How to fit the window to your screen](help:guide-window-size).
+
+### On a short screen
+<!-- help: workspace-compact; gui -->
+
+When the window is under about 800 pixels tall, such as on a 1366×768 laptop, each page's header gets smaller so more of the chapters on the left fit:
+
+- The name is set smaller, with its line beside it on the same row instead of under it.
+- The portrait, symbol or House is 48 pixels square, and the seals and dials beside it are smaller.
+- The chapters on the left sit closer together.
+- The Characteristic cards sit in one row. On a laboratory, the compass rose and each card's working line are left out. Click a card to see its working in the Inspector.
+- **Advance Season**, at the foot of the chapters, is one line: a small medallion beside "Spring 1220 · Advance".
+
+Make the window taller and the full header comes back, with the cards in one row or two as chosen in **Manage**. The season band across the top doesn't change.
+
+The rail of chapters is as wide as its longest label. A label too long even for the widest rail ends in "…", and pointing at it shows the whole name.
 
 ### What the buttons act on
 <!-- help: workspace-keys; gui -->
@@ -247,6 +265,8 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 <!-- help: workspace-status; gui -->
 
 The Inspector, on the right of a record's page, shows in full whatever you last clicked on the page, such as a row, a card, a book or a spell.
+
+Until you click something, it shows a short summary of the page: how many magi, companions, grogs and laboratories a covenant has; how many Virtues and Flaws, Specializations and stores a laboratory has; the season and how many seasons are recorded and planned on the Seasons page; and so on for every page. Where the header just above already gives the record's line and facts (a character's, familiar's, creature's, laboratory's, covenant's or Tribunal's page, and Saga Content), the summary adds only what it lacks, such as a character's age and laboratory, a laboratory's Virtues and Flaws, or how many traditions Saga Content offers. Once you click something, the summary comes back when the page is next drawn, such as when you open it again.
 
 The theme is the look the whole app is drawn in: Scriptorum (aged parchment and iron gall ink), Scriptorum Dark (vellum by candlelight), or a House's own. Choose it in the [Settings window](help:settings-window), from the gear at the right of the top bar. The desktop remembers your choice on this computer and opens in it next time.
 
@@ -427,8 +447,8 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - **Saga Details** shows the Name, Storyguide and Description, and **Edit Saga** changes them.
 - **Content in Play** holds Saga Content's card, which counts the books in play, the catalogs, House Rules and spells. Click it to open [Saga Content](help:saga-content), where the books in play, catalogs, goods, House Rules, mystery cults, spells and Sessions are all set.
 - A card's first line names the setting, and the line under it says briefly what it does. Click the card to read it in full in the Inspector, with its source for an optional rule.
-- A **switch** at a card's upper right turns the setting on or off at once, as a book's chip does on Books in Play. There's no Save, and the Inspector has the same switch.
-- A **chip** at the upper right shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it.
+- A **switch** at a card's upper right turns the setting on or off at once, as a book's chip does on Books in Play. There's no Save, and the Inspector has the same switch. Where the saga can't be changed, the switch still shows whether the setting is on, and a click on it opens the card.
+- A **dropdown** under a card's name shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it. A player, who can't change the saga, sees the setting as a label instead.
 - Click **Medallion Style** to see an example of every set in the Inspector, with the one in use marked. The set draws every medallion on the desktop, the seasons' and the figures', such as an aura or a covenant's Loyalty.
 - **Ruling Templates** opens as a ledger, each template's name in red beside its words. A row too long for the window ends in dots. Hover over it, or maximise the window, to read it all.
 - **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
@@ -894,6 +914,10 @@ Edit (`e`) opens the record it's dealt with on.
 
 What's coming in the seasons ahead, from this one to the end of the span, a season at a time. Nothing here is kept as a list. Each part of the saga is asked what it has coming.
 
+<!-- gui -->
+It's laid out as a calendar, a year to a row and a season to a column. A season with nothing in it at either end is left out, so the cards spread across the page.
+<!-- /gui -->
+
 - **Tribunal**: each Tribunal's next meeting, and the season notice of its open cases is due.
 - **Neighbours** and **Income**: each town's fairs and markets. A fair a covenant trades at is its income roll.
 - **Places**: each place's dated triggers.
@@ -909,7 +933,7 @@ Show (Edit on the Seasons panel) narrows the list to one kind of entry.
 More (`m`) > [Travel](help:travel) works out a journey.
 <!-- /tui -->
 <!-- gui -->
-The chips under the title narrow the cards to one kind of entry. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
+The chips under the title narrow the cards to one kind of entry, and the one shown is filled. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
 <!-- /gui -->
 
 ## Undertakings
@@ -984,6 +1008,8 @@ in the details panel.
 <!-- gui -->
 in its chapter.
 <!-- /gui -->
+A player reads only the lines of characters, covenants and laboratories they
+know of, and the seasons that have one (or in which nobody's season was planned).
 See [Seasons](help:seasons).
 
 # Saga Content
@@ -1039,7 +1065,7 @@ A book line's books that the app doesn't have yet are left out until it does.
 
 Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. A book out of play is drawn faded.
 
-Click a supplement's **In play** or **Not in play** chip to put it in play or take it out. The chapter's count changes with it and the saga is saved. The core book's **Always** chip can't be clicked, since it's always in play. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
+Click a supplement's **In play** or **Not in play** chip to put it in play or take it out; the chip is filled while the book is in play. The chapter's count changes with it and the saga is saved. The core book's **Always** is a label, not a chip, since it's always in play. A player, who can't change the saga, sees every book's state as a label. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
 <!-- /gui -->
 
 A book's details give a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.
@@ -1089,7 +1115,7 @@ Every tradition of a book in play is offered until you turn it off, so a book pu
 Each tradition's row says whether it's offered. One whose book is out of play is dimmed and marked "(book not in play)". `e` opens a tick for each tradition of the books in play. Untick the ones the saga doesn't offer.
 <!-- /tui -->
 <!-- gui -->
-The **Traditions** chapter has a heading for each book, saying whether the saga offers All, Some or None of its traditions. Its switch offers them all, or none when all are offered. Under it each tradition is a card of two lines, its name and switch, then its kind of tradition. Flip the switch to offer that one or stop. Click the card to see the tradition and what it adds in the Inspector, with a switch at the top right. A book out of play has its cards greyed out and their switches off. Put the book in play on Books in Play to offer them.
+The **Traditions** chapter has a heading for each book, saying whether the saga offers All, Some or None of its traditions. Its switch offers them all, or none when all are offered. Under it each tradition is a card of two lines, its name and switch, then its kind of tradition. Flip the switch to offer that one or stop. Click the card to see the tradition and what it adds in the Inspector, with a switch at the top right. A book out of play has its cards greyed out and their switches off. Put the book in play on Books in Play to offer them. A player, who can't change the saga, sees the switches as they stand; clicking one opens its card instead.
 <!-- /gui -->
 
 A tradition's kind is one of Hedge Tradition, Ex Miscellanea Tradition, Mystery Cult, Faerie Tradition, Holy Tradition, Infernal Tradition, Rival Tradition or Ancient Tradition. Its realm follows only when that's new information. A Holy Tradition is Divine and most others are Magic, so "Ancient Tradition · Faerie" names a realm and "Hedge Tradition" doesn't. A tradition whose magic can belong to several realms lists them. A sahir's Sihr is usually Magic, and a character's own version is chosen on their **Traditions** form (see [A tradition's chapter](help:tradition-chapter)).
@@ -1190,7 +1216,7 @@ The Virtues, Flaws, Boons and Hooks made for this saga, and its own Abilities. T
 <!-- /gui -->
 what the entry is For, which is fixed once the entry is made. That's a Character Virtue or Flaw, a Laboratory Virtue or Flaw, a Covenant Boon or Hook, or an Ability. Then its Name, Type, Tier, Category, whether it can be taken more than once, what it Asks for, a Description and, once the saga has sources of its own, the Source it comes from.
 
-**Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is typed. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
+**Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is entered. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
 
 **An Ability** is one the saga adds beside the catalog's, most often a Supernatural Ability designed for a tradition of House Ex Miscellanea or a storyguide's character (Houses of Hermes: Societates pp. 103-106). You give:
 
@@ -1631,7 +1657,7 @@ Every roll the app makes shows its dice in the same words wherever it shows: a r
 
 A contested roll shows both sides' dice. Certamen puts each beside its total (Rego 15 (Stress die 6) against Carolus's 12 (Stress die 3)); an Invocation shows your simple die and the storyguide's (Simple die 9, +5 = 14 against 15 + Simple die 2 = 17); a blow in a fight and a Twilight list the dice in the order rolled, attacker or character first (DE pp. 228, 231).
 
-A die you type in yourself reads Die 7 (typed), and adds no further line: only the dice the app rolls are shown. Two rolls use fixed seeds and show no dice: a generated book-pack character and Hibernia's bidding.
+A die you type in yourself reads Die 7 (entered), and adds no further line: only the dice the app rolls are shown. Two rolls use fixed seeds and show no dice: a generated book-pack character and Hibernia's bidding.
 
 **See also:** [The Chronicle](help:chronicle), [Table rolls](help:table-rolls)
 
@@ -1697,7 +1723,7 @@ Preview: turn on Virtual Tabletop in Settings.
 A roll made from the Chronicle rather than from a sheet. You say what to roll, never the number: the host's computer rolls every die.
 
 - **Die**: a stress die, or a simple die, on which a 0 counts as ten (DE p. 7).
-- **Modifier**: the Characteristic, Ability and anything else, added up and typed in.
+- **Modifier**: the Characteristic, Ability and anything else, added up and entered.
 - **Botch dice**: for a stress die, one most of the time, more when disaster is likelier, 0 when a botch isn't possible (DE pp. 7-8). From 0 to 10.
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.

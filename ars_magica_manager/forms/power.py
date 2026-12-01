@@ -11,7 +11,7 @@ from typing import Any
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Form, SectionOps, delete
 from ..form_spec import DialogField, pairs
-from ..markup import escape, problem
+from ..markup import EmptyNote, escape, plural, problem
 from ..models import Character, CharacterPower, Saga
 from ..rules import enchantment, powers
 from ..sections import POWERS_SECTION
@@ -57,7 +57,10 @@ def rows(character: Character) -> list[tuple[int | None, str]]:
         return [
             (
                 None,
-                "[dim]No powers: a Greater, Lesser, Personal, Ritual or Focus Power Virtue grants them.[/]",
+                EmptyNote(
+                    "[dim]No powers: a Greater, Lesser, Personal, Ritual or "
+                    "Focus Power Virtue grants them.[/]"
+                ),
             )
         ]
     return [
@@ -225,7 +228,7 @@ def live(character: Character, index: int | None) -> Any:
             f"{powers.initiative(character, draft):+d}; "
             f"{powers.fatigue(draft)} Fatigue level(s) a use"
             + (
-                f"; {powers.confidence(draft)} Confidence Point(s)"
+                f"; {plural(powers.confidence(draft), 'Confidence Point')}"
                 if powers.confidence(draft)
                 else ""
             )

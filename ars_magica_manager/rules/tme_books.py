@@ -513,7 +513,7 @@ def magic_savings(
     Provisions, less the laborers' own saving; Covenants p. 67)."""
     lines: list[Line] = []
     if typed:
-        lines.append(Line("typed", typed))
+        lines.append(Line("entered", typed))
     for device in devices:
         mags = device_magnitudes(device)
         if mags:

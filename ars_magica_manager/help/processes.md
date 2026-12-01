@@ -298,7 +298,7 @@ The rules are those of Ars Magica Definitive Edition, Chapter 10: Long-Term Even
 
 **Secondary Insight** (Read a book, Be taught, Study from vis) is for a character with the Virtue. Choose the Book or **Experience in** first, then open it to tick the Arts that gain 1 xp, each shown with its score. That's up to 4 Forms when the season studies a Technique, or up to 2 Techniques when it studies a Form. With none ticked, or after Clear, the lowest-scored are chosen. See [Virtues and Flaws the app applies](help:guide-advancement-virtues).
 
-**Stress die (blank: rolled)**: for activities that roll, leave it blank and the app rolls the die when the season is applied. Or type a roll made at the table.
+**Stress die**: for activities that roll, leave it blank and the app rolls the die when the season is applied. Or type a roll made at the table.
 
 **Months lost (0-3)**: each full month lost to distractions cuts the total by a third.
 
@@ -896,9 +896,9 @@ The step's list works like every list on the sheets. **a** adds, as Add a Virtue
 <!-- gui -->
 The page's header counts how many steps pass and sums up the checks ("2 warnings, 1 advice", or "all checks pass").
 
-Click a step in the rail to show it. Its checks are under **Creation Checks**, and its other edits under **This Step**. Clicking a row of the list shows its details in the inspector on the right.
+The rail gives each step's whole name, with its mark beside it. Click a step to show it. Its buttons sit beside its heading, and its checks are under **Creation Checks**. Clicking a row of the list shows its details in the inspector on the right.
 
-The step's list has its own buttons. One adds: **Add a Virtue** on Virtues and Flaws, with **Add a Flaw** under This Step, or **Spend xp** on the xp steps. For the row last clicked, **Change its xp** and **Take it back** (or **Remove**) act on it, asking first.
+One button adds: **Add a Virtue** on Virtues and Flaws, with **Add a Flaw** beside it, or **Spend xp** on the xp steps. For the row last clicked, **Change its xp** and **Take it back** (or **Remove**) act on it, asking first.
 <!-- /gui -->
 On an xp step each row shows the pool xp spent and the xp it gained. That's half again with an Affinity, rounded up on the whole spend. As you type, the Spend xp dialog shows what the pool xp gains, the score that buys and the pool xp the next score needs. It warns past the creation cap, and an Ability's Specialty can be given there too. Taking xp back always gives back the pool xp spent and takes off exactly what it gained. On the Later Life step, taking back a training package's row drops the whole package.
 

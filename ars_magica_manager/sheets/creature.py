@@ -9,7 +9,7 @@ from .. import connections, creatures, places, references
 from .. import possessions as pos
 from ..forms import virtue as virtue_forms
 from ..grids import Grid
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import REALMS, Creature, Saga
 from ..references import Fact
 from ..rules import (
@@ -271,11 +271,10 @@ def combat_facts(creature: Creature) -> list[Fact]:
 
 def vf_rows(creature: Creature) -> list[tuple[int | None, str]]:
     """Its Virtues, Flaws, Qualities and Inferiorities, in the order taken."""
-    rows: list[tuple[int | None, str]] = [
+    return [
         (index, escape(virtue_forms.vf_name(creature, index)))
         for index in range(len(creature.virtues_flaws))
     ]
-    return rows or [(None, "[$label]None yet.[/]")]
 
 
 def ability_table(creature: Creature) -> list[cs.AbilityRow]:
@@ -361,7 +360,7 @@ def power_text(creature: Creature, index: int) -> str:
     if not 0 <= index < len(creature.powers):
         return ""
     p = creature.powers[index]
-    figures = [f"{p.might_cost} points", f"Init {_signed(p.init)}"]
+    figures = [plural(p.might_cost, "point"), f"Init {_signed(p.init)}"]
     if p.form:
         figures.append(p.form)
     figures.append(f"Penetration {creatures.penetration(creature, p)}")
@@ -377,10 +376,9 @@ def power_text(creature: Creature, index: int) -> str:
 
 
 def vis_rows(creature: Creature) -> list[tuple[int | None, str]]:
-    rows: list[tuple[int | None, str]] = [
+    return [
         (index, escape(creatures.vis_text(v))) for index, v in enumerate(creature.vis)
     ]
-    return rows or [(None, "[$label]No vis in its body.[/]")]
 
 
 def _stat_block_head(creature: Creature) -> list[tuple[str, str]]:
@@ -458,7 +456,7 @@ def stat_block(saga: Saga, creature: Creature) -> list[tuple[str, str]]:
         )
     for p in c.powers:
         rtd = power_rtd(p.range, p.duration, p.target)
-        words = [f"{p.might_cost} points", f"Init {_signed(p.init)}"]
+        words = [plural(p.might_cost, "point"), f"Init {_signed(p.init)}"]
         if p.form:
             words.append(p.form)
         words.append(f"Pen {creatures.penetration(c, p)}")

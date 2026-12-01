@@ -37,6 +37,7 @@ from .. import (
     hermetic_projects,
     manors,
     mobile_covenants,
+    page_summary,
     picture_files,
     players,
     saga_index,
@@ -114,6 +115,7 @@ from .editing import (
     RowVerb,
     Run,
     choose_cards,
+    empty_line,
     give_verb,
     verb_buttons,
 )
@@ -133,18 +135,21 @@ from .markup_html import plain
 from .medallions import Medallion
 from .menus import Placer
 from .pages import (
+    HeaderSymbol,
     Open,
+    RecordHeader,
     card_grid,
     familiar_card,
     lab_card,
     person_card,
-    symbol_label,
+    record_header,
     with_new,
 )
 from .polemic import charter_strength_verbs
 from .region import KindChapters
 from .ships import ships_section
 from .style.pieces import heading as heading_font
+from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, XS, L, M, S
 from .themes import Palette
 from .timeline import SeasonTimeline, legend, season_text
 from .widgets import (
@@ -157,7 +162,6 @@ from .widgets import (
     chapter_title,
     chip_row,
     clear_layout,
-    display_name,
     edit_button,
     offer_rows,
     scrolling_page,
@@ -176,15 +180,15 @@ def _titled(title: str, widget: QWidget, p: Palette) -> QWidget:
     capitals, and the title close to its ledger."""
     box = QWidget()
     column = QVBoxLayout(box)
-    column.setContentsMargins(0, 14, 0, 0)
-    column.setSpacing(2)
-    column.addWidget(text(title, p["heading"], heading_font(13.5, p, caps=True)))
+    column.setContentsMargins(0, M, 0, 0)
+    column.setSpacing(XS)
+    column.addWidget(text(title, p["heading"], heading_font(HEADING, p, caps=True)))
     column.addWidget(widget)
     return box
 
 
 def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(12.5, italic=True))
+    return text(words, p["dim"], serif(VALUE, italic=True))
 
 
 def _points_line(total: QLabel, buttons: Sequence[QWidget], height: int) -> QWidget:
@@ -194,7 +198,7 @@ def _points_line(total: QLabel, buttons: Sequence[QWidget], height: int) -> QWid
     line.setMinimumHeight(height)
     row = QHBoxLayout(line)
     row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(2)
+    row.setSpacing(XS)
     row.addWidget(total, 1)
     for button in buttons:
         row.addWidget(button)
@@ -252,14 +256,14 @@ class CovenantPage(QWidget):
         self.tables: dict[str, QTableView] = {}
         covenant = saga.covenant(covenant_id)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(
             with_bookmark(
                 self._header(covenant), controls.bookmark(p) if controls else None
             )
         )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.covenant(saga, covenant_id))
         self.inspector = self.codex.inspector
         labs = ov.lab_cards(saga, covenant_id)
         chapters = []
@@ -341,29 +345,17 @@ class CovenantPage(QWidget):
 
     # Above the chapters
 
-    def _header(self, covenant: Covenant | None) -> QWidget:
+    def _header(self, covenant: Covenant | None) -> RecordHeader:
         p, saga = self.p, self.saga
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
-        row.addWidget(
-            symbol_label(artwork.icon("covenant"), p, 56), 0, Qt.AlignmentFlag.AlignTop
+        box = self.header = record_header(
+            covenant.name if covenant else "Unassigned",
+            cvs.subtitle(saga, covenant)
+            if covenant
+            else "Characters who belong to no covenant",
+            p,
+            HeaderSymbol(artwork.icon("covenant"), p["heading"], 56),
         )
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(covenant.name if covenant else "Unassigned", p))
-        names.addWidget(
-            text(
-                cvs.subtitle(saga, covenant)
-                if covenant
-                else "Characters who belong to no covenant",
-                p["label"],
-                serif(12.5, italic=True),
-            )
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row = box.row
         if covenant is None:
             return box
         if covenant.detail != FULL:
@@ -446,7 +438,7 @@ class CovenantPage(QWidget):
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(10)
+            stack.setSpacing(S)
             chooser = Chooser()
             ops = table[section_of_kind[kind]]
             heading = section(
@@ -457,7 +449,7 @@ class CovenantPage(QWidget):
                 f"{points:g} {'point' if points == 1 else 'points'}"
                 + (" spent" if kind == "Boon" else " provided"),
                 balance,
-                serif(12, italic=True),
+                serif(LABEL, italic=True),
             )
             stack.addWidget(
                 _points_line(total, placed if kind == "Hook" else [], line_height)
@@ -471,7 +463,7 @@ class CovenantPage(QWidget):
             for frame in frames:
                 stack.addWidget(frame)
             if not cards:
-                stack.addWidget(_none(f"No {kind}s.", p))
+                stack.addWidget(empty_line(ops, p))
             stack.addStretch(1)
             columns.append(column)
         others = neighbours_arms(self.saga, covenant, p)
@@ -554,7 +546,9 @@ class CovenantPage(QWidget):
                     p,
                     table_view(grid.table(), p, choose)
                     if grid.rows
-                    else _none(grid.empty, p),
+                    else empty_line(
+                        ops[COV_CHARTER_LORDS_SECTION], p, otherwise=grid.empty
+                    ),
                     buttons=verb_buttons(
                         ops[COV_CHARTER_LORDS_SECTION],
                         chooser,
@@ -567,7 +561,7 @@ class CovenantPage(QWidget):
             ticks = []
             for column in town_charter.terms_columns(saga, charter):
                 block = TextBlock(column, p)
-                block.setFont(serif(12.5))
+                block.setFont(serif(VALUE))
                 ticks.append(block)
             terms = ops[COV_CHARTER_TERMS_SECTION].edit
             found.append(
@@ -656,7 +650,7 @@ class CovenantPage(QWidget):
                 "It plays no seasons, and the yearly step leaves it alone, until "
                 "it is promoted.",
                 p["dim"],
-                serif(12, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -669,14 +663,14 @@ class CovenantPage(QWidget):
         frame = ClickableCard(p, edge=colour, pad=10)
         top = QHBoxLayout()
         top.addWidget(
-            text(card.name, p["foreground"], serif(13.5, bold=True), wrap=True), 1
+            text(card.name, p["foreground"], serif(HEADING, bold=True), wrap=True), 1
         )
         top.addWidget(tier_badge(card.tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
         frame.column.addLayout(top)
         words = card.category or "—"
         if card.note:
             words += f"  ·  {card.note}"
-        frame.column.addWidget(text(words, p["label"], serif(10.5, caps=True)))
+        frame.column.addWidget(text(words, p["label"], serif(LABEL, caps=True)))
         frame.clicked = lambda: self.inspect(
             card.name,
             f"{card.tier}  ·  {card.category}" if card.category else card.tier,
@@ -739,7 +733,7 @@ class CovenantPage(QWidget):
                 text(
                     ledger.meaning_line(saga, covenant),
                     p["label"],
-                    serif(11.5, italic=True),
+                    serif(HINT, italic=True),
                     wrap=True,
                 ),
                 self._ledger(
@@ -831,9 +825,9 @@ class CovenantPage(QWidget):
         figures = ledger.figures(self.saga, covenant)
         for figure in figures:
             card = ClickableCard(p, pad=8)
-            number = text(figure.value, p["heading"], serif(17, bold=True))
+            number = text(figure.value, p["heading"], serif(HEADING, bold=True))
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            label = text(figure.caption, p["label"], serif(9.5, caps=True))
+            label = text(figure.caption, p["label"], serif(LABEL, caps=True))
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             card.column.addWidget(number)
             card.column.addWidget(label)
@@ -884,14 +878,16 @@ class CovenantPage(QWidget):
         grid = mobile_covenants.grid(saga, covenant)
         chooser = Chooser()
         summary = TextBlock(mobile_covenants.summary_text(saga, covenant), p)
-        summary.setFont(serif(12.5))
+        summary.setFont(serif(VALUE))
         widget = section(
             mobile_covenants.title(covenant),
             p,
             summary,
             table_view(grid.table(), p, chooser.choose)
             if grid.rows
-            else _none(grid.empty, p),
+            else empty_line(
+                self._table(covenant)[WHEREABOUTS_SECTION], p, otherwise=grid.empty
+            ),
             buttons=[
                 *verb_buttons(
                     self._table(covenant)[WHEREABOUTS_SECTION], chooser, self.run, p
@@ -986,7 +982,12 @@ class CovenantPage(QWidget):
             ),
         ]
         if not group.table.rows:
-            return section(group.title, p, _none("None recorded.", p), buttons=buttons)
+            empty = (
+                _none("None recorded.", p)
+                if ops is None
+                else empty_line(ops, p, otherwise="None recorded.")
+            )
+            return section(group.title, p, empty, buttons=buttons)
         view = table_view(group.table, p, show)
         self.tables[group.kind] = view
         return section(group.title, p, view, buttons=buttons)
@@ -1131,9 +1132,9 @@ class CovenantPage(QWidget):
             ),
         ):
             card = Card(p, pad=12)
-            number = text(value, colour, serif(24, bold=True))
+            number = text(value, colour, serif(PAGE_TITLE, bold=True))
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            label = text(caption, p["label"], serif(10.5, caps=True))
+            label = text(caption, p["label"], serif(LABEL, caps=True))
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             card.column.addWidget(number)
             card.column.addWidget(label)
@@ -1144,7 +1145,7 @@ class CovenantPage(QWidget):
         ]
         if figures.settling:
             parts.append(
-                text(figures.settling, p["label"], serif(12.5, italic=True), wrap=True)
+                text(figures.settling, p["label"], serif(VALUE, italic=True), wrap=True)
             )
         if figures.ways_out.rows:
             short = Card(p)
@@ -1153,14 +1154,14 @@ class CovenantPage(QWidget):
                     f"£{-figures.balance - covenant.economics.wealth} "
                     "short once Wealth is spent. The book's ways out (DE pp. 195-196):",
                     p["text-error"],
-                    serif(12.5),
+                    serif(VALUE),
                     wrap=True,
                 )
             )
             short.column.addWidget(table_view(figures.ways_out, p, lambda _row: None))
             parts.append(section("Covering the Deficit", p, short))
         elif figures.status:
-            parts.append(text(figures.status, p["text-error"], serif(13), wrap=True))
+            parts.append(text(figures.status, p["text-error"], serif(VALUE), wrap=True))
         return parts
 
     def _treasury(self, covenant: Covenant) -> QWidget:
@@ -1240,7 +1241,7 @@ class CovenantPage(QWidget):
                 "These go onto Sundry. When the year closes each purchase is written "
                 "in the Diary under Purchases & Sales, and the list starts again.",
                 p["label"],
-                serif(12, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -1299,7 +1300,7 @@ class CovenantPage(QWidget):
         holder = QWidget()
         column = QVBoxLayout(holder)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(12)
+        column.setSpacing(M)
 
         def fill() -> None:
             clear_layout(column)
@@ -1550,7 +1551,7 @@ class CovenantPage(QWidget):
         for entry in entries:
             card = ClickableCard(p, pad=10)
             top = QHBoxLayout()
-            top.addWidget(text(entry.when, p["label"], serif(11.5, italic=True)), 1)
+            top.addWidget(text(entry.when, p["label"], serif(HINT, italic=True)), 1)
             if entry.status:
                 top.addWidget(
                     badge(
@@ -1564,7 +1565,7 @@ class CovenantPage(QWidget):
                 text(
                     entry.name or "—",
                     p["foreground"],
-                    serif(13.5, bold=True),
+                    serif(HEADING, bold=True),
                     wrap=True,
                 )
             )
@@ -1583,7 +1584,9 @@ class CovenantPage(QWidget):
             section(
                 f"Diary ({len(cards)})",
                 p,
-                card_grid(cards, 2) if cards else _none("Nothing written yet.", p),
+                card_grid(cards, 2)
+                if cards
+                else empty_line(ops, p, otherwise="Nothing written yet."),
                 buttons=verb_buttons(
                     ops,
                     chooser,
@@ -1610,7 +1613,7 @@ class CovenantPage(QWidget):
         table, counted = Card(p), Card(p)
         table.column.addWidget(columns_text(cov_build.table_text(saga, covenant), p))
         counted.column.addWidget(
-            text("What's Counted", p["heading"], heading_font(13, p))
+            text("What's Counted", p["heading"], heading_font(HEADING, p))
         )
         counted.column.addWidget(columns_text(cov_build.items_text(saga, covenant), p))
         return scrolling_page(

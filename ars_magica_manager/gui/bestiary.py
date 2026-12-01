@@ -11,7 +11,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from .. import artwork, creatures, section_verbs
+from .. import artwork, creatures, page_summary, section_verbs
 from .. import sheet_text as st
 from ..forms import secrets as secret_forms
 from ..forms import virtue as virtue_forms
@@ -43,7 +43,14 @@ from .character_sheet import (
     trait_section,
 )
 from .direct_edits import fatigue_ladder, wound_track
-from .editing import Chooser, RunRedrawn, follower, run_nothing, verb_buttons
+from .editing import (
+    Chooser,
+    RunRedrawn,
+    empty_line,
+    follower,
+    run_nothing,
+    verb_buttons,
+)
 from .figures import fact_grid, prose
 from .manage import RecordControls
 from .pages import page_header
@@ -54,6 +61,7 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .style.tokens import LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -74,7 +82,7 @@ CHAPTERS = (
 
 
 def _none(words: str, p: Palette) -> QWidget:
-    return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+    return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
 
 class CreaturePage(QWidget):
@@ -93,8 +101,8 @@ class CreaturePage(QWidget):
         self.saga, self.creature, self.p, self.run = saga, creature, p, run
         self.ops = section_verbs.ops_of(saga, creature)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         #: Laid out over the Codex's columns, and kept over them, as a
         #: character's is; the creature's symbol in the portrait's frame.
         self.header = SheetHeader(
@@ -108,9 +116,10 @@ class CreaturePage(QWidget):
                 characteristic_rules.captions(creature.cunning),
                 saved_on(saga, creature, lambda: self.header, run),
             ),
+            self.title,
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.creature(creature))
         builders = {
             "Traits": self._traits,
             "Combat": self._combat,
@@ -162,12 +171,12 @@ class CreaturePage(QWidget):
         return {} if edit is None else {"Edit": edit}
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button (the
-        form for Characteristics and Soak) where the creature may be
+        """At the end of the name's row: the cards' Characteristics button
+        (the form for Characteristics and Soak) where the creature may be
         changed, and the bookmark."""
         edit = self._edit(CREATURE_CHARACTERISTICS_SECTION)
         self.characteristics_edit = (
-            None if edit is None else edit_button("Edit", self.p, edit)
+            None if edit is None else edit_button("Characteristics", self.p, edit)
         )
         if self.characteristics_edit is not None:
             self.characteristics_edit.setToolTip("Edit Characteristics")
@@ -183,9 +192,11 @@ class CreaturePage(QWidget):
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(10)
+        column.setSpacing(S)
         row = QHBoxLayout()
-        row.addWidget(page_header(c.name, crs.subtitle(c), p), 1)
+        named = page_header(c.name, crs.subtitle(c), p)
+        self.title = named.title
+        row.addWidget(named, 1)
         edit = self._edit(CREATURE_INFO_SECTION)
         if edit is not None:
             button = edit_button("Edit", p, edit)
@@ -214,10 +225,13 @@ class CreaturePage(QWidget):
             if inspect is not None:
                 inspect(row)
 
+        ops = self.ops[section_id]
         body = (
-            table_view(grid.table(), p, choose) if grid.rows else _none(grid.empty, p)
+            table_view(grid.table(), p, choose)
+            if grid.rows
+            else empty_line(ops, p, otherwise=grid.empty)
         )
-        buttons = verb_buttons(self.ops[section_id], chooser, self.run, p)
+        buttons = verb_buttons(ops, chooser, self.run, p)
         return section(title, p, body, buttons=buttons)
 
     def _traits(self) -> QWidget:
@@ -232,7 +246,7 @@ class CreaturePage(QWidget):
         vf_body = (
             table_view(vf_grid.table(), p, chooser.choose)
             if c.virtues_flaws
-            else _none("None yet.", p)
+            else empty_line(self.ops[CREATURE_VF_SECTION], p)
         )
         abilities_chooser = Chooser()
 
@@ -252,7 +266,7 @@ class CreaturePage(QWidget):
         abilities = (
             ability_view(crs.ability_table(c), p, show)
             if c.abilities
-            else _none("None yet.", p)
+            else empty_line(self.ops[CREATURE_ABILITIES_SECTION], p)
         )
         return scrolling_page(
             p,
@@ -316,7 +330,7 @@ class CreaturePage(QWidget):
                     if c.can_be_wounded
                     else _none(crs.wounds_text(c).capitalize() + ".", p)
                 ),
-                text("Fatigue", p["heading"], serif(12, italic=True)),
+                text("Fatigue", p["heading"], serif(LABEL, italic=True)),
                 (
                     fatigue_ladder(
                         c, crs.fatigue_track(c), p, self.run, editable=editable
@@ -368,7 +382,7 @@ class CreaturePage(QWidget):
             ("Notes", c.notes),
         ):
             if value.strip():
-                parts.append(text(label, p["heading"], serif(12, italic=True)))
+                parts.append(text(label, p["heading"], serif(LABEL, italic=True)))
                 parts.append(prose(value.strip(), p, initial=False))
         return scrolling_page(
             p,

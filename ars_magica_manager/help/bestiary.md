@@ -88,12 +88,13 @@ lists take the usual [keys](help:keys-acting).
 <!-- gui -->
 The header lines up with the page below it, as a character's does: the
 framed creature symbol sits over the rail, its name, facts and **Edit**
-across the top, the Characteristic cards over the chapter, and their own
-**Edit** over the inspector. They keep in line when the window is resized
-or the inspector's edge is dragged. **Display** in the Manage chapter sets
-the cards in **One row** of eight or **Two rows** of four, the same choice
-a character's and a familiar's sheet offer, kept for all of them. A card
-too narrow for its whole word shows the books' abbreviation.
+across the top with the cards' **Characteristics** button at the row's end, and the
+Characteristic cards under them, from the rail to the window's right
+edge. They keep in line when the window is resized. **Display** in the
+Manage chapter sets the cards in **One row** of eight or **Two rows** of
+four, the same choice a character's and a familiar's sheet offer, kept
+for all of them. A card too narrow for its whole word shows the books'
+abbreviation.
 <!-- /gui -->
 
 **See also:** [The Bestiary](help:bestiary)
@@ -377,7 +378,9 @@ card that has the focus, and type the new score on the card; the arrow
 keys step it by 1. Enter, or clicking away, saves at once, without
 asking; Esc leaves it as it was; Tab saves and goes on to the next card,
 Shift+Tab back to the one before. Any whole number is taken: beasts go well below -3 (a fish's
-Communication is -6, p. 436). **Edit** stays for the whole stat block.
+Communication is -6, p. 436). The **Characteristics** button at the end
+of the name's row, like this section's **Edit**, stays for the whole
+stat block.
 <!-- /gui -->
 
 Then come:
@@ -468,7 +471,7 @@ modifier (DE p. 412). A fight adds its Magic aura. A Penetration of zero or
 less still affects what has no Magic Resistance, but nothing that has any.
 
 **From Quality** names the Magic Quality a power comes from. It's optional,
-and Typed is the default. It suggests the power's cost and Initiative from
+and Entered is the default. It suggests the power's cost and Initiative from
 the effect level's magnitude (Realms of Power: Magic p. 36):
 
 - A Focus or Lesser Power costs the magnitude, a Greater or Personal Power
@@ -478,7 +481,7 @@ the effect level's magnitude (Realms of Power: Magic p. 36):
   Power.
 - A new power with its cost and Initiative left at 0 takes them, and you
   can change them.
-- Typed figures that differ show as a Check on the creature's facts, never
+- Entered figures that differ show as a Check on the creature's facts, never
   refused. Mastery points and constant powers change them, and the DE lets
   a power's numbers break the rules (p. 428).
 - A Ritual Power is at least level 20, and a power of level 50 or more

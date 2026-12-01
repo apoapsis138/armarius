@@ -15,14 +15,15 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from .. import artwork, seat, section_verbs
+from .. import artwork, page_summary, seat, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
+from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
@@ -36,7 +37,14 @@ from .character_sheet import (
     vf_card,
 )
 from .direct_edits import fatigue_ladder, wound_track
-from .editing import Chooser, RunRedrawn, choose_cards, run_nothing, verb_buttons
+from .editing import (
+    Chooser,
+    RunRedrawn,
+    choose_cards,
+    empty_line,
+    run_nothing,
+    verb_buttons,
+)
 from .figures import CordFigure, Seal, fact_grid
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
@@ -47,6 +55,8 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .style.pieces import NameTitle
+from .style.tokens import HEADING, LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Card,
@@ -56,7 +66,6 @@ from .widgets import (
     badge,
     cells_table,
     changing_button,
-    display_name,
     edit_button,
     mix,
     scrolling_page,
@@ -71,10 +80,6 @@ CHAPTERS = (
     ("Abilities", "library"),
     ("Bond Powers", "enchanted_item"),
 )
-
-
-def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(12.5, italic=True))
 
 
 class FamiliarPage(QWidget):
@@ -94,8 +99,8 @@ class FamiliarPage(QWidget):
         self.run = run
         self.edits = ff.edits(familiar)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         #: Laid out over the Codex's columns, and kept over them, as a
         #: character's is.
         self.header = SheetHeader(
@@ -112,9 +117,10 @@ class FamiliarPage(QWidget):
                 ),
                 edit=saved_on(saga, familiar, lambda: self.header, run),
             ),
+            self.title,
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.familiar(familiar))
         self.inspector = self.codex.inspector
         builders = {
             "Identity & Cords": self._identity,
@@ -163,11 +169,11 @@ class FamiliarPage(QWidget):
     # Above the chapters
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button (the
-        form for Characteristics and Soak), and the bookmark."""
+        """At the end of the name's row: the cards' Characteristics button
+        (the form for Characteristics and Soak), and the bookmark."""
         form = self.edits["Characteristics"]
         self.characteristics_edit = changing_button(
-            "Edit", self.p, lambda: self.run(form)
+            "Characteristics", self.p, lambda: self.run(form)
         )
         self.characteristics_edit.setToolTip(form.title)
         return characteristics_side(
@@ -182,15 +188,9 @@ class FamiliarPage(QWidget):
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(f.name or "(unnamed)", p))
-        names.addWidget(
-            text(fs.subtitle(self.saga, f), p["label"], serif(12.5, italic=True))
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row.setSpacing(M)
+        self.title = NameTitle(f.name or "(unnamed)", fs.subtitle(self.saga, f), p)
+        row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
         row.addWidget(fact_grid(fs.header_facts(f), p, 2))
         row.addSpacing(10)
         pool = fs.might_pool(f)
@@ -220,13 +220,13 @@ class FamiliarPage(QWidget):
             metal = p[f"cord-{cord.name.split()[0].lower()}"]
             card = Card(p, pad=10, edge=metal)
             top = QHBoxLayout()
-            top.addWidget(text(cord.name, p["foreground"], serif(13.5, bold=True)))
+            top.addWidget(text(cord.name, p["foreground"], serif(HEADING, bold=True)))
             top.addStretch(1)
             top.addWidget(
                 text(
                     f"+{cord.score}",
                     mix(metal, p["foreground"], 0.3).name(),
-                    serif(16, bold=True),
+                    serif(HEADING, bold=True),
                 )
             )
             card.column.addLayout(top)
@@ -234,7 +234,7 @@ class FamiliarPage(QWidget):
             card.column.addWidget(text(cord.effect, p["label"], wrap=True))
             card.column.addStretch(1)
             card.column.addWidget(
-                text(f"{cord.cost} points", p["dim"], serif(10, caps=True))
+                text(plural(cord.cost, "point"), p["dim"], serif(LABEL, caps=True))
             )
             cords.append(card)
         table = self._table()
@@ -284,7 +284,7 @@ class FamiliarPage(QWidget):
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(10)
+            stack.setSpacing(S)
             points = fs.vf_points(f, side)
             chooser = Chooser()
             cards = [
@@ -302,13 +302,14 @@ class FamiliarPage(QWidget):
                 for card in fs.vf_cards(f, side)
             ]
             choose_cards(cards, chooser, self.inspector.shown)
+            ops = table[section_of_side[side]]
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
-                    *cards,
+                    *(cards or [empty_line(ops, p)]),
                     buttons=verb_buttons(
-                        table[section_of_side[side]],
+                        ops,
                         chooser,
                         self.run,
                         p,
@@ -343,7 +344,7 @@ class FamiliarPage(QWidget):
                 wound_track(
                     f, fs.wound_track(f), p, self.run, editable=not seat.read_only()
                 ),
-                text("Fatigue", p["heading"], serif(12, italic=True)),
+                text("Fatigue", p["heading"], serif(LABEL, italic=True)),
                 fatigue_ladder(
                     f, fs.fatigue_track(f), p, self.run, editable=not seat.read_only()
                 ),
@@ -353,7 +354,11 @@ class FamiliarPage(QWidget):
             section(
                 f"Natural Weapons & Attacks ({len(f.natural_weapons)})",
                 p,
-                self.weapons if f.natural_weapons else _none("None recorded.", p),
+                self.weapons
+                if f.natural_weapons
+                else empty_line(
+                    self._table()[section_verbs.FAMILIAR_WEAPONS_SECTION], p
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.FAMILIAR_WEAPONS_SECTION],
                     chooser,
@@ -391,7 +396,7 @@ class FamiliarPage(QWidget):
                 text(
                     "Shares its magus's Language scores.",
                     p["label"],
-                    serif(12, italic=True),
+                    serif(VALUE, italic=True),
                 ),
                 self.ability_table,
                 buttons=verb_buttons(
@@ -449,7 +454,11 @@ class FamiliarPage(QWidget):
             section(
                 f"Bond Powers ({len(cards)})",
                 p,
-                card_grid(cards, 2) if cards else _none("None yet.", p),
+                card_grid(cards, 2)
+                if cards
+                else empty_line(
+                    self._table()[section_verbs.FAMILIAR_POWERS_SECTION], p
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.FAMILIAR_POWERS_SECTION],
                     chooser,

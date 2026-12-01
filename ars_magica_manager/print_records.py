@@ -31,7 +31,7 @@ from . import troupe, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
 from .forms import covenant_history
 from .forms import world as world_forms
-from .markup import plain
+from .markup import plain, plural
 from .models import FULL, LINE, Character, Covenant, Familiar, Laboratory, Saga
 from .print_layout import (
     DEFAULT_OPTIONS,
@@ -177,7 +177,7 @@ def _boons_hooks(covenant: Covenant) -> list[Block]:
         )
         sides.append(
             (
-                Heading(f"{kind}s · {points:g} points {word}", 2),
+                Heading(f"{kind}s · {plural(points, 'point')} {word}", 2),
                 *(
                     Entry(
                         counted(card.name, n),

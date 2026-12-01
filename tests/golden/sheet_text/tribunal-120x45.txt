@@ -447,8 +447,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Secrets (0)
 
-      No secrets yet: add what only you should know, one secret at a time.
-      No secrets yet: add what only you should know, one secret at a time.
+      No Secrets yet: a adds the first.
+
 
 
 

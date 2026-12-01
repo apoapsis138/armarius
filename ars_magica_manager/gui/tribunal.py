@@ -15,13 +15,14 @@ from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .. import (
     acta,
     artwork,
     hall,
     meeting,
+    page_summary,
     section_verbs,
     tribunal_packages,
     tribunals,
@@ -52,18 +53,18 @@ from ..tribunal_packages.rhine import gild_tree
 from . import marks, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
-from .editing import Chooser, RowVerb, Run, verb_buttons
+from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
 from .figures import fact_grid, prose
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
 from .manage import RecordControls
-from .pages import symbol_label
+from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
+from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
     changing_button,
-    display_name,
     scrolling_page,
     serif,
     table_view,
@@ -72,7 +73,7 @@ from .widgets import (
 
 
 def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+    return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
 
 class TribunalPage(QWidget):
@@ -89,12 +90,12 @@ class TribunalPage(QWidget):
         super().__init__()
         self.saga, self.tribunal, self.p, self.run = saga, tribunal, p, run
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(
             with_bookmark(self._header(), controls.bookmark(p) if controls else None)
         )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.tribunal(saga, tribunal))
         self.ops = section_verbs.ops_of(saga, tribunal)
         self.ops[BUSINESS_SECTION] = self._with_opening_card(self.ops[BUSINESS_SECTION])
         self.codex.add("Roster", "tribunal", self._roster())
@@ -146,7 +147,7 @@ class TribunalPage(QWidget):
         saga, tribunal, p = self.saga, self.tribunal, self.p
         facts = [cs.Fact(k, v) for k, v in words.facts(saga, tribunal)]
         said = TextBlock(words.text(saga, tribunal), p)
-        said.setFont(serif(12.5))
+        said.setFont(serif(VALUE))
         edits = {
             verb.label: lambda build=verb.build: self.run(build(saga, tribunal, 0))
             for verb in words.more
@@ -232,9 +233,12 @@ class TribunalPage(QWidget):
                 symbol = marks.gild_pixmap(tree, p["heading"], 96) if tree else None
                 self.codex.inspect(name, title, text, symbol)
 
-        body = (
-            table_view(grid.table(), p, choose) if grid.rows else _none(grid.empty, p)
-        )
+        if grid.rows:
+            body = table_view(grid.table(), p, choose)
+        elif section_id is not None:
+            body = empty_line(self.ops[section_id], p, otherwise=grid.empty)
+        else:
+            body = _none(grid.empty, p)
         buttons = (
             verb_buttons(self.ops[section_id], chooser, self.run, p, more=more)
             if section_id is not None
@@ -293,27 +297,15 @@ class TribunalPage(QWidget):
             tribunal_sheet.diary_text(entry),
         )
 
-    def _header(self) -> QWidget:
+    def _header(self) -> RecordHeader:
         p, t = self.p, self.tribunal
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
-        row.addWidget(
-            symbol_label(artwork.icon("tribunal"), p, 56), 0, Qt.AlignmentFlag.AlignTop
+        box = self.header = record_header(
+            tribunals.title(t),
+            f"Next meeting: {tribunal_sheet.next_meeting(t)}",
+            p,
+            HeaderSymbol(artwork.icon("tribunal"), p["heading"], 56),
         )
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(tribunals.title(t), p))
-        names.addWidget(
-            text(
-                f"Next meeting: {tribunal_sheet.next_meeting(t)}",
-                p["label"],
-                serif(12.5, italic=True),
-            )
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row = box.row
         # When and where it meets is the line under the name.
         facts = [
             f

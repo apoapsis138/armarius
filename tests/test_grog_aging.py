@@ -199,7 +199,7 @@ def test_applying_the_chart_ages_the_grog_and_notes_the_choice():
     assert aging.apparent_age is not None and 35 <= aging.apparent_age <= 44
     (entry,) = grog.diary
     assert entry.year == 1219 and entry.season == "Winter"
-    assert "the Grogs Aging Chart (harsh): 6 Aging Point(s)" in entry.name
+    assert "the Grogs Aging Chart (harsh): 6 Aging Points" in entry.name
     assert "Ability cap 1 higher at creation." in notes
     assert not aging_chart.offered(saga, grog)
     assert aging_chart.worksheet_text(grog) == (
@@ -239,10 +239,10 @@ def test_the_form_asks_the_kind_crises_and_cap():
     assert show_if is not None
     assert not show_if({"kind": "average"}) and show_if({"kind": "harsh"})
     assert form.live is not None
-    assert "Ages 35-44 (10 years) at Aging Score 5: 5 Aging Point(s), 1 crisis." in (
+    assert "Ages 35-44 (10 years) at Aging Score 5: 5 Aging Points, 1 crisis." in (
         form.live({"kind": "average", "crises": False})
     )
-    assert "Total: 8 Aging Point(s)" in form.live({"kind": "average", "crises": True})
+    assert "Total: 8 Aging Points" in form.live({"kind": "average", "crises": True})
 
 
 def test_the_form_has_its_help_topic_in_both_front_ends():

@@ -977,11 +977,12 @@ class LabPlanForm:
         return [
             DialogField(
                 "die",
-                "Die (blank: rolled)",
+                "Die",
                 "optint",
                 plan.die if plan else None,
+                placeholder="Rolled",
                 show_if=_doing(es.INVESTIGATE, *ls.ROLLED),
-                hint="Blank: rolled when the season is played; a typed die "
+                hint="Blank: rolled when the season is played; a die entered "
                 "is used for one roll.",
             ),
             DialogField(
@@ -1587,9 +1588,10 @@ class LabPlanForm:
                 ),
                 DialogField(
                     "horoscope_die",
-                    "Horoscope die (blank: rolled)",
+                    "Horoscope die",
                     "optint",
                     plan.horoscope_die if plan else None,
+                    placeholder="Rolled",
                     show_if=lambda v: _chosen(v) and bool(v.get("horoscope")),
                 ),
             ]
@@ -2028,7 +2030,7 @@ def level_text(design: SpellDesign) -> str:
     )
     if worked is None:
         return todo(
-            "An Other parameter needs its magnitudes typed (+n) to work out the level."
+            "An Other parameter needs its magnitudes entered (+n) to work out the level."
         )
     found = "".join(f"  {todo(escape(n))}" for n in worked.notes)
     size = target_sizes.size_text(

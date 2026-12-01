@@ -44,6 +44,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from ..markup import plural
 from ..models import Character, VirtueFlawDef
 from .realms import aura_modifier, virtue_realm
 
@@ -223,4 +224,4 @@ def strength_text(
 ) -> str:
     """ "30 points", as a place's facts show a Threshold's strength."""
     strength = threshold_strength(aura, realm, base_aura, base_realm)
-    return "open (0 points)" if strength == 0 else f"{strength} points"
+    return "open (0 points)" if strength == 0 else plural(strength, "point")

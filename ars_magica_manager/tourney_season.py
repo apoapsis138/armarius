@@ -9,7 +9,7 @@ from typing import Any
 
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
-from .markup import escape
+from .markup import escape, plural
 from .models import Character, DiaryEntry, Saga, ScoredTrait
 from .rules import confidence, nobility, tournament
 
@@ -132,7 +132,7 @@ def apply_season(saga: Saga, character: Character, values: dict[str, Any]) -> li
     if hosting:
         parts.append(f"{as_patron} as patron")
     lines.append(
-        f"{rep.name}: {gained} experience point(s)"
+        f"{rep.name}: {plural(gained, 'experience point')}"
         + (f" ({'; '.join(parts)})" if parts else "")
         + (
             f", {before:+d} to {rep.score:+d}."

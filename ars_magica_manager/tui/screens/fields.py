@@ -394,6 +394,7 @@ class FieldsDialog[ResultT = dict[str, Any]](ModalDialog[ResultT | None]):
             elif spec.kind in ("int", "optint"):
                 yield Input(
                     value="" if spec.value is None else str(spec.value),
+                    placeholder=spec.placeholder,
                     type="integer",
                     id=widget_id,
                     classes="fd-number",
@@ -402,6 +403,7 @@ class FieldsDialog[ResultT = dict[str, Any]](ModalDialog[ResultT | None]):
             elif spec.kind == "optfloat":
                 yield Input(
                     value="" if spec.value is None else str(spec.value),
+                    placeholder=spec.placeholder,
                     type="number",
                     id=widget_id,
                     classes="fd-number",

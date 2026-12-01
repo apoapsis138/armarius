@@ -175,3 +175,13 @@ def test_a_tier_pill_is_one_size_whatever_its_word_or_card(app, tier):
     row.show()
     QApplication.processEvents()
     assert pill.size() == TIER_BADGE
+
+
+@pytest.mark.parametrize("tier", ["Free", "Minor", "Major"])
+def test_a_tier_pills_word_fits_it(app: QApplication, tier: str) -> None:
+    pill = tier_badge(tier, SCRIPTORUM["accent"], SCRIPTORUM)
+    pill.show()
+    QApplication.processEvents()
+    needed = pill.fontMetrics().boundingRect(tier)
+    assert needed.width() + 16 <= pill.width()
+    assert pill.fontMetrics().height() + 2 <= pill.height()

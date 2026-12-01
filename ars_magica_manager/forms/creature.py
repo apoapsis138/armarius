@@ -151,9 +151,10 @@ def _creature_realm_fields(c: Creature | None) -> list[DialogField]:
         ),
         DialogField(
             "might_pool",
-            "Might Pool now (blank: untracked)",
+            "Might Pool now",
             "optint",
             attr(c, "might_pool", None),
+            placeholder="Untracked",
             show_if=_has_realm,
         ),
     ]
@@ -174,9 +175,10 @@ def _infernal_fields(c: Creature | None) -> list[DialogField]:
         ),
         DialogField(
             "hierarchy",
-            "Hierarchy (blank = not given)",
+            "Hierarchy",
             "optint",
             attr(c, "hierarchy", None),
+            placeholder="Not given",
             show_if=_infernal,
         ),
         DialogField(
@@ -256,9 +258,10 @@ def _creature_trait_fields(c: Creature | None) -> list[DialogField]:
         ),
         DialogField(
             "confidence_score",
-            "Confidence Score (blank = none)",
+            "Confidence Score",
             "optint",
             attr(c, "confidence_score", None),
+            placeholder="None",
         ),
         DialogField(
             "confidence_points",
@@ -577,7 +580,7 @@ def attack_fields(attack: CreatureAttack | None) -> list[DialogField]:
     return [
         DialogField(
             "name",
-            "Attack",
+            "Name",
             "text",
             attr(attack, "name", ""),
             required=True,
@@ -585,11 +588,11 @@ def attack_fields(attack: CreatureAttack | None) -> list[DialogField]:
         ),
         DialogField("init", "Init", "int", attr(attack, "init", 0)),
         DialogField(
-            "attack", "Attack (blank = n/a)", "optint", attr(attack, "attack", 0)
+            "attack", "Attack", "optint", attr(attack, "attack", 0), placeholder="n/a"
         ),
         DialogField("defense", "Defense", "int", attr(attack, "defense", 0)),
         DialogField(
-            "damage", "Damage (blank = n/a)", "optint", attr(attack, "damage", 0)
+            "damage", "Damage", "optint", attr(attack, "damage", 0), placeholder="n/a"
         ),
     ]
 
@@ -631,18 +634,19 @@ def power_fields(power: CreaturePower | None) -> list[DialogField]:
         ),
         DialogField(
             "level",
-            "Effect level (blank: none)",
+            "Effect level",
             "optint",
             attr(power, "level", None),
+            placeholder="None",
         ),
         DialogField(
             "quality",
             "From Quality",
             "select",
             attr(power, "quality", "") or "",
-            options=[("Typed", ""), *((q, q) for q in creature_build.POWERS)],
+            options=[("Entered", ""), *((q, q) for q in creature_build.POWERS)],
             hint="Suggests cost and Initiative from the effect level (RoP: Magic p. "
-            "36): filled in for a new power, checked for a typed one.",
+            "36): filled in for a new power, checked for an entered one.",
         ),
         DialogField(
             "penetration_bonus",

@@ -13,7 +13,7 @@ from typing import Any
 from .. import sourcebooks, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
-from ..markup import BULLET, escape
+from ..markup import BULLET, escape, plural
 from ..models import FATIGUE_LEVELS, Character, DiaryEntry, Saga, ScoredTrait
 from ..rules import dice, faerie_sympathy, harm, penetration, realms
 from ..rules import faerie_dealings as fd
@@ -767,7 +767,8 @@ def offer_lines(character: Character, values: dict[str, Any]) -> list[str]:
     return [
         f"Offer {base:+d} + stress die ({terms}).",
         f"Accepted on {ease}: a die of {max(ease - base, 0)}.",
-        f"It costs {fd.offer_fable_cost(offer)} fable point(s) and a Long-Term "
+        f"It costs {plural(fd.offer_fable_cost(offer), 'fable point')} "
+        "and a Long-Term "
         "Fatigue level, accepted or not; an offer not understood binds them to "
         "no promise.",
         f"Fable score {score}: a point adds +{score} to a roll; raising it to "
@@ -813,8 +814,8 @@ def offer_roll(
             if rolled.die.botched
             else "not accepted."
         ),
-        f"{fd.offer_fable_cost(offer)} fable point(s) and a Long-Term Fatigue "
-        f"level spent: they're {character.fatigue_level}.",
+        f"{plural(fd.offer_fable_cost(offer), 'fable point')} and a Long-Term "
+        f"Fatigue level spent: they're {character.fatigue_level}.",
     ]
     _diary(saga, character, OFFER_TITLE, lines)
     return notes(*lines)

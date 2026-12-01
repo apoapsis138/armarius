@@ -24,7 +24,7 @@ from . import diaries, places, storage
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import add_title, escape
 from .models import (
     SEASONS,
     Character,
@@ -44,7 +44,7 @@ from .rules import ships as ship_rules
 from .sections import WHEREABOUTS_SECTION
 
 TITLE = "Whereabouts"
-ADD_TITLE = "Add a Stop"
+ADD_TITLE = add_title("Stop")
 ROUTE_TITLE = "Plan Route"
 DETACH_TITLE = "Detach"
 REJOIN_TITLE = "Rejoin"
@@ -418,11 +418,12 @@ def add_stop(saga: Saga, covenant: Covenant) -> Form:
         )
 
     return Form(
-        f"{ADD_TITLE}: {escape(covenant.name)}",
+        ADD_TITLE,
         lambda: stop_fields(saga, covenant, None),
         apply,
         validate=stop_problem(covenant.stops, None),
         live=stop_live(saga, covenant),
+        save_label="Add",
         help_id=HELP_ID,
         inspector="What It Means",
     )

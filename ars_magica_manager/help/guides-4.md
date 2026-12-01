@@ -48,7 +48,7 @@ Type in the creature's statistics as the rules or your storyguide give them.
 <!-- /tui -->
 <!-- gui -->
 1. **Fill in its info.** Click **Edit** beside the familiar's name to fill in its [Familiar Info](help:section-fam-info): Species / Description, Magic Might Score, Current Might Pool, Size and Wound Multiplier. The binding below needs the Might and Size.
-2. **Type its Characteristics.** Click **Edit** beside the Characteristic cards, over the inspector, to type the eight [Characteristics](help:tab-fam-characteristics), Base Soak and Magic Resistance. To change one score later, double-click its card and type it there.
+2. **Type its Characteristics.** Click **Characteristics**, at the end of the name's row by the bookmark, to type the eight [Characteristics](help:tab-fam-characteristics), Base Soak and Magic Resistance. To change one score later, double-click its card and type it there.
 3. **Add its weapons.** In the [Combat & Health chapter](help:tab-fam-combat), add its natural weapons with **Add** in [Natural Weapons & Attacks](help:section-fam-natural-weapons). [Go there](go:tab-fam-combat)
 4. **Add its Abilities.** In the [Abilities chapter](help:tab-fam-abilities), add its Abilities with **Add**. It shares its magus's Language scores, so there's no need to add those. [Go there](go:tab-fam-abilities)
 5. **Add its Virtues and Flaws.** In the [Virtues & Flaws chapter](help:tab-fam-vf), add them with **Add** under each. In the Identity & Cords chapter, add any [Personality Traits](help:section-fam-personality-traits) and [Reputations](help:section-fam-reputations). [Go there](go:tab-fam-vf)
@@ -106,11 +106,11 @@ A familiar bound before play starts can skip the lab work. In the Identity & Cor
 Bond powers are instilled much like an effect in an enchanted device, and can take several seasons.
 
 <!-- tui -->
-1. **Add the power.** On the familiar's [Bond Powers tab](help:tab-fam-powers) (`5`), press `a`. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling (blank = finished)** to 0. [Go there](go:tab-fam-powers)
+1. **Add the power.** On the familiar's [Bond Powers tab](help:tab-fam-powers) (`5`), press `a`. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling** to 0. [Go there](go:tab-fam-powers)
 2. **Plan the season.** In the laboratory's Planning tab, choose a season and press `e`.
 <!-- /tui -->
 <!-- gui -->
-1. **Add the power.** In the familiar's [Bond Powers chapter](help:tab-fam-powers), click **Add**. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling (blank = finished)** to 0. [Go there](go:tab-fam-powers)
+1. **Add the power.** In the familiar's [Bond Powers chapter](help:tab-fam-powers), click **Add**. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling** to 0. [Go there](go:tab-fam-powers)
 2. **Plan the season.** In the laboratory's Seasons chapter, click a season in Planning, then **Plan**.
 <!-- /gui -->
 3. **Choose the power.** In **Lab work**, choose **Empower the familiar's bond**, then the power in **Bond power** and the vis Art.
@@ -2406,7 +2406,7 @@ Friday's game has started round your desk, and Ana's magus Aelfric is climbing a
 8. **Roll from a form.** Aelfric's nerve is tested: on his sheet, click **More**, then **Roll** by Personality Traits. Choose Brave, Ease Factor 9, and leave **Who sees the roll** at Blind. The die field is gone: click **Roll**, and the host rolls. The form says whether his nerve holds, as ever, and the Chronicle shows the same words with the face drawn. See [Table rolls](help:table-rolls).
 9. **Whisper.** Click **Message**, choose Ben under **To**, and write that the abbot's ring is missing. Under **Link records**, choose St Gall, and its name goes into your words. **To** reads "A Whisper to Ben, which the storyguide also sees": click **Send**. Only Ben and you see it, and St Gall is a link for Ben if he may open it. See [Messages and Whispers](help:chronicle-messages).
 10. **Show the map.** On Sessions, with Friday's Session chosen, click **Show**. Choose the Atlas's map of the valley under **Show**, and leave **To** empty for the Table. Each player gets a Show card; **Open** shows the map as it was when you showed it. See [Show](help:chronicle-shows).
-11. **Prepare a letter, then show it.** Before Friday, on **Saga Content**'s **Handouts**, click **Write a Handout**: title it "The abbot's letter", choose a sealed letter, and write `[heading] To the magi of the valley` above its words. When the players find it, choose it on Handouts and click **Show**. Each player gets a Show card and keeps the letter in their Handouts as it stood then, even if you fix a typo later. See [Writing a Handout](help:handouts-written).
+11. **Prepare a letter, then show it.** Before Friday, on **Saga Content**'s **Handouts**, click **Add a Handout**: title it "The abbot's letter", choose a sealed letter, and write `[heading] To the magi of the valley` above its words. When the players find it, choose it on Handouts and click **Show**. Each player gets a Show card and keeps the letter in their Handouts as it stood then, even if you fix a typo later. See [Writing a Handout](help:handouts-written).
 12. **Strike a mistake.** Click **Strike** beside the dice of a roll made for the wrong character. Say why: the roll stays in the Chronicle, struck through and marked Struck, with your reason.
 13. **End the Session** with **End Session** on its row. It's marked Played, its Chronicle is kept to read from the row, and the Confidence spent comes off each sheet.
 

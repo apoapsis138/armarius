@@ -509,3 +509,28 @@ def test_the_inspector_shows_the_new_score_once_saved(
     shown = window.page()
     assert isinstance(shown, CharacterSheet | FamiliarPage | CreaturePage)
     assert shown.codex.inspector.subtitle.text() == "Characteristic  ·  -6"
+
+
+@pytest.mark.parametrize("compact", [True, False], ids=["shorter", "taller"])
+def test_crossing_the_compact_height_keeps_the_score_being_typed(
+    app: QApplication, compact: bool
+) -> None:
+    """The window crossing 800 px tall lays the cards out again; the field
+    open in one stays open, with what was typed in it, and saves."""
+    window, page = _opened("character")
+    window.resize(1600, 1000 if compact else 700)
+    _settle()
+    assert page.header.compact != compact
+    field = _opened_field(window, "Strength")
+    _type(field, "-")
+    window.resize(1600, 700 if compact else 1000)
+    _settle()
+    assert page.header.compact == compact
+    field = _field(_card(window, "Strength"))
+    assert field is not None
+    assert field.hasFocus()
+    QTest.keyClicks(field, "4")
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    _settle()
+    assert _record(page).strength == -4
+    assert _shown_number(window, "Strength") == "-4"

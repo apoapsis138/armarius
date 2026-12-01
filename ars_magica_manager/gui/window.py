@@ -37,8 +37,8 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
-    QFont,
     QKeySequence,
+    QResizeEvent,
     QShortcut,
     QShowEvent,
 )
@@ -141,6 +141,7 @@ from .bestiary import CreaturePage
 from .character_sheet import CharacterSheet
 from .closing import confirm_close_while_hosting
 from .note import NoteStrip
+from .style.tokens import XS, M, S
 
 #: How often the window looks for another copy's save (ms), as the
 #: terminal does; for a Joined game, how often it asks the host.
@@ -176,7 +177,7 @@ from .session_page import SessionPage
 from .settings_window import SettingsWindow
 from .sheet_header import finish_editing
 from .stores import SPOT_LISTS, StorePage
-from .style import gilding, snapping
+from .style import focus_ring, gilding, snapping, tab_order
 from .style.frame import (
     MAXIMISE,
     BarRule,
@@ -187,6 +188,8 @@ from .style.frame import (
     native_frame_event,
 )
 from .style.paper import Paper
+from .style.pieces import data_font
+from .style.tokens import DATA
 from .themes import (
     Palette,
     Theme,
@@ -244,13 +247,15 @@ from .worksheet import WorksheetPage
 
 
 def dress_application(app: QApplication, p: Palette) -> None:
-    """Give the whole app the theme `p`: its font, style sheet, gilding and
-    choice marks (the window does it on every theme change; a probe that
-    draws a window does it too, so its pictures match the app)."""
-    app.setFont(QFont(pictures.UI, 10))
+    """Give the whole app the theme `p`: its font, style sheet, gilding,
+    choice marks and focus ring (the window does it on every theme change;
+    a probe that draws a window does it too, so its pictures match the
+    app)."""
+    app.setFont(data_font(DATA))
     app.setStyleSheet(style_sheet(p, pictures.SERIF))
     gilding.gild_application(app, p)
     choices.ink_choices(app, p)
+    focus_ring.ring_application(app, p)
 
 
 #: Each page's help topic (help_text: a page's id), most specific first.
@@ -340,6 +345,24 @@ def _hidden_label(name: str) -> QLabel:
     label.setAccessibleName(name)
     label.hide()
     return label
+
+
+#: Below this window height the record's header and the season panel are
+#: drawn compact, so a short screen (1366x768) still shows the rail.
+COMPACT_BELOW = 800
+
+
+def _make_compact(page: QWidget | None, compact: bool) -> None:
+    """Draw `page`'s header and rail compact or full, for a page whose
+    header can be (a RecordHeader or SheetHeader: set_compact) and whose
+    chapters sit in a Codex."""
+    header = getattr(page, "header", None)
+    set_compact = getattr(header, "set_compact", None)
+    if callable(set_compact):
+        set_compact(compact)
+    codex = getattr(page, "codex", None)
+    if isinstance(codex, Codex):
+        codex.set_compact(compact)
 
 
 @dataclass(frozen=True)
@@ -552,12 +575,12 @@ class MainWindow(QMainWindow):
         Advance Season is at the foot of each page's chapters
         (season_panel.py)."""
         self.crumbs = QHBoxLayout()
-        self.crumbs.setSpacing(2)
+        self.crumbs.setSpacing(XS)
         #: The last crumb, and its ▾ (the switcher) while it has one.
         self.last_crumb: QPushButton | None = None
         self.crumb_switch: QPushButton | None = None
         bar = QHBoxLayout()
-        bar.setContentsMargins(12, 4, 8, 0)
+        bar.setContentsMargins(M, XS, S, 0)
         bar.addLayout(self.crumbs)
         bar.addWidget(self._here_label())
         self.drag = DragStrip(self, self.palette_, APP_NAME)
@@ -593,6 +616,9 @@ class MainWindow(QMainWindow):
         self.finder: FinderPanel | None = None
         #: Advance Season at the foot of the page's chapters, while shown.
         self.season_panel: SeasonPanel | None = None
+        #: The window is short (under COMPACT_BELOW): the record's header
+        #: and the season panel are drawn compact, to leave the rail room.
+        self.compact = False
         self._bind_hotkeys()
         #: Sets the settings gear apart from Help and Find.
         self.bar_rule = BarRule(self.palette_)
@@ -1936,6 +1962,7 @@ class MainWindow(QMainWindow):
             # A longer page turned for another record or page.
             sounds.play("page-long")
         self._leave_chapter()
+        turned = not self.trail or self.trail[-1] != trail[-1]
         self.trail = trail
         jumped = self._jumped_from
         if jumped is not None and not (
@@ -1954,7 +1981,7 @@ class MainWindow(QMainWindow):
         page = self._build(trail[-1])
         self._reopen_chapter(trail[-1], page)
         self._open_spot(page)
-        self._show(page)
+        self._show(page, turned)
         self._draw_trail()
         self._draw_advance()
         self._draw_chronicle()
@@ -2213,15 +2240,60 @@ class MainWindow(QMainWindow):
             return None
         return next((f for f in saga.familiars if f.id == familiar_id), None)
 
-    def _show(self, page: QWidget) -> None:
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Crossing COMPACT_BELOW switches the page's header and the season
+        panel between compact and full; a resize that crosses nothing
+        lays nothing out again."""
+        super().resizeEvent(event)
+        compact = self.height() < COMPACT_BELOW
+        if compact == self.compact:
+            return
+        self.compact = compact
+        page = self.page()
+        _make_compact(page, compact)
+        # The panel at the foot of the page on show (an older page's went
+        # with it).
+        codex = getattr(page, "codex", None)
+        foot = codex.foot if isinstance(codex, Codex) else None
+        if isinstance(codex, Codex) and isinstance(foot, SeasonPanel):
+            foot.set_compact(compact)
+            codex.fit_rail()
+
+    def _show(self, page: QWidget, turned: bool) -> None:
+        """Put `page` in place of the one on show. A record's page opened
+        (`turned` to), or drawn again under a focus that went with the old
+        page, has the focus on its rail, where Tab starts, not where Qt
+        put it (the bar). Drawn again (a save, a change from another
+        copy), the focus stays on the bar if it was there."""
         layout = self.sheet_layout
+        focus = QApplication.focusWidget()
+        lost = focus is None
         while layout.count():
             item = layout.takeAt(0)
             old = item.widget() if item is not None else None
             if old is not None:
+                lost = lost or (
+                    focus is not None and (old is focus or old.isAncestorOf(focus))
+                )
                 old.hide()
                 old.deleteLater()
+        _make_compact(page, self.compact)
         layout.addWidget(page)
+        codex = getattr(page, "codex", None)
+        if isinstance(codex, Codex) and (turned or lost):
+            codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def focusNextPrevChild(self, next: bool) -> bool:
+        """Tab and Shift+Tab go through the page before the window's own
+        buttons, though the bar was built first: a record's page through
+        its rail, chapter and inspector (Codex.tab_parts), then the rest
+        of it (its header), then the bar (tab_order.py)."""
+        page = self.title if self.title is not None else self.page()
+        if page is None:
+            return super().focusNextPrevChild(next)
+        codex = getattr(page, "codex", None)
+        parts = codex.tab_parts() if isinstance(codex, Codex) else []
+        return tab_order.move(self, next, [*parts, page], [self.controls])
 
     def _name(self, place: Place) -> str:
         saga = self.saga
@@ -2360,7 +2432,9 @@ class MainWindow(QMainWindow):
             and self.trail[-1].kind != WORKSHEET
             and viewing.offers("advance_season")
         ):
-            self.season_panel = SeasonPanel(saga, self.palette_, self.advance_season)
+            self.season_panel = SeasonPanel(
+                saga, self.palette_, self.advance_season, compact=self.compact
+            )
             codex.set_foot(self.season_panel)
         else:
             self.season_panel = None

@@ -87,7 +87,7 @@ def test_every_page_piece_paints():
             pieces.chapter_title("Vis Stocks", palette),
             ornaments.InspectorFrame("Gloss", palette),
             pieces.card_grid([card]),
-            pieces.chip("Unhurt", palette["label"]),
+            pieces.pill(pieces.STATUS, "Unhurt", palette["label"], palette),
             pieces.badge("Major", palette["heading"], palette),
             pieces.scrolling_page(palette, ornaments.ShortRule(palette)),
         ):

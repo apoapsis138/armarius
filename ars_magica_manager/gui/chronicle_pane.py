@@ -83,6 +83,7 @@ from .style.ornaments import ShortRule
 from .style.paper import paper
 from .style.pieces import heading as heading_font
 from .style.pieces import heading_ink
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import edit_button, serif, text
@@ -209,7 +210,7 @@ def margin_mark(name: str, label: str, tip: str, p: Palette, hover: str) -> QToo
     mark.setToolTip(tip)
     mark.setAutoRaise(True)
     mark.setCursor(Qt.CursorShape.PointingHandCursor)
-    mark.setFont(serif(11, italic=True))
+    mark.setFont(serif(HINT, italic=True))
     mark.setStyleSheet(
         f"QToolButton#{name} {{ color:{p['label']}; border:none;"
         " background:transparent; padding:0 2px; }"
@@ -271,10 +272,10 @@ class DiceRow(QWidget):
         self._spend = spend
         self.setObjectName("dice")
         rows = QVBoxLayout(self)
-        rows.setContentsMargins(0, 4, 0, 4)
-        rows.setSpacing(2)
+        rows.setContentsMargins(0, XS, 0, XS)
+        rows.setSpacing(XS)
         row = QHBoxLayout()
-        row.setSpacing(2)
+        row.setSpacing(XS)
         rows.addLayout(row)
         for index, (faces, stress, botch) in enumerate(_dice_of(body, form=form)):
             if index:
@@ -337,7 +338,7 @@ class DiceRow(QWidget):
             )
             if exploded:
                 # The chain, left to right: what the next die is multiplied by.
-                times = text(f"×{2 ** (index + 1)}", p["label"], number_font(10))
+                times = text(f"×{2 ** (index + 1)}", p["label"], number_font(DATA.size))
                 times.setObjectName("doubled")
                 times.setToolTip("A 1: roll again and double")
                 row.addWidget(times)
@@ -347,7 +348,7 @@ class DiceRow(QWidget):
         if len(botch) > MOST_ON_A_LINE:
             row.addStretch(1)
             row = QHBoxLayout()
-            row.setSpacing(2)
+            row.setSpacing(XS)
             rows.addLayout(row)
         for face in botch:
             colour = p["text-error"] if face == 0 else p["foreground"]
@@ -430,14 +431,14 @@ class Card(QFrame):
             f" border-bottom:1px solid {p['rule']}; background:transparent; }}"
         )
         self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(2, 8, 2, 8)
-        self.column.setSpacing(2)
+        self.column.setContentsMargins(XS, S, XS, S)
+        self.column.setSpacing(XS)
 
 
 def note_card(line: str, p: Palette) -> Card:
     """A card for an entry that isn't a roll: one line, in italic."""
     card = Card(line, p)
-    words = text(line, p["label"], serif(11.5, italic=True), wrap=True)
+    words = text(line, p["label"], serif(HINT, italic=True), wrap=True)
     card.column.addWidget(words)
     return card
 
@@ -453,7 +454,7 @@ def message_card(
     link."""
     card = Card(line, p)
     card.column.addWidget(
-        text(escape(fact.label), p["label"], serif(10.5, italic=True))
+        text(escape(fact.label), p["label"], serif(HINT, italic=True))
     )
     words = linked_value(fact, p, follow)
     # Rich text runs lines together: the line breaks written are kept.
@@ -483,23 +484,23 @@ def show_card(
     names = [str(n) for n in _list(body, "to_names")]
     if names:
         said += f" {', '.join(names)}"
-    card.column.addWidget(text(escape(said), p["label"], serif(10.5, italic=True)))
+    card.column.addWidget(text(escape(said), p["label"], serif(HINT, italic=True)))
     title = text(
         escape(str(body.get("title") or "")),
         heading_ink(p),
-        heading_font(12.5, p, caps=True),
+        heading_font(VALUE, p, caps=True),
         wrap=True,
     )
     title.setObjectName("show-title")
     card.column.addWidget(title)
     if withdrawn:
-        gone = text("Withdrawn", p["label"], serif(10.5, italic=True))
+        gone = text("Withdrawn", p["label"], serif(HINT, italic=True))
         gone.setObjectName("show-withdrawn")
         card.column.addWidget(gone)
     if open_copy is None:
         return card
     row = QHBoxLayout()
-    row.setSpacing(10)
+    row.setSpacing(S)
     opens = margin_mark(
         "open-show", "Open", "Open it as it was shown", p, p["foreground"]
     )
@@ -541,22 +542,22 @@ def scene_card(
     it, and "See the map" for its picture."""
     body = entry.body
     card = Card(line, p)
-    card.column.addWidget(text("A new Scene", p["label"], serif(10.5, italic=True)))
+    card.column.addWidget(text("A new Scene", p["label"], serif(HINT, italic=True)))
     title = text(
         escape(str(body.get("title") or "")),
         heading_ink(p),
-        heading_font(13.5, p, caps=True),
+        heading_font(HEADING, p, caps=True),
         wrap=True,
     )
     title.setObjectName("scene-title")
     card.column.addWidget(title)
     where = text(
-        escape(f"At {body.get('place') or ''}"), p["foreground"], serif(11.5), wrap=True
+        escape(f"At {body.get('place') or ''}"), p["foreground"], serif(HINT), wrap=True
     )
     where.setObjectName("scene-place")
     card.column.addWidget(where)
     if "aura" in body:
-        aura = text(escape(f"Aura: {body['aura']}"), p["label"], serif(11))
+        aura = text(escape(f"Aura: {body['aura']}"), p["label"], serif(HINT))
         aura.setObjectName("scene-aura")
         card.column.addWidget(aura)
     if open_picture is not None:
@@ -700,17 +701,17 @@ def request_card(
     Factor kept from the players (`kept`, the storyguide's alone) and, for
     the storyguide, an outcome to note."""
     card = Card(line, p)
-    asked = text(line, heading_ink(p), serif(12, italic=True), wrap=True)
+    asked = text(line, heading_ink(p), serif(VALUE, italic=True), wrap=True)
     asked.setObjectName("asked")
     card.column.addWidget(asked)
     for name, result, rolls in rows:
         row = QHBoxLayout()
-        row.setSpacing(6)
-        who = text(name, p["foreground"], heading_font(11.5, p, caps=True))
+        row.setSpacing(S)
+        who = text(name, p["foreground"], heading_font(LABEL, p, caps=True))
         who.setObjectName("who")
         row.addWidget(who)
         row.addStretch(1)
-        shown = text(result, p["label"], number_font(11, bold=False))
+        shown = text(result, p["label"], number_font(DATA.size, bold=False))
         shown.setObjectName("result")
         row.addWidget(shown)
         for label, act in rolls:
@@ -721,7 +722,7 @@ def request_card(
             row.addWidget(button)
         card.column.addLayout(row)
     if kept:
-        hidden = text(kept, p["label"], serif(10.5, italic=True), wrap=True)
+        hidden = text(kept, p["label"], serif(HINT, italic=True), wrap=True)
         hidden.setObjectName("kept")
         card.column.addWidget(hidden)
     if outcome is not None:
@@ -747,7 +748,7 @@ def roll_card(
     body = entry.body
     card = Card(line, p)
     top = QHBoxLayout()
-    top.setSpacing(6)
+    top.setSpacing(S)
     character = str(body.get("character_name") or "") or "The storyguide"
     quiet = reason is not None
     if "total" not in body:
@@ -755,12 +756,12 @@ def roll_card(
     name = text(
         character,
         p["dim"] if quiet else heading_ink(p),
-        heading_font(12.5, p, caps=True),
+        heading_font(VALUE, p, caps=True),
     )
     name.setObjectName("who")
     top.addWidget(name)
     if who_rolled:
-        player = text(who_rolled, p["dim"], serif(10.5, italic=True))
+        player = text(who_rolled, p["dim"], serif(HINT, italic=True))
         player.setObjectName("player")
         top.addWidget(player, 0, Qt.AlignmentFlag.AlignBottom)
     top.addStretch(1)
@@ -768,7 +769,7 @@ def roll_card(
     card.column.addLayout(top)
     if body.get("for"):
         ink = p["dim"] if quiet else p["foreground"]
-        what = text(str(body["for"]), ink, serif(12, italic=True), wrap=True)
+        what = text(str(body["for"]), ink, serif(VALUE, italic=True), wrap=True)
         what.setObjectName("what")
         card.column.addWidget(what)
     terms = chronicle.terms_of(body)
@@ -776,7 +777,7 @@ def roll_card(
         made = text(
             chronicle.terms_text(terms),
             p["dim"] if quiet else p["label"],
-            serif(10.5),
+            serif(HINT),
             wrap=True,
         )
         made.setObjectName("terms")
@@ -784,7 +785,7 @@ def roll_card(
     card.column.addWidget(DiceRow(body, p, reason is not None, strike, spend))
     card.column.addWidget(_outcome(body, p, reason is not None))
     if reason is not None:
-        why = text(f"Struck: {reason}", p["label"], serif(10.5, italic=True), wrap=True)
+        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
         why.setObjectName("reason")
         card.column.addWidget(why)
     return card
@@ -794,7 +795,7 @@ def _mark_visibility(top: QHBoxLayout, entry: chronicle.Entry, p: Palette) -> No
     """A roll's Blind or Private mark, at the right of its card's top."""
     tag = chronicle.visibility_tag(entry.audience)
     if tag:
-        mark = text(tag, p["label"], serif(10, caps=True))
+        mark = text(tag, p["label"], serif(LABEL, caps=True))
         mark.setObjectName("visibility")
         top.addWidget(mark)
 
@@ -814,24 +815,24 @@ def form_roll_card(
     card = Card(line, p)
     quiet = reason is not None
     top = QHBoxLayout()
-    top.setSpacing(6)
+    top.setSpacing(S)
     character = str(body.get("character_name") or "") or "The storyguide"
     name = text(
         character,
         p["dim"] if quiet else heading_ink(p),
-        heading_font(12.5, p, caps=True),
+        heading_font(VALUE, p, caps=True),
     )
     name.setObjectName("who")
     top.addWidget(name)
     if who_rolled:
-        player = text(who_rolled, p["dim"], serif(10.5, italic=True))
+        player = text(who_rolled, p["dim"], serif(HINT, italic=True))
         player.setObjectName("player")
         top.addWidget(player, 0, Qt.AlignmentFlag.AlignBottom)
     top.addStretch(1)
     _mark_visibility(top, entry, p)
     card.column.addLayout(top)
     ink = p["dim"] if quiet else p["foreground"]
-    what = text(str(body.get("form") or ""), ink, serif(12, italic=True), wrap=True)
+    what = text(str(body.get("form") or ""), ink, serif(VALUE, italic=True), wrap=True)
     what.setObjectName("what")
     card.column.addWidget(what)
     card.column.addWidget(DiceRow(body, p, quiet, strike, form=True))
@@ -843,7 +844,7 @@ def form_roll_card(
     )
     if wholes:  # faces drawn outside the die helpers are drawn, not said
         said = dice_text.dice_text(wholes)
-        line_of_dice = text(said, p["dim"] if quiet else p["label"], serif(10.5))
+        line_of_dice = text(said, p["dim"] if quiet else p["label"], serif(HINT))
         line_of_dice.setObjectName("dice-line")
         line_of_dice.setWordWrap(True)
         card.column.addWidget(line_of_dice)
@@ -851,11 +852,11 @@ def form_roll_card(
     if body.get("cancelled"):
         lines = ["Drawn, then cancelled."]
     for said in lines:
-        shown = text(said, p["dim"] if quiet else p["label"], serif(11), wrap=True)
+        shown = text(said, p["dim"] if quiet else p["label"], serif(HINT), wrap=True)
         shown.setObjectName("result")
         card.column.addWidget(shown)
     if reason is not None:
-        why = text(f"Struck: {reason}", p["label"], serif(10.5, italic=True), wrap=True)
+        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
         why.setObjectName("reason")
         card.column.addWidget(why)
     return card
@@ -872,7 +873,7 @@ def _outcome(body: dict[str, object], p: Palette, struck: bool) -> QWidget:
     box.setObjectName("outcome")
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(8)
+    row.setSpacing(S)
     botches = _whole(body, "botches")
     ink = p["dim"] if struck else (p["text-error"] if botches else p["foreground"])
     font = number_font(20)
@@ -899,7 +900,7 @@ def _outcome(body: dict[str, object], p: Palette, struck: bool) -> QWidget:
         verdict = "succeeds" if body.get("succeeded") else "fails"
         margin = _whole(body, "margin")
         said.append(f"vs {body['ease_factor']}: {verdict} by {abs(margin)}")
-    words = text(" · ".join(said), p["label"], serif(11.5), wrap=True)
+    words = text(" · ".join(said), p["label"], serif(HINT), wrap=True)
     words.setObjectName("verdict")
     row.addWidget(words, 1, Qt.AlignmentFlag.AlignVCenter)
     return box
@@ -953,7 +954,7 @@ class Strip(QAbstractButton):
         painter.translate(rect.center().x(), top)
         painter.rotate(90)
         painter.setPen(QColor(heading_ink(self.p)))
-        painter.setFont(heading_font(12, self.p, caps=True))
+        painter.setFont(heading_font(LABEL, self.p, caps=True))
         painter.drawText(QPoint(0, 5), "Chronicle")
         painter.restore()
         painter.end()
@@ -1016,7 +1017,7 @@ class ChroniclePane(QWidget):
         #: closed if that Show is withdrawn.
         self.open_show_number: int | None = None
         outer = QHBoxLayout(self)
-        outer.setContentsMargins(0, 4, 4, 4)
+        outer.setContentsMargins(0, XS, XS, XS)
         outer.setSpacing(0)
         self.strip = Strip(p)
         self.strip.clicked.connect(lambda: self.set_collapsed(False))
@@ -1032,10 +1033,12 @@ class ChroniclePane(QWidget):
         leaf = Leaf(p)
         leaf.setFixedWidth(WIDTH)
         column = QVBoxLayout(leaf)
-        column.setContentsMargins(26, 22, 26, 22)
-        column.setSpacing(4)
+        column.setContentsMargins(XL, XL, XL, XL)
+        column.setSpacing(XS)
         head = QHBoxLayout()
-        self.title = text("Chronicle", heading_ink(p), heading_font(16, p, caps=True))
+        self.title = text(
+            "Chronicle", heading_ink(p), heading_font(HEADING, p, caps=True)
+        )
         head.addWidget(self.title, 1)
         self.hide_button = QPushButton("›")
         self.hide_button.setFlat(True)
@@ -1050,14 +1053,14 @@ class ChroniclePane(QWidget):
         self.now_strip.setObjectName("now-playing")
         self.now_strip.setStyleSheet("background:transparent")
         self.now_column = QVBoxLayout(self.now_strip)
-        self.now_column.setContentsMargins(0, 2, 0, 6)
-        self.now_column.setSpacing(2)
+        self.now_column.setContentsMargins(0, XS, 0, S)
+        self.now_column.setSpacing(XS)
         self.now_strip.setVisible(False)
         column.addWidget(self.now_strip)
         self.feed = QWidget()
         self.feed.setStyleSheet("background:transparent")
         self.cards = QVBoxLayout(self.feed)
-        self.cards.setContentsMargins(0, 0, 4, 0)
+        self.cards.setContentsMargins(0, 0, XS, 0)
         self.cards.setSpacing(0)
         self.cards.addStretch(1)
         self.scroller = QScrollArea()
@@ -1088,7 +1091,7 @@ class ChroniclePane(QWidget):
         self.strip.p = p
         self.body.p = p
         self.title.setStyleSheet(f"color:{heading_ink(p)}; background:transparent")
-        self.title.setFont(heading_font(16, p, caps=True))
+        self.title.setFont(heading_font(HEADING, p, caps=True))
         self.rule.p = p
         self.roll_button.setIcon(pictures.icon("add", p["label"], 14))
         self.message_button.setIcon(pictures.icon("add", p["label"], 14))
@@ -1263,11 +1266,11 @@ class ChroniclePane(QWidget):
         found = self.now_playing()
         if found is None:
             return
-        column.addWidget(text("Now playing", p["label"], serif(10.5, italic=True)))
+        column.addWidget(text("Now playing", p["label"], serif(HINT, italic=True)))
         title = text(
             escape(found.title),
             heading_ink(p),
-            heading_font(12.5, p, caps=True),
+            heading_font(VALUE, p, caps=True),
             wrap=True,
         )
         title.setObjectName("now-title")
@@ -1281,7 +1284,7 @@ class ChroniclePane(QWidget):
             column.addWidget(opens)
         else:
             place = text(
-                escape(f"At {found.place}"), p["foreground"], serif(11), wrap=True
+                escape(f"At {found.place}"), p["foreground"], serif(HINT), wrap=True
             )
             place.setObjectName("now-place")
             column.addWidget(place)
@@ -1294,7 +1297,7 @@ class ChroniclePane(QWidget):
         if saga is None or session is None:
             return
         row = QHBoxLayout()
-        row.setSpacing(8)
+        row.setSpacing(S)
         for name, preset in found.to_show:
             shows_it = margin_mark(
                 "now-show",

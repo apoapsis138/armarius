@@ -46,6 +46,8 @@ from .models import (
     Neighbour,
     Player,
     Saga,
+    SeasonRecord,
+    SeasonRecordLine,
     Tribunal,
 )
 from .models import (
@@ -783,6 +785,42 @@ def line_readable(
         return True
     found = line.get("about") or []
     return about_known(saga, found if isinstance(found, list) else [], looking)
+
+
+def record_lines(
+    saga: Saga, record: SeasonRecord, viewer: Viewer | None = None
+) -> list[SeasonRecordLine]:
+    """The lines of a season's record the viewer may read: a line is of
+    the character, covenant or laboratory its id names, and one of a
+    record they may not read is the storyguide's (a record since deleted
+    keeps its line, as a record gone does)."""
+    hidden = _unreadable_ids(saga, viewer or _in_use)
+    return [line for line in record.lines if line.character_id not in hidden]
+
+
+def _unreadable_ids(saga: Saga, viewer: Viewer) -> set[str]:
+    """The ids of the characters, covenants and laboratories `viewer` may
+    not read: what a season record's line can be of (none for whoever
+    reads the whole saga)."""
+    if reads_everything(viewer, saga):
+        return set()
+    return {
+        r.id
+        for r in (*saga.characters, *saga.covenants, *saga.laboratories)
+        if not readable(viewer, r, saga)
+    }
+
+
+def season_records(saga: Saga, viewer: Viewer | None = None) -> list[SeasonRecord]:
+    """The seasons recorded that the viewer may read, oldest first: each
+    with a line they may read, and each in which nobody's season was
+    planned (it still passed)."""
+    hidden = _unreadable_ids(saga, viewer or _in_use)
+    return [
+        r
+        for r in saga.season_records
+        if not r.lines or any(line.character_id not in hidden for line in r.lines)
+    ]
 
 
 def secret_words(record: Any) -> str:

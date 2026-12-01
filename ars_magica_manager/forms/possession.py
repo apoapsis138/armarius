@@ -20,7 +20,7 @@ from .. import possessions as pos
 from ..arts import ARTS
 from ..commands import Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField, attr, description_field, pairs
-from ..markup import escape
+from ..markup import a_or_an, escape
 from ..models import (
     ARMOR_SLOTS,
     GEAR_QUALITIES,
@@ -325,18 +325,20 @@ def _quantity_possession_fields(
             DialogField("weapon_init", "Init", "int", attr(entry, "weapon_init", 0)),
             DialogField(
                 "weapon_attack",
-                "Attack (blank = n/a)",
+                "Attack",
                 "optint",
                 attr(entry, "weapon_attack", 0),
+                placeholder="n/a",
             ),
             DialogField(
                 "weapon_defense", "Defense", "int", attr(entry, "weapon_defense", 0)
             ),
             DialogField(
                 "weapon_damage",
-                "Damage (blank = n/a)",
+                "Damage",
                 "optint",
                 attr(entry, "weapon_damage", 0),
+                placeholder="n/a",
             ),
         ]
     elif kind == "armor":
@@ -591,7 +593,7 @@ def form_title(kind: str, entry: pos.PossessionEntry | None) -> str:
     """ "Add a Weapon", or "Edit <its name>"."""
     singular = pos.KIND_SINGULAR[kind]
     if entry is None:
-        return f"Add a {singular}"
+        return f"Add {a_or_an(singular)}"
     return f"Edit {escape(entry.name or 'this ' + singular.lower())}"
 
 

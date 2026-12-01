@@ -45,6 +45,7 @@ from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
 from .style.pieces import serif, text
+from .style.tokens import HEADING, HINT, MEDIUM, VALUE
 from .themes import Palette
 
 TITLE = "Settings"
@@ -148,7 +149,7 @@ class ThemeRow(QStyledItemDelegate):
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if not index.flags() & Qt.ItemFlag.ItemIsSelectable:
-            painter.setFont(serif(12.5, italic=True))
+            painter.setFont(serif(VALUE, italic=True))
             painter.setPen(QColor(p["label"]))
             painter.drawText(
                 rect.adjusted(10, 0, -10, 0),
@@ -166,7 +167,7 @@ class ThemeRow(QStyledItemDelegate):
             painter.drawPixmap(round(left), round(top), picture)
             left += SAMPLE.width() + 10
         words = rect.adjusted(left - rect.left(), 0, -8, 0)
-        name, blurb = serif(12.5), serif(11, italic=True)
+        name, blurb = serif(VALUE), serif(HINT, italic=True)
         name_height = QFontMetrics(name).height()
         blurb_height = QFontMetrics(blurb).height()
         top = words.top() + (words.height() - name_height - blurb_height) / 2
@@ -244,13 +245,13 @@ class SettingsWindow(FormWindow):
         if update_row is not None:
             self.column.addWidget(update_row)
             self.column.addSpacing(6)
-        self.column.addWidget(text("Theme", p["heading"], heading_font(14, p)))
+        self.column.addWidget(text("Theme", p["heading"], heading_font(HEADING, p)))
         self.column.addWidget(
             text(
                 "The look the app is drawn in. Choose one to see it at once; "
                 "with the box chosen, the arrow keys step from theme to theme.",
                 p["label"],
-                serif(12, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -265,7 +266,7 @@ class SettingsWindow(FormWindow):
         self.column.addWidget(self.themes)
         self.column.addSpacing(6)
         self.column.addWidget(
-            text("Sound and motion", p["heading"], heading_font(14, p))
+            text("Sound and motion", p["heading"], heading_font(HEADING, p))
         )
         self.sounds = QCheckBox("Sounds")
         self.sounds.setToolTip("Sounds for moments that mean something")
@@ -280,7 +281,7 @@ class SettingsWindow(FormWindow):
         self.motion.toggled.connect(motion.set_reduced)
         self.column.addWidget(self.motion)
         self.column.addSpacing(6)
-        self.column.addWidget(text("Preview", p["heading"], heading_font(14, p)))
+        self.column.addWidget(text("Preview", p["heading"], heading_font(HEADING, p)))
         self.virtual_tabletop = QCheckBox("Virtual Tabletop (Preview)")
         self.virtual_tabletop.setToolTip(
             "Try the Chronicle and Begin Session before 5.0; "
@@ -293,7 +294,7 @@ class SettingsWindow(FormWindow):
         self.save.clicked.connect(self.close)
         self.cancel.hide()
         self.finish()
-        self.resize(480, self.sizeHint().height())
+        self.resize(MEDIUM, self.sizeHint().height())
         # Drawn again in a new theme as the arrows step through them, the
         # window keeps the selector ready for the next step.
         self.themes.setFocus()

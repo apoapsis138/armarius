@@ -12,7 +12,7 @@ from typing import Any
 
 from .. import catalog
 from .. import spells as spl
-from ..markup import escape, markdown_text, problem, todo
+from ..markup import escape, markdown_text, plural, problem, todo
 from ..models import SEASONS, Book, Character, Saga, SeasonPlan, next_season
 from ..rules import activities as rules
 from ..rules import apprentice_seasons as aps
@@ -259,7 +259,9 @@ def book_text(work: bs.BookWork, plan: SeasonPlan) -> str:
         return f"can read the teacher's Lab Texts up to level {work.access[2]}"
     made = work.made
     if made is not None and work.needed > 1:
-        text = f"+{work.points_gained} points, {work.points_after}/{work.needed}"
+        text = (
+            f"+{plural(work.points_gained, 'point')}, {work.points_after}/{work.needed}"
+        )
         if work.finished:
             return text + f", done: {made.name} (Quality {made.quality})"
         left = round_up((work.needed - work.points_after) / max(1, work.points_gained))
@@ -796,7 +798,8 @@ def _points_text(
     """Work over seasons: the points gained toward its level (and with
     `vis`, the vis spent), then `done` this season or the seasons left."""
     text = (
-        f"Lab Total {int(work.lab_total.total)}: +{work.points_gained} points, "
+        f"Lab Total {int(work.lab_total.total)}: "
+        f"+{plural(work.points_gained, 'point')}, "
         f"{work.points_after}/{work.level}"
     )
     if vis and _paid(work):

@@ -159,7 +159,7 @@ def covenant_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
 
 #: The hint on a covenant's Place.
 _PLACE_HINT = (
-    "Its aura then comes from the place; the aura typed here comes back if "
+    "Its aura then comes from the place; the aura entered here comes back if "
     "it is moved out."
 )
 
@@ -548,9 +548,10 @@ def income_fields(source: IncomeSource | None) -> list[DialogField]:
         ),
         DialogField(
             "income",
-            "Current Income (blank = usual)",
+            "Current Income",
             "optint",
             source.income if source else None,
+            placeholder="Usual",
             hint=f"Usual per year: {usual}.",
         ),
         description_field(source.description if source else ""),

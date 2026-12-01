@@ -23,7 +23,7 @@ from typing import Any
 from .. import viewing, world
 from ..commands import Confirm, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import EMPHASIS_HINT, DialogField
-from ..markup import escape, fit, markdown_text
+from ..markup import add_title, escape, fit, markdown_text
 from ..models import Secret
 from ..sections import SECRETS_SECTION
 
@@ -104,9 +104,10 @@ def secret_form(record: Any, secret: Secret | None) -> Form:
         else:
             secret.title, secret.text = values["title"], values["text"]
 
-    verb = "New Secret" if secret is None else "Edit Secret"
     return Form(
-        f"{verb} of {escape(record.name)}",
+        add_title("Secret")
+        if secret is None
+        else f"Edit Secret of {escape(record.name)}",
         lambda: secret_fields(secret),
         apply,
         help_id=SECRETS_SECTION,
@@ -150,9 +151,8 @@ def secret_text(secret: Secret) -> str:
 
 
 def secrets_text(record: Any) -> str:
-    """Every secret in full (markup), or a line saying there are none."""
-    if not record.secrets:
-        return f"[$label]{NONE_YET}[/]"
+    """Every secret in full (markup); "" for none, which the Secrets list's
+    own empty sentence says (actions.EMPTY_WORDS)."""
     return "\n\n".join(secret_text(s) for s in record.secrets)
 
 

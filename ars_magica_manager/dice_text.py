@@ -95,7 +95,7 @@ RolledOrTyped = DieResult | int
 
 def typed(value: int, botched: bool = False) -> str:
     """A die typed in by hand, as the dice line says it."""
-    return f"Die {value} (typed)" + (", a botch" if botched else "")
+    return f"Die {value} (entered)" + (", a botch" if botched else "")
 
 
 def value_of(die: RolledOrTyped) -> int:

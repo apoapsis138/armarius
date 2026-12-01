@@ -43,7 +43,7 @@ from .forms import trait as tf
 from .forms import virtue as vf
 from .forms import worksheet as wf
 from .forms.worksheet import MARKS, Record
-from .markup import aligned, escape
+from .markup import aligned, escape, plural
 from .models import (
     INCOME_TYPE_DEFAULTS,
     ArtScore,
@@ -168,6 +168,17 @@ def check_lines(found: list[rules.Check]) -> str:
     )
 
 
+def step_statuses(
+    saga: Saga, record: Record
+) -> list[tuple[rules.Step, rules.StepStatus]]:
+    """Every step of the record's worksheet, in order, with how its checks
+    stand: the one place a step's state is worked out."""
+    return [
+        (step, rules.step_status(rules.checks(saga, record, step.key)))
+        for step in rules.steps_for(record)
+    ]
+
+
 def step_label(saga: Saga, record: Record, step: rules.Step) -> str:
     """A step as the progress list shows it: its mark and title."""
     return (
@@ -175,24 +186,50 @@ def step_label(saga: Saga, record: Record, step: rules.Step) -> str:
     )
 
 
-def progress_text(saga: Saga, record: Record) -> str:
-    """How many steps pass, and every check's tally."""
-    statuses = [
-        rules.step_status(rules.checks(saga, record, s.key))
-        for s in rules.steps_for(record)
-    ]
+@dataclass(frozen=True)
+class Progress:
+    """How far a record's worksheet is: `done` of the `checked` steps
+    pass, and `tally` is every check's count ("2 warnings")."""
+
+    done: int
+    checked: int
+    tally: str
+
+
+def progress(saga: Saga, record: Record) -> Progress:
+    statuses = [status for _step, status in step_statuses(saga, record)]
     # Steps with no checks (a review) don't count either way.
     checked = [status for status in statuses if status != "none"]
-    done = sum(status == "pass" for status in checked)
-    return (
-        f"{done} of {len(checked)} steps pass\n"
-        f"{rules.summary(rules.checks(saga, record))}"
+    return Progress(
+        sum(status == "pass" for status in checked),
+        len(checked),
+        rules.summary(rules.checks(saga, record)),
     )
 
 
+def progress_text(saga: Saga, record: Record, found: Progress | None = None) -> str:
+    """How many steps pass, and every check's tally (`found`: worked out
+    already)."""
+    found = found or progress(saga, record)
+    return f"{found.done} of {found.checked} steps pass\n{found.tally}"
+
+
+def next_step(saga: Saga, record: Record) -> rules.Step | None:
+    """The step to work on next: the first, in order, whose checks don't
+    all pass (a warning or advice); None once every check passes."""
+    for step, status in step_statuses(saga, record):
+        if status in ("warn", "advice"):
+            return step
+    return None
+
+
+def mode(record: Record) -> str:
+    """Whether the record is being made or already in play."""
+    return "In Creation" if record.in_creation else "In Play"
+
+
 def title(record: Record) -> str:
-    mode = "In Creation" if record.in_creation else "In Play"
-    return f"Creation Worksheet: {escape(record.name)} ({mode})"
+    return f"Creation Worksheet: {escape(record.name)} ({mode(record)})"
 
 
 def pad(text: str, width: int) -> str:
@@ -1151,7 +1188,10 @@ def _finish_budget(saga: Saga, record: Record) -> str:
     rows: list[tuple[str, object]] = [
         ("Personality Traits", traits or "(none)"),
         ("Reputations", reputations or "(none)"),
-        ("Confidence", f"{b.confidence_score}, {b.confidence_points} points"),
+        (
+            "Confidence",
+            f"{b.confidence_score}, {plural(b.confidence_points, 'point')}",
+        ),
     ]
     if chart := aging_chart.worksheet_text(character):
         rows.append(("Pre-play aging", chart))

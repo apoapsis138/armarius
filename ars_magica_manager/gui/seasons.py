@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import (
     attention,
+    page_summary,
     seasons,
     section_verbs,
     story_chapters,
@@ -31,6 +32,7 @@ from .character_sheet import TextBlock, table_section
 from .editing import Run
 from .medallions import Medallion, beside
 from .pages import page_header
+from .style.tokens import HEADING, VALUE, L, M, S
 from .themes import Palette
 from .widgets import Codex, scrolling_page, serif, table_view, text
 
@@ -59,24 +61,22 @@ class SeasonsPage(QWidget):
     ) -> None:
         super().__init__()
         self.saga, self.p, self.run = saga, p, run
-        records = list(reversed(saga.season_records))
+        records = list(reversed(viewing.season_records(saga)))
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
-        outer.addWidget(
-            page_header(
-                "Seasons",
-                f"It is {saga.current_season} {saga.current_year} · "
-                f"{len(records)} season(s) recorded",
-                p,
-                "season",
-                emblem=Medallion(
-                    saga, saga.current_season, saga.current_year, p, radius=24, now=True
-                ),
-            )
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
+        self.header = page_header(
+            "Seasons",
+            f"It is {saga.current_season} {saga.current_year} · "
+            f"{len(records)} season(s) recorded",
+            p,
+            "season",
+            emblem=Medallion(
+                saga, saga.current_season, saga.current_year, p, radius=24, now=True
+            ),
         )
-        self.codex = Codex(p)
-        self.codex.inspect("Seasons", "", advance_forms.records_note(saga))
+        outer.addWidget(self.header)
+        self.codex = Codex(p, page_summary.seasons(saga))
         if played is not None:
             record = played.advanced.record
             self.codex.add(
@@ -90,7 +90,9 @@ class SeasonsPage(QWidget):
         if viewing.reads(part="section-attention"):
             self.codex.add(NEEDS_YOU, "season", self._needs_you())
         for record in records:
-            self.codex.add(seasons.record_label(record), "season", self._record(record))
+            self.codex.add(
+                seasons.record_label(saga, record), "season", self._record(record)
+            )
         if not records and played is None:
             outer.addWidget(
                 text(
@@ -100,7 +102,7 @@ class SeasonsPage(QWidget):
                     else "Season records are off (the saga's settings): new seasons "
                     "aren't kept here.",
                     p["dim"],
-                    serif(12, italic=True),
+                    serif(VALUE, italic=True),
                     wrap=True,
                 )
             )
@@ -197,11 +199,13 @@ class SeasonsPage(QWidget):
             beside(
                 Medallion(self.saga, record.season, record.year, p, radius=20),
                 text(
-                    f"{record.season} {record.year}", p["heading"], serif(15, bold=True)
+                    f"{record.season} {record.year}",
+                    p["heading"],
+                    serif(HEADING, bold=True),
                 ),
             )
         )
-        if record.lines:
+        if viewing.record_lines(self.saga, record):
             parts.append(
                 table_view(seasons.record_table(self.saga, record), p, lambda _: None)
             )

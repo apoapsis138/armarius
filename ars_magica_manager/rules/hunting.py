@@ -90,6 +90,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from ..markup import a_or_an
 from ..models import Character, Creature, Saga
 from . import combat, derived, dice, scores
 from .study import gift_social_penalty
@@ -963,7 +964,7 @@ def hawk(
         done.lines.append(
             f"Strike {strike}: Attack {attack} against Defense {defense}: "
             + (
-                f"a {wound} wound" + (": a kill." if done.killed else ".")
+                f"{a_or_an(wound)} wound" + (": a kill." if done.killed else ".")
                 if wound
                 else "a hit that does no harm."
             )

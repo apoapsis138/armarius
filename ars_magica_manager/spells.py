@@ -451,7 +451,7 @@ def detail_text(saga: Saga, spell: Spell | None) -> str:
         )
     if is_own(saga, spell):
         origin = f"The saga's own spell{f' ({spell.source})' if spell.source else ''}"
-        lines.append(f"[dim]{escape(origin)} -- press e to edit it.[/]")
+        lines.append(f"[dim]{escape(origin)} — press e to edit it.[/]")
     else:
         lines.append(
             f"[dim]From {escape(source_text(spell))} (catalog spell, read-only).[/]"

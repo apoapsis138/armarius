@@ -29,7 +29,7 @@ from .commands import (
 )
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import add_title, cant_add_title, escape
 from .models import (
     CHARACTER_FIGHTER,
     CREATURE_FIGHTER,
@@ -59,7 +59,7 @@ KINDS = (
     ("A character", CHARACTER_FIGHTER),
     ("A creature of the Bestiary", CREATURE_FIGHTER),
     ("A standard combat group (Lords of Men p. 108)", TROOP),
-    ("Typed in", TYPED_FIGHTER),
+    ("Entered by hand", TYPED_FIGHTER),
 )
 #: How many fighters one Add may make from a creature or typed figures.
 MOST_AT_ONCE = 30
@@ -229,7 +229,7 @@ def ops(saga: Saga) -> SectionOps:
                 _write(fight, values)
 
         return Form(
-            "Add a Fight" if fight is None else "Edit a Fight",
+            add_title("Fight") if fight is None else "Edit a Fight",
             lambda: fields(saga, fight),
             apply,
             save_label="Add" if fight is None else "Save",
@@ -553,7 +553,7 @@ def add_combatant(saga: Saga, fight: Fight | None) -> Command:
     """More's Add Combatant: a character with a weapon, a Bestiary
     creature (as many as are wanted), or typed figures, to one side."""
     if fight is None:
-        return Refuse("Add Combatant", "Choose a fight first.")
+        return Refuse(cant_add_title("Combatant"), "Choose a fight first.")
 
     def apply(values: dict[str, Any]) -> list[str]:
         side = sides(fight)[int(values.get("side") or 0)]
@@ -582,7 +582,7 @@ def add_combatant(saga: Saga, fight: Fight | None) -> Command:
         )
 
     return Form(
-        f"Add a Combatant: {escape(fight.name)}",
+        f"{add_title('Combatant')}: {escape(fight.name)}",
         lambda: combatant_fields(saga, fight),
         apply,
         validate=lambda v: _combatant_problem(saga, v),

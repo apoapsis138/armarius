@@ -7,6 +7,7 @@ import random
 from collections.abc import Sequence
 
 from .. import dice_text
+from ..markup import plural
 from ..models import (
     Ability,
     ArtScore,
@@ -342,7 +343,8 @@ def _aging_summary(result: aging_rules.AgingResult) -> str:
         if not result.apparent
         else "apparent age +1"
         + (
-            f", {sum(result.points.values()) + result.any_points} Aging Point(s)"
+            ", "
+            + plural(sum(result.points.values()) + result.any_points, "Aging Point")
             if result.points or result.any_points
             else ""
         )
@@ -415,7 +417,7 @@ def age_character(
             for name in result.suggested
         ]
         notes.append(
-            f"{result.any_points} Aging Point(s) in any Characteristic: the "
+            f"{plural(result.any_points, 'Aging Point')} in any Characteristic: the "
             "player places them (Place Aging Points)."
         )
     aging.decrepitude = aging_rules.decrepitude_score(aging.decrepitude_points)

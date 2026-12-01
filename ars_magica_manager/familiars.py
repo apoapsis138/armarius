@@ -153,7 +153,7 @@ def cords_text(familiar: Familiar) -> str:
     lines = []
     for attribute, label, blurb in CORDS:
         score = getattr(familiar, attribute)
-        lines.append(f"{label}: +{score} ({cord_cost(score)} pts) -- {blurb}")
+        lines.append(f"{label}: +{score} ({cord_cost(score)} pts) — {blurb}")
     return "\n".join(lines)
 
 

@@ -25,6 +25,7 @@ from .character_sheet import section
 from .editing import Chooser, Run, verb_buttons
 from .medallions import Medallion, beside
 from .pages import action_rows
+from .style.tokens import LABEL, VALUE, M, S
 from .themes import Palette
 from .widgets import ClickableCard, chip_row, edit_button, serif, text
 
@@ -74,21 +75,28 @@ def ahead_section(
     body = QWidget()
     column = QVBoxLayout(body)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(8)
+    column.setSpacing(S)
     if covenant is None:
         column.addWidget(_chips(saga, p, run))
     grid_box = QWidget()
+    grid_box.setObjectName("calendar")
     grid = QGridLayout(grid_box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(14)
-    grid.setVerticalSpacing(12)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(M)
     row_index = 0
     first_year = saga.current_year
-    for year, season, entries in ahead.by_season(found):
+    seasons = ahead.by_season(found)
+    # Only the seasons from the first to the last that hold anything, so
+    # a span with Winter alone isn't pushed into the page's right quarter.
+    used = [SEASONS.index(season) for _year, season, _entries in seasons]
+    first_used = min(used, default=0)
+    across = max(used, default=ACROSS - 1) - first_used + 1
+    for year, season, entries in seasons:
         cell = QWidget()
         cell_column = QVBoxLayout(cell)
         cell_column.setContentsMargins(0, 0, 0, 0)
-        cell_column.setSpacing(6)
+        cell_column.setSpacing(S)
         now = season_order(season=season, year=year) == ahead.now(saga)
         cell_column.addWidget(
             beside(
@@ -96,7 +104,7 @@ def ahead_section(
                 text(
                     ahead.season_text(saga, year, season),
                     p["heading"] if now else p["label"],
-                    serif(12, bold=now),
+                    serif(LABEL, bold=now),
                 ),
                 gap=4,
             )
@@ -104,7 +112,7 @@ def ahead_section(
         for entry in entries:
             card = ClickableCard(p, pad=8, edge=_edge(p, entry))
             card.column.addWidget(
-                text(entry.title, p["foreground"], serif(12.5), wrap=True)
+                text(entry.title, p["foreground"], serif(VALUE), wrap=True)
             )
             index = row_index
             row_index += 1
@@ -122,8 +130,8 @@ def ahead_section(
             cell_column.addWidget(card)
         cell_column.addStretch(1)
         # A year to a row and a season to a column, as a calendar.
-        grid.addWidget(cell, year - first_year, SEASONS.index(season))
-    for column_index in range(ACROSS):
+        grid.addWidget(cell, year - first_year, SEASONS.index(season) - first_used)
+    for column_index in range(across):
         grid.setColumnStretch(column_index, 1)
 
     def outline(chosen: int | None) -> None:
@@ -138,7 +146,7 @@ def ahead_section(
             text(
                 "Nothing coming in this span: add your own.",
                 p["dim"],
-                serif(12.5, italic=True),
+                serif(VALUE, italic=True),
             )
         )
     ops = (

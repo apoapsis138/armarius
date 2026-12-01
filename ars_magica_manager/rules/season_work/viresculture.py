@@ -16,6 +16,7 @@ import random
 
 from ... import vis
 from ...arts import FORMS
+from ...markup import plural
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
 from .. import lab
@@ -90,8 +91,8 @@ def _vitalize(
         record = progress_of(character, vc.VITALIZING, name)
         so_far = (record.points if record and not record.done else 0) + points
         result.notes.append(
-            f"Vitalization Total {total} against Level {level}: {points} "
-            f"point(s) toward {name} ({min(so_far, target)}/{target})."
+            f"Vitalization Total {total} against Level {level}: "
+            f"{plural(points, 'point')} toward {name} ({min(so_far, target)}/{target})."
         )
         if so_far < target:
             finished = []

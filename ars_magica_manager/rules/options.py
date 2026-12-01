@@ -176,7 +176,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         group=MAGI,
         effect=(
             "Invent Spell offers Other...: any Range, Duration or Target, its "
-            "magnitudes typed, not only those a Virtue, a breakthrough or a "
+            "magnitudes entered, not only those a Virtue, a breakthrough or a "
             "known spell opens to the magus."
         ),
         source=(

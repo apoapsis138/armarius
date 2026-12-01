@@ -163,7 +163,7 @@ def problems(creature: Creature) -> list[str]:
         if figures is not None and figures != (power.might_cost, power.init):
             found.append(
                 f"{power.name}: the book gives cost {figures[0]}, Init "
-                f"{figures[1]:+d} (typed {power.might_cost}, {power.init:+d}; "
+                f"{figures[1]:+d} (entered {power.might_cost}, {power.init:+d}; "
                 "pp. 101-103)."
             )
     if _power(creature, "Regio") is not None and _power(creature, PRESENCE) is None:

@@ -10,6 +10,7 @@ chart are drawn here, in the palette's gilt and inks.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPen
@@ -21,8 +22,9 @@ from ..commands import Command
 from ..markup import escape
 from ..models import Breakthrough, Character, ResearchAttempt, Saga
 from ..rules import research
-from .editing import Chooser, choose_cards, verb_buttons
+from .editing import Chooser, choose_cards, empty_line, section, verb_buttons
 from .style.ornaments import Headpiece
+from .style.tokens import HEADING, HINT, VALUE, S
 from .themes import Palette
 from .widgets import (
     Card,
@@ -159,15 +161,15 @@ class ChartStrip(QWidget):
 def _goal_card(goal: Breakthrough, p: Palette) -> ClickableCard:
     card = ClickableCard(p, edge=p["accent"] if goal.reached else None)
     top = QHBoxLayout()
-    top.setSpacing(8)
-    top.addWidget(text(goal.name, p["heading"], serif(15, bold=True)), 1)
+    top.setSpacing(S)
+    top.addWidget(text(goal.name, p["heading"], serif(HEADING, bold=True)), 1)
     top.addWidget(badge(goal.kind, p["accent"], p))
     card.column.addLayout(top)
     card.column.addWidget(
         text(
             f"{research.target_text(goal)} · {research.stage(goal).value}",
             p["label"],
-            serif(11.5, italic=True),
+            serif(HINT, italic=True),
             wrap=True,
         )
     )
@@ -184,7 +186,7 @@ class RollCard(Card):
         self.title = text(
             "Choose a season of the log to see its roll.",
             p["label"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
             wrap=True,
         )
         self.column.addWidget(self.title)
@@ -213,7 +215,7 @@ def research_chapter(
     read only (a laboratory's view of its owner's research under way);
     with `run`, the goals can be added, edited and deleted."""
     # cycle: character_sheet builds this chapter.
-    from .character_sheet import TextBlock, section
+    from .character_sheet import TextBlock
 
     shown = list(character.breakthroughs if only is None else only)
     goals = Chooser()
@@ -229,9 +231,10 @@ def research_chapter(
 
         card.clicked = show_goal
     choose_cards(cards, goals)
-    goal_body: list[QWidget] = (
-        list(cards) if cards else [TextBlock("[dim]None recorded.[/]", p)]
-    )
+    ops = section_verbs.ops_of(saga, character)[section_verbs.RESEARCH_GOALS_SECTION]
+    # Read only without `run`: nothing on offer adds a goal.
+    shown_ops = ops if run is not None else replace(ops, add=None)
+    goal_body: list[QWidget] = list(cards) if cards else [empty_line(shown_ops, p)]
 
     roll = RollCard(p)
     entries = rt.log_entries(character, shown)
@@ -262,18 +265,7 @@ def research_chapter(
             title,
             p,
             *goal_body,
-            buttons=(
-                verb_buttons(
-                    section_verbs.ops_of(saga, character)[
-                        section_verbs.RESEARCH_GOALS_SECTION
-                    ],
-                    goals,
-                    run,
-                    p,
-                )
-                if run is not None
-                else ()
-            ),
+            buttons=(verb_buttons(ops, goals, run, p) if run is not None else ()),
         ),
         section(f"Research Log ({len(entries)})", p, *log),
     )

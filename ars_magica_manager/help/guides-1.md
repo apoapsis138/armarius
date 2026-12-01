@@ -34,7 +34,7 @@ Each magus, companion and Mythic Companion has one plan per season, wherever it 
 3. **Start a plan.** Click **Plan**, or **Edit** once a plan is made. The Plan Season form opens in a window, titled with the character's name and the season.
 <!-- /gui -->
 4. **Choose the Activity.** The list is grouped by Type, with the character's recent activities at the top. See [Finding an activity](help:guide-seasons-find).
-5. **Fill in what it asks.** The form shows only the fields that activity needs, such as **Experience in**, a **Book** or a **Teacher / master**. Leave **Stress die (blank: rolled)** empty and the app rolls when the season is applied.
+5. **Fill in what it asks.** The form shows only the fields that activity needs, such as **Experience in**, a **Book** or a **Teacher / master**. Leave **Stress die** empty and the app rolls when the season is applied.
 6. **Check the line above Save.** It shows what the season will give, or what's wrong with the plan. Save refuses a plan that breaks a rule until it's fixed.
 7. **Save.** This Season now shows the plan and its expected gains.
 
@@ -245,7 +245,7 @@ The [Inhabitants tab](help:tab-cov-inhabitants) (`3`) lists who lives at the cov
 
 1. **Add a magus or companion with a sheet.** Choose the covenant in the tree, press `n` for New and choose **New Character**, with the covenant already chosen. Their row on the [Magi](help:section-inh-magus) or [Companions](help:section-inh-companion) list appears at once.
 2. **Add someone without a sheet.** Press `a` on the Magi or Companions list and type their details yourself.
-3. **Add a grog.** Make them with New Character too, type grog. Then press `a` on [Specialists](help:section-inh-specialist), [Craftspeople](help:section-inh-craftsperson) or [Turb](help:section-inh-turb). The app offers the covenant's grogs not yet on a list, or "(New person -- not from a character sheet)".
+3. **Add a grog.** Make them with New Character too, type grog. Then press `a` on [Specialists](help:section-inh-specialist), [Craftspeople](help:section-inh-craftsperson) or [Turb](help:section-inh-turb). The app offers the covenant's grogs not yet on a list, or "(New person — not from a character sheet)".
 4. **Add everyone else.** They go on [Other Covenfolk](help:section-inh-inhabitant), each with a Covenant Role and a Quantity. [Horses](help:section-inh-horse) and [Livestock](help:section-inh-livestock) have lists of their own.
 5. **Mark someone departed.** `d` on a listed magus or companion marks them departed rather than deleting them. More's **Restore** brings them back.
 6. **Set the Loyalty.** [Loyalty](help:section-inh-loyalty) is at the top of the tab. Press `e` there to choose the Equipment, Money, Pension and other modifiers.
@@ -257,7 +257,7 @@ The **People** chapter shows the covenant's characters as cards. The [Covenfolk]
 
 1. **Add a magus or companion with a sheet.** Click the **New Magus** or **New Companion** card at the end of its group in the People chapter, with the covenant already chosen. Their row on the [Magi](help:section-inh-magus) or [Companions](help:section-inh-companion) list in Covenfolk appears at once.
 2. **Add someone without a sheet.** Click **Add** on the Magi or Companions list in Covenfolk and type their details yourself.
-3. **Add a grog.** Click the **New Grog** card in People. Then click **Add** on [Specialists](help:section-inh-specialist), [Craftspeople](help:section-inh-craftsperson) or [Turb](help:section-inh-turb). The app offers the covenant's grogs not yet on a list, or "(New person -- not from a character sheet)".
+3. **Add a grog.** Click the **New Grog** card in People. Then click **Add** on [Specialists](help:section-inh-specialist), [Craftspeople](help:section-inh-craftsperson) or [Turb](help:section-inh-turb). The app offers the covenant's grogs not yet on a list, or "(New person — not from a character sheet)".
 4. **Add everyone else.** They go on [Other Covenfolk](help:section-inh-inhabitant), each with a Covenant Role and a Quantity. [Horses](help:section-inh-horse) and [Livestock](help:section-inh-livestock) have lists of their own.
 5. **Mark someone departed.** **Delete** on a listed magus or companion marks them departed rather than deleting them. To bring them back, **Add** on the same list offers them again, marked "(taken off the list)".
 6. **Set the Loyalty.** [Loyalty](help:section-inh-loyalty) is at the top of the chapter. Click its **Edit** to choose the Equipment, Money, Pension and other modifiers.

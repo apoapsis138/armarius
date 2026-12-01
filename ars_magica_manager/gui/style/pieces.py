@@ -5,35 +5,62 @@ titles, a name with a gilt initial, cards and pills.
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+import math
+from collections.abc import Callable, Sequence
 from math import ceil
+from typing import Final, Literal, overload
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPaintEvent
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from ...style import fonts
+from ...style import palettes as pal
 from ...style.palettes import Palette
-from . import gilding, liveries
+from . import families, gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
+from .tokens import DATA, HEADING, PAGE_TITLE, VALUE, XS, L, M, Role, S
+
+
+def _points(size: float | Role) -> float:
+    return size.size if isinstance(size, Role) else size
 
 
 def serif(
-    size: float, *, italic: bool = False, bold: bool = False, caps: bool = False
+    size: float | Role,
+    *,
+    italic: bool = False,
+    bold: bool = False,
+    caps: bool = False,
+    symbols: bool = False,
 ) -> QFont:
+    """The book face at a type role's size (tokens); a bare number only
+    where tests/test_type_tokens.py's RAW still counts it. `symbols`: marks
+    it hasn't (a check's ✔) come from the symbol face, in their colour."""
+    assert not isinstance(size, Role) or size.face == fonts.SERIF, size
     font = QFont(fonts.SERIF)
     # Runes, which EB Garamond hasn't, come from the bundled runic face.
-    font.setFamilies([fonts.SERIF, fonts.RUNIC])
-    font.setPointSizeF(size)
+    font.setFamilies([fonts.SERIF, fonts.RUNIC, *([fonts.SYMBOL] if symbols else [])])
+    font.setPointSizeF(_points(size))
     font.setItalic(italic)
     font.setBold(bold)
     if caps:
@@ -41,7 +68,16 @@ def serif(
     return font
 
 
-def heading(size: float, p: Palette, *, caps: bool = False) -> QFont:
+def data_font(role: Role) -> QFont:
+    """The plain UI face at a data role's size: a table's figures, typed
+    field text."""
+    assert role.face == fonts.UI, role
+    font = QFont(fonts.UI)
+    font.setPointSizeF(role.size)
+    return font
+
+
+def heading(size: float | Role, p: Palette, *, caps: bool = False) -> QFont:
     """A section heading's font in palette `p`'s theme: bold EB Garamond
     in Scriptorum, its House family's heading type in a House theme (the
     book face's small capitals in a Societas)."""
@@ -52,7 +88,7 @@ def heading(size: float, p: Palette, *, caps: bool = False) -> QFont:
     return font
 
 
-def title(size: float, p: Palette) -> QFont:
+def title(size: float | Role, p: Palette) -> QFont:
     """A big title's font (a dialog's) in palette `p`'s theme: as a
     heading in Scriptorum, its House family's title type in a House
     theme (a Societas's blackletter)."""
@@ -96,16 +132,16 @@ def chapter_title(
     `emblem` (a season's medallion) before the words."""
     box = QWidget()
     column = QVBoxLayout(box)
-    column.setContentsMargins(0, 6, 0, 2 if rule else 0)
-    column.setSpacing(1)
+    column.setContentsMargins(0, S, 0, XS if rule else 0)
+    column.setSpacing(0)
     # Beside buttons (no rule of its own), a long title wraps rather than
     # push them off the page.
-    label = text(words, heading_ink(p), heading(15, p, caps=True), wrap=not rule)
+    label = text(words, heading_ink(p), heading(HEADING, p, caps=True), wrap=not rule)
     if emblem is None:
         column.addWidget(label)
     else:
         line = QHBoxLayout()
-        line.setSpacing(8)
+        line.setSpacing(S)
         line.addWidget(emblem, 0, Qt.AlignmentFlag.AlignVCenter)
         line.addWidget(label, 1, Qt.AlignmentFlag.AlignVCenter)
         column.addLayout(line)
@@ -121,17 +157,33 @@ class GiltName(QLabel):
     the name as rich text, so it reads (and is read) as a plain label;
     only its painting is its own."""
 
-    def __init__(self, name: str, p: Palette, size: int) -> None:
-        first, rest = html.escape(name[0]), html.escape(name[1:])
-        super().__init__(
+    def __init__(self, name: str, p: Palette, size: float) -> None:
+        super().__init__()
+        self.name, self.p = name, p
+        self.initial = QFont(fonts.DISPLAY)
+        self.setObjectName("sheetName")
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self._set_initial(size)
+
+    def _set_initial(self, size: float) -> None:
+        first, rest = html.escape(self.name[0]), html.escape(self.name[1:])
+        self.setText(
             f"<span style=\"font-family:'{fonts.DISPLAY}';"
             f'font-size:{size}pt">{first}</span>{rest}'
         )
-        self.name, self.p = name, p
-        self.initial = QFont(fonts.DISPLAY)
         self.initial.setPointSizeF(size)
-        self.setObjectName("sheetName")
-        self.setTextFormat(Qt.TextFormat.RichText)
+
+    def set_role(self, role: Role) -> None:
+        """Set the name at `role`'s size (the style sheet's PAGE_TITLE
+        until told), its initial grown in the same proportion."""
+        self.setStyleSheet(
+            ""
+            if role == PAGE_TITLE
+            else f"QLabel#sheetName {{ font-size:{role.size}pt; }}"
+        )
+        self._set_initial(role.size * INITIAL_SCALE)
+        self.updateGeometry()
+        self.update()
 
     def _metrics(self) -> tuple[QFontMetricsF, QFontMetricsF]:
         return QFontMetricsF(self.initial), QFontMetricsF(self.font())
@@ -199,7 +251,7 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     """A passage's opening letter, `size` points high: in the display face
     in the heading's colour, or a small illuminated letter in a House
     theme that paints its initials so."""
-    if liveries.look(p).quartered_initials:
+    if isinstance(liveries.look(p), families.QuarteredInitials):
         return PaintedInitial(letter, p, size)
     label = QLabel(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))
@@ -207,10 +259,103 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     return label
 
 
-def display_name(name: str, p: Palette, size: int = 34) -> QLabel:
+#: How much larger a name's initial is than the rest of it.
+INITIAL_SCALE = 34 / PAGE_TITLE.size
+
+#: The side of a record header's portrait or symbol in its compact form.
+COMPACT_PICTURE = 48
+
+
+def display_name(name: str, p: Palette) -> GiltName:
     """A name in the book face with its first letter a gilt-edged
     initial."""
-    return GiltName(name or "(unnamed)", p, size)
+    return GiltName(name or "(unnamed)", p, PAGE_TITLE.size * INITIAL_SCALE)
+
+
+class EndLine(QLabel):
+    """A line that, once `cut` is set, asks for no width of its own and is
+    cut short with "…" where room runs out (the whole of it in its
+    tooltip)."""
+
+    def __init__(self, words: str, colour: str, font: QFont) -> None:
+        super().__init__(words)
+        self.words = words
+        self.cut = False
+        self.setStyleSheet(f"color:{colour}; background:transparent")
+        self.setFont(font)
+
+    def set_cut(self, cut: bool) -> None:
+        self.cut = cut
+        self.updateGeometry()
+        self._fit()
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        return QSize(0, hint.height()) if self.cut else hint
+
+    def sizeHint(self) -> QSize:
+        """The whole line's size, even while it shows cut short, so it is
+        given its whole width back where there is room."""
+        hint = super().sizeHint()
+        whole = QFontMetricsF(self.font()).horizontalAdvance(self.words)
+        margins = self.contentsMargins()
+        width = math.ceil(whole) + margins.left() + margins.right()
+        return QSize(max(hint.width(), width), hint.height())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        shown = self.words
+        if self.cut:
+            shown = QFontMetricsF(self.font()).elidedText(
+                self.words, Qt.TextElideMode.ElideRight, self.width()
+            )
+        if shown != self.text():
+            self.setText(shown)
+        self.setToolTip(self.words if shown != self.words else "")
+
+
+class NameTitle(QWidget):
+    """A record's name (display_name) with its line under it (`line`, if
+    it has one): compact (set_compact), the name at a heading's size with
+    the line beside it, cut short where room runs out, so the header
+    takes one row."""
+
+    def __init__(self, name: str, subtitle: str, p: Palette) -> None:
+        super().__init__()
+        self.name = display_name(name, p)
+        self.line = (
+            EndLine(subtitle, p["label"], serif(VALUE, italic=True))
+            if subtitle
+            else None
+        )
+        self.box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(0)
+        self.box.addWidget(self.name)
+        if self.line is not None:
+            self.box.addWidget(self.line)
+        self.compact = False
+
+    def set_compact(self, compact: bool) -> None:
+        self.compact = compact
+        self.name.set_role(HEADING if compact else PAGE_TITLE)
+        self.box.setDirection(
+            QBoxLayout.Direction.LeftToRight
+            if compact
+            else QBoxLayout.Direction.TopToBottom
+        )
+        self.box.setSpacing(S if compact else 0)
+        if self.line is not None:
+            self.line.set_cut(compact)
+            self.box.setStretchFactor(self.line, 1 if compact else 0)
+            # Beside the name, the line sits on the name's baseline.
+            self.box.setAlignment(
+                self.line,
+                Qt.AlignmentFlag.AlignBottom if compact else Qt.AlignmentFlag(0),
+            )
 
 
 #: Cards to a row of a page.
@@ -221,7 +366,7 @@ class Card(QFrame):
     """A panel lying on the page, with a soft shadow and a flourish in
     each corner; `edge` colours its left border (a Virtue's green)."""
 
-    def __init__(self, p: Palette, *, pad: int = 12, edge: str | None = None) -> None:
+    def __init__(self, p: Palette, *, pad: int = M, edge: str | None = None) -> None:
         super().__init__()
         self.p, self.edge = p, edge
         self.setObjectName("card")
@@ -234,8 +379,8 @@ class Card(QFrame):
         )
         lift(self, p)
         self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(pad, pad - 2, pad, pad)
-        self.column.setSpacing(6)
+        self.column.setContentsMargins(pad, pad, pad, pad)
+        self.column.setSpacing(S)
 
     def set_edge(self, edge: str) -> None:
         """Colour its left border anew (it was given one when made)."""
@@ -255,7 +400,7 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(14)
+    grid.setSpacing(M)
     for i, card in enumerate(cards):
         grid.addWidget(card, i // across, i % across)
     for column in range(across):
@@ -264,40 +409,180 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
 
 
 #: Every tier pill's size, wide enough for Minor and Major.
-TIER_BADGE = QSize(52, 18)
+TIER_BADGE = QSize(72, 24)
+
+#: The three kinds of pill (`pill`): a status, read and never clicked; a
+#: filter chip, outlined and filled when chosen; a setting's value, drawn
+#: as a form's dropdown.
+STATUS: Final = "status"
+FILTER: Final = "filter"
+SETTING: Final = "setting"
+#: How far a status pill's tint goes from the page towards its colour.
+TINT = 0.15
+#: A pill's type: small, in the data face, so it reads as a mark, not prose.
+_PILL_TYPE = f"font-family:'{DATA.face}'; font-size:{DATA.size}pt"
+
+
+def status_tint(colour: str, p: Palette) -> tuple[str, str]:
+    """A soft status pill's (ground, ink): `colour` laid faintly on the
+    page, and `colour` made as dark or light as it must be to read there."""
+    ground = pal.mixed(p["background"], colour, TINT)
+    return ground, pal.retuned(colour, ground, pal.READABLE)
+
+
+class SettingValue(QPushButton):
+    """A setting's value, as a form's dropdown draws it: the value on the
+    field's ground in a ruled box, with a caret at the right."""
+
+    CARET = 4.0
+
+    def __init__(self, words: str, colour: str) -> None:
+        super().__init__(words)
+        self.colour = colour
+        self.setObjectName("picker")
+        self.setStyleSheet(
+            f"color:{colour}; text-align:left; padding:3px {L + XS}px 3px {S}px"
+        )
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(self.colour))
+        x, y, c = self.width() - S - self.CARET, self.height() / 2, self.CARET
+        painter.drawPolygon(
+            [
+                QPointF(x - c, y - c / 2),
+                QPointF(x + c, y - c / 2),
+                QPointF(x, y + c / 2),
+            ]
+        )
+        painter.end()
+
+
+class StatusPill(QLabel):
+    """A status pill's label: the arrow cursor, as a click on it does
+    nothing; inside something a click opens (a clickable card), the click
+    goes on to that, so the pill shows its hand instead."""
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if _opens_on_click(self.parentWidget()):
+            self.unsetCursor()
+        else:
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+
+
+def _opens_on_click(widget: QWidget | None) -> bool:
+    """Whether `widget` or one it lies in shows the hand: a click there
+    does something."""
+    while widget is not None:
+        if (
+            widget.testAttribute(Qt.WidgetAttribute.WA_SetCursor)
+            and widget.cursor().shape() == Qt.CursorShape.PointingHandCursor
+        ):
+            return True
+        widget = widget.parentWidget()
+    return False
+
+
+@overload
+def pill(
+    kind: Literal["status"], words: str, colour: str, p: Palette, *, solid: bool = ...
+) -> QLabel: ...
+@overload
+def pill(
+    kind: Literal["filter"],
+    words: str,
+    colour: str,
+    p: Palette,
+    *,
+    on_click: Callable[[], None],
+    chosen: bool = ...,
+) -> QPushButton: ...
+@overload
+def pill(
+    kind: Literal["setting"],
+    words: str,
+    colour: str,
+    p: Palette,
+    *,
+    on_click: Callable[[], None],
+) -> QPushButton: ...
+def pill(
+    kind: str,
+    words: str,
+    colour: str,
+    p: Palette,
+    *,
+    solid: bool = False,
+    on_click: Callable[[], None] | None = None,
+    chosen: bool = False,
+) -> QLabel | QPushButton:
+    """A pill of one of three kinds, each looking like what it does:
+
+    - STATUS (Fresh, In play, a Virtue's tier): a label, never a button, with
+      the arrow cursor (StatusPill: on a clickable card, the card's hand, and
+      a click goes on to the card); a soft tint of `colour` with no border, or with
+      `solid` filled with `colour` in the page's ink.
+    - FILTER (Ahead's Show, a history's records): outlined in `colour`,
+      filled in heading ink when `chosen`, with a hand cursor; clicking it
+      runs `on_click`.
+    - SETTING (a saga setting's value): drawn as a form's dropdown, its
+      words in `colour`; clicking it runs `on_click`."""
+    if kind == STATUS:
+        label = StatusPill(words)
+        if solid:
+            ground, ink = colour, p["background"]
+        else:
+            ground, ink = status_tint(colour, p)
+        label.setStyleSheet(
+            f"color:{ink}; background:{ground}; border:none; border-radius:9px;"
+            f" padding:1px {S}px; font-weight:600; {_PILL_TYPE}"
+        )
+        return label
+    if on_click is None:
+        raise TypeError(f"a {kind} pill needs on_click")
+    if kind == SETTING:
+        button: QPushButton = SettingValue(words, colour)
+    else:
+        assert kind == FILTER, kind
+        button = QPushButton(words)
+        button.setObjectName("chip")
+        button.setCheckable(True)
+        button.setChecked(chosen)
+        fill = heading_ink(p) if chosen else "transparent"
+        ink = p["background"] if chosen else colour
+        edge = heading_ink(p) if chosen else colour
+        button.setStyleSheet(
+            f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
+            f" padding:1px {S + XS // 2}px; background:{fill}"
+        )
+        # Qt toggles it on a click; it says what it's drawn as until the page
+        # chooses it and draws it again.
+        button.toggled.connect(lambda _on: button.setChecked(chosen))
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(lambda _checked=False: on_click())
+    return button
 
 
 def badge(words: str, colour: str, p: Palette) -> QLabel:
-    """A filled pill: a Virtue's tier."""
-    label = QLabel(words)
-    label.setStyleSheet(
-        f"color:{p['background']}; background:{colour}; border-radius:8px;"
-        " padding:1px 8px; font-size:8.5pt; font-weight:600"
-    )
-    return label
+    """A solid status pill (`pill`): a book's abbreviation, a power's level."""
+    return pill(STATUS, words, colour, p, solid=True)
 
 
 def tier_badge(tier: str, colour: str, p: Palette) -> QLabel:
-    """A Virtue's, Flaw's, Boon's or Hook's tier, as a pill of one size
-    whatever its word or the card beside it; a Free one is dimmed."""
+    """A Virtue's, Flaw's, Boon's or Hook's tier, as a solid status pill of
+    one size whatever its word or the card beside it; a Free one is dimmed."""
     label = badge(tier, p["dim"] if tier == "Free" else colour, p)
     label.setFixedSize(TIER_BADGE)
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
     return label
 
 
-def chip(words: str, colour: str) -> QLabel:
-    """An outlined pill: a status such as Fresh or Unhurt."""
-    label = QLabel(words)
-    label.setStyleSheet(
-        f"color:{colour}; border:1px solid {colour}; border-radius:9px;"
-        " padding:1px 10px; background:transparent"
-    )
-    return label
-
-
 #: The room either side of a chapter's parts (scrolling_page).
-PAGE_MARGIN = 18
+PAGE_MARGIN = L
 
 
 def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
@@ -305,8 +590,8 @@ def scrolling_page(p: Palette, *widgets: QWidget) -> QScrollArea:
     scrolling."""
     body = QWidget()
     column = QVBoxLayout(body)
-    column.setContentsMargins(PAGE_MARGIN, 4, PAGE_MARGIN, 12)
-    column.setSpacing(12)
+    column.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, M)
+    column.setSpacing(M)
     for widget in widgets:
         column.addWidget(widget)
     column.addWidget(Tailpiece(p))

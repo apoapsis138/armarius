@@ -22,8 +22,166 @@ class Palette:
     #: Whether the paper is ruled, as a draft is (In Creation).
     ruled: bool = False
 
+    def __post_init__(self) -> None:
+        # The contrast tokens follow from the palette's own page and inks,
+        # so every palette (a House's, a draft's) has them, worked out
+        # afresh rather than copied from the palette it was made from. They
+        # are always derived: a value passed in for one is replaced.
+        colours = {**self.colours, **contrast_tokens(self.colours)}
+        object.__setattr__(self, "colours", colours)
+
     def __getitem__(self, key: str) -> str:
         return self.colours[key]
+
+
+# -- Colour arithmetic --------------------------------------------------------
+
+
+def luminance(colour: str) -> float:
+    """`colour`'s relative luminance (WCAG 2), 0 for black to 1 for white."""
+    channels = []
+    for i in (1, 3, 5):
+        c = int(colour[i : i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    red, green, blue = channels
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast(a: str, b: str) -> float:
+    """The contrast ratio of two colours (WCAG 2), 1 to 21."""
+    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def hue(colour: str) -> float:
+    """`colour`'s hue, 0 to 1 round the colour wheel."""
+    rgb = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return colorsys.rgb_to_hls(*rgb)[0]
+
+
+def _hls(colour: str) -> tuple[float, float, float]:
+    rgb = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return colorsys.rgb_to_hls(*rgb)
+
+
+def _from_hls(h: float, lightness: float, s: float) -> str:
+    rgb = colorsys.hls_to_rgb(h, min(max(lightness, 0.0), 1.0), s)
+    return "#" + "".join(f"{round(c * 255):02X}" for c in rgb)
+
+
+def mixed(a: str, b: str, t: float) -> str:
+    """The colour `t` of the way from `a` to `b` (as `b` laid over `a` at
+    opacity `t`)."""
+    channels = (
+        round(int(a[i : i + 2], 16) * (1 - t) + int(b[i : i + 2], 16) * t)
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{c:02X}" for c in channels)
+
+
+def retuned(colour: str, ground: str, ratio: float) -> str:
+    """`colour` in its own hue, made lighter or darker only as far as it
+    must be to stand `ratio` against `ground` (or as near as it can)."""
+    if contrast(colour, ground) >= ratio:
+        return colour
+    h, lightness, s = _hls(colour)
+    step = 0.01 if luminance(ground) < 0.18 else -0.01
+    best = colour
+    while 0.0 <= lightness <= 1.0:
+        lightness += step
+        best = _from_hls(h, lightness, s)
+        if contrast(best, ground) >= ratio:
+            return best
+    return best
+
+
+# -- Contrast tokens -----------------------------------------------------------
+
+#: The contrast text keeps against its page (WCAG AA).
+READABLE = 4.5
+#: The contrast a dividing rule or a gauge's empty track keeps against its
+#: page (WCAG 2's non-text contrast).
+VISIBLE = 3.0
+#: The contrast those are given against the plain page and surface: above
+#: VISIBLE, as HEADROOM is above READABLE, so the paper's texture has room.
+VISIBLE_HEADROOM = 3.8
+
+#: The fill of each kind of season on the timeline.
+SEASON_FILLS = (
+    "season-lab",
+    "season-study",
+    "season-writing",
+    "season-work",
+    "season-adventure",
+    "season-rest",
+    "season-other",
+)
+
+
+def _standing(colour: str, grounds: tuple[str, ...], ratio: float) -> str:
+    """`colour` retuned to stand `ratio` against each of `grounds`."""
+    for ground in grounds:
+        colour = retuned(colour, ground, ratio)
+    return colour
+
+
+def _greyed(colour: str) -> str:
+    """`colour` with most of its colour taken out."""
+    h, lightness, s = _hls(colour)
+    return _from_hls(h, lightness, s * 0.25)
+
+
+def _ink_on(fill: str, inks: tuple[str, ...], ratio: float) -> str:
+    """Whichever of `inks` reads best on `fill`, retuned to read `ratio`."""
+    best = max(inks, key=lambda ink: contrast(ink, fill))
+    return retuned(best, fill, ratio)
+
+
+#: The contrast a disabled button's words keep against the page: faint
+#: beside an enabled label, still legible on the paper's darker patches.
+FAINT = 2.6
+#: The least it keeps on any ground a button sits on: page, card or panel.
+FAINTEST = 2.0
+
+
+def _faint_ink(ink: str, ground: str, ratio: float, others: tuple[str, ...]) -> str:
+    """`ink` laid towards `ground` until it stands no more than `ratio`
+    against it, or until one more step would leave it under `FAINTEST` on
+    one of the `others`."""
+    faded = ink
+    for step in range(101):
+        nearer = mixed(ink, ground, step / 100)
+        if any(contrast(nearer, other) < FAINTEST for other in others):
+            return faded
+        faded = nearer
+        if contrast(faded, ground) <= ratio:
+            return faded
+    return faded
+
+
+def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
+    """The colours drawn where contrast matters, from a palette's own:
+    `rule-strong`, the rule that divides a page (the faint `rule` stays for
+    flourishes); `track`, a gauge's empty track; `disabled`, a button's
+    words while it can't be clicked; and `on-season-*`, the words on each
+    season's fill."""
+    page = (colours["background"], colours["surface"])
+    inks = (colours["foreground"], colours["background"])
+    return {
+        "rule-strong": _standing(colours["rule"], page, VISIBLE_HEADROOM),
+        "disabled": _faint_ink(
+            colours["label"],
+            colours["background"],
+            FAINT,
+            (colours["surface"], colours["panel"]),
+        ),
+        # Greyed, so an empty track never passes for a gauge's own colour.
+        "track": _standing(_greyed(colours["panel"]), page, VISIBLE_HEADROOM),
+        **{
+            f"on-{fill}": _ink_on(colours[fill], inks, READABLE)
+            for fill in SEASON_FILLS
+        },
+    }
 
 
 SCRIPTORUM = Palette(
@@ -194,64 +352,6 @@ def for_mode(p: Palette, in_creation: bool) -> Palette:
 # -- House themes' colours ---------------------------------------------------
 
 
-def luminance(colour: str) -> float:
-    """`colour`'s relative luminance (WCAG 2), 0 for black to 1 for white."""
-    channels = []
-    for i in (1, 3, 5):
-        c = int(colour[i : i + 2], 16) / 255
-        channels.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
-    red, green, blue = channels
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-
-
-def contrast(a: str, b: str) -> float:
-    """The contrast ratio of two colours (WCAG 2), 1 to 21."""
-    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
-    return (light + 0.05) / (dark + 0.05)
-
-
-def hue(colour: str) -> float:
-    """`colour`'s hue, 0 to 1 round the colour wheel."""
-    rgb = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    return colorsys.rgb_to_hls(*rgb)[0]
-
-
-def _hls(colour: str) -> tuple[float, float, float]:
-    rgb = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    return colorsys.rgb_to_hls(*rgb)
-
-
-def _from_hls(h: float, lightness: float, s: float) -> str:
-    rgb = colorsys.hls_to_rgb(h, min(max(lightness, 0.0), 1.0), s)
-    return "#" + "".join(f"{round(c * 255):02X}" for c in rgb)
-
-
-def mixed(a: str, b: str, t: float) -> str:
-    """The colour `t` of the way from `a` to `b` (as `b` laid over `a` at
-    opacity `t`)."""
-    channels = (
-        round(int(a[i : i + 2], 16) * (1 - t) + int(b[i : i + 2], 16) * t)
-        for i in (1, 3, 5)
-    )
-    return "#" + "".join(f"{c:02X}" for c in channels)
-
-
-def retuned(colour: str, ground: str, ratio: float) -> str:
-    """`colour` in its own hue, made lighter or darker only as far as it
-    must be to stand `ratio` against `ground` (or as near as it can)."""
-    if contrast(colour, ground) >= ratio:
-        return colour
-    h, lightness, s = _hls(colour)
-    step = 0.01 if luminance(ground) < 0.18 else -0.01
-    best = colour
-    while 0.0 <= lightness <= 1.0:
-        lightness += step
-        best = _from_hls(h, lightness, s)
-        if contrast(best, ground) >= ratio:
-            return best
-    return best
-
-
 #: The colours that mean something (a season's kind, a realm, Loyalty, an
 #: error or warning): every theme keeps their hues, retuned only for
 #: contrast against its own page.
@@ -259,13 +359,7 @@ MEANINGFUL = (
     "text-error",
     "text-warning",
     "text-success",
-    "season-lab",
-    "season-study",
-    "season-writing",
-    "season-work",
-    "season-adventure",
-    "season-rest",
-    "season-other",
+    *SEASON_FILLS,
     "realm-Magic",
     "realm-Divine",
     "realm-Faerie",
@@ -276,8 +370,6 @@ MEANINGFUL = (
 
 #: Text colours that must stand 4.5:1 against the page.
 TEXT = ("foreground", "label", "heading", "text-error", "text-warning", "text-success")
-#: The contrast text keeps against its page (WCAG AA).
-READABLE = 4.5
 #: The contrast a House theme's text colours are given against its plain
 #: page: above READABLE, so a texture and a watermark have room under it.
 HEADROOM = 5.5

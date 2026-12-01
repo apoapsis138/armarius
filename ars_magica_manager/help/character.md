@@ -22,10 +22,10 @@ The character sheet holds one character of the saga: a magus, companion or
 grog. The header shows the name, Confidence, Warping, Decrepitude and how
 the character is faring. It and the Characteristic cards under it stay on
 the page whichever chapter is open. The header lines up with the page
-below it: the portrait sits over the rail, the cards over the chapter, and
-their **Edit** button and the bookmark over the inspector. They keep in
-line when the window is resized or the inspector's edge is dragged. The
-rail on the left lists the chapters:
+below it: the portrait sits over the rail, the cards run from the rail to
+the window's right edge, and their **Characteristics** button and the bookmark sit
+at the end of the name's row. They keep in line when the window is
+resized. The rail on the left lists the chapters:
 
 - Description
 - Abilities
@@ -191,9 +191,9 @@ doesn't change. Every Delete of a whole record warns this way.
 The eight Characteristics, typed in with `e`. They're always on screen.
 <!-- /tui -->
 <!-- gui -->
-The eight Characteristics, as cards in the header over the chapter. While
-the character is In Creation, all eight are typed in at once with the
-**Edit** button beside them, over the inspector; In Play that button is
+The eight Characteristics, as cards in the header. While the character
+is In Creation, all eight are typed in at once with the **Characteristics** button
+at the end of the name's row, by the bookmark; In Play that button is
 gone, and the cards are changed one at a time. They're always on the
 page, in one row or two as chosen under Display in the Manage chapter.
 Click a card to see it in the inspector: what the
@@ -5009,7 +5009,7 @@ if it isn't made in the same season (p. 48).
 
 Untick **Made now** to keep a petition planned, with no total yet.
 
-## Add Canon Case
+## Add a Canon Case
 <!-- help: canon-case -->
 
 The storyguide's record of a case:

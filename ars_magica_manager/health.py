@@ -11,7 +11,7 @@ from typing import Any
 from . import table_rolls
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
-from .markup import escape
+from .markup import a_or_an, escape
 from .models import Character, DiaryEntry, Disease, Saga, character_age
 from .rules import chirurgy, disease, harm, living, recovery
 from .seasons.character_effects import age_character
@@ -476,7 +476,9 @@ def recovery_fields(
 
 
 def _wound_label(wound: str) -> str:
-    return "a Fatigue level" if wound == "fatigue" else f"a {wound.title()} Wound"
+    return (
+        "a Fatigue level" if wound == "fatigue" else f"{a_or_an(wound.title())} Wound"
+    )
 
 
 def _record(character: Character, name: str) -> Disease | None:

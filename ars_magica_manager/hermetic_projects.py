@@ -27,7 +27,7 @@ from .commands import Act, Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .manors import manors_of
-from .markup import escape
+from .markup import add_title, cant_add_title, escape
 from .models import (
     SEASONS,
     Character,
@@ -650,7 +650,7 @@ def project_form(
         covenant.project_shown = made.id
 
     return Form(
-        title or ("Edit Project" if project is not None else "Add Project"),
+        title or ("Edit Project" if project is not None else add_title("Project")),
         lambda: project_fields(saga, covenant, project),
         apply,
         validate=validate_project,
@@ -846,10 +846,11 @@ def work_form(
         project.works.append(made)
 
     return Form(
-        "Edit Work" if work is not None else "Add Work",
+        "Edit Work" if work is not None else add_title("Work"),
         lambda: work_fields(saga, covenant, project, work),
         apply,
         validate=validate_work,
+        save_label="Save" if work is not None else "Add",
         help_id=PROJECT_WORKS_SECTION,
     )
 
@@ -865,7 +866,7 @@ def works_ops(saga: Saga, holder: Neighbour) -> SectionOps:
     def add() -> Command:
         found = project()
         if found is None:
-            return Refuse("Add Work", "Begin a project first.")
+            return Refuse(cant_add_title("Work"), "Begin a project first.")
         return work_form(saga, covenant, found, None)
 
     def edit(index: int) -> Command:
@@ -958,10 +959,11 @@ def device_form(project: HermeticProject, device: CraftDevice | None) -> Form:
         project.devices.append(made)
 
     return Form(
-        "Edit Device" if device is not None else "Add Device",
+        "Edit Device" if device is not None else add_title("Device"),
         lambda: device_fields(device),
         apply,
         validate=validate_device,
+        save_label="Save" if device is not None else "Add",
         help_id=PROJECT_DEVICES_SECTION,
     )
 
@@ -977,7 +979,7 @@ def devices_ops(saga: Saga, holder: Neighbour) -> SectionOps:
     def add() -> Command:
         found = project()
         if found is None:
-            return Refuse("Add Device", "Begin a project first.")
+            return Refuse(cant_add_title("Device"), "Begin a project first.")
         return device_form(found, None)
 
     def edit(index: int) -> Command:

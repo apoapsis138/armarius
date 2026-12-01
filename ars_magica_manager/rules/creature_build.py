@@ -128,7 +128,7 @@ def power_notes(creature: Creature, power: CreaturePower) -> list[str]:
     if figures is not None and figures != (power.might_cost, power.init):
         found.append(
             f"{power.name}: as a {power.quality}, cost {figures[0]} and Init "
-            f"{figures[1]:+d} (typed {power.might_cost}, {power.init:+d}; "
+            f"{figures[1]:+d} (entered {power.might_cost}, {power.init:+d}; "
             + (
                 "RoP: Faerie p. 55"
                 if creature.realm == "Faerie"

@@ -11,13 +11,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPointF
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtCore import QPointF, QRectF
+from PySide6.QtGui import QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from support import everything_saga
 
 from ars_magica_manager import battles, conflicts, fights, medallions, sieges, storage
 from ars_magica_manager.commands import CANCELLED, Form
+from ars_magica_manager.gui import conflicts as drawing
 from ars_magica_manager.gui import medallions as drawn
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.conflicts import FightPage, SiegeBody, SiegePage
@@ -304,6 +305,71 @@ def test_a_siege_between_lords_names_and_flies_their_arms(app):
     fief = NeighbourPage(saga, gottfried, PALETTES[0])
     titles = [label.text() for label in fief.findChildren(QLabel)]
     assert any(t.startswith("Sieges (") for t in titles)
+
+
+def test_a_dead_fighter_shows_dead_in_the_fatigue_column_an_out_one_keeps_its_pips(
+    app, monkeypatch
+):
+    saga = _saga()
+    fight = saga.fights[0]
+    dead, out = fight.sides[1].combatants[:2]
+    dead.wounds.incapacitated = dead.wounds.dead = True
+    out.out = "Disengaged"
+    boxed: list[tuple[QRectF, str]] = []
+    letters: list[tuple[QPointF, str]] = []
+    real_boxed, real_text = drawing._boxed, drawing._text
+    monkeypatch.setattr(
+        drawing,
+        "_boxed",
+        lambda g, rect, words, *a: (
+            boxed.append((rect, words)),
+            real_boxed(g, rect, words, *a),
+        ),
+    )
+    monkeypatch.setattr(
+        drawing,
+        "_text",
+        lambda g, at, words, *a: (
+            letters.append((at, words)),
+            real_text(g, at, words, *a),
+        ),
+    )
+    pips: list[QPointF] = []
+    real_pips = drawing._pips
+    monkeypatch.setattr(
+        drawing,
+        "_pips",
+        lambda g, fx, cy, *a: (pips.append(QPointF(fx, cy)), real_pips(g, fx, cy, *a)),
+    )
+    page = FightPage(saga, fight, PALETTES[0], lambda _c: None, lambda _c: None)
+    page.resize(1366, 768)
+    page.grab()
+
+    def on_row(rect: QRectF, at: QPointF, drop: float = 0) -> bool:
+        # The two sides' rows share their lines; a side is ~400 px wide.
+        return (
+            abs(at.y() - drop - rect.center().y()) < 2
+            and abs(at.x() - rect.center().x()) < 420
+        )
+
+    def row_letter(rect: QRectF, letter: str) -> float:
+        return next(
+            at.x() for at, words in letters if words == letter and on_row(rect, at, 4)
+        )
+
+    # Dead takes the pips' place, after the wound boxes, and fits there.
+    [rect] = [r for r, words in boxed if words == "Dead"]
+    assert rect.left() > row_letter(rect, "I") + 12 + 2  # the I box, and room after
+    assert not [at for at in pips if on_row(rect, at)]
+    assert (
+        QFontMetricsF(drawing.font(drawing.HINT)).horizontalAdvance("Dead")
+        <= rect.width()
+    )
+    # An out fighter's Fatigue still matters: its word goes beside its
+    # name, before the wound boxes, and its pips stay.
+    [rect] = [r for r, words in boxed if words == "Disengaged"]
+    assert rect.right() <= row_letter(rect, "L")
+    assert [at for at in pips if on_row(rect, at)]
 
 
 # -- the siege page's chronicle --

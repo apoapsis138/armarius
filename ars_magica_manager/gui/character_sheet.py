@@ -53,6 +53,7 @@ from .. import (
     entry_reading,
     giving,
     marriages,
+    page_summary,
     picture_files,
     portraits,
     saga_index,
@@ -95,7 +96,7 @@ from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import (
     CHARGED,
     LINE,
@@ -138,12 +139,13 @@ from .editing import (
     RowVerb,
     Run,
     RunRedrawn,
-    Section,
     choose_cards,
     choose_rows,
+    empty_line,
     follower,
     give_verb,
     run_nothing,
+    section,
     verb_buttons,
 )
 from .figures import (
@@ -165,12 +167,14 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
-from .style.ornaments import FleuronRule
+from .style.pieces import NameTitle, data_font
 from .style.pieces import heading as heading_font
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
 from .widgets import (
     ROW_HEIGHT,
+    STATUS,
     XP_BAR,
     XP_FROM,
     ClickableCard,
@@ -182,11 +186,10 @@ from .widgets import (
     arts_heat_grid,
     changing_button,
     chapter_title,
-    chip,
     choose_key,
-    display_name,
     edit_button,
     offer_rows,
+    pill,
     scrolling_page,
     serif,
     table_view,
@@ -264,8 +267,8 @@ class PointsLine(TextBlock):
     def __init__(self, name: str, palette: Palette) -> None:
         super().__init__("", palette)
         self.name, self.p = name, palette
-        self.setFont(serif(12.5))
-        self.setContentsMargins(0, 10, 0, 0)
+        self.setFont(serif(VALUE))
+        self.setContentsMargins(0, S, 0, 0)
 
     def show_points(self, points: str) -> None:
         self.setText(to_html(points, self.p))
@@ -280,6 +283,14 @@ def is_aligned(line: str) -> bool:
     return _ALIGNED.match(line) is not None
 
 
+def aligned_parts(line: str) -> tuple[str, str]:
+    """One of the core's `label: value` lines (is_aligned) as its label,
+    without the colon, and its value (markup)."""
+    match = _ALIGNED.match(line)
+    assert match is not None, line
+    return match.group(1).strip(), match.group(2)
+
+
 def label_values(words: str, palette: Palette) -> QWidget:
     """The core's `label: value` lines (markup.aligned) as a two-column
     grid, since a proportional font can't line them up with spaces; any
@@ -290,8 +301,8 @@ def label_values(words: str, palette: Palette) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(12)
-    grid.setVerticalSpacing(1)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(XS)
     for row, match in enumerate(lines):
         assert match is not None
         grid.addWidget(
@@ -317,8 +328,8 @@ def columns_text(words: str, p: Palette) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(14)
-    grid.setVerticalSpacing(1)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(XS)
     rows = []
     for line in words.splitlines():
         bold = _BOLD_LINE.match(line.strip())
@@ -351,101 +362,6 @@ def side_by_side(*widgets: QWidget, spacing: int = 24) -> QWidget:
     row.setSpacing(spacing)
     for widget in widgets:
         row.addWidget(widget, 1, Qt.AlignmentFlag.AlignTop)
-    return box
-
-
-#: How many buttons sit beside a section's title, and how wide they and
-#: each row under it may be: a chapter at its narrowest, beside the
-#: inspector in a 1280-wide window, is about 720 pixels.
-SIDE_BUTTONS = 6
-SIDE_WIDTH = 440
-ROW_WIDTH = 680
-
-
-def _button_rows(controls: list[QWidget], shown: set[int]) -> list[list[QWidget]]:
-    """`controls` in rows: the first beside the title (at most SIDE_BUTTONS
-    of those shown, SIDE_WIDTH wide), the rest under it, each ROW_WIDTH
-    wide, so a chapter never scrolls sideways. A hidden control keeps its
-    place and takes no room."""
-    rows: list[list[QWidget]] = [[]]
-    count = width = 0
-    for control in controls:
-        if id(control) in shown:
-            size = control.sizeHint().width()
-            limit = SIDE_WIDTH if len(rows) == 1 else ROW_WIDTH
-            full = len(rows) == 1 and count == SIDE_BUTTONS
-            if count and (full or width + size > limit):
-                rows.append([])
-                count = width = 0
-            count += 1
-            width += size
-        rows[-1].append(control)
-    return rows
-
-
-def section(
-    title: str,
-    p: Palette,
-    *widgets: QWidget,
-    edits: dict[str, Callable[[], None]] | None = None,
-    buttons: Sequence[QWidget] = (),
-    emblem: QWidget | None = None,
-    part: str = "",
-) -> Section:
-    """A titled part of a chapter; `edits` (label -> what clicking it
-    does) and `buttons` sit beside the title, and their steps open as
-    windows over the page. Past SIDE_BUTTONS of them, the
-    rest go on a row of their own under the title, so a narrow window
-    never scrolls sideways. `emblem` (a season's medallion) goes before
-    the title, and the buttons then stay level with the title's words."""
-    box = Section()
-    column = box.column
-    if seat.read_only(part):
-        edits, buttons = None, ()
-    controls = [
-        edit_button(words, p, on_click) for words, on_click in (edits or {}).items()
-    ] + list(buttons)
-    if controls:
-        # The buttons sit on the title's own line, above its rule, so they
-        # read as the section's and not the one above.
-        # Count only the buttons on offer (verb_buttons hides those with
-        # nothing to act on).
-        shown = [
-            c
-            for c in controls
-            if not (
-                c.testAttribute(Qt.WidgetAttribute.WA_WState_ExplicitShowHide)
-                and c.isHidden()
-            )
-        ]
-        rows = _button_rows(controls, set(map(id, shown)))
-        beside, under = rows[0], rows[1:]
-        head = QVBoxLayout()
-        head.setSpacing(1)
-        row = QHBoxLayout()
-        row.setSpacing(2)
-        row.addWidget(chapter_title(title, p, rule=False, emblem=emblem), 1)
-        level = (
-            Qt.AlignmentFlag.AlignBottom
-            if emblem is None
-            else Qt.AlignmentFlag.AlignVCenter
-        )
-        for control in beside:
-            row.addWidget(control, 0, level)
-        head.addLayout(row)
-        for line in under:
-            more = QHBoxLayout()
-            more.setSpacing(2)
-            more.addStretch(1)
-            for control in line:
-                more.addWidget(control)
-            head.addLayout(more)
-        head.addWidget(FleuronRule(p))
-        column.addLayout(head)
-    else:
-        column.addWidget(chapter_title(title, p, emblem=emblem))
-    for widget in widgets:
-        column.addWidget(widget)
     return box
 
 
@@ -521,7 +437,7 @@ def connections_section(
         p,
         fact_grid(found, p, 2, follow=follower(run))
         if found
-        else text("No connections.", p["dim"], serif(12.5, italic=True)),
+        else text("No connections.", p["dim"], serif(VALUE, italic=True)),
     )
 
 
@@ -543,7 +459,9 @@ def trait_section(
     return section(
         f"{title} ({len(rows)})",
         p,
-        trait_list(rows, p, chooser.choose, [st.trait_xp(t) for t in traits]),
+        trait_list(rows, p, chooser.choose, [st.trait_xp(t) for t in traits])
+        if rows
+        else empty_line(ops, p, otherwise="None recorded."),
         buttons=[*verb_buttons(ops, chooser, run, p), *more],
     )
 
@@ -609,7 +527,7 @@ def device_section(
     return section(
         f"Enchanted Devices ({devices})",
         p,
-        view if targets else TextBlock("[dim]None recorded.[/]", p),
+        view if targets else empty_line(ops, p, otherwise="None recorded."),
         buttons=verb_buttons(ops, chooser, run, p, more=more),
     )
 
@@ -704,7 +622,7 @@ class XpTable(QTreeView):
         self.selectionModel().currentRowChanged.connect(self._chosen)
 
     def group(self, title: str) -> QStandardItem:
-        head = _item(title, font=heading_font(13, self.p, caps=True))
+        head = _item(title, font=heading_font(HEADING, self.p, caps=True))
         head.setForeground(QBrush(QColor(self.p["heading"])))
         head.setSelectable(False)
         self.model_.appendRow(head)
@@ -765,8 +683,7 @@ class XpTable(QTreeView):
 
 
 def _score_item(score: str) -> QStandardItem:
-    font = QFont(pictures.UI)
-    font.setPointSizeF(11)
+    font = data_font(DATA)
     font.setBold(True)
     item = _item(score, font=font)
     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -800,8 +717,8 @@ class CharacterSheet(QWidget):
         self.controls = controls
         self.placer = placer
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         #: Laid out over the Codex's columns, and kept over them.
         self.header = SheetHeader(
             self._portrait(),
@@ -816,10 +733,11 @@ class CharacterSheet(QWidget):
                 saved_on(saga, character, lambda: self.header, run),
                 self._typed_characteristic,
             ),
+            self.title,
         )
         outer.addWidget(self.header)
 
-        self.codex = Codex(palette)
+        self.codex = Codex(palette, page_summary.character(saga, character))
         self.inspector = self.codex.inspector
         builders = {
             "Statblock": self._statblock,
@@ -932,24 +850,17 @@ class CharacterSheet(QWidget):
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        heading = display_name(c.name, p)
-        names.addWidget(heading)
-        names.addWidget(
-            text(cs.subtitle(self.saga, c), p["label"], serif(12.5, italic=True))
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row.setSpacing(M)
+        self.title = NameTitle(c.name, cs.subtitle(self.saga, c), p)
+        row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
 
         b = c.background
         confidence = QVBoxLayout()
-        confidence.setSpacing(2)
-        confidence.addWidget(text("Confidence", p["label"], serif(10, caps=True)))
+        confidence.setSpacing(XS)
+        confidence.addWidget(text("Confidence", p["label"], serif(LABEL, caps=True)))
         pips = QHBoxLayout()
         pips.addWidget(
-            text(str(b.confidence_score), p["foreground"], serif(18, bold=True))
+            text(str(b.confidence_score), p["foreground"], serif(HEADING, bold=True))
         )
         pips.addWidget(
             Pips(b.confidence_points, max(5, b.confidence_points), p["accent"])
@@ -961,9 +872,9 @@ class CharacterSheet(QWidget):
         row.addWidget(Dial(cs.warping_dial(c), "Warping", p["text-warning"], p))
         row.addWidget(Dial(cs.decrepitude_dial(c), "Decrepitude", p["text-error"], p))
         status = QVBoxLayout()
-        status.setSpacing(4)
+        status.setSpacing(XS)
         for words, tone in cs.condition(c):
-            status.addWidget(chip(words, p[TONES[tone]]))
+            status.addWidget(pill(STATUS, words, p[TONES[tone]], p))
         status.addStretch(1)
         row.addLayout(status)
         mode = self.controls.mode(p) if self.controls is not None else None
@@ -1002,11 +913,11 @@ class CharacterSheet(QWidget):
         return button
 
     def _characteristics_side(self) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button, only
-        while the character is In Creation (In Play the cards are edited
-        one at a time), and the bookmark."""
+        """At the end of the name's row: the cards' Characteristics button
+        (their form), only while the character is In Creation (In Play the
+        cards are edited one at a time), and the bookmark."""
         self.characteristics_edit = changing_button(
-            "Edit",
+            "Characteristics",
             self.p,
             lambda: self.run(cf.characteristics_form(self.saga, self.character)),
         )
@@ -1397,7 +1308,11 @@ class CharacterSheet(QWidget):
                 p,
                 table_view(effect_rows, p, effects.choose)
                 if effect_rows.rows
-                else TextBlock("[dim]None recorded.[/]", p),
+                else empty_line(
+                    verbs[traditions.effects_section(tradition.id)],
+                    p,
+                    otherwise="None recorded.",
+                ),
                 buttons=verb_buttons(
                     verbs[traditions.effects_section(tradition.id)],
                     effects,
@@ -1491,12 +1406,12 @@ class CharacterSheet(QWidget):
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(10)
+            stack.setSpacing(S)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
-                    *cards,
+                    *(cards or [empty_line(ops, p)]),
                     buttons=verb_buttons(ops, chooser, self.run, p),
                 )
             )
@@ -1523,18 +1438,13 @@ class CharacterSheet(QWidget):
                 else None
             )
         )
+        ops = self._table()[POWERS_SECTION]
         return section(
             power_forms.title(c),
             p,
-            table_view(rows, p, chooser.choose)
-            if rows.rows
-            else TextBlock(
-                "[dim]No powers: a Greater, Lesser, Personal, Ritual or Focus Power "
-                "Virtue grants them.[/]",
-                p,
-            ),
+            table_view(rows, p, chooser.choose) if rows.rows else empty_line(ops, p),
             TextBlock("\n".join(power_forms.budget_lines(c, self.saga)), p),
-            buttons=verb_buttons(self._table()[POWERS_SECTION], chooser, self.run, p),
+            buttons=verb_buttons(ops, chooser, self.run, p),
         )
 
     def _vf_card(
@@ -1660,7 +1570,7 @@ class CharacterSheet(QWidget):
                 memory=f"{c.id}:{title}",
             )
             for row in cs.art_rows(c, arts):
-                name = _item(row.art, font=serif(12.5, italic=True))
+                name = _item(row.art, font=serif(VALUE, italic=True))
                 symbol = artwork.art_symbol(row.art)
                 name.setIcon(
                     QIcon(pictures.pixmap(symbol, p["foreground"], ART_SYMBOL, 2.0))
@@ -1786,13 +1696,22 @@ class CharacterSheet(QWidget):
 
         tables: list[QWidget] = []
         for title, table in cs.inventory_tables(c):
-            tables.append(text(title, p["label"], serif(12.5, italic=True)))
+            tables.append(text(title, p["label"], serif(VALUE, italic=True)))
             tables.append(table_view(table, p, show_item))
         parts.append(
             section(
                 cs.gear_title(c),
                 p,
-                *(tables or [TextBlock("[dim]None recorded.[/]", p)]),
+                *(
+                    tables
+                    or [
+                        empty_line(
+                            self._table()[section_verbs.INVENTORY_SECTION],
+                            p,
+                            otherwise="None recorded.",
+                        )
+                    ]
+                ),
                 buttons=[
                     *verb_buttons(
                         self._table()[section_verbs.INVENTORY_SECTION],
@@ -1899,11 +1818,7 @@ class CharacterSheet(QWidget):
                 TextBlock(agent_forms.header(c), p),
                 table_view(agent_forms.table(c), p, show)
                 if c.agents
-                else TextBlock(
-                    "[dim]None yet: people won over through a personal bond "
-                    "(LoM p. 22).[/]",
-                    p,
-                ),
+                else empty_line(self._table()[AGENTS_SECTION], p),
                 TextBlock(f"[dim]{escape(agent_forms.NOT_AGENTS)}[/]", p),
                 buttons=verb_buttons(
                     self._table()[AGENTS_SECTION], chooser, self.run, p, more=more
@@ -1923,7 +1838,7 @@ class CharacterSheet(QWidget):
             p,
             table_view(cs.raw_vis_table(c.raw_vis), p, chooser.choose)
             if c.raw_vis
-            else TextBlock("[dim]None recorded.[/]", p),
+            else empty_line(ops, p, otherwise="None recorded."),
             buttons=verb_buttons(
                 ops,
                 chooser,
@@ -2068,7 +1983,11 @@ class CharacterSheet(QWidget):
                 p,
                 table_view(labs.diary_table(diary), p, show_entry)
                 if diary
-                else TextBlock("[dim]None recorded.[/]", p),
+                else empty_line(
+                    self._table()[section_verbs.DIARY_SECTION],
+                    p,
+                    otherwise="None recorded.",
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.DIARY_SECTION],
                     entries,
@@ -2124,7 +2043,7 @@ class CharacterSheet(QWidget):
         ]
         if religion_forms.orders_shown(saga, c):
             words = TextBlock(church_forms.orders_desk_text(saga, c), p)
-            words.setFont(serif(12.5))
+            words.setFont(serif(VALUE))
             parts.append(
                 section(
                     "Holy Orders",
@@ -2168,7 +2087,9 @@ class CharacterSheet(QWidget):
                 section(
                     title,
                     p,
-                    church_ledger(entries, p, chooser, self.inspect, empty),
+                    church_ledger(entries, p, chooser, self.inspect, empty)
+                    if entries
+                    else empty_line(ops[section_id], p, otherwise=plain(empty)),
                     buttons=verb_buttons(ops[section_id], chooser, self.run, p),
                 )
             )
@@ -2187,7 +2108,7 @@ def _criamon_chapter(
     chosen one shows in the inspector."""
     ops = section_verbs.ops_of(saga, c)
     words = TextBlock(criamon_forms.path_desk_text(saga, c), p)
-    words.setFont(serif(12.5))
+    words.setFont(serif(VALUE))
     notes = c.enigma.notes.strip()
     path = section(
         criamon_forms.path_title(c),
@@ -2223,7 +2144,9 @@ def _criamon_chapter(
             chooser,
             inspect,
             criamon_forms.STIGMATA_EMPTY,
-        ),
+        )
+        if c.enigma.stigmata
+        else empty_line(ops[STIGMATA_SECTION], p),
         buttons=verb_buttons(ops[STIGMATA_SECTION], chooser, run, p),
     )
     return scrolling_page(p, path, stations, stigmata)
@@ -2274,7 +2197,7 @@ def ability_view(
     for row in rows:
         if row.category not in groups:
             groups[row.category] = table.group(row.category)
-        specialty = _item(row.specialty, font=serif(11.5, italic=True))
+        specialty = _item(row.specialty, font=serif(HINT, italic=True))
         specialty.setForeground(QBrush(QColor(p["label"])))
         name = _item(row.name)
         kind = category(row) if category is not None else row.category
@@ -2362,20 +2285,20 @@ def vf_card(
     and category."""
     frame = ClickableCard(p, edge=colour, pad=10)
     top = QHBoxLayout()
-    top.addWidget(text(card.name, p["foreground"], serif(13.5, bold=True)))
+    top.addWidget(text(card.name, p["foreground"], serif(HEADING, bold=True)))
     top.addStretch(1)
     top.addWidget(tier_badge(card.tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
     frame.column.addLayout(top)
     if card.summary:
         frame.column.addWidget(text(card.summary, p["label"], wrap=True))
-    frame.column.addWidget(text(card.category, p["dim"], serif(10, caps=True)))
+    frame.column.addWidget(text(card.category, p["dim"], serif(LABEL, caps=True)))
     frame.clicked = on_click
     return frame
 
 
 def _subheading(words: str, p: Palette) -> QLabel:
-    label = text(words, p["heading"], serif(12, italic=True))
-    label.setContentsMargins(0, 6, 0, 0)
+    label = text(words, p["heading"], serif(LABEL, italic=True))
+    label.setContentsMargins(0, S, 0, 0)
     return label
 
 
@@ -2384,7 +2307,7 @@ def _sigil(sigil: str, p: Palette) -> QWidget:
     label = text(
         f"Wizard's Sigil: \u201c{sigil}\u201d",
         p["foreground"],
-        serif(13, italic=True),
+        serif(VALUE, italic=True),
         wrap=True,
     )
     label.setStyleSheet(
@@ -2409,7 +2332,7 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
     model = QStandardItemModel(0, len(columns))
     model.setHorizontalHeaderLabels(columns)
     for row in rows:
-        name = _item(row.name, font=serif(12))
+        name = _item(row.name, font=serif(LABEL))
         name.setData(row.index, Qt.ItemDataRole.UserRole)
         if row.form:
             name.setIcon(
@@ -2471,7 +2394,9 @@ def table_section(
     nouns: tuple[str, str, str] = ("Add", "Edit", "Delete"),
 ) -> QWidget:
     """`table` under `title`, with the core's Add, Edit and Delete (named
-    `nouns`, and `more`) acting on the row chosen."""
+    `nouns`, and `more`) acting on the row chosen. Empty, it says what
+    adds the first (editing.empty_line; `empty` for a section with no
+    words in the table)."""
     chooser = Chooser()
 
     def choose(row: int) -> None:
@@ -2482,7 +2407,7 @@ def table_section(
     body = (
         table_view(table, p, choose)
         if table.rows
-        else text(empty, p["dim"], serif(12.5, italic=True))
+        else empty_line(ops, p, otherwise=empty)
     )
     return section(
         title,
@@ -2513,7 +2438,6 @@ def relations(
                 ops[world_forms.ATTITUDE_SECTION],
                 p,
                 run,
-                empty="There is no player covenant to have an attitude toward.",
             )
         )
     parts.append(
@@ -2523,7 +2447,6 @@ def relations(
             ops[world_forms.FAVOURS_SECTION],
             p,
             run,
-            empty="None owed.",
         )
     )
     if not links:
@@ -2535,7 +2458,6 @@ def relations(
             ops[world_forms.LINKS_SECTION],
             p,
             run,
-            empty="No links.",
             more=[
                 (
                     "Open",

@@ -1174,7 +1174,7 @@ Choose a ship, then the buttons beside Add, Edit and Delete:
   - Failing costs a damage level. A botch costs one, and one more for
     every botch die that shows a 0. The Diary records it.
 - **Ship Combat** (City & Guild pp. 86-87). Choose their ship, another
-  ship of the saga's or one typed in, and what you mean to do.
+  ship of the saga's or one entered by name, and what you mean to do.
   - Each captain rolls a stress die + Intelligence + Profession + up to 3
     for an experienced crew + what favours their side, such as a faster
     ship or fog.

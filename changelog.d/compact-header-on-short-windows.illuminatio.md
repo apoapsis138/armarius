@@ -1,0 +1,1 @@
+**Pages fit a short screen.** On a window under about 800 pixels tall, a page's header shrinks: the name has its line beside it, the portrait is 48 pixels, the Characteristic cards sit in one row and Advance Season is one line. The chapter rail is as wide as its longest label; a longer one ends in "…".
