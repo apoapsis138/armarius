@@ -1149,7 +1149,9 @@ def hide_entry_choose(saga: Saga, key: str) -> Choose:
         empty="Every entry is hidden already.",
         kind=PickerKind.CATALOG,
         picker=f"hide_entry:{key}",
-        catalog=key,
+        # Its own catalog, with no filters: what's out of play or hidden
+        # is the point here, and its rows carry no catalog's values.
+        catalog="catalog_entries",
     )
 
 

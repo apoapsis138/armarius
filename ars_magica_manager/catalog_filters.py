@@ -29,11 +29,20 @@ CHIPS_AT_MOST = 4
 NOTHING_MATCHES = "Nothing matches: clear the filters or tick Show everything."
 #: What a list with no Show everything says when nothing is left.
 NOTHING_MATCHES_ALL_SHOWN = "Nothing matches: clear the filters."
+#: What a list with no filters says when its search leaves nothing.
+NOTHING_MATCHES_UNFILTERED = "Nothing matches."
+#: What a list with Show everything but no filters says.
+NOTHING_MATCHES_SHOW_MORE = "Nothing matches: tick Show everything."
 
 
-def nothing_matches(can_show_more: bool) -> str:
+def nothing_matches(can_show_more: bool, filtered: bool = True) -> str:
     """What a list says when nothing is left, naming Show everything only
-    where it would list more (the list has it, not yet ticked)."""
+    where it would list more (the list has it, not yet ticked), and the
+    filters only where it has some (`filtered`; Find has none)."""
+    if not filtered:
+        return (
+            NOTHING_MATCHES_SHOW_MORE if can_show_more else NOTHING_MATCHES_UNFILTERED
+        )
     return NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
 
 
@@ -290,6 +299,8 @@ CATALOGS: dict[str, CatalogFilters] = {
     **{
         name: CatalogFilters(())
         for name in (
+            # Hide an entry: any shared catalog's entries, to hide one.
+            "catalog_entries",
             "childhoods",
             "covenant_situations",
             "goods",
@@ -313,9 +324,22 @@ def as_chips(values: list[str]) -> bool:
     return 2 <= len(values) <= CHIPS_AT_MOST
 
 
+#: The game's terms a filter may be named for, which keep their capital
+#: in the bar's words ("Any Form", "Any Tribunal", "Any Book"); every
+#: other word a filter is named for is lower case there ("Any region",
+#: "Any type"). Art and House name no filter yet; they are listed so a
+#: filter named for one keeps its capital from the start.
+GAME_TERMS: frozenset[str] = frozenset(
+    {TECHNIQUE, FORM, BOOK, "Art", "Tribunal", "House"}
+)
+_GAME_TERMS_BY_LOWER = {term.lower(): term for term in GAME_TERMS}
+
+
 def any_label(name: str) -> str:
-    """A filter's words with nothing chosen: "Any Form"."""
-    return f"Any {name}"
+    """A filter's words with nothing chosen, capitalising only a game
+    term (GAME_TERMS): "Any Form", "Any Tribunal", but "Any region"."""
+    words = (_GAME_TERMS_BY_LOWER.get(w.lower(), w.lower()) for w in name.split())
+    return " ".join(("Any", *words))
 
 
 def count(shown: int, total: int) -> str:

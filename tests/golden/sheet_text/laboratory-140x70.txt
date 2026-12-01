@@ -387,7 +387,7 @@
 
         Search Lab Texts…
 
-        Any Kind      ▼   Any Technique ▼   Any Form      ▼  Level  from   to    ▐X▌ Readable only
+       Level from to   ▐X▌ Readable only
         Clear filters                                                                            0 of 0
 
           Name                      Kind      Te Fo Lvl Author       Sigil      Status      Copy

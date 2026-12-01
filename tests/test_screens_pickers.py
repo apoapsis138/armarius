@@ -273,6 +273,46 @@ async def test_a_question_with_four_answers_shows_each_whole_at_80_columns():
         assert not clipped, f"answers cut off: {clipped}"
 
 
+async def test_a_question_with_more_answers_reads_cancel_others_then_main():
+    # As on the desktop: Cancel first, the main answer last, on the right.
+    question = Confirm(
+        "Delete the story?",
+        print,
+        yes_label="Delete Both",
+        others=(Answer("Keep Chapters", print),),
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        run_steps(app, question, print)
+        await _wait_for_screen(pilot, app, ConfirmScreen)
+        row = app.screen.query_one("#confirm-buttons")
+        assert [str(b.label) for b in row.query(Button)] == [
+            "Cancel",
+            "Keep Chapters",
+            "Delete Both",
+        ]
+
+
+async def test_enter_on_a_question_takes_its_safe_default():
+    ran: list[str] = []
+    question = Confirm(
+        "Delete the story?",
+        lambda: ran.append("both"),
+        yes_label="Delete Both",
+        others=(
+            Answer("Delete Story", lambda: ran.append("story")),
+            Answer("Keep", lambda: ran.append("kept")),
+        ),
+        default="Keep",
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(80, 24)) as pilot:
+        run_steps(app, question, print)
+        await _wait_for_screen(pilot, app, ConfirmScreen)
+        await pilot.press("enter")
+        assert await wait_until(pilot, lambda: ran == ["kept"]), ran
+
+
 async def test_a_question_that_deletes_wears_the_delete_colour():
     question = Confirm(
         "Delete the story?",

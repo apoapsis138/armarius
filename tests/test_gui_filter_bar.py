@@ -32,6 +32,7 @@ from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import device as device_forms
+from ars_magica_manager.forms import saga_content as saga_content_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import travel
@@ -312,7 +313,7 @@ def test_add_a_virtues_type_and_tier_chips_and_category_drop_down() -> None:
 
     category = dialog.bar.controls[cf.CATEGORY]
     assert isinstance(category, QComboBox)
-    assert category.currentText() == "Any Category"
+    assert category.currentText() == "Any category"
     category.setCurrentIndex(category.findData("Hermetic"))
     shown = dialog.shown()
     assert 0 < _count(dialog)[0] == len(shown) < major_flaws
@@ -344,7 +345,7 @@ def test_add_an_abilitys_category_drop_down_narrows_the_list() -> None:
     total = _count(dialog)[1]
     category = dialog.bar.controls[cf.CATEGORY]
     assert isinstance(category, QComboBox)
-    assert category.currentText() == "Any Category"
+    assert category.currentText() == "Any category"
     category.setCurrentIndex(category.findData("Martial"))
     shown = dialog.shown()
     assert 0 < _count(dialog)[0] == len(shown) < total
@@ -531,6 +532,16 @@ def test_nothing_matching_says_what_to_do() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_hide_an_entry_which_has_no_filters_says_just_nothing_matches() -> None:
+    step = saga_content_forms.hide_entry_choose(_sample_saga_with_covenant(), "spells")
+    dialog = _dialog(step)
+    dialog.search.setText("no spell is called this")
+    assert dialog.shown() == []
+    assert dialog.empty.text() == "Nothing matches."
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_show_everything_is_left_off_a_picker_it_would_add_nothing_to() -> None:
     # Flambeau's Puissant Perdo or Ignem, both in play: nothing to add.
     saga = _sample_saga_with_covenant()
@@ -541,7 +552,9 @@ def test_show_everything_is_left_off_a_picker_it_would_add_nothing_to() -> None:
     dialog = _dialog(step)
     assert not dialog.everything.isVisibleTo(dialog)
     dialog.search.setText("no virtue is called this")
-    assert dialog.empty.text() == cf.NOTHING_MATCHES_ALL_SHOWN
+    # Both Minor Virtues of one category: every filter is left off the
+    # row, so there are none to clear either.
+    assert dialog.empty.text() == cf.NOTHING_MATCHES_UNFILTERED
     dialog.close()
     # A picker with more to show keeps it: spells of books out of play.
     spells = _add_a_spell(core_only=True)
@@ -650,7 +663,7 @@ def test_the_activities_type_filter_narrows_them_to_one_heading() -> None:
     assert isinstance(dialog, ChooseDialog)
     assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
     kind = dialog.bar.controls[cf.TYPE]
-    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Type"
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any type"
     # Chosen as a player would: the drop-down clicked, then the arrow keys.
     QTest.mouseClick(kind, Qt.MouseButton.LeftButton)
     QTest.keyClick(kind, Qt.Key.Key_Escape)
