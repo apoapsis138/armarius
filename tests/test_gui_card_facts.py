@@ -133,6 +133,14 @@ def test_a_pair_asks_for_its_one_line_width_in_its_new_font() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_pair_asks_for_its_one_line_width_with_its_new_words() -> None:
+    pair = FactPair(Fact("Aura", "Magic 5"), PALETTES[0])
+    before = pair.sizeHint().width()
+    pair.setText(pair.text() + " and a long run of further words besides")
+    assert pair.sizeHint().width() > before * 1.5
+
+
+@pytest.mark.usefixtures("app")
 def test_a_missing_value_is_a_dim_dash() -> None:
     box = card_facts([Fact("Aura", "")], PALETTES[0])
     pair = box.findChild(FactPair)

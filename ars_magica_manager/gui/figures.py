@@ -271,18 +271,19 @@ class FactPair(QLabel):
         self.setFont(serif(VALUE))
         self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
         self.setWordWrap(True)
-        self._measured: tuple[str, int] = ("", 0)
+        self._measured: tuple[tuple[str, str], int] = (("", ""), 0)
 
     def _one_line(self) -> int:
         """The pair's width on one line, worked out again only when its
-        font has changed: the layout asks for the size hint on every pass."""
-        font = self.font().key()
-        if self._measured[0] != font:
+        font or words have changed: the layout asks for the size hint on
+        every pass."""
+        drawn = (self.font().key(), self.text())
+        if self._measured[0] != drawn:
             document = QTextDocument()
             document.setDefaultFont(self.font())
             document.setDocumentMargin(0)
             document.setHtml(self.text())
-            self._measured = (font, math.ceil(document.idealWidth()))
+            self._measured = (drawn, math.ceil(document.idealWidth()))
         return self._measured[1]
 
     def sizeHint(self) -> QSize:
