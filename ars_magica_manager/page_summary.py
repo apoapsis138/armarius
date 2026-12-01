@@ -6,9 +6,11 @@ use.
 One builder per kind of page, each giving its Codex the summary when the
 page is built (a Codex can't be built without one). It stays until
 something on the page is chosen, and comes back only when the page is
-drawn again. A page with a record header (a character, familiar or
-creature) keeps the record's name but shows only the facts its header
-lacks.
+drawn again. A page whose header gives the record's line and facts (a
+character's, familiar's, creature's, laboratory's, covenant's or
+Tribunal's, the Creation Worksheet and Saga Content) keeps the record's
+name but shows only the facts its header lacks, with no line under the
+name.
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ from . import worksheet as ws
 from .forms import advance
 from .markup import escape
 from .models import (
+    FULL,
+    LINE,
     Character,
     Covenant,
     Creature,
@@ -32,9 +36,9 @@ from .models import (
     character_age,
 )
 from .references import Fact
+from .sheets import covenant as cvs
 from .sheets import region as region_sheet
 from .sheets import saga_content as scs
-from .sheets import tribunal as tribunal_sheet
 
 #: Under every summary: what the Inspector is for.
 HINT = "Choose anything on the page to see it here."
@@ -84,21 +88,31 @@ def saga(saga: Saga) -> Summary:
 
 
 def covenant(saga: Saga, covenant_id: str | None) -> Summary:
-    """A covenant's page: its season, aura and how many people and
-    laboratories it has; for the characters of no covenant, how many of
+    """A covenant's page: only what its header lacks (its facts, and its
+    aura seal but on a covenant told in a line): how many people and
+    laboratories it has. For the characters of no covenant, how many of
     each kind."""
     found = saga.covenant(covenant_id) if covenant_id else None
     if found is None:
         return Summary(
             "Unassigned",
-            "Characters who belong to no covenant",
-            tuple(
+            facts=tuple(
                 Fact(title, str(len(people)))
                 for title, people in ov.people_groups(saga, None, every=True)
             ),
         )
     card = ov.covenant_card(saga, found)
-    return Summary(card.name, card.subtitle, card.facts)
+    header = (
+        cvs.charter_facts(saga, found)
+        if found.detail == FULL
+        else cvs.sketch_facts(saga, found)
+    )
+    shown = {f.label for f in header}
+    if found.detail != LINE:
+        shown.add(ov.AURA)  # its aura seal
+    return Summary(
+        card.name, facts=tuple(f for f in card.facts if f.label not in shown)
+    )
 
 
 def character(saga: Saga, character: Character) -> Summary:
@@ -117,9 +131,17 @@ def character(saga: Saga, character: Character) -> Summary:
 
 
 def laboratory(saga: Saga, lab: Laboratory) -> Summary:
-    """A laboratory: whose sanctum it is, its aura and its totals."""
-    card = ov.lab_card(saga, lab)
-    return Summary(card.name, card.subtitle, card.facts)
+    """A laboratory: only what its header lacks (which gives whose
+    sanctum it is, its aura and its Characteristics): how many Virtues and
+    Flaws, Specializations and Equipment & Stores entries it has."""
+    return Summary(
+        lab.name or "(unnamed)",
+        facts=(
+            Fact("Virtues & Flaws", str(len(lab.virtues_flaws))),
+            Fact("Specializations", str(len(lab.specialties))),
+            Fact("Equipment & Stores", str(len(lab.inventory_items))),
+        ),
+    )
 
 
 def familiar(familiar: Familiar) -> Summary:
@@ -135,14 +157,14 @@ def familiar(familiar: Familiar) -> Summary:
 
 
 def tribunal(saga: Saga, tribunal: Tribunal) -> Summary:
-    """A Tribunal: when and where it next meets, its members and cases."""
+    """A Tribunal: only what its header lacks (which gives when and where
+    it next meets, its members and cases): how many rulings its
+    Peripheral Code holds and how many entries its Diary."""
     return Summary(
         tribunal.name,
-        f"Next meeting: {tribunal_sheet.next_meeting(tribunal)}",
-        _picked(
-            tribunal_sheet.facts(saga, tribunal),
-            # Not the meeting place: the line under the name gives it.
-            ("Covenants", "Magi", "Cases", "Your votes"),
+        facts=(
+            Fact("Rulings", str(len(tribunal.rulings))),
+            Fact("Diary entries", str(len(tribunal.diary))),
         ),
     )
 
@@ -178,14 +200,15 @@ def store(saga: Saga, store: stores.Store) -> Summary:
 
 def seasons(saga: Saga) -> Summary:
     """The Seasons page: the season it is, how many are recorded and
-    planned, and where the results are kept when not here."""
+    planned (of what whoever is looking may read), and where the results
+    are kept when not here."""
     note = "" if saga.keep_season_records else f"[dim]{advance.records_note(saga)}[/]"
     readable = {c.id for c in viewing.shown(saga.characters)}
     return Summary(
         "Seasons",
         f"It is {saga.current_season} {saga.current_year}",
         (
-            Fact("Recorded", str(len(saga.season_records))),
+            Fact("Recorded", str(len(viewing.season_records(saga)))),
             Fact(
                 "Planned ahead",
                 str(sum(p.character_id in readable for p in saga.season_plans)),
@@ -196,23 +219,31 @@ def seasons(saga: Saga) -> Summary:
 
 
 def saga_content(saga: Saga) -> Summary:
-    """Saga Content: how many books are in play, and the rest of its
-    header's facts."""
+    """Saga Content: only what its header lacks (which counts the books
+    in play, House Rules, spells and hidden entries): how many traditions
+    are offered, and how many players the saga has."""
+    groups = scs.tradition_groups(saga)
+    offered = sum(row.on and g.in_play for g in groups for row in g.rows)
+    every = sum(len(g.rows) for g in groups)
     return Summary(
         "Saga Content",
-        f"What {saga.name}'s pickers offer",
-        tuple(scs.header_facts(saga)),
+        facts=(
+            Fact("Traditions offered", f"{offered} of {every}"),
+            Fact("Players", str(len(saga.players))),
+        ),
     )
 
 
-def worksheet(
-    record: Character | Covenant | Laboratory, progress: ws.Progress
-) -> Summary:
-    """A Creation Worksheet: how many steps pass, and every check's
-    tally (`progress`, as the page's header worked it out)."""
-    return Summary(
-        record.name or "(unnamed)",
-        f"Creation Worksheet  ·  {ws.mode(record)}",
-        (Fact("Steps", f"{progress.done} of {progress.checked} pass"),),
-        escape(progress.tally),
-    )
+def worksheet(saga: Saga, record: Character | Covenant | Laboratory) -> Summary:
+    """A Creation Worksheet: only what its header lacks (which gives its
+    mode, how many steps pass and every check's tally): the step to work
+    on next, or once every check passes Move to In Play (none, for a
+    record already In Play)."""
+    step = ws.next_step(saga, record)
+    if step is not None:
+        next_step = step.title
+    elif record.in_creation:
+        next_step = "Move to In Play"
+    else:
+        next_step = "None: every check passes"
+    return Summary(record.name or "(unnamed)", facts=(Fact("Next step", next_step),))

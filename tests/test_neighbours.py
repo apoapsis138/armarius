@@ -35,6 +35,7 @@ from ars_magica_manager.commands import (
     filter_values,
 )
 from ars_magica_manager.forms import neighbour as neighbour_forms
+from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import Attitude, Neighbour, Reason, Saga
 from ars_magica_manager.rules import dice
 from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION
@@ -256,6 +257,44 @@ def test_the_region_starts_on_the_filters_kept_from_last_time():
     assert region_sheet.group_title(saga, "lords") == "Lords and Towns (1 of 2)"
 
 
+def test_a_filter_that_lets_none_through_says_so_on_every_region_list():
+    # The terminal shows a section's "No Lords or Towns yet" sentence in
+    # place of a row that only stands in for rows (EmptyNote); while a
+    # filter hides them, the filter's line is no such stand-in.
+    saga = everything_saga()
+    page = pls.REGION_NEIGHBOURS
+    neighbour_filter.choose(
+        saga, blank(page.filters) | {"Region": "siebengebirge", "Kind": "Church"}
+    )
+    emptied = [
+        g
+        for g in neighbours.GROUPS
+        if neighbours.members(saga, g.key)
+        and not region_sheet.group_grid(saga, g.key).rows
+    ]
+    assert "lords" in [g.key for g in emptied]
+    for group in emptied:
+        lines = region_sheet.group_grid(saga, group.key).lines()
+        assert len(lines) == 1, group.key
+        _, label = lines[0]
+        assert pls.NOTHING_MATCHES in label, group.key
+        assert not isinstance(label, EmptyNote), group.key
+    # A list with nothing in it at all has nothing for the filter to hide:
+    # it stands in for its rows, with the section's add-something sentence.
+    saga.neighbours = [
+        n for n in saga.neighbours if neighbours.kind_of(n).group != "customs"
+    ]
+    assert not neighbours.members(saga, "customs")
+    _, label = region_sheet.group_grid(saga, "customs").lines()[0]
+    assert isinstance(label, EmptyNote)
+    assert "None yet" in label
+    # With no filter on, an empty list stands in for its rows as before.
+    neighbour_filter.choose(saga, blank(page.filters))
+    saga.neighbours = []
+    _, label = region_sheet.group_grid(saga, "lords").lines()[0]
+    assert isinstance(label, EmptyNote)
+
+
 def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     monkeypatch: pytest.MonkeyPatch,
 ):
@@ -304,6 +343,10 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     assert any("Lords and Towns (1 of 2)" in t for t in titles(page))
     assert not any("The Church" in t for t in titles(page))
     assert bar.count.text() == f"1 of {total}"
+    # A search that lets none through says so.
+    bar.search.setText("no such name")
+    assert pls.NOTHING_MATCHES in titles(page)
+    bar.search.setText("")
     # Clear filters lists them all; the search narrows them as a filter does,
     # the bar staying where it is.
     bar.clear.click()

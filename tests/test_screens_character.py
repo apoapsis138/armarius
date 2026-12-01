@@ -873,9 +873,10 @@ async def test_raw_vis_stays_live_across_both_tabs():
         await pilot.press("y")
         await pilot.pause()
 
-        assert "none recorded" in rows(view, "raw-vis-list-hermetic")[0]
+        empty = "No Raw Vis yet: a adds the first."
+        assert empty in rows(view, "raw-vis-list-hermetic")[0]
         await _show_tab(pilot, app, "tab-inventory")
-        assert "none recorded" in rows(view, "raw-vis-list-inventory")[0]
+        assert empty in rows(view, "raw-vis-list-inventory")[0]
 
     saga = storage.load_saga("test_saga")
     assert saga.characters[0].raw_vis == {}

@@ -844,6 +844,9 @@ class SectionOps:
     #: The anchor the section's Add is marked with, when Add asks a menu
     #: (the menu's Choose.anchor); "" when it asks none.
     anchor: str = ""
+    #: The section's id, as section_verbs.ops_of keys it (for the words an
+    #: empty section shows, actions.EMPTY_WORDS).
+    section: str = ""
 
 
 def delete(entries: MutableSequence[Any], index: int, name: str) -> Confirm:

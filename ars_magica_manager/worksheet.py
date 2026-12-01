@@ -183,6 +183,17 @@ def check_lines(found: list[rules.Check]) -> str:
     )
 
 
+def step_statuses(
+    saga: Saga, record: Record
+) -> list[tuple[rules.Step, rules.StepStatus]]:
+    """Every step of the record's worksheet, in order, with how its checks
+    stand: the one place a step's state is worked out."""
+    return [
+        (step, rules.step_status(rules.checks(saga, record, step.key)))
+        for step in rules.steps_for(record)
+    ]
+
+
 def step_label(saga: Saga, record: Record, step: rules.Step) -> str:
     """A step as the progress list shows it: its mark and title."""
     return (
@@ -201,10 +212,7 @@ class Progress:
 
 
 def progress(saga: Saga, record: Record) -> Progress:
-    statuses = [
-        rules.step_status(rules.checks(saga, record, s.key))
-        for s in rules.steps_for(record)
-    ]
+    statuses = [status for _step, status in step_statuses(saga, record)]
     # Steps with no checks (a review) don't count either way.
     checked = [status for status in statuses if status != "none"]
     return Progress(
@@ -219,6 +227,15 @@ def progress_text(saga: Saga, record: Record, found: Progress | None = None) -> 
     already)."""
     found = found or progress(saga, record)
     return f"{found.done} of {found.checked} steps pass\n{found.tally}"
+
+
+def next_step(saga: Saga, record: Record) -> rules.Step | None:
+    """The step to work on next: the first, in order, whose checks don't
+    all pass (a warning or advice); None once every check passes."""
+    for step, status in step_statuses(saga, record):
+        if status in ("warn", "advice"):
+            return step
+    return None
 
 
 def mode(record: Record) -> str:

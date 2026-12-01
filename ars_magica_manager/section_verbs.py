@@ -33,7 +33,7 @@ from . import (
 )
 from . import sessions as ss
 from .actions import SECTION_WORDS
-from .commands import Choose, Confirm, Form, SectionOps
+from .commands import Act, Choose, Confirm, Form, SectionOps
 from .forms import ability as ability_forms
 from .forms import agents as agent_forms
 from .forms import ahead as ahead_forms
@@ -432,8 +432,8 @@ _PLAIN_WORDS = frozenset({"Save", "Add", "Confirm"})
 
 def worded(step: Any, word: str) -> Any:
     """`step` with `word` on the main button of each form it leads to
-    (through a choice, a question or a Next), where that button says no
-    action of its own (_PLAIN_WORDS)."""
+    (through a choice, a question, a step done at once or a Next), where
+    that button says no action of its own (_PLAIN_WORDS)."""
     if isinstance(step, Form):
         on_values = step.apply
         return replace(
@@ -447,16 +447,21 @@ def worded(step: Any, word: str) -> Any:
     if isinstance(step, Confirm):
         on_yes = step.apply
         return replace(step, apply=lambda: worded(on_yes(), word))
+    if isinstance(step, Act):
+        on_act = step.apply
+        return replace(step, apply=lambda: worded(on_act(), word))
     return step
 
 
 def _worded_ops(section: str, ops: SectionOps) -> SectionOps:
     """`ops` with its forms' main buttons agreeing with the verb: Add on a
     section that adds a row of a kind (actions.SECTION_WORDS), Save on any
-    Edit (Decorator, reduced to dataclasses.replace)."""
+    Edit (Decorator, reduced to dataclasses.replace), and naming the
+    section it is for."""
     add, edit = ops.add, ops.edit
     return replace(
         ops,
+        section=section,
         add=(lambda: worded(add(), "Add"))
         if add is not None and section in SECTION_WORDS
         else add,

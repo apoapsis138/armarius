@@ -132,9 +132,12 @@ class SettingsChapter:
         """`card`'s switch, or the dropdown that shows its value and
         changes it."""
         p = self.p
-        if card.choice and seat.read_only():
-            # Whoever sits here can't change the saga: a status, not a dropdown.
-            return pill(STATUS, card.choice, p["text-accent"], p)
+        if card.choice and (seat.read_only() or not card.usable):
+            # Whoever sits here can't change the saga, or the choice can't be
+            # made now: a status, not a dropdown, still saying why.
+            status = pill(STATUS, card.choice, p["text-accent"], p)
+            status.setToolTip(card.refused)
+            return status
         if card.choice:
             chosen = pill(
                 SETTING,
@@ -145,12 +148,19 @@ class SettingsChapter:
             )
             chosen.setToolTip("Click to change it.")
             return chosen
-        switch = ToggleSwitch(card.on, p, lambda: self._change(card))
+        if seat.read_only():
+            # Whoever sits here can't change the saga: read only, drawn as it
+            # stands; greyed, it still says why.
+            switch = ToggleSwitch(card.on, p, None)
+            if card.refused:
+                switch.setToolTip(card.refused)
+        else:
+            switch = ToggleSwitch(card.on, p, lambda: self._change(card))
+            switch.setToolTip(
+                card.refused
+                or ("Click to turn it off." if card.on else "Click to turn it on.")
+            )
         switch.setEnabled(card.usable)
-        switch.setToolTip(
-            card.refused
-            or ("Click to turn it off." if card.on else "Click to turn it on.")
-        )
         return switch
 
     def _card(self, card: SettingCard) -> ClickableCard:

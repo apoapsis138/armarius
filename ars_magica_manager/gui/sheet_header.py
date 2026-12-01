@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from functools import partial
+from typing import NamedTuple
 
 import shiboken6
 from PySide6.QtCore import (
@@ -72,7 +73,8 @@ from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
-from .style.pieces import PAGE_MARGIN
+from .figures import compact_figures
+from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle
 from .style.tokens import HEADING, LABEL, S
 from .themes import Palette
 from .widgets import (
@@ -81,6 +83,7 @@ from .widgets import (
     Codex,
     chip_row,
     clear_layout,
+    discard,
     serif,
     text,
 )
@@ -166,6 +169,16 @@ FIELD_LIMIT = 999
 FIELD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape)
 
 
+class Typing(NamedTuple):
+    """A field's typing as it stood: its `text`, where the `cursor` was,
+    and the `chosen` (selected) characters from `start`."""
+
+    text: str
+    cursor: int
+    start: int = -1
+    chosen: int = 0
+
+
 class ScoreField(QSpinBox):
     """A card's score while it is edited: a whole number, the arrow keys
     stepping it by 1. Enter, or a click anywhere outside it (and outside
@@ -198,6 +211,41 @@ class ScoreField(QSpinBox):
     def save(self, move: int = 0) -> None:
         self.interpretText()
         self._finish(self.value(), move)
+
+    def drop(self) -> Typing:
+        """Let the field go unfinished, neither saved nor cancelled (its
+        cards are laid out again): what was typed in it, as it stood."""
+        self._done = True
+        app = QApplication.instance()
+        if app is not None:
+            app.removeEventFilter(self)
+        line = self.lineEdit()
+        typing = (
+            Typing(
+                line.text(),
+                line.cursorPosition(),
+                line.selectionStart(),
+                len(line.selectedText()),
+            )
+            if line is not None
+            else Typing(self.text(), len(self.text()))
+        )
+        # Then let go of the focus (losing it tidies a half-typed score),
+        # so its cards going hand it to no other control (Tab's next stop,
+        # scrolled into view) before the field opened in their place.
+        self.clearFocus()
+        return typing
+
+    def resume(self, typing: Typing) -> None:
+        """Take up `typing` where a field dropped it."""
+        line = self.lineEdit()
+        if line is None:
+            return
+        line.setText(typing.text)
+        if typing.chosen:
+            line.setSelection(typing.start, typing.chosen)
+        else:
+            line.setCursorPosition(typing.cursor)
 
     def event(self, event: QEvent) -> bool:
         # Esc and Enter are the field's while it is open, not the window's
@@ -458,6 +506,22 @@ class CharacteristicCards(QWidget):
         if inspected:
             self.cards[name].clicked()
 
+    def take_edit(self) -> tuple[str, Typing] | None:
+        """The Characteristic whose card is being edited and the typing in
+        its field, the field let go (ScoreField.drop): for the cards laid
+        out in their place to carry on with it (resume)."""
+        for name, card in self.cards.items():
+            if card.editing is not None:
+                return name, card.editing.drop()
+        return None
+
+    def resume(self, name: str, typing: Typing) -> None:
+        """Edit `name`'s card again, its field's `typing` as it stood."""
+        card = self.cards[name]
+        card.start()
+        if card.editing is not None:
+            card.editing.resume(typing)
+
 
 #: Each way the cards can sit, by its setting's value: its label in the
 #: Manage chapter and the cards in a row (one row: all eight side by
@@ -524,7 +588,9 @@ ROW_GAP = S
 class HeaderGrid(QLayout):
     """The header's two tracks (see the module's docstring). Its four
     places are filled once with `place`; `set_rail` gives the width of the
-    left track, and the cards take the rest."""
+    left track, and the cards take the rest. `compact`, the portrait is
+    COMPACT_PICTURE square at the track's top left, not the track's
+    height."""
 
     PLACES = ("portrait", "info", "cards", "side")
 
@@ -534,15 +600,15 @@ class HeaderGrid(QLayout):
         self._items: dict[str, QLayoutItem] = {}
         #: The rail's width, with the rule beside it, as the Codex opens
         #: until it says otherwise (fit).
-        self.rail = Codex.SIZES[0] + 1
+        self.rail = Codex.RAIL_LEAST + 1
+        self.compact = False
 
     def place(self, where: str, widget: QWidget) -> None:
         """Put `widget` in the place `where`, in place of any there."""
         assert where in self.PLACES
         old = self._items.pop(where, None)
         if old is not None and (gone := old.widget()) is not None:
-            gone.setParent(None)
-            gone.deleteLater()
+            discard(gone)
         self.addChildWidget(widget)
         self._items[where] = QWidgetItem(widget)
         self.invalidate()
@@ -555,6 +621,10 @@ class HeaderGrid(QLayout):
         if left != self.rail:
             self.rail = left
             self.invalidate()
+
+    def set_compact(self, compact: bool) -> None:
+        self.compact = compact
+        self.invalidate()
 
     def addItem(self, item: QLayoutItem) -> None:
         raise TypeError("A header's widgets go in a place: HeaderGrid.place")
@@ -660,8 +730,13 @@ class HeaderGrid(QLayout):
         start = self._info_start(width)
         end = x + width - PAGE_MARGIN
         side = self._size("side", False).width()
+        portrait = (
+            QRect(x, y, COMPACT_PICTURE, COMPACT_PICTURE)
+            if self.compact
+            else QRect(x, y, start - FOOT_GAP, height)
+        )
         placed = {
-            "portrait": QRect(x, y, start - FOOT_GAP, height),
+            "portrait": portrait,
             "info": QRect(x + start + PAGE_MARGIN, y, self._info_width(width), top),
             "cards": QRect(
                 x + left + PAGE_MARGIN,
@@ -700,11 +775,17 @@ class Frame(QWidget):
             p, pictures.pixmap(artwork.icon(concept), p["heading"], cls.SYMBOL, 2.0)
         )
 
+    def set_compact(self, compact: bool) -> None:
+        """COMPACT_PICTURE square in the compact header, else at least LEAST."""
+        least = QSize(COMPACT_PICTURE, COMPACT_PICTURE) if compact else self.LEAST
+        self.setMinimumSize(least)
+        self.updateGeometry()
+
     def sizeHint(self) -> QSize:
-        return self.LEAST
+        return self.minimumSize()
 
     def minimumSizeHint(self) -> QSize:
-        return self.LEAST
+        return self.minimumSize()
 
     def has_picture(self) -> bool:
         return not self.picture.isNull()
@@ -814,28 +895,61 @@ class SheetHeader(QWidget):
     """The header of a sheet with Characteristics (a character's, a
     familiar's, a creature's) on its HeaderGrid (`grid`): the portrait's `frame`, the
     `info` row and the cards' `side` in their places, the cards laid out
-    as chosen (`lay`), following the Codex under it once told to."""
+    as chosen (`lay`), following the Codex under it once told to. The
+    window chooses its form (set_compact): compact, the `title` (the name
+    in `info`) takes one row, the portrait is COMPACT_PICTURE square, any
+    seal (a familiar's Might) is smaller and the cards sit in one row
+    whatever was chosen."""
 
     def __init__(
-        self, frame: QWidget, info: QWidget, side: QWidget, cards: CardsFor
+        self,
+        frame: Frame,
+        info: QWidget,
+        side: QWidget,
+        cards: CardsFor,
+        title: NameTitle | None = None,
     ) -> None:
         super().__init__()
         self.grid = HeaderGrid(self)
         self.codex: Codex | None = None
         self.cards = cards
+        self.frame, self.title = frame, title
+        self.compact = False
         self.grid.place("portrait", frame)
         self.grid.place("info", info)
         self.grid.place("side", side)
         self.lay()
 
+    def set_compact(self, compact: bool) -> None:
+        """Take the compact form (or the full one); nothing to do when it
+        is already in that form."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        if self.title is not None:
+            self.title.set_compact(compact)
+        self.frame.set_compact(compact)
+        compact_figures(self, compact)
+        self.grid.set_compact(compact)
+        self.lay()
+
     def lay(self, layout: str = "") -> None:
-        """Lay the cards out as `layout`, or as last chosen, keeping the
-        chosen card outlined."""
+        """Lay the cards out as `layout`, or as last chosen (in one row
+        while compact), keeping the chosen card outlined and any score
+        being typed open in its card, as typed."""
         old = self.grid.widget_at("cards")
-        cards = self.cards(layout or characteristics_layout())
+        chosen = layout or characteristics_layout()
+        cards = self.cards(ONE_ROW if self.compact else chosen)
+        editing = None
         if isinstance(old, CharacteristicCards):
             cards.chooser.choose(old.chooser.index)
+            editing = old.take_edit()
         self.grid.place("cards", cards)
+        if editing is not None:
+            # Shown now, not when the grid is next laid out, so the field
+            # takes the focus.
+            cards.show()
+            cards.resume(*editing)
 
     def cards_widget(self) -> CharacteristicCards:
         """The cards as laid out now (lay places them as it is built)."""
@@ -889,7 +1003,10 @@ class SheetHeader(QWidget):
 
     def fit(self, *_moved: int) -> None:
         """Set the left track from the Codex's rail as it is now, with the
-        rule beside it."""
-        if self.codex is None:
+        rule beside it: rail_width, as the Codex may not have laid the rail
+        out at it yet, or none if the rail is dragged shut."""
+        codex = self.codex
+        if codex is None:
             return
-        self.grid.set_rail(self.codex.sizes()[0] + self.codex.handleWidth())
+        rail = codex.rail_width() if codex.sizes()[0] else 0
+        self.grid.set_rail(rail + codex.handleWidth())

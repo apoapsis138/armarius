@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Protocol, runtime_checkable
 
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
@@ -33,8 +33,8 @@ from textual.widgets._footer import FooterKey
 from textual.widgets._tabbed_content import ContentTabs
 from textual.widgets.option_list import Option
 
-from ... import references, viewing, world
-from ...markup import escape
+from ... import actions, references, viewing, world
+from ...markup import EmptyNote, escape
 from ...models import Attitude
 from ...references import Fact
 from .update import UpdateLine
@@ -264,6 +264,25 @@ class SplitFooter(Footer):
             yield from right
 
 
+@runtime_checkable
+class OffersAdd(Protocol):
+    """A screen that says whether its a key adds to a section."""
+
+    def offers_add(self, section_id: str) -> bool:
+        """Whether a adds to `section_id` for whoever is signed in."""
+        ...
+
+
+#: What an empty list outside any section says.
+NONE_RECORDED = "[dim](none recorded)[/]"
+
+
+def _stands_in(rows: Sequence[tuple[int | None, str]]) -> bool:
+    """Whether `rows` are no rows at all: none, or only notes standing in
+    for them (markup.EmptyNote), not headings or lines of data."""
+    return all(isinstance(label, EmptyNote) for _, label in rows)
+
+
 class SelectableList(OptionList):
     """The standard "selectable list" (see DESIGN.md, UI Conventions): rows
     that each carry a selector -- a dim `○`, or a bold `●` in the theme's
@@ -273,8 +292,11 @@ class SelectableList(OptionList):
     Rows are `(data index, label)` pairs: the data index is the entry's
     position in whatever list the sheet keeps its data in (it becomes the
     Option id, so a filtered list still maps back to the true entry), and
-    the label is markup -- escape user text with `escape()` first. An empty
-    list shows one disabled "(none recorded)" row.
+    the label is markup -- escape user text with `escape()` first. A list
+    with no rows (none, or only notes standing in for them: markup.EmptyNote)
+    shows one disabled row: in a section with words for it
+    (actions.EMPTY_WORDS) the section's sentence, naming a when the screen
+    offers it there (OffersAdd); elsewhere its notes, or "(none recorded)".
 
     A row with a `None` data index is a **header**: a disabled, unselectable
     separator (bold text, no marker) for sections whose data doesn't split
@@ -360,6 +382,7 @@ class SelectableList(OptionList):
         self.multi = multi
         self.group = group
         self._rows: list[tuple[int | None, str]] = []
+        self._given: list[tuple[int | None, str]] = []  # as set, before any sentence
         self._marked: int | None = None
         self._checked: set[int] = set()  # list positions
         self._add_rows(rows or [])
@@ -382,10 +405,16 @@ class SelectableList(OptionList):
         # Added after construction on purpose: OptionList(*options)
         # highlights its first row, and nothing should be chosen until the
         # user picks one.
+        self._given = list(rows)
         self._rows = list(rows)
-        if not self._rows:
-            self.add_option(Option("[dim](none recorded)[/]", disabled=True))
-            return
+        if _stands_in(self._rows):
+            # No rows yet: the section's sentence stands in for any note
+            # the rows bring.
+            sentence = self._section_sentence()
+            if sentence is not None or not self._rows:
+                self._rows = []
+                self.add_option(Option(sentence or NONE_RECORDED, disabled=True))
+                return
         self.add_options(
             Option(
                 self._prompt(position),
@@ -394,6 +423,30 @@ class SelectableList(OptionList):
             )
             for position, (index, _) in enumerate(self._rows)
         )
+
+    def _section_sentence(self) -> str | None:
+        """What the list says with no rows, from its section's words
+        (actions.EMPTY_WORDS): the nearest section around it, else the tab
+        it is on. None where that has no words, or before it is mounted and
+        knows its section."""
+        if not self.is_attached:
+            return None
+        for widget in self.ancestors:
+            if widget.id in actions.EMPTY_WORDS:
+                screen = self.screen
+                adds = isinstance(screen, OffersAdd) and screen.offers_add(widget.id)
+                sentence = actions.empty_sentence(widget.id, "a" if adds else "")
+                return f"[$label]{escape(sentence)}[/]"
+            if isinstance(widget, Collapsible):
+                return None  # its own section has no words: not the tab's
+        return None
+
+    def on_mount(self) -> None:
+        # Built before it knew its section: with no rows, it says its
+        # section's sentence now.
+        if _stands_in(self._given):
+            self.clear_options()
+            self._add_rows(self._given)
 
     def set_rows(self, rows: Sequence[tuple[int | None, str]]) -> None:
         """Replace all rows (synchronous; nothing is checked afterwards).

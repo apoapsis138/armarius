@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .markup import escape, fit
+from .markup import EmptyNote, escape, fit
 from .tables import Table
 
 
@@ -17,7 +17,9 @@ class Grid:
     column), with a theme colour or style ("$text-warning", "b"); `caps`
     is the widest each column may be on a padded line. A row in `spans`
     is a divider: its first cell runs across the line instead of
-    setting the first column's width."""
+    setting the first column's width. A `filtered` grid's rows are what a
+    filter let through: with none, `empty` says so, and doesn't stand in
+    for rows the list has yet to have (markup.EmptyNote)."""
 
     columns: list[str]
     rows: list[list[str]]
@@ -27,6 +29,7 @@ class Grid:
     caps: list[int] = field(default_factory=list)
     stretch: int = 0
     spans: frozenset[int] = frozenset()
+    filtered: bool = False
 
     def _styled(self, row: int, column: int, words: str) -> str:
         style = self.styles.get((row, column))
@@ -61,7 +64,8 @@ class Grid:
         """The grid as a list's rows (key, markup): a heading of the
         column titles, then each row padded into columns."""
         if not self.rows:
-            return [(None, f"[$label]{escape(self.empty)}[/]")]
+            note = f"[$label]{escape(self.empty)}[/]"
+            return [(None, note if self.filtered else EmptyNote(note))]
         widths = []
         for column, title in enumerate(self.columns):
             width = max(

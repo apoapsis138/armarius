@@ -62,6 +62,7 @@ from .editing import (
     Run,
     choose_cards,
     choose_rows,
+    empty_line,
     verb_buttons,
 )
 from .figures import fact_grid
@@ -135,7 +136,7 @@ class SagaContentPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        header = page_header(
+        header = self.header = page_header(
             "Saga Content",
             f"What {saga.name}'s pickers offer: books, catalogs, House Rules"
             " and spells",
@@ -226,7 +227,9 @@ class SagaContentPage(QWidget):
             section(
                 f"Saga Sources ({len(saga.sources)})",
                 p,
-                self.sources if saga.sources else _none("None yet.", p),
+                self.sources
+                if saga.sources
+                else empty_line(section_verbs.ops_of(saga, saga)[SOURCES_SECTION], p),
                 buttons=verb_buttons(
                     section_verbs.ops_of(saga, saga)[SOURCES_SECTION],
                     sources_chooser,
@@ -317,16 +320,26 @@ class SagaContentPage(QWidget):
             switch = ToggleSwitch(
                 group.state == scs.ALL_OFFERED,
                 p,
-                lambda book=group.book: self.run(scf.toggle_tradition_book(saga, book)),
+                None
+                if seat.read_only()
+                else lambda book=group.book: self.run(
+                    scf.toggle_tradition_book(saga, book)
+                ),
             )
             switch.setEnabled(group.in_play)
-            switch.setToolTip(
-                f"Put {group.title} in play on Books in Play to offer its traditions."
-                if not group.in_play
-                else "Click to offer none of them."
-                if group.state == scs.ALL_OFFERED
-                else "Click to offer all of them."
-            )
+            # Greyed, it says why, whoever sits here; read only, it keeps
+            # the tooltip saying who changes it.
+            if not group.in_play:
+                switch.setToolTip(
+                    f"Put {group.title} in play on Books in Play to offer its"
+                    " traditions."
+                )
+            elif not switch.read_only:
+                switch.setToolTip(
+                    "Click to offer none of them."
+                    if group.state == scs.ALL_OFFERED
+                    else "Click to offer all of them."
+                )
             head.addWidget(switch)
             column.addLayout(head)
             cards = card_grid([self._tradition_card(group, r) for r in group.rows], 3)
@@ -350,15 +363,18 @@ class SagaContentPage(QWidget):
                 SagaContentPage.reopen = row.id
             self.run(scf.toggle_tradition(saga, row.id))
 
-        switch = ToggleSwitch(row.on and group.in_play, self.p, toggle)
-        switch.setEnabled(group.in_play)
-        switch.setToolTip(
-            f"Put {group.title} in play on Books in Play to offer it."
-            if not group.in_play
-            else "Click to stop offering it."
-            if row.on
-            else "Click to offer it."
+        switch = ToggleSwitch(
+            row.on and group.in_play, self.p, None if seat.read_only() else toggle
         )
+        switch.setEnabled(group.in_play)
+        if not group.in_play:
+            switch.setToolTip(
+                f"Put {group.title} in play on Books in Play to offer it."
+            )
+        elif not switch.read_only:
+            switch.setToolTip(
+                "Click to stop offering it." if row.on else "Click to offer it."
+            )
         return switch
 
     def _tradition_card(
@@ -556,10 +572,11 @@ class SagaContentPage(QWidget):
             ),
         )
         choose_rows(rows, chooser)
+        ops = section_verbs.ops_of(saga, saga)[HANDOUTS_SECTION]
         empty = (
-            pls.NOTHING_MATCHES
+            _none(pls.NOTHING_MATCHES, p)
             if saga.handouts
-            else "None yet: Add writes one to show the players."
+            else empty_line(ops, p, part=HANDOUTS_SECTION)
         )
         # Preview and Show (the More registry's preview_handout and
         # show_handout), each offered by the same core rule the terminal's
@@ -588,13 +605,13 @@ class SagaContentPage(QWidget):
             section(
                 handouts.title(saga),
                 p,
-                rows if shown else _none(empty, p),
+                rows if shown else empty,
                 buttons=verb_buttons(
-                    section_verbs.ops_of(saga, saga)[HANDOUTS_SECTION],
+                    ops,
                     chooser,
                     self.run,
                     p,
-                    nouns=("Write a Handout", "Edit", "Delete"),
+                    nouns=("Add a Handout", "Edit", "Delete"),
                     more=more,
                     part=HANDOUTS_SECTION,
                 ),
@@ -637,7 +654,11 @@ class SagaContentPage(QWidget):
             section(
                 f"House Rules ({len(cards)})",
                 p,
-                card_grid(cards, 2) if cards else _none("None yet.", p),
+                card_grid(cards, 2)
+                if cards
+                else empty_line(
+                    section_verbs.ops_of(saga, saga)[HOUSE_RULES_SECTION], p
+                ),
                 buttons=[
                     *verb_buttons(
                         section_verbs.ops_of(saga, saga)[HOUSE_RULES_SECTION],

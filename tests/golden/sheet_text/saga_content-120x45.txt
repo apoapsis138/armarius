@@ -26,7 +26,7 @@
     ▼ Saga Sources (0)
 
         Source     Title                                            Entries
-      (none recorded)                                                             ▅▅
+      No Saga Sources yet: a adds the first.                                      ▅▅
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Traditions Offered (95 of 95)
@@ -136,7 +136,7 @@
     ▼ House Rules (0)
 
           Name                       For         Type    Tier   Points
-      (none recorded)
+      No House Rules yet: a adds the first.
 
 
 
@@ -265,7 +265,7 @@
     ▼ Sessions (0)
 
         Date          Game date      Status   Storyguide
-      (none recorded)
+      No Sessions yet: a adds the first.
 
 
 
@@ -307,7 +307,7 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Scenes (0)
 
-      None yet: a adds one.
+      No Scenes yet: a adds the first. A Session loads one to play it.
 
 
 
@@ -394,7 +394,7 @@
     ▼ Players (0)
 
           Name                           Role
-      (none recorded)
+      No Players yet: a adds the first.
 
 
 

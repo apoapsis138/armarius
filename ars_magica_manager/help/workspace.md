@@ -168,7 +168,7 @@ A character's node shows its type, such as "Leandro (magus)". A covenant, labora
 ### What the keys act on
 <!-- help: workspace-keys -->
 
-**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry.
+**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry. An empty section says what it holds and, where you may add, what adds the first, such as "No Favours yet: a adds the first." The desktop names its button instead, such as Add.
 
 What a key asks comes in a picker of one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists you type into to search. A **menu** is a few things to do next, such as Inventory's `a` offering Weapon, Armor or Item: each has a number (a letter after the ninth), and pressing it picks it. What the highlighted one does is shown under the list. A **question** has only answers to give, such as Delete or Cancel, and some have more, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question with more answers reads Cancel first, then the others, with its main answer last on the right. A question opens on No (Cancel), so a stray Enter changes nothing, unless it names a safe answer of its own, one that also changes nothing, such as Skip or Keep, never one that deletes or overwrites: an import's duplicate opens on Skip, as Cancel would drop the whole import.
 
@@ -245,10 +245,25 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A record's page is a book of chapters. The rail on the left lists them, and a click shows one. A chapter longer than the window scrolls. Come back to a page and it opens on the chapter you left it at, until the app is closed.
 - Click a card or row to choose it. A card for a covenant, person, laboratory or familiar opens its page.
 - The trail goes back up. Leaving a page cancels a form left open on it.
-- **Tab** moves from the rail, where a page starts, through the chapter on show and the Inspector, then the page's header and the top bar, the window's own buttons last. **Shift+Tab** goes back. On the rail, Up and Down turn to the chapter above or below. Space presses the button Tab is on. On a card, Enter or Space does what a click does, and a card below the window's edge scrolls into view.
-- Whatever Tab lands on, a button, chip, card, list or chapter on the rail, wears a ring in the theme's heading ink. It goes at the next click, and comes back at the next key.
+- **Tab** moves from the rail, where a page starts, through the chapter on show and the Inspector, then the page's header and the top bar, the window's own buttons last. **Shift+Tab** goes back. On the rail, Up and Down turn to the chapter above or below. Space presses the button Tab is on. On a card, the "New" cards among them, Enter or Space does what a click does, and a card below the window's edge scrolls into view.
+- Whatever Tab lands on, a button, chip, card, list or chapter on the rail, wears a ring in the theme's heading ink. A card's ring is drawn just outside its edge, so a chosen card shows its own outline and the ring together. It goes at the next click, and comes back at the next key.
 - In a form, Tab goes through its fields from the top, then its buttons, then the title bar's. Hold **Alt** and each label shows a letter underlined: press it to jump to that field. On a tick box it ticks or unticks it, and on a field chosen from a list it opens the list. In a box of several lines, Tab moves on rather than typing a tab.
 - Drag the app's name in the middle of the top bar to move the window, and double-click it to maximise. Resize it from its edges and corners. A form opens inside the screen, shrunk to fit if it must. See [How to fit the window to your screen](help:guide-window-size).
+
+### On a short screen
+<!-- help: workspace-compact; gui -->
+
+When the window is under about 800 pixels tall, such as on a 1366×768 laptop, each page's header gets smaller so more of the chapters on the left fit:
+
+- The name is set smaller, with its line beside it on the same row instead of under it.
+- The portrait, symbol or House is 48 pixels square, and the seals and dials beside it are smaller.
+- The chapters on the left sit closer together.
+- The Characteristic cards sit in one row. On a laboratory, the compass rose and each card's working line are left out. Click a card to see its working in the Inspector.
+- **Advance Season**, at the foot of the chapters, is one line: a small medallion beside "Spring 1220 · Advance".
+
+Make the window taller and the full header comes back, with the cards in one row or two as chosen in **Manage**. The season band across the top doesn't change.
+
+The rail of chapters is as wide as its longest label. A label too long even for the widest rail ends in "…", and pointing at it shows the whole name.
 
 ### What the buttons act on
 <!-- help: workspace-keys; gui -->
@@ -292,7 +307,7 @@ Every list to choose from, such as Add a spell's or a Virtue's, works the same w
 
 The Inspector, on the right of a record's page, shows in full whatever you last clicked on the page, such as a row, a card, a book or a spell.
 
-Until you click something, it shows a short summary of the page: a covenant's aura and how many magi, companions, grogs and laboratories it has; a laboratory's owner, aura and totals; the season and how many seasons are recorded and planned on the Seasons page; and so on for every page. On a character's, familiar's or creature's page the header just above already gives their House, covenant or Might, so the summary adds only what it lacks, such as a character's age and laboratory. Once you click something, the summary comes back when the page is next drawn, such as when you open it again.
+Until you click something, it shows a short summary of the page: how many magi, companions, grogs and laboratories a covenant has; how many Virtues and Flaws, Specializations and stores a laboratory has; the season and how many seasons are recorded and planned on the Seasons page; and so on for every page. Where the header just above already gives the record's line and facts (a character's, familiar's, creature's, laboratory's, covenant's or Tribunal's page, and Saga Content), the summary adds only what it lacks, such as a character's age and laboratory, a laboratory's Virtues and Flaws, or how many traditions Saga Content offers. Once you click something, the summary comes back when the page is next drawn, such as when you open it again.
 
 The theme is the look the whole app is drawn in: Scriptorum (aged parchment and iron gall ink), Scriptorum Dark (vellum by candlelight), or a House's own. Choose it in the [Settings window](help:settings-window), from the gear at the right of the top bar. The desktop remembers your choice on this computer and opens in it next time.
 
@@ -476,7 +491,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - **Saga Details** shows the Name, Storyguide and Description, and **Edit Saga** changes them.
 - **Content in Play** holds Saga Content's card, which counts the books in play, the catalogs, House Rules and spells. Click it to open [Saga Content](help:saga-content), where the books in play, catalogs, goods, House Rules, mystery cults, spells and Sessions are all set.
 - A card's first line names the setting, and the line under it says briefly what it does. Click the card to read it in full in the Inspector, with its source for an optional rule.
-- A **switch** at a card's upper right turns the setting on or off at once, as a book's chip does on Books in Play. There's no Save, and the Inspector has the same switch.
+- A **switch** at a card's upper right turns the setting on or off at once, as a book's chip does on Books in Play. There's no Save, and the Inspector has the same switch. Where the saga can't be changed, the switch still shows whether the setting is on, and a click on it opens the card.
 - A **dropdown** under a card's name shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it. A player, who can't change the saga, sees the setting as a label instead.
 - Click **Medallion Style** to see an example of every set in the Inspector, with the one in use marked. The set draws every medallion on the desktop, the seasons' and the figures', such as an aura or a covenant's Loyalty.
 - **Ruling Templates** opens as a ledger, each template's name in red beside its words. A row too long for the window ends in dots. Hover over it, or maximise the window, to read it all.
@@ -1037,6 +1052,8 @@ in the details panel.
 <!-- gui -->
 in its chapter.
 <!-- /gui -->
+A player reads only the lines of characters, covenants and laboratories they
+know of, and the seasons that have one (or in which nobody's season was planned).
 See [Seasons](help:seasons).
 
 # Saga Content
@@ -1142,7 +1159,7 @@ Every tradition of a book in play is offered until you turn it off, so a book pu
 Each tradition's row says whether it's offered. One whose book is out of play is dimmed and marked "(book not in play)". `e` opens a tick for each tradition of the books in play. Untick the ones the saga doesn't offer.
 <!-- /tui -->
 <!-- gui -->
-The **Traditions** chapter has a heading for each book, saying whether the saga offers All, Some or None of its traditions. Its switch offers them all, or none when all are offered. Under it each tradition is a card of two lines, its name and switch, then its kind of tradition. Flip the switch to offer that one or stop. Click the card to see the tradition and what it adds in the Inspector, with a switch at the top right. A book out of play has its cards greyed out and their switches off. Put the book in play on Books in Play to offer them.
+The **Traditions** chapter has a heading for each book, saying whether the saga offers All, Some or None of its traditions. Its switch offers them all, or none when all are offered. Under it each tradition is a card of two lines, its name and switch, then its kind of tradition. Flip the switch to offer that one or stop. Click the card to see the tradition and what it adds in the Inspector, with a switch at the top right. A book out of play has its cards greyed out and their switches off. Put the book in play on Books in Play to offer them. A player, who can't change the saga, sees the switches as they stand; clicking one opens its card instead.
 <!-- /gui -->
 
 A tradition's kind is one of Hedge Tradition, Ex Miscellanea Tradition, Mystery Cult, Faerie Tradition, Holy Tradition, Infernal Tradition, Rival Tradition or Ancient Tradition. Its realm follows only when that's new information. A Holy Tradition is Divine and most others are Magic, so "Ancient Tradition · Faerie" names a realm and "Hedge Tradition" doesn't. A tradition whose magic can belong to several realms lists them. A sahir's Sihr is usually Magic, and a character's own version is chosen on their **Traditions** form (see [A tradition's chapter](help:tradition-chapter)).

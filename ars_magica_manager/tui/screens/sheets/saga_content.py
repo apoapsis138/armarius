@@ -370,13 +370,10 @@ class SagaContentSheetView(SheetView):
             ):
                 yield self._list(
                     SCENES_SECTION,
-                    lambda: (
-                        [
-                            (i, escape(s.title or "(untitled)"))
-                            for i, s in enumerate(saga.scenes)
-                        ]
-                        or [(None, "[$label]None yet: a adds one.[/]")]
-                    ),
+                    lambda: [
+                        (i, escape(s.title or "(untitled)"))
+                        for i, s in enumerate(saga.scenes)
+                    ],
                     id=SCENES_LIST,
                 )
             yield self._panel(

@@ -115,6 +115,7 @@ from .editing import (
     RowVerb,
     Run,
     choose_cards,
+    empty_line,
     give_verb,
     verb_buttons,
 )
@@ -134,12 +135,14 @@ from .markup_html import plain
 from .medallions import Medallion
 from .menus import Placer
 from .pages import (
+    HeaderSymbol,
     Open,
+    RecordHeader,
     card_grid,
     familiar_card,
     lab_card,
     person_card,
-    symbol_label,
+    record_header,
     with_new,
 )
 from .polemic import charter_strength_verbs
@@ -159,7 +162,6 @@ from .widgets import (
     chapter_title,
     chip_row,
     clear_layout,
-    display_name,
     edit_button,
     offer_rows,
     scrolling_page,
@@ -343,29 +345,17 @@ class CovenantPage(QWidget):
 
     # Above the chapters
 
-    def _header(self, covenant: Covenant | None) -> QWidget:
+    def _header(self, covenant: Covenant | None) -> RecordHeader:
         p, saga = self.p, self.saga
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(M)
-        row.addWidget(
-            symbol_label(artwork.icon("covenant"), p, 56), 0, Qt.AlignmentFlag.AlignTop
+        box = self.header = record_header(
+            covenant.name if covenant else "Unassigned",
+            cvs.subtitle(saga, covenant)
+            if covenant
+            else "Characters who belong to no covenant",
+            p,
+            HeaderSymbol(artwork.icon("covenant"), p["heading"], 56),
         )
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(covenant.name if covenant else "Unassigned", p))
-        names.addWidget(
-            text(
-                cvs.subtitle(saga, covenant)
-                if covenant
-                else "Characters who belong to no covenant",
-                p["label"],
-                serif(VALUE, italic=True),
-            )
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row = box.row
         if covenant is None:
             return box
         if covenant.detail != FULL:
@@ -473,7 +463,7 @@ class CovenantPage(QWidget):
             for frame in frames:
                 stack.addWidget(frame)
             if not cards:
-                stack.addWidget(_none(f"No {kind}s.", p))
+                stack.addWidget(empty_line(ops, p))
             stack.addStretch(1)
             columns.append(column)
         others = neighbours_arms(self.saga, covenant, p)
@@ -556,7 +546,9 @@ class CovenantPage(QWidget):
                     p,
                     table_view(grid.table(), p, choose)
                     if grid.rows
-                    else _none(grid.empty, p),
+                    else empty_line(
+                        ops[COV_CHARTER_LORDS_SECTION], p, otherwise=grid.empty
+                    ),
                     buttons=verb_buttons(
                         ops[COV_CHARTER_LORDS_SECTION],
                         chooser,
@@ -893,7 +885,9 @@ class CovenantPage(QWidget):
             summary,
             table_view(grid.table(), p, chooser.choose)
             if grid.rows
-            else _none(grid.empty, p),
+            else empty_line(
+                self._table(covenant)[WHEREABOUTS_SECTION], p, otherwise=grid.empty
+            ),
             buttons=[
                 *verb_buttons(
                     self._table(covenant)[WHEREABOUTS_SECTION], chooser, self.run, p
@@ -988,7 +982,12 @@ class CovenantPage(QWidget):
             ),
         ]
         if not group.table.rows:
-            return section(group.title, p, _none("None recorded.", p), buttons=buttons)
+            empty = (
+                _none("None recorded.", p)
+                if ops is None
+                else empty_line(ops, p, otherwise="None recorded.")
+            )
+            return section(group.title, p, empty, buttons=buttons)
         view = table_view(group.table, p, show)
         self.tables[group.kind] = view
         return section(group.title, p, view, buttons=buttons)
@@ -1585,7 +1584,9 @@ class CovenantPage(QWidget):
             section(
                 f"Diary ({len(cards)})",
                 p,
-                card_grid(cards, 2) if cards else _none("Nothing written yet.", p),
+                card_grid(cards, 2)
+                if cards
+                else empty_line(ops, p, otherwise="Nothing written yet."),
                 buttons=verb_buttons(
                     ops,
                     chooser,

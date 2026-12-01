@@ -59,6 +59,7 @@ from ..models import Character, Creature, Neighbour, Saga, Session, Tribunal
 from ..picture_files import PictureSource
 from ..references import Fact, Ref
 from ..sections import (
+    BESTIARY_SECTION,
     CONFLICT_BATTLES_SECTION,
     FIGHTS_SECTION,
     PLAYERS_SECTION,
@@ -72,12 +73,15 @@ from ..sheets import saga_content as scs
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
-from .figures import card_facts, fact_grid
+from .editing import empty_line, empty_list, section
+from .figures import card_facts, compact_figures, fact_grid
 from .filter_bar import page_list_bar
+from .medallions import ROOM, Medallion
 from .menus import ICONS as menu_icons
 from .menus import Placer
 from .saga_settings import SettingsChapter
 from .style.ornaments import FleuronButton, ShortRule
+from .style.pieces import COMPACT_PICTURE, NameTitle
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .troupe_print import print_troupe
@@ -90,7 +94,6 @@ from .widgets import (
     chapter_title,
     chip_row,
     clear_layout,
-    display_name,
     edit_button,
     scrolling_page,
     serif,
@@ -167,34 +170,82 @@ def divider(words: str, p: Palette) -> QWidget:
     return box
 
 
+class HeaderSymbol(QLabel):
+    """A record's symbol (the art at `path`) at the head of its page,
+    `size` pixels across, COMPACT_PICTURE in the compact header."""
+
+    def __init__(self, path: Path, colour: str, size: int) -> None:
+        super().__init__()
+        self.path, self.colour, self.size_ = path, colour, size
+        self.set_compact(False)
+
+    def set_compact(self, compact: bool) -> None:
+        side = min(self.size_, COMPACT_PICTURE) if compact else self.size_
+        self.setPixmap(pictures.pixmap(self.path, self.colour, side, 2.0))
+
+
+class RecordHeader(QWidget):
+    """The header over a record's page (a row: `row`), with its `title`
+    and `symbol`. It has two forms, full and compact, the window choosing
+    (set_compact): compact, each part told to take its compact form (the
+    title, the symbol (a medallion in its place too), its seals and dials,
+    and any `switches` the page adds, such as its Characteristic cards'
+    one row)."""
+
+    def __init__(self, title: NameTitle, symbol: QWidget | None = None) -> None:
+        super().__init__()
+        self.title, self.symbol = title, symbol
+        self.compact = False
+        self.switches: list[Callable[[bool], None]] = []
+        #: A medallion symbol's own radius, to go back to from compact.
+        self.radius = symbol.radius if isinstance(symbol, Medallion) else 0.0
+        self.row = QHBoxLayout(self)
+        self.row.setContentsMargins(0, 0, 0, 0)
+        self.row.setSpacing(M)
+        if symbol is not None:
+            self.row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
+        self.row.addWidget(title, 0, Qt.AlignmentFlag.AlignTop)
+        self.row.addStretch(1)
+
+    def set_compact(self, compact: bool) -> None:
+        """Take the compact form (or the full one); nothing to do when it
+        is already in that form."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self.title.set_compact(compact)
+        if isinstance(self.symbol, HeaderSymbol):
+            self.symbol.set_compact(compact)
+        elif isinstance(self.symbol, Medallion):
+            least = min(self.radius, COMPACT_PICTURE / ROOM)
+            self.symbol.set_radius(least if compact else self.radius)
+        compact_figures(self, compact)
+        for switch in self.switches:
+            switch(compact)
+
+
+def record_header(
+    title: str, subtitle: str, p: Palette, symbol: QWidget | None = None
+) -> RecordHeader:
+    """A record's header: `symbol`, the name with a rubricated initial and
+    the line under it; the page adds the rest of the row after it."""
+    return RecordHeader(NameTitle(title, subtitle, p), symbol)
+
+
 def page_header(
     title: str,
     subtitle: str,
     p: Palette,
     concept: str | None = None,
     emblem: QWidget | None = None,
-) -> QWidget:
+) -> RecordHeader:
     """A page's title: an icon (or `emblem` in its place), the name with a
     rubricated initial and the line under it, as the Character sheet
     opens."""
-    box = QWidget()
-    row = QHBoxLayout(box)
-    row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(M)
-    if emblem is not None:
-        row.addWidget(emblem, 0, Qt.AlignmentFlag.AlignTop)
-    elif concept is not None:
-        symbol = QLabel()
-        symbol.setPixmap(pictures.pixmap(artwork.icon(concept), p["heading"], 48, 2.0))
-        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
-    names = QVBoxLayout()
-    names.setSpacing(0)
-    names.addWidget(display_name(title, p))
-    if subtitle:
-        names.addWidget(text(subtitle, p["label"], serif(VALUE, italic=True)))
-    row.addLayout(names)
-    row.addStretch(1)
-    return box
+    symbol = emblem
+    if symbol is None and concept is not None:
+        symbol = HeaderSymbol(artwork.icon(concept), p["heading"], COMPACT_PICTURE)
+    return record_header(title, subtitle, p, symbol)
 
 
 def card_title(
@@ -798,9 +849,8 @@ def bestiary_part(
     return [
         chapter_title("The Bestiary", p),
         fact_grid(crs.bestiary_facts(saga), p, 3),
-        card_grid(listed)
-        if listed
-        else text("None yet.", p["dim"], serif(VALUE, italic=True)),
+        *([card_grid(listed)] if listed else []),
+        *([] if cards else [empty_list(BESTIARY_SECTION, new is not None, p)]),
     ]
 
 
@@ -980,7 +1030,7 @@ def conflicts_chapter(
         chapter_title(CONFLICTS_CHAPTER, p),
         fact_grid(conflicts.header_facts(saga), p, 5),
     ]
-    for title, section, cards in (
+    for title, section_id, cards in (
         (
             battles.title(saga),
             CONFLICT_BATTLES_SECTION,
@@ -1006,21 +1056,16 @@ def conflicts_chapter(
             ],
         ),
     ):
-        add = ops[section].add
-        head = QWidget()
-        line = QHBoxLayout(head)
-        line.setContentsMargins(0, S, 0, 0)
-        line.addWidget(text(title, p["heading"], serif(HEADING, bold=True)))
-        line.addStretch(1)
-        if add is not None:
-            line.addWidget(
-                edit_button("Add", p, lambda add=add: run(add()), "add"),
-            )
-        parts.append(head)
+        add = ops[section_id].add
         parts.append(
-            card_grid(cards)
-            if cards
-            else text("None yet.", p["dim"], serif(VALUE, italic=True))
+            section(
+                title,
+                p,
+                card_grid(cards) if cards else empty_line(ops[section_id], p),
+                buttons=[]
+                if add is None
+                else [edit_button("Add", p, lambda add=add: run(add()), "add")],
+            )
         )
     return scrolling_page(p, *parts)
 
@@ -1318,7 +1363,8 @@ class SagaPage(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
-        column.addWidget(page_header(saga.name, ov.saga_card(saga).subtitle, p, "saga"))
+        self.header = page_header(saga.name, ov.saga_card(saga).subtitle, p, "saga")
+        column.addWidget(self.header)
         if saga.description:
             column.addWidget(
                 text(saga.description, p["foreground"], serif(VALUE), wrap=True)
@@ -1452,7 +1498,7 @@ class SagaPage(QWidget):
 
     def _seasons(self, open_seasons: Callable[[], None]) -> QWidget:
         p, saga = self.p, self.saga
-        kept = len(saga.season_records)
+        kept = len(viewing.season_records(saga))
         past = ClickableCard(p, pad=16)
         card_title(
             past,

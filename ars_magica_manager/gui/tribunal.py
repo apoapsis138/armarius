@@ -15,7 +15,7 @@ from dataclasses import replace
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from .. import (
     acta,
@@ -53,19 +53,18 @@ from ..tribunal_packages.rhine import gild_tree
 from . import marks, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
-from .editing import Chooser, RowVerb, Run, verb_buttons
+from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
 from .figures import fact_grid, prose
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
 from .manage import RecordControls
-from .pages import symbol_label
+from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
 from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
     changing_button,
-    display_name,
     scrolling_page,
     serif,
     table_view,
@@ -234,9 +233,12 @@ class TribunalPage(QWidget):
                 symbol = marks.gild_pixmap(tree, p["heading"], 96) if tree else None
                 self.codex.inspect(name, title, text, symbol)
 
-        body = (
-            table_view(grid.table(), p, choose) if grid.rows else _none(grid.empty, p)
-        )
+        if grid.rows:
+            body = table_view(grid.table(), p, choose)
+        elif section_id is not None:
+            body = empty_line(self.ops[section_id], p, otherwise=grid.empty)
+        else:
+            body = _none(grid.empty, p)
         buttons = (
             verb_buttons(self.ops[section_id], chooser, self.run, p, more=more)
             if section_id is not None
@@ -295,27 +297,15 @@ class TribunalPage(QWidget):
             tribunal_sheet.diary_text(entry),
         )
 
-    def _header(self) -> QWidget:
+    def _header(self) -> RecordHeader:
         p, t = self.p, self.tribunal
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(M)
-        row.addWidget(
-            symbol_label(artwork.icon("tribunal"), p, 56), 0, Qt.AlignmentFlag.AlignTop
+        box = self.header = record_header(
+            tribunals.title(t),
+            f"Next meeting: {tribunal_sheet.next_meeting(t)}",
+            p,
+            HeaderSymbol(artwork.icon("tribunal"), p["heading"], 56),
         )
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(tribunals.title(t), p))
-        names.addWidget(
-            text(
-                f"Next meeting: {tribunal_sheet.next_meeting(t)}",
-                p["label"],
-                serif(VALUE, italic=True),
-            )
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row = box.row
         # When and where it meets is the line under the name.
         facts = [
             f

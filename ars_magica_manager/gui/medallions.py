@@ -41,6 +41,7 @@ from .pictures import SERIF
 from .style.illumination import gold
 from .style.ornaments import Headpiece
 from .style.paper import shade
+from .style.tokens import LABEL
 from .themes import DRAWN, PIGMENTS, SEASON_PIGMENTS, Palette
 
 LEAD = QColor(DRAWN["lead"])
@@ -828,10 +829,17 @@ class Medallion(QWidget):
         super().__init__()
         self.saga, self.season, self.year, self.p = saga, season, year, p
         self.drawn_as = drawn_as
-        self.radius, self.now, self.caption = radius, now, caption
-        side = math.ceil(radius * ROOM)
-        self.setFixedSize(side, side + 20 if caption else side)
+        self.now, self.caption = now, caption
+        self.set_radius(radius)
         self.setToolTip(f"{season} {year}" + (" (now)" if now else ""))
+
+    def set_radius(self, radius: float) -> None:
+        """Draw it `radius` across, its room round it growing or shrinking
+        with it."""
+        self.radius = radius
+        side = math.ceil(radius * ROOM)
+        self.setFixedSize(side, side + 20 if self.caption else side)
+        self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
@@ -849,7 +857,7 @@ class Medallion(QWidget):
         )
         if self.caption:
             painter.setPen(QColor(self.p["heading"] if self.now else self.p["label"]))
-            f = _font(10, bold=self.now)
+            f = _font(LABEL.size, bold=self.now)
             f.setCapitalization(QFont.Capitalization.SmallCaps)
             painter.setFont(f)
             painter.drawText(

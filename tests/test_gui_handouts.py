@@ -360,12 +360,11 @@ def test_the_handout_form_s_preview_button_draws_it_unsaved(
         if v.model().headerData(1, Qt.Orientation.Horizontal) == "Stationery"
     ]
     table.selectRow(1)
-    (write,) = [
-        b
-        for b in page.findChildren(QPushButton)
-        if b.text().strip() == "Write a Handout"
+    # Its Add says what its form's title says: Add a Handout.
+    (add,) = [
+        b for b in page.findChildren(QPushButton) if b.text().strip() == "Add a Handout"
     ]
-    row = write.parentWidget()
+    row = add.parentWidget()
     assert row is not None
     (edit,) = [b for b in row.findChildren(QPushButton) if b.text().strip() == "Edit"]
     _clicked(edit)

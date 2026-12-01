@@ -13,7 +13,14 @@ from pathlib import Path
 from support import everything_saga
 
 from ars_magica_manager import actions, section_verbs
-from ars_magica_manager.commands import Choose, Confirm, Form, PickerKind, Refuse
+from ars_magica_manager.commands import (
+    Act,
+    Choose,
+    Confirm,
+    Form,
+    PickerKind,
+    Refuse,
+)
 from ars_magica_manager.markup import a_or_an, add_title, cant_add_title
 
 #: Sections whose Add is an action, not a new row of a kind: their forms
@@ -160,6 +167,11 @@ def test_the_word_reaches_every_form_the_add_leads_to():
         "Which?", list, lambda _value: _form("Confirm"), kind=PickerKind.RECORD
     )
     assert section_verbs.worded(chooser, "Add").apply(None).save_label == "Add"
+
+
+def test_a_form_reached_through_a_step_done_at_once_takes_the_verb():
+    done_first = Act(lambda: _form("Save"))
+    assert section_verbs.worded(done_first, "Add").apply().save_label == "Add"
 
 
 def test_an_action_keeps_its_own_verb():

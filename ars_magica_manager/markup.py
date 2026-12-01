@@ -10,6 +10,15 @@ import re
 from collections.abc import Sequence
 
 
+class EmptyNote(str):
+    """A list row's label that stands in for rows while there are none
+    ("No clauses yet."), as opposed to a heading or a line of data that
+    can't be chosen. The terminal's list shows its section's empty sentence
+    in its place (actions.EMPTY_WORDS), and the note where it has none."""
+
+    __slots__ = ()
+
+
 def fit(text: str, width: int) -> str:
     """`text` on one line, cut to `width` with an ellipsis if it's longer and
     padded to `width` if it's shorter -- one fixed-width table column."""
@@ -21,9 +30,17 @@ def fit(text: str, width: int) -> str:
 
 def plural(count: float, noun: str) -> str:
     """ "1 pound", "3 pounds", "2.5 points": `count` and `noun`, an s added
-    unless it is one; a whole float is written without its ".0"."""
-    number = f"{count:g}" if isinstance(count, float) else str(count)
-    return f"{number} {noun}{'' if count == 1 else 's'}"
+    unless it is one. A float is written to at most two places, without
+    trailing noughts or a ".0", and never in exponent form; one that
+    rounds to nothing is "0", never "-0"."""
+    number = (
+        f"{count:.2f}".rstrip("0").rstrip(".")
+        if isinstance(count, float)
+        else str(count)
+    )
+    if number == "-0":
+        number = "0"
+    return f"{number} {noun}{'' if number == '1' else 's'}"
 
 
 def ordinal(number: int) -> str:
@@ -86,6 +103,41 @@ def cant_add_title(kind: str) -> str:
     """ "Can't add a Work": the title of a refused Add, naming what it
     couldn't add (the reason goes below it)."""
     return f"Can't add {_counted(kind)}"
+
+
+#: Last words whose plural isn't an s added: a short list of the kinds the
+#: app shows, not a rule of English.
+_PLURALS = {
+    "Magus": "Magi",
+    "Stigma": "Stigmata",
+    "Craftsperson": "Craftspeople",
+    "Armor": "Armor",
+}
+
+
+def _plural_word(word: str) -> str:
+    if word in _PLURALS:
+        return _PLURALS[word]
+    if word.endswith("y") and word[-2:-1] not in tuple("aeiou"):
+        return word[:-1] + "ies"
+    if word.endswith(("s", "x", "ch", "sh")):
+        return word + "es"
+    return word + "s"
+
+
+def plural_kind(kind: str) -> str:
+    """ "Clauses", "Debts of Gratitude", "Virtues or Flaws", "Raw Vis":
+    a `kind` counted in the plural, as an empty section names its rows.
+    The head noun takes the plural ("Debt" of "Debt of Gratitude"), both
+    sides of an "or", and a kind with no plural (UNCOUNTED) stays."""
+    if kind in UNCOUNTED:
+        return kind
+    if " or " in kind:
+        return " or ".join(plural_kind(side) for side in kind.split(" or "))
+    head, of, rest = kind.partition(" of ")
+    words = head.split(" ")
+    words[-1] = _plural_word(words[-1])
+    return " ".join(words) + (of + rest if of else "")
 
 
 def aligned(rows: Sequence[tuple[str, object]]) -> str:

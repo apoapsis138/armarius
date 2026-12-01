@@ -8,7 +8,7 @@ from textual.app import ComposeResult
 from textual.containers import Vertical, VerticalScroll
 from textual.widgets import Button, Static, TabbedContent
 
-from .... import ahead, attention, seasons, world_turns
+from .... import ahead, attention, seasons, viewing, world_turns
 from ....markup import aligned, escape
 from ....models import Saga, SeasonRecord
 from ....sections import (
@@ -126,7 +126,7 @@ class SeasonsSheetView(SheetView):
                     title=self._titled(
                         SEASONS_RECORDED_SECTION,
                         SEASONS_RECORDED_SECTION,
-                        lambda: f"Seasons Recorded ({len(saga.season_records)})",
+                        lambda: f"Seasons Recorded ({len(self._records())})",
                     ),
                     id=SEASONS_RECORDED_SECTION,
                 ):
@@ -148,7 +148,7 @@ class SeasonsSheetView(SheetView):
             )
 
     def _records(self) -> list[SeasonRecord]:
-        return list(reversed(self.saga.season_records))
+        return list(reversed(viewing.season_records(self.saga)))
 
     def _record_rows(self) -> list[tuple[int | None, str]]:
         records = self._records()
@@ -160,7 +160,10 @@ class SeasonsSheetView(SheetView):
                     "are applied (t).[/]",
                 )
             ]
-        return [(i, escape(seasons.record_label(r))) for i, r in enumerate(records)]
+        return [
+            (i, escape(seasons.record_label(self.saga, r)))
+            for i, r in enumerate(records)
+        ]
 
     def _record_text(self) -> str:
         records = self._records()

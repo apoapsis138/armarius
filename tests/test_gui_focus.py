@@ -11,12 +11,13 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -36,7 +37,7 @@ from ars_magica_manager.gui.style import focus_ring
 from ars_magica_manager.gui.style.frame import CLOSE
 from ars_magica_manager.gui.style.liveries import THEMES
 from ars_magica_manager.gui.themes import PALETTES
-from ars_magica_manager.gui.widgets import ClickableCard, Codex
+from ars_magica_manager.gui.widgets import ClickableCard, Codex, NewCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.style.palettes import contrast
 
@@ -207,6 +208,28 @@ def test_a_forms_labels_are_buddies_of_their_fields(app):
     QTest.keyClick(dialog, Qt.Key.Key_A, Qt.KeyboardModifier.AltModifier)
     app.processEvents()
     assert QApplication.focusWidget() is age
+    dialog.close()
+
+
+def test_shortcut_letters_go_only_to_the_rows_shown(app):
+    # A hidden row takes no letter from a shown one, and gets its own once
+    # it shows.
+    fields = [
+        DialogField("kind", "Kind", "check", False),
+        DialogField("keeper", "Keeper", "text", "", show_if=lambda v: v["kind"]),
+        DialogField("kept", "Kept", "text", ""),
+    ]
+    dialog = FieldsDialog("Test", fields, PALETTES[0])
+    dialog.show()
+    QTest.qWaitForWindowActive(dialog)
+    label = {key: row[0] for key, row in dialog.rows.items()}
+    assert label["kept"].text() == "K&ept"
+    assert "&" not in label["keeper"].text()
+    dialog.inputs["kind"].setChecked(True)  # pyright: ignore[reportAttributeAccessIssue]
+    app.processEvents()
+    assert label["keeper"].text() == "K&eeper"
+    assert label["kept"].text() == "Ke&pt"
+    dialog.inputs["kind"].setChecked(False)  # pyright: ignore[reportAttributeAccessIssue]
     dialog.close()
 
 
@@ -415,6 +438,65 @@ def test_holding_enter_on_a_card_clicks_it_once(app):
     card.close()
 
 
+def test_a_new_record_card_is_a_tab_stop_opened_by_enter_or_space(app):
+    opened: list[str] = []
+    card = NewCard("New Magus", "add", PALETTES[0], lambda: opened.append("new"))
+    assert card.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    card.show()
+    card.activateWindow()
+    QTest.qWaitForWindowActive(card)
+    card.setFocus(Qt.FocusReason.TabFocusReason)
+    QApplication.processEvents()
+    for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+        QTest.keyClick(card, key)
+    assert opened == ["new"] * 3
+    card.close()
+
+
+@pytest.mark.parametrize("make", ["card", "new"])
+def test_a_cards_ring_is_drawn_outside_its_edge_so_a_chosen_card_shows_both(app, make):
+    p = PALETTES[0]
+    focus_ring.ring_application(app, p)
+    page = QWidget()
+    page.resize(400, 300)
+    # A card in a box with no margin, as card_grid lays them: the ring is
+    # not cut off by the box's edge.
+    box = QWidget(page)
+    box.setGeometry(40, 40, 300, 200)
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    card: QWidget
+    if make == "card":
+        card = ClickableCard(p)
+        card.set_chosen(True)
+    else:
+        card = NewCard("New Magus", "add", p, lambda: None)
+    row.addWidget(card)
+    page.show()
+    page.activateWindow()
+    QTest.qWaitForWindowActive(page)
+    card.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(card, Qt.Key.Key_Shift)
+    QApplication.processEvents()
+    ring = _ring()
+    assert ring is not None and ring.target is card
+    assert not box.isAncestorOf(ring)
+    edge = focus_ring.OUTSET + focus_ring.WIDTH
+
+    def on_page(widget: QWidget, rect: QRect) -> QRect:
+        return rect.translated(widget.mapTo(page, QPoint(0, 0)))
+
+    def ringed() -> QRect:
+        return on_page(ring, ring.area().toRect())
+
+    assert ringed() == on_page(card, card.rect()).adjusted(-edge, -edge, edge, edge)
+    # It follows the card as the page lays it out again.
+    box.move(60, 50)
+    QApplication.processEvents()
+    assert ringed() == on_page(card, card.rect()).adjusted(-edge, -edge, edge, edge)
+    page.close()
+
+
 def _cards_dialog() -> CardsDialog:
     cards = [
         FormCard(f"k{n}", f"Card {n}", "About it.", "", "Detail.") for n in range(3)
@@ -434,6 +516,34 @@ def test_a_cards_dialog_opens_off_its_cards_so_enter_saves(app):
     assert not isinstance(QApplication.focusWidget(), ClickableCard | QPushButton)
     QTest.keyClick(QApplication.focusWidget() or dialog, Qt.Key.Key_Return)
     app.processEvents()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+
+
+def test_a_click_on_a_cards_dialog_card_leaves_enter_to_save(app):
+    # A card takes the focus from Tab only: after a click it is chosen,
+    # and Enter still presses Save rather than choosing it again.
+    dialog = _cards_dialog()
+    card = dialog.cards["Card 1"]
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert dialog.chosen == "Card 1"
+    assert QApplication.focusWidget() is not card
+    QTest.keyClick(QApplication.focusWidget() or dialog, Qt.Key.Key_Return)
+    app.processEvents()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+
+
+def test_a_click_takes_the_focus_off_a_card_tab_reached(app):
+    # Else Enter would go to the tabbed card and undo the click's choice.
+    dialog = _cards_dialog()
+    first, second = dialog.cards["Card 0"], dialog.cards["Card 1"]
+    first.setFocus(Qt.FocusReason.TabFocusReason)
+    app.processEvents()
+    QTest.mouseClick(second, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    QTest.keyClick(QApplication.focusWidget() or dialog, Qt.Key.Key_Return)
+    app.processEvents()
+    assert dialog.chosen == "Card 1"
     assert dialog.result() == QDialog.DialogCode.Accepted
 
 

@@ -249,7 +249,7 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Arcane Connections (0)
 
-      (none recorded)
+      No Arcane Connections yet: a adds the first.
 
   ▌
   ▌  Select Raw Vis, stores, a connection, a device or a book to see its details.

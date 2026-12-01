@@ -77,7 +77,7 @@ from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
 from .markup_html import cell_style, struck, to_html
-from .style import gilding, liveries
+from .style import focus_ring, gilding, liveries
 from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade, translucent
 from .style.pieces import (
@@ -100,7 +100,7 @@ from .style.pieces import (
     tier_badge,
 )
 from .style.pieces import heading as heading_font
-from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, M, S
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, M, S
 from .themes import HOVER_WASH, WASH, Palette
 
 #: What the app's other modules take from style through here.
@@ -199,14 +199,22 @@ def chip_row(
     return row
 
 
+def discard(widget: QWidget) -> None:
+    """Take `widget` off the page and delete it once events are handled.
+    Hidden first: one placed since events were last handled is still to be
+    shown, and unparented would open as a window of its own."""
+    widget.hide()
+    widget.setParent(None)
+    widget.deleteLater()
+
+
 def clear_layout(holder: QLayout) -> None:
     """Take every widget out of `holder`, to be drawn again."""
     while holder.count():
         item = holder.takeAt(0)
         old = item.widget() if item is not None else None
         if old is not None:
-            old.setParent(None)
-            old.deleteLater()
+            discard(old)
 
 
 class FlowLayout(QLayout):
@@ -305,18 +313,43 @@ class FlowLayout(QLayout):
         return y - self._row_spacing - rect.y() + self.contentsMargins().bottom()
 
 
+#: A read-only switch's tooltip: what it stands at, and who changes it.
+READ_ONLY_SWITCH = "{}: only the storyguide changes it."
+
+
 class ToggleSwitch(QAbstractButton):
     """A small drawn switch, on or off: a tradition offered or not. Greyed
-    out while disabled."""
+    out while disabled. With no `on_click` it is read only, for a seat that
+    may not change it: drawn as it stands, not greyed out, with no hand or
+    Tab stop, and a click on it goes on to the card under it."""
 
-    def __init__(self, on: bool, p: Palette, on_click: Callable[[], None]) -> None:
+    def __init__(
+        self, on: bool, p: Palette, on_click: Callable[[], None] | None
+    ) -> None:
         super().__init__()
         self.p = p
+        self.read_only = on_click is None
         self.setCheckable(True)
         self.setChecked(on)
         self.setFixedSize(34, 18)
+        if on_click is None:
+            self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            self.setToolTip(READ_ONLY_SWITCH.format("On" if on else "Off"))
+            return
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clicked.connect(lambda _checked=False: on_click())
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if self.read_only:
+            event.ignore()  # on to the card under it
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if self.read_only:
+            event.ignore()
+            return
+        super().mouseReleaseEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
@@ -331,10 +364,36 @@ class ToggleSwitch(QAbstractButton):
         painter.drawEllipse(QRectF(20 if self.isChecked() else 2, 3, 12, 12))
 
 
+#: The keys that do what a click on a card does (each card's PRESS_KEYS,
+#: which tells style/tab_order.py that Enter acts on it).
+CARD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
+
+
+def card_key(card: QWidget, event: QKeyEvent, click: Callable[[], None]) -> bool:
+    """Do what a click on `card` does if `event` is Enter or Space pressed
+    on the card itself, with no modifier: once per press, as a button, as a
+    key held down repeats. Whether it was such a key."""
+    plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+    if not (
+        card.hasFocus()
+        and event.key() in CARD_KEYS
+        and plain == Qt.KeyboardModifier.NoModifier
+    ):
+        return False
+    event.accept()
+    if not event.isAutoRepeat():
+        click()
+    return True
+
+
 class NewCard(QFrame):
     """A blank card at the end of a list of cards, which makes one more:
     a dashed gilt outline with the kind's icon, faint, and what it makes
-    in italics."""
+    in italics. Tab stops at it, as at any card, and Enter or Space
+    click it."""
+
+    #: The keys that do what a click does.
+    PRESS_KEYS = CARD_KEYS
 
     def __init__(
         self,
@@ -349,6 +408,8 @@ class NewCard(QFrame):
         self.on_click = on_click
         self.setObjectName("newCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setProperty(focus_ring.OUTSIDE, True)
         self.setToolTip(hint or words)
         self.setStyleSheet(
             f"QFrame#newCard {{ background:transparent;"
@@ -373,6 +434,10 @@ class NewCard(QFrame):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.on_click()
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not card_key(self, event, self.on_click):
+            super().keyPressEvent(event)
 
 
 class Pips(QWidget):
@@ -808,8 +873,7 @@ class Inspector(QFrame):
         """Take away the last item's switch and pictures."""
         for widget in (self.extra, self.action):
             if widget is not None:
-                widget.setParent(None)
-                widget.deleteLater()
+                discard(widget)
         self.extra = self.action = None
 
     def showing(self, title: str, subtitle: str) -> bool:
@@ -830,11 +894,12 @@ class Inspector(QFrame):
 class ClickableCard(Card):
     """A card that calls `clicked` when clicked, or when Enter or Space is
     pressed on it, and lights its border under the mouse. Tab stops at it,
-    so the focus ring (style/focus_ring.py) shows on it. A `flourished`
-    card (a troupe covenant's) has a gilt scroll in each corner."""
+    so the focus ring (style/focus_ring.py) shows outside its edge, clear
+    of the chosen card's outline. A `flourished` card (a troupe
+    covenant's) has a gilt scroll in each corner."""
 
     #: The keys that do what a click does.
-    PRESS_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
+    PRESS_KEYS = CARD_KEYS
 
     def __init__(
         self,
@@ -849,6 +914,7 @@ class ClickableCard(Card):
         self.clicked: Callable[[], None] = lambda: None
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setProperty(focus_ring.OUTSIDE, True)
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
             self.styleSheet()
@@ -862,18 +928,8 @@ class ClickableCard(Card):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         # A key a control on the card passed on (a switch ignores Enter)
         # goes on to the window, so its default button takes Enter.
-        plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        if (
-            self.hasFocus()
-            and event.key() in self.PRESS_KEYS
-            and plain == Qt.KeyboardModifier.NoModifier
-        ):
-            # Once per press, as a button: a key held down repeats.
-            event.accept()
-            if not event.isAutoRepeat():
-                self.clicked()
-            return
-        super().keyPressEvent(event)
+        if not card_key(self, event, lambda: self.clicked()):
+            super().keyPressEvent(event)
 
     def set_chosen(self, chosen: bool) -> None:
         """Outline the card as the row its section's Edit and Delete act
@@ -966,8 +1022,16 @@ class Codex(QSplitter):
     #: The Codex was resized, its columns laid out again (with
     #: splitterMoved, what a header lined up with them listens to).
     resized = Signal()
-    #: The rail's width, and the chapter's and inspector's when it opens.
-    SIZES = (180, 900, 340)
+    #: The chapter's and inspector's widths when it opens.
+    SIZES = (900, 340)
+    #: The rail's least and greatest width (rail_width): a label longer
+    #: than the greatest is cut short with "…", whole in its tooltip.
+    RAIL_LEAST, RAIL_MOST = 180, 240
+    #: The chapter's least width: a section's own (about 540) with the
+    #: page's margins, so a narrow window (the compact header lets one be
+    #: narrower than the full header did) never sets a chapter scrolling
+    #: sideways.
+    CHAPTER_LEAST = 560
 
     def __init__(self, p: Palette, summary: Summary) -> None:
         """`summary` is the page's record as the inspector shows it while
@@ -979,21 +1043,18 @@ class Codex(QSplitter):
         self.rail = QListWidget()
         self.rail.setObjectName("rail")
         self.rail.setIconSize(QSize(20, 20))
-        self.rail.setFixedWidth(180)
         self.rail.setFont(serif(VALUE))
+        self.rail.setTextElideMode(Qt.TextElideMode.ElideRight)
         # A long chapter name beside the rail's scroll bar (when the season's
         # panel leaves it too short for every chapter) is cut short, never
         # scrolled sideways.
         self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.rail.setStyleSheet(
-            "QListWidget#rail { background:transparent; border:none; }"
-            f" QListWidget#rail::item {{ padding:8px 6px; color:{p['label']};"
-            " border:none; }"
-            " QListWidget#rail::item:selected { background:transparent;"
-            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-        )
+        #: The rows are drawn short, for a short window (set_compact).
+        self.compact = False
+        self._style_rail()
         self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
+        self.pages.setMinimumWidth(self.CHAPTER_LEAST)
         #: Chapters not drawn yet, by row: built when first turned to.
         self._later: dict[int, Callable[[], QWidget]] = {}
         self.rail.currentRowChanged.connect(self._turn_to)
@@ -1002,7 +1063,6 @@ class Codex(QSplitter):
         #: The rail, with room at its foot for what the window puts there
         #: (the season's panel: set_foot).
         self.side = QWidget()
-        self.side.setFixedWidth(180)
         column = self._side = QVBoxLayout(self.side)
         column.setContentsMargins(0, 0, 0, M)
         column.setSpacing(S)
@@ -1012,16 +1072,18 @@ class Codex(QSplitter):
         self.addWidget(self.pages)
         self.addWidget(self.inspector)
         self.setStretchFactor(1, 1)
-        self.setSizes(list(self.SIZES))
+        self.fit_rail()
+        self.setSizes([self.rail_width(), *self.SIZES])
 
     def add(
         self,
         name: str,
-        concept: str,
+        icon: str | QIcon,
         page: QWidget | Callable[[], QWidget],
         part: str = "",
     ) -> None:
-        """Add a chapter, with its icon (artwork.ICON_NAMES); the first
+        """Add a chapter, with its `icon` (a concept, artwork.ICON_NAMES,
+        or an icon drawn already, as a worksheet step's state); the first
         one added is shown. A chapter given as a function that builds it
         is built only when first turned to, for one too big to draw
         every time its page opens. `part` is the chapter's id where only
@@ -1035,9 +1097,66 @@ class Codex(QSplitter):
             self._later[self.pages.count()] = page
             page = QWidget()
         self.pages.addWidget(page)
-        QListWidgetItem(pictures.icon(concept, self.p["label"], 20), name, self.rail)
+        drawn = (
+            icon
+            if isinstance(icon, QIcon)
+            else pictures.icon(icon, self.p["label"], 20)
+        )
+        QListWidgetItem(drawn, name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
+        self.fit_rail()
+
+    def _label_width(self, row: int) -> int:
+        """The width the rail's row `row` needs to show its whole label:
+        its icon, label and padding, the chosen row's mark and the rule's
+        clearance (FOOT_GAP), which is where the scroll bar goes when the
+        rail scrolls, so a label that fits fits beside it too."""
+        return self.rail.sizeHintForIndex(self.rail.model().index(row, 0)).width() + (
+            FOOT_GAP
+        )
+
+    def rail_width(self) -> int:
+        """The rail's width: its longest label's (or its foot's, the
+        Advance Season panel, if wider), never under RAIL_LEAST nor past
+        RAIL_MOST. The rail, the side under it and a header lined up with
+        the Codex (sheet_header.HeaderGrid) all take this."""
+        widths = [self._label_width(row) for row in range(self.rail.count())]
+        if self.foot is not None:
+            widths.append(self.foot.minimumSizeHint().width() + FOOT_GAP)
+        return max(self.RAIL_LEAST, min(self.RAIL_MOST, max(widths, default=0)))
+
+    def fit_rail(self) -> None:
+        """Set the rail to rail_width, each label cut short past it
+        showing the whole of it as its tooltip; again whenever a label or
+        the foot changes. A header lined up with the rail follows it
+        (resized)."""
+        width = self.rail_width()
+        for row in range(self.rail.count()):
+            item = self.rail.item(row)
+            item.setToolTip(item.text() if self._label_width(row) > width else "")
+        if self.side.minimumWidth() != width:
+            self.side.setFixedWidth(width)
+            self.resized.emit()
+
+    def _style_rail(self) -> None:
+        """The rail's look: its rows' padding, shorter when compact."""
+        p, tall = self.p, XS if self.compact else S
+        self.rail.setStyleSheet(
+            "QListWidget#rail { background:transparent; border:none; }"
+            f" QListWidget#rail::item {{ padding:{tall}px 6px; color:{p['label']};"
+            " border:none; }"
+            " QListWidget#rail::item:selected { background:transparent;"
+            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
+        )
+
+    def set_compact(self, compact: bool) -> None:
+        """Draw the rail's rows short (a short window, so every chapter
+        shows) or at full height."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self._style_rail()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -1055,6 +1174,7 @@ class Codex(QSplitter):
         row.setContentsMargins(0, 0, FOOT_GAP, 0)
         row.addWidget(widget)
         column.addLayout(row)
+        self.fit_rail()
 
     def chapter(self, row: int) -> QWidget:
         """The chapter at `row`, built if it was not yet."""

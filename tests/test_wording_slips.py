@@ -46,6 +46,14 @@ def test_plural_says_one_point_and_keeps_halves():
     assert plural(3.0, "point") == "3 points"
 
 
+def test_plural_writes_large_and_long_numbers_out_plainly():
+    assert plural(1_500_000.0, "pound") == "1500000 pounds"
+    assert plural(1_234_567.5, "pound") == "1234567.5 pounds"
+    assert plural(2 / 3, "pound") == "0.67 pounds"
+    assert plural(1.001, "pound") == "1 pound"
+    assert plural(-0.001, "point") == "0 points"
+
+
 def test_a_wound_takes_an_before_a_vowel():
     assert health._wound_label("incapacitating") == "an Incapacitating Wound"
     assert health._wound_label("light") == "a Light Wound"

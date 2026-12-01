@@ -26,13 +26,20 @@ from PySide6.QtWidgets import (
 )
 from support import everything_saga
 
-from ars_magica_manager import ahead, players, storage
+from ars_magica_manager import ahead, players, saga_content, seat, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.style.pieces import TIER_BADGE, heading_ink, tier_badge
 from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.themes import PALETTES, Palette
-from ars_magica_manager.gui.widgets import FILTER, edit_button, pill
+from ars_magica_manager.gui.widgets import (
+    FILTER,
+    STATUS,
+    ClickableCard,
+    ToggleSwitch,
+    edit_button,
+    pill,
+)
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Player
 from ars_magica_manager.sheets import character as cs
@@ -173,6 +180,101 @@ def test_a_status_pill_is_a_soft_tint_with_no_hand_and_a_click_does_nothing(
         QTest.mouseClick(status, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
     assert saved.read_text(encoding="utf-8") == before
+    window.close()
+
+
+def test_a_status_pill_on_a_clickable_card_lets_the_click_through_with_its_hand(
+    app: QApplication,
+) -> None:
+    """The arrow promises no click; on a card that opens, the click goes
+    on to the card, so the pill shows the card's hand."""
+    p = PALETTES[0]
+    card = ClickableCard(p)
+    opened: list[str] = []
+    card.clicked = lambda: opened.append("open")
+    inner = QWidget()
+    QHBoxLayout(inner).addWidget(pill(STATUS, "In play", p["text-success"], p))
+    card.column.addWidget(inner)
+    card.show()
+    QApplication.processEvents()
+    (status,) = card.findChildren(QLabel)
+    assert status.cursor().shape() == Qt.CursorShape.PointingHandCursor
+    QTest.mouseClick(status, Qt.MouseButton.LeftButton)
+    assert opened == ["open"]
+    card.close()
+    alone = _on_paper(pill(STATUS, "Fresh", p["label"], p), p)
+    (status,) = alone.findChildren(QLabel)
+    assert status.cursor().shape() == Qt.CursorShape.ArrowCursor
+    alone.close()
+
+
+def _switches(window: MainWindow) -> list[ToggleSwitch]:
+    page = window.page()
+    assert page is not None
+    return [s for s in page.findChildren(ToggleSwitch) if s.isVisibleTo(window)]
+
+
+def _reads_as_a_switch(switch: ToggleSwitch) -> None:
+    """Drawn at full strength as it stands, not greyed out; no hand of its
+    own (only its card's, as a click opens the card) and no Tab stop, as
+    nothing changes it; a click goes on to its card."""
+    assert switch.isEnabled() and switch.read_only
+    assert not switch.testAttribute(Qt.WidgetAttribute.WA_SetCursor)
+    assert switch.focusPolicy() == Qt.FocusPolicy.NoFocus
+    assert "storyguide" in switch.toolTip()
+    before = switch.isChecked()
+    QTest.mouseClick(switch, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert switch.isChecked() == before
+
+
+def test_saga_settings_switches_read_as_switches_where_the_saga_cant_be_changed(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = everything_saga()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1366, 768)
+    window.show()
+    window.open_saga(saga.id)
+    monkeypatch.setattr(seat, "read_only", lambda part="": True)
+    window.page().codex.open_chapter("Saga Settings")  # type: ignore[union-attr]
+    window.redraw()
+    window.page().codex.open_chapter("Saga Settings")  # type: ignore[union-attr]
+    QApplication.processEvents()
+    saved = storage.sagas_dir() / f"{saga.id}.json"
+    before = saved.read_text(encoding="utf-8")
+    cards = window.page().settings.cards  # type: ignore[union-attr]
+    shown: list[str] = []
+    card = cards["bruises"]
+    card.clicked = lambda: shown.append("bruises")
+    (switch,) = card.findChildren(ToggleSwitch)
+    _reads_as_a_switch(switch)
+    assert shown == ["bruises"]
+    assert saved.read_text(encoding="utf-8") == before
+    window.close()
+
+
+def test_on_a_players_seat_traditions_switches_read_as_switches(
+    app: QApplication,
+) -> None:
+    window, ana = _seated_window()
+    assert window.saga is not None
+    saga_content.set_books_in_play(window.saga, [])  # the supplements out of play
+    window.open_content()
+    window.sit_as(ana)
+    window.page().codex.open_chapter("Traditions")  # type: ignore[union-attr]
+    QApplication.processEvents()
+    switches = _switches(window)
+    assert switches
+    for switch in switches:
+        if switch.isEnabled():
+            _reads_as_a_switch(switch)
+    # A greyed switch still says why it is greyed: its book is out of play.
+    greyed = [s for s in switches if not s.isEnabled()]
+    assert greyed
+    assert all(s.toolTip().startswith("Put ") for s in greyed)
+    window.sit_as(None)
     window.close()
 
 

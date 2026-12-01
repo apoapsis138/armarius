@@ -38,6 +38,7 @@ from PySide6.QtGui import (
     QCloseEvent,
     QDesktopServices,
     QKeySequence,
+    QResizeEvent,
     QShortcut,
     QShowEvent,
 )
@@ -352,6 +353,24 @@ def _hidden_label(name: str) -> QLabel:
     return label
 
 
+#: Below this window height the record's header and the season panel are
+#: drawn compact, so a short screen (1366x768) still shows the rail.
+COMPACT_BELOW = 800
+
+
+def _make_compact(page: QWidget | None, compact: bool) -> None:
+    """Draw `page`'s header and rail compact or full, for a page whose
+    header can be (a RecordHeader or SheetHeader: set_compact) and whose
+    chapters sit in a Codex."""
+    header = getattr(page, "header", None)
+    set_compact = getattr(header, "set_compact", None)
+    if callable(set_compact):
+        set_compact(compact)
+    codex = getattr(page, "codex", None)
+    if isinstance(codex, Codex):
+        codex.set_compact(compact)
+
+
 @dataclass(frozen=True)
 class Place:
     """A page the reader has opened: what kind, and whose (a covenant's or
@@ -607,6 +626,9 @@ class MainWindow(QMainWindow):
         self.finder: FinderPanel | None = None
         #: Advance Season at the foot of the page's chapters, while shown.
         self.season_panel: SeasonPanel | None = None
+        #: The window is short (under COMPACT_BELOW): the record's header
+        #: and the season panel are drawn compact, to leave the rail room.
+        self.compact = False
         self._bind_hotkeys()
         #: Sets the settings gear apart from Help and Find.
         self.bar_rule = BarRule(self.palette_)
@@ -2235,6 +2257,25 @@ class MainWindow(QMainWindow):
             return None
         return next((f for f in saga.familiars if f.id == familiar_id), None)
 
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Crossing COMPACT_BELOW switches the page's header and the season
+        panel between compact and full; a resize that crosses nothing
+        lays nothing out again."""
+        super().resizeEvent(event)
+        compact = self.height() < COMPACT_BELOW
+        if compact == self.compact:
+            return
+        self.compact = compact
+        page = self.page()
+        _make_compact(page, compact)
+        # The panel at the foot of the page on show (an older page's went
+        # with it).
+        codex = getattr(page, "codex", None)
+        foot = codex.foot if isinstance(codex, Codex) else None
+        if isinstance(codex, Codex) and isinstance(foot, SeasonPanel):
+            foot.set_compact(compact)
+            codex.fit_rail()
+
     def _show(self, page: QWidget, turned: bool) -> None:
         """Put `page` in place of the one on show. A record's page opened
         (`turned` to), or drawn again under a focus that went with the old
@@ -2253,6 +2294,7 @@ class MainWindow(QMainWindow):
                 )
                 old.hide()
                 old.deleteLater()
+        _make_compact(page, self.compact)
         layout.addWidget(page)
         codex = getattr(page, "codex", None)
         if isinstance(codex, Codex) and (turned or lost):
@@ -2407,7 +2449,9 @@ class MainWindow(QMainWindow):
             and self.trail[-1].kind != WORKSHEET
             and viewing.offers("advance_season")
         ):
-            self.season_panel = SeasonPanel(saga, self.palette_, self.advance_season)
+            self.season_panel = SeasonPanel(
+                saga, self.palette_, self.advance_season, compact=self.compact
+            )
             codex.set_foot(self.season_panel)
         else:
             self.season_panel = None

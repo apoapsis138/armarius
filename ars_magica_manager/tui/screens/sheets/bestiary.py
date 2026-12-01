@@ -234,10 +234,7 @@ class CreatureSheetView(SheetView):
             yield from self._section(
                 CREATURE_ABILITIES_SECTION,
                 "Abilities",
-                lambda: (
-                    st.ability_rows(c.abilities, c.virtues_flaws)
-                    or [(None, "[$label]None yet.[/]")]
-                ),
+                lambda: st.ability_rows(c.abilities, c.virtues_flaws),
                 count=lambda: len(c.abilities),
             )
 
@@ -318,9 +315,7 @@ class CreatureSheetView(SheetView):
                 )
 
     def _link_rows(self) -> list[tuple[int | None, str]]:
-        return world_forms.link_rows(self.saga, self.creature) or [
-            (None, "[$label]No links.[/]")
-        ]
+        return world_forms.link_rows(self.saga, self.creature)
 
     def _description_text(self) -> str:
         c = self.creature

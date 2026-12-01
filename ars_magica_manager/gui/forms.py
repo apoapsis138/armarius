@@ -43,6 +43,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSplitter,
     QStyle,
     QVBoxLayout,
@@ -396,16 +397,28 @@ class FieldsDialog(FormWindow):
         """Make each label the buddy of the field it names, so a screen
         reader reads them together and Alt with the label's underlined
         letter (mnemonic_labels) jumps to the field."""
-        tied = [
-            (label, target)
-            for key, (label, _shown) in self.rows.items()
-            if key in self.inputs
-            and (target := _takes_focus(self.inputs[key])) is not None
-        ]
-        marked = mnemonic_labels([label.text() for label, _ in tied])
-        for (label, target), words in zip(tied, marked, strict=True):
+        #: Each label tied to a field, with its words before any letter
+        #: was marked.
+        self._tied: list[tuple[QLabel, str]] = []
+        for key, (label, _shown) in self.rows.items():
+            if (
+                key in self.inputs
+                and (target := _takes_focus(self.inputs[key])) is not None
+            ):
+                label.setBuddy(target)
+                self._tied.append((label, label.text()))
+        self._mark_letters()
+
+    def _mark_letters(self) -> None:
+        """Give the shortcut letters (mnemonic_labels) to the rows shown
+        only, so a hidden row takes no letter a shown one could have."""
+        shown = [(label, words) for label, words in self._tied if not label.isHidden()]
+        marked = mnemonic_labels([words for _, words in shown])
+        for (label, _words), words in zip(shown, marked, strict=True):
             label.setText(words)
-            label.setBuddy(target)
+        for label, words in self._tied:
+            if label.isHidden():
+                label.setText(words.replace("&", "&&"))
 
     def _input(self, spec: DialogField) -> QWidget:
         changed = self._changed(spec)
@@ -552,6 +565,7 @@ class FieldsDialog(FormWindow):
             visible = form_spec.shown(spec, current)
             label.setVisible(visible)
             widget.setVisible(visible)
+        self._mark_letters()
         if self.live is not None:
             words = self.live(current)
             self.live_line.setText(to_html(words, self.p))
@@ -1328,10 +1342,23 @@ class CardsDialog(FormWindow):
             text(card.count, p["label"], serif(HINT, italic=True), wrap=True)
         )
         drawn.column.addStretch(1)
-        drawn.clicked = lambda: self.choose(card)
+        # Tab stops at a card, a click doesn't: after a click Enter still
+        # presses Save, not the card again.
+        drawn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        drawn.clicked = lambda: self._clicked(card, drawn)
         if not self._on(card):
             self._shade(drawn, False)
         return drawn
+
+    def _clicked(self, card: FormCard, drawn: ClickableCard) -> None:
+        """Choose `card`; a click on it also takes the focus off any other
+        card Tab reached, so Enter presses Save rather than choosing that
+        one again. Enter or Space on a card is pressed on the card that
+        holds the focus, so it stays there."""
+        held = QApplication.focusWidget()
+        if held is not None and held is not drawn and held in self.cards.values():
+            held.clearFocus()
+        self.choose(card)
 
     def _shade(self, drawn: ClickableCard, on: bool) -> None:
         """A card off is faded in place of the lift's shadow: a card has
@@ -1484,6 +1511,22 @@ def notice_title(title: str) -> str:
     return f"{action}:\n{rest}"
 
 
+def _fit_heading(heading: QLabel, room: int) -> None:
+    """Keep `heading` from widening its window past `room`. Its width is
+    the column's, not its own hint (a wrapped label's hint is a guess at a
+    pleasing line, which another system's fonts can set wider than the
+    room); and a word (or an unwrapped line) wider than the room steps the
+    heading's size down until the label's own least width fits, so nothing
+    is cut off. Measured by the label, not the font, since it rounds up."""
+    heading.setSizePolicy(
+        QSizePolicy.Policy.Ignored, heading.sizePolicy().verticalPolicy()
+    )
+    font = heading.font()
+    while heading.minimumSizeHint().width() > room and font.pointSizeF() > 1:
+        font.setPointSizeF(font.pointSizeF() - 0.5)
+        heading.setFont(font)
+
+
 class NoticeDialog(FormWindow):
     """A message on paper with an OK button: what a step refused, or the
     notes after it."""
@@ -1507,6 +1550,7 @@ class NoticeDialog(FormWindow):
         self.heading.setWordWrap(
             any(measure.horizontalAdvance(line) > room for line in heading.split("\n"))
         )
+        _fit_heading(self.heading, room)
         body = QLabel(to_html(words, p))
         body.setTextFormat(Qt.TextFormat.RichText)
         body.setWordWrap(True)

@@ -245,10 +245,7 @@ class SheetView(Vertical):
                     ):
                         yield self._list(
                             SECRETS_SECTION,
-                            lambda: (
-                                secret_forms.secret_rows(record)
-                                or [(None, f"[$label]{secret_forms.NONE_YET}[/]")]
-                            ),
+                            lambda: secret_forms.secret_rows(record),
                             id="secrets-list",
                         )
                         yield self._static(
@@ -442,10 +439,7 @@ class SheetView(Vertical):
         ):
             yield self._list(
                 FAVOURS_SECTION,
-                lambda: (
-                    world.favour_rows(record.favours)
-                    or [(None, "[$label]None owed.[/]")]
-                ),
+                lambda: world.favour_rows(record.favours),
                 id="favours-list",
             )
         if not links:
@@ -460,10 +454,7 @@ class SheetView(Vertical):
         ):
             yield self._list(
                 LINKS_SECTION,
-                lambda: (
-                    world_forms.link_rows(saga, record)
-                    or [(None, "[$label]No links.[/]")]
-                ),
+                lambda: world_forms.link_rows(saga, record),
                 id="links-list",
             )
 
