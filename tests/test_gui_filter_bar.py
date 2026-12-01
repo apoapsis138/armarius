@@ -91,7 +91,10 @@ def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() ->
     form = dialog.bar.controls[cf.FORM]
     assert isinstance(form, QComboBox)
     assert form.currentText() == "Any Form"
+    # The chosen value's words are the box's tooltip from the start.
+    assert form.toolTip() == "Any Form"
     form.setCurrentIndex(form.findData("Ignem"))
+    assert form.toolTip() == "Ignem"
     ignem = len(dialog.shown())
     assert _count(dialog) == (ignem, total)
     assert dialog.list.item(0).text() == "Ignem"

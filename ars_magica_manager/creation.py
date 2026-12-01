@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 
-from . import deeds, seasons, storage, viewing
+from . import deeds, seasons, spells, storage, viewing
 from .arts import ARTS
 from .models import (
     SEASONS,
@@ -21,7 +21,6 @@ from .models import (
     Covenant,
     CreationXp,
     Inhabitant,
-    KnownSpell,
     LabCharacteristics,
     Laboratory,
     Saga,
@@ -259,8 +258,7 @@ def learn_creation_spell(
 ) -> None:
     """A spell learned at a creation step: onto Known Spells, and recorded
     against the step's spell levels."""
-    if not any(k.spell_id == spell_id for k in character.spells_known):
-        character.spells_known.append(KnownSpell(spell_id=spell_id))
+    spells.learn(character, spell_id)
     character.creation_xp.append(CreationXp(step, spell_id, level))
 
 

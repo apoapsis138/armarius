@@ -154,7 +154,9 @@ class FilterBar(QWidget):
         combo.currentIndexChanged.connect(
             lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
         )
-        # The chosen value's words in full, where the box cuts them short.
+        # The chosen value's words in full, where the box cuts them short,
+        # from the start and after every change.
+        combo.setToolTip(combo.currentText())
         combo.currentIndexChanged.connect(
             lambda _i, box=combo: box.setToolTip(box.currentText())
         )
@@ -389,4 +391,5 @@ def page_list_bar(
 
 
 def _level(spin: QSpinBox) -> int | None:
-    return None if spin.value() == ANY_LEVEL else spin.value()
+    # Anything typed below the lowest level reads as any, as ANY_LEVEL does.
+    return None if spin.value() < cf.LOWEST_LEVEL else spin.value()

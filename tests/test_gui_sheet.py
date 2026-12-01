@@ -399,6 +399,16 @@ def test_a_drop_down_is_an_inked_blank_with_a_purple_bookmark(app):
     window.close()
 
 
+def test_a_level_box_steps_from_any_onto_the_fives(app):
+    spin = level_box("Level")
+    spin.stepBy(1)
+    assert spin.value() == 0
+    spin.stepBy(2)
+    assert spin.value() == 10
+    spin.stepBy(-3)
+    assert spin.text() == "Level: any"
+
+
 def test_a_spin_box_is_an_inked_blank_with_purple_steps(app):
     window = MainWindow(saga_ids=[])
     spin = level_box("Level")

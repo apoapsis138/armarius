@@ -1368,8 +1368,9 @@ def table_view(
     return view
 
 
-#: A level filter left at "any".
-ANY_LEVEL = -1
+#: A level filter left at "any": one step of five below LOWEST_LEVEL, so
+#: stepping up from any lands on 0, 5, 10 and on, as spell levels run.
+ANY_LEVEL = -5
 
 
 class WholeListCombo(QComboBox):
