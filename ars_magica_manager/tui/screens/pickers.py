@@ -6,7 +6,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
@@ -26,35 +26,23 @@ from textual.widgets import (
 from textual.widgets.option_list import Option
 
 from ... import catalog, sourcebooks
-from ... import laboratories as labs
-from ... import saga_content as sc
 from ... import spells as spl
+from ...catalog_filters import NOTHING_MATCHES_UNFILTERED, nothing_listed
 from ...commands import (
     RECENT,
     SPELL_SEARCH_HINT,
-    empty_sentence,
     has_words,
     search_prompt,
 )
-from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
 from ...markup import escape
 from ...models import (
-    Laboratory,
-    LabVirtueFlawDef,
     Saga,
     SagaSource,
     Spell,
-    VirtueFlawInstance,
 )
 from .closing import while_open
 from .fields import ModalDialog
-from .prompts import (
-    _lab_choice_dialog,
-)
-
-_LAB_VIRTUE_FLAW_ITEM_ID_PREFIX = "labvf-"
-
 
 _REMOVAL_ITEM_ID_PREFIX = "remove-"
 
@@ -99,7 +87,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     ]
 
     PICKER_TITLE: ClassVar[str] = "Pick"
-    EMPTY_MESSAGE: ClassVar[str] = "(nothing available)"
+    EMPTY_MESSAGE: ClassVar[str] = ""
     THINGS: ClassVar[str] = ""
     #: What a search matches besides the name, for the search prompt.
     SEARCH_HINT: ClassVar[str] = ""
@@ -376,7 +364,14 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         if not self._entries:
             self._filled([])
             self._show_details(None)
-            option_list.add_option(Option(self.empty_message, disabled=True))
+            said = nothing_listed(
+                narrowed=False,
+                can_show_more=False,
+                filtered=False,
+                own=self.empty_message,
+                key="F3",
+            )
+            option_list.add_option(Option(escape(said), disabled=True))
             return
 
         needle = query.strip().lower()
@@ -385,14 +380,14 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         matches = self._match(candidates, needle) if needle else candidates
         self._filled(matches)
         # What the list says under it, as the desktop decides it too.
-        said = empty_sentence(
-            self.empty_message,
-            entries=True,
+        said = nothing_listed(
             listed=len(matches),
             records=sum(not self._is_action(e) for e in matches),
             narrowed=bool(needle) or self._filtering(),
             can_show_more=self._narrowed and not self._show_other_books,
             filtered=self._has_filters(),
+            own=self.empty_message,
+            key="F3",
         )
         nothing = Option(escape(said), disabled=True)
         if not matches:
@@ -489,114 +484,6 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._on_entry_selected(entry)
 
 
-class LabVirtueFlawPickerScreen(
-    SearchablePickerScreen[LabVirtueFlawDef, VirtueFlawInstance | None]
-):
-    """Pick a Laboratory Virtue/Flaw from the lab catalog (ArM5 Covenants, Chapter 9
-    -- Structure/Outfittings/Supernatural). Dismisses with the new
-    instance, or None if cancelled.
-
-    An entry that asks for something (a Specialization, a Servant's grog
-    or Intelligence) opens _lab_choice_dialog. `repeatable` entries (asterisked in the
-    book -- Feature*, Person*, etc.) aren't excluded just because one's
-    already attached, the same way templated character entries aren't.
-    """
-
-    PICKER_TITLE: ClassVar[str] = "Add a Laboratory Virtue or Flaw"
-    EMPTY_MESSAGE: ClassVar[str] = "(no more Virtues/Flaws available)"
-    THINGS: ClassVar[str] = "Laboratory Virtues and Flaws"
-    LIST_VIEW_ID: ClassVar[str] = "lab-vf-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 10
-
-    def __init__(
-        self,
-        exclude_ids: set[str] | None = None,
-        *,
-        books: frozenset[str] | None = None,
-        saga: Saga | None = None,
-        lab: Laboratory | None = None,
-    ) -> None:
-        super().__init__(books=books)
-        self._exclude_ids = exclude_ids or set()
-        self._saga, self._lab = saga, lab
-
-    def _load_entries(self) -> list[LabVirtueFlawDef]:
-        return [
-            entry
-            for entry in catalog.load_lab_virtue_flaw_catalog()
-            if entry.repeatable or entry.id not in self._exclude_ids
-        ]
-
-    def _search_text(self, entry: LabVirtueFlawDef) -> str:
-        return f"{entry.name} {entry.type} {entry.category} {entry.tier}"
-
-    def _label_for(self, entry: LabVirtueFlawDef) -> str:
-        return f"{entry.name}  [{entry.type}, {entry.tier}, cost {entry.cost}]"
-
-    def _item_id(self, entry: LabVirtueFlawDef) -> str:
-        return f"{_LAB_VIRTUE_FLAW_ITEM_ID_PREFIX}{entry.id}"
-
-    def _source(self, entry: LabVirtueFlawDef) -> str:
-        return entry.source
-
-    def _details(self, entry: LabVirtueFlawDef) -> str:
-        return labs.vf_entry_text(entry)
-
-    def _on_entry_selected(self, entry: LabVirtueFlawDef) -> None:
-        if not virtue_forms.lab_needs_input(entry):
-            self.dismiss(VirtueFlawInstance(vf_id=entry.id))
-            return
-
-        def handle_choice(params: dict[str, str] | None) -> None:
-            if params is not None:
-                self.dismiss(VirtueFlawInstance(vf_id=entry.id, params=params))
-
-        self.app.push_screen(
-            _lab_choice_dialog(entry, self._saga, self._lab), handle_choice
-        )
-
-
-class CatalogEntryPickerScreen(SearchablePickerScreen[Any, str | None]):
-    """Pick a shared entry of one catalog (saga_content.CATALOGS) for the
-    saga to hide: every entry not hidden yet, whatever its book, searchable
-    by name or book. Dismisses with the entry's id."""
-
-    PICKER_TITLE: ClassVar[str] = "Hide an Entry"
-    EMPTY_MESSAGE: ClassVar[str] = "(every entry is hidden already)"
-    THINGS: ClassVar[str] = "entries"
-    SEARCH_HINT: ClassVar[str] = "by name or book"
-    LIST_VIEW_ID: ClassVar[str] = "catalog-entry-picker-list"
-
-    def __init__(self, saga: Saga, key: str) -> None:
-        info = sc.CATALOGS[key]
-        super().__init__(f"Hide an Entry: {info.label}")
-        # Lists every entry: what's hidden or out of play is the point here.
-        self._narrowed = False
-        self._saga = saga
-        self._key = key
-
-    def _load_entries(self) -> list[Any]:
-        hidden = set(self._saga.hidden_entries.get(self._key, ()))
-        entries = sc.CATALOGS[self._key].shared()
-        return sorted((e for e in entries if e.id not in hidden), key=lambda e: e.name)
-
-    def _in_play(self, entry: Any) -> bool:
-        return True
-
-    def _search_text(self, entry: Any) -> str:
-        return f"{entry.name} {getattr(entry, 'source', '')}"
-
-    def _label_for(self, entry: Any) -> str:
-        source = getattr(entry, "source", "")
-        return escape(f"{entry.name}  [{source}]" if source else entry.name)
-
-    def _item_id(self, entry: Any) -> str:
-        return f"hide-{entry.id}"
-
-    def _on_entry_selected(self, entry: Any) -> None:
-        self.dismiss(entry.id)
-
-
 class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     """Pick a spell -- for a Lab Text or Casting Tablet, or a spell a magus
     knows: every spell there is (the catalog, the saga's own, any magus's
@@ -607,7 +494,7 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     an informed one."""
 
     PICKER_TITLE: ClassVar[str] = "Choose the spell"
-    EMPTY_MESSAGE: ClassVar[str] = "(no spells)"
+    EMPTY_MESSAGE: ClassVar[str] = "No spells to choose."
     THINGS: ClassVar[str] = "spells"
     SEARCH_HINT: ClassVar[str] = SPELL_SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "spell-chooser-list"
@@ -701,7 +588,7 @@ class RemovalPickerScreen(ModalDialog[int | None]):
     def on_mount(self) -> None:
         list_view = self.query_one("#removal-picker-list", ListView)
         if not self.labels:
-            list_view.append(ListItem(Label("(nothing to remove)")))
+            list_view.append(ListItem(Label(NOTHING_MATCHES_UNFILTERED)))
             return
 
         for index, label in enumerate(self.labels):

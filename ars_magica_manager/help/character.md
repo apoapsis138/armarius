@@ -2436,7 +2436,7 @@ Click **Read in full** under its summary in the inspector, or under the
 preview in the Add list.
 <!-- /gui -->
 
-The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Category** (General, Academic, Arcane, Martial, Supernatural or Hedge Art, in the book's order) and **Book**. A familiar's Add list, and the one that chooses a specialist's Ability for a new covenant, have the same two.
+The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Category** (General, Academic, Arcane, Martial, Supernatural or Hedge Art, in the book's order) and **Book**. A familiar's Add list, and the one that chooses a specialist's Ability for a new covenant, have the same two. It offers Abilities from books in play and not hidden in this saga; **Show everything** (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
 
 **Divination** (Supernatural) is given at 1 by Divination & Augury or Hermetic Dream Interpreter. A magus with either may buy it at creation (The Mysteries Revised Edition pp. 59, 62).
 

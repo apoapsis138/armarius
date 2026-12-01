@@ -595,8 +595,10 @@ def _ask_about_duplicates[T: Book | Spell](
             yes_label=yes_label,
             title=TITLE,
             others=tuple(Answer(label, answer(value)) for value, label in rest),
-            # Enter skips this one: Cancel would drop the whole import.
+            # Enter skips this one, which changes nothing: Cancel would
+            # drop the whole import.
             default=yes_label,
+            yes_safe=True,
         )
 
     return step(0)

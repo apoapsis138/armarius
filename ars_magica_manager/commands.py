@@ -38,10 +38,10 @@ from . import record_links
 from .catalog_filters import (
     CATALOGS,
     KIND,
+    NOTHING_MATCHES_UNFILTERED,
     CatalogFilters,
     Facet,
     Filter,
-    nothing_matches,
 )
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
@@ -166,7 +166,9 @@ class Choose:
     kind: PickerKind = field(kw_only=True)
     #: The catalog a catalog picker lists ("spells", "virtues_flaws").
     catalog: str = field(default="", kw_only=True)
-    empty: str = "Nothing to choose from."
+    #: The sentence naming what's missing when the list has nothing at all
+    #: (catalog_filters.nothing_listed); none says "Nothing matches.".
+    empty: str = ""
     others: Callable[[], list[Choice]] | None = None
     #: The list's own help page (help/*.md), if it has one.
     help_id: str = ""
@@ -204,6 +206,11 @@ class Choose:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
             raise ValueError(
                 f"{self.title!r}: a catalog picker, and only one, names its catalog"
+            )
+        if self.kind is PickerKind.CATALOG and self.catalog not in CATALOGS:
+            raise ValueError(
+                f"{self.title!r}: catalog {self.catalog!r} has no entry in the "
+                "registry (catalog_filters.CATALOGS)"
             )
         if self.kind is PickerKind.CATALOG and (self.filters or self.headings):
             raise ValueError(
@@ -447,32 +454,6 @@ def counted(choices: Sequence[Choice]) -> int:
     return sum(not choice.action for choice in choices)
 
 
-def empty_sentence(
-    empty: str,
-    *,
-    entries: bool,
-    listed: int,
-    records: int,
-    narrowed: bool,
-    can_show_more: bool,
-    filtered: bool,
-) -> str:
-    """What a picker says under its list ("" for nothing), the same in
-    both front-ends: its own `empty` sentence when it has no `entries` at
-    all (offered, Show everything's or recent); nothing when a record is
-    listed. With no record listed, nothing_matches when nothing is
-    `listed`, a search or filter `narrowed` the list, or Show everything
-    would list more; else (only actions, all shown) its own sentence, so
-    "Type a name..." alone still says why there are no records."""
-    if not entries:
-        return empty
-    if records:
-        return ""
-    if not listed or narrowed or can_show_more:
-        return nothing_matches(can_show_more, filtered=filtered)
-    return empty
-
-
 def has_words(text: str, typed: str) -> bool:
     """Whether `text` has every word of `typed`, in any case and order:
     a search's match, in every picker and page list (Find, which ranks
@@ -524,15 +505,12 @@ def not_offered(choice: Choice, why: str) -> Choice:
 @dataclass(frozen=True)
 class Answer:
     """One of a question's answers besides Yes (Confirm.others): its
-    button's words, and what taking it runs."""
+    button's words, and what taking it runs. `safe` marks one that changes
+    nothing (Skip, Keep), which alone may be the question's default."""
 
     label: str
     apply: Callable[[], Any]
-
-
-#: The answers a question may make its default besides Cancel: each
-#: changes nothing, so a stray Enter never deletes or overwrites.
-SAFE_DEFAULTS = frozenset({"Skip", "Keep"})
+    safe: bool = False
 
 
 @dataclass(frozen=True)
@@ -544,10 +522,10 @@ class Confirm:
     text as the roll's result (table_rolls.result_lines). With `others`,
     a question with more answers than Yes, each on a button of its own:
     taking one (Other(i)) runs its own apply instead, and No still
-    changes nothing. `default` names the safe answer, the one Enter takes
-    (one of `labels`, and one that changes nothing: SAFE_DEFAULTS); ""
-    leaves it No, so a stray Enter changes nothing. Escape is always
-    No."""
+    changes nothing. `default` names the answer Enter takes (one of
+    `labels`), which must be marked safe where it is declared: `yes_safe`
+    for the main answer, Answer.safe for another; "" leaves it No, so a
+    stray Enter changes nothing. Escape is always No."""
 
     question: str
     apply: Callable[[], Any]
@@ -556,6 +534,9 @@ class Confirm:
     roll_result: bool = False
     others: tuple[Answer, ...] = ()
     default: str = ""
+    #: Whether the main answer changes nothing (an import's Skip), so it
+    #: may be the default.
+    yes_safe: bool = False
 
     def __post_init__(self) -> None:
         if len(set(self.labels)) != len(self.labels) or not all(self.labels):
@@ -567,16 +548,21 @@ class Confirm:
                 f"{self.question!r}: the default {self.default!r} is not one of "
                 f"its answers {self.labels}"
             )
-        if self.default and self.default not in SAFE_DEFAULTS:
+        if self.default and not self.safe[self.labels.index(self.default)]:
             raise ValueError(
-                f"{self.question!r}: Enter takes the answer that changes nothing "
-                f"(Cancel, or one of {sorted(SAFE_DEFAULTS)}), not {self.default!r}"
+                f"{self.question!r}: Enter takes an answer that changes nothing "
+                f"(Cancel, or one marked safe), not {self.default!r}"
             )
 
     @property
     def labels(self) -> tuple[str, ...]:
         """Every answer's words, in order: Yes's, then the others'."""
         return (self.yes_label, *(answer.label for answer in self.others))
+
+    @property
+    def safe(self) -> tuple[bool, ...]:
+        """Whether each answer, in `labels` order, is marked safe."""
+        return (self.yes_safe, *(answer.safe for answer in self.others))
 
     @property
     def default_index(self) -> int | None:
@@ -727,7 +713,7 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
         if isinstance(step, Act):
             step = step.apply()
         elif isinstance(step, Choose) and not step.choices() and step.others is None:
-            return Empty(step.title, step.empty)
+            return Empty(step.title, step.empty or NOTHING_MATCHES_UNFILTERED)
         elif isinstance(step, Form | Choose | Confirm | ChooseFile):
             given: Any = yield step
             if isinstance(given, Cancelled):

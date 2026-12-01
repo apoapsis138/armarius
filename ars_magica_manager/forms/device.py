@@ -144,6 +144,12 @@ def shape_material_source(entry: ShapeMaterialDef) -> str:
     return f"Source: {sourcebooks.titles(entry.source)}{page}"
 
 
+def shape_material_facets(entry: ShapeMaterialDef) -> tuple[tuple[str, str], ...]:
+    """A row of the table's value for its catalog's one filter
+    (catalog_filters.CATALOGS): each book it cites, by title."""
+    return tuple((cf.BOOK, b) for b in sourcebooks.books_in_order(entry.source))
+
+
 def _shape_material_rows(entry: ShapeMaterialDef) -> list[Choice]:
     """A row of the table as the picker lists it: a Choice per bonus,
     searchable by its words, with its book for the catalog's filter
@@ -152,7 +158,7 @@ def _shape_material_rows(entry: ShapeMaterialDef) -> list[Choice]:
     and page under it."""
     indices: list[int | None] = [None] if not entry.bonuses else []
     indices += list(range(len(entry.bonuses)))
-    books = tuple((cf.BOOK, b) for b in sourcebooks.books_in_order(entry.source))
+    books = shape_material_facets(entry)
     source = f"[dim]{escape(shape_material_source(entry))}[/]"
     found = []
     for index in indices:
@@ -204,7 +210,7 @@ def choose_shape_material(books: frozenset[str] | None = None) -> Choose:
         "Choose a Shape & Material bonus",
         lambda: shape_material_choices(books),
         Picked,
-        empty="(no bonuses)",
+        empty="No Shape & Material bonuses are in play.",
         things="shapes and materials",
         others=lambda: shape_material_others(books),
         kind=PickerKind.CATALOG,

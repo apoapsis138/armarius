@@ -35,10 +35,7 @@ from ..forms import (
     _book_from_values,
     _book_live,
 )
-from ..pickers import (
-    CatalogEntryPickerScreen,
-    SourcebookPickerScreen,
-)
+from ..pickers import SourcebookPickerScreen
 from ..prompts import (
     ConfirmScreen,
     _catalog_dialog,
@@ -158,23 +155,20 @@ class LibraryActions(WorkspaceBase):
         self.app.push_screen(_catalog_dialog(self.saga, key), handle_result)
 
     def _hide_catalog_entry(self) -> None:
-        """Hide one more shared entry: which catalog, then which entry."""
+        """Hide one more shared entry: which catalog, then which entry,
+        from the catalog's own picker (content_forms.hide_entry_choose)."""
         saga = self.saga
         view = self._saga_content_view
         chosen = view.selected_hidden() if view is not None else None
 
-        def handle_entry(key: str, entry_id: str | None) -> None:
-            if entry_id is not None:
-                sc.hide_entry(saga, key, entry_id)
-                self._saga_content_changed(CATALOGS_SECTION, HIDDEN_SECTION)
-
         def handle_catalog(values: dict[str, Any] | None) -> None:
             if values is None:
                 return
-            key = values["catalog"]
-            self.app.push_screen(
-                CatalogEntryPickerScreen(saga, key),
-                lambda entry_id: handle_entry(key, entry_id),
+            self._run(
+                content_forms.hide_entry_choose(saga, values["catalog"]),
+                lambda _end: self._saga_content_changed(
+                    CATALOGS_SECTION, HIDDEN_SECTION
+                ),
             )
 
         self.app.push_screen(

@@ -696,7 +696,10 @@ async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:
         options = picker.query_one("#choose-list", OptionList)
         assert await wait_until(
             pilot,
-            lambda: str(options.get_option_at_index(0).prompt) == cf.NOTHING_MATCHES,
+            lambda: (
+                str(options.get_option_at_index(0).prompt)
+                == "Nothing matches: clear the filters or press F3 for Show everything."
+            ),
         )
         assert _count(picker)[0] == 0
         # With everything shown, only the filters are left to clear.

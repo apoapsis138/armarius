@@ -554,12 +554,14 @@ def test_nothing_matching_says_what_to_do() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_hide_an_entry_which_has_no_filters_says_just_nothing_matches() -> None:
+def test_hide_an_entry_offers_its_catalogs_filters_and_no_show_everything() -> None:
+    # Every entry is listed whatever its book: nothing for Show everything.
     step = saga_content_forms.hide_entry_choose(_sample_saga_with_covenant(), "spells")
     dialog = _dialog(step)
     dialog.search.setText("no spell is called this")
     assert dialog.shown() == []
-    assert dialog.empty.text() == "Nothing matches."
+    assert dialog.empty.text() == "Nothing matches: clear the filters."
+    assert not dialog.everything.isVisibleTo(dialog)
     dialog.close()
 
 
@@ -831,12 +833,12 @@ def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_an_empty_picker_says_what_the_terminal_says() -> None:
-    """commands.empty_sentence decides it for both front-ends."""
+    """catalog_filters.nothing_listed decides it for both front-ends."""
     hidden = Choose(
         "Buy one of the saga's books",
         list,
         commands.Picked,
-        empty="(no books a new covenant may buy)",
+        empty="No books a new covenant may buy are in play.",
         others=lambda: [Choice("On Flame", 1)],
         kind=PickerKind.RECORD,
     )
@@ -846,13 +848,20 @@ def test_an_empty_picker_says_what_the_terminal_says() -> None:
     assert dialog.empty.text() == cf.NOTHING_MATCHES_SHOW_MORE
     dialog.close()
     only_an_action = replace(
-        _ruler_like(), choices=lambda: [Choice("Type a name...", None, action=True)]
+        _ruler_like(),
+        choices=lambda: [Choice("Type a name...", None, action=True)],
+        empty="No one in the saga to name.",
     )
     dialog = step_dialog(only_an_action, SCRIPTORUM, None)
     assert isinstance(dialog, ChooseDialog)
     # An action alone still says why there are no records.
     assert not dialog.empty.isHidden()
     assert dialog.empty.text() == only_an_action.empty
+    dialog.close()
+    # With no sentence of its own, it says nothing over the action.
+    dialog = step_dialog(replace(only_an_action, empty=""), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.empty.isHidden()
     dialog.close()
 
 

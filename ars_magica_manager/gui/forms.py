@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import form_spec
+from ..catalog_filters import nothing_listed
 from ..commands import (
     CANCELLED,
     RECENT,
@@ -71,7 +72,6 @@ from ..commands import (
     bar,
     counted,
     drive,
-    empty_sentence,
     has_words,
     heading,
     in_headings,
@@ -789,7 +789,7 @@ class ChooseDialog(FormWindow):
         p: Palette,
         parent: QWidget | None = None,
         *,
-        empty: str = "Nothing to choose from.",
+        empty: str = "",
         others: Callable[[], list[Choice]] | None = None,
         step: Choose | None = None,
         memory: PickerMemory | None = None,
@@ -1034,14 +1034,15 @@ class ChooseDialog(FormWindow):
             counted([choice for _, choice, index in listed if index >= 0]),
             counted(self.choices),
         )
-        said = empty_sentence(
-            self.empty_words,
-            entries=bool(self.choices or self.not_offered or self.recent),
+        # With nothing at all to offer, typing can't help: its own sentence.
+        entries = bool(self.choices or self.not_offered or self.recent)
+        said = nothing_listed(
             listed=len(listed),
             records=counted([choice for _, choice, _ in listed]),
-            narrowed=narrowed,
+            narrowed=narrowed and entries,
             can_show_more=self.has_others and not self.everything.isChecked(),
             filtered=bool(self.bar.shown()),
+            own=self.empty_words,
         )
         self.empty.setText(said)
         self.empty.setVisible(bool(said))
