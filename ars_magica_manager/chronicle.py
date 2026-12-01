@@ -149,6 +149,35 @@ def _now() -> str:
 
 clock: Callable[[], str] = _now
 
+#: The time zone entries are shown in: None for this computer's own.
+shown_zone: datetime.tzinfo | None = None
+
+
+def in_local_time(stamp: str) -> str:
+    """An entry's UTC `stamp` in the time it is shown in (shown_zone), in
+    the same form; a stamp that isn't a time is given back as it came."""
+    try:
+        when = datetime.datetime.fromisoformat(stamp)
+    except ValueError:
+        return stamp
+    if when.tzinfo is None:
+        return stamp
+    try:
+        moved = when.astimezone(shown_zone)
+    except OverflowError, OSError:  # past the calendar's ends, or the OS's
+        return stamp
+    return moved.isoformat(timespec="seconds")
+
+
+def shown_clock(stamp: str) -> str:
+    """The hour and minute (HH:MM) of an entry's `stamp`, as shown."""
+    return in_local_time(stamp)[11:16]
+
+
+def shown_day(stamp: str) -> str:
+    """The day (YYYY-MM-DD) of an entry's `stamp`, as shown."""
+    return in_local_time(stamp)[:10]
+
 
 #: An entry to write: its kind, author, Audience and body.
 Written = tuple[str, str, "Audience", dict[str, Any]]
@@ -2121,7 +2150,7 @@ def text(entries: list[Entry], book: Chronicle) -> str:
         return "Nothing yet."
     struck = voided(book)
     return "\n".join(
-        escape(f"{e.number}. {e.time[11:16]}  {_line(e, struck)}")
+        escape(f"{e.number}. {shown_clock(e.time)}  {_line(e, struck)}")
         for e in entries
         if e.kind != VOID
     )

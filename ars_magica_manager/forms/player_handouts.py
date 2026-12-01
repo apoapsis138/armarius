@@ -101,7 +101,7 @@ def here(saga: Saga) -> Reads:
 
 
 def _date(time: str) -> str:
-    return time[:10]
+    return chronicle.shown_day(time)
 
 
 def _open(reads: Reads, copy: handout_list.Copy) -> Command:
