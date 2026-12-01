@@ -171,6 +171,7 @@ from .themes import Palette
 from .timeline import Calendar, legend, season_text
 from .widgets import (
     ROW_HEIGHT,
+    STATUS,
     XP_BAR,
     XP_FROM,
     ClickableCard,
@@ -182,11 +183,11 @@ from .widgets import (
     arts_heat_grid,
     changing_button,
     chapter_title,
-    chip,
     choose_key,
     display_name,
     edit_button,
     offer_rows,
+    pill,
     scrolling_page,
     serif,
     table_view,
@@ -963,7 +964,7 @@ class CharacterSheet(QWidget):
         status = QVBoxLayout()
         status.setSpacing(4)
         for words, tone in cs.condition(c):
-            status.addWidget(chip(words, p[TONES[tone]]))
+            status.addWidget(pill(STATUS, words, p[TONES[tone]], p))
         status.addStretch(1)
         row.addLayout(status)
         mode = self.controls.mode(p) if self.controls is not None else None

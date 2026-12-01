@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.figures import Dial
 from ars_magica_manager.gui.style import liveries
+from ars_magica_manager.gui.style.pieces import heading_ink, status_tint
 from ars_magica_manager.gui.style.vellum import worst_ground
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.style import palettes as pal
@@ -61,8 +62,66 @@ def test_every_contrast_token_stands_out_in_every_theme() -> None:
     assert not failing, "\n".join(failing)
 
 
+@pytest.mark.usefixtures("app")
+def test_disabled_ink_is_faint_but_legible_and_below_the_label_in_every_theme() -> None:
+    """A disabled button's words sit about 2.5:1 on the page: readable on
+    the paper's worst patch and on a card or panel, plainly fainter than an
+    enabled one's label."""
+    failing = []
+    for theme in liveries.THEMES:
+        for p in (theme.palette, theme.drafting):
+            worst = worst_ground(theme.look.paper(p), p.dark)
+            plain = pal.contrast(p["disabled"], p["background"])
+            for name, ground in (
+                ("worst paper", worst),
+                ("surface", p["surface"]),
+                ("panel", p["panel"]),
+            ):
+                if not 2.0 <= pal.contrast(p["disabled"], ground):
+                    failing.append(f"{p.name}: disabled on {name} below 2.0")
+            if not 2.2 <= plain <= 3.0:
+                failing.append(f"{p.name}: disabled on page {plain:.2f}, not ~2.5")
+            if plain >= pal.contrast(p["label"], p["background"]):
+                failing.append(f"{p.name}: disabled no fainter than label")
+    assert not failing, "\n".join(failing)
+
+
+#: The colours a status pill is drawn in (a condition's tone, a book's state).
+STATUS_TONES = (
+    "text-success",
+    "text-warning",
+    "text-error",
+    "text-accent",
+    "label",
+    "accent",
+    "dim",
+)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_chosen_chip_and_a_status_pill_read_in_every_theme() -> None:
+    """A chosen filter chip's words on its heading-ink fill, and a status
+    pill's words on its soft tint, read at 4.5:1."""
+    failing = []
+    for theme in liveries.THEMES:
+        for p in (theme.palette, theme.drafting):
+            chosen = pal.contrast(p["background"], heading_ink(p))
+            if chosen < pal.READABLE:
+                failing.append(f"{p.name}: chosen chip {chosen:.2f}")
+            for tone in STATUS_TONES:
+                ground, ink = status_tint(p[tone], p)
+                if pal.contrast(ink, ground) < pal.READABLE:
+                    failing.append(f"{p.name}: {tone} status pill")
+    assert not failing, "\n".join(failing)
+
+
 def test_every_palette_has_the_contrast_tokens() -> None:
-    tokens = {"rule-strong", "track", *(f"on-{fill}" for fill in pal.SEASON_FILLS)}
+    tokens = {
+        "rule-strong",
+        "track",
+        "disabled",
+        *(f"on-{fill}" for fill in pal.SEASON_FILLS),
+    }
     for theme in liveries.THEMES:
         for p in (theme.palette, theme.drafting):
             assert tokens <= set(p.colours), (p.name, tokens - set(p.colours))
@@ -105,7 +164,7 @@ DRAWN_WITH = {
     "gui/timeline.py": ('p[f"on-{fill}"]', 'p["rule-strong"]'),
     "gui/saga_settings.py": ('p["text-accent"]',),
     "gui/figures.py": ('p["track"]',),
-    "gui/style/sheet.py": ('p["rule-strong"]',),
+    "gui/style/sheet.py": ('p["rule-strong"]', 'p["disabled"]'),
 }
 
 

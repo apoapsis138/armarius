@@ -94,9 +94,29 @@ def person_picture(
     return cropped
 
 
+#: How opaque an icon is drawn on a disabled button: faded with its words.
+DISABLED_OPACITY = 0.35
+
+
+def faded(picture: QPixmap, opacity: float = DISABLED_OPACITY) -> QPixmap:
+    """`picture` drawn at `opacity`, as a disabled button's icon."""
+    out = QPixmap(picture.size())
+    out.setDevicePixelRatio(picture.devicePixelRatio())
+    out.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(out)
+    painter.setOpacity(opacity)
+    painter.drawPixmap(0, 0, picture)
+    painter.end()
+    return out
+
+
 def icon(concept: str, colour: str, size: int = 20) -> QIcon:
-    """A concept's Phosphor icon (artwork.ICON_NAMES) as a QIcon."""
-    return QIcon(pixmap(artwork.icon(concept), colour, size, 2.0))
+    """A concept's Phosphor icon (artwork.ICON_NAMES) as a QIcon, faded
+    while its button is disabled."""
+    drawn = pixmap(artwork.icon(concept), colour, size, 2.0)
+    shown = QIcon(drawn)
+    shown.addPixmap(faded(drawn), QIcon.Mode.Disabled)
+    return shown
 
 
 def gear_icon(colour: str, size: int = 20, ratio: float = 2.0) -> QIcon:
