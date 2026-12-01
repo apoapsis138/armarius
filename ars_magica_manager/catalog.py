@@ -402,12 +402,16 @@ def abilities_to_offer(held_names: Collection[str]) -> list[AbilityDef]:
     """The Abilities a character holding `held_names` can still take: an
     Ability already held isn't offered again (no point in a second
     "Athletics"), but a templated one ("Craft: {craft}") always is, since a
-    character can hold several of the same family."""
-    return [
-        entry
-        for entry in load_ability_catalog()
-        if entry.parameters or entry.name not in held_names
-    ]
+    character can hold several of the same family. A to Z, as a picker
+    lists them."""
+    return sorted(
+        (
+            entry
+            for entry in load_ability_catalog()
+            if entry.parameters or entry.name not in held_names
+        ),
+        key=lambda entry: entry.name.lower(),
+    )
 
 
 def resolve_ability_name(entry: AbilityDef, params: dict[str, str]) -> str:

@@ -24,6 +24,7 @@ from .. import (
     vassals,
     vis_harvest,
 )
+from .. import catalog_filters as cf
 from .. import covenants as cov_rules
 from .. import economics as eco
 from .. import goods as gd
@@ -367,8 +368,8 @@ def boon_hook_choice_label(entry: CovenantBoonHookDef, taken: int) -> str:
 
 
 def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]:
-    """The catalog's Boons or Hooks from books in play (and not hidden), in
-    the book's order. One already attached can be taken again."""
+    """The catalog's Boons or Hooks from books in play (and not hidden),
+    A to Z. One already attached can be taken again."""
     by_id = catalog.load_covenant_boon_hook_catalog_by_id()
     books = sourcebooks.saga_books(saga)
     taken = [bh.vf_id for bh in covenant.boons_hooks]
@@ -380,7 +381,7 @@ def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]
             and sourcebooks.in_play(e.source, books)
             and not catalog.hidden(e)
         ),
-        key=catalog.boon_hook_sort_key,
+        key=lambda e: e.name.lower(),
     )
     return [
         Choice(
@@ -388,10 +389,22 @@ def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]
             e,
             boon_hook_text.boon_hook_entry_text(e, by_id),
             f"{e.name} {e.category} {e.tier} {e.description}",
+            boon_hook_facets(e),
             read=boon_hook_read(e),
         )
         for e in entries
     ]
+
+
+def boon_hook_facets(entry: CovenantBoonHookDef) -> tuple[tuple[str, str], ...]:
+    """A catalog Boon or Hook's value for each of the Boons & Hooks
+    catalog's filters (catalog_filters.CATALOGS): its tier, its category
+    and each book it cites, by title."""
+    return (
+        (cf.TIER, entry.tier),
+        (cf.CATEGORY, entry.category),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
+    )
 
 
 def boon_hook_page(definition: CovenantBoonHookDef) -> Reading:

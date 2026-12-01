@@ -1,0 +1,1 @@
+**Filter Abilities, Boons, Hooks and Shape & Material bonuses.** Adding an Ability offers Category and Book filters; adding a Boon or Hook, Tier, Category and Book; choosing a Shape & Material bonus, Book, and typing a bonus's words, such as "heat", finds it. Each list runs A to Z, on the desktop and in the terminal.

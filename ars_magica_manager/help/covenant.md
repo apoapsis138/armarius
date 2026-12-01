@@ -335,6 +335,11 @@ That total and the Hooks' total share one colour:
 - the success colour when they match
 - the error colour when the Boons cost more than the Hooks provide.
 
+The Add list of Boons, and of Hooks, runs A to Z, with the
+[filters](help:workspace-keys) above it: **Tier** (Minor, Major or Free),
+**Category** (Site, Fortifications, Resources and the rest, in the book's
+order) and **Book**.
+
 Some Boons change figures elsewhere:
 
 - An Aura Boon raises the covenant's Aura. A covenant takes at most seven
