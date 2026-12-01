@@ -552,12 +552,14 @@ def test_nothing_matching_says_what_to_do() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_hide_an_entry_which_has_no_filters_says_just_nothing_matches() -> None:
+def test_hide_an_entry_offers_its_catalogs_filters_and_no_show_everything() -> None:
+    # Every entry is listed whatever its book: nothing for Show everything.
     step = saga_content_forms.hide_entry_choose(_sample_saga_with_covenant(), "spells")
     dialog = _dialog(step)
     dialog.search.setText("no spell is called this")
     assert dialog.shown() == []
-    assert dialog.empty.text() == "Nothing matches."
+    assert dialog.empty.text() == "Nothing matches: clear the filters."
+    assert not dialog.everything.isVisibleTo(dialog)
     dialog.close()
 
 

@@ -9,9 +9,11 @@ from textual.widgets import Checkbox, Collapsible, Input, Static, Tree
 from textual.widgets.tree import TreeNode
 
 from ars_magica_manager import catalog, sourcebooks, storage
+from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import saga_content as sc
 from ars_magica_manager.commands import Choose
+from ars_magica_manager.forms import saga_content as scf
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import Character, Saga, SagaSource
 from ars_magica_manager.rules.vf_eligibility import VirtueFlawChooser
@@ -22,7 +24,6 @@ from ars_magica_manager.tui.screens import (
     SelectableList,
     WorkspaceScreen,
 )
-from ars_magica_manager.tui.screens.pickers import CatalogEntryPickerScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -289,20 +290,16 @@ async def test_an_entry_is_hidden_from_the_catalogs_tab_and_offered_again():
         app.screen.query_one("#btn-save").press()
         assert await wait_until(
             pilot,
-            lambda: (
-                isinstance(app.screen, CatalogEntryPickerScreen)
-                and app.screen.is_mounted
-            ),
+            lambda: isinstance(app.screen, ChooseScreen) and app.screen.is_mounted,
         )
         picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert picker.step.catalog == "abilities"
         athletics = next(
             a for a in catalog.load_ability_catalog() if a.name == "Athletics"
         )
-        assert await wait_until(
-            pilot,
-            lambda: f"hide-{athletics.id}" in [i for i, _ in picker_rows(picker)],
-        )
-        picker.dismiss(athletics.id)
+        values = [choice.value for choice in picker.choices]
+        picker.dismiss(values.index(athletics.id))
         assert await wait_until(pilot, lambda: app.screen is workspace)
         section = view.query_one("#section-hidden-entries", Collapsible)
         assert await wait_until(pilot, lambda: section.title == "Hidden Entries (1)")
@@ -324,6 +321,20 @@ async def test_an_entry_is_hidden_from_the_catalogs_tab_and_offered_again():
         await pilot.press("y")
         assert await wait_until(pilot, lambda: section.title == "Hidden Entries (0)")
     assert storage.load_saga("test_saga").hidden_entries == {}
+
+
+def test_hide_an_entry_offers_its_catalogs_own_filters():
+    """Hide an entry lists a catalog's entries under that catalog's name in
+    the registry, each with its value for every filter there, so its
+    filters are the ones the catalog's own picker offers."""
+    saga = Saga(id="s", name="S")
+    for key in sc.CATALOGS:
+        step = scf.hide_entry_choose(saga, key)
+        wanted = {f.name for f in cf.CATALOGS[key].filters}
+        first = step.choices()[0]
+
+        assert step.catalog == key
+        assert wanted <= {name for name, _ in first.facets}, key
 
 
 async def test_the_spells_tab_lists_only_spells_in_play():

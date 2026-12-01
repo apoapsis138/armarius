@@ -376,7 +376,7 @@ def sample_childhood(saga: Saga, character: Character) -> Choose:
             for c in cx.childhoods_in_play(saga, character)
         ],
         lambda childhood: use_childhood(character, childhood),
-        empty="(no sample childhoods in play)",
+        empty="No sample childhoods are in play.",
         kind=PickerKind.CATALOG,
         picker="sample_childhood",
         catalog="childhoods",
@@ -716,7 +716,7 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
         f"A spell {escape(character.name)} learns",
         offered,
         chosen,
-        empty="(no spells)",
+        empty="No more spells to learn.",
         others=lambda: spell_forms.spell_choices(
             saga, {k.spell_id for k in character.spells_known}, in_play=False
         ),
@@ -1117,7 +1117,7 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
             if sourcebooks.in_play(s.source, books)
         ],
         chosen,
-        empty="(no Covenant Situations in play)",
+        empty="No Covenant Situations are in play.",
         kind=PickerKind.CATALOG,
         picker="covenant_situation",
         catalog="covenant_situations",
@@ -1211,7 +1211,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
         "Buy one of the saga's books",
         lambda: books(False),
         chosen,
-        empty="(no books a new covenant may buy)",
+        empty="No books a new covenant may buy are in play.",
         others=lambda: books(True),
         kind=PickerKind.RECORD,
         picker="buy_saga_book",

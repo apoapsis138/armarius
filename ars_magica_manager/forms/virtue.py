@@ -688,7 +688,7 @@ def choose_virtue_flaw(
         lambda: [virtue_flaw_choice(entry) for entry in adder.offered()],
         adder.picked,
         empty=(
-            f"(no {side}s available)" if side and not category else "(none available)"
+            f"No {side}s to take." if side and not category else f"No {what} to take."
         ),
         others=adder.others,
         kind=PickerKind.CATALOG,
@@ -743,19 +743,25 @@ def virtue_flaw_facets(entry: VirtueFlawDef) -> tuple[tuple[str, str], ...]:
 
 def lab_virtue_flaw_choice(entry: LabVirtueFlawDef) -> Choice:
     """A laboratory catalog entry as the Add list offers it, with its
-    value for each of the catalog's filters (catalog_filters.CATALOGS):
-    its type, tier, category and each book it cites, by title."""
+    value for each of the catalog's filters (lab_virtue_flaw_facets)."""
     return Choice(
         escape(f"{entry.name}  [{entry.type}, {entry.tier}, cost {entry.cost}]"),
         entry,
         lab_rules.vf_entry_text(entry),
         f"{entry.type} {entry.category} {entry.tier}",
-        (
-            (cf.TYPE, entry.type),
-            (cf.TIER, entry.tier),
-            (cf.CATEGORY, entry.category),
-            *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
-        ),
+        lab_virtue_flaw_facets(entry),
+    )
+
+
+def lab_virtue_flaw_facets(entry: LabVirtueFlawDef) -> tuple[tuple[str, str], ...]:
+    """A laboratory catalog entry's value for each of its catalog's filters
+    (catalog_filters.CATALOGS): its type, tier, category and each book it
+    cites, by title."""
+    return (
+        (cf.TYPE, entry.type),
+        (cf.TIER, entry.tier),
+        (cf.CATEGORY, entry.category),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
     )
 
 
@@ -818,7 +824,7 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         title,
         offered,
         chosen,
-        empty="(no more Virtues/Flaws available)",
+        empty="No more Virtues or Flaws to take.",
         things=f"Laboratory {ADD_THINGS[side]}",
         others=others,
         kind=PickerKind.CATALOG,
@@ -1016,7 +1022,7 @@ def virtue_flaw_ops(saga: Saga, owner: Owner, side: str | None = None) -> Sectio
             ADD_TITLES[side],
             lambda: [virtue_flaw_choice(entry) for entry in adder.offered()],
             adder.chosen,
-            empty="(no more Virtues/Flaws available)",
+            empty="No more Virtues or Flaws to take.",
             others=adder.others,
             things=ADD_THINGS[side],
             kind=PickerKind.CATALOG,

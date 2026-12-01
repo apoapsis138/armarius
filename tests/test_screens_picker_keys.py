@@ -10,12 +10,12 @@ from support import wait_until
 from textual.widgets import Input, OptionList
 
 from ars_magica_manager import commands
+from ars_magica_manager.forms import saga_content as saga_content_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SpellChooserScreen
 from ars_magica_manager.tui.screens.finder import FinderScreen
-from ars_magica_manager.tui.screens.pickers import CatalogEntryPickerScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -64,6 +64,7 @@ async def test_the_search_prompt_names_the_things_listed():
     assert add is not None
     step = add()
     assert isinstance(step, commands.Choose)
+    hide = saga_content_forms.hide_entry_choose(saga, "virtues_flaws")
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
         for picker, prompt in (
@@ -73,7 +74,7 @@ async def test_the_search_prompt_names_the_things_listed():
             ),
             (SpellChooserScreen(saga), "Search spells by name or Arts (e.g. CrIg)…"),
             (
-                CatalogEntryPickerScreen(saga, "virtues_flaws"),
+                ChooseScreen(hide, hide.choices()),
                 "Search entries by name or book…",
             ),
             (FinderScreen(saga), "Search records for a name, a place or a Tribunal…"),
@@ -122,18 +123,62 @@ async def test_nothing_matching_in_find_which_has_no_filters_says_just_that():
         )
 
 
-async def test_nothing_matching_in_hide_an_entry_which_has_no_filters_says_just_that():
+async def test_nothing_matching_in_hide_an_entry_says_to_clear_its_filters():
+    # Hide an entry lists every entry whatever its book: no Show everything.
+    hide = saga_content_forms.hide_entry_choose(Saga(id="s", name="S"), "spells")
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
-        picker = CatalogEntryPickerScreen(Saga(id="s", name="S"), "spells")
+        picker = ChooseScreen(hide, hide.choices())
         app.push_screen(picker)
         await _wait_for_picker_ready(pilot, app)
         picker.query_one("#picker-search", Input).value = "zzqx"
         rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
 
         assert await wait_until(
-            pilot, lambda: rows.render_line(0).text.strip() == "Nothing matches."
+            pilot,
+            lambda: (
+                rows.render_line(0).text.strip()
+                == "Nothing matches: clear the filters."
+            ),
         )
+
+
+async def test_an_empty_list_that_show_everything_would_fill_says_to_tick_it():
+    others = [commands.not_offered(commands.Choice("Short", 2), "book not in play")]
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        for step, said in (
+            (
+                commands.Choose(
+                    "Choose a tale",
+                    list,
+                    lambda value: value,
+                    others=lambda: others,
+                    kind=commands.PickerKind.RECORD,
+                ),
+                "Nothing matches: tick Show everything.",
+            ),
+            (
+                commands.Choose(
+                    "Choose a tale",
+                    list,
+                    lambda value: value,
+                    kind=commands.PickerKind.RECORD,
+                ),
+                "Nothing matches.",
+            ),
+        ):
+            picker = ChooseScreen(step, [])
+            app.push_screen(picker)
+            await _wait_for_picker_ready(pilot, app)
+            rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
+
+            assert await wait_until(
+                pilot,
+                lambda rows=rows, said=said: rows.render_line(0).text.strip() == said,
+            )
+            picker.dismiss(None)
+            await pilot.pause()
 
 
 async def test_a_long_row_wraps_in_a_picker_with_no_details():

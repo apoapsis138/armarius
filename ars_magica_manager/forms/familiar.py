@@ -428,7 +428,7 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
             "Add an Ability",
             lambda: ability_choices(saga, [a.name for a in abilities]),
             chosen,
-            empty="(no more Abilities available)",
+            empty="No more Abilities to take.",
             others=lambda: ability_choices(
                 saga, [a.name for a in abilities], in_play=False
             ),

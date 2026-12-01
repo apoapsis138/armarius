@@ -605,6 +605,32 @@ def test_the_bars_words():
     assert not cf.as_chips(list(arts.TECHNIQUES))
 
 
+def test_an_empty_list_with_nothing_typed_or_chosen_says_what_to_do():
+    # Narrowed: the nothing-matches sentence, as ever.
+    assert cf.nothing_listed(
+        narrowed=True, can_show_more=True, filtered=True, own="No X."
+    ) == ("Nothing matches: clear the filters or tick Show everything.")
+    # Not narrowed, but Show everything would list more: tick it.
+    assert cf.nothing_listed(
+        narrowed=False, can_show_more=True, filtered=True, own="No X."
+    ) == ("Nothing matches: tick Show everything.")
+    # Nothing to loosen: the list's own sentence naming what's missing,
+    # else just "Nothing matches."
+    assert (
+        cf.nothing_listed(
+            narrowed=False,
+            can_show_more=False,
+            filtered=True,
+            own="Every entry is hidden already.",
+        )
+        == "Every entry is hidden already."
+    )
+    assert (
+        cf.nothing_listed(narrowed=False, can_show_more=False, filtered=False)
+        == "Nothing matches."
+    )
+
+
 def test_any_label_capitalises_only_game_terms():
     ordinary = ["region", "kind", "story", "holder", "type", "category", "tier", "from"]
     for name in ordinary:

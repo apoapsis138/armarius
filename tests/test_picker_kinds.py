@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from screen_helpers import _sample_saga_with_covenant
 
-from ars_magica_manager import fights, references, scenes
+from ars_magica_manager import fights, references, saga_content, scenes
 from ars_magica_manager.catalog_filters import CATALOGS, KIND, Facet
 from ars_magica_manager.commands import (
     OTHER,
@@ -139,19 +139,95 @@ def test_every_catalog_a_picker_names_is_in_the_registry():
     )
 
 
+#: The one catalog picker whose catalog is passed in, not written out:
+#: Hide an entry, which lists whichever shared catalog the user chose,
+#: under that catalog's own name (a Choose refuses one the registry lacks).
+CATALOG_PASSED_IN = {"forms/saga_content.py"}
+
+
 def test_every_catalog_picker_writes_its_catalogs_name():
     # A name written where the picker is built, so the registry checks
-    # above can read it; Hide an entry declares its own, with no filters.
+    # above can read it.
     unwritten = [
         where
         for where, call in _chooses()
         if _kind(call) == "CATALOG"
         and not isinstance(_keywords(call).get("catalog"), ast.Constant)
+        and where.split(":")[0] not in CATALOG_PASSED_IN
     ]
     assert not unwritten, "a catalog picker's catalog= is not written out: " + (
         "; ".join(unwritten)
     )
-    assert CATALOGS["catalog_entries"].filters == ()
+
+
+def test_every_shared_catalog_hide_an_entry_lists_is_in_the_registry():
+    assert set(saga_content.CATALOGS) <= set(CATALOGS)
+
+
+def _written_sentences(value: ast.expr) -> list[str]:
+    """The sentences an expression writes out: a string, an f-string (each
+    value it fills in read as "X") or either branch of an `a if b else c`;
+    nothing for a name passed on."""
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return [value.value]
+    if isinstance(value, ast.JoinedStr):
+        return [
+            "".join(
+                part.value if isinstance(part, ast.Constant) else "X"
+                for part in value.values
+            )
+        ]
+    if isinstance(value, ast.IfExp):
+        return [*_written_sentences(value.body), *_written_sentences(value.orelse)]
+    return []
+
+
+def _empty_sentences() -> list[tuple[str, str]]:
+    """Every empty-list sentence written for a picker: a Choose's `empty`,
+    an `empty_message` passed on, or a terminal picker's EMPTY_MESSAGE."""
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            values: list[ast.expr] = []
+            if isinstance(node, ast.Call) and _called(node) == "Choose":
+                values = [k.value for k in node.keywords if k.arg == "empty"]
+            elif isinstance(node, ast.Call):
+                values = [k.value for k in node.keywords if k.arg == "empty_message"]
+            elif (
+                isinstance(node, ast.AnnAssign)
+                and isinstance(node.target, ast.Name)
+                and node.target.id == "EMPTY_MESSAGE"
+                and node.value is not None
+            ):
+                values = [node.value]
+            found += [
+                (f"{where}:{node.lineno}", said)
+                for value in values
+                for said in _written_sentences(value)
+            ]
+    return found
+
+
+def test_every_pickers_own_empty_sentence_is_a_sentence_naming_what_is_missing():
+    """The words for a list that matches nothing come from one place
+    (catalog_filters.nothing_listed); a picker's own sentence, for a list
+    with nothing at all, is a full sentence naming what's missing."""
+    found = _empty_sentences()
+    assert found
+    wrong = [
+        (where, said)
+        for where, said in found
+        if said
+        and (
+            not said[0].isupper()
+            or not said.endswith(".")
+            or said.startswith("Nothing matches")
+            or said == "Nothing to choose from."
+        )
+    ]
+
+    assert wrong == []
 
 
 def test_only_the_activity_picker_lists_recent_entries():
@@ -331,6 +407,11 @@ def test_a_plain_question_answered_the_other_way_runs_nothing():
 def test_a_catalog_picker_without_its_catalog_is_refused():
     with pytest.raises(ValueError, match="catalog"):
         Choose("Add", list, print, kind=PickerKind.CATALOG)
+
+
+def test_a_catalog_picker_naming_a_catalog_the_registry_lacks_is_refused():
+    with pytest.raises(ValueError, match="registry"):
+        Choose("Add", list, print, kind=PickerKind.CATALOG, catalog="no_such_catalog")
 
 
 def test_only_declared_headings_head_a_list():

@@ -46,6 +46,21 @@ def nothing_matches(can_show_more: bool, filtered: bool = True) -> str:
     return NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
 
 
+def nothing_listed(
+    *, narrowed: bool, can_show_more: bool, filtered: bool, own: str = ""
+) -> str:
+    """What a list with nothing on it says, in every picker of both
+    front-ends: with words typed or a filter chosen (`narrowed`),
+    nothing_matches; else, where Show everything would list more, to tick
+    it; else the list's `own` sentence naming what's missing ("Every entry
+    is hidden already."), or just NOTHING_MATCHES_UNFILTERED."""
+    if narrowed:
+        return nothing_matches(can_show_more, filtered)
+    if can_show_more:
+        return NOTHING_MATCHES_SHOW_MORE
+    return own or NOTHING_MATCHES_UNFILTERED
+
+
 #: Why Show everything marks an entry: its book isn't in play.
 OUT_OF_PLAY = "book not in play"
 #: Why Show everything marks an entry: the saga hides it.
@@ -315,8 +330,6 @@ CATALOGS: dict[str, CatalogFilters] = {
     **{
         name: CatalogFilters(())
         for name in (
-            # Hide an entry: any shared catalog's entries, to hide one.
-            "catalog_entries",
             "childhoods",
             "covenant_situations",
             "goods",

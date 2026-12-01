@@ -35,7 +35,14 @@ from pathlib import Path
 from typing import Any
 
 from . import record_links
-from .catalog_filters import CATALOGS, KIND, CatalogFilters, Facet, Filter
+from .catalog_filters import (
+    CATALOGS,
+    KIND,
+    NOTHING_MATCHES_UNFILTERED,
+    CatalogFilters,
+    Facet,
+    Filter,
+)
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
 from .markup import escape, plain
@@ -159,7 +166,9 @@ class Choose:
     kind: PickerKind = field(kw_only=True)
     #: The catalog a catalog picker lists ("spells", "virtues_flaws").
     catalog: str = field(default="", kw_only=True)
-    empty: str = "Nothing to choose from."
+    #: The sentence naming what's missing when the list has nothing at all
+    #: (catalog_filters.nothing_listed); none says "Nothing matches.".
+    empty: str = ""
     others: Callable[[], list[Choice]] | None = None
     #: The list's own help page (help/*.md), if it has one.
     help_id: str = ""
@@ -197,6 +206,11 @@ class Choose:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
             raise ValueError(
                 f"{self.title!r}: a catalog picker, and only one, names its catalog"
+            )
+        if self.kind is PickerKind.CATALOG and self.catalog not in CATALOGS:
+            raise ValueError(
+                f"{self.title!r}: catalog {self.catalog!r} has no entry in the "
+                "registry (catalog_filters.CATALOGS)"
             )
         if self.kind is PickerKind.CATALOG and (self.filters or self.headings):
             raise ValueError(
@@ -699,7 +713,7 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
         if isinstance(step, Act):
             step = step.apply()
         elif isinstance(step, Choose) and not step.choices() and step.others is None:
-            return Empty(step.title, step.empty)
+            return Empty(step.title, step.empty or NOTHING_MATCHES_UNFILTERED)
         elif isinstance(step, Form | Choose | Confirm | ChooseFile):
             given: Any = yield step
             if isinstance(given, Cancelled):

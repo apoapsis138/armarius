@@ -6,13 +6,13 @@ from support import picker_rows, wait_until
 from textual.widgets import Button, Collapsible, SelectionList, Tree
 
 from ars_magica_manager import catalog, sourcebooks, storage
-from ars_magica_manager.models import Saga
+from ars_magica_manager.commands import Choose
+from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.models import Laboratory, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import FieldsDialog, SelectableList, WorkspaceScreen
-from ars_magica_manager.tui.screens.pickers import (
-    LabVirtueFlawPickerScreen,
-    SourcebookPickerScreen,
-)
+from ars_magica_manager.tui.screens.pickers import SourcebookPickerScreen
+from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
 def test_every_book_the_catalogs_cite_is_listed():
@@ -118,21 +118,31 @@ def _listed(picker) -> list[str]:
     return [item_id or "" for item_id, _ in picker_rows(picker)]
 
 
+def _add_a_lab_virtue_or_flaw(books_in_play: list[str]) -> ChooseScreen:
+    lab = Laboratory(id="lab", covenant_id=None, name="Tower")
+    saga = Saga(id="s", name="S", laboratories=[lab], books_in_play=books_in_play)
+    add = virtue_forms.virtue_flaw_ops(saga, lab).add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    return ChooseScreen(step, step.choices())
+
+
 async def test_a_picker_hides_entries_from_books_not_in_play_until_f3():
+    everything = len(catalog.load_lab_virtue_flaw_catalog())
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
         # The lab catalog is Covenants' and Hermetic Projects': out of play
         # with the core book only.
-        picker = LabVirtueFlawPickerScreen(books=frozenset({"DE"}))
+        picker = _add_a_lab_virtue_or_flaw([])
         await app.push_screen(picker)
         await pilot.pause()
-        assert _listed(picker) == [""]  # the "(nothing matches...)" row
+        assert _listed(picker) == [""]  # the "Nothing matches: ..." row
         await pilot.press("f3")
-        everything = len(catalog.load_lab_virtue_flaw_catalog())
-        assert await wait_until(pilot, lambda: len(_listed(picker)) == everything)
+        assert await wait_until(pilot, lambda: len(picker.shown_ids()) == everything)
 
         # With both in play, nothing is hidden.
-        shown = LabVirtueFlawPickerScreen(books=frozenset({"DE", "Covenants", "HP"}))
+        shown = _add_a_lab_virtue_or_flaw(["Covenants", "HP"])
         await app.push_screen(shown)
         await pilot.pause()
-        assert len(_listed(shown)) == len(catalog.load_lab_virtue_flaw_catalog())
+        assert len(shown.shown_ids()) == everything
