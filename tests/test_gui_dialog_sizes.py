@@ -86,3 +86,19 @@ def test_a_long_heading_keeps_its_dialogs_width() -> None:
         dialog.show()
     QApplication.processEvents()
     assert [form.width(), notice.width()] == [tokens.WIDE, tokens.NARROW]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_heading_word_wider_than_the_room_keeps_its_dialog_narrow() -> None:
+    """A word wider than a notice's room (as another system's fonts can set
+    one) steps the heading down rather than widening the window, and the
+    word still fits whole."""
+    notice = NoticeDialog(
+        "Pneumonoultramicroscopicsilicovolcanoconiosis", "It is long.", PALETTES[0]
+    )
+    notice.show()
+    QApplication.processEvents()
+    margins = notice.column.contentsMargins()
+    room = tokens.NARROW - margins.left() - margins.right()
+    assert notice.width() == tokens.NARROW
+    assert notice.heading.minimumSizeHint().width() <= room

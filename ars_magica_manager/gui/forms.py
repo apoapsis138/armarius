@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -1157,6 +1158,22 @@ def notice_title(title: str) -> str:
     return f"{action}:\n{rest}"
 
 
+def _fit_heading(heading: QLabel, room: int) -> None:
+    """Keep `heading` from widening its window past `room`. Its width is
+    the column's, not its own hint (a wrapped label's hint is a guess at a
+    pleasing line, which another system's fonts can set wider than the
+    room); and a word (or an unwrapped line) wider than the room steps the
+    heading's size down until the label's own least width fits, so nothing
+    is cut off. Measured by the label, not the font, since it rounds up."""
+    heading.setSizePolicy(
+        QSizePolicy.Policy.Ignored, heading.sizePolicy().verticalPolicy()
+    )
+    font = heading.font()
+    while heading.minimumSizeHint().width() > room and font.pointSizeF() > 1:
+        font.setPointSizeF(font.pointSizeF() - 0.5)
+        heading.setFont(font)
+
+
 class NoticeDialog(FormWindow):
     """A message on paper with an OK button: what a step refused, or the
     notes after it."""
@@ -1180,6 +1197,7 @@ class NoticeDialog(FormWindow):
         self.heading.setWordWrap(
             any(measure.horizontalAdvance(line) > room for line in heading.split("\n"))
         )
+        _fit_heading(self.heading, room)
         body = QLabel(to_html(words, p))
         body.setTextFormat(Qt.TextFormat.RichText)
         body.setWordWrap(True)
