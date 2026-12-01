@@ -22,6 +22,7 @@ from . import (
     seasons,
     traditions,
 )
+from .markup import plural_kind
 from .models import (
     INHABITANT_KINDS,
     POSSESSION_KINDS,
@@ -40,6 +41,7 @@ from .rules import (
 )
 from .sections import (
     ARMARIUM_SECTION,
+    BESTIARY_SECTION,
     BOOK_SECTIONS,
     BOOKS_SECTION,
     CATALOGS_SECTION,
@@ -56,6 +58,13 @@ from .sections import (
     LIBRARY_SUBJECTS_SECTION,
     NEIGHBOUR_INFO_SECTION,
     PLAYERS_SECTION,
+    REGION_CHURCH_SECTION,
+    REGION_CUSTOMS_SECTION,
+    REGION_FACTIONS_SECTION,
+    REGION_LORDS_SECTION,
+    REGION_PLACES_SECTION,
+    REGION_THREATS_SECTION,
+    REGION_UNIVERSITIES_SECTION,
     SCENES_SECTION,
     SESSION_INFO_SECTION,
     SESSION_SCENES_SECTION,
@@ -374,6 +383,75 @@ def _section_words() -> dict[str, SectionWords]:
 #: their own words. Only these sections' Add forms say Add
 #: (section_verbs.ops_of).
 SECTION_WORDS: dict[str, SectionWords] = _section_words()
+
+
+class EmptyWords(NamedTuple):
+    """What a section with no rows says (empty_sentence): `things`, its
+    rows counted in the plural ("Clauses"); `then`, a second sentence, if
+    it has one; `button`, the desktop's control that adds the first where
+    it isn't the section's Add (the Bestiary's New Creature card)."""
+
+    things: str
+    then: str = ""
+    button: str = "Add"
+
+
+#: The second sentences, by section: what the first row will be.
+_THEN: dict[str, str] = {
+    "section-char-agents": (
+        "An Agent is someone won over through a personal bond (LoM p. 22)."
+    ),
+    SCENES_SECTION: "A Session loads one to play it.",
+    HANDOUTS_SECTION: "Each is written to show the players.",
+}
+
+_NEW_NEIGHBOUR = "New Neighbour"
+
+#: Lists whose Add makes a whole record, as the New menu does: their
+#: things, second sentence and the desktop's New card.
+_NEW_RECORDS: dict[str, EmptyWords] = {
+    BESTIARY_SECTION: EmptyWords(
+        "Creatures", "A beast, a spirit, a faerie or a demon goes here.", "New Creature"
+    ),
+    REGION_LORDS_SECTION: EmptyWords("Lords or Towns", button=_NEW_NEIGHBOUR),
+    REGION_CHURCH_SECTION: EmptyWords("Churches or Clergy", button=_NEW_NEIGHBOUR),
+    REGION_UNIVERSITIES_SECTION: EmptyWords("Universities", button=_NEW_NEIGHBOUR),
+    REGION_FACTIONS_SECTION: EmptyWords("Factions", button=_NEW_NEIGHBOUR),
+    REGION_THREATS_SECTION: EmptyWords("Threats", button=_NEW_NEIGHBOUR),
+    REGION_PLACES_SECTION: EmptyWords(
+        "Places", "A forest, a ruin or a regio goes here.", _NEW_NEIGHBOUR
+    ),
+    REGION_CUSTOMS_SECTION: EmptyWords(
+        "Customs or Lore",
+        "A custom, a law or a piece of lore goes here.",
+        _NEW_NEIGHBOUR,
+    ),
+}
+
+
+def _empty_words() -> dict[str, EmptyWords]:
+    table = {
+        section: EmptyWords(plural_kind(words.kind), _THEN.get(section, ""))
+        for section, words in SECTION_WORDS.items()
+    }
+    return table | _NEW_RECORDS
+
+
+#: What each list says while it has no rows, by section id: every section
+#: of SECTION_WORDS, its things the plural of its kind, and the lists the
+#: New menu adds to. Both front-ends show it (empty_sentence).
+EMPTY_WORDS: dict[str, EmptyWords] = _empty_words()
+
+
+def empty_sentence(section: str, adds: str = "") -> str:
+    """ "No Clauses yet: Add adds the first.": what `section` says with
+    no rows, `adds` naming the control that adds one as the front-end
+    shows it (the desktop its button, EmptyWords.button; the terminal its
+    key), or "" where nothing on offer adds one ("No Clauses yet."). A
+    second sentence follows, if the section has one."""
+    words = EMPTY_WORDS[section]
+    first = f"No {words.things} yet" + (f": {adds} adds the first." if adds else ".")
+    return f"{first} {words.then}" if words.then else first
 
 
 # -- the More and New menus --

@@ -88,6 +88,41 @@ def cant_add_title(kind: str) -> str:
     return f"Can't add {_counted(kind)}"
 
 
+#: Last words whose plural isn't an s added: a short list of the kinds the
+#: app shows, not a rule of English.
+_PLURALS = {
+    "Magus": "Magi",
+    "Stigma": "Stigmata",
+    "Craftsperson": "Craftspeople",
+    "Armor": "Armor",
+}
+
+
+def _plural_word(word: str) -> str:
+    if word in _PLURALS:
+        return _PLURALS[word]
+    if word.endswith("y") and word[-2:-1] not in tuple("aeiou"):
+        return word[:-1] + "ies"
+    if word.endswith(("s", "x", "ch", "sh")):
+        return word + "es"
+    return word + "s"
+
+
+def plural_kind(kind: str) -> str:
+    """ "Clauses", "Debts of Gratitude", "Virtues or Flaws", "Raw Vis":
+    a `kind` counted in the plural, as an empty section names its rows.
+    The head noun takes the plural ("Debt" of "Debt of Gratitude"), both
+    sides of an "or", and a kind with no plural (UNCOUNTED) stays."""
+    if kind in UNCOUNTED:
+        return kind
+    if " or " in kind:
+        return " or ".join(plural_kind(side) for side in kind.split(" or "))
+    head, of, rest = kind.partition(" of ")
+    words = head.split(" ")
+    words[-1] = _plural_word(words[-1])
+    return " ".join(words) + (of + rest if of else "")
+
+
 def aligned(rows: Sequence[tuple[str, object]]) -> str:
     """`label: value` lines with the values lined up in one column. The
     labels are in the theme's $label colour, so the values stand out."""
