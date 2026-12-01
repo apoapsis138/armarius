@@ -1049,7 +1049,9 @@ magnitudes are copied into the design, and you change whatever you like.
 The list opens with "A new spell (a blank design)". Then come the spells
 the magus already knows, under **Known to (name)**, for inventing a variant
 of one of their own, then **Every other spell**. **From** above the list
-shows one group only, and typing searches the names and Arts (e.g. CrIg).
+shows one group only. The spells' own filters follow it, as in Add a
+spell: **Technique**, **Form**, **Level** from and to, **Type** (Ritual or
+Formulaic) and **Book**. Typing searches the names and Arts (e.g. CrIg).
 <!-- tui -->
 F3 also lists the spells of sourcebooks not in play.
 <!-- /tui -->
@@ -1324,7 +1326,12 @@ into the next free season. See [Advancing a season](help:advance-season).
 <!-- help: invent-spell-guideline -->
 
 **Guideline** offers the Hermetic spell guidelines the supplements add,
-listed under their Form. Filter them by Form or Technique.
+listed under their Form. Filter them by **Technique**, **Form** or
+**Book**. A guideline the Definitive Edition prints too is found under
+either book.
+<!-- tui -->
+F2 steps through the Techniques, and back to all of them.
+<!-- /tui -->
 
 - Choosing one sets the Technique, Form and base level, and writes the
   guideline into Base effect. For one that needs a Target, such as Magi of

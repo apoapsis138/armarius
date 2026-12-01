@@ -149,16 +149,15 @@ class Choose:
     help_id: str = ""
     #: The filters offered above the list, in order, each narrowing it to
     #: the entries with the value chosen (Choice.facets). A catalog picker
-    #: whose catalog is in catalog_filters.CATALOGS gives none and takes
-    #: its catalog's (`bar`); one still giving its own keeps them. Without
-    #: `headings`, a list with any is headed by each entry's value of the
-    #: first.
+    #: gives none: it takes its catalog's from catalog_filters.CATALOGS
+    #: (`bar`). A filter heads nothing: only `headings` does.
     filters: tuple[str, ...] = ()
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
     #: The filter whose value heads the list's entries, declared apart
-    #: from the filters; a catalog picker's comes from its catalog.
+    #: from the filters ("" for A-Z with none); a catalog picker's comes
+    #: from its catalog.
     headings: str = ""
     #: What the list holds, in the plural ("spells"), which its search
     #: prompt names (search_prompt); "" for a plain "Search…".
@@ -176,6 +175,11 @@ class Choose:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
             raise ValueError(
                 f"{self.title!r}: a catalog picker, and only one, names its catalog"
+            )
+        if self.kind is PickerKind.CATALOG and (self.filters or self.headings):
+            raise ValueError(
+                f"{self.title!r}: a catalog picker takes its filters and "
+                "headings from the registry (catalog_filters.CATALOGS)"
             )
         if (self.kind is PickerKind.MENU) != bool(self.anchor):
             raise ValueError(
@@ -224,9 +228,9 @@ def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
 
 
 def _declared(step: Choose) -> CatalogFilters | None:
-    """The registry's filters and headings for `step`: a catalog picker
-    that gives no filters of its own."""
-    return None if step.filters else CATALOGS.get(step.catalog)
+    """The registry's filters and headings for `step`, a catalog picker
+    (None for any other, or a catalog with none declared)."""
+    return CATALOGS.get(step.catalog)
 
 
 def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
@@ -272,12 +276,10 @@ def passes(
 
 def heading(step: Choose, choice: Choice) -> str:
     """The heading `choice` is listed under: its value of the step's
-    headings filter, else of its catalog's, else (a list not yet
-    declaring headings) of its first filter; "" for none."""
+    headings filter, or its catalog's; "" for a list declaring none (a
+    filter alone heads nothing)."""
     declared = _declared(step)
-    by = step.headings or (
-        declared.headings if declared is not None else next(iter(step.filters), "")
-    )
+    by = step.headings or (declared.headings if declared is not None else "")
     return facet(choice, by) if by else ""
 
 

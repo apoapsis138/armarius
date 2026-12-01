@@ -10,13 +10,17 @@ from ars_magica_manager import arts, catalog, commands, models, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose
 from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import familiar as familiar_forms
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.models import Character, Familiar, Saga, Spell
+from ars_magica_manager.rules import activity_groups as groups
+from ars_magica_manager.rules import spell_guidelines as sg
 
 
 def _add_a_spell() -> tuple[Saga, Character, Choose]:
@@ -336,6 +340,50 @@ def test_a_shape_or_materials_bonus_words_find_it():
     # DE's Hearth: +7 create fire and heat.
     assert any(b.shape == "Hearth" and b.bonus == 7 for b in found)
     assert all("heat" in b.applies_to.lower() for b in found)
+
+
+def test_the_guidelines_have_technique_form_and_book_headed_by_form():
+    saga = _sample_saga_with_covenant()
+    step = guideline_forms.choose_guideline(saga)
+    offered = step.choices()
+    assert [f.name for f in commands.bar(step, offered)] == [
+        "Technique",
+        "Form",
+        "Book",
+    ]
+    headings = list(dict.fromkeys(commands.heading(step, c) for c in offered))
+    assert headings == [f for f in arts.FORMS if f in headings]
+    creo = [sg.find(c.value) for c in _passing(step, Technique="Creo")]
+    assert creo and all(g is not None and g.technique == "Creo" for g in creo)
+    # Magi of Hermes's New Guideline boxes (pp. 31, 49, 92, 113, 139).
+    moh = [sg.find(c.value) for c in _passing(step, Book="Magi of Hermes")]
+    assert moh and all(g is not None and g.source == "MoH" for g in moh)
+    # Most are printed in the Definitive Edition too (pp. 320-370), and are
+    # found under it.
+    core = [
+        sg.find(c.value) for c in _passing(step, Book="Ars Magica Definitive Edition")
+    ]
+    assert core and all(g is not None and g.de_page is not None for g in core)
+
+
+def test_the_activities_have_type_and_book_headed_by_type_with_recent():
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    step = activity_forms.choose_activity(saga, magus)
+    offered = step.choices()
+    kind, book = commands.bar(step, offered)
+    assert (kind.name, book.name) == ("Type", "Book")
+    # Book is a drop-down however few books there are, as every catalog's.
+    assert isinstance(book, cf.Facet)
+    assert not book.draws_as_chips(["Ars Magica Definitive Edition", "Covenants"])
+    headings = list(dict.fromkeys(commands.heading(step, c) for c in offered))
+    assert headings[0] == groups.STUDY
+    assert len(headings) == len(set(headings))
+    teaching = _passing(step, Type=groups.TEACHING)
+    assert teaching and all(
+        commands.heading(step, c) == groups.TEACHING for c in teaching
+    )
+    assert step.recent is not None
 
 
 def test_the_bars_words():

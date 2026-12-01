@@ -8,10 +8,11 @@ from __future__ import annotations
 import ast
 from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from ars_magica_manager.catalog_filters import KIND, Facet
+from ars_magica_manager.catalog_filters import CATALOGS, KIND, Facet
 from ars_magica_manager.commands import (
     OTHER,
     Answer,
@@ -23,6 +24,7 @@ from ars_magica_manager.commands import (
     bar,
     drive,
     facet,
+    heading,
     passes,
 )
 
@@ -61,7 +63,7 @@ def test_every_spell_catalog_picker_says_it_searches_spells_by_arts():
         where
         for where, call in _chooses()
         if isinstance(catalog := _keywords(call).get("catalog"), ast.Constant)
-        and catalog.value == "spells"
+        and catalog.value in {"spells", "spell_templates"}
         and not (
             isinstance(things := _keywords(call).get("things"), ast.Constant)
             and things.value == "spells"
@@ -86,6 +88,41 @@ def test_a_catalog_picker_names_its_catalog():
         if _kind(call) == "CATALOG" and "catalog" not in _keywords(call)
     ]
     assert not unnamed, "a catalog picker with no catalog=: " + "; ".join(unnamed)
+
+
+#: What a catalog picker takes from its catalog's entry in the registry
+#: (catalog_filters.CATALOGS), never names itself.
+FROM_THE_REGISTRY = {"filters", "headings"}
+
+
+def test_a_catalog_picker_takes_its_filters_and_headings_from_the_registry():
+    rolled = [
+        f"{where} ({', '.join(sorted(FROM_THE_REGISTRY & _keywords(call).keys()))})"
+        for where, call in _chooses()
+        if _kind(call) == "CATALOG" and FROM_THE_REGISTRY & _keywords(call).keys()
+    ]
+    assert not rolled, (
+        "a catalog picker rolls its own filters or headings: declare them in "
+        "catalog_filters.CATALOGS: " + "; ".join(rolled)
+    )
+
+
+def test_every_catalog_a_picker_names_is_in_the_registry():
+    unknown = [
+        f"{where} ({catalog.value})"
+        for where, call in _chooses()
+        if isinstance(catalog := _keywords(call).get("catalog"), ast.Constant)
+        and catalog.value not in CATALOGS
+    ]
+    assert not unknown, (
+        "a catalog picker's catalog has no entry in catalog_filters.CATALOGS: "
+        + "; ".join(unknown)
+    )
+
+
+def test_only_the_activity_picker_lists_recent_entries():
+    recent = [where for where, call in _chooses() if "recent" in _keywords(call)]
+    assert [where.split(":")[0] for where in recent] == ["forms/activity.py"]
 
 
 def test_a_menu_has_no_search_filters_or_show_everything():
@@ -165,6 +202,24 @@ def test_a_plain_question_answered_the_other_way_runs_nothing():
 def test_a_catalog_picker_without_its_catalog_is_refused():
     with pytest.raises(ValueError, match="catalog"):
         Choose("Add", list, print, kind=PickerKind.CATALOG)
+
+
+def test_only_declared_headings_head_a_list():
+    entries = _people("Magus", "Grog")
+    filtered = Choose(
+        "Who goes?", lambda: entries, print, filters=(KIND,), kind=PickerKind.RECORD
+    )
+    assert [heading(filtered, c) for c in entries] == ["", ""]
+    headed = replace(filtered, headings=KIND)
+    assert [heading(headed, c) for c in entries] == ["Magus", "Grog"]
+
+
+@pytest.mark.parametrize("own", [{"filters": ("Form",)}, {"headings": "Form"}])
+def test_a_catalog_picker_naming_its_own_filters_or_headings_is_refused(
+    own: dict[str, Any],
+):
+    with pytest.raises(ValueError, match="registry"):
+        Choose("Add", list, print, kind=PickerKind.CATALOG, catalog="spells", **own)
 
 
 def test_a_menu_with_filters_is_refused():

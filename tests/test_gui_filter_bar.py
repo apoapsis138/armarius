@@ -25,14 +25,17 @@ from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose, PickerKind
 from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
 from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.rules import activity_groups as groups
 
 
 @pytest.fixture(scope="module")
@@ -270,6 +273,48 @@ def test_show_everything_joins_each_form_and_offers_the_books_out_of_play() -> N
     book.setCurrentIndex(book.count() - 1)
     shown = dialog.shown()
     assert shown and all("(book not in play)" in label for label in shown)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_guidelines_technique_filter_narrows_them_under_their_forms() -> None:
+    saga = _sample_saga_with_covenant()
+    dialog = step_dialog(guideline_forms.choose_guideline(saga), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    total = _count(dialog)[1]
+    assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
+    # The guidelines in play are of four Techniques or fewer: chips.
+    creo_chip = next(
+        b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Creo"
+    )
+    creo_chip.click()
+    assert creo_chip.isChecked()
+    creo = dialog.shown()
+    assert 0 < len(creo) == _count(dialog)[0] < total
+    assert all(label.startswith("Cr") for label in creo)
+    # Still headed by Form, in the Arts' order.
+    rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
+    forms = [row for row in rows if row in arts.FORMS]
+    assert forms and forms == sorted(forms, key=arts.FORMS.index)
+    assert rows[0] == forms[0]
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_activities_type_filter_narrows_them_to_one_heading() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    step = activity_forms.choose_activity(saga, magus)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
+    kind = dialog.bar.controls[cf.TYPE]
+    assert isinstance(kind, QComboBox)
+    kind.setCurrentIndex(kind.findData(groups.STUDY))
+    rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
+    assert rows[0] == groups.STUDY
+    assert not {*groups.GROUPS} - {groups.STUDY} & {*rows}
+    assert len(rows) - 1 == len(dialog.shown()) == _count(dialog)[0] > 0
     dialog.close()
 
 
