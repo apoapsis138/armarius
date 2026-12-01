@@ -664,7 +664,7 @@ def test_a_seasons_record_lists_everyone_by_covenant():
         ("Leandro", "Practice", "Latin", "Latin +4 xp"),
         ("Alys", "", "", ""),
     ]
-    assert seasons.record_label(record) == "Spring 1220 (2 people)"
+    assert seasons.record_label(saga, record) == "Spring 1220 (2 people)"
     text = strip_markup(seasons.record_text(saga, record)).splitlines()
     assert text == [
         "Spring 1220",

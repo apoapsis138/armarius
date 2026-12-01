@@ -200,14 +200,15 @@ def store(saga: Saga, store: stores.Store) -> Summary:
 
 def seasons(saga: Saga) -> Summary:
     """The Seasons page: the season it is, how many are recorded and
-    planned, and where the results are kept when not here."""
+    planned (of what whoever is looking may read), and where the results
+    are kept when not here."""
     note = "" if saga.keep_season_records else f"[dim]{advance.records_note(saga)}[/]"
     readable = {c.id for c in viewing.shown(saga.characters)}
     return Summary(
         "Seasons",
         f"It is {saga.current_season} {saga.current_year}",
         (
-            Fact("Recorded", str(len(saga.season_records))),
+            Fact("Recorded", str(len(viewing.season_records(saga)))),
             Fact(
                 "Planned ahead",
                 str(sum(p.character_id in readable for p in saga.season_plans)),

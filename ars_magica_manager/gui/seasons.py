@@ -61,7 +61,7 @@ class SeasonsPage(QWidget):
     ) -> None:
         super().__init__()
         self.saga, self.p, self.run = saga, p, run
-        records = list(reversed(saga.season_records))
+        records = list(reversed(viewing.season_records(saga)))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
@@ -90,7 +90,9 @@ class SeasonsPage(QWidget):
         if viewing.reads(part="section-attention"):
             self.codex.add(NEEDS_YOU, "season", self._needs_you())
         for record in records:
-            self.codex.add(seasons.record_label(record), "season", self._record(record))
+            self.codex.add(
+                seasons.record_label(saga, record), "season", self._record(record)
+            )
         if not records and played is None:
             outer.addWidget(
                 text(
@@ -203,7 +205,7 @@ class SeasonsPage(QWidget):
                 ),
             )
         )
-        if record.lines:
+        if viewing.record_lines(self.saga, record):
             parts.append(
                 table_view(seasons.record_table(self.saga, record), p, lambda _: None)
             )

@@ -1531,7 +1531,7 @@ class SagaPage(QWidget):
 
     def _seasons(self, open_seasons: Callable[[], None]) -> QWidget:
         p, saga = self.p, self.saga
-        kept = len(saga.season_records)
+        kept = len(viewing.season_records(saga))
         past = ClickableCard(p, pad=16)
         card_title(
             past,
