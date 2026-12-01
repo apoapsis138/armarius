@@ -1010,10 +1010,11 @@ def test_prose_shows_its_formatting(app):
     assert shown.textFormat() == Qt.TextFormat.RichText
     assert '<span style="font-weight:700">Lead</span>' in shown.text()
     assert "**" not in shown.text()
-    opened = prose("Hidden **things**", SCRIPTORUM)
+    rest = " under the hill" * 8
+    opened = prose(f"Hidden **things**{rest}", SCRIPTORUM)
     letter, body = opened.findChildren(QLabel)
     assert letter.text() == "H"
-    assert body.text() == 'idden <span style="font-weight:700">things</span>'
+    assert body.text() == f'idden <span style="font-weight:700">things</span>{rest}'
 
 
 def test_an_art_row_carries_its_score_and_experience():

@@ -70,7 +70,7 @@ from ..sheets import saga_content as scs
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
-from .figures import fact_grid
+from .figures import card_facts, fact_grid
 from .menus import ICONS as menu_icons
 from .menus import Placer
 from .saga_settings import SettingsChapter
@@ -310,13 +310,12 @@ class SagaShelf(QWidget):
                 symbol_label(artwork.icon("saga"), p),
             )
             card.column.addWidget(
-                fact_grid(
+                card_facts(
                     [
                         cs.Fact("Covenants", str(figures.covenants)),
                         cs.Fact("Characters", str(figures.characters)),
                     ],
                     p,
-                    2,
                 )
             )
             delete = edit_button(
@@ -402,7 +401,7 @@ def lab_card(figures: ov.LabCard, p: Palette, open_: Open) -> QWidget:
         p,
         symbol_label(artwork.icon("laboratory"), p),
     )
-    card.column.addWidget(fact_grid(list(figures.facts), p, 4))
+    card.column.addWidget(card_facts(list(figures.facts), p))
     card.clicked = lambda: open_(figures.id)
     return card
 
@@ -442,7 +441,7 @@ def neighbour_card(
     )
     facts = region_sheet.card_facts(saga, neighbour)
     if facts:
-        card.column.addWidget(fact_grid(facts, p, 1))
+        card.column.addWidget(card_facts(facts, p))
     card.clicked = lambda: open_neighbour(neighbour.id)
     return card
 
@@ -568,7 +567,7 @@ def story_card(
         symbol_label(artwork.icon("threat"), p),
     )
     facts = [Fact("Concerns", open_stories.concerns_text(saga, story.covenant, entry))]
-    card.column.addWidget(fact_grid(facts, p, 1))
+    card.column.addWidget(card_facts(facts, p))
     if entry.details.strip():
         card.column.addWidget(
             text(entry.details.strip(), p["foreground"], serif(VALUE), wrap=True)
@@ -579,7 +578,7 @@ def story_card(
             text(
                 "\n".join(f"{c.when}: {c.words}" for c in chapters),
                 p["label"],
-                serif(LABEL, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -817,7 +816,7 @@ def creature_card(
         symbol_label(artwork.icon(creatures.icon_concept(creature)), p),
     )
     facts = [f for f in crs.facts(saga, creature) if f.label in ("Size", "Found at")]
-    card.column.addWidget(fact_grid(facts, p, 2))
+    card.column.addWidget(card_facts(facts, p))
     card.clicked = lambda: open_creature(creature.id)
     return card
 
@@ -854,7 +853,7 @@ def store_card(
         p,
         symbol_label(artwork.icon(store.icon), p),
     )
-    card.column.addWidget(fact_grid(stores.card_facts(saga, store), p, 3))
+    card.column.addWidget(card_facts(stores.card_facts(saga, store), p))
     card.clicked = lambda: open_store(store.key)
     return card
 
@@ -898,7 +897,7 @@ def battle_card(
     if entry.at_sea:
         # A fleet battle: its ships, whose count sets the Weight of Numbers.
         facts.insert(2, Fact("Ships", battles.ships_text(saga, entry)))
-    card.column.addWidget(fact_grid(facts, p, 1))
+    card.column.addWidget(card_facts(facts, p))
     plays = (
         []
         if seat.read_only()
@@ -966,7 +965,7 @@ def fight_card(
     card = ClickableCard(p, pad=16)
     card_title(card, fight.name, row[4], p, symbol_label(artwork.icon("combat"), p))
     facts = [Fact("When", row[1]), Fact("Sides", row[2]), Fact("Standing", row[3])]
-    card.column.addWidget(fact_grid(facts, p, 1))
+    card.column.addWidget(card_facts(facts, p))
     _verb_line(card, card_verbs(ops, index, run, p))
     card.clicked = lambda: open_fight(fight.id)
     return card
@@ -994,7 +993,7 @@ def siege_card(
         Fact("Defenses", row[4]),
         Fact("Supplies", row[5]),
     ]
-    card.column.addWidget(fact_grid(facts, p, 2))
+    card.column.addWidget(card_facts(facts, p))
     _verb_line(card, card_verbs(ops, index, run, p))
     card.clicked = lambda: open_siege(siege.id)
     return card
@@ -1072,7 +1071,7 @@ def covenant_card(
         p,
         symbol_label(artwork.icon("covenant"), p),
     )
-    card.column.addWidget(fact_grid(list(figures.facts), p, 5))
+    card.column.addWidget(card_facts(list(figures.facts), p))
     card.clicked = lambda: open_covenant(figures.id)
     return card
 
@@ -1089,7 +1088,7 @@ def tribunal_card(
         p,
         symbol_label(artwork.icon("tribunal"), p),
     )
-    card.column.addWidget(fact_grid(tribunal_sheet.facts(saga, tribunal)[5:], p, 3))
+    card.column.addWidget(card_facts(tribunal_sheet.facts(saga, tribunal)[5:], p))
     card.clicked = lambda: open_tribunal(tribunal.id)
     return card
 
@@ -1495,7 +1494,7 @@ class SagaPage(QWidget):
             p,
             symbol_label(artwork.icon("season"), p),
         )
-        past.column.addWidget(fact_grid([cs.Fact("Recorded", str(kept))], p, 4))
+        past.column.addWidget(card_facts([cs.Fact("Recorded", str(kept))], p))
         past.clicked = open_seasons
         self.seasons = past
         heading = QWidget()
@@ -1531,7 +1530,7 @@ class SagaPage(QWidget):
             p,
             symbol_label(artwork.icon("library"), p),
         )
-        content.column.addWidget(fact_grid(scs.header_facts(self.saga), p, 4))
+        content.column.addWidget(card_facts(scs.header_facts(self.saga), p))
         content.clicked = open_content
         self.content = content
         return content

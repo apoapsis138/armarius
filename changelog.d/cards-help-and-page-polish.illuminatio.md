@@ -1,0 +1,1 @@
+**Cards, Help and pages that read more easily.** A card's facts are short label and value pairs that wrap whole. Help keeps its lines to a readable width, centred, with keys and code in the data face. Short text loses its drop cap, Looking Ahead spreads across the page, spine titles are larger, and tooltips are in italics.
