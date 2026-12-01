@@ -113,7 +113,8 @@ names and kinds, and its filters are:
 - **Kind**: lords, towns, places and so on.
 
 Each starts on "Any", and **Clear filters** puts them all back. Two
-Tribunals or regions of one name are numbered, such as "Rhine (2)". The
+Tribunals or regions of one name that the filter offers are numbered,
+such as "Rhine (2)". The
 count says how many neighbours are listed of how many, and each list's
 title how many it shows of its own. The filters and the search stay as
 they are while the app runs, after a save or a trip to another page.

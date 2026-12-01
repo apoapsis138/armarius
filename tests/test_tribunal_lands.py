@@ -106,6 +106,18 @@ def test_two_same_named_tribunals_are_two_choices_each_keeping_its_own():
     assert neighbour_filter.describe(saga) == "in the lands of Rhine (2)"
 
 
+def test_a_tribunal_is_numbered_only_beside_another_the_filter_offers():
+    # A same-named Tribunal no neighbour lies in isn't a choice, so the
+    # one offered keeps its plain name, and a filter saved by that name
+    # still finds it.
+    saga = _saga()
+    saga.tribunals.append(Tribunal(id="rhine-2", name="Rhine"))
+    tribunals = pls.REGION_NEIGHBOURS.filters[0]
+    assert isinstance(tribunals, Facet)
+    options = facet_options(tribunals, neighbour_filter.entries(saga))
+    assert options == [("Alps", "alps"), ("Rhine", "rhine")]
+
+
 def test_two_same_named_regions_are_two_choices_each_keeping_its_own():
     saga = _saga()
     saga.neighbours += [

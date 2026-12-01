@@ -40,15 +40,19 @@ def entries(saga: Saga) -> list[Choice]:
     its name, its id as its value, its kind's name for the search, and as
     facets the Tribunal whose lands it lies in, the region it is in (or
     is) and its kind. A Tribunal and a region are chosen by id and shown
-    by name, told apart from another of that name by a number."""
+    by name, told apart by a number from another of that name the filter
+    offers too."""
     found_regions = regions(saga)
     ids = {r.id for r in found_regions}
-    tribunals = pls.told_apart((t.id, t.name, "") for t in saga.tribunals)
+    shown = [(n, places.lands_of(saga, n)) for n in viewing.shown(saga.neighbours)]
+    offered = {lands.id for _n, lands in shown if lands is not None}
+    tribunals = pls.told_apart(
+        (t.id, t.name, "") for t in saga.tribunals if t.id in offered
+    )
     named = pls.told_apart((r.id, r.name, "") for r in found_regions)
     found: list[Choice] = []
-    for neighbour in viewing.shown(saga.neighbours):
+    for neighbour, lands in shown:
         kind = neighbours.kind_of(neighbour).name
-        lands = places.lands_of(saga, neighbour)
         facets = [(pls.KIND, kind)]
         labels = []
         if lands is not None:
@@ -101,11 +105,15 @@ def active(saga: Saga) -> bool:
 
 def describe(saga: Saga) -> str:
     """ "Lord, in The Black Forest, in the lands of Rhine, matching "mill""
-    ("" when nothing narrows the lists)."""
-    if not active(saga):
+    ("" when nothing narrows the lists). The entries (a walk of every
+    place) are built once, and only once something is chosen."""
+    chosen, typed = _chosen(saga)
+    if not pls.narrows(PAGE, chosen, typed):
         return ""
     found = entries(saga)
-    wanted = pls.offered(PAGE, found, _chosen(saga)[0])
+    wanted = pls.offered(PAGE, found, chosen)
+    if not pls.narrows(PAGE, wanted, typed):
+        return ""
 
     def named(name: str) -> str:
         value = str(wanted[name])
