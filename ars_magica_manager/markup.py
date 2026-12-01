@@ -30,9 +30,17 @@ def fit(text: str, width: int) -> str:
 
 def plural(count: float, noun: str) -> str:
     """ "1 pound", "3 pounds", "2.5 points": `count` and `noun`, an s added
-    unless it is one; a whole float is written without its ".0"."""
-    number = f"{count:g}" if isinstance(count, float) else str(count)
-    return f"{number} {noun}{'' if count == 1 else 's'}"
+    unless it is one. A float is written to at most two places, without
+    trailing noughts or a ".0", and never in exponent form; one that
+    rounds to nothing is "0", never "-0"."""
+    number = (
+        f"{count:.2f}".rstrip("0").rstrip(".")
+        if isinstance(count, float)
+        else str(count)
+    )
+    if number == "-0":
+        number = "0"
+    return f"{number} {noun}{'' if number == '1' else 's'}"
 
 
 def ordinal(number: int) -> str:

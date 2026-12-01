@@ -18,9 +18,11 @@ from ars_magica_manager import medallions, ruling_templates, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.medallions import Medallion
+from ars_magica_manager.gui.style.pieces import StatusPill
 from ars_magica_manager.gui.widgets import ClickableCard, TitledRows, ToggleSwitch
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.rules import options as rule_options
+from ars_magica_manager.sheets.saga_settings import SettingCard
 
 
 @pytest.fixture(scope="module")
@@ -92,6 +94,18 @@ def test_a_switch_saves_at_once_and_the_card_stays_in_the_inspector(app):
     assert "heals within hours" in _inspector_words(window)
     action = window.page().codex.inspector.action  # type: ignore[union-attr]
     assert isinstance(action, ToggleSwitch) and action.isChecked()
+
+
+def test_a_choice_that_cant_be_used_is_a_status_not_a_dropdown(app):
+    window = _open()
+    refused = "Put the book in play to change it."
+    card = SettingCard(
+        "medallions", "Medallion Style", "", "", "", choice="Seasons",
+        usable=False, refused=refused,
+    )  # fmt: skip
+    control = window.page().settings._control(card)  # type: ignore[union-attr]
+    assert isinstance(control, StatusPill)
+    assert control.toolTip() == refused
 
 
 def test_the_medallions_card_shows_every_set_in_the_inspector(app):

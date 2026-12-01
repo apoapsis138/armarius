@@ -132,9 +132,12 @@ class SettingsChapter:
         """`card`'s switch, or the dropdown that shows its value and
         changes it."""
         p = self.p
-        if card.choice and seat.read_only():
-            # Whoever sits here can't change the saga: a status, not a dropdown.
-            return pill(STATUS, card.choice, p["text-accent"], p)
+        if card.choice and (seat.read_only() or not card.usable):
+            # Whoever sits here can't change the saga, or the choice can't be
+            # made now: a status, not a dropdown, still saying why.
+            status = pill(STATUS, card.choice, p["text-accent"], p)
+            status.setToolTip(card.refused)
+            return status
         if card.choice:
             chosen = pill(
                 SETTING,
