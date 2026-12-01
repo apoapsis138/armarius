@@ -43,7 +43,7 @@ from .catalog_filters import (
     LevelRange,
     Tick,
 )
-from .commands import Choice, blank, filter_values, passes, restored
+from .commands import Choice, blank, filter_values, has_words, passes, restored
 from .models import LAB_TEXT_KINDS, Book, Character, Covenant, Saga, Spell
 from .rules import book_seasons as bs
 from .rules import library
@@ -310,11 +310,10 @@ def matching(
 ) -> list[Choice]:
     """The `entries` whose name or search words have every word of
     `words` (any case, any order) and that pass every filter `chosen`."""
-    wanted = words.lower().split()
     return [
         entry
         for entry in entries
-        if all(w in f"{entry.label} {entry.search}".lower() for w in wanted)
+        if has_words(f"{entry.label} {entry.search}", words)
         and passes(entry, chosen, page.filters)
     ]
 

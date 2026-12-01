@@ -391,6 +391,13 @@ def in_headings(
     return sorted(range(len(choices)), key=lambda i: first[under[i]])
 
 
+def has_words(text: str, typed: str) -> bool:
+    """Whether `text` has every word of `typed`, in any case and order:
+    a search's match, in every picker and page list."""
+    lower = text.lower()
+    return all(word in lower for word in typed.lower().split())
+
+
 def name_first(
     choices: Sequence[Choice], words: Sequence[str], under: Sequence[str] = ()
 ) -> list[int]:
