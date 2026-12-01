@@ -184,12 +184,21 @@ def clear_layout(holder: QLayout) -> None:
 class FlowLayout(QLayout):
     """Items left to right, starting a new row when the next one won't
     fit the width: a row of seals that wraps instead of widening the page.
-    Its height follows its width, so the page around it grows downward."""
+    Its height follows its width, so the page around it grows downward.
+    `row_spacing` is the gap between rows (`spacing` when not given). An
+    item wider than the whole width is given the width and the height it
+    then needs (a long fact on a card, wrapping)."""
 
-    def __init__(self, parent: QWidget | None = None, spacing: int = 4) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        spacing: int = 4,
+        row_spacing: int | None = None,
+    ) -> None:
         super().__init__(parent)
         self._items: list[QLayoutItem] = []
         self.setSpacing(spacing)
+        self._row_spacing = spacing if row_spacing is None else row_spacing
 
     def addItem(self, item: QLayoutItem) -> None:
         self._items.append(item)
@@ -236,8 +245,10 @@ class FlowLayout(QLayout):
         gap = self.spacing()
         for item in self._items:
             hint = item.sizeHint()
+            if hint.width() > area.width() > 0 and item.hasHeightForWidth():
+                hint = QSize(area.width(), item.heightForWidth(area.width()))
             if x > area.x() and x + hint.width() > area.right() + 1:
-                x, y, line = area.x(), y + line + gap, 0
+                x, y, line = area.x(), y + line + self._row_spacing, 0
             if move:
                 item.setGeometry(QRect(QPoint(x, y), hint))
             x += hint.width() + gap

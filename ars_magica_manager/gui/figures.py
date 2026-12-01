@@ -16,7 +16,7 @@ import math
 import random
 from collections.abc import Callable, Mapping, Sequence
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QEnterEvent,
@@ -31,6 +31,7 @@ from PySide6.QtGui import (
     QRadialGradient,
     QResizeEvent,
     QShowEvent,
+    QTextDocument,
 )
 from PySide6.QtWidgets import (
     QGridLayout,
@@ -52,9 +53,9 @@ from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
 from .style.paper import lift, shade
 from .style.pieces import initial_letter
-from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, M, S
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, L, M, S
 from .themes import Palette
-from .widgets import mix, serif, text
+from .widgets import FlowLayout, mix, serif, text
 
 #: How long a dial takes to wind up to its points, in milliseconds.
 WIND_MS = 1100
@@ -212,14 +213,67 @@ def fact_grid(
     return box
 
 
+class FactPair(QLabel):
+    """One of a card's facts on one line: its label in small capitals, then
+    its value; a value not set is a dim dash. A value longer than the card
+    is wide wraps, but non-breaking spaces hold the label and the value's
+    first word together, so a label never ends a line alone."""
+
+    def __init__(self, fact: cs.Fact, p: Palette) -> None:
+        self.label = fact.label
+        shown = (
+            f'<span style="color:{p["dim"]}">—</span>'
+            if fact.missing
+            else html.escape(fact.value)
+        )
+        label = html.escape(fact.label).replace(" ", "&nbsp;")
+        super().__init__(
+            f'<span style="font-size:{LABEL.size}pt; font-variant:small-caps;'
+            f' color:{p["label"]}">{label}</span>&nbsp;&nbsp;{shown}'
+        )
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self.setFont(serif(VALUE))
+        self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
+        self.setWordWrap(True)
+
+    def sizeHint(self) -> QSize:
+        """As wide as the pair on one line (a wrapping label would ask for
+        less, and wrap the pair sooner than it must)."""
+        document = QTextDocument()
+        document.setDefaultFont(self.font())
+        document.setDocumentMargin(0)
+        document.setHtml(self.text())
+        margins = self.contentsMargins()
+        width = math.ceil(document.idealWidth()) + margins.left() + margins.right()
+        return QSize(width, self.heightForWidth(width))
+
+
+def card_facts(facts: Sequence[cs.Fact], p: Palette) -> QWidget:
+    """A card's facts as label–value pairs along the line, a pair going
+    whole to the next line when it won't fit (the widget tree's
+    FlowLayout); a page's header and chapters keep `fact_grid`."""
+    box = QWidget()
+    flow = FlowLayout(box, spacing=L, row_spacing=XS)
+    flow.setContentsMargins(0, 0, 0, 0)
+    # A record the reader may not know of is named nowhere (viewing.facts).
+    for fact in viewing.facts(facts):
+        flow.addWidget(FactPair(fact, p))
+    return box
+
+
+#: The shortest text that opens with a drop cap, in characters: a line or
+#: two ("A nice place") reads better plain.
+DROP_CAP_LENGTH = 120
+
+
 def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     """Free text in the book face, with its formatting (markdown_text),
     opening with a rubricated initial that hangs beside it, as the
-    character's name does, when it opens with a letter; nothing recorded is
-    a dim italic line."""
+    character's name does, when it opens with a letter and is
+    DROP_CAP_LENGTH long or more; nothing recorded is a dim italic line."""
     if not words.strip():
         return text("Nothing recorded yet.", p["dim"], serif(VALUE, italic=True))
-    initial = initial and words[:1].isalpha()
+    initial = initial and words[:1].isalpha() and len(words.strip()) >= DROP_CAP_LENGTH
     shown = markdown_text(words[1:] if initial else words)
     body = text(to_html(shown, p), p["foreground"], serif(VALUE), wrap=True)
     body.setTextFormat(Qt.TextFormat.RichText)
@@ -284,7 +338,7 @@ def trait_list(
     grid.setVerticalSpacing(S)
     if not traits:
         grid.addWidget(
-            text("None recorded.", p["dim"], serif(LABEL, italic=True)), 0, 0
+            text("None recorded.", p["dim"], serif(VALUE, italic=True)), 0, 0
         )
     with_xp = any(xp)
     rows: list[_TraitRow] = []
@@ -996,8 +1050,8 @@ class BookSpine(QWidget):
     (the book bound thicker to hold them), and its level and quality at
     the foot; clicking it calls `clicked`."""
 
-    #: The title's size up the spine, in points.
-    TITLE_SIZE = 10.5
+    #: The title's size up the spine: the label size, read at a glance.
+    TITLE_SIZE = LABEL
 
     def __init__(self, spine: cs_cov.Spine, p: Palette) -> None:
         super().__init__()
