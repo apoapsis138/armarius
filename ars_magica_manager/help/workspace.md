@@ -191,12 +191,12 @@ The footer shows the keys that work where focus is at its left, and the ones tha
 ### Choosing from a list
 <!-- help: picker-keys -->
 
-Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…", and each letter typed narrows the list. The entries whose name has what you typed come first, then those whose other words have it.
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…", and each letter typed narrows the list. The entries whose name has each word you typed come first, then those whose other words have it.
 
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
 - **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
 - **Ctrl+L** empties the search box.
-- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them.
+- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no F3.
 - A row too long for the list ends in "…" beside a details pane, which shows it whole. In a list with none, such as Find's, a long row wraps onto the next line.
 
 ### Where you are, the details panel and the theme
@@ -271,12 +271,12 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 ### Choosing from a list
 <!-- help: picker-keys; gui -->
 
-Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. The entries whose name has what you typed come first, then those whose other words have it.
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. The entries whose name has each word you typed come first, then those whose other words have it.
 
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.
 - **Enter** or **Choose** takes the highlighted entry, and **Esc** or **Cancel** closes the list without choosing.
 - The clear button at the right of the search box, there once you've typed, empties it.
-- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them.
+- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no Show everything.
 - A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme
@@ -1420,8 +1420,8 @@ The filters apply as you change them:
 
 - **Search** looks in spell names and descriptions. Every word must match.
 - **Technique** and **Form** each match a spell's own Technique or Form.
-- **Level** runs from and to. A General spell shows only while neither end is set.
-- **Ritual**, ticked, lists only Ritual spells.
+- **Level** runs from and to, each from 0 to 100. A General spell, which can be learnt at any level, stays listed whatever is set.
+- **Type** lists only Ritual or only Formulaic spells.
 - **Book** is one sourcebook, or "Saga" for the saga's own spells.
 - **Show everything** also lists the spells the saga leaves out, marked "(not in play)".
 - **Clear filters** sets every filter back to any. The count beside it shows how many spells are listed.

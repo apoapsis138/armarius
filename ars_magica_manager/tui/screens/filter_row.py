@@ -21,11 +21,23 @@ from textual.message import Message
 from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 
 from ... import page_lists as pls
-from ...catalog_filters import Facet, Filter, LevelRange, Tick, any_label, count
+from ...catalog_filters import (
+    Facet,
+    Filter,
+    LevelRange,
+    Tick,
+    any_label,
+    clamp_level,
+    count,
+)
 from ...commands import Choice, blank, facet_options, search_prompt
 from ...markup import escape
 from ...page_lists import PageList
 from .widgets import FILTER_BAR_CLASS
+
+#: The columns a compact drop-down takes besides its words: a space either
+#: side and the arrow.
+SELECT_CHROME = 4
 
 
 class FilterRow(Vertical):
@@ -44,16 +56,19 @@ class FilterRow(Vertical):
     }
 
     /* A drop-down gives up width where the row is narrow (a sheet beside
-       the tree at 120 columns), so the last one stays on screen. */
+       the tree at 120 columns), so the last one stays on screen, but never
+       so much that its "Any Technique" is cut (its min-width, in compose). */
     FilterRow .filter-controls Select {
         width: 1fr;
         max-width: 17;
-        min-width: 10;
         margin-right: 1;
     }
 
+    /* A level from 0 to 100, and "from" before one is typed (no padding,
+       in compose), or the row's last drop-down runs off a sheet at 120
+       columns. */
     FilterRow .filter-controls Input {
-        width: 6;
+        width: 4;
         margin-right: 1;
     }
 
@@ -124,6 +139,8 @@ class FilterRow(Vertical):
                         compact=True,
                         **kept,
                     )
+                    # Never narrower than its "Any …" whole.
+                    select.styles.min_width = len(any_label(each.name)) + SELECT_CHROME
                     # One value or none narrows nothing (Facet.shows):
                     # hidden.
                     select.display = each.shows([v for _words, v in values])
@@ -131,13 +148,17 @@ class FilterRow(Vertical):
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
                     for end, typed in zip(("from", "to"), wanted, strict=True):
-                        yield Input(
+                        box = Input(
                             "" if typed is None else str(typed),
                             placeholder=end,
                             type="integer",
                             id=f"{key}-{end}",
                             compact=True,
                         )
+                        # Every column for the words: the app's padding
+                        # for a compact box would leave "fr".
+                        box.styles.padding = 0
+                        yield box
                 elif isinstance(each, Tick):
                     yield Checkbox(each.name, bool(wanted), id=key, compact=True)
         # Clear filters and the count share the line under the row, which
@@ -266,7 +287,13 @@ class FilterRow(Vertical):
             return
         each, end = found
         low, high = self.chosen[each.name]
-        typed = int(event.value) if event.value.lstrip("-").isdigit() else None
+        typed = (
+            clamp_level(int(event.value)) if event.value.lstrip("-").isdigit() else None
+        )
+        if typed is not None and str(typed) != event.value:
+            # Out of range, shown as the level it is taken as, as the
+            # desktop's box won't go past its ends.
+            event.input.value = str(typed)
         self._set(each.name, (typed, high) if end == "from" else (low, typed))
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -330,6 +357,8 @@ class PageListBar(Vertical):
         self._narrow = narrow
         self.prefix = prefix
         self._beside = list(beside)
+        #: The search and the filters the list was last shown for.
+        self._drawn: tuple[str, dict[str, Any]] | None = None
         entries = listed()
         self.row = FilterRow(
             page.filters, entries, prefix=prefix, chosen=pls.kept(page, entries)
@@ -366,10 +395,18 @@ class PageListBar(Vertical):
         the list's entries changed)."""
         if self._narrow is not None:
             self._narrow(dict(self.row.chosen), self._words())
+        self._drawn = (self._words(), dict(self.row.chosen))
         entries = self.listed()
         shown = self.matching(entries)
         self._show(shown)
         self.row.show_count(len(shown), len(entries))
+
+    def _changed(self) -> None:
+        """Show again after the search or a filter changed, unless it is
+        what is shown already (show_all's own changes, arriving after it):
+        drawn again, the list would let go of the row chosen."""
+        if (self._words(), self.row.chosen) != self._drawn:
+            self.refilter()
 
     def offer(self) -> None:
         """Offer the filters the values the entries listed now have (Show
@@ -381,12 +418,20 @@ class PageListBar(Vertical):
             pls.keep(self.page, self.row.chosen)
         self.refilter()
 
+    def show_all(self) -> None:
+        """Empty the search and set every filter to any, kept so, and show
+        every entry (Find landing on a row they hide)."""
+        self.query_one(f"#{self.prefix}-search", Input).value = ""
+        self.row.clear()
+        pls.keep(self.page, self.row.chosen)
+        self.refilter()
+
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == f"{self.prefix}-search":
             event.stop()
-            self.refilter()
+            self._changed()
 
     def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
         pls.keep(self.page, self.row.chosen)
-        self.refilter()
+        self._changed()

@@ -218,10 +218,11 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
         title = f"Add a spell {escape(character.name)} knows"
 
         def apply(spell_id: str) -> None:
-            known.append(KnownSpell(spell_id=spell_id))
+            spl.learn(character, spell_id)
 
         # Show everything adds the spells from books out of play; one the
-        # magus knows already is never listed, so can't be chosen twice.
+        # magus knows already is never listed, and learn refuses it should
+        # it be chosen all the same (a picker left open).
         return Choose(
             title,
             lambda: spell_choices(saga, {k.spell_id for k in known}),

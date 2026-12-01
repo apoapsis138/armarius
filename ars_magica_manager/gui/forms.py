@@ -748,9 +748,12 @@ class ChooseDialog(FormWindow):
             "what the rules say can't be taken), marked with why. F3 ticks or "
             "clears it."
         )
-        self.everything.toggled.connect(lambda on: self._list_everything(on, others))
-        #: Whether the list has Show everything, which nothing matching names.
-        self.has_others = others is not None
+        #: The entries Show everything adds, worked out once.
+        self.not_offered = others() if others is not None else []
+        self.everything.toggled.connect(self._list_everything)
+        #: Whether the list has Show everything (which nothing matching
+        #: names): only when it would add something.
+        self.has_others = bool(self.not_offered)
         self.everything.setVisible(self.has_others)
         self.bar.add_to_row(self.everything)
         self.list = self._make_list()
@@ -884,10 +887,8 @@ class ChooseDialog(FormWindow):
             return
         super().keyPressEvent(event)
 
-    def _list_everything(
-        self, on: bool, others: Callable[[], list[Choice]] | None
-    ) -> None:
-        self.choices = [*self.offered, *(others() if on and others else [])]
+    def _list_everything(self, on: bool) -> None:
+        self.choices = [*self.offered, *(self.not_offered if on else [])]
         self._extra = set()
         if self.step is not None:
             every = self.choices

@@ -20,7 +20,7 @@ from textual.pilot import Pilot
 from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Collapsible, Input, Select, Static
 
-from ars_magica_manager import catalog, storage
+from ars_magica_manager import catalog, saga_index, storage
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
     STORY_EVENT,
@@ -34,7 +34,11 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.models.devices import INVESTED
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import SelectableList, SpellListView
+from ars_magica_manager.tui.screens import (
+    SelectableList,
+    SpellListView,
+    WorkspaceScreen,
+)
 
 #: The spells catalog's filters in bar order: Technique, Form, Level,
 #: Type (Ritual or Formulaic), Book (catalog_filters).
@@ -158,6 +162,52 @@ async def test_a_magus_known_spells_search_filter_count_and_clear() -> None:
         assert _rows(view) == 3
 
 
+async def test_find_clears_the_known_spells_filters_that_hide_its_spell() -> None:
+    saga = _magus_saga()
+    storage.save_saga(saga)
+    pilum = next(
+        e
+        for e in saga_index.entries(saga)
+        if e.name == "Pilum of Fire" and e.kind == "Spell"
+    )
+    assert pilum.spot is not None
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        view.query_one(f"#known-spell-filter-{FORM}", Select).value = "Vim"
+        view.query_one("#known-spell-search", Input).value = "aegis"
+        assert await wait_until(pilot, lambda: _count(view, "known-spell") == (1, 3))
+        workspace = app.screen
+        assert isinstance(workspace, WorkspaceScreen)
+        workspace.open_spot(pilum.ref, pilum.spot)
+        rows = view.query_one("#known-spells-list", SelectableList)
+        assert await wait_until(
+            pilot, lambda: rows.chosen_text.startswith("Pilum of Fire")
+        )
+        # Chosen still once the cleared search and filters have been heard.
+        await pilot.pause()
+        assert rows.chosen_text.startswith("Pilum of Fire")
+        assert _count(view, "known-spell") == (3, 3)
+        assert view.query_one("#known-spell-search", Input).value == ""
+        assert view.query_one(f"#known-spell-filter-{FORM}", Select).is_blank()
+
+
+async def test_known_spells_filtered_to_nothing_say_nothing_matches() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        view.query_one("#known-spell-search", Input).value = "no spell is called this"
+        rows = view.query_one("#known-spells-list", SelectableList)
+        assert await wait_until(pilot, lambda: _count(view, "known-spell") == (0, 3))
+        labels = [label for _index, label in rows._rows]  # pyright: ignore[reportPrivateUsage]
+        assert labels == [f"[dim]{pls.NOTHING_MATCHES}[/]"]
+
+
 async def test_a_magus_known_spell_filters_fit_a_120_column_terminal() -> None:
     # The sheet beside the tree leaves the row about 80 columns, and Book,
     # the last drop-down, ran past its edge ("Any B").
@@ -172,6 +222,33 @@ async def test_a_magus_known_spell_filters_fit_a_120_column_terminal() -> None:
         book = view.query_one(f"#known-spell-filter-{BOOK}", Select)
         assert book.region.right <= row.content_region.right
         assert book.region.width >= len("Any Book") + 2
+
+
+async def test_any_technique_is_shown_whole_in_a_120_column_terminal() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        await pilot.pause()
+        technique = view.query_one("#known-spell-filter-0", Select)
+        label = technique.query_one("#label", Static)
+        assert str(label.render()) == "Any Technique"
+        assert label.region.width >= len("Any Technique")
+
+
+async def test_the_level_boxes_hold_from_and_100_in_a_120_column_terminal() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        await pilot.pause()
+        boxes = list(view.query(".filter-controls Input").results(Input))
+        assert [box.placeholder for box in boxes] == ["from", "to"]
+        assert all(box.content_region.width >= len("from") for box in boxes)
 
 
 async def test_a_spell_learnt_offers_its_form_on_the_filter_row() -> None:

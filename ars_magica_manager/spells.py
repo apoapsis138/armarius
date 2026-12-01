@@ -23,6 +23,7 @@ from .models import (
     SPELL_RANGES,
     SPELL_TARGETS,
     Character,
+    KnownSpell,
     Saga,
     Spell,
 )
@@ -53,6 +54,17 @@ def facets(spell: Spell, origin: str) -> tuple[tuple[str, str], ...]:
         (cf.TYPE, cf.RITUAL if spell.ritual else cf.FORMULAIC),
         (cf.BOOK, sourcebooks.SOURCEBOOKS.get(origin, origin)),
     )
+
+
+def learn(character: Character, spell_id: str) -> bool:
+    """Put a spell on `character`'s Known Spells, unless they know it
+    already: a spell is known once, its Mastery with it, so learning it
+    again is quietly refused. Whether it was learnt. (A General spell
+    known at another level is another spell, with its own id: DE p. 314.)"""
+    if any(k.spell_id == spell_id for k in character.spells_known):
+        return False
+    character.spells_known.append(KnownSpell(spell_id=spell_id))
+    return True
 
 
 def all_spell_ids(saga: Saga) -> set[str]:
