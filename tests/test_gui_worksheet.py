@@ -13,22 +13,25 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, section_buttons
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView, QWidget
 from screen_helpers import _sample_saga_with_covenant
 from support import offer_only
 
 from ars_magica_manager import creation, storage
+from ars_magica_manager.forms.worksheet import MARK_GLYPHS
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.editing import Section
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.manage import ModeToggle
 from ars_magica_manager.gui.pages import RecordHeader
+from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.gui.worksheet import WorksheetPage
+from ars_magica_manager.gui.worksheet import MeterBar, WorksheetPage, step_mark
 from ars_magica_manager.models import VirtueFlawInstance
 from ars_magica_manager.style import fonts
+from ars_magica_manager.worksheet_feedback import Meter
 
 
 @pytest.fixture(scope="module")
@@ -171,6 +174,33 @@ def test_each_step_is_drawn_with_the_sheets_own_pieces(app):
     # The page's header goes compact on a short window, as a record's does.
     assert isinstance(page.header, RecordHeader)
     assert page.header.compact
+
+
+@pytest.mark.parametrize("status", list(MARK_GLYPHS))
+def test_a_steps_rail_mark_is_drawn_in_its_states_colour(app, status):
+    p = SCRIPTORUM
+    # Drawn at twice the rail's 20 px; its most solid pixel is the ink.
+    image = step_mark(status, p).pixmap(40, 40).toImage()
+    ink = max(
+        (
+            image.pixelColor(x, y)
+            for x in range(image.width())
+            for y in range(image.height())
+        ),
+        key=QColor.alpha,
+    )
+    want = QColor(p[MARK_GLYPHS[status][1]])
+    assert ink.alpha() > 128
+    assert abs(ink.red() - want.red()) <= 8
+    assert abs(ink.green() - want.green()) <= 8
+    assert abs(ink.blue() - want.blue()) <= 8
+
+
+def test_a_steps_meters_are_labelled_as_its_fields_are(app):
+    meter = MeterBar(Meter("Native Language", 0, 75), SCRIPTORUM)
+    font = meter.label_font()
+    assert font.family() == fonts.SERIF
+    assert font.capitalization() == QFont.Capitalization.SmallCaps
 
 
 def test_a_rows_verbs_are_greyed_out_where_they_cant_act(app):

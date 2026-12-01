@@ -19,7 +19,7 @@ import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPixmap
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPaintEvent, QPixmap
 from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from .. import page_summary
@@ -31,7 +31,6 @@ from ..markup import escape
 from ..models import Character, Saga
 from ..references import Fact
 from ..rules import creation as rules
-from ..style import fonts
 from ..tables import Table
 from .character_sheet import TextBlock, aligned_parts, is_aligned
 from .editing import Chooser, Run, hint_line, section, verb_buttons
@@ -44,11 +43,6 @@ from .widgets import Codex, edit_button, scrolling_page, serif, table_view
 
 #: The record kinds' icons (artwork.ICON_NAMES).
 _ICONS = {"character": "character", "covenant": "covenant", "laboratory": "laboratory"}
-
-#: Where a check's mark (forms.worksheet.MARK_GLYPHS) is drawn from: the
-#: system's plain symbol face, so a mark takes its colour, where the
-#: fallback for a face without it is a coloured emoji (Windows).
-SYMBOL_FACE = "Segoe UI Symbol"
 
 
 class WorksheetPage(QWidget):
@@ -85,8 +79,7 @@ class WorksheetPage(QWidget):
         outer.addWidget(self.broken)
         self.codex = Codex(palette, page_summary.worksheet(saga, record))
         self.steps = rules.steps_for(record)
-        for step in self.steps:
-            status = rules.step_status(rules.checks(saga, record, step.key))
+        for step, status in ws.step_statuses(saga, record):
             self.codex.add(step.title, step_mark(status, palette), self._step(step))
         outer.addWidget(self.codex, 1)
 
@@ -230,7 +223,7 @@ class WorksheetPage(QWidget):
         return section(step.title, p, *above, body, buttons=[*verbs, *own])
 
 
-def step_mark(status: str, p: Palette) -> QIcon:
+def step_mark(status: rules.StepStatus, p: Palette) -> QIcon:
     """A step's one marker on the rail: the core's glyph for how its
     checks stand (forms.worksheet.MARK_GLYPHS), in its colour."""
     glyph, colour = wf.MARK_GLYPHS[status]
@@ -240,9 +233,7 @@ def step_mark(status: str, p: Palette) -> QIcon:
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    font = serif(VALUE)
-    font.setFamilies([SYMBOL_FACE, fonts.SERIF])
-    painter.setFont(font)
+    painter.setFont(serif(VALUE, symbols=True))
     painter.setPen(QColor(p[colour]))
     painter.drawText(QRectF(0, 0, side, side), Qt.AlignmentFlag.AlignCenter, glyph)
     painter.end()
@@ -254,9 +245,7 @@ def book_text(words: str, p: Palette) -> TextBlock:
     sheet's running text is; a check's mark, which the book face hasn't,
     from the symbol face."""
     block = TextBlock(words, p)
-    font = serif(VALUE)
-    font.setFamilies([fonts.SERIF, fonts.RUNIC, SYMBOL_FACE])
-    block.setFont(font)
+    block.setFont(serif(VALUE, symbols=True))
     return block
 
 
@@ -278,20 +267,7 @@ def budget_view(words: str, p: Palette) -> QWidget:
             runs[-1][1].append(line)
         else:
             runs.append((kind, [line]))
-    parts = [
-        fact_grid(
-            [
-                Fact(label, plain(value).strip())
-                for label, value in map(aligned_parts, lines)
-            ],
-            p,
-        )
-        if kind == "aligned"
-        else TextBlock("\n".join(lines), p, mono=True)
-        if kind == "columns"
-        else book_text("\n".join(lines), p)
-        for kind, lines in runs
-    ]
+    parts = [_run_view(kind, lines, p) for kind, lines in runs]
     if len(parts) == 1:
         return parts[0]
     box = QWidget()
@@ -301,6 +277,19 @@ def budget_view(words: str, p: Palette) -> QWidget:
     for part in parts:
         column.addWidget(part)
     return box
+
+
+def _run_view(kind: str, lines: list[str], p: Palette) -> QWidget:
+    """One run of a budget's lines, by its kind (budget_view)."""
+    if kind == "aligned":
+        facts = [
+            Fact(label, plain(value).strip())
+            for label, value in map(aligned_parts, lines)
+        ]
+        return fact_grid(facts, p)
+    if kind == "columns":
+        return TextBlock("\n".join(lines), p, mono=True)
+    return book_text("\n".join(lines), p)
 
 
 class MeterBar(QWidget):
@@ -319,6 +308,11 @@ class MeterBar(QWidget):
     def colour(self) -> str:
         return self.p["text-error"] if self.meter.over else self.p["accent"]
 
+    @staticmethod
+    def label_font() -> QFont:
+        """What the bar is, labelled as a sheet's field is (fact_grid)."""
+        return serif(LABEL, caps=True)
+
     def paintEvent(self, event: QPaintEvent) -> None:
         meter, p = self.meter, self.p
         painter = QPainter(self)
@@ -332,8 +326,8 @@ class MeterBar(QWidget):
             whole.width() - label_width - words_width - 12,
             12,
         )
-        painter.setFont(serif(LABEL))
-        painter.setPen(QColor(p["foreground"]))
+        painter.setFont(self.label_font())
+        painter.setPen(QColor(p["label"]))
         painter.drawText(
             QRectF(0, 0, label_width - 8, whole.height()),
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -348,6 +342,7 @@ class MeterBar(QWidget):
             filled.setWidth(max(track.width() * share, track.height()))
             painter.setBrush(QColor(self.colour()))
             painter.drawRoundedRect(filled, 6, 6)
+        painter.setFont(serif(LABEL))
         painter.setPen(QColor(p["text-error"] if meter.over else p["label"]))
         painter.drawText(
             QRectF(track.right() + 12, 0, words_width, whole.height()),

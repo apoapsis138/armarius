@@ -71,7 +71,7 @@ Record = Character | Covenant | Laboratory
 
 #: How each creation check stands: its glyph and the palette colour it is
 #: drawn in, which the desktop's rail draws as a step's one marker.
-MARK_GLYPHS: dict[str, tuple[str, str]] = {
+MARK_GLYPHS: dict[rules.StepStatus, tuple[str, str]] = {
     "pass": ("✔", "text-success"),
     "warn": (PROBLEM_GLYPH, "text-error"),
     "advice": (TODO_GLYPH, "text-warning"),
@@ -80,7 +80,7 @@ MARK_GLYPHS: dict[str, tuple[str, str]] = {
 
 #: How each creation check stands, as a mark (markup: "dim" is a style of
 #: its own, the rest palette colours).
-MARKS: dict[str, str] = {
+MARKS: dict[rules.StepStatus, str] = {
     status: f"[{colour if colour == 'dim' else '$' + colour}]{glyph}[/]"
     for status, (glyph, colour) in MARK_GLYPHS.items()
 }
