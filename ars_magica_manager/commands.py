@@ -31,7 +31,7 @@ from . import record_links
 from .catalog_filters import CATALOGS, KIND, CatalogFilters, Facet, Filter
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
-from .markup import escape
+from .markup import escape, plain
 from .models import Saga
 
 
@@ -149,16 +149,15 @@ class Choose:
     help_id: str = ""
     #: The filters offered above the list, in order, each narrowing it to
     #: the entries with the value chosen (Choice.facets). A catalog picker
-    #: whose catalog is in catalog_filters.CATALOGS gives none and takes
-    #: its catalog's (`bar`); one still giving its own keeps them. Without
-    #: `headings`, a list with any is headed by each entry's value of the
-    #: first.
+    #: gives none: it takes its catalog's from catalog_filters.CATALOGS
+    #: (`bar`). A filter heads nothing: only `headings` does.
     filters: tuple[str, ...] = ()
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
     #: The filter whose value heads the list's entries, declared apart
-    #: from the filters; a catalog picker's comes from its catalog.
+    #: from the filters ("" for A-Z with none); a catalog picker's comes
+    #: from its catalog.
     headings: str = ""
     #: What the list holds, in the plural ("spells"), which its search
     #: prompt names (search_prompt); "" for a plain "Search…".
@@ -177,6 +176,11 @@ class Choose:
             raise ValueError(
                 f"{self.title!r}: a catalog picker, and only one, names its catalog"
             )
+        if self.kind is PickerKind.CATALOG and (self.filters or self.headings):
+            raise ValueError(
+                f"{self.title!r}: a catalog picker takes its filters and "
+                "headings from the registry (catalog_filters.CATALOGS)"
+            )
         if (self.kind is PickerKind.MENU) != bool(self.anchor):
             raise ValueError(
                 f"{self.title!r}: a menu, and only one, names the button that asks it"
@@ -192,6 +196,9 @@ class Choose:
 
 #: The heading a Choose's recent entries are listed under.
 RECENT = "Recent"
+#: The heading Show everything's entries are listed under, after the
+#: offered ones, in a list with no headings of its own.
+NOT_OFFERED = "Not offered"
 
 
 #: The search hint of a list of spells, whose search matches their Arts.
@@ -224,9 +231,9 @@ def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
 
 
 def _declared(step: Choose) -> CatalogFilters | None:
-    """The registry's filters and headings for `step`: a catalog picker
-    that gives no filters of its own."""
-    return None if step.filters else CATALOGS.get(step.catalog)
+    """The registry's filters and headings for `step`, a catalog picker
+    (None for any other, or a catalog with none declared)."""
+    return CATALOGS.get(step.catalog)
 
 
 def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
@@ -316,27 +323,54 @@ def passes(
     )
 
 
-def heading(step: Choose, choice: Choice) -> str:
+def heading(step: Choose, choice: Choice, offered: bool = True) -> str:
     """The heading `choice` is listed under: its value of the step's
-    headings filter, else of its catalog's, else (a list not yet
-    declaring headings) of its first filter; "" for none."""
+    headings filter, or its catalog's; "" for a list declaring none (a
+    filter alone heads nothing). In a list with none, an entry only Show
+    everything lists (not `offered`) goes under NOT_OFFERED."""
     declared = _declared(step)
-    by = step.headings or (
-        declared.headings if declared is not None else next(iter(step.filters), "")
-    )
-    return facet(choice, by) if by else ""
+    by = step.headings or (declared.headings if declared is not None else "")
+    if by:
+        return facet(choice, by)
+    return "" if offered else NOT_OFFERED
 
 
-def in_headings(step: Choose, choices: Sequence[Choice]) -> list[int]:
+def in_headings(
+    step: Choose, choices: Sequence[Choice], offered: int | None = None
+) -> list[int]:
     """The positions of `choices` gathered under their headings, each
     heading once, in the order the headings first come (Show everything's
-    entries joining the offered ones under the same Form); in their own
-    order within one."""
-    under = [heading(step, choice) for choice in choices]
+    entries joining the offered ones under the same Form, or after them
+    all under NOT_OFFERED); in their own order within one. The first
+    `offered` are offered (all by default), the rest Show everything's."""
+    first_other = len(choices) if offered is None else offered
+    under = [heading(step, choice, i < first_other) for i, choice in enumerate(choices)]
     first: dict[str, int] = {}
     for each in under:
         first.setdefault(each, len(first))
     return sorted(range(len(choices)), key=lambda i: first[under[i]])
+
+
+def name_first(
+    choices: Sequence[Choice], words: Sequence[str], under: Sequence[str] = ()
+) -> list[int]:
+    """The positions of `choices` (those a search for the lower-cased
+    `words` matched), the entries whose name has every word first, then
+    those matched by their other words; ranked within each run of
+    entries under one heading (`under`, by position; none: one run), in
+    their own order otherwise. An entry's name is its label up to the
+    first double space ("Pilum of Fire  [dim]PeIg 15[/]")."""
+
+    def named(choice: Choice) -> bool:
+        name = plain(choice.label).split("  ", 1)[0].lower()
+        return all(word in name for word in words)
+
+    # Each entry's run: how many times the heading changed before it.
+    run, runs = 0, [0] * len(choices)
+    for i in range(1, len(under)):
+        run += under[i] != under[i - 1]
+        runs[i] = run
+    return sorted(range(len(choices)), key=lambda i: (runs[i], not named(choices[i])))
 
 
 def not_offered(choice: Choice, why: str) -> Choice:

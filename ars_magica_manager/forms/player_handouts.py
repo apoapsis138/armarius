@@ -122,8 +122,9 @@ def _copies(reads: Reads, kept: handout_list.Kept) -> Command:
 #: the anchor of each button that opens the reader's own list (it and the
 #: sheet's Open Handouts), which a Handout's menu drops from.
 MINE = "my_handouts"
-#: What a player's own list filters by (Choice.facets).
-FILTERS = ("Folder", "Session", "Kind", "Story")
+#: What a player's own list filters by (Choice.facets), and heads it.
+FOLDER = "Folder"
+FILTERS = (FOLDER, "Session", "Kind", "Story")
 #: What to do with one of the player's own Handouts.
 OPEN, RENAME, PIN, MOVE = "open", "rename", "pin", "move"
 #: The list's first entry: search the words of the copies, on the host.
@@ -308,6 +309,7 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
             empty="None of your Handouts holds those words.",
             help_id=HELP_ID,
             filters=FILTERS,
+            headings=FOLDER,
             kind=PickerKind.RECORD,
         )
 
@@ -373,6 +375,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
         empty="Nothing has been shown to you yet.",
         help_id=HELP_ID,
         filters=FILTERS,
+        headings=FOLDER,
         kind=PickerKind.RECORD,
     )
 

@@ -323,7 +323,7 @@ async def test_the_armarium_filters_come_back_and_find_clears_them() -> None:
 
 
 #: The Region's filters in bar order: Tribunal, Region, Kind (page_lists).
-KIND = 2
+REGION, KIND = 1, 2
 
 
 def _lines(view: Widget, list_id: str) -> list[str]:
@@ -349,6 +349,8 @@ async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
         assert shown == total > 1
         kind = view.query_one(f"#region-filter-{KIND}", Select)
         assert str(kind.prompt) == "Any Kind"
+        # The saga's one region offers no choice (Facet.shows): hidden.
+        assert not view.query_one(f"#region-filter-{REGION}", Select).display
         kind.value = "Town"
         assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
         assert any("Soest" in line for line in _lines(view, "region-lords-list"))
@@ -412,20 +414,27 @@ async def test_slash_on_the_region_goes_to_its_search() -> None:
         )
 
 
-async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def _handouts_saga(stories: int) -> Saga:
+    """A saga with a Handout of no Story and one for each of `stories`
+    Stories (the first The Black Tower)."""
     saga = _sample_saga_with_covenant()
-    saga.covenants[0].diary.append(
-        CovenantDiaryEntry(
-            1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st1"
-        )
-    )
-    saga.handouts = [
-        Handout("h1", title="Of nothing"),
-        Handout("h2", title="Of the tower", story_id="st1"),
+    names = [
+        ("st1", "The Black Tower", "Of the tower"),
+        ("st2", "The Drowned Mill", "Of the mill"),
     ]
-    storage.save_saga(saga)
+    saga.handouts = [Handout("h0", title="Of nothing")]
+    for story_id, name, title in names[:stories]:
+        saga.covenants[0].diary.append(
+            CovenantDiaryEntry(
+                1220, name=name, category=STORY_EVENT, status="Open", id=story_id
+            )
+        )
+        saga.handouts.append(Handout(f"h-{story_id}", title=title, story_id=story_id))
+    return saga
+
+
+async def test_the_handouts_bar_hides_a_story_filter_with_one_story() -> None:
+    storage.save_saga(_handouts_saga(stories=1))
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(140, 50)) as pilot:
         await _open_workspace(pilot)
@@ -434,18 +443,35 @@ async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
         view = _view(app, "_saga_content_view")
         await _show_tab(pilot, app, "tab-content-handouts")
         assert _count(view, "handout") == (2, 2)
+        assert not view.query_one("#handout-filter-0", Select).display
+        assert not view.query_one("#handout-clear", Button).display
+
+
+async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage.save_saga(_handouts_saga(stories=2))
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _open_workspace(pilot)
+        await _select(pilot, app, ("saga_content",))
+        assert await wait_until(pilot, lambda: _view(app, "_saga_content_view"))
+        view = _view(app, "_saga_content_view")
+        await _show_tab(pilot, app, "tab-content-handouts")
+        assert _count(view, "handout") == (3, 3)
+        assert view.query_one("#handout-filter-0", Select).display
         view.query_one("#handout-search", Input).value = "nothing"
-        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 3))
         assert any(
             "Of nothing" in line for line in _lines(view, "content-handouts-list")
         )
         view.query_one("#handout-search", Input).value = ""
         view.query_one("#handout-filter-0", Select).value = "The Black Tower"
-        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 3))
         view.query_one("#handout-clear", Button).press()
-        assert await wait_until(pilot, lambda: _count(view, "handout") == (2, 2))
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (3, 3))
         view.query_one("#handout-filter-0", Select).value = "The Black Tower"
-        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 3))
 
     monkeypatch.setattr(handouts, "_CHOSEN", {})
     again = ArsMagicaManagerApp()
@@ -456,7 +482,7 @@ async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
         view = _view(again, "_saga_content_view")
         await _show_tab(pilot, again, "tab-content-handouts")
         assert view.query_one("#handout-filter-0", Select).value == "The Black Tower"
-        assert _count(view, "handout") == (1, 2)
+        assert _count(view, "handout") == (1, 3)
         lines = _lines(view, "content-handouts-list")
         assert any("Of the tower" in line for line in lines)
         assert not any("Of nothing" in line for line in lines)

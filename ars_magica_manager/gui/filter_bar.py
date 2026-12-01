@@ -1,12 +1,14 @@
 """The filter bar over a desktop picker, built from the core's
 declaration of its filters (commands.bar, catalog_filters): the search
 box with the count, Show everything and Clear filters at its right, then
-the filters on one row under it.
+the filters on a row under it, which goes on to a second line where they
+don't fit.
 
 Each kind of filter draws its own way (Builder over the declaration): a
 facet of 2 to 4 values as chips, filled when chosen; a facet of more, or
 one declared never chips (Book), as a drop-down; a level range as From
-and To; a tick as a check box.
+and To; a tick as a check box. A facet whose values change in number (Show
+everything) is drawn again by the same rule.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import (
     ANY_LEVEL,
+    FlowLayout,
     chip_row,
     clear_layout,
     filter_choice,
@@ -42,7 +45,7 @@ from .widgets import (
     text,
 )
 
-#: How narrow a filter's control may be squeezed (pixels).
+#: How narrow the search box may be squeezed (pixels).
 SHRINK_TO = 48
 
 
@@ -82,81 +85,90 @@ class FilterBar(QWidget):
         self.clear = QPushButton("Clear filters")
         self.clear.setFont(serif(LABEL))
         self.clear.clicked.connect(self.clear_filters)
-        self.clear.setVisible(bool(self.filters))
         top.addWidget(self.clear)
         column.addLayout(top)
         #: Each filter's control, by its name.
         self.controls: dict[str, Any] = {}
         #: The facets drawn as chips, with the values they offer.
         self._chips: dict[Facet, list[str]] = {}
-        #: The filters, in the declaration's order.
-        self.row = QHBoxLayout()
-        # Tight, as one group: a spell picker's five fit its width.
-        self.row.setSpacing(XS)
+        #: The facets hidden, offering one value or none (Facet.shows).
+        self._hidden: set[str] = set()
+        #: The filters, in the declaration's order: each control at its
+        #: whole width, the row going on to a second line where they don't
+        #: fit (a large font, a narrow picker) rather than cut one to "A…"
+        #: or widen the picker.
+        self.row = FlowLayout(spacing=XS)
+        column.addLayout(self.row)
         for each in self.filters:
             self._add(each, filter_values(choices, each.name))
-        # Each drop-down and range takes its full width where there's room
-        # and gives some up where there isn't (a large font, a narrow
-        # picker), so the row widens the picker only for its chips and
-        # ticks. Chips keep their whole words: a drop-down's chosen value
-        # can be read in its list, a cut chip's can't. A tick keeps its
-        # whole label ("Ritual", not "Ritua").
-        whole_width = [self.controls[each.name] for each in self._chips]
-        for index in range(self.row.count()):
-            item = self.row.itemAt(index)
-            control = item.widget() if item is not None else None
-            if isinstance(control, QCheckBox):
-                control.setMinimumWidth(control.sizeHint().width())
-            elif control is not None and not any(control is c for c in whole_width):
-                control.setMinimumWidth(
-                    min(control.minimumSizeHint().width(), SHRINK_TO)
-                )
+        self._show_clear()
         self.search.setMinimumWidth(SHRINK_TO)
-        self.row.addStretch(1)
-        column.addLayout(self.row)
 
     def _add(self, each: Filter, found: list[str]) -> None:
         if isinstance(each, Facet):
             values = each.values(found)
-            if each.draws_as_chips(values):
-                holder = QWidget()
-                QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
-                self.controls[each.name] = holder
-                self._chips[each] = values
-                self._draw_chips(each, values)
-                self.row.addWidget(holder)
-                return
-            combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
-            # As wide as "Any Technique", not as its longest value (a
-            # book's whole title), so the row fits the picker's width.
-            combo.setSizeAdjustPolicy(
-                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-            )
-            combo.setMinimumContentsLength(len(cf.any_label(each.name)))
-            combo.currentIndexChanged.connect(
-                lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
-            )
-            self.controls[each.name] = combo
-            # A facet nothing listed has (a Tribunal's lands before any
-            # place names one) offers nothing to choose.
-            if not values:
-                combo.hide()
-            self.row.addWidget(combo)
+            self.row.addWidget(self._facet_control(each, values))
+            self._show_facet(each, values)
         elif isinstance(each, LevelRange):
             low, high = level_box(f"{each.name} from"), level_box("to")
+            # From and To stay on one line together.
+            ends = QWidget()
+            pair = QHBoxLayout(ends)
+            pair.setContentsMargins(0, 0, 0, 0)
+            pair.setSpacing(XS)
             for spin in (low, high):
                 spin.valueChanged.connect(
                     lambda _v, name=each.name, ends=(low, high): self._set(
                         name, tuple(_level(s) for s in ends)
                     )
                 )
-                self.row.addWidget(spin)
+                pair.addWidget(spin)
+            self.row.addWidget(ends)
             self.controls[each.name] = (low, high)
         elif isinstance(each, Tick):
             tick = QCheckBox(each.name)
             tick.toggled.connect(lambda on, name=each.name: self._set(name, on))
             self.controls[each.name] = tick
             self.row.addWidget(tick)
+
+    def _facet_control(self, each: Facet, values: list[str]) -> QWidget:
+        """`each`'s control for `values`, chips or a drop-down as their
+        number says, kept in `controls` by its name."""
+        if each.draws_as_chips(values):
+            holder = QWidget()
+            QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
+            self.controls[each.name] = holder
+            self._chips[each] = values
+            self._draw_chips(each, values)
+            return holder
+        self._chips.pop(each, None)
+        combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
+        # As wide as "Any Technique", not as its longest value (a book's
+        # whole title), so the row fits the picker's width.
+        combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        combo.setMinimumContentsLength(len(cf.any_label(each.name)))
+        combo.currentIndexChanged.connect(
+            lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
+        )
+        self.controls[each.name] = combo
+        return combo
+
+    def _show_facet(self, each: Facet, values: list[str]) -> None:
+        """Show `each` only while it offers a choice (Facet.shows); hidden,
+        it wants any."""
+        shown = each.shows(values)
+        self.controls[each.name].setVisible(shown)
+        if shown:
+            self._hidden.discard(each.name)
+        else:
+            self._hidden.add(each.name)
+            self._chosen[each.name] = None
+
+    def _show_clear(self) -> None:
+        """Clear filters only while some filter is on show."""
+        self.clear.setVisible(any(f.name not in self._hidden for f in self.filters))
 
     def _draw_chips(self, each: Facet, values: list[str]) -> None:
         holder: QWidget = self.controls[each.name]
@@ -205,12 +217,19 @@ class FilterBar(QWidget):
 
     def offer(self, choices: Sequence[Choice]) -> None:
         """Offer each facet the values `choices` have (Show everything
-        adding books out of play), keeping what is chosen."""
+        adding books out of play), keeping what is chosen; a facet left
+        with one value is hidden, and one given more shown."""
         for each in self.filters:
             if not isinstance(each, Facet):
                 continue
             values = each.values(filter_values(choices, each.name))
+            if each.draws_as_chips(values) != (each in self._chips):
+                # Chips or a drop-down as the values now number, as if
+                # the bar were built with them.
+                old = self.controls[each.name]
+                self.row.replace(old, self._facet_control(each, values))
             control = self.controls[each.name]
+            self._show_facet(each, values)
             if each in self._chips:
                 if self._chosen[each.name] not in values:
                     self._chosen[each.name] = None
@@ -224,16 +243,18 @@ class FilterBar(QWidget):
             for value in values:
                 control.addItem(value, value)
             control.setCurrentIndex(max(0, control.findData(self._chosen[each.name])))
-            control.setVisible(bool(values))
             control.blockSignals(False)
             self._chosen[each.name] = control.currentData()
+        self._show_clear()
 
     def choose(self, chosen: dict[str, Any]) -> None:
         """Set each filter to what `chosen` wants (a page list's kept
         filters, or a picker's remembered ones, read back), the list
-        redrawn once."""
+        redrawn once; a hidden facet stays at any."""
         changed, self._changed = self._changed, lambda: None
         for each in self.filters:
+            if each.name in self._hidden:
+                continue
             wanted = chosen.get(each.name, each.blank)
             control = self.controls[each.name]
             if each in self._chips:
@@ -295,14 +316,18 @@ def page_list_bar(
     and the search first, for a list the core narrows (the Region's, whose
     Edit and Delete act on the rows shown)."""
     start = pls.kept(page, listed())
-    had = [start]
+    # What the bar wanted last; None until `choose(start)` sets it, which
+    # writes nothing even where the bar can't take what was kept (a
+    # hidden facet's value).
+    had: list[dict[str, Any] | None] = [None]
 
     def changed() -> None:
-        if bar.wanted() != had[0]:
-            had[0] = bar.wanted()
-            pls.keep(page, had[0])
+        now = bar.wanted()
+        if had[0] is not None and now != had[0]:
+            pls.keep(page, now)
+        had[0] = now
         if narrow is not None:
-            narrow(bar.wanted(), bar.search.text())
+            narrow(now, bar.search.text())
         entries = listed()
         shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
         show(shown)

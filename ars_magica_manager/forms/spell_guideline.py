@@ -8,13 +8,12 @@ from collections.abc import Callable
 from typing import Any
 
 from ..arts import FORMS, TECHNIQUES
+from ..catalog_filters import BOOK, FORM, TECHNIQUE
 from ..commands import Choice, Choose, Picked, PickerKind, not_offered
 from ..markup import escape
 from ..models import Saga, SpellDesign, SpellGuidelineDef
 from ..rules import spell_guidelines as sg
 
-#: The filters above the list: each guideline's Form, then its Technique.
-FORM, TECHNIQUE = "Form", "Technique"
 #: What the picker shows with no guideline chosen.
 NONE_CHOSEN = "(none: type the base level)"
 
@@ -25,7 +24,11 @@ def _choice(guideline: SpellGuidelineDef) -> Choice:
         guideline.id,
         escape(f"{guideline.summary} ({sg.cite(guideline)})"),
         search=f"{sg.arts(guideline)} {guideline.summary}",
-        facets=((FORM, guideline.form), (TECHNIQUE, guideline.technique)),
+        facets=(
+            (TECHNIQUE, guideline.technique),
+            (FORM, guideline.form),
+            *((BOOK, book) for book in sg.books(guideline)),
+        ),
     )
 
 
@@ -44,8 +47,9 @@ def choose_guideline(
     apply: Callable[[Any], Any] = Picked,
 ) -> Choose:
     """The guideline a spell's design takes its Arts and base level from,
-    under its Form (filter by Form or Technique); the guidelines of books
-    out of play only on asking. `current` is the one chosen now."""
+    under its Form, with the spell guidelines' filters (Technique, Form,
+    Book; catalog_filters.CATALOGS); the guidelines of books out of play
+    only on asking. `current` is the one chosen now."""
 
     def choices() -> list[Choice]:
         return [_choice(g) for g in sorted(sg.offered(saga), key=_order)]
@@ -59,7 +63,6 @@ def choose_guideline(
             not_offered(_choice(g), "book not in play")
             for g in sorted(sg.not_offered(saga), key=_order)
         ],
-        filters=(FORM, TECHNIQUE),
         help_id="invent-spell-guideline",
         things="guidelines",
         kind=PickerKind.CATALOG,

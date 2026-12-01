@@ -74,6 +74,7 @@ from ..commands import (
     heading,
     in_headings,
     memory_key,
+    name_first,
     passes,
     picker_memory,
     restored,
@@ -726,6 +727,8 @@ class ChooseDialog(FormWindow):
         super().__init__(title, p, "Choose", parent)
         self.offered = choices
         self.choices = choices
+        #: The positions in `choices` of Show everything's entries.
+        self._extra: set[int] = set()
         self.chosen: Any = None
         #: The Choose drawn, for its filters and recent entries.
         self.step = step
@@ -751,22 +754,7 @@ class ChooseDialog(FormWindow):
         self.everything.setVisible(self.has_others)
         self.bar.add_to_row(self.everything)
         self.list = self._make_list()
-        self.details = QLabel()
-        self.details.setTextFormat(Qt.TextFormat.RichText)
-        self.details.setWordWrap(True)
-        self.details.setAlignment(Qt.AlignmentFlag.AlignTop)
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(self.details)
-        #: Under the preview, for a list with an entry to read (a long
-        #: catalog entry): on while such an entry is highlighted.
-        self.read_button = edit_button(READ_IN_FULL, p, self.read_in_full, "lab_text")
-        self.read_button.setEnabled(False)
-        details = QWidget()
-        beside = QVBoxLayout(details)
-        beside.setContentsMargins(0, 0, 0, 0)
-        beside.addWidget(scroll, 1)
-        beside.addWidget(self.read_button, 0, Qt.AlignmentFlag.AlignLeft)
+        details = self._make_details(p)
         split = QSplitter()
         split.addWidget(self.list)
         split.addWidget(details)
@@ -820,6 +808,27 @@ class ChooseDialog(FormWindow):
         )
         filters.search.setClearButtonEnabled(True)
         return filters
+
+    def _make_details(self, p: Palette) -> QWidget:
+        """The highlighted entry's details beside the list (`details`),
+        scrolling, with Read in full under them."""
+        self.details = QLabel()
+        self.details.setTextFormat(Qt.TextFormat.RichText)
+        self.details.setWordWrap(True)
+        self.details.setAlignment(Qt.AlignmentFlag.AlignTop)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.details)
+        #: Under the preview, for a list with an entry to read (a long
+        #: catalog entry): on while such an entry is highlighted.
+        self.read_button = edit_button(READ_IN_FULL, p, self.read_in_full, "lab_text")
+        self.read_button.setEnabled(False)
+        details = QWidget()
+        beside = QVBoxLayout(details)
+        beside.setContentsMargins(0, 0, 0, 0)
+        beside.addWidget(scroll, 1)
+        beside.addWidget(self.read_button, 0, Qt.AlignmentFlag.AlignLeft)
+        return details
 
     def _make_list(self) -> QListWidget:
         """The list of choices: one line a row, a row too long for it
@@ -878,16 +887,20 @@ class ChooseDialog(FormWindow):
         self, on: bool, others: Callable[[], list[Choice]] | None
     ) -> None:
         self.choices = [*self.offered, *(others() if on and others else [])]
+        self._extra = set()
         if self.step is not None:
             every = self.choices
-            self.choices = [every[i] for i in in_headings(self.step, every)]
+            order = in_headings(self.step, every, len(self.offered))
+            self.choices = [every[i] for i in order]
+            self._extra = {at for at, i in enumerate(order) if i >= len(self.offered)}
         self.bar.offer(self.choices)
         self.refilter(self.search.text())
 
     def refilter(self, words: str) -> None:
         """List the choices whose label or search words have every word
-        typed and that every filter lets through, under their headings;
-        with nothing typed or chosen, the recent ones first."""
+        typed and that every filter lets through, under their headings,
+        those whose name has the words first (name_first); with nothing
+        typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
         if self.step is not None and self.memory is not None and chosen != self._had:
@@ -904,8 +917,20 @@ class ChooseDialog(FormWindow):
             if all(word in haystack for word in wanted) and passes(
                 choice, chosen, self.filters
             ):
-                under = heading(self.step, choice) if self.step is not None else ""
+                under = (
+                    heading(self.step, choice, index not in self._extra)
+                    if self.step is not None
+                    else ""
+                )
                 listed.append((under, choice, index))
+        if wanted:
+            # What is typed is in no recent entry's list (narrowed).
+            order = name_first(
+                [choice for _, choice, _ in listed],
+                wanted,
+                [under for under, _, _ in listed],
+            )
+            listed = [listed[i] for i in order]
         heading_now = ""
         for under, choice, index in listed:
             if under and under != heading_now:

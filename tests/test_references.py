@@ -19,7 +19,15 @@ from ars_magica_manager import (
     references,
     transfer,
 )
-from ars_magica_manager.commands import Act, Choose, Form, Go, Picked, Refuse
+from ars_magica_manager.commands import (
+    Act,
+    Choose,
+    Form,
+    Go,
+    Picked,
+    Refuse,
+    heading,
+)
 from ars_magica_manager.forms import go_to as go_to_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
@@ -149,6 +157,8 @@ def test_go_to_lists_what_the_page_names_and_ends_with_go():
     assert isinstance(step, Choose)
     choices = step.choices()
     assert [c.value for c in choices] == [r for _label, r in named]
+    # Each listed under what the page names it as.
+    assert [heading(step, c) for c in choices] == [label for label, _r in named]
     assert step.apply(choices[0].value) == Go(Ref("creatures", "aeolus", "Aeolus"))
     # A page that names nothing has nothing to go to.
     studium = saga.neighbour("studium")
