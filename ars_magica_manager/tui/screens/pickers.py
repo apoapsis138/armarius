@@ -28,7 +28,12 @@ from textual.widgets.option_list import Option
 from ... import catalog, sourcebooks
 from ... import spells as spl
 from ...catalog_filters import NOTHING_MATCHES_UNFILTERED, nothing_listed
-from ...commands import SPELL_SEARCH_HINT, has_words, search_prompt
+from ...commands import (
+    RECENT,
+    SPELL_SEARCH_HINT,
+    has_words,
+    search_prompt,
+)
 from ...hosting import ConfinedFolder
 from ...markup import escape
 from ...models import (
@@ -364,6 +369,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
                 can_show_more=False,
                 filtered=False,
                 own=self.empty_message,
+                key="F3",
             )
             option_list.add_option(Option(escape(said), disabled=True))
             return
@@ -373,11 +379,15 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._update_books_note()
         matches = self._match(candidates, needle) if needle else candidates
         self._filled(matches)
+        # What the list says under it, as the desktop decides it too.
         said = nothing_listed(
+            listed=len(matches),
+            records=sum(not self._is_action(e) for e in matches),
             narrowed=bool(needle) or self._filtering(),
             can_show_more=self._narrowed and not self._show_other_books,
             filtered=self._has_filters(),
             own=self.empty_message,
+            key="F3",
         )
         nothing = Option(escape(said), disabled=True)
         if not matches:
@@ -387,10 +397,15 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         first = next((e for e in matches if not self._is_action(e)), None)
         self._show_details(first if first is not None else matches[0])
 
-        options = []
+        options: list[Option | None] = []
         heading = ""
         for entry in matches:
-            if (under := self._heading(entry)) and under != heading:
+            under = self._heading(entry)
+            if heading == RECENT and under != RECENT:
+                # A rule after the recent entries (None draws one), so what
+                # follows doesn't read as recent too.
+                options.append(None)
+            if under and under != heading:
                 options.append(Option(f"[b]{escape(under)}[/]", disabled=True))
             heading = under
             item_id = self._item_id(entry)
@@ -399,8 +414,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             if not self._in_play(entry):
                 label += f"  [dim]({self._out_of_play_note(entry)})[/]"
             options.append(Option(label, id=item_id))
-        if first is None and (needle or self._filtering()):
-            # Only actions are left: the list still says nothing matches.
+        if said:
+            # No record is listed, only actions: the list still says why.
             options.append(nothing)
         option_list.add_options(options)
         lead = first if first is not None else matches[0]

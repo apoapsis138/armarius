@@ -14,8 +14,17 @@ from typing import Any
 import pytest
 from screen_helpers import _sample_saga_with_covenant
 
-from ars_magica_manager import fights, references, saga_content, scenes
-from ars_magica_manager.catalog_filters import CATALOGS, KIND, Facet
+from ars_magica_manager import atlas, fights, references, saga_content, scenes
+from ars_magica_manager.catalog_filters import (
+    CATALOGS,
+    KIND,
+    NOTHING_MATCHES,
+    NOTHING_MATCHES_ALL_SHOWN,
+    NOTHING_MATCHES_SHOW_MORE,
+    NOTHING_MATCHES_UNFILTERED,
+    Facet,
+    nothing_listed,
+)
 from ars_magica_manager.commands import (
     OTHER,
     Answer,
@@ -36,10 +45,12 @@ from ars_magica_manager.commands import (
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import go_to, travel
 from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.forms.neighbour import choose_ruler
 from ars_magica_manager.memberships import choose_member
 from ars_magica_manager.models import (
     CREATURE_FIGHTER,
+    Book,
     Character,
     Combatant,
     Creature,
@@ -48,6 +59,7 @@ from ars_magica_manager.models import (
     Neighbour,
     Saga,
 )
+from ars_magica_manager.record_links import CHARACTERS, MAPS_KIND, SHOWABLE
 
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
 
@@ -794,3 +806,74 @@ def test_a_character_of_a_type_the_app_does_not_name_keeps_its_own_kind() -> Non
     stranger = Character(id="hrolf", name="Hrolf", type="hireling")
 
     assert references.kind_word(stranger) == "Hireling"
+
+
+def test_every_record_picker_names_its_kinds_from_one_place() -> None:
+    """Place on Map and a Scene's Show name a record's kind as every
+    other record picker does (references.KIND_WORDS): a place is a
+    neighbour, so both say Neighbours."""
+    saga = Saga(id="s", name="Saga")
+    saga.neighbours.append(Neighbour(id="ruin", name="The Ruin", kind="place"))
+    saga.creatures.append(Creature(id="dog", name="Black Dog"))
+    pinned = {facet(c, KIND) for c in atlas.pinnable(saga, "map")}
+    assert pinned == {references.KIND_WORDS["neighbours"], "Creatures"}
+    for kind in SHOWABLE:
+        if kind not in (CHARACTERS, MAPS_KIND):
+            assert scenes.showable_heading(kind) == references.KIND_WORDS[kind]
+    assert atlas.KIND_LABELS == {k: references.KIND_WORDS[k] for k in atlas.SHOWN_KINDS}
+    assert references.KIND_WORDS["neighbours"] == "Neighbours"
+
+
+def test_buying_a_saga_book_names_its_kinds_in_the_plural() -> None:
+    saga = _sample_saga_with_covenant()
+    covenant = saga.covenants[0]
+    saga.books = [
+        Book(
+            id="a", name="On Flame", type="Art Summa", art="Ignem", level=10, quality=10
+        ),
+        Book(id="b", name="On Riding", type="Ability Summa", level=3, quality=8),
+        Book(id="o", name="A Psalter", type="Other"),
+    ]
+    step = worksheet_forms.saga_book(saga, covenant)
+    everything = [*step.choices(), *(step.others() if step.others else [])]
+    assert {facet(c, KIND) for c in everything} == {
+        "Art Summae",
+        "Ability Summae",
+        "Other books",
+    }
+
+
+def test_what_an_empty_picker_says_is_decided_once_for_both_front_ends() -> None:
+    def said(**given: Any) -> str:
+        found = {
+            "listed": 3,
+            "records": 2,
+            "narrowed": False,
+            "can_show_more": False,
+            "filtered": True,
+            "own": "No books to buy.",
+            **given,
+        }
+        return nothing_listed(**found)
+
+    # Nothing listed and nothing to loosen: the picker's own sentence.
+    assert said(listed=0, records=0) == "No books to buy."
+    # Show everything would list more: tick it.
+    assert said(listed=0, records=0, can_show_more=True) == NOTHING_MATCHES_SHOW_MORE
+    # Nothing left by a search or filter: nothing matches.
+    assert said(listed=0, records=0, narrowed=True, can_show_more=True) == (
+        NOTHING_MATCHES
+    )
+    assert said(listed=0, records=0, narrowed=True, filtered=False) == (
+        NOTHING_MATCHES_UNFILTERED
+    )
+    # Only an action left by a search or filter: still nothing matches.
+    assert said(listed=1, records=0, narrowed=True) == NOTHING_MATCHES_ALL_SHOWN
+    # Only an action, with nothing narrowing the list: the picker's own
+    # sentence says why there are no records (none: nothing said), or
+    # Show everything would list some.
+    assert said(listed=1, records=0) == "No books to buy."
+    assert said(listed=1, records=0, own="") == ""
+    assert said(listed=1, records=0, can_show_more=True) == NOTHING_MATCHES_SHOW_MORE
+    # A record listed: no sentence.
+    assert said() == ""

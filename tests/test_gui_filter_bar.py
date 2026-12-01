@@ -6,6 +6,7 @@ tick), and Clear filters. Add a spell is the first catalog picker on it."""
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 
 import pytest
 
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDialog,
+    QLabel,
     QPushButton,
     QSpinBox,
     QWidget,
@@ -806,6 +808,8 @@ def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
     dialog = step_dialog(_ruler_like(), SCRIPTORUM, None)
     assert isinstance(dialog, ChooseDialog)
     assert dialog.shown() == ["Type a name...", "Aelfgifu", "Matthias", "Wulfric"]
+    # It opens on the first record, not on the action above it.
+    assert dialog.list.currentItem().text() == "Aelfgifu"
     action, record = dialog.list.item(0).font(), dialog.list.item(1).font()
     assert action.italic() and not record.italic()
     assert action.family() == dialog.list.font().family()
@@ -824,6 +828,82 @@ def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
     # The highlight starts on the first record, so Enter takes it.
     assert dialog.shown() == ["Type a name...", "Wulfric"]
     assert dialog.list.currentItem().text() == "Wulfric"
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_an_empty_picker_says_what_the_terminal_says() -> None:
+    """catalog_filters.nothing_listed decides it for both front-ends."""
+    hidden = Choose(
+        "Buy one of the saga's books",
+        list,
+        commands.Picked,
+        empty="No books a new covenant may buy are in play.",
+        others=lambda: [Choice("On Flame", 1)],
+        kind=PickerKind.RECORD,
+    )
+    dialog = step_dialog(hidden, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert not dialog.empty.isHidden()
+    assert dialog.empty.text() == cf.NOTHING_MATCHES_SHOW_MORE
+    dialog.close()
+    only_an_action = replace(
+        _ruler_like(),
+        choices=lambda: [Choice("Type a name...", None, action=True)],
+        empty="No one in the saga to name.",
+    )
+    dialog = step_dialog(only_an_action, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    # An action alone still says why there are no records.
+    assert not dialog.empty.isHidden()
+    assert dialog.empty.text() == only_an_action.empty
+    dialog.close()
+    # With no sentence of its own, it says nothing over the action.
+    dialog = step_dialog(replace(only_an_action, empty=""), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.empty.isHidden()
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_recent_entries_sit_above_the_actions_with_a_rule_after_them() -> None:
+    step = replace(
+        _ruler_like(),
+        recent=lambda: [Choice("Matthias", 3, facets=((cf.KIND, "Magi"),))],
+    )
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    rows = [dialog.list.item(r) for r in range(dialog.list.count())]
+    texts = [row.text() for row in rows]
+    assert texts[:4] == [commands.RECENT, "Matthias", "", "Type a name..."]
+    rule = rows[2]
+    assert rule.flags() == Qt.ItemFlag.NoItemFlags
+    holder = dialog.list.itemWidget(rule)
+    assert holder is not None
+    # The line is drawn inside the room the row gives it, not clipped away,
+    # under the app style sheet's padding on every list row.
+    dialog.list.setStyleSheet("QListWidget::item { padding: 3px 4px; }")
+    dialog.show()
+    QApplication.processEvents()
+    line = holder.findChild(QLabel)
+    assert line is not None
+    assert holder.rect().contains(line.geometry())
+    assert dialog.shown() == [
+        "Matthias",
+        "Type a name...",
+        "Aelfgifu",
+        "Matthias",
+        "Wulfric",
+    ]
+    # Once the list is narrowed the recent block goes, and its rule with it.
+    QTest.keyClicks(dialog.search, "a")
+    assert commands.RECENT not in [
+        dialog.list.item(r).text() for r in range(dialog.list.count())
+    ]
+    assert all(
+        dialog.list.itemWidget(dialog.list.item(r)) is None
+        for r in range(dialog.list.count())
+    )
     dialog.close()
 
 

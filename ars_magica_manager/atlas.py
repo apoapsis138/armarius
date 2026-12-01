@@ -61,7 +61,7 @@ from .models import (
     Tribunal,
 )
 from .picture_files import safe_name
-from .references import Ref
+from .references import KIND_WORDS, Ref
 from .rules import sites
 
 #: The kinds of picture a map can be.
@@ -71,14 +71,10 @@ SUFFIXES = (".png", ".webp", ".jpg", ".jpeg")
 #: laboratory shows at its covenant's or place's pin.
 PIN_KINDS: tuple[str, ...] = ("covenants", "neighbours", "creatures")
 
-#: Every kind the Atlas shows, as its filter lists them.
+#: Every kind the Atlas shows, as its filter lists them, each named as
+#: every record picker names it (references.KIND_WORDS).
 SHOWN_KINDS: tuple[str, ...] = ("covenants", "laboratories", "neighbours", "creatures")
-KIND_LABELS: dict[str, str] = {
-    "covenants": "Covenants",
-    "laboratories": "Laboratories",
-    "neighbours": "Neighbours and places",
-    "creatures": "Creatures",
-}
+KIND_LABELS: dict[str, str] = {kind: KIND_WORDS[kind] for kind in SHOWN_KINDS}
 
 #: How far a new picture's proportions may stray from the old one's
 #: before the form says to check the pins.

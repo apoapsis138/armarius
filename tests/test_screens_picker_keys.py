@@ -156,7 +156,7 @@ async def test_an_empty_list_that_show_everything_would_fill_says_to_tick_it():
                     others=lambda: others,
                     kind=commands.PickerKind.RECORD,
                 ),
-                "Nothing matches: tick Show everything.",
+                "Nothing matches: press F3 for Show everything.",
             ),
             (
                 commands.Choose(

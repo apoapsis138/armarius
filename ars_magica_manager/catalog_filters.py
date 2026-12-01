@@ -35,29 +35,54 @@ NOTHING_MATCHES_UNFILTERED = "Nothing matches."
 NOTHING_MATCHES_SHOW_MORE = "Nothing matches: tick Show everything."
 
 
-def nothing_matches(can_show_more: bool, filtered: bool = True) -> str:
+def _show_more(sentence: str, key: str) -> str:
+    """`sentence` naming Show everything by its `key` where the front-end
+    has no box to tick (the terminal's F3)."""
+    if not key:
+        return sentence
+    return sentence.replace("tick Show everything", f"press {key} for Show everything")
+
+
+def nothing_matches(can_show_more: bool, filtered: bool = True, key: str = "") -> str:
     """What a list says when nothing is left, naming Show everything only
-    where it would list more (the list has it, not yet ticked), and the
-    filters only where it has some (`filtered`; Find has none)."""
+    where it would list more (the list has it, not yet ticked; by its
+    `key` where it has one), and the filters only where it has some
+    (`filtered`; Find has none)."""
     if not filtered:
-        return (
+        said = (
             NOTHING_MATCHES_SHOW_MORE if can_show_more else NOTHING_MATCHES_UNFILTERED
         )
-    return NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
+    else:
+        said = NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
+    return _show_more(said, key)
 
 
 def nothing_listed(
-    *, narrowed: bool, can_show_more: bool, filtered: bool, own: str = ""
+    *,
+    narrowed: bool,
+    can_show_more: bool,
+    filtered: bool,
+    own: str = "",
+    listed: int = 0,
+    records: int = 0,
+    key: str = "",
 ) -> str:
-    """What a list with nothing on it says, in every picker of both
-    front-ends: with words typed or a filter chosen (`narrowed`),
-    nothing_matches; else, where Show everything would list more, to tick
-    it; else the list's `own` sentence naming what's missing ("Every entry
-    is hidden already."), or just NOTHING_MATCHES_UNFILTERED."""
+    """What a picker says under its list ("" for nothing), the same in
+    both front-ends. Nothing while a record is listed (`records`). Else,
+    with words typed or a filter chosen (`narrowed`), nothing_matches;
+    else, where Show everything would list more, to tick it (the terminal
+    passes its `key`, F3); else the list's `own` sentence naming what's
+    missing ("Every entry is hidden already."). A list showing only
+    actions (`listed`, no records) says its own sentence or nothing; an
+    empty one without a sentence says NOTHING_MATCHES_UNFILTERED."""
+    if records:
+        return ""
     if narrowed:
-        return nothing_matches(can_show_more, filtered)
+        return nothing_matches(can_show_more, filtered, key)
     if can_show_more:
-        return NOTHING_MATCHES_SHOW_MORE
+        return _show_more(NOTHING_MATCHES_SHOW_MORE, key)
+    if listed:
+        return own
     return own or NOTHING_MATCHES_UNFILTERED
 
 

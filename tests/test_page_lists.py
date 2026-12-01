@@ -358,6 +358,25 @@ def test_known_spells_filter_a_general_spell_by_the_level_it_is_known_at() -> No
     assert shown(pls.SAGA_CONTENT_SPELLS, catalog, 25) == [0]
 
 
+def test_known_spells_search_matches_each_word_typed_as_the_pickers_do() -> None:
+    # Words in any order and any case, as commands.has_words matches them
+    # in every picker; both front-ends' Known Spells search goes through it.
+    saga = _sample_saga_with_covenant()
+    pilum = next(s for s in spl.all_spells(saga) if s.name == "Pilum of Fire")
+    magus = saga.characters[0]
+    magus.spells_known = [KnownSpell(spell_id=pilum.id)]
+    known = pls.known_spell_entries(saga, magus)
+    chosen = blank(pls.CHARACTER_SPELLS.filters)
+
+    def found(words: str) -> list[str]:
+        return [
+            e.label for e in pls.matching(pls.CHARACTER_SPELLS, known, words, chosen)
+        ]
+
+    assert found("FIRE pilum") == ["Pilum of Fire"]
+    assert found("pilum xyzzy") == []
+
+
 def test_chosen_filters_come_back_from_the_settings_file() -> None:
     entries = _spells()
     page = pls.SAGA_CONTENT_SPELLS

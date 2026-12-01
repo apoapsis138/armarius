@@ -631,6 +631,16 @@ def test_an_empty_list_with_nothing_typed_or_chosen_says_what_to_do():
     )
 
 
+def test_the_terminal_names_show_everythings_key():
+    # The terminal has no box to tick: Show everything is F3.
+    assert cf.nothing_listed(
+        narrowed=False, can_show_more=True, filtered=True, key="F3"
+    ) == ("Nothing matches: press F3 for Show everything.")
+    assert cf.nothing_listed(
+        narrowed=True, can_show_more=True, filtered=True, key="F3"
+    ) == ("Nothing matches: clear the filters or press F3 for Show everything.")
+
+
 def test_any_label_capitalises_only_game_terms():
     ordinary = ["region", "kind", "story", "holder", "type", "category", "tier", "from"]
     for name in ordinary:
