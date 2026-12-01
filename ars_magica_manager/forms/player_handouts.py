@@ -365,7 +365,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
         TITLE,
         lambda: (
             [
-                Choice("Search their words...", SEARCH),
+                Choice("Search their words...", SEARCH, action=True),
                 *_arranged_choices(reads, player_id, found),
             ]
             if found

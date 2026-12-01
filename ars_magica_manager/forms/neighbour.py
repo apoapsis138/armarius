@@ -136,18 +136,11 @@ def neighbour_fields(
 #: The Ruler or leader chooser's entry that types a name instead.
 TYPE_A_NAME = "\0name"
 
-#: How the chooser heads each kind of record it offers.
-_RULER_KINDS: tuple[tuple[str, str], ...] = (
-    ("characters", "Characters"),
-    ("neighbours", "Neighbours"),
-    ("creatures", "Bestiary"),
-)
-
 
 def _ruler_display(saga: Saga, value: Any) -> str:
     """The ruler as the field shows them: a record's name, or the name
     typed."""
-    for kind, _heading in _RULER_KINDS:
+    for kind in references.RULER_KINDS:
         found = references.find(saga, kind, value)
         if found is not None:
             return found.name
@@ -161,13 +154,13 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
     def choices() -> list[Choice]:
         found = [
             Choice(
-                "[i]Type a name...[/]",
+                "Type a name...",
                 TYPE_A_NAME,
                 "A ruler the saga has no record of: their name only.",
-                facets=((KIND, "A name"),),
+                action=True,
             )
         ]
-        for kind, heading in _RULER_KINDS:
+        for kind in references.RULER_KINDS:
             for record in getattr(saga, kind):
                 if record is neighbour:
                     continue
@@ -176,7 +169,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
                         escape(record.name),
                         record.id,
                         _ruler_detail(record),
-                        facets=((KIND, heading),),
+                        facets=((KIND, references.kind_word(record)),),
                     )
                 )
         return found
@@ -207,7 +200,6 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
         "Ruler or Leader",
         choices,
         apply,
-        headings=KIND,
         help_id="neighbour-ruler",
         kind=PickerKind.RECORD,
     )

@@ -117,7 +117,6 @@ def _choose_showable(saga: Saga) -> Command:
         ],
         Picked,
         empty="The saga has nothing with a page to show yet.",
-        headings=KIND,
         kind=PickerKind.RECORD,
     )
 

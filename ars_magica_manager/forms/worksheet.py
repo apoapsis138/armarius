@@ -38,6 +38,7 @@ from ..commands import (
 from ..form_spec import DialogField, pairs
 from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape
 from ..models import (
+    BOOK_TYPE_PLURALS,
     CRAFT_FIELDS,
     INCOME_TYPE_DEFAULTS,
     Ability,
@@ -1183,7 +1184,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
             book,
             bk.detail_text(saga, book),
             f"{book.type} {library.subject(book, saga)} {book.author} {book.language}",
-            facets=((KIND, book.type),),
+            facets=((KIND, BOOK_TYPE_PLURALS.get(book.type, book.type)),),
         )
 
     def books(over: bool) -> list[Choice]:

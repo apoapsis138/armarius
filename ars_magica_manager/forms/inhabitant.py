@@ -601,7 +601,7 @@ def add_inhabitant(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
     return Choose(
         f"Add a {inh.KIND_SINGULAR[kind]}",
         lambda: (
-            [Choice(new_entry_label(kind), None)]
+            [Choice(new_entry_label(kind), None, action=True)]
             + [Choice(grog_label(g), g, search=g.name) for g in grogs]
         ),
         lambda grog: inhabitant_form(
@@ -646,7 +646,7 @@ def _add_from_sheets(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose
     return Choose(
         f"Add a {inh.KIND_SINGULAR[kind]}",
         lambda: (
-            [Choice(NEW_PERSON, None)]
+            [Choice(NEW_PERSON, None, action=True)]
             + [Choice(label(c), c, search=c.name) for c in people]
         ),
         chosen,

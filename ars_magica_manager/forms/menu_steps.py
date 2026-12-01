@@ -409,7 +409,7 @@ def restore(saga: Saga, covenant: Covenant) -> Command:
     return Choose(
         f"Restore which {who}?",
         lambda: [
-            Choice(label(pair), i, facets=((KIND, inh.KIND_SINGULAR[pair[0]]),))
+            Choice(label(pair), i, facets=((KIND, inh.KIND_TITLES[pair[0]]),))
             for i, pair in enumerate(entries)
         ],
         lambda index: choose(entries[index]),

@@ -178,7 +178,8 @@ def test_choose_an_actor_filters_by_the_kinds_of_actor_only():
     (kind,) = commands.bar(choose, choose.choices())
     assert kind.name == "Kind"
     assert commands.filter_values(choose.choices(), kind.name) == [
-        "Characters",
+        "Magi",
+        "Grogs",
         "Creatures",
         "Neighbours",
     ]

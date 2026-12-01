@@ -22,6 +22,7 @@ from ..commands import Choice, Choose, Form, Picked, PickerKind, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
 from ..models import CalendarEntry, Character, Covenant, Saga
+from ..references import kind_word
 from ..rules import harm
 from ..rules import journeys as tr
 
@@ -82,7 +83,7 @@ def choose_traveller(saga: Saga, title: str = "Who Goes") -> Callable[[Any], Cho
         return Choose(
             title,
             lambda: [
-                Choice(escape(c.name), c.id, facets=((KIND, c.type.title()),))
+                Choice(escape(c.name), c.id, facets=((KIND, kind_word(c)),))
                 for c in sorted(saga.characters, key=lambda c: c.name)
                 if c.name
             ],

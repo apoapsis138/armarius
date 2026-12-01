@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from ars_magica_manager import fights, references, scenes
 from ars_magica_manager.catalog_filters import CATALOGS, KIND, Facet
 from ars_magica_manager.commands import (
     OTHER,
@@ -22,10 +23,24 @@ from ars_magica_manager.commands import (
     Finished,
     PickerKind,
     bar,
+    counted,
     drive,
     facet,
     heading,
+    in_headings,
     passes,
+)
+from ars_magica_manager.forms import go_to, travel
+from ars_magica_manager.forms.neighbour import choose_ruler
+from ars_magica_manager.memberships import choose_member
+from ars_magica_manager.models import (
+    CREATURE_FIGHTER,
+    Character,
+    Combatant,
+    Creature,
+    Link,
+    Neighbour,
+    Saga,
 )
 
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
@@ -292,9 +307,147 @@ def test_only_a_record_picker_takes_its_kinds_from_its_entries():
     assert bar(menu, entries) == ()
 
 
+def test_a_record_picker_with_a_kind_filter_lists_a_to_z_with_no_headings():
+    entries = [
+        Choice("Wulfric", 1, facets=((KIND, "Grogs"),)),
+        Choice("Aelfgifu", 2, facets=((KIND, "Magi"),)),
+        Choice("brother Kaspar", 3, facets=((KIND, "Companions"),)),
+        Choice("Matthias", 4, facets=((KIND, "Magi"),)),
+    ]
+    step = Choose("Who goes?", lambda: entries, print, kind=PickerKind.RECORD)
+    order = [entries[i].label for i in in_headings(step, entries)]
+    assert order == ["Aelfgifu", "brother Kaspar", "Matthias", "Wulfric"]
+    assert {heading(step, c) for c in entries} == {""}
+
+
+def test_an_action_entry_stays_on_top_whatever_kind_is_chosen():
+    typed = Choice("Type a name...", None, action=True)
+    entries = [*_people("Magi", "Grogs", "Magi"), typed]
+    step = Choose("Ruler or Leader", lambda: entries, print, kind=PickerKind.RECORD)
+    filters = bar(step, entries)
+    assert entries[in_headings(step, entries)[0]] is typed
+    magi = [c.label for c in entries if passes(c, {KIND: "Magi"}, filters)]
+    assert magi == ["Magi 0", "Magi 2", "Type a name..."]
+    # Never counted: the count is of records.
+    assert counted(entries) == 3
+
+
+def test_no_picker_is_headed_by_kind():
+    headed = [
+        where
+        for where, call in _chooses()
+        if isinstance(by := _keywords(call).get("headings"), ast.Name)
+        and by.id == "KIND"
+    ]
+    assert not headed, "a picker headed by Kind (list it A-Z): " + "; ".join(headed)
+
+
+def test_go_to_lists_what_a_page_names_a_to_z():
+    saga = Saga(id="s", name="Saga")
+    court = Neighbour(id="court", name="The Court", kind="faction")
+    for name in ("Wulfric", "Aelfgifu"):
+        saga.characters.append(Character(id=name.lower(), name=name, type="grog"))
+        court.links.append(Link("characters", name.lower()))
+    saga.neighbours.append(court)
+    step = go_to.go_to(saga, court)
+    assert isinstance(step, Choose) and not step.headings
+    entries = step.choices()
+    assert [entries[i].label for i in in_headings(step, entries)] == [
+        "Aelfgifu",
+        "Wulfric",
+    ]
+
+
+def test_a_record_picker_with_no_filter_keeps_its_own_order():
+    entries = [Choice("Winter", 1), Choice("Autumn", 2)]
+    step = Choose("Which season?", lambda: entries, print, kind=PickerKind.RECORD)
+    assert in_headings(step, entries) == [0, 1]
+
+
 @pytest.mark.parametrize(
     ("kind", "anchor"), [(PickerKind.MENU, ""), (PickerKind.RECORD, "Add")]
 )
 def test_a_menu_and_only_a_menu_names_its_button(kind: PickerKind, anchor: str):
     with pytest.raises(ValueError, match="names the button"):
         Choose("Add which?", list, print, kind=kind, anchor=anchor)
+
+
+def _kinds(step: Choose) -> set[str]:
+    return {facet(choice, KIND) for choice in step.choices() if not choice.action}
+
+
+def test_a_record_pickers_kinds_are_named_plural_as_the_glossary_names_them():
+    saga = Saga(id="s", name="Saga")
+    saga.characters += [
+        Character(id="m", name="Corvinus", type="magus"),
+        Character(id="c", name="Alys", type="companion"),
+        Character(id="mc", name="Brigid", type="mythic companion"),
+        Character(id="g", name="Wulfric", type="grog"),
+    ]
+    saga.creatures.append(Creature(id="cr", name="Black Dog"))
+    court = Neighbour(id="court", name="The Court", kind="faction")
+    saga.neighbours += [court, Neighbour(id="abbey", name="The Abbey")]
+    people = {"Magi", "Companions", "Grogs"}
+    traveller = travel.choose_traveller(saga)(None)
+    assert isinstance(traveller, Choose)
+    assert _kinds(traveller) == people
+    assert _kinds(choose_ruler(saga, court, None)) == {
+        *people,
+        "Creatures",
+        "Neighbours",
+    }
+    assert _kinds(choose_member(saga, court)) == {*people, "Creatures", "Neighbours"}
+    assert {kind for kind, _, _ in scenes.actor_choices(saga)} == {
+        *people,
+        "Creatures",
+        "Neighbours",
+    }
+
+
+def test_a_to_z_reads_an_accented_name_by_its_letter():
+    entries = [
+        Choice(name, i, facets=((KIND, kind),))
+        for i, (name, kind) in enumerate(
+            [("Wulfric", "Grogs"), ("Áillen", "Creatures"), ("Aelfgifu", "Magi")]
+        )
+    ]
+    step = Choose("Ruler or Leader", lambda: entries, print, kind=PickerKind.RECORD)
+    assert [entries[i].label for i in in_headings(step, entries)] == [
+        "Aelfgifu",
+        "Áillen",
+        "Wulfric",
+    ]
+
+
+def test_a_to_z_is_decided_from_the_filters_a_front_end_has_without_others():
+    calls: list[int] = []
+
+    def others() -> list[Choice]:
+        calls.append(1)
+        return [Choice("Zed", 9, facets=((KIND, "Grogs"),))]
+
+    entries = [
+        Choice("Wulfric", 1, facets=((KIND, "Grogs"),)),
+        Choice("Aelfgifu", 2, facets=((KIND, "Magi"),)),
+    ]
+    step = Choose(
+        "Who Goes", lambda: entries, print, kind=PickerKind.RECORD, others=others
+    )
+    filters = bar(step, entries)
+    calls.clear()
+    assert in_headings(step, entries, filters=filters) == [1, 0]
+    assert not calls
+
+
+def test_a_combatant_whose_creature_is_gone_is_another_figure():
+    saga = Saga(id="s", name="Saga")
+    gone = Combatant("Black Dog", CREATURE_FIGHTER, "dog")
+    assert fights.combatant_kind(saga, gone) == fights.OTHER_FIGURES
+    saga.creatures.append(Creature(id="dog", name="Black Dog"))
+    assert fights.combatant_kind(saga, gone) == "Creatures"
+
+
+def test_a_character_of_a_type_the_app_does_not_name_keeps_its_own_kind() -> None:
+    stranger = Character(id="hrolf", name="Hrolf", type="hireling")
+
+    assert references.kind_word(stranger) == "Hireling"
