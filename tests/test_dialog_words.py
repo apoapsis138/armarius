@@ -62,7 +62,7 @@ def _records(saga):
 def _walk():
     """Each (record, section, ops) the table hands out, once per section."""
     saga = everything_saga()
-    seen: set[str] = set()
+    seen: set[tuple[str, str]] = set()
     for record in _records(saga):
         for section, ops in section_verbs.ops_of(saga, record).items():
             if (type(record).__name__, section) in seen:
@@ -103,6 +103,8 @@ def test_titles_name_the_kind_with_its_article():
     assert add_title("Livestock") == "Add Livestock"
     assert cant_add_title("Work") == "Can't add a Work"
     assert cant_add_title("Raw Vis") == "Can't add Raw Vis"
+    # A kind named in the plural takes no article either.
+    assert add_title("Magus's Tokens") == "Add Magus's Tokens"
 
 
 def test_every_add_names_its_kind_and_says_add():
@@ -191,6 +193,45 @@ def test_no_label_says_what_blank_means():
         if "(blank" in label.lower()
     ]
     assert not wordy, "\n".join(wordy)
+
+
+def test_an_add_opened_from_more_says_add_too():
+    """More's Adds reach the same forms without the table's wording."""
+    from ars_magica_manager import (
+        hermetic_projects,
+        menagerie,
+        mobile_covenants,
+        staged_projects,
+    )
+    from ars_magica_manager.models import HermeticProject
+
+    saga = everything_saga()
+    covenant = saga.covenants[0]
+    project = HermeticProject()
+    forms = [
+        mobile_covenants.add_stop(saga, covenant),
+        menagerie.beast_form(saga, project, None),
+        staged_projects.stage_form(project, None),
+        staged_projects.work_form(saga, covenant, project, None),
+        hermetic_projects.work_form(saga, covenant, project, None),
+        hermetic_projects.device_form(project, None),
+    ]
+    wrong = [f"{f.title}: {f.save_label}" for f in forms if f.save_label != "Add"]
+    assert not wrong, wrong
+    edits = [
+        menagerie.beast_form(saga, project, menagerie.Beast()),
+        staged_projects.stage_form(project, staged_projects.ProjectStage()),
+    ]
+    assert all(f.save_label == "Save" for f in edits)
+
+
+def test_an_attack_names_its_name_and_its_total_apart():
+    """With "(blank …)" gone, the attack's name and its Attack total
+    can't share a label."""
+    from ars_magica_manager.forms.creature import attack_fields
+
+    labels = [f.label for f in attack_fields(None)]
+    assert len(labels) == len(set(labels)), labels
 
 
 def test_the_table_of_kinds_names_only_sections_with_an_add():

@@ -300,6 +300,7 @@ def stage_form(project: HermeticProject, stage: ProjectStage | None) -> Form:
         "Edit Stage" if stage is not None else add_title("Stage"),
         lambda: stage_fields(stage),
         apply,
+        save_label="Save" if stage is not None else "Add",
         help_id=STAGED_STAGES_SECTION,
     )
 
@@ -479,6 +480,7 @@ def work_form(
         lambda: work_fields(saga, covenant, project, work),
         apply,
         validate=validate_work,
+        save_label="Save" if work is not None else "Add",
         help_id=STAGE_WORKS_SECTION,
     )
 

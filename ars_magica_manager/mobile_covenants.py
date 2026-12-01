@@ -423,6 +423,7 @@ def add_stop(saga: Saga, covenant: Covenant) -> Form:
         apply,
         validate=stop_problem(covenant.stops, None),
         live=stop_live(saga, covenant),
+        save_label="Add",
         help_id=HELP_ID,
         inspector="What It Means",
     )

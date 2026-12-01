@@ -82,7 +82,7 @@ def test_specialization_sources_add_edit_delete_and_refuse_zero():
     assert ops.rows() == ["Terram +1 (Cave)"]
     edit = ops.edit(0)
     assert isinstance(edit, commands.Form)
-    assert edit.title == "Edit a Specialization source"
+    assert edit.title == "Edit a Specialization Source"
     _saved(edit, {"points": "-2"})
     assert lab.specialties[0].points == -2
     confirm = ops.remove(0)

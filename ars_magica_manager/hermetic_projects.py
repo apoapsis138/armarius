@@ -850,6 +850,7 @@ def work_form(
         lambda: work_fields(saga, covenant, project, work),
         apply,
         validate=validate_work,
+        save_label="Save" if work is not None else "Add",
         help_id=PROJECT_WORKS_SECTION,
     )
 
@@ -962,6 +963,7 @@ def device_form(project: HermeticProject, device: CraftDevice | None) -> Form:
         lambda: device_fields(device),
         apply,
         validate=validate_device,
+        save_label="Save" if device is not None else "Add",
         help_id=PROJECT_DEVICES_SECTION,
     )
 

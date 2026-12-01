@@ -56,8 +56,9 @@ _SAYS_A = frozenset(
 )
 _SAYS_AN = frozenset({"hour", "honour", "honourable", "honor", "honest", "heir"})
 
-#: Kinds with no plural: added without an article ("Add Raw Vis").
-UNCOUNTED = frozenset({"Livestock", "Raw Vis", "Vis"})
+#: Kinds with no plural, or named in the plural: added without an article
+#: ("Add Raw Vis").
+UNCOUNTED = frozenset({"Livestock", "Magus's Tokens", "Raw Vis", "Vis"})
 
 
 def a_or_an(word: str) -> str:

@@ -720,6 +720,7 @@ def beast_form(saga: Saga, project: HermeticProject, beast: Beast | None) -> For
         lambda: beast_fields(saga, beast),
         apply,
         validate=validate_beast,
+        save_label="Save" if beast is not None else "Add",
         help_id=BEASTS_SECTION,
     )
 

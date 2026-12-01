@@ -245,7 +245,7 @@ def specialty_ops(saga: Saga, lab: Laboratory) -> SectionOps:
         return Form(
             add_title("Specialization Source")
             if index is None
-            else "Edit a Specialization source",
+            else "Edit a Specialization Source",
             lambda: specialty_entry_fields(existing),
             apply,
             validate=specialty_entry_problem,

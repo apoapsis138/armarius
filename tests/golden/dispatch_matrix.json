@@ -1100,7 +1100,7 @@
       "active": "section-lab-specialties",
       "keys": {
         "a": "FieldsDialog: Add a Specialization Source",
-        "e": "FieldsDialog: Edit a Specialization source",
+        "e": "FieldsDialog: Edit a Specialization Source",
         "d": "ConfirmScreen",
         "m": "(disabled)",
         "slash": "(disabled)"
@@ -1891,7 +1891,7 @@
     "SheetSection#section-trib-tokens": {
       "active": "section-trib-tokens",
       "keys": {
-        "a": "FieldsDialog: Add a Magus's Tokens",
+        "a": "FieldsDialog: Add Magus's Tokens",
         "e": "FieldsDialog: Edit Tokens and Shards",
         "d": "ConfirmScreen",
         "m": "MenuScreen: Neutralize a Shard, The Tribunal's Longevity Ritual, Lend Vis from the Treasury, Repay a Loan of Vis",

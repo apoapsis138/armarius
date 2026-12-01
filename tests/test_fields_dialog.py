@@ -78,6 +78,18 @@ async def test_values_while_editing_are_lenient():
         assert (values["count"], values["weight"], values["kind"]) == (None, 1.0, None)
 
 
+async def test_a_number_box_shows_what_blank_means():
+    fields = [
+        DialogField("die", "Stress die", "optint", None, placeholder="Rolled"),
+        DialogField("weight", "Weight", "optfloat", None, placeholder="Unknown"),
+    ]
+    dialog, app = await _open(fields)
+    async with app.run_test(size=(100, 40)) as pilot:
+        await wait_until(pilot, lambda: dialog.is_mounted)
+        assert dialog.query_one("#fld-die", Input).placeholder == "Rolled"
+        assert dialog.query_one("#fld-weight", Input).placeholder == "Unknown"
+
+
 async def test_save_returns_every_non_info_field_parsed():
     dialog, app = await _open(_fields())
     async with app.run_test(size=(100, 40)) as pilot:

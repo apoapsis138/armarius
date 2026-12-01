@@ -425,7 +425,7 @@ def points_form(
     level = enchantment.modified_level(device, effect)
     same = benefit is not None and not benefit.granted_id
     return Form(
-        add_title("Magic Item") if benefit is None else "Edit a magic item",
+        add_title("Magic Item") if benefit is None else "Edit a Magic Item",
         lambda: points_fields(level, benefit if same else None),
         lambda values: save(saga, lab, benefit, choice, points_from(values)),
         validate=lambda values: points_problem(level, values),
@@ -445,7 +445,7 @@ def item_flow(
     """Add (`benefit` None) or edit what one effect gives the lab: the
     choice of effect, then the Virtue it grants or the points it buys.
     `chosen` (effect_value) is a new one's effect, when known."""
-    title = add_title("Magic Item") if benefit is None else "Edit a magic item"
+    title = add_title("Magic Item") if benefit is None else "Edit a Magic Item"
     if not effect_options(saga, lab, benefit):
         return Refuse(
             cant_add_title("Magic Item") if benefit is None else title,

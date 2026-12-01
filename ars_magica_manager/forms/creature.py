@@ -580,7 +580,7 @@ def attack_fields(attack: CreatureAttack | None) -> list[DialogField]:
     return [
         DialogField(
             "name",
-            "Attack",
+            "Name",
             "text",
             attr(attack, "name", ""),
             required=True,
