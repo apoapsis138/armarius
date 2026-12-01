@@ -83,7 +83,11 @@ def _people(saga: Saga, key: str, label: str, title: str, hint: str) -> DialogFi
         "picker",
         [],
         display=lambda chosen: "; ".join(name(c) for c in chosen) or "(no one named)",
-        items=ListEditor(name, travel_forms.choose_traveller(saga, title), title),
+        items=ListEditor(
+            name,
+            travel_forms.choose_traveller(saga, title, picker=f"hunt:{key}"),
+            title,
+        ),
         hint=hint,
     )
 

@@ -692,6 +692,7 @@ def choose_virtue_flaw(
         ),
         others=adder.others,
         kind=PickerKind.CATALOG,
+        picker="choose_virtue",
         catalog="virtues_flaws",
     )
 
@@ -793,6 +794,7 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         empty="(no more Virtues/Flaws available)",
         things=f"Laboratory {ADD_THINGS[side]}",
         kind=PickerKind.CATALOG,
+        picker="lab_virtue_or_flaw",
         catalog="lab_virtues_flaws",
     )
 
@@ -990,6 +992,7 @@ def virtue_flaw_ops(saga: Saga, owner: Owner, side: str | None = None) -> Sectio
             others=adder.others,
             things=ADD_THINGS[side],
             kind=PickerKind.CATALOG,
+            picker="add_virtue_or_flaw",
             catalog="virtues_flaws",
         )
 

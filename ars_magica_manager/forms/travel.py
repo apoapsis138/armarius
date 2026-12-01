@@ -76,8 +76,11 @@ def traveller_name(saga: Saga) -> Callable[[str], str]:
     return lambda character_id: _character_name(saga, character_id)
 
 
-def choose_traveller(saga: Saga, title: str = "Who Goes") -> Callable[[Any], Choose]:
-    """Who goes's chooser (and The Hunt's): one of the saga's characters."""
+def choose_traveller(
+    saga: Saga, title: str = "Who Goes", *, picker: str = "who_goes"
+) -> Callable[[Any], Choose]:
+    """Who goes's chooser (and The Hunt's, each field with a `picker` id
+    of its own): one of the saga's characters."""
 
     def choose(_current: Any = None) -> Choose:
         return Choose(
@@ -90,6 +93,7 @@ def choose_traveller(saga: Saga, title: str = "Who Goes") -> Callable[[Any], Cho
             Picked,
             empty="The saga has no characters.",
             kind=PickerKind.RECORD,
+            picker=picker,
         )
 
     return choose

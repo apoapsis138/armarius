@@ -159,6 +159,7 @@ def choose_member(saga: Saga, faction: Neighbour) -> Choose:
         empty="No characters, creatures or other neighbours yet.",
         help_id="section-nb-members",
         kind=PickerKind.RECORD,
+        picker="member",
     )
 
 

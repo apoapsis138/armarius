@@ -1699,4 +1699,5 @@ def mystagogue_experiment(
         lambda: [Choice(escape(saga.custom_cults[c].name), (c, d)) for c, d in found],
         start,
         kind=PickerKind.RECORD,
+        picker="which_cult",
     )

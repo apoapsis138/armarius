@@ -66,6 +66,7 @@ def choose_guideline(
         help_id="invent-spell-guideline",
         things="guidelines",
         kind=PickerKind.CATALOG,
+        picker="spell_guideline",
         catalog="spell_guidelines",
     )
 

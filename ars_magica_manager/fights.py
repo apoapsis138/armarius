@@ -704,6 +704,7 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
         chosen,
         help_id="fights",
         kind=PickerKind.RECORD,
+        picker="edit_combatant",
     )
 
 
@@ -751,6 +752,7 @@ def remove_combatant(saga: Saga, fight: Fight | None) -> Command:
         lambda: _combatant_choices(saga, fight),
         chosen,
         kind=PickerKind.RECORD,
+        picker="remove_combatant",
     )
 
 
@@ -930,6 +932,7 @@ def break_group(saga: Saga, fight: Fight | None) -> Command:
         ],
         chosen,
         kind=PickerKind.RECORD,
+        picker="break_up_group",
     )
 
 

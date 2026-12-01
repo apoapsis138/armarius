@@ -174,6 +174,8 @@ What a key asks comes in a picker of one of four kinds. A **catalog picker** (Vi
 
 A picker with filters has a row of them under its search box, the same in every picker of that catalog: a spell picker has **Technique**, **Form**, a **Level** from and to, **Type** (Ritual or Formulaic) and **Book**. Each list starts on "Any", and **Clear filters** puts them all back. A filter with only one value would narrow nothing, so it is left off the row: on Add a Virtue every entry is a Virtue, so there is no Type. One that `F3` gives more values comes back. Under the row, "312 of 1,319" says how many entries the list shows of those it has. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything." (`F3` shows everything), or, in a list with nothing more to show, "Nothing matches: clear the filters."
 
+A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own.
+
 A record picker whose entries are of more than one kind has a **Kind** filter on the same row, and lists them A to Z with no headings. Its kinds are named in the plural: Who Goes, listing a magus, a companion and a grog, can be narrowed to the Grogs; Choose a Picture to the Maps, Portraits or Handouts; Buy one of the saga's books to one type of book, such as its Lab Texts. A record picker whose entries are all of one kind has no Kind filter, only its search.
 
 An entry that does something rather than name a record, such as **A new picture file...** or a ruler's **Type a name...**, is in italic at the top of the list. It stays there whatever you type or choose, and the count leaves it out. The highlight starts on the first record under it, so Enter after typing a name picks that record.
@@ -191,12 +193,12 @@ The footer shows the keys that work where focus is at its left, and the ones tha
 ### Choosing from a list
 <!-- help: picker-keys -->
 
-Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…", and each letter typed narrows the list. The entries whose name has what you typed come first, then those whose other words have it.
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…", and each letter typed narrows the list. The entries whose name has each word you typed come first, then those whose other words have it.
 
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
 - **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
 - **Ctrl+L** empties the search box.
-- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them.
+- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no F3.
 - A row too long for the list ends in "…" beside a details pane, which shows it whole. In a list with none, such as Find's, a long row wraps onto the next line.
 
 ### Where you are, the details panel and the theme
@@ -249,7 +251,8 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A section's **Add**, **Edit** and **Delete** buttons act on that section. Edit and Delete act on the row or card last clicked in it, or the only one there is, and stay greyed out until there is one. Delete asks first.
 - A form, a picker and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
   - A picker is one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists with a search box over them. A **menu** is a few things to do next, such as Add's Weapon, Armor or Item: it drops from the button that asks it, even when its key asked it, and a click away closes it. A **question** has only answers to give, such as Delete or Cancel, and some have more beside them, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question is a window, so a click elsewhere leaves it open. Its main answer is on the right, any others between it and Cancel. Enter takes Cancel, so a slip changes nothing, unless the question names a safe answer: an import's duplicate takes Skip, as Cancel would drop the whole import.
-  - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, then **Show everything** and **Clear filters**, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, a **Type** of Ritual or Formulaic, and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any". A filter with only one value would narrow nothing, so it is left off the row: on Add a Virtue every entry is a Virtue, so there is no Type. One that Show everything gives more values comes back. When the filters don't fit on one line, as at a large text size, the row goes on to a second. **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything.", or, in a list with no Show everything or with it ticked, "Nothing matches: clear the filters."
+  - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, then **Show everything** and **Clear filters**, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, a **Type** of Ritual or Formulaic, and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any", such as "Any Form" or "Any type": only the game's own terms, such as Technique, Form, Tribunal and Book, keep their capital. A filter with only one value would narrow nothing, so it is left off the row: on Add a Virtue every entry is a Virtue, so there is no Type. One that Show everything gives more values comes back. When the filters don't fit on one line, as at a large text size, the row goes on to a second. **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything.", or, in a list with no Show everything or with it ticked, "Nothing matches: clear the filters."
+  - A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own.
   - A page list has the same bar over it: Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium. Its filters, not its search, are kept on this computer and come back the next time the app opens, never in the saga.
   - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list, a Show's copy or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
   - A picture, a Show's copy or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
@@ -270,12 +273,12 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 ### Choosing from a list
 <!-- help: picker-keys; gui -->
 
-Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. The entries whose name has what you typed come first, then those whose other words have it.
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. The entries whose name has each word you typed come first, then those whose other words have it.
 
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.
 - **Enter** or **Choose** takes the highlighted entry, and **Esc** or **Cancel** closes the list without choosing.
 - The clear button at the right of the search box, there once you've typed, empties it.
-- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them.
+- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no Show everything.
 - A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme
@@ -1419,8 +1422,8 @@ The filters apply as you change them:
 
 - **Search** looks in spell names and descriptions. Every word must match.
 - **Technique** and **Form** each match a spell's own Technique or Form.
-- **Level** runs from and to. A General spell shows only while neither end is set.
-- **Ritual**, ticked, lists only Ritual spells.
+- **Level** runs from and to, each from 0 to 100. A General spell, which can be learnt at any level, stays listed whatever is set.
+- **Type** lists only Ritual or only Formulaic spells.
 - **Book** is one sourcebook, or "Saga" for the saga's own spells.
 - **Show everything** also lists the spells the saga leaves out, marked "(not in play)".
 - **Clear filters** sets every filter back to any. The count beside it shows how many spells are listed.

@@ -6,11 +6,13 @@ Confirm: no Choose offers just two fixed answers."""
 from __future__ import annotations
 
 import ast
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import fights, references, scenes
 from ars_magica_manager.catalog_filters import CATALOGS, KIND, Facet
@@ -29,7 +31,9 @@ from ars_magica_manager.commands import (
     heading,
     in_headings,
     passes,
+    remembered,
 )
+from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import go_to, travel
 from ars_magica_manager.forms.neighbour import choose_ruler
 from ars_magica_manager.memberships import choose_member
@@ -256,6 +260,121 @@ def test_every_menu_names_the_button_that_asks_it():
         if _kind(call) == "MENU" and "anchor" not in _keywords(call)
     ]
     assert not unnamed, "a menu with no anchor=: " + "; ".join(unnamed)
+
+
+#: A picker id handed on by a helper that builds pickers for several
+#: callers (`picker=picker`), each caller writing its own.
+PASSED_ON = "picker"
+
+
+def _written_id(value: ast.expr | None) -> str:
+    """A picker id as written: a string, or an f-string whose fixed words
+    come first (f"hide_entry:{key}"); "" for anything else."""
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return value.value
+    if (
+        isinstance(value, ast.JoinedStr)
+        and value.values
+        and isinstance(value.values[0], ast.Constant)
+    ):
+        return ast.unparse(value)
+    return ""
+
+
+def _passes_it_on(node: ast.FunctionDef) -> bool:
+    """Whether the helper `node` builds a Choose with the id its caller
+    gives (`picker=picker`)."""
+    return any(
+        isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Name)
+        and call.func.id == "Choose"
+        and isinstance(given := _keywords(call).get(PASSED_ON), ast.Name)
+        and given.id == PASSED_ON
+        for call in ast.walk(node)
+    )
+
+
+def _called(call: ast.Call) -> str:
+    func = call.func
+    return func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+
+
+def _written_ids() -> list[tuple[str, str]]:
+    """Every picker id written in the package, where: given as `picker=`
+    to a Choose or to a helper that hands it on to one, or that helper's
+    default."""
+    trees = {
+        path.relative_to(ROOT).as_posix(): ast.parse(path.read_text(encoding="utf-8"))
+        for path in sorted(ROOT.rglob("*.py"))
+    }
+    helpers = {
+        node.name: node
+        for tree in trees.values()
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and _passes_it_on(node)
+    }
+    found = []
+    for where, tree in trees.items():
+        for node in ast.walk(tree):
+            values: list[ast.expr | None] = []
+            if isinstance(node, ast.Call) and _called(node) in {"Choose", *helpers}:
+                values = [
+                    k.value
+                    for k in node.keywords
+                    if k.arg == PASSED_ON
+                    and not (isinstance(k.value, ast.Name) and k.value.id == PASSED_ON)
+                ]
+            elif isinstance(node, ast.FunctionDef) and node.name in helpers:
+                args = node.args
+                values = [
+                    default
+                    for arg, default in zip(
+                        args.kwonlyargs, args.kw_defaults, strict=True
+                    )
+                    if arg.arg == PASSED_ON
+                ]
+            found += [(f"{where}:{v.lineno}", _written_id(v)) for v in values if v]
+    return found
+
+
+def test_every_catalog_and_record_picker_declares_an_id_of_its_own():
+    """Each list picker's filters are remembered under its id while the
+    app is open (Choose.picker), so each declares one where it is built,
+    or takes one its helper's callers each write, shared with no other
+    picker."""
+    missing = [
+        where
+        for where, call in _chooses()
+        if _kind(call) in {"CATALOG", "RECORD"}
+        and not _written_id(given := _keywords(call).get(PASSED_ON))
+        and not (isinstance(given, ast.Name) and given.id == PASSED_ON)
+    ]
+    assert not missing, "a list picker with no picker= id: " + "; ".join(missing)
+    written = _written_ids()
+    unwritten = [where for where, picker in written if not picker]
+    assert not unwritten, "a picker id not written out: " + "; ".join(unwritten)
+    counts = Counter(picker for _, picker in written)
+    shared = [f"{where} ({p})" for where, p in written if counts[p] > 1]
+    assert not shared, "pickers sharing an id: " + "; ".join(shared)
+
+
+def test_add_a_boon_and_add_a_hook_each_keep_their_own_filters():
+    """One helper builds both pickers; each keeps an id of its own."""
+    saga = _sample_saga_with_covenant()
+    covenant = saga.covenants[0]
+    boon = covenant_forms.add_boon_hook(saga, covenant, "Boon")
+    hook = covenant_forms.add_boon_hook(saga, covenant, "Hook")
+    assert boon.picker and hook.picker and boon.picker != hook.picker
+
+
+def test_a_filter_left_off_the_row_keeps_what_was_remembered_for_it():
+    kept = {"Form": "Ignem", "Book": "Covenants"}
+    chosen = {"Form": "Aquam", "Book": None}
+    assert remembered(kept, chosen, shown={"Form"}) == {
+        "Form": "Aquam",
+        "Book": "Covenants",
+    }
+    assert remembered(None, chosen, shown={"Form", "Book"}) == chosen
 
 
 def _people(*kinds: str) -> list[Choice]:

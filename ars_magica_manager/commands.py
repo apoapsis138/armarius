@@ -22,7 +22,13 @@ index in the section's list).
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Callable, Generator, MutableSequence, Sequence
+from collections.abc import (
+    Callable,
+    Collection,
+    Generator,
+    MutableSequence,
+    Sequence,
+)
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -180,6 +186,11 @@ class Choose:
     #: from; never matched against the button's words, so two sections'
     #: Adds each drop their own.
     anchor: str = field(default="", kw_only=True)
+    #: Which picker this is, fixed where it is declared ("add_spell"),
+    #: under which its filters are remembered while the app is open
+    #: (PickerMemory); never its title, so two pickers sharing a title
+    #: each remember their own. "" remembers nothing.
+    picker: str = field(default="", kw_only=True)
 
     def __post_init__(self) -> None:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
@@ -288,6 +299,54 @@ def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
 def blank(filters: Sequence[Filter]) -> dict[str, Any]:
     """Each of `filters` with nothing chosen, by name."""
     return {f.name: f.blank for f in filters}
+
+
+def restored(
+    filters: Sequence[Filter], saved: object, entries: Sequence[Choice]
+) -> dict[str, Any]:
+    """What each of `filters` wants, read back from `saved` (what was
+    chosen, by filter name) over `entries`: its blank where nothing was
+    kept, or what was kept is no longer offered (a facet's value no entry
+    has) or has the wrong shape. A record's name, as saved before facets
+    kept ids, still finds the one record of that name (Facet.restore)."""
+    chosen = blank(filters)
+    if not isinstance(saved, dict):
+        return chosen
+    for each in filters:
+        if each.name not in saved:
+            continue
+        offered = facet_options(each, entries) if isinstance(each, Facet) else []
+        chosen[each.name] = each.restore(saved[each.name], offered)
+    return chosen
+
+
+#: The filters each picker had last, while the app is open: what was
+#: chosen, by filter name, under the picker's declared id
+#: (Choose.picker). Each front-end's app object holds its own (a seat its
+#: own, never sent to the host), and nothing of it is saved; the typed
+#: search is never kept.
+PickerMemory = dict[str, dict[str, Any]]
+
+#: The name of the PickerMemory a front-end's app object holds.
+PICKER_MEMORY = "picker_filters"
+
+
+def picker_memory(holder: object) -> PickerMemory | None:
+    """The PickerMemory `holder` keeps (a front-end's app object), or None
+    for one that keeps none."""
+    kept = getattr(holder, PICKER_MEMORY, None)
+    return kept if isinstance(kept, dict) else None
+
+
+def remembered(
+    kept: object, chosen: dict[str, Any], shown: Collection[str]
+) -> dict[str, Any]:
+    """What a picker remembers of its filters once they change: each
+    filter on show (`shown`, by name) what it wants now (`chosen`), and
+    one left off the row (one value or none) what was `kept` for it, so
+    a narrower picker of the same id forgets nothing it couldn't show."""
+    before = kept if isinstance(kept, dict) else {}
+    return {**before, **{n: v for n, v in chosen.items() if n in shown}}
 
 
 def passes(

@@ -473,6 +473,7 @@ def add_boon_hook(saga: Saga, covenant: Covenant, kind: str) -> Choose:
         empty=f"(no more {kind}s available)",
         things=f"{kind}s",
         kind=PickerKind.CATALOG,
+        picker=f"add_boon_or_hook:{kind}",
         catalog="boons_hooks",
     )
 
@@ -827,6 +828,7 @@ def buy_from_goods(saga: Saga, covenant: Covenant) -> Choose:
         ],
         lambda good: _buy_good_form(saga, covenant, good),
         kind=PickerKind.CATALOG,
+        picker="buy_goods",
         catalog="goods",
     )
 

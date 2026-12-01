@@ -944,6 +944,7 @@ class AtlasChapter(QWidget):
                 empty="Every covenant, neighbour and creature is on this map.",
                 help_id="atlas-place",
                 kind=PickerKind.RECORD,
+                picker="place_on_map",
             ),
             chosen,
         )

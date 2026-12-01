@@ -3367,28 +3367,32 @@ Once shared, a spell stays shared.
 
 The filter bar above the list searches the spells' names and
 descriptions, and offers the same filters as the picker below:
-**Technique**, **Form**, **Level**, **Ritual** and **Book**.
+**Technique**, **Form**, **Level**, **Type** and **Book**.
 <!-- tui -->
 `/` moves to the search box.
 <!-- /tui -->
 **Clear filters** sets them all back to any, and the count beside it says
 how many spells are listed. The filters, not the search, are kept on this
 computer for every character's Known Spells, and come back the next time
-the app opens.
+the app opens. When nothing is left, the list says "Nothing matches".
+**Find** landing on a spell the search or filters hide clears them, so
+the spell is shown and chosen.
 
 The picker lists the spells under their Form, in the book's order, with
 the [filters](help:workspace-keys) above them: **Technique**, **Form**, a
-**Level** from and to (a General spell shows only while neither is
-set), a **Type** of Ritual or Formulaic, and **Book**. It offers only
-spells from books in play that the magus doesn't know yet.
+**Level** from and to (each from 0 to 100), a **Type** of Ritual or
+Formulaic, and **Book**. A General spell, which can be learnt at any
+level, stays listed whatever Level is set, here and in the list above.
+It offers only spells from books in play that the magus doesn't know
+yet, and a spell is never learnt twice.
 <!-- tui -->
 F3 lists the spells of books out of play too,
 <!-- /tui -->
 <!-- gui -->
 **Show everything** lists the spells of books out of play too,
 <!-- /gui -->
-each marked "(book not in play)". A spell the magus knows already is
-never listed.
+each marked "(book not in play)", when there are any. A spell the magus
+knows already is never listed.
 A spell already known from a book that goes out of play stays, marked "(not in play)".
 
 A demon-hunter's spells say what they do at their level (Realms of Power: The Infernal pp. 121-122, with the Errata's levels):

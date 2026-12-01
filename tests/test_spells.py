@@ -5,7 +5,8 @@ from ars_magica_manager import page_lists as pls
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager import spells as sp
 from ars_magica_manager.arts import FORMS, TECHNIQUES
-from ars_magica_manager.commands import blank
+from ars_magica_manager.commands import Choose, blank
+from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import (
     Character,
     KnownSpell,
@@ -203,8 +204,9 @@ def test_the_spells_lists_search_and_filters_narrow_it_and_combine():
     # A Form is the spell's own: Eyes of the Cat is MuCo(An).
     assert "Eyes of the Cat" in names(Form="Corpus")
     assert "Eyes of the Cat" not in names(Form="Animal")
-    ranged = {s.level for s in everything if s.name in names(Level=(30, 30))}
-    assert ranged == {30}
+    # A General spell is learnt at any level (DE p. 313): kept by any range.
+    thirty = pls.matching(page, entries, "", blank(page.filters) | {"Level": (30, 30)})
+    assert {everything[e.value].level for e in thirty} == {None, 30}
     both = names(Technique="Creo", Form="Ignem", Level=(None, 20))
     assert "Pilum of Fire" in both and "Ball of Abysmal Flame" not in both
 
@@ -368,6 +370,26 @@ def test_add_imported_spells_gives_each_a_unique_own_id():
     spells = [_spell(id="", name="Glow"), _spell(id="", name="Glow")]
     sp.add_imported_spells(saga, spells)
     assert [s.id for s in saga.spells] == ["saga_glow", "saga_glow_2"]
+
+
+def test_add_a_spell_never_learns_a_spell_twice():
+    # Add a spell lists only spells not known, but a picker left open while
+    # the same spell is learnt elsewhere still chooses it: the second is
+    # quietly refused, the first (with its Mastery) kept.
+    saga = Saga(id="s", name="S")
+    magus = Character(id="m", name="M", type="magus")
+    magus.spells_known = [KnownSpell(spell_id="spell_pilum_of_fire", mastery_score=1)]
+    step = spell_forms.known_spell_ops(saga, magus).add
+    assert step is not None
+    choose = step()
+    assert isinstance(choose, Choose)
+    choose.apply("spell_pilum_of_fire")
+    choose.apply("spell_aegis_of_the_hearth")
+    choose.apply("spell_aegis_of_the_hearth")
+    assert [(k.spell_id, k.mastery_score) for k in magus.spells_known] == [
+        ("spell_pilum_of_fire", 1),
+        ("spell_aegis_of_the_hearth", 0),
+    ]
 
 
 def test_known_spell_rows_show_catalog_and_own_spells_mastery_and_lost_ids():

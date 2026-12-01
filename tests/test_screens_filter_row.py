@@ -14,17 +14,20 @@ from textual.widgets import Button, Input, OptionList, Select, Static
 
 from ars_magica_manager import arts, commands, fights, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choose
+from ars_magica_manager.commands import Choose, PickerMemory
 from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.models import Character
+from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens.fields import FieldsDialog
 from ars_magica_manager.tui.screens.filter_row import FilterRow
+from ars_magica_manager.tui.screens.pickers import SpellChooserScreen
 from ars_magica_manager.tui.screens.prompts import terminal_fields
-from ars_magica_manager.tui.screens.steps import ChooseScreen
+from ars_magica_manager.tui.screens.steps import ChooseScreen, run_steps
 
 
 def _add_a_spell(*, core_only: bool = False) -> Choose:
@@ -71,7 +74,7 @@ async def test_add_a_spells_filter_row_narrows_the_list_and_clears() -> None:
 
         # Ritual or Formulaic, either alone, as the desktop's two chips.
         kind = picker.query_one("#choose-filter-3", Select)
-        assert str(kind.prompt) == "Any Type"
+        assert str(kind.prompt) == "Any type"
         kind.value = "Ritual"
         assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < ignem)
         rituals = _count(picker)[0]
@@ -85,6 +88,105 @@ async def test_add_a_spells_filter_row_narrows_the_list_and_clears() -> None:
         picker.query_one("#choose-clear", Button).press()
         assert await wait_until(pilot, lambda: _count(picker) == (total, total))
         assert form.is_blank()
+
+
+class _Seat(App[None]):
+    """An app object keeping its pickers' filters, as the terminal's does."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.picker_filters: PickerMemory = {}
+
+
+async def test_a_picker_reopens_with_its_filters_but_not_its_search() -> None:
+    assert ArsMagicaManagerApp().picker_filters == {}
+    step = _add_a_spell()
+    app = _Seat()
+    async with app.run_test(size=(140, 60)) as pilot:
+        run_steps(app, step, lambda _end: None)
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        total = _count(picker)[1]
+        picker.query_one("#choose-filter-1", Select).value = "Ignem"
+        assert await wait_until(pilot, lambda: _count(picker)[0] < total)
+        picker.query_one("#picker-search", Input).value = "flame"
+        await pilot.press("escape")
+        assert await wait_until(pilot, lambda: not isinstance(app.screen, ChooseScreen))
+
+        run_steps(app, step, lambda _end: None)
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        again = app.screen
+        assert isinstance(again, ChooseScreen) and again is not picker
+        assert await wait_until(pilot, lambda: _listed(again))
+        assert again.query_one("#choose-filter-1", Select).value == "Ignem"
+        assert again.query_one("#picker-search", Input).value == ""
+        assert await wait_until(pilot, lambda: _count(again)[0] < total)
+
+
+def _link_a_record(kinds: tuple[str, ...]) -> Choose:
+    """A record picker filtered by Kind and Book, one record of each of
+    `kinds` in each of two books."""
+    return Choose(
+        "Link a record",
+        lambda: [
+            commands.Choice(
+                f"{kind} {book}", (kind, book), facets=(("Kind", kind), ("Book", book))
+            )
+            for kind in kinds
+            for book in ("Core", "Covenants")
+        ],
+        commands.Picked,
+        filters=("Kind", "Book"),
+        kind=commands.PickerKind.RECORD,
+        picker="message_link",
+    )
+
+
+async def _opened(pilot: Any, app: App[Any], step: Choose) -> ChooseScreen:
+    run_steps(app, step, lambda _end: None)
+    assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+    picker = app.screen
+    assert isinstance(picker, ChooseScreen)
+    assert await wait_until(pilot, lambda: _listed(picker))
+    return picker
+
+
+async def test_a_filter_left_off_the_row_keeps_what_was_remembered() -> None:
+    app = _Seat()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = await _opened(pilot, app, _link_a_record(("Character", "Covenant")))
+        picker.query_one("#choose-filter-0", Select).value = "Covenant"
+        assert await wait_until(pilot, lambda: len(picker.shown_ids()) == 2)
+        await pilot.press("escape")
+        # Over covenants alone Kind is left off the row; choosing a Book
+        # there forgets no Kind.
+        alone = await _opened(pilot, app, _link_a_record(("Covenant",)))
+        assert not alone.query_one("#choose-filter-0", Select).display
+        alone.query_one("#choose-filter-1", Select).value = "Core"
+        assert await wait_until(pilot, lambda: len(alone.shown_ids()) == 1)
+        await pilot.press("escape")
+
+        again = await _opened(pilot, app, _link_a_record(("Character", "Covenant")))
+        assert again.query_one("#choose-filter-0", Select).value == "Covenant"
+        assert again.query_one("#choose-filter-1", Select).value == "Core"
+
+
+async def test_the_level_filter_keeps_to_0_to_100_as_the_desktops_does() -> None:
+    step = _add_a_spell()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        row = picker.query_one(FilterRow)
+        low = picker.query_one("#choose-filter-2-from", Input)
+        high = picker.query_one("#choose-filter-2-to", Input)
+        low.value = "-5"
+        high.value = "500"
+        assert await wait_until(pilot, lambda: row.chosen[cf.LEVEL] == (0, 100))
+        assert await wait_until(pilot, lambda: (low.value, high.value) == ("0", "100"))
 
 
 async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
@@ -151,7 +253,7 @@ async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
         assert await wait_until(pilot, lambda: _listed(picker))
         total = _count(picker)[1]
         kind = picker.query_one("#choose-filter-0", Select)
-        assert str(kind.prompt) == "Any Kind"
+        assert str(kind.prompt) == "Any kind"
         kind.value = "Grogs"
         assert await wait_until(pilot, lambda: _count(picker) == (grogs, total))
         assert len(picker.shown_ids()) == grogs
@@ -280,7 +382,7 @@ async def test_add_a_virtues_type_tier_and_show_everything_in_the_terminal() -> 
         assert await wait_until(pilot, lambda: _listed(picker))
         total = _count(picker)[1]
         kind = picker.query_one("#choose-filter-0", Select)
-        assert str(kind.prompt) == "Any Type"
+        assert str(kind.prompt) == "Any type"
         kind.value = "Flaw"
         assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < total)
         flaws = _count(picker)[0]
@@ -365,6 +467,54 @@ async def test_a_search_lists_what_it_names_first_and_an_extra_says_why() -> Non
         picker.highlight(picker.shown_ids()[everything])
         details = picker.query_one("#picker-details-text", Static)
         assert await wait_until(pilot, lambda: "Not offered: " in str(details.render()))
+
+
+async def test_a_search_ranks_first_the_names_with_each_word_as_the_desktop() -> None:
+    # Both say "of fire"; only the second's name has both words, apart.
+    choices = [
+        commands.Choice("Ward against Heat", 0, search="a ward of fire"),
+        commands.Choice("Fire of the Hearth", 1, search="the hearth of fire"),
+    ]
+    step = Choose(
+        "Pick", lambda: choices, lambda _value: None, kind=commands.PickerKind.RECORD
+    )
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        picker.query_one("#picker-search", Input).value = "of fire"
+        assert await wait_until(
+            pilot, lambda: picker.shown_ids() == ["choice-1", "choice-0"]
+        )
+
+
+async def test_f3_is_left_off_a_picker_it_would_add_nothing_to() -> None:
+    # Flambeau's Puissant Perdo or Ignem, both in play: nothing to add.
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    magus.hermetic.house = "house_flambeau"
+    step = worksheet_forms.add_house_virtue(saga, magus)
+    assert isinstance(step, Choose) and step.others is not None
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert "f3" not in picker.active_bindings
+        assert not picker.query("#picker-books")
+        # All in play, a spell list too says nothing of books out of play.
+        spells = SpellChooserScreen(saga)
+        app.push_screen(spells)
+        assert await wait_until(
+            pilot,
+            lambda: (
+                bool(spells.query("#spell-chooser-list")) and bool(spells.shown_ids())
+            ),
+        )
+        assert "f3" not in spells.active_bindings
+        books = spells.query("#picker-books")
+        assert not books or not books.first().display
 
 
 @pytest.mark.parametrize(

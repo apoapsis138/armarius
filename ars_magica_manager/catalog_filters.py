@@ -89,11 +89,12 @@ class Facet:
         return self.chips and as_chips(values)
 
     def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> str | None:
-        """What was wanted, read back from the settings file over what is
-        `offered` now, as (words, value): a value no longer offered (a book
-        out of play) is any. A record's words, as a facet saved before it
-        kept ids, find the one record they name, and none when two share
-        them (each now told apart by its words)."""
+        """What was wanted, read back (from the settings file or a
+        picker's memory) over what is `offered` now, as (words, value): a
+        value no longer offered (a book out of play) is any. A record's
+        words, as a facet saved before it kept ids, find the one record
+        they name, and none when two share them (each now told apart by
+        its words)."""
         if not isinstance(saved, str):
             return None
         if any(value == saved for _words, value in offered):
@@ -102,11 +103,23 @@ class Facet:
         return named[0] if len(named) == 1 else None
 
 
+#: The lowest and highest level either end of a level range takes: a
+#: figure typed outside them is taken as the nearer.
+LOWEST_LEVEL, HIGHEST_LEVEL = 0, 100
+
+
+def clamp_level(typed: int) -> int:
+    """A level typed for an end of a level range, kept to LOWEST_LEVEL to
+    HIGHEST_LEVEL."""
+    return max(LOWEST_LEVEL, min(HIGHEST_LEVEL, typed))
+
+
 @dataclass(frozen=True)
 class LevelRange:
     """A filter on a level from one figure to another, either end open
-    (None). An entry with no level (a General spell) passes only while
-    neither end is set."""
+    (None), each end from LOWEST_LEVEL to HIGHEST_LEVEL. An entry with no
+    level (a General spell, which "may be learned at any level", ArM5 DE
+    p. 313) passes whatever is set."""
 
     name: str
 
@@ -114,18 +127,16 @@ class LevelRange:
 
     def passes(self, value: str, wanted: tuple[int | None, int | None]) -> bool:
         low, high = wanted
-        if low is None and high is None:
-            return True
         if not value.lstrip("-").isdigit():
-            return False
+            return True
         level = int(value)
         return (low is None or level >= low) and (high is None or level <= high)
 
     def restore(
         self, saved: object, offered: Sequence[tuple[str, str]]
     ) -> tuple[int | None, int | None]:
-        """What was wanted, read back from the settings file (a [from,
-        to] pair); anything else is any."""
+        """What was wanted, read back (a [from, to] pair, from the
+        settings file or a picker's memory); anything else is any."""
         if not isinstance(saved, list | tuple) or len(saved) != 2:
             return self.blank
         low, high = saved
@@ -147,7 +158,8 @@ class Tick:
         return not wanted or bool(value)
 
     def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> bool:
-        """What was wanted, read back from the settings file."""
+        """What was wanted, read back (from the settings file or a
+        picker's memory)."""
         return saved if isinstance(saved, bool) else False
 
 
@@ -287,9 +299,22 @@ def as_chips(values: list[str]) -> bool:
     return 2 <= len(values) <= CHIPS_AT_MOST
 
 
+#: The game's terms a filter may be named for, which keep their capital
+#: in the bar's words ("Any Form", "Any Tribunal", "Any Book"); every
+#: other word a filter is named for is lower case there ("Any region",
+#: "Any type"). Art and House name no filter yet; they are listed so a
+#: filter named for one keeps its capital from the start.
+GAME_TERMS: frozenset[str] = frozenset(
+    {TECHNIQUE, FORM, BOOK, "Art", "Tribunal", "House"}
+)
+_GAME_TERMS_BY_LOWER = {term.lower(): term for term in GAME_TERMS}
+
+
 def any_label(name: str) -> str:
-    """A filter's words with nothing chosen: "Any Form"."""
-    return f"Any {name}"
+    """A filter's words with nothing chosen, capitalising only a game
+    term (GAME_TERMS): "Any Form", "Any Tribunal", but "Any region"."""
+    words = (_GAME_TERMS_BY_LOWER.get(w.lower(), w.lower()) for w in name.split())
+    return " ".join(("Any", *words))
 
 
 def count(shown: int, total: int) -> str:

@@ -66,6 +66,7 @@ from ..commands import (
     Other,
     Picked,
     PickerKind,
+    PickerMemory,
     Question,
     Refuse,
     bar,
@@ -75,6 +76,8 @@ from ..commands import (
     in_headings,
     name_first,
     passes,
+    remembered,
+    restored,
     search_prompt,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
@@ -205,8 +208,10 @@ class FieldsDialog(FormWindow):
     ) -> None:
         super().__init__(title, p, save_label, parent)
         self.cancel.setText(cancel_label)
-        self.picture = picture
-        self.preview = preview
+        #: The main window's memory of pickers' filters (step_dialog sets
+        #: it), handed on to the pickers this form's fields open.
+        self.memory: PickerMemory | None = None
+        self.picture, self.preview = picture, preview
         self.fields = fields
         if ask is not None:
             self.ask = ask
@@ -423,7 +428,7 @@ class FieldsDialog(FormWindow):
     def run(self, step: object) -> tuple[bool, object]:
         """Run a field's steps as windows over the form (run_steps); a
         refusal is shown as the form's error."""
-        answered, result = run_steps(step, self.p, self, self.ask)
+        answered, result = run_steps(step, self.p, self, self.ask, memory=self.memory)
         if isinstance(result, Refuse):
             self.refuse(f"{result.title}: {result.why}")
             return False, None
@@ -697,7 +702,9 @@ class ChooseDialog(FormWindow):
     """A searchable list of `choices`, with the highlighted one's details
     beside it, and Read in full under them for an entry that can be read
     (Choice.read); `chosen` holds the value picked, after exec() returns
-    Accepted (a double-click picks too)."""
+    Accepted (a double-click picks too). `memory` is the main window's
+    memory of pickers' filters, handed down by whoever opens the picker;
+    without it nothing is remembered."""
 
     def __init__(
         self,
@@ -709,6 +716,7 @@ class ChooseDialog(FormWindow):
         empty: str = "Nothing to choose from.",
         others: Callable[[], list[Choice]] | None = None,
         step: Choose | None = None,
+        memory: PickerMemory | None = None,
     ) -> None:
         super().__init__(title, p, "Choose", parent)
         self.filters = bar(step, choices) if step is not None else ()
@@ -738,9 +746,12 @@ class ChooseDialog(FormWindow):
             "what the rules say can't be taken), marked with why. F3 ticks or "
             "clears it."
         )
-        self.everything.toggled.connect(lambda on: self._list_everything(on, others))
-        #: Whether the list has Show everything, which nothing matching names.
-        self.has_others = others is not None
+        #: The entries Show everything adds, worked out once.
+        self.not_offered = others() if others is not None else []
+        self.everything.toggled.connect(self._list_everything)
+        #: Whether the list has Show everything (which nothing matching
+        #: names): only when it would add something.
+        self.has_others = bool(self.not_offered)
         self.everything.setVisible(self.has_others)
         self.bar.add_to_row(self.everything)
         self.list = self._make_list()
@@ -761,11 +772,32 @@ class ChooseDialog(FormWindow):
         self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
         self.save.clicked.connect(self.try_save)
         self.finish()
-        self.refilter("")
+        self._list_first(step, choices, memory)
         self.resize(PICKER_WIDTH, PICKER_HEIGHT)
         # Typing starts at once: the search box, not the title bar's button.
         self.search.setFocus()
         self.search.installEventFilter(self)
+
+    def _list_first(
+        self, step: Choose | None, choices: list[Choice], memory: PickerMemory | None
+    ) -> None:
+        """List the entries on opening, under the filters this picker had
+        last (the window's `memory`), or none."""
+        #: The window's memory of each picker's filters, which this one
+        #: opens with and keeps its own in under its id
+        #: (commands.PickerMemory); none for a picker that declares no id.
+        self.memory = memory if step is not None and step.picker else None
+        #: The filters as last remembered: the memory is written only when
+        #: they change from these, so opening a picker that offers less of
+        #: its catalog (a value let go) forgets nothing.
+        self._had: dict[str, Any] = {}
+        if step is not None and self.memory is not None:
+            kept = self.memory.get(step.picker)
+            self._had = restored(self.filters, kept, choices)
+            # Choosing them lists the entries (refilter).
+            self.bar.choose(self._had)
+        else:
+            self.refilter("")
 
     def _make_bar(self, step: Choose | None, choices: list[Choice]) -> FilterBar:
         """The filter bar, its search box prompting with what is listed,
@@ -853,10 +885,8 @@ class ChooseDialog(FormWindow):
             return
         super().keyPressEvent(event)
 
-    def _list_everything(
-        self, on: bool, others: Callable[[], list[Choice]] | None
-    ) -> None:
-        self.choices = [*self.offered, *(others() if on and others else [])]
+    def _list_everything(self, on: bool) -> None:
+        self.choices = [*self.offered, *(self.not_offered if on else [])]
         self._extra = set()
         if self.step is not None:
             every = self.choices
@@ -875,6 +905,12 @@ class ChooseDialog(FormWindow):
         typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
+        if self.memory is not None and self.step is not None and chosen != self._had:
+            self._had = chosen
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), chosen, self.bar.shown()
+            )
         narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
         self.list.clear()
@@ -1372,8 +1408,11 @@ def step_dialog(
     parent: QWidget | None,
     *,
     ask: Ask | None = None,
+    memory: PickerMemory | None = None,
 ) -> QDialog | None:
-    """The dialog that asks `step` (None: a list with nothing in it)."""
+    """The dialog that asks `step` (None: a list with nothing in it); a
+    picker remembers its filters in `memory` (the main window's), and a
+    form hands it on to the pickers its fields open."""
     if isinstance(step, ChooseFile):
         return file_dialog(step, parent)
     if isinstance(step, Form) and step.reading is not None:
@@ -1408,6 +1447,7 @@ def step_dialog(
             cancel_label=step.cancel_label,
             preview=step.preview,
         )
+        dialog.memory = memory
         if step.printed is not None:
             offer_pdf(dialog, dialog.buttons_row, step.printed, p, ask)
         return dialog
@@ -1427,6 +1467,7 @@ def step_dialog(
             empty=step.empty,
             others=step.others,
             step=step,
+            memory=memory,
         )
     return ConfirmDialog(
         step.question,
@@ -1471,11 +1512,17 @@ def answer(step: Step, dialog: QDialog) -> object:
 
 
 def ask_question(
-    question: Question, p: Palette, parent: QWidget | None, ask: Ask
+    question: Question,
+    p: Palette,
+    parent: QWidget | None,
+    ask: Ask,
+    *,
+    memory: PickerMemory | None = None,
 ) -> object:
     """Show one step as a window: the answer commands.steps wants, or
-    CANCELLED when the user backs out."""
-    dialog = step_dialog(question, p, parent, ask=ask)
+    CANCELLED when the user backs out. A picker remembers its filters in
+    `memory` (step_dialog)."""
+    dialog = step_dialog(question, p, parent, ask=ask, memory=memory)
     assert dialog is not None  # commands.steps ends an empty Choose itself
     if ask(dialog) != QDialog.DialogCode.Accepted:
         return CANCELLED
@@ -1550,12 +1597,19 @@ def offer_pdf(
 
 
 def run_steps(
-    step: object, p: Palette, parent: QWidget | None, ask: Ask
+    step: object,
+    p: Palette,
+    parent: QWidget | None,
+    ask: Ask,
+    *,
+    memory: PickerMemory | None = None,
 ) -> tuple[bool, object]:
     """Run `step` and the steps it leads to, each as a window; whether
     every one was answered, and what the last led to (a Picked value, a
-    Refuse...)."""
-    outcome = drive(step, lambda question: ask_question(question, p, parent, ask))
+    Refuse...). Its pickers remember their filters in `memory`."""
+    outcome = drive(
+        step, lambda question: ask_question(question, p, parent, ask, memory=memory)
+    )
     if isinstance(outcome, Cancelled):
         return False, None
     if isinstance(outcome, Empty):

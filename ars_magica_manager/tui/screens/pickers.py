@@ -214,6 +214,11 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     @while_open
     async def on_mount(self) -> None:
         self._entries = self._load_entries()
+        # Show everything (F3) only where it would add something.
+        if self._narrowed and not self._adds_more():
+            self._narrowed = False
+            self.query_one("#picker-books").display = False
+            self.refresh_bindings()
         await self._render_list("")
         self.query_one("#picker-search", Input).focus()
 
@@ -270,6 +275,16 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         if catalog.hidden(entry):
             return "hidden in this saga"
         return "book not in play"
+
+    def _adds_more(self) -> bool:
+        """Whether F3 would list anything more: an entry out of play."""
+        return not all(self._in_play(e) for e in self._entries)
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        # F3 is left off a list it would add nothing to.
+        if action == "toggle_other_books":
+            return self._narrowed
+        return super().check_action(action, parameters)
 
     def action_toggle_other_books(self) -> None:
         if not self._narrowed:

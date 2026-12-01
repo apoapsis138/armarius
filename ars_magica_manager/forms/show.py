@@ -308,6 +308,7 @@ def show_form(
             Picked,
             empty="No Player is at the Session.",
             kind=PickerKind.RECORD,
+            picker="show_to",
         )
 
     def named(values: dict[str, Any]) -> dict[str, Any]:
@@ -495,6 +496,7 @@ def open_show(saga: Saga, session: Session) -> Command:
         lambda number: open_one(table, next(e for e in found if e.number == number)),
         empty=STILL_OUT_NONE,
         kind=PickerKind.RECORD,
+        picker="open_show",
     )
 
 
@@ -539,6 +541,7 @@ def withdraw_from(saga: Saga, session: Session, who: str, table: Table) -> Choos
         ),
         empty=STILL_OUT_NONE,
         kind=PickerKind.RECORD,
+        picker="withdraw_show",
     )
 
 

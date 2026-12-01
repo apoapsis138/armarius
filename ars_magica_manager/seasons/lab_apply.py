@@ -30,7 +30,6 @@ from ..models import (
     Character,
     CovenantDiaryEntry,
     DiaryEntry,
-    KnownSpell,
     Laboratory,
     LabProject,
     Ordeal,
@@ -1165,8 +1164,7 @@ def _bonus_spells(
             if name not in ("name", "technique", "form") and hasattr(spell, name):
                 setattr(spell, name, value)
         spell.source = "Invented"
-        if not any(k.spell_id == spell.id for k in magus.spells_known):
-            magus.spells_known.append(KnownSpell(spell_id=spell.id))
+        spl.learn(magus, spell.id)
         saga.books.append(_lab_text_book(saga, magus, lab, spell))
         lines.append(
             f"{magus.name} also creates {spell.name} ({spl.shorthand(spell)})."
@@ -1630,8 +1628,7 @@ def apply_lab_work(saga: Saga, magus: Character, outcome: rules.Outcome) -> None
         if carried:
             spell = _with_effects(saga, magus, spell, carried)
         for learned in (spell, *(_learned(saga, magus, s) for s in work.more_spells)):
-            if not any(k.spell_id == learned.id for k in magus.spells_known):
-                magus.spells_known.append(KnownSpell(spell_id=learned.id))
+            spl.learn(magus, learned.id)
         if flawed and work.retire_flawed and flawed != spell.id:
             magus.spells_known = [k for k in magus.spells_known if k.spell_id != flawed]
             work.notes.append("The flawed spell was retired.")

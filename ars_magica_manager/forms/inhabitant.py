@@ -608,6 +608,7 @@ def add_inhabitant(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
             covenant, kind, None, grog, year=saga.current_year
         ),
         kind=PickerKind.RECORD,
+        picker=f"add_grog_inhabitant:{kind}",
     )
 
 
@@ -651,6 +652,7 @@ def _add_from_sheets(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose
         ),
         chosen,
         kind=PickerKind.RECORD,
+        picker=f"add_inhabitant_from_sheets:{kind}",
     )
 
 
