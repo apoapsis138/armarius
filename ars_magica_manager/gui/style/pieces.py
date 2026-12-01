@@ -50,13 +50,15 @@ def serif(
     italic: bool = False,
     bold: bool = False,
     caps: bool = False,
+    symbols: bool = False,
 ) -> QFont:
     """The book face at a type role's size (tokens); a bare number only
-    where tests/test_type_tokens.py's RAW still counts it."""
+    where tests/test_type_tokens.py's RAW still counts it. `symbols`: marks
+    it hasn't (a check's ✔) come from the symbol face, in their colour."""
     assert not isinstance(size, Role) or size.face == fonts.SERIF, size
     font = QFont(fonts.SERIF)
     # Runes, which EB Garamond hasn't, come from the bundled runic face.
-    font.setFamilies([fonts.SERIF, fonts.RUNIC])
+    font.setFamilies([fonts.SERIF, fonts.RUNIC, *([fonts.SYMBOL] if symbols else [])])
     font.setPointSizeF(_points(size))
     font.setItalic(italic)
     font.setBold(bold)

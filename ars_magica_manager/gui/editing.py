@@ -213,7 +213,7 @@ def empty_line(
     hint role: italic Garamond. `otherwise` for a section the table has
     no words for (one whose Add is an action, not a row)."""
     if ops.section not in actions.EMPTY_WORDS:
-        return _hint(otherwise, p)
+        return hint_line(otherwise, p)
     return empty_list(ops.section, ops.add is not None and not seat.read_only(part), p)
 
 
@@ -221,10 +221,12 @@ def empty_list(section_id: str, adds: bool, p: Palette) -> QLabel:
     """What the empty list `section_id` (in actions.EMPTY_WORDS) shows,
     naming the button that adds the first when `adds` (one is on offer)."""
     button = actions.EMPTY_WORDS[section_id].button if adds else ""
-    return _hint(actions.empty_sentence(section_id, button), p)
+    return hint_line(actions.empty_sentence(section_id, button), p)
 
 
-def _hint(words: str, p: Palette) -> QLabel:
+def hint_line(words: str, p: Palette) -> QLabel:
+    """`words` in the hint role (italic Garamond), as an empty section's
+    line is drawn."""
     return text(words, p["label"], serif(HINT, italic=True), wrap=True)
 
 

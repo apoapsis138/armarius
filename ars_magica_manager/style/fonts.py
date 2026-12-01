@@ -22,6 +22,10 @@ INSCRIPTION = "Cinzel"
 UI = "Segoe UI"
 #: Runes (Verditius Elder Runes' table), which the serif falls back to.
 RUNIC = "Noto Sans Runic"
+#: Marks the serif hasn't (a creation check's ✔ ✘ ☞ ○): Windows's plain
+#: symbol face, so a mark takes its colour, where the fallback is a
+#: coloured emoji or nothing at all.
+SYMBOL = "Segoe UI Symbol"
 
 #: The bundled typefaces' files, by family name.
 FONTS: dict[str, tuple[Path, ...]] = {

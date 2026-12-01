@@ -13,18 +13,25 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, section_buttons
-from PySide6.QtWidgets import QApplication, QPushButton, QTableView
+from PySide6.QtGui import QColor, QFont
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView, QWidget
 from screen_helpers import _sample_saga_with_covenant
 from support import offer_only
 
 from ars_magica_manager import creation, storage
+from ars_magica_manager.forms.worksheet import MARK_GLYPHS
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.editing import Section
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.manage import ModeToggle
+from ars_magica_manager.gui.pages import RecordHeader
+from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.gui.worksheet import WorksheetPage
+from ars_magica_manager.gui.worksheet import MeterBar, WorksheetPage, step_mark
 from ars_magica_manager.models import VirtueFlawInstance
+from ars_magica_manager.style import fonts
+from ars_magica_manager.worksheet_feedback import Meter
 
 
 @pytest.fixture(scope="module")
@@ -88,7 +95,7 @@ def test_the_worksheet_spends_childhood_xp_and_takes_it_back(app):
     _open_worksheet(window)
     page = _worksheet(window)
     assert window.crumb_names()[-2:] == ["Brother Anselm", "Creation Worksheet"]
-    assert [name[2:] for name in page.chapters()] == [
+    assert page.chapters() == [
         "Concept",
         "Virtues and Flaws",
         "Characteristics",
@@ -122,6 +129,78 @@ def test_the_worksheet_spends_childhood_xp_and_takes_it_back(app):
     saved = storage.load_saga(saga.id).character(character.id)
     assert saved is not None
     assert [x.target for x in saved.creation_xp] == ["Living Language: German"]
+
+
+def _titled(widget: QWidget, words: str) -> bool:
+    return any(label.text() == words for label in widget.findChildren(QLabel))
+
+
+def test_each_step_is_drawn_with_the_sheets_own_pieces(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    window = _window(saga)
+    window.resize(1366, 768)
+    window.show()
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    steps = [step.title for step in page.steps]
+    rail = page.codex.rail
+    for row, title in enumerate(steps):
+        item = rail.item(row)
+        # One marker, the step's state as the row's icon; the label is the
+        # step's whole title, never cut short at 1366x768.
+        assert item.text() == title
+        assert not item.icon().isNull()
+        assert item.toolTip() == ""
+        chapter = page.codex.chapter(row)
+        sections = chapter.findChildren(Section)
+        assert any(_titled(box, title) for box in sections), title
+        assert any(_titled(box, "Creation Checks") for box in sections), title
+        assert not _titled(chapter, "This Step")
+    # A step's own buttons sit beside its heading, as a sheet section's do.
+    assert "Edit Year Born" in section_buttons(page, "Concept")
+    assert "Move to In Play" in section_buttons(page, "Finishing Touches")
+    # Its budget is the sheet's field rows: small-caps labels in the book
+    # face, not "Age:" in the UI face.
+    concept = page.codex.chapter(0)
+    labels = [label for label in concept.findChildren(QLabel) if label.text() == "Age"]
+    assert labels
+    font = labels[0].font()
+    assert font.family() == fonts.SERIF
+    assert font.capitalization() == QFont.Capitalization.SmallCaps
+    assert not [
+        label for label in concept.findChildren(QLabel) if label.text() == "Age:"
+    ]
+    # The page's header goes compact on a short window, as a record's does.
+    assert isinstance(page.header, RecordHeader)
+    assert page.header.compact
+
+
+@pytest.mark.parametrize("status", list(MARK_GLYPHS))
+def test_a_steps_rail_mark_is_drawn_in_its_states_colour(app, status):
+    p = SCRIPTORUM
+    # Drawn at twice the rail's 20 px; its most solid pixel is the ink.
+    image = step_mark(status, p).pixmap(40, 40).toImage()
+    ink = max(
+        (
+            image.pixelColor(x, y)
+            for x in range(image.width())
+            for y in range(image.height())
+        ),
+        key=QColor.alpha,
+    )
+    want = QColor(p[MARK_GLYPHS[status][1]])
+    assert ink.alpha() > 128
+    assert abs(ink.red() - want.red()) <= 8
+    assert abs(ink.green() - want.green()) <= 8
+    assert abs(ink.blue() - want.blue()) <= 8
+
+
+def test_a_steps_meters_are_labelled_as_its_fields_are(app):
+    meter = MeterBar(Meter("Native Language", 0, 75), SCRIPTORUM)
+    font = meter.label_font()
+    assert font.family() == fonts.SERIF
+    assert font.capitalization() == QFont.Capitalization.SmallCaps
 
 
 def test_a_rows_verbs_are_greyed_out_where_they_cant_act(app):
@@ -200,7 +279,7 @@ def test_a_companion_joins_a_tradition_and_gains_its_training_step(app):
     _press(page, "Choose tradition")
     assert isinstance(asked[0], ChooseDialog)
     page = _worksheet(window)
-    assert "Tradition Training" in [name[2:] for name in page.chapters()]
+    assert "Tradition Training" in page.chapters()
     page.open_step("training")
     _press(page, "Open the Arts")
     saved = storage.load_saga(saga.id).character(character.id)

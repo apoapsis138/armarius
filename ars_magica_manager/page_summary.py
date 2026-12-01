@@ -6,9 +6,9 @@ use.
 One builder per kind of page, each giving its Codex the summary when the
 page is built (a Codex can't be built without one). It stays until
 something on the page is chosen, and comes back only when the page is
-drawn again. A page with a record header (a character, familiar or
-creature) keeps the record's name but shows only the facts its header
-lacks.
+drawn again. A page with a record header (a character, familiar,
+creature or Creation Worksheet) keeps the record's name but shows only
+the facts its header lacks.
 """
 
 from __future__ import annotations
@@ -205,14 +205,12 @@ def saga_content(saga: Saga) -> Summary:
     )
 
 
-def worksheet(
-    record: Character | Covenant | Laboratory, progress: ws.Progress
-) -> Summary:
-    """A Creation Worksheet: how many steps pass, and every check's
-    tally (`progress`, as the page's header worked it out)."""
+def worksheet(saga: Saga, record: Character | Covenant | Laboratory) -> Summary:
+    """A Creation Worksheet: only what its header lacks (which gives its
+    mode, how many steps pass and every check's tally): the step to work
+    on next, or Move to In Play once every check passes."""
+    step = ws.next_step(saga, record)
     return Summary(
         record.name or "(unnamed)",
-        f"Creation Worksheet  ·  {ws.mode(record)}",
-        (Fact("Steps", f"{progress.done} of {progress.checked} pass"),),
-        escape(progress.tally),
+        facts=(Fact("Next step", step.title if step else "Move to In Play"),),
     )
