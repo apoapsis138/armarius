@@ -295,16 +295,16 @@ def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
     assert all("(hidden in this saga)" in o.label for o in others)
 
 
-def test_a_house_virtue_is_free_so_its_tier_says_free():
-    # "Every Hermetic magus receives a free Minor Virtue based on his
-    # House" (ArM5 DE p. 272; Apprentices p. 42).
+def test_a_house_virtue_keeps_its_real_tier():
+    # "a free Minor Virtue" (ArM5 DE p. 272): free is what it costs at
+    # creation, not its tier, so the list gives its catalog Tier.
     saga, _, _ = _add_a_virtue()
     magus = next(c for c in saga.characters if c.type == "magus")
     magus.hermetic.house = "house_flambeau"
     step = worksheet_forms.add_house_virtue(saga, magus)
     assert isinstance(step, Choose)
     offered = step.choices()
-    assert [commands.facet(c, "Tier") for c in offered] == ["Free", "Free"]
+    assert [commands.facet(c, "Tier") for c in offered] == ["Minor", "Minor"]
     values = {
         f.name: f.values(commands.filter_values(offered, f.name))
         for f in commands.bar(step, offered)
@@ -312,11 +312,11 @@ def test_a_house_virtue_is_free_so_its_tier_says_free():
     }
     assert values == {
         "Type": ["Virtue"],
-        "Tier": ["Free"],
+        "Tier": ["Minor"],
         "Category": ["Hermetic"],
         "Book": ["Ars Magica Definitive Edition"],
     }
-    assert _passing(step, Tier="Free") == offered
+    assert _passing(step, Tier="Minor") == offered
 
 
 def test_a_facet_of_one_value_is_hidden_as_it_narrows_nothing():
