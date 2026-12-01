@@ -35,7 +35,14 @@ from pathlib import Path
 from typing import Any
 
 from . import record_links
-from .catalog_filters import CATALOGS, KIND, CatalogFilters, Facet, Filter
+from .catalog_filters import (
+    CATALOGS,
+    KIND,
+    CatalogFilters,
+    Facet,
+    Filter,
+    nothing_matches,
+)
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
 from .markup import escape, plain
@@ -438,6 +445,29 @@ def counted(choices: Sequence[Choice]) -> int:
     """How many of `choices` a list's count counts: its records, not its
     action entries (Choice.action)."""
     return sum(not choice.action for choice in choices)
+
+
+def empty_sentence(
+    empty: str,
+    *,
+    entries: bool,
+    listed: int,
+    records: int,
+    narrowed: bool,
+    can_show_more: bool,
+    filtered: bool,
+) -> str:
+    """What a picker says under its list ("" for nothing), the same in
+    both front-ends: its own `empty` sentence when it has no `entries` at
+    all (offered, Show everything's or recent); nothing_matches when
+    nothing is `listed`, or only actions are (no `records`) because a
+    search or filter `narrowed` the list; else nothing, a list of actions
+    alone needing no sentence."""
+    if not entries:
+        return empty
+    if not listed or (not records and narrowed):
+        return nothing_matches(can_show_more, filtered=filtered)
+    return ""
 
 
 def has_words(text: str, typed: str) -> bool:

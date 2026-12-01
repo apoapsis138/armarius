@@ -306,12 +306,10 @@ def actor_choices(saga: Saga) -> list[tuple[str, str, str]]:
 
 
 #: What a kind of record a Scene may show is called in its picker's
-#: Kind filter (a character: by type, references.kind_word; any other:
-#: its kind's name).
-SHOWABLE_HEADINGS: dict[str, str] = {
-    MAPS_KIND: "Maps",
-    NEIGHBOURS: "Neighbours and Places",
-}
+#: Kind filter (a character: by type, references.kind_word; any other
+#: as every record picker names it, references.KIND_WORDS; a map,
+#: which only a Scene shows, here).
+SHOWABLE_HEADINGS: dict[str, str] = {MAPS_KIND: "Maps", **references.KIND_WORDS}
 
 
 def showable_heading(kind: str, record: object = None) -> str:
