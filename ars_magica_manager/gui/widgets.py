@@ -98,7 +98,7 @@ from .style.pieces import (
     tier_badge,
 )
 from .style.pieces import heading as heading_font
-from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, M, S
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, M, S
 from .themes import HOVER_WASH, WASH, Palette
 
 #: What the app's other modules take from style through here.
@@ -925,13 +925,9 @@ class Codex(QSplitter):
         # panel leaves it too short for every chapter) is cut short, never
         # scrolled sideways.
         self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.rail.setStyleSheet(
-            "QListWidget#rail { background:transparent; border:none; }"
-            f" QListWidget#rail::item {{ padding:8px 6px; color:{p['label']};"
-            " border:none; }"
-            " QListWidget#rail::item:selected { background:transparent;"
-            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-        )
+        #: The rows are drawn short, for a short window (set_compact).
+        self.compact = False
+        self._style_rail()
         self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
         #: Chapters not drawn yet, by row: built when first turned to.
@@ -983,7 +979,8 @@ class Codex(QSplitter):
     def _label_width(self, row: int) -> int:
         """The width the rail's row `row` needs to show its whole label:
         its icon, label and padding, the chosen row's mark and the rule's
-        clearance (FOOT_GAP)."""
+        clearance (FOOT_GAP), which is where the scroll bar goes when the
+        rail scrolls, so a label that fits fits beside it too."""
         return self.rail.sizeHintForIndex(self.rail.model().index(row, 0)).width() + (
             FOOT_GAP
         )
@@ -1010,6 +1007,25 @@ class Codex(QSplitter):
         if self.side.minimumWidth() != width:
             self.side.setFixedWidth(width)
             self.resized.emit()
+
+    def _style_rail(self) -> None:
+        """The rail's look: its rows' padding, shorter when compact."""
+        p, tall = self.p, XS if self.compact else S
+        self.rail.setStyleSheet(
+            "QListWidget#rail { background:transparent; border:none; }"
+            f" QListWidget#rail::item {{ padding:{tall}px 6px; color:{p['label']};"
+            " border:none; }"
+            " QListWidget#rail::item:selected { background:transparent;"
+            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
+        )
+
+    def set_compact(self, compact: bool) -> None:
+        """Draw the rail's rows short (a short window, so every chapter
+        shows) or at full height."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self._style_rail()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

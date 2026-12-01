@@ -70,7 +70,8 @@ from ..sheets import saga_content as scs
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
-from .figures import Seal, card_facts, fact_grid
+from .figures import card_facts, compact_figures, fact_grid
+from .medallions import ROOM, Medallion
 from .menus import ICONS as menu_icons
 from .menus import Placer
 from .saga_settings import SettingsChapter
@@ -182,33 +183,38 @@ class RecordHeader(QWidget):
     """The header over a record's page (a row: `row`), with its `title`
     and `symbol`. It has two forms, full and compact, the window choosing
     (set_compact): compact, each part told to take its compact form (the
-    title, the symbol, its seals, and any `switches` the page adds, such
-    as its Characteristic cards' one row)."""
+    title, the symbol (a medallion in its place too), its seals and dials,
+    and any `switches` the page adds, such as its Characteristic cards'
+    one row)."""
 
-    def __init__(
-        self, title: NameTitle, symbol: QWidget | None = None, spacing: int = M
-    ) -> None:
+    def __init__(self, title: NameTitle, symbol: QWidget | None = None) -> None:
         super().__init__()
         self.title, self.symbol = title, symbol
         self.compact = False
         self.switches: list[Callable[[bool], None]] = []
+        #: A medallion symbol's own radius, to go back to from compact.
+        self.radius = symbol.radius if isinstance(symbol, Medallion) else 0.0
         self.row = QHBoxLayout(self)
         self.row.setContentsMargins(0, 0, 0, 0)
-        self.row.setSpacing(spacing)
+        self.row.setSpacing(M)
         if symbol is not None:
             self.row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
         self.row.addWidget(title, 0, Qt.AlignmentFlag.AlignTop)
         self.row.addStretch(1)
 
     def set_compact(self, compact: bool) -> None:
-        """Take the compact form (or the full one): told only when it
-        changes."""
+        """Take the compact form (or the full one); nothing to do when it
+        is already in that form."""
+        if compact == self.compact:
+            return
         self.compact = compact
         self.title.set_compact(compact)
         if isinstance(self.symbol, HeaderSymbol):
             self.symbol.set_compact(compact)
-        for seal in self.findChildren(Seal):
-            seal.set_compact(compact)
+        elif isinstance(self.symbol, Medallion):
+            least = min(self.radius, COMPACT_PICTURE / ROOM)
+            self.symbol.set_radius(least if compact else self.radius)
+        compact_figures(self, compact)
         for switch in self.switches:
             switch(compact)
 

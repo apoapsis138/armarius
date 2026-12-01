@@ -14,20 +14,35 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QListWidget, QWidget
+from PySide6.QtCore import QPoint, QRect
+from PySide6.QtWidgets import (
+    QApplication,
+    QHBoxLayout,
+    QListWidget,
+    QScrollArea,
+    QWidget,
+)
 from screen_helpers import _sample_saga_with_covenant
 
-from ars_magica_manager import storage
-from ars_magica_manager.gui import pictures
+from ars_magica_manager import page_summary, storage
+from ars_magica_manager.gui import pictures, sheet_header
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
+from ars_magica_manager.gui.figures import Dial, Seal
 from ars_magica_manager.gui.laboratory import LaboratoryPage
+from ars_magica_manager.gui.medallions import Medallion
 from ars_magica_manager.gui.season_panel import SeasonPanel
+from ars_magica_manager.gui.seasons import SeasonsPage
 from ars_magica_manager.gui.sheet_header import SheetHeader
-from ars_magica_manager.gui.style.pieces import COMPACT_PICTURE, NameTitle
-from ars_magica_manager.gui.style.tokens import HEADING, PAGE_TITLE
+from ars_magica_manager.gui.style.pieces import (
+    COMPACT_PICTURE,
+    EndLine,
+    NameTitle,
+    serif,
+)
+from ars_magica_manager.gui.style.tokens import HEADING, PAGE_TITLE, VALUE
 from ars_magica_manager.gui.themes import PALETTES
-from ars_magica_manager.gui.widgets import Codex
+from ars_magica_manager.gui.widgets import Codex, Inspector
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.page_summary import Summary
 
@@ -243,6 +258,132 @@ def test_a_label_past_the_widest_rail_is_cut_short_with_a_tooltip(app):
     assert codex.rail_width() == Codex.RAIL_MOST
     assert codex.rail.item(1).toolTip() == long
     assert codex.rail.item(0).toolTip() == ""
+
+
+def test_the_character_rail_shows_every_chapter_at_1366x768(app):
+    window = _window(app, 1366, 768)
+    window.show_character("char1")
+    _settle(app)
+    codex = _codex(window)
+    assert _rail_rows_shown(codex.rail) == codex.chapters()
+
+
+def test_compact_draws_the_seals_and_dials_short(app):
+    window = _window(app, 1366, 768)
+    window.show_character("char1")
+    _settle(app)
+    header = window.page().findChild(SheetHeader)
+    figures = header.findChildren(Seal) + header.findChildren(Dial)
+    assert figures, "the character's header has no seals or dials"
+    assert {figure.height() for figure in figures} == {64}
+    window.resize(1366, 900)
+    _settle(app)
+    assert {figure.height() for figure in figures} == {104}
+
+
+def test_a_figure_draws_inside_itself_full_or_compact(app):
+    """Nothing a seal or dial draws, the notches round a dial's ring and
+    the caption under it, falls past its edge, full size or compact."""
+    window = _window(app, 1366, 768)
+    window.open_covenant("cov1")
+    _settle(app)
+    seals = window.page().findChildren(Seal)
+    window.show_character("char1")
+    _settle(app)
+    dials = window.page().findChildren(Dial)
+    assert seals and dials
+    for compact in (True, False):
+        for figure in seals + dials:
+            figure.set_compact(compact)
+            assert figure.caption_rect().bottom() <= figure.height()
+        for dial in dials:
+            reach = dial.REACH * dial.scale()
+            assert dial.ring.center().y() - reach >= 0, "a notch past the top"
+
+
+def test_the_header_lays_out_again_only_when_it_changes(app, monkeypatch):
+    window = _window(app, 1366, 768)
+    window.show_character("char1")
+    _settle(app)
+    header = window.page().findChild(SheetHeader)
+    told: list[bool] = []
+    monkeypatch.setattr(
+        sheet_header, "compact_figures", lambda _h, compact: told.append(compact)
+    )
+    header.set_compact(True)
+    assert told == []
+    header.set_compact(False)
+    assert told == [False]
+
+
+def test_the_laboratory_inspector_hint_shows_at_1366x768(app):
+    window = _window(app, 1366, 768)
+    window.open_laboratory(storage.load_saga("test_saga").laboratories[0].id)
+    _settle(app)
+    inspector = window.page().findChild(Inspector)
+    assert inspector is not None and inspector.isVisible()
+    assert page_summary.HINT in inspector.body.text(), "the hint closes the summary"
+    shown = QRect(inspector.mapTo(window, QPoint(0, 0)), inspector.size())
+    assert window.rect().contains(shown)
+    (area,) = inspector.findChildren(QScrollArea)
+    assert area.verticalScrollBar().maximum() == 0, "the hint needs no scrolling"
+
+
+def test_the_seasons_page_is_compact_with_whole_labels(app):
+    window = _window(app, 1366, 768)
+    window.open_seasons()
+    _settle(app)
+    page = window.page()
+    assert isinstance(page, SeasonsPage)
+    emblem = page.header.symbol
+    assert isinstance(emblem, Medallion)
+    assert emblem.width() <= COMPACT_PICTURE
+    window.resize(1440, 900)
+    _settle(app)
+    assert emblem.width() > COMPACT_PICTURE
+    rail = _codex(window).rail
+    for row in range(rail.count()):
+        item = rail.item(row)
+        assert item.toolTip() == "", f"{item.text()} is cut short"
+
+
+def test_the_cards_follow_the_rail_dragged_shut(app):
+    window = _window(app, 1440, 900)
+    window.show_character("char1")
+    _settle(app)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    codex = page.codex
+
+    def left() -> int:
+        return page.header.cards_widget().mapTo(page, QPoint(0, 0)).x()
+
+    opened = left()
+    codex.moveSplitter(0, 1)
+    _settle(app)
+    assert codex.sizes()[0] == 0
+    # Left as far as the portrait's least track (HeaderGrid.setGeometry).
+    assert left() < opened - 50
+
+
+def test_a_cut_line_with_room_shows_whole(app):
+    """Cut short in a narrow row, the line still asks for its whole width,
+    so the row widened again shows all of it."""
+    words = "The sanctum of a magus of House Bonisagus"
+    line = EndLine(words, "#000", serif(VALUE, italic=True))
+    row = QWidget()
+    box = QHBoxLayout(row)
+    box.addWidget(line)
+    box.addStretch(1)
+    line.set_cut(True)
+    row.resize(200, 40)
+    row.show()
+    _settle(app)
+    assert line.text() != words, "too narrow: cut short"
+    row.resize(900, 40)
+    _settle(app)
+    assert line.text() == words
+    assert line.toolTip() == ""
 
 
 def test_the_covenant_rail_shows_whole_labels(app):

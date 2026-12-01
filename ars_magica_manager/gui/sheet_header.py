@@ -72,7 +72,7 @@ from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
-from .figures import Seal
+from .figures import compact_figures
 from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle
 from .style.tokens import HEADING, LABEL, S
 from .themes import Palette
@@ -859,14 +859,15 @@ class SheetHeader(QWidget):
         self.lay()
 
     def set_compact(self, compact: bool) -> None:
-        """Take the compact form (or the full one): told only when it
-        changes."""
+        """Take the compact form (or the full one); nothing to do when it
+        is already in that form."""
+        if compact == self.compact:
+            return
         self.compact = compact
         if self.title is not None:
             self.title.set_compact(compact)
         self.frame.set_compact(compact)
-        for seal in self.findChildren(Seal):
-            seal.set_compact(compact)
+        compact_figures(self, compact)
         self.grid.set_compact(compact)
         self.lay()
 
@@ -932,7 +933,10 @@ class SheetHeader(QWidget):
 
     def fit(self, *_moved: int) -> None:
         """Set the left track from the Codex's rail as it is now, with the
-        rule beside it."""
-        if self.codex is None:
+        rule beside it: rail_width, as the Codex may not have laid the rail
+        out at it yet, or none if the rail is dragged shut."""
+        codex = self.codex
+        if codex is None:
             return
-        self.grid.set_rail(self.codex.rail_width() + self.codex.handleWidth())
+        rail = codex.rail_width() if codex.sizes()[0] else 0
+        self.grid.set_rail(rail + codex.handleWidth())

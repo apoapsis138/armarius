@@ -5,6 +5,7 @@ titles, a name with a gilt initial, cards and pills.
 from __future__ import annotations
 
 import html
+import math
 from collections.abc import Callable, Sequence
 from math import ceil
 from typing import Final, Literal, overload
@@ -288,6 +289,15 @@ class EndLine(QLabel):
     def minimumSizeHint(self) -> QSize:
         hint = super().minimumSizeHint()
         return QSize(0, hint.height()) if self.cut else hint
+
+    def sizeHint(self) -> QSize:
+        """The whole line's size, even while it shows cut short, so it is
+        given its whole width back where there is room."""
+        hint = super().sizeHint()
+        whole = QFontMetricsF(self.font()).horizontalAdvance(self.words)
+        margins = self.contentsMargins()
+        width = math.ceil(whole) + margins.left() + margins.right()
+        return QSize(max(hint.width(), width), hint.height())
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

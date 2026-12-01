@@ -353,12 +353,16 @@ COMPACT_BELOW = 800
 
 
 def _make_compact(page: QWidget | None, compact: bool) -> None:
-    """Draw `page`'s header compact or full, for a page whose header can
-    be (a RecordHeader or SheetHeader: set_compact)."""
+    """Draw `page`'s header and rail compact or full, for a page whose
+    header can be (a RecordHeader or SheetHeader: set_compact) and whose
+    chapters sit in a Codex."""
     header = getattr(page, "header", None)
     set_compact = getattr(header, "set_compact", None)
     if callable(set_compact):
         set_compact(compact)
+    codex = getattr(page, "codex", None)
+    if isinstance(codex, Codex):
+        codex.set_compact(compact)
 
 
 @dataclass(frozen=True)
@@ -2251,9 +2255,8 @@ class MainWindow(QMainWindow):
         # with it).
         codex = getattr(page, "codex", None)
         foot = codex.foot if isinstance(codex, Codex) else None
-        if isinstance(foot, SeasonPanel):
+        if isinstance(codex, Codex) and isinstance(foot, SeasonPanel):
             foot.set_compact(compact)
-            assert isinstance(codex, Codex)
             codex.fit_rail()
 
     def _show(self, page: QWidget, turned: bool) -> None:
