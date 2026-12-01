@@ -17,6 +17,7 @@ from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose
 from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
+from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import Character
@@ -154,6 +155,29 @@ async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
         kind.value = "Grog"
         assert await wait_until(pilot, lambda: _count(picker) == (grogs, total))
         assert len(picker.shown_ids()) == grogs
+
+
+async def test_the_guidelines_f2_steps_their_technique_under_their_forms() -> None:
+    step = guideline_forms.choose_guideline(_sample_saga_with_covenant())
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        total = _count(picker)[1]
+        prompts = [
+            str(picker.query_one(f"#choose-filter-{i}", Select).prompt)
+            for i in range(3)
+        ]
+        assert prompts == ["Any Technique", "Any Form", "Any Book"]
+        # F2 steps the first filter, Technique, to its first value: Creo.
+        await pilot.press("f2")
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < total)
+        assert picker.chosen[cf.TECHNIQUE] == "Creo"
+        options = picker.query_one("#choose-list", OptionList)
+        assert str(options.get_option_at_index(0).prompt) in {
+            f"[b]{form}[/]" for form in arts.FORMS
+        }
 
 
 async def test_the_whole_filter_row_shows_at_120_columns() -> None:

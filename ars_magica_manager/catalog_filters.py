@@ -10,7 +10,7 @@ Show everything, the fourth, is the picker's own (commands.Choose.others).
 
 `CATALOGS` is the registry: a catalog picker (commands.Choose of kind
 CATALOG) takes its filters, in bar order, and its headings from its
-catalog's entry here.
+catalog's entry here, and never names its own (Choose refuses them).
 """
 
 from __future__ import annotations
@@ -209,9 +209,25 @@ BOON_HOOK_CATEGORIES: tuple[str, ...] = (
 #: drop-down, as a title is too long for a chip.
 BOOK_FACET = Facet(BOOK, alphabetical=True, chips=False)
 
+#: The spells' filters, in bar order: a spell picker's, and a spell
+#: template picker's after From.
+SPELL_FILTERS: tuple[Filter, ...] = (
+    Facet(TECHNIQUE, TECHNIQUES),
+    Facet(FORM, FORMS),
+    LevelRange(LEVEL),
+    Facet(TYPE, (RITUAL, FORMULAIC)),
+    BOOK_FACET,
+)
+
+#: A spell template picker's own filter, which heads it: whether the
+#: magus knows the spell already or it is any other.
+FROM = "From"
+
 #: Each catalog's filters and headings, by the catalog a picker names
-#: (commands.Choose.catalog).
+#: (commands.Choose.catalog): every catalog a picker names has an entry,
+#: one with no filters too (a guard test checks).
 CATALOGS: dict[str, CatalogFilters] = {
+    "activities": CatalogFilters((Facet(TYPE), BOOK_FACET), headings=TYPE),
     "abilities": CatalogFilters(
         (Facet(CATEGORY, ABILITY_CATEGORIES, alphabetical=True), BOOK_FACET)
     ),
@@ -231,14 +247,23 @@ CATALOGS: dict[str, CatalogFilters] = {
             BOOK_FACET,
         ),
     ),
-    "spells": CatalogFilters(
-        (
-            Facet(TECHNIQUE, TECHNIQUES),
-            Facet(FORM, FORMS),
-            LevelRange(LEVEL),
-            Facet(TYPE, (RITUAL, FORMULAIC)),
-            BOOK_FACET,
-        ),
+    # Catalogs with no filters: A-Z, search alone.
+    **{
+        name: CatalogFilters(())
+        for name in (
+            "childhoods",
+            "covenant_situations",
+            "goods",
+            "lab_virtues_flaws",
+            "neighbour_kinds",
+            "traditions",
+            "training_packages",
+        )
+    },
+    "spells": CatalogFilters(SPELL_FILTERS, headings=FORM),
+    "spell_templates": CatalogFilters((Facet(FROM), *SPELL_FILTERS), headings=FROM),
+    "spell_guidelines": CatalogFilters(
+        (Facet(TECHNIQUE, TECHNIQUES), Facet(FORM, FORMS), BOOK_FACET),
         headings=FORM,
     ),
 }

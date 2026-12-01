@@ -204,6 +204,8 @@ def test_the_players_list_filters_by_folder_session_kind_and_story_and_searches_
     assert facets["Session"] == f"1. {sessions.title(saga.sessions[0])}"
     assert dict(rhine.facets)["Kind"] == "Picture"
     assert dict(rhine.facets)["Folder"] == ""  # unfiled: no heading
+    assert commands.heading(listed, hilda) == "People"
+    assert commands.heading(listed, rhine) == ""
     assert "Old Hilda" not in hilda.search  # words are searched on the host
 
 
