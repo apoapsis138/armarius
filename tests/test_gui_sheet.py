@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import shiboken6
 from gui_steps import (
     answering,
     click,
@@ -22,7 +23,7 @@ from gui_steps import (
     wound_box,
 )
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QPalette, QStandardItemModel
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QTableView,
+    QWidget,
 )
 from screen_helpers import _sample_saga_with_covenant
 
@@ -69,6 +71,7 @@ from ars_magica_manager.gui.widgets import (
     RuledRows,
     XpBarDelegate,
     level_box,
+    table_style,
 )
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
@@ -245,6 +248,22 @@ def test_the_tables_are_ruled_as_a_ledger_and_keep_their_own_cells(app):
     table.setCurrentIndex(table.model().index(0, 0, first))
     sheet.window_.resize(1400, 900)
     sheet.window_.grab()  # the ruling, wash and ink lines paint
+
+
+def test_a_tables_ruling_goes_with_the_table(app):
+    # A page swapped out takes its tables' ruling with it: none is left
+    # holding a delegate Qt has already deleted, which a later table
+    # could be handed back and paint through.
+    page = QWidget()
+    view = QTableView(page)
+    view.setModel(QStandardItemModel(2, 2, view))
+    table_style(view, PALETTES[0])
+    ruled = view.itemDelegate()
+    assert isinstance(ruled, RuledRows)
+    inner = ruled.inner
+    shiboken6.delete(page)
+    assert not shiboken6.isValid(ruled)
+    assert not shiboken6.isValid(inner)
 
 
 def test_selections_scroll_bars_and_the_inspector_are_gilded(app):

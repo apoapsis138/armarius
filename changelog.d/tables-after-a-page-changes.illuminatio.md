@@ -1,0 +1,1 @@
+**Tables keep drawing after a page changes.** Going back to a saga from a Session's page, or closing the Chronicle, could leave a table unable to draw its rows and fill the terminal with errors. Each table's ruling now goes with its table.
