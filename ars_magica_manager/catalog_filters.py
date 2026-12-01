@@ -156,13 +156,18 @@ class LevelRange:
         self, saved: object, offered: Sequence[tuple[str, str]]
     ) -> tuple[int | None, int | None]:
         """What was wanted, read back (a [from, to] pair, from the
-        settings file or a picker's memory); anything else is any."""
+        settings file or a picker's memory), an end outside LOWEST_LEVEL
+        to HIGHEST_LEVEL taken as the nearer (clamp_level); anything else
+        is any."""
         if not isinstance(saved, list | tuple) or len(saved) != 2:
             return self.blank
         low, high = saved
         if not all(_level_or_none(end) for end in (low, high)):
             return self.blank
-        return low, high
+        return (
+            None if low is None else clamp_level(low),
+            None if high is None else clamp_level(high),
+        )
 
 
 @dataclass(frozen=True)

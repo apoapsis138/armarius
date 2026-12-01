@@ -372,6 +372,20 @@ def test_chosen_filters_come_back_from_the_settings_file() -> None:
     assert pls.kept(pls.CHARACTER_SPELLS, entries) == blank(page.filters)
 
 
+def test_keeping_filters_keeps_what_was_saved_for_a_facet_off_the_row() -> None:
+    # The Form facet is left off the row (one value listed): changing the
+    # Technique keeps the Form saved, for when the facet is back.
+    page = pls.CHARACTER_SPELLS
+    pls.keep(page, blank(page.filters) | {cf.FORM: "Ignem"})
+    on_row = {f.name for f in page.filters} - {cf.FORM}
+    pls.keep(page, blank(page.filters) | {cf.TECHNIQUE: "Creo"}, on_row)
+    saved = settings.load_settings()[pls.SETTING][page.key]
+    assert saved == {cf.FORM: "Ignem", cf.TECHNIQUE: "Creo"}
+    # A filter on the row set back to any is no longer kept.
+    pls.keep(page, blank(page.filters), on_row)
+    assert settings.load_settings()[pls.SETTING][page.key] == {cf.FORM: "Ignem"}
+
+
 def test_keeping_the_same_filters_again_writes_nothing() -> None:
     page = pls.CHARACTER_SPELLS
     chosen = blank(page.filters) | {cf.FORM: "Ignem"}
@@ -410,6 +424,14 @@ def test_a_saved_value_that_no_longer_exists_is_ignored() -> None:
         }
     )
     assert pls.kept(page, _spells()) == blank(page.filters)
+
+
+def test_a_saved_level_outside_the_range_is_taken_as_the_nearer_end() -> None:
+    # Edited by hand past 0 to 100: read back as the bar's level boxes
+    # take a figure typed outside them.
+    page = pls.SAGA_CONTENT_SPELLS
+    settings.update_settings(page_filters={page.key: {cf.LEVEL: [-5, 250]}})
+    assert pls.kept(page, _spells())[cf.LEVEL] == (0, 100)
 
 
 def test_an_old_ritual_tick_is_ignored() -> None:
