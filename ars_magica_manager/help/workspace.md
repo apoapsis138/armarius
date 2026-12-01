@@ -838,7 +838,7 @@ The Custodia's one list, [Enchanted Devices](help:section-custodia), with its se
 
 Each row is a device: its Name, Type (Invested, Lesser, Charged or Talisman), its first Effect and how many more ("+2 more"), and its Holder, or Unassigned. The details list every effect.
 
-**Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, as in the Armarium; they are kept for the next time the app opens too.
+**Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, in the words the Type column shows (a talisman is under Talisman, not Invested), as in the Armarium; they are kept for the next time the app opens too.
 
 <!-- tui -->
 **You type:** `a` adds a device with no holder, and `e` and `d` edit and delete the chosen one, in the same form as on a holder's sheet. More's **Give** hands the chosen device to a covenant, laboratory or character.
