@@ -46,6 +46,8 @@ from .models import (
     Neighbour,
     Player,
     Saga,
+    SeasonRecord,
+    SeasonRecordLine,
     Tribunal,
 )
 from .models import (
@@ -783,6 +785,32 @@ def line_readable(
         return True
     found = line.get("about") or []
     return about_known(saga, found if isinstance(found, list) else [], looking)
+
+
+def record_lines(
+    saga: Saga, record: SeasonRecord, viewer: Viewer | None = None
+) -> list[SeasonRecordLine]:
+    """The lines of a season's record the viewer may read: a line of a
+    character they may not read is the storyguide's (a character since
+    deleted keeps its line, as a record gone does)."""
+    looking = viewer or _in_use
+    if reads_everything(looking, saga):
+        return list(record.lines)
+    return [
+        line
+        for line in record.lines
+        if (found := saga.character(line.character_id)) is None
+        or readable(looking, found, saga)
+    ]
+
+
+def season_records(saga: Saga, viewer: Viewer | None = None) -> list[SeasonRecord]:
+    """The seasons recorded that the viewer may read, oldest first: each
+    with a line they may read, and each in which nobody's season was
+    planned (it still passed)."""
+    return [
+        r for r in saga.season_records if not r.lines or record_lines(saga, r, viewer)
+    ]
 
 
 def secret_words(record: Any) -> str:

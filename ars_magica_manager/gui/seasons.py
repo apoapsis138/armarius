@@ -61,7 +61,7 @@ class SeasonsPage(QWidget):
     ) -> None:
         super().__init__()
         self.saga, self.p, self.run = saga, p, run
-        records = list(reversed(saga.season_records))
+        records = list(reversed(viewing.season_records(saga)))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)

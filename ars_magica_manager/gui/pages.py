@@ -1189,7 +1189,7 @@ def _sessions_part(saga: Saga, p: Palette) -> list[QWidget]:
     others = [s for s in sessions.planned(saga) if s is not coming]
     others += sessions.played(saga)[:RECENT_SESSIONS]
     if others:
-        parts.append(chapter_title(f"Sessions ({len(saga.sessions)})", p))
+        parts.append(chapter_title(f"Sessions ({len(sessions.in_order(saga))})", p))
         parts.append(card_grid([session_card(saga, s, p) for s in others], 2))
     return parts
 
@@ -1531,7 +1531,7 @@ class SagaPage(QWidget):
 
     def _seasons(self, open_seasons: Callable[[], None]) -> QWidget:
         p, saga = self.p, self.saga
-        kept = len(saga.season_records)
+        kept = len(viewing.season_records(saga))
         past = ClickableCard(p, pad=16)
         card_title(
             past,

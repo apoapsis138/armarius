@@ -1008,6 +1008,8 @@ in the details panel.
 <!-- gui -->
 in its chapter.
 <!-- /gui -->
+A player reads only the lines of characters they know of, and the seasons
+that have one (or in which nobody's season was planned).
 See [Seasons](help:seasons).
 
 # Saga Content

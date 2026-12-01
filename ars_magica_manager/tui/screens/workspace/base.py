@@ -652,7 +652,7 @@ class WorkspaceBase(Screen[None]):
                     data=(NodeKind.LABORATORY, lab.id),
                 )
         tree.root.add_leaf(
-            f"Seasons ({len(self.saga.season_records)})",
+            f"Seasons ({len(viewing.season_records(self.saga))})",
             data=(NodeKind.SEASONS,),
         )
         self._add_sessions(tree.root)

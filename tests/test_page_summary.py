@@ -6,9 +6,16 @@ import pytest
 from support import everything_saga
 
 from ars_magica_manager import page_summary as ps
-from ars_magica_manager import references, stores, viewing
+from ars_magica_manager import references, seasons, stores, viewing
 from ars_magica_manager import worksheet as ws
-from ars_magica_manager.models import FULL, LINE, SKETCH, SeasonPlan
+from ars_magica_manager.models import (
+    FULL,
+    LINE,
+    SKETCH,
+    SeasonPlan,
+    SeasonRecord,
+    SeasonRecordLine,
+)
 from ars_magica_manager.references import Fact
 from ars_magica_manager.rules import creation as rules
 from ars_magica_manager.sheets import covenant as cvs
@@ -196,6 +203,40 @@ def test_seasons_count_only_the_plans_of_characters_a_player_may_read() -> None:
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER, saga)
     assert facts["Planned ahead"] == "1"
+
+
+def test_seasons_count_and_show_only_the_records_a_player_may_read() -> None:
+    # A season only of a character the players don't know of is the
+    # storyguide's; a season with a line they may read counts, without
+    # the hidden line; a season of nobody's work still passed.
+    saga = everything_saga()
+    hidden, known = saga.characters[0], saga.characters[1]
+    hidden.known = False
+    mixed = SeasonRecord(
+        1219,
+        "Summer",
+        [
+            SeasonRecordLine(hidden.id, hidden.name),
+            SeasonRecordLine(known.id, known.name),
+        ],
+    )
+    saga.season_records = [
+        SeasonRecord(1219, "Spring", [SeasonRecordLine(hidden.id, hidden.name)]),
+        mixed,
+        SeasonRecord(1219, "Autumn", []),
+    ]
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        facts = {f.label: f.value for f in ps.seasons(saga).facts}
+        shown = viewing.season_records(saga)
+        cells = str(seasons.record_table(saga, mixed).rows)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER, saga)
+    assert facts["Recorded"] == "2"
+    assert [r.season for r in shown] == ["Summer", "Autumn"]
+    assert known.name in cells and hidden.name not in cells
+    assert {f.label: f.value for f in ps.seasons(saga).facts}["Recorded"] == "3"
+    assert hidden.name in str(seasons.record_table(saga, mixed).rows)
 
 
 def test_a_neighbour_with_no_card_facts_gives_a_short_summary(

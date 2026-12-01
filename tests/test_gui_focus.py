@@ -519,6 +519,20 @@ def test_a_cards_dialog_opens_off_its_cards_so_enter_saves(app):
     assert dialog.result() == QDialog.DialogCode.Accepted
 
 
+def test_a_click_on_a_cards_dialog_card_leaves_enter_to_save(app):
+    # A card takes the focus from Tab only: after a click it is chosen,
+    # and Enter still presses Save rather than choosing it again.
+    dialog = _cards_dialog()
+    card = dialog.cards["Card 1"]
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert dialog.chosen == "Card 1"
+    assert QApplication.focusWidget() is not card
+    QTest.keyClick(QApplication.focusWidget() or dialog, Qt.Key.Key_Return)
+    app.processEvents()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+
+
 def test_a_cards_dialog_tabs_through_its_cards_not_the_box_round_them(app):
     dialog = _cards_dialog()
     stops = _round(dialog)

@@ -1036,6 +1036,9 @@ class CardsDialog(FormWindow):
             text(card.count, p["label"], serif(HINT, italic=True), wrap=True)
         )
         drawn.column.addStretch(1)
+        # Tab stops at a card, a click doesn't: after a click Enter still
+        # presses Save, not the card again.
+        drawn.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         drawn.clicked = lambda: self.choose(card)
         if not self._on(card):
             self._shade(drawn, False)

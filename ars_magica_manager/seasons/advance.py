@@ -7,7 +7,7 @@ import random
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 
-from .. import catalog, deeds, dice_text, manors
+from .. import catalog, deeds, dice_text, manors, viewing
 from .. import economics as eco
 from ..enchanted_devices import new_day
 from ..markup import escape, problem, todo
@@ -719,16 +719,18 @@ def _record_cells(
     saga: Saga, record: SeasonRecord
 ) -> list[tuple[str, list[tuple[str, str]]]]:
     """A season's record grouped by covenant: each covenant's name, then
-    each person's name and what they did and what it gave (markup)."""
+    each person's name and what they did and what it gave (markup), of
+    the people whoever is looking may read."""
+    lines = viewing.record_lines(saga, record)
     order: list[str | None] = []
-    for line in record.lines:
+    for line in lines:
         if line.covenant_id not in order:
             order.append(line.covenant_id)
     groups = []
     for covenant_id in order:
         covenant = saga.covenant(covenant_id)
         people = []
-        for line in record.lines:
+        for line in lines:
             if line.covenant_id != covenant_id:
                 continue
             if not line.activity:

@@ -518,7 +518,7 @@ class SessionsView(Vertical):
         self.saga = saga
 
     def _title(self) -> str:
-        return counted("Sessions", len(self.saga.sessions))
+        return counted("Sessions", len(ss.in_order(self.saga)))
 
     def _rows(self) -> list[tuple[int, str]]:
         return [
