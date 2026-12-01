@@ -27,7 +27,7 @@ from ..form_spec import (
     pairs,
     year_born_field,
 )
-from ..markup import escape, problem
+from ..markup import a_or_an, escape, problem
 from ..models import (
     COMPANION_TYPES,
     FATIGUE_LEVELS,
@@ -1307,7 +1307,7 @@ def inventory_ops(
         existing = inventory[index] if index is not None else None
         entry = pos.PossessionEntry(kind, existing) if existing is not None else None
         title = (
-            f"Add a {pos.KIND_SINGULAR[kind]}"
+            f"Add {a_or_an(pos.KIND_SINGULAR[kind])}"
             if existing is None
             else f"Edit {escape(existing.name or 'this item')}"
         )

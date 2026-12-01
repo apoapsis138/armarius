@@ -3,7 +3,7 @@ Ability (its xp, with the score it buys shown live, and its Specialty)
 and a list of Abilities' Add, Edit and Delete (commands.SectionOps).
 
 Adding chooses the Ability from the catalog first, then names what a
-templated one needs ("Craft: {craft}"), then asks its xp and Specialty.
+templated one needs ("Craft: (Craft)"), then asks its xp and Specialty.
 A character and a familiar share them.
 """
 
@@ -106,7 +106,7 @@ def ability_choice(entry: AbilityDef) -> Choice:
     in full from the list (ability_read)."""
     needs = catalog.needs_note(entry.name, entry.parameters)
     return Choice(
-        escape(f"{entry.name}  [{entry.category}]{needs}"),
+        escape(f"{catalog.blank_name(entry.name)}  [{entry.category}]{needs}"),
         entry,
         st.ability_entry_text(entry),
         entry.category,
@@ -199,7 +199,7 @@ def ability_ops(
         if not entry.parameters:
             return details(entry, entry.name)
         return Form(
-            escape(entry.name),
+            escape(catalog.blank_name(entry.name)),
             lambda: param_fields(entry.parameters),
             lambda values: details(
                 entry,

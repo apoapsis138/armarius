@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import artwork, health_edits, medallions, references, viewing, world
-from ..markup import markdown_text
+from ..markup import a_or_an, markdown_text
 from ..models import Attitude, Saga
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
@@ -52,7 +52,7 @@ from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
 from .style.paper import lift, shade
 from .style.pieces import initial_letter
-from .style.tokens import LABEL
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, M, S
 from .themes import Palette
 from .widgets import mix, serif, text
 
@@ -101,8 +101,10 @@ class Dial(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         ring = QRectF(22, 14, 60, 60)
         # A 240-degree arc open at the bottom; angles are in 1/16 degrees,
-        # counter-clockwise from three o'clock.
-        painter.setPen(self._pen(p["panel"], 7))
+        # counter-clockwise from three o'clock. The track is a thin line
+        # under the fill's band: they sit near one lightness on a light
+        # page, so width tells them apart.
+        painter.setPen(self._pen(p["track"], 2))
         painter.drawArc(ring, 210 * 16, -240 * 16)
         if self.shown > 0:
             painter.setPen(self._pen(self.colour, 7))
@@ -115,8 +117,9 @@ class Dial(QWidget):
             painter.translate(centre)
             painter.rotate(-angle)
             reached = i < d.points
-            colour = self.colour if reached else mix(p["panel"], p["rule"], 0.5)
-            painter.setPen(self._pen(colour, 2.5 if d.span <= 20 else 1.5))
+            colour = self.colour if reached else QColor(p["track"])
+            width = 2.5 if d.span <= 20 else 1.5
+            painter.setPen(self._pen(colour, width if reached else width * 0.6))
             painter.drawLine(38, 0, 43 if reached else 41, 0)
             painter.restore()
         painter.setPen(QColor(p["foreground"]))
@@ -150,7 +153,7 @@ def linked_value(
             f'<a href="{href}" style="color:{p["primary"]}; '
             f'text-decoration:underline">{html.escape(words)}</a>'
         )
-    label = text("".join(parts), p["foreground"], serif(13.5), wrap=True)
+    label = text("".join(parts), p["foreground"], serif(VALUE), wrap=True)
     label.setTextFormat(Qt.TextFormat.RichText)
     label.setCursor(Qt.CursorShape.PointingHandCursor)
     label.setToolTip("Open " + ", ".join(r.name for r in by_href.values()))
@@ -175,8 +178,8 @@ def fact_grid(
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(28)
-    grid.setVerticalSpacing(10)
+    grid.setHorizontalSpacing(XL)
+    grid.setVerticalSpacing(S)
     # A record the reader may not know of is named nowhere (viewing.facts).
     for i, fact in enumerate(viewing.facts(facts)):
         cell = QWidget()
@@ -186,16 +189,16 @@ def fact_grid(
         stack.addWidget(text(fact.label, p["label"], serif(LABEL, caps=True)))
         extra = (beside or {}).get(fact.label)
         if fact.missing:
-            value = text("—", p["dim"], serif(13))
+            value = text("—", p["dim"], serif(VALUE))
         elif follow is not None and fact.refs:
             value = linked_value(fact, p, follow)
         else:
             # A value with a button after it keeps to one line, beside it.
-            value = text(fact.value, p["foreground"], serif(13.5), wrap=extra is None)
+            value = text(fact.value, p["foreground"], serif(VALUE), wrap=extra is None)
         if extra is not None and not fact.missing:
             line = QHBoxLayout()
             line.setContentsMargins(0, 0, 0, 0)
-            line.setSpacing(6)
+            line.setSpacing(S)
             line.addWidget(value)
             line.addWidget(extra, 0, Qt.AlignmentFlag.AlignVCenter)
             line.addStretch(1)
@@ -215,10 +218,10 @@ def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     character's name does, when it opens with a letter; nothing recorded is
     a dim italic line."""
     if not words.strip():
-        return text("Nothing recorded yet.", p["dim"], serif(12.5, italic=True))
+        return text("Nothing recorded yet.", p["dim"], serif(VALUE, italic=True))
     initial = initial and words[:1].isalpha()
     shown = markdown_text(words[1:] if initial else words)
-    body = text(to_html(shown, p), p["foreground"], serif(13), wrap=True)
+    body = text(to_html(shown, p), p["foreground"], serif(VALUE), wrap=True)
     body.setTextFormat(Qt.TextFormat.RichText)
     body.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     if not initial:
@@ -226,7 +229,7 @@ def prose(words: str, p: Palette, *, initial: bool = True) -> QWidget:
     box = QWidget()
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(2)
+    row.setSpacing(XS)
     row.addWidget(initial_letter(words[0], p, 30), 0, Qt.AlignmentFlag.AlignTop)
     row.addWidget(body, 1, Qt.AlignmentFlag.AlignTop)
     return box
@@ -277,10 +280,12 @@ def trait_list(
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(12)
-    grid.setVerticalSpacing(6)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(S)
     if not traits:
-        grid.addWidget(text("None recorded.", p["dim"], serif(12, italic=True)), 0, 0)
+        grid.addWidget(
+            text("None recorded.", p["dim"], serif(LABEL, italic=True)), 0, 0
+        )
     with_xp = any(xp)
     rows: list[_TraitRow] = []
     for row, (name, score) in enumerate(traits):
@@ -288,13 +293,13 @@ def trait_list(
             band = _TraitRow(row, p, lambda index: _chose(rows, index, on_choose))
             grid.addWidget(band, row, 0, 1, 4 if with_xp else 3)
             rows.append(band)
-        label = text(name, p["foreground"], serif(13))
-        number = text(f"{score:+d}", p["heading"], serif(13, bold=True))
+        label = text(name, p["foreground"], serif(VALUE))
+        number = text(f"{score:+d}", p["heading"], serif(HEADING, bold=True))
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         bar = TraitBar(score, p)
         parts: list[QWidget] = [label, number, bar]
         if with_xp:
-            shown = text(xp[row], p["dim"], serif(11.5))
+            shown = text(xp[row], p["dim"], serif(HINT))
             shown.setAlignment(
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
@@ -448,7 +453,7 @@ class WoundBox(QWidget):
         if on_click is not None:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
             if not marks:
-                self.setToolTip(f"Add a {name} wound")
+                self.setToolTip(f"Add {a_or_an(name)} wound")
             elif count:
                 self.setToolTip(f"Clear {marks}")
             else:
@@ -472,7 +477,7 @@ class WoundBox(QWidget):
     def tip_at(self, at: QPoint) -> str:
         """The tooltip at `at`: heal on the badge, add elsewhere."""
         if self._at_badge(QPointF(at)):
-            return f"Heal a {self.name} wound"
+            return f"Heal {a_or_an(self.name)} wound"
         return self.toolTip()
 
     def event(self, event: QEvent) -> bool:
@@ -571,7 +576,7 @@ class WoundTrack(QWidget):
         self._boxes: dict[str, WoundBox] = {}
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
+        row.setSpacing(M)
         for i, band in enumerate(bands):
             colour = mix(p["text-warning"], p["text-error"], i / max(len(bands) - 1, 1))
             marked = health_edits.MARKED_WOUNDS.get(band.name)
@@ -585,9 +590,9 @@ class WoundTrack(QWidget):
             )
             self._boxes[band.name] = box
             cell = QVBoxLayout()
-            cell.setSpacing(2)
+            cell.setSpacing(XS)
             cell.addWidget(box, 0, Qt.AlignmentFlag.AlignHCenter)
-            name = text(band.name, p["foreground"], serif(10.5, caps=True))
+            name = text(band.name, p["foreground"], serif(LABEL, caps=True))
             name.setAlignment(Qt.AlignmentFlag.AlignCenter)
             cell.addWidget(name)
             damage = f"{band.low}–{band.high}" if band.high else f"{band.low}+"
@@ -652,7 +657,7 @@ class FatigueLadder(QWidget):
         self._chips: dict[str, _Chip] = {}
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(4)
+        row.setSpacing(XS)
         for name, penalty, current in levels:
             words = f"{name} {penalty:+d}" if penalty else name
             offered = clickable and not current
@@ -916,17 +921,19 @@ def bar_list(
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(12)
-    grid.setVerticalSpacing(6)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(S)
     for row, (name, score, counts) in enumerate(rows):
         ink = p["foreground"] if counts else p["dim"]
-        label = text(name, ink, serif(13))
+        label = text(name, ink, serif(VALUE))
         if on_choose is not None:
             label.setCursor(Qt.CursorShape.PointingHandCursor)
             label.mousePressEvent = lambda _event, row=row: on_choose(row)
         grid.addWidget(label, row, 0)
         number = text(
-            f"{score:+d}", p["heading"] if counts else p["dim"], serif(13, bold=True)
+            f"{score:+d}",
+            p["heading"] if counts else p["dim"],
+            serif(HEADING, bold=True),
         )
         number.setAlignment(Qt.AlignmentFlag.AlignRight)
         grid.addWidget(number, row, 1)

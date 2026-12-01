@@ -341,7 +341,7 @@ def test_the_sale_form():
     assert wulf.diary[-1].name == "Sold: 8 shortswords"
     typed = form.apply({**values, "die": 7})
     assert "40% over the standard price: 280 pence for 200." in typed
-    assert "Die 7 (typed): " in typed[0]
+    assert "Die 7 (entered): " in typed[0]
     against = form.apply(
         {**values, "customer": sl.IMPORTANT, "theirs": 12, "die": 4, "botched": True}
     )

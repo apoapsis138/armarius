@@ -778,7 +778,7 @@ class InventSpellScreen(ModalDialog[SeasonPlan | None]):
                 placeholder="rolled",
             )
             yield Label(
-                " (blank: rolled when the season is played; a typed die "
+                " (blank: rolled when the season is played; a die entered "
                 "is used for one roll)"
             )
         with Horizontal(classes="inv-row", id="inv-vis-from-row"):
@@ -1126,7 +1126,7 @@ class InventSpellScreen(ModalDialog[SeasonPlan | None]):
         found = season_rules.ACTIVITIES.get(activity)
         label = found.label if found is not None else "Lab work"
         return (
-            f"{label} -- {escape(self.magus.name)} in "
+            f"{label} — {escape(self.magus.name)} in "
             f"{escape(self.lab.name)}, {self.season} {self.year}"
         )
 
@@ -1138,7 +1138,7 @@ class InventSpellScreen(ModalDialog[SeasonPlan | None]):
             self.saga, design.source_spell_id if design else None
         )
         if source is None:
-            return "(New spell) -- choose a spell to start from..."
+            return "(New spell) — choose a spell to start from..."
         level = "Gen" if source.level is None else source.level
         return f"{source.name}  {spl.shorthand(source)}  (level {level})"
 

@@ -20,6 +20,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPaintEvent
 from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from .. import page_summary
 from .. import worksheet as ws
 from .. import worksheet_feedback as feedback
 from ..commands import Command, SectionOps
@@ -32,6 +33,7 @@ from .character_sheet import TextBlock, is_aligned, label_values, section
 from .editing import Chooser, Run, verb_buttons
 from .markup_html import plain
 from .pages import page_header
+from .style.tokens import LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -63,26 +65,21 @@ class WorksheetPage(QWidget):
         self.run = run
         self.played = played or run
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
-        mode = "In Creation" if record.in_creation else "In Play"
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
+        progress = ws.progress(saga, record)
         outer.addWidget(
             page_header(
                 record.name,
-                f"Creation Worksheet · {mode} · "
-                + plain(ws.progress_text(saga, record)).replace("\n", " · "),
+                f"Creation Worksheet · {ws.mode(record)} · "
+                + plain(ws.progress_text(saga, record, progress)).replace("\n", " · "),
                 palette,
                 _ICONS.get(ws.record_kind(record)),
             )
         )
         self.broken = broken_line(saga, record, palette, self.open_step)
         outer.addWidget(self.broken)
-        self.codex = Codex(palette)
-        self.codex.inspect(
-            "Creation Worksheet",
-            "",
-            "[dim]Choose a row of a step's list to see it here.[/]",
-        )
+        self.codex = Codex(palette, page_summary.worksheet(record, progress))
         self.steps = rules.steps_for(record)
         for step in self.steps:
             self.codex.add(
@@ -150,7 +147,7 @@ class WorksheetPage(QWidget):
             holder = QWidget()
             column = QVBoxLayout(holder)
             column.setContentsMargins(0, 0, 0, 0)
-            column.setSpacing(4)
+            column.setSpacing(XS)
             for button in buttons:
                 column.addWidget(button)
             column.addStretch(1)
@@ -265,7 +262,7 @@ def budget_view(words: str, p: Palette) -> QWidget:
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(4)
+    column.setSpacing(XS)
     for part in parts:
         column.addWidget(part)
     return box
@@ -300,7 +297,7 @@ class MeterBar(QWidget):
             whole.width() - label_width - words_width - 12,
             12,
         )
-        painter.setFont(serif(12))
+        painter.setFont(serif(LABEL))
         painter.setPen(QColor(p["foreground"]))
         painter.drawText(
             QRectF(0, 0, label_width - 8, whole.height()),
@@ -344,7 +341,7 @@ def broken_line(
     line = QLabel(f'<span style="color:{colour}">Rules broken: </span>{links}')
     line.setTextFormat(Qt.TextFormat.RichText)
     line.setWordWrap(True)
-    line.setFont(serif(12.5, italic=True))
+    line.setFont(serif(VALUE, italic=True))
     line.setToolTip("\n".join(rule.words() for rule in found))
     line.linkActivated.connect(open_step)
     line.setVisible(bool(found))

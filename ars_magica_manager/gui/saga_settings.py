@@ -1,7 +1,7 @@
 """The saga page's Saga Settings chapter: every setting as a card under its
-section's heading, each with its switch or its value at the upper right,
-as Books in Play's cards have, and Content in Play's card, which opens
-Saga Content. Clicking a card shows it in full in the
+section's heading, each with its switch at the upper right, as Books in
+Play's cards have, or its value as a dropdown under its title, and Content
+in Play's card, which opens Saga Content. Clicking a card shows it in full in the
 inspector, with a switch of its own. A switch changes the saga at once.
 
 What it says comes from sheets/saga_settings.py and what it does from
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QGraphicsOpacityEffect,
     QHBoxLayout,
@@ -20,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import medallions
+from .. import medallions, seat
 from ..forms import saga_settings as ssf
 from ..models import Saga
 from ..sheets import saga_settings as sss
@@ -29,8 +30,17 @@ from .editing import Run
 from .figures import fact_grid
 from .medallions import Medallion
 from .style.pieces import card_grid, chapter_title, scrolling_page, text
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
 from .themes import Palette
-from .widgets import ClickableCard, Codex, ToggleSwitch, chip_button, serif
+from .widgets import (
+    SETTING,
+    STATUS,
+    ClickableCard,
+    Codex,
+    ToggleSwitch,
+    pill,
+    serif,
+)
 
 #: Cards across a section, as on Books in Play.
 ACROSS = 3
@@ -72,13 +82,13 @@ class SettingsChapter:
         rules = QWidget()
         column = QVBoxLayout(rules)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(8)
+        column.setSpacing(S)
         column.addWidget(
-            text(sss.rules_lead(saga), p["label"], serif(12, italic=True), wrap=True)
+            text(sss.rules_lead(saga), p["label"], serif(LABEL, italic=True), wrap=True)
         )
         for group in sss.rule_groups(saga):
             column.addWidget(
-                text(group.heading, p["heading"], serif(13, caps=True, bold=True))
+                text(group.heading, p["heading"], serif(HEADING, caps=True, bold=True))
             )
             column.addWidget(self._grid(group.cards))
         chapter = scrolling_page(
@@ -119,10 +129,20 @@ class SettingsChapter:
         )
 
     def _control(self, card: SettingCard) -> QWidget:
-        """`card`'s switch, or the chip that shows its value and changes it."""
+        """`card`'s switch, or the dropdown that shows its value and
+        changes it."""
         p = self.p
+        if card.choice and seat.read_only():
+            # Whoever sits here can't change the saga: a status, not a dropdown.
+            return pill(STATUS, card.choice, p["text-accent"], p)
         if card.choice:
-            chosen = chip_button(card.choice, p["accent"], lambda: self._change(card))
+            chosen = pill(
+                SETTING,
+                card.choice,
+                p["text-accent"],
+                p,
+                on_click=lambda: self._change(card),
+            )
             chosen.setToolTip("Click to change it.")
             return chosen
         switch = ToggleSwitch(card.on, p, lambda: self._change(card))
@@ -137,19 +157,24 @@ class SettingsChapter:
         p = self.p
         lit = card.on or bool(card.choice)
         drawn = ClickableCard(p, pad=8, edge=p["text-success"] if lit else p["dim"])
-        drawn.column.setSpacing(2)
+        drawn.column.setSpacing(XS)
         top = QHBoxLayout()
         top.addWidget(
-            text(card.title, p["foreground"], serif(12.5, bold=True), wrap=True), 1
+            text(card.title, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
         )
-        top.addWidget(self._control(card))
         drawn.column.addLayout(top)
+        if card.choice:
+            # A value, as a form's dropdown, has the card's width under the
+            # title rather than squeezing it.
+            drawn.column.addWidget(self._control(card), 0, Qt.AlignmentFlag.AlignLeft)
+        else:
+            top.addWidget(self._control(card))
         drawn.column.addWidget(
-            text(card.summary, p["foreground"], serif(11.5), wrap=True)
+            text(card.summary, p["foreground"], serif(HINT), wrap=True)
         )
         if card.book:
             drawn.column.addWidget(
-                text(card.book, p["label"], serif(11, italic=True), wrap=True)
+                text(card.book, p["label"], serif(HINT, italic=True), wrap=True)
             )
         drawn.column.addStretch(1)
         drawn.clicked = lambda: self._choose(card)
@@ -165,12 +190,12 @@ class SettingsChapter:
         p, saga = self.p, self.saga
         sets = QWidget()
         column = QVBoxLayout(sets)
-        column.setContentsMargins(0, 8, 0, 0)
-        column.setSpacing(6)
+        column.setContentsMargins(0, S, 0, 0)
+        column.setSpacing(S)
         in_use = medallions.chosen(saga)
         for key, name, looks in medallions.SETS:
             row = QHBoxLayout()
-            row.setSpacing(6)
+            row.setSpacing(S)
             row.addWidget(
                 Medallion(
                     saga,
@@ -188,11 +213,13 @@ class SettingsChapter:
                 text(
                     f"{name} (in use)" if key == in_use else name,
                     p["heading" if key == in_use else "foreground"],
-                    serif(12, bold=True),
+                    serif(LABEL, bold=True),
                     wrap=True,
                 )
             )
-            words.addWidget(text(looks, p["label"], serif(11, italic=True), wrap=True))
+            words.addWidget(
+                text(looks, p["label"], serif(HINT, italic=True), wrap=True)
+            )
             words.addStretch(1)
             row.addLayout(words, 1)
             column.addLayout(row)

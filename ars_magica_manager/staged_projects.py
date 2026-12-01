@@ -648,7 +648,7 @@ def gather_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
             None,
             options=_quarries(saga),
             allow_blank=True,
-            placeholder="(typed below)",
+            placeholder="(enter below)",
         ),
         DialogField("named", "Or by name", "text", ""),
         DialogField(
@@ -776,7 +776,7 @@ def aegis_fields(saga: Saga) -> list[DialogField]:
             covenants[0][1] if covenants else None,
             options=covenants,
             allow_blank=True,
-            placeholder="(typed below)",
+            placeholder="(enter below)",
         ),
         DialogField("aegis", "Or an Aegis of level", "optint", None),
         DialogField(

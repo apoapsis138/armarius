@@ -31,7 +31,7 @@ from . import armies, battles, diaries, lords
 from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .dice_text import RolledOrTyped, dice_line, simple, value_of
 from .form_spec import DialogField
-from .markup import escape, problem
+from .markup import escape, plural, problem
 from .models import Battle, BattleSide, Character, Neighbour, Saga
 from .recorded_dice import recording, showing_dice
 from .rules import battle, confidence, dice
@@ -525,7 +525,7 @@ def end_of_day(saga: Saga, entry: Battle) -> Form:
             hero = saga.character(who_id)
             if hero is not None and won:
                 hero.background.confidence_points += won
-                told.append(f"{hero.name}: +{won} Confidence Point(s).")
+                told.append(f"{hero.name}: +{plural(won, 'Confidence Point')}.")
         leader = saga.character(values.get("commander"))
         if leader is not None:
             label = (values.get("reputation") or "Victorious commander").strip()

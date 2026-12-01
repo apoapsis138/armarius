@@ -61,7 +61,7 @@ KINDS = (
     ("A character", CHARACTER_FIGHTER),
     ("A creature of the Bestiary", CREATURE_FIGHTER),
     ("A standard combat group (Lords of Men p. 108)", TROOP),
-    ("Typed in", TYPED_FIGHTER),
+    ("Entered by hand", TYPED_FIGHTER),
 )
 #: How many fighters one Add may make from a creature or typed figures.
 MOST_AT_ONCE = 30

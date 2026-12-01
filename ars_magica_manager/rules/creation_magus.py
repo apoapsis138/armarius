@@ -32,7 +32,7 @@ from .creation_xp import entries, is_art, spent
 from .scores import ability_level
 
 SOURCE = (
-    "Ars Magica Definitive Edition, Chapter Three: Characters, Magus Only -- "
+    "Ars Magica Definitive Edition, Chapter Three: Characters, Magus Only — "
     "Apprenticeship, p. 49"
 )
 MINIMUMS_SOURCE = (
@@ -356,7 +356,7 @@ def _gauntlet_minimums(character: Character) -> list[Check]:
 # -- Years past Gauntlet and pre-play aging --
 
 GAUNTLET_SOURCE = (
-    "Ars Magica Definitive Edition, Chapter Three: Characters, Magus Only -- After "
+    "Ars Magica Definitive Edition, Chapter Three: Characters, Magus Only — After "
     "Apprenticeship, pp. 50-51"
 )
 AGING_SOURCE = (

@@ -162,7 +162,7 @@ def covenant_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
 
 #: The hint on a covenant's Place.
 _PLACE_HINT = (
-    "Its aura then comes from the place; the aura typed here comes back if "
+    "Its aura then comes from the place; the aura entered here comes back if "
     "it is moved out."
 )
 

@@ -59,6 +59,7 @@ from ..commands import search_prompt
 from ..models import Saga
 from ..siblings import Sibling
 from ..style.palettes import Palette
+from .style.tokens import S
 
 #: How many matches the panel lists; more are counted under the list.
 SHOWN = 60
@@ -256,8 +257,8 @@ class FinderPanel(QFrame):
             f"#finder QLabel {{ color: {p['dim']}; }}"
         )
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10 + TOP_RULE, 10, 8)
-        layout.setSpacing(6)
+        layout.setContentsMargins(S, S + TOP_RULE, S, S)
+        layout.setSpacing(S)
         self.field = QLineEdit()
         self.field.setPlaceholderText(search_prompt("records", saga_index.SEARCH_HINT))
         self.field.setAccessibleName("Find")
@@ -417,8 +418,8 @@ class SwitcherPanel(QFrame):
             f"#finder QListWidget {{ background: transparent; border: none; }}"
         )
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 10 + TOP_RULE, 10, 8)
-        layout.setSpacing(6)
+        layout.setContentsMargins(S, S + TOP_RULE, S, S)
+        layout.setSpacing(S)
         #: The field that narrows a long list; None for a short one.
         self.field: QLineEdit | None = None
         if len(self._found) > FILTER_FROM:

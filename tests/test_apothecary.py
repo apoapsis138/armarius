@@ -306,8 +306,8 @@ def test_the_store_form():
     # Per 1 + Profession 3 = 4, against 9 - 1 = 8.
     assert "against [b]8[/]" in form.live(search)
     found = form.apply({**search, "die": 7})
-    assert "11 against 8: 4 Labor Point(s)' worth" in found[1]
-    assert found[0] == "Searching for henbane. Die 7 (typed)."  # STORY-2348
+    assert "11 against 8: 4 Labor Points' worth" in found[1]
+    assert found[0] == "Searching for henbane. Die 7 (entered)."
     assert apothecary.diary[-1].name == "Searched for: henbane"
     preserve = {"roll": forms.PRESERVE, "ingredient": "a dragon's scale"}
     preserve["duration"] = "Decades"

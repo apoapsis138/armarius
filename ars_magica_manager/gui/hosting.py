@@ -57,6 +57,7 @@ from ..remote.plan import RemotePlan
 from . import pictures, sounds
 from .forms import Ask, FormWindow, NoticeDialog, ask_question
 from .pictures import SERIF
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette, wash_style
 from .widgets import (
     RailRows,
@@ -106,13 +107,13 @@ class ModeCard(QPushButton):
             """
         )
         column = QVBoxLayout(self)
-        column.setContentsMargins(12, 8, 12, 8)
-        column.setSpacing(1)
-        self.name = text(name, p["heading"], serif(14))
+        column.setContentsMargins(M, S, M, S)
+        column.setSpacing(XS)
+        self.name = text(name, p["heading"], serif(HEADING))
         # One line each (short enough at the narrowest window): a button
         # doesn't grow for a label that wraps.
-        self.detail = text(detail, p["label"], serif(11.5, italic=True))
-        self.mark = text("✓ Chosen", p["heading"], serif(11.5, bold=True))
+        self.detail = text(detail, p["label"], serif(HINT, italic=True))
+        self.mark = text("✓ Chosen", p["heading"], serif(LABEL, bold=True))
         for label in (self.name, self.detail, self.mark):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             column.addWidget(label)
@@ -136,12 +137,12 @@ class RailPages(QWidget):
         super().__init__()
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(10)
+        row.setSpacing(S)
         self.rail = QListWidget()
         self.rail.setObjectName("rail")
         self.rail.setIconSize(QSize(18, 18))
         self.rail.setFixedWidth(self.WIDTH)
-        self.rail.setFont(serif(13))
+        self.rail.setFont(serif(VALUE))
         self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.rail.setStyleSheet(
             "QListWidget#rail { background:transparent; border:none; }"
@@ -191,7 +192,7 @@ class InviteDialog(FormWindow):
                 f"on one device, until {issued.expires}. It is shown only now: "
                 "copy it before you close this window.",
                 p["foreground"],
-                serif(13),
+                serif(VALUE),
                 wrap=True,
             )
         )
@@ -202,7 +203,7 @@ class InviteDialog(FormWindow):
         self.line.setReadOnly(True)
         # The app's style sheet sets every input in its display face, all
         # capitals; the code is set in the body's serif instead.
-        self.line.setStyleSheet(f"font-family: '{SERIF}'; font-size: 13pt;")
+        self.line.setStyleSheet(f"font-family: '{SERIF}'; font-size: {VALUE.size}pt;")
         self.line.setWordWrapMode(QTextOption.WrapMode.WrapAnywhere)
         self.line.setFixedHeight(4 * self.line.fontMetrics().lineSpacing() + 12)
         line_row.addWidget(self.line, 1)
@@ -216,7 +217,7 @@ class InviteDialog(FormWindow):
                 "word differs, the invite was changed on its way and they must "
                 "not go on.",
                 p["foreground"],
-                serif(13),
+                serif(VALUE),
                 wrap=True,
             )
         )
@@ -232,7 +233,7 @@ class InviteDialog(FormWindow):
 
 
 def _words_label(words: str, p: Palette) -> QLabel:
-    label = text(words, p["heading"], serif(17, bold=True))
+    label = text(words, p["heading"], serif(HEADING, bold=True))
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     return label
 
@@ -259,7 +260,7 @@ class HostingWindow(FormWindow):
         self.ask: Ask = ask or (lambda dialog: dialog.exec())
         self.changed = changed or (lambda: None)
         self.column.addWidget(
-            text("Players join with", p["label"], serif(12.5, italic=True))
+            text("Players join with", p["label"], serif(VALUE, italic=True))
         )
         self.modes = QButtonGroup(self)
         self.modes.setExclusive(True)
@@ -270,14 +271,14 @@ class HostingWindow(FormWindow):
             "Browser or terminal", "On your private network", p
         )
         cards = QHBoxLayout()
-        cards.setSpacing(12)
+        cards.setSpacing(M)
         for choice in (self.remote_choice, self.browser_choice):
             self.modes.addButton(choice)
             cards.addWidget(choice, 1)
             choice.toggled.connect(lambda _on: self.refresh())
         self.column.addLayout(cards)
         status_row = QHBoxLayout()
-        self.status = text("", p["foreground"], serif(13), wrap=True)
+        self.status = text("", p["foreground"], serif(VALUE), wrap=True)
         status_row.addWidget(self.status, 1)
         self.start = edit_button("Host", p, self._host, "players")
         self.stop = edit_button("Stop Hosting", p, self._stop_hosting, "players")
@@ -307,19 +308,19 @@ class HostingWindow(FormWindow):
         p = self.p
         panel = QWidget()
         column = QVBoxLayout(panel)
-        column.setContentsMargins(0, 6, 0, 0)
-        column.setSpacing(6)
+        column.setContentsMargins(0, S, 0, 0)
+        column.setSpacing(S)
         self.words_lead = text(
             "Your host's six words, to read aloud on the call when a player "
             "first connects:",
             p["label"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
             wrap=True,
         )
         column.addWidget(self.words_lead)
         self.words = _words_label("", p)
         column.addWidget(self.words)
-        self.pin = text("", p["dim"], serif(11), wrap=True)
+        self.pin = text("", p["dim"], serif(HINT), wrap=True)
         self.pin.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         column.addWidget(self.pin)
         self.tabs = RailPages(p)
@@ -335,7 +336,7 @@ class HostingWindow(FormWindow):
         """What the browser way is, in a few words, with room under it."""
         panel = QWidget()
         column = QVBoxLayout(panel)
-        column.setContentsMargins(0, 6, 0, 0)
+        column.setContentsMargins(0, S, 0, 0)
         column.addWidget(
             text(
                 "Players open the saga in a web browser (or over SSH) on their "
@@ -344,7 +345,7 @@ class HostingWindow(FormWindow):
                 "address (Tailscale or ZeroTier), never one the internet can "
                 "reach. Invites and seats are for Remote seats only.",
                 self.p["label"],
-                serif(12.5, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -385,7 +386,7 @@ class HostingWindow(FormWindow):
             "A player who has forgotten their passcode asks here too: check "
             "it's really them, then Set New Passcode.",
             p["dim"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
             wrap=True,
         )
         column.addWidget(self.no_requests)
@@ -399,7 +400,7 @@ class HostingWindow(FormWindow):
         self.idle = edit_button("Idle Expiry", p, self._idle, "edit")
         self.rotate = edit_button("Rotate Host Key", p, self._rotate, "update")
         column.addLayout(self._buttons(self.revoke, self.idle, self.rotate))
-        self.idle_line = text("", p["label"], serif(12.5, italic=True), wrap=True)
+        self.idle_line = text("", p["label"], serif(VALUE, italic=True), wrap=True)
         column.addWidget(self.idle_line)
         self.seats = ledger_table(
             ["Player", "Device", "Words", "Last seen", "State"], p
@@ -427,7 +428,7 @@ class HostingWindow(FormWindow):
         tab = QWidget()
         column = QVBoxLayout(tab)
         row = QHBoxLayout()
-        row.addWidget(text("Show", p["label"], serif(12.5, italic=True)))
+        row.addWidget(text("Show", p["label"], serif(VALUE, italic=True)))
         self.log_filter = QComboBox()
         self.log_filter.currentIndexChanged.connect(lambda _index: self._fill_log())
         row.addWidget(self.log_filter)

@@ -185,7 +185,7 @@ def live(saga: Saga) -> Callable[[dict[str, Any]], str]:
             quality = sb.workshop_quality(total, bool(values.get("in_aura"))) or "none"
             lines.append(
                 f"Perception + Finesse {base} + a stress die against "
-                + (str(ease) if ease is not None else "the Ease Factor typed")
+                + (str(ease) if ease is not None else "the Ease Factor entered")
                 + f"; their Workshop Total {total} makes her {quality} (HP p. 63)."
             )
         elif builder is not None:

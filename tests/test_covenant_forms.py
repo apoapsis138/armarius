@@ -291,7 +291,7 @@ def test_adding_editing_and_deleting_a_possession():
     covenant = saga.covenants[0]
     ops = possession_forms.possession_ops(saga, covenant, "item")
     form = ops.add()
-    assert form.title == "Add a Item"
+    assert form.title == "Add an Item"
     _save(form, {"name": "Silver chalice", "quantity": "2"})
     assert ops.rows() == ["Silver chalice"]
     _save(ops.edit(0), {"quantity": "3"})

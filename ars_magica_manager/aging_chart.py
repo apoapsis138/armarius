@@ -11,6 +11,7 @@ import random
 import re
 
 from . import seasons, sourcebooks
+from .markup import plural
 from .models import Character, DiaryEntry, Saga, character_age
 from .rules import aging as aging_rules
 from .rules import creation_magus as magus
@@ -79,10 +80,11 @@ def preview(
 
 def total_text(sum_up: rules.ChartTotal, take_crises: bool) -> str:
     if not take_crises or not sum_up.crises:
-        return f"Total: {sum_up.points} Aging Point(s)."
+        return f"Total: {plural(sum_up.points, 'Aging Point')}."
+    crises = "crisis" if sum_up.crises == 1 else "crises"
     return (
-        f"Total: {sum_up.points} Aging Point(s): {sum_up.crisis_points} for "
-        f"{sum_up.crises} crisis/crises (Decrepitude {sum_up.decrepitude}), "
+        f"Total: {plural(sum_up.points, 'Aging Point')}: {sum_up.crisis_points} "
+        f"for {sum_up.crises} {crises} (Decrepitude {sum_up.decrepitude}), "
         f"{sum_up.chart_points} from the chart."
     )
 
@@ -144,7 +146,7 @@ def apply(
             year=born + found[-1].last,
             season="Winter",
             name=f"Pre-play aging, the Grogs Aging Chart ({kind}): "
-            f"{sum_up.points} Aging Point(s)",
+            f"{plural(sum_up.points, 'Aging Point')}",
             details="\n".join(notes) + f"\nRule: {cite(rules.SOURCE)}",
             activity="Aging",
         )

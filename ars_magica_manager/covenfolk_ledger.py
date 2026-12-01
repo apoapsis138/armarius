@@ -242,7 +242,7 @@ def modifier_lines(saga: Saga, covenant: Covenant) -> list[Line]:
             "punishments, wounds and hardships cost -1 to -15 points; altruism "
             "earns them back, and a year of four feasts adds 1 (Covenants pp. "
             "37-40). The Diary's Loyalty entries count here"
-            + (f", with {actions:+d} typed." if actions else "."),
+            + (f", with {actions:+d} entered." if actions else "."),
         ),
         Line(
             "Magical Influence",
@@ -315,13 +315,13 @@ def staffing_lines(saga: Saga, covenant: Covenant) -> list[Line]:
             "Magic Servants",
             (str(population.magic_servants), "-", ""),
             "Devices that do a servant's work: each lowers the servants needed "
-            "by one (DE p. 195). Typed with Edit Miscellaneous.",
+            "by one (DE p. 195). Entered with Edit Miscellaneous.",
         ),
         Line(
             "Magic Teamsters",
             (str(population.magic_teamsters), "-", ""),
             "Devices that do a teamster's work: each lowers the teamsters needed "
-            "by one (DE p. 195). Typed with Edit Miscellaneous.",
+            "by one (DE p. 195). Entered with Edit Miscellaneous.",
         ),
     ]
 
@@ -411,7 +411,7 @@ def household_lines(saga: Saga, covenant: Covenant) -> list[Line]:
                     f"£{goods.number(round(others * each * rate, 1))}",
                 ),
                 "People not listed one by one, counted as other covenfolk "
-                "(DE p. 190). Typed with Edit Inhabitants.",
+                "(DE p. 190). Entered with Edit Inhabitants.",
             )
         )
     total = covenfolk.inhabitant_points(saga, covenant)

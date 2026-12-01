@@ -12,7 +12,7 @@ from typing import Any
 from .. import seasons
 from ..commands import Form, SectionOps, delete
 from ..form_spec import DialogField, pairs
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import REALMS, Character, ConstantEffect, Saga
 from ..rules import warping
 from ..sections import CONSTANT_EFFECTS_SECTION
@@ -72,7 +72,10 @@ def total_line(character: Character) -> str:
     total = sum(warping.constant_points(e) for e in character.constant_effects)
     if not total:
         return ""
-    return f"{total} Warping Point(s) a year from constant effects, added each Winter."
+    return (
+        f"{plural(total, 'Warping Point')} a year from constant effects, "
+        "added each Winter."
+    )
 
 
 def info(character: Character, index: int | None) -> str:

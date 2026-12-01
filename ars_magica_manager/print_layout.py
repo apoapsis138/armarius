@@ -28,6 +28,7 @@ from typing import Any
 
 from . import cast_sheet, catalog, recap, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
+from .markup import plural
 from .models import Character, Saga, ScoredTrait
 from .rules import combat, derived
 from .rules.breakdown import Breakdown
@@ -895,7 +896,7 @@ def virtue_flaw_columns(
         cards = stacked(taken)
         if not cards:
             continue
-        title = label if points is None else f"{label} · {points:g} points"
+        title = label if points is None else f"{label} · {plural(points, 'point')}"
         stream.append(Heading(title, 2))
         stream += [
             Entry(
@@ -1330,9 +1331,15 @@ def full_record(
         Facts(
             fact_pairs(cs.glance_facts(saga, character), reader)
             + (
-                ("Confidence", f"{b.confidence_score} ({b.confidence_points} points)"),
-                ("Warping", f"{a.warping_score} ({a.warping_points} points)"),
-                ("Decrepitude", f"{a.decrepitude} ({a.decrepitude_points} points)"),
+                (
+                    "Confidence",
+                    f"{b.confidence_score} ({plural(b.confidence_points, 'point')})",
+                ),
+                ("Warping", f"{a.warping_score} ({plural(a.warping_points, 'point')})"),
+                (
+                    "Decrepitude",
+                    f"{a.decrepitude} ({plural(a.decrepitude_points, 'point')})",
+                ),
             )
         ),
     ]

@@ -23,6 +23,7 @@ from ..models import Breakthrough, Character, ResearchAttempt, Saga
 from ..rules import research
 from .editing import Chooser, choose_cards, verb_buttons
 from .style.ornaments import Headpiece
+from .style.tokens import HEADING, HINT, VALUE, S
 from .themes import Palette
 from .widgets import (
     Card,
@@ -159,15 +160,15 @@ class ChartStrip(QWidget):
 def _goal_card(goal: Breakthrough, p: Palette) -> ClickableCard:
     card = ClickableCard(p, edge=p["accent"] if goal.reached else None)
     top = QHBoxLayout()
-    top.setSpacing(8)
-    top.addWidget(text(goal.name, p["heading"], serif(15, bold=True)), 1)
+    top.setSpacing(S)
+    top.addWidget(text(goal.name, p["heading"], serif(HEADING, bold=True)), 1)
     top.addWidget(badge(goal.kind, p["accent"], p))
     card.column.addLayout(top)
     card.column.addWidget(
         text(
             f"{research.target_text(goal)} · {research.stage(goal).value}",
             p["label"],
-            serif(11.5, italic=True),
+            serif(HINT, italic=True),
             wrap=True,
         )
     )
@@ -184,7 +185,7 @@ class RollCard(Card):
         self.title = text(
             "Choose a season of the log to see its roll.",
             p["label"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
             wrap=True,
         )
         self.column.addWidget(self.title)

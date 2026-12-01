@@ -157,7 +157,7 @@ def test_the_player_chooses_where_purifications_aging_points_come_off():
     assert target.aging.decrepitude == 2  # a refused choice changes nothing
     changes = ml.purify(target, 70, {"stamina": 1, "strength": 2})
     assert target.aging.aging_points == {"strength": 1, "stamina": 0, "quickness": 4}
-    assert "1 Aging Point(s) off Stamina." in changes
+    assert "1 Aging Point off Stamina." in changes
 
 
 # -- the other rituals ----------------------------------------------------

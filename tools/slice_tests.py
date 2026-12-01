@@ -84,6 +84,12 @@ DIALOG_CONTRACT_TESTS = (
 )
 
 AREA_TESTS: dict[str, tuple[str, ...]] = {
+    # Where Tab goes in every window: the main window's pages and forms.
+    "ars_magica_manager/gui/style/tab_order.py": (
+        "test_gui_focus.py",
+        "test_fields_dialog.py",
+        "test_gui_frame.py",
+    ),
     # The App update notice: both title pages, the Settings window, the
     # join windows' Version mismatch and the saga's status row.
     "ars_magica_manager/updates.py": (
@@ -338,6 +344,14 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/gui/style/pieces.py": (
         "test_type_tokens.py",
         "test_gui_type_roles.py",
+        "test_gui_states.py",
+    ),
+    # How chosen, disabled and status things look.
+    "ars_magica_manager/gui/style/sheet.py": ("test_gui_states.py",),
+    "ars_magica_manager/gui/pictures.py": ("test_gui_states.py",),
+    "ars_magica_manager/style/palettes.py": (
+        "test_contrast_tokens.py",
+        "test_gui_states.py",
     ),
     # The frame every window wears: the frame tests, and the forms on it.
     "ars_magica_manager/gui/style/window_frame.py": (

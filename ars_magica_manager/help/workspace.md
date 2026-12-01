@@ -243,6 +243,9 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A record's page is a book of chapters. The rail on the left lists them, and a click shows one. A chapter longer than the window scrolls. Come back to a page and it opens on the chapter you left it at, until the app is closed.
 - Click a card or row to choose it. A card for a covenant, person, laboratory or familiar opens its page.
 - The trail goes back up. Leaving a page cancels a form left open on it.
+- **Tab** moves from the rail, where a page starts, through the chapter on show and the Inspector, then the page's header and the top bar, the window's own buttons last. **Shift+Tab** goes back. On the rail, Up and Down turn to the chapter above or below. Space presses the button Tab is on. On a card, Enter or Space does what a click does, and a card below the window's edge scrolls into view.
+- Whatever Tab lands on, a button, chip, card, list or chapter on the rail, wears a ring in the theme's heading ink. It goes at the next click, and comes back at the next key.
+- In a form, Tab goes through its fields from the top, then its buttons, then the title bar's. Hold **Alt** and each label shows a letter underlined: press it to jump to that field. On a tick box it ticks or unticks it, and on a field chosen from a list it opens the list. In a box of several lines, Tab moves on rather than typing a tab.
 - Drag the app's name in the middle of the top bar to move the window, and double-click it to maximise. Resize it from its edges and corners. A form opens inside the screen, shrunk to fit if it must. See [How to fit the window to your screen](help:guide-window-size).
 
 ### What the buttons act on
@@ -285,6 +288,8 @@ Every list to choose from, such as Add a spell's or a Virtue's, works the same w
 <!-- help: workspace-status; gui -->
 
 The Inspector, on the right of a record's page, shows in full whatever you last clicked on the page, such as a row, a card, a book or a spell.
+
+Until you click something, it shows a short summary of the page: a covenant's aura and how many magi, companions, grogs and laboratories it has; a laboratory's owner, aura and totals; the season and how many seasons are recorded and planned on the Seasons page; and so on for every page. On a character's, familiar's or creature's page the header just above already gives their House, covenant or Might, so the summary adds only what it lacks, such as a character's age and laboratory. Once you click something, the summary comes back when the page is next drawn, such as when you open it again.
 
 The theme is the look the whole app is drawn in: Scriptorum (aged parchment and iron gall ink), Scriptorum Dark (vellum by candlelight), or a House's own. Choose it in the [Settings window](help:settings-window), from the gear at the right of the top bar. The desktop remembers your choice on this computer and opens in it next time.
 
@@ -469,7 +474,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - **Content in Play** holds Saga Content's card, which counts the books in play, the catalogs, House Rules and spells. Click it to open [Saga Content](help:saga-content), where the books in play, catalogs, goods, House Rules, mystery cults, spells and Sessions are all set.
 - A card's first line names the setting, and the line under it says briefly what it does. Click the card to read it in full in the Inspector, with its source for an optional rule.
 - A **switch** at a card's upper right turns the setting on or off at once, as a book's chip does on Books in Play. There's no Save, and the Inspector has the same switch.
-- A **chip** at the upper right shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it.
+- A **dropdown** under a card's name shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it. A player, who can't change the saga, sees the setting as a label instead.
 - Click **Medallion Style** to see an example of every set in the Inspector, with the one in use marked. The set draws every medallion on the desktop, the seasons' and the figures', such as an aura or a covenant's Loyalty.
 - **Ruling Templates** opens as a ledger, each template's name in red beside its words. A row too long for the window ends in dots. Hover over it, or maximise the window, to read it all.
 - **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
@@ -950,7 +955,7 @@ Show (Edit on the Seasons panel) narrows the list to one kind of entry.
 More (`m`) > [Travel](help:travel) works out a journey.
 <!-- /tui -->
 <!-- gui -->
-The chips under the title narrow the cards to one kind of entry. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
+The chips under the title narrow the cards to one kind of entry, and the one shown is filled. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
 <!-- /gui -->
 
 ## Undertakings
@@ -1080,7 +1085,7 @@ A book line's books that the app doesn't have yet are left out until it does.
 
 Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. A book out of play is drawn faded.
 
-Click a supplement's **In play** or **Not in play** chip to put it in play or take it out. The chapter's count changes with it and the saga is saved. The core book's **Always** chip can't be clicked, since it's always in play. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
+Click a supplement's **In play** or **Not in play** chip to put it in play or take it out; the chip is filled while the book is in play. The chapter's count changes with it and the saga is saved. The core book's **Always** is a label, not a chip, since it's always in play. A player, who can't change the saga, sees every book's state as a label. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
 <!-- /gui -->
 
 A book's details give a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.
@@ -1231,7 +1236,7 @@ The Virtues, Flaws, Boons and Hooks made for this saga, and its own Abilities. T
 <!-- /gui -->
 what the entry is For, which is fixed once the entry is made. That's a Character Virtue or Flaw, a Laboratory Virtue or Flaw, a Covenant Boon or Hook, or an Ability. Then its Name, Type, Tier, Category, whether it can be taken more than once, what it Asks for, a Description and, once the saga has sources of its own, the Source it comes from.
 
-**Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is typed. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
+**Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is entered. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
 
 **An Ability** is one the saga adds beside the catalog's, most often a Supernatural Ability designed for a tradition of House Ex Miscellanea or a storyguide's character (Houses of Hermes: Societates pp. 103-106). You give:
 
@@ -1676,7 +1681,7 @@ Every roll the app makes shows its dice in the same words wherever it shows: a r
 
 A contested roll shows both sides' dice. Certamen puts each beside its total (Rego 15 (Stress die 6) against Carolus's 12 (Stress die 3)); an Invocation shows your simple die and the storyguide's (Simple die 9, +5 = 14 against 15 + Simple die 2 = 17); a blow in a fight and a Twilight list the dice in the order rolled, attacker or character first (DE pp. 228, 231).
 
-A die you type in yourself reads Die 7 (typed), and adds no further line: only the dice the app rolls are shown. Two rolls use fixed seeds and show no dice: a generated book-pack character and Hibernia's bidding.
+A die you type in yourself reads Die 7 (entered), and adds no further line: only the dice the app rolls are shown. Two rolls use fixed seeds and show no dice: a generated book-pack character and Hibernia's bidding.
 
 **See also:** [The Chronicle](help:chronicle), [Table rolls](help:table-rolls)
 
@@ -1742,7 +1747,7 @@ Preview: turn on Virtual Tabletop in Settings.
 A roll made from the Chronicle rather than from a sheet. You say what to roll, never the number: the host's computer rolls every die.
 
 - **Die**: a stress die, or a simple die, on which a 0 counts as ten (DE p. 7).
-- **Modifier**: the Characteristic, Ability and anything else, added up and typed in.
+- **Modifier**: the Characteristic, Ability and anything else, added up and entered.
 - **Botch dice**: for a stress die, one most of the time, more when disaster is likelier, 0 when a botch isn't possible (DE pp. 7-8). From 0 to 10.
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.

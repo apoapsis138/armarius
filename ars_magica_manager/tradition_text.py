@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .markup import escape
+from .markup import escape, plural
 from .models import CastingRule, Character, InitiationRule, Saga, TraditionDef
 from .rules import faerie_rites, galdor, holy_powers, infernalists, maleficia
 from .rules import hedge_casting as hc
@@ -557,7 +557,7 @@ def warping_text(saga: Saga, character: Character, tradition: TraditionDef) -> s
     response shown after it."""
     score = character.aging.warping_score
     points = character.aging.warping_points
-    lines = [f"Warping Score {score} ({points} points)."]
+    lines = [f"Warping Score {score} ({plural(points, 'point')})."]
     rule = tradition.warping
     if character.type == "magus" or tradition.social_status == hw.HERMETIC_MAGUS:
         lines.append("A Hermetic magus: Warping and Twilight as for any magus.")

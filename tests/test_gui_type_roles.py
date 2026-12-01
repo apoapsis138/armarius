@@ -12,12 +12,13 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtGui import QStandardItemModel
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QLineEdit, QSpinBox
 
 from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.figures import fact_grid
 from ars_magica_manager.gui.forms import FieldsDialog
+from ars_magica_manager.gui.style import tokens
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import fill_ledger, ledger_table, table_view
 from ars_magica_manager.gui.window import dress_application
@@ -66,6 +67,18 @@ def test_typed_text_and_ledgers_are_the_ui_face() -> None:
     name, cost = ledger.item(0, 0), ledger.item(0, 1)
     assert name is not None and name.font().family() == fonts.SERIF
     assert cost is not None and cost.font().family() == fonts.UI
+
+
+@pytest.mark.usefixtures("app")
+def test_typed_numbers_and_choices_show_in_the_data_face() -> None:
+    for box in (QSpinBox(), QComboBox()):
+        box.ensurePolished()
+        font = box.font()
+        assert (font.family(), font.pointSizeF(), font.italic()) == (
+            fonts.UI,
+            tokens.DATA.size,
+            False,
+        ), type(box).__name__
 
 
 @pytest.mark.usefixtures("app")

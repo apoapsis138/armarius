@@ -16,6 +16,7 @@ from __future__ import annotations
 import random
 
 from ... import vis
+from ...markup import plural
 from ...models import (
     TEXT_LONGEVITY,
     Book,
@@ -85,9 +86,9 @@ def _reinvent(
     had = character.alchemy.ingredients if character.alchemy is not None else []
     points = alchemy.elixir_points([*had, ingredient], theory)
     level = alchemy.elixir_level(points, theory)
+    own = alchemy.ingredient_points(ingredient.bonus, ingredient.devised, theory)
     result.notes.append(
-        f"{ingredient.name}: {alchemy.ingredient_points(ingredient.bonus, ingredient.devised, theory)} "
-        f"Elixir Point(s); {points} in all give Elixir Level {level} (at most "
+        f"{ingredient.name}: {plural(own, 'Elixir Point')}; {points} in all give Elixir Level {level} (at most "
         f"Magic Theory {theory}), added to their Longevity Ritual's "
         f"{character.aging.longevity_modifier} while this dose is in force "
         f"({alchemy.LESSER_SOURCE})."

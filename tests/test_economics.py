@@ -517,7 +517,7 @@ def test_source_text_shows_where_the_income_comes_from_and_renders_emphasis():
         id="b", name="Toll", type="Lesser", income=55, description="Paid **in kind**."
     )
     text = eco.source_detail_text(typed)
-    assert "55 (typed; Lesser is usually 40)" in text
+    assert "55 (entered; Lesser is usually 40)" in text
     assert "[b]in kind[/b]" in text or "in kind" in text
     assert "Select a source" in eco.source_detail_text(None)
 

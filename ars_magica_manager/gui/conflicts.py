@@ -56,6 +56,7 @@ from .style import gilding, illumination
 from .style.illumination import gold
 from .style.ornaments import gloss_box, ledger_entry
 from .style.paper import shade
+from .style.tokens import L, M, S
 from .themes import DRAWN, PIGMENTS, Palette
 from .widgets import edit_button, scrolling_page, set_anchor
 
@@ -217,7 +218,7 @@ def buttons(rows: ButtonRows, p: Palette) -> QWidget:
     box = QWidget()
     line = QHBoxLayout(box)
     line.setContentsMargins(0, 0, 0, 0)
-    line.setSpacing(6)
+    line.setSpacing(S)
     for words, concept, act, *anchor in rows:
         button = edit_button(words, p, act, concept)
         line.addWidget(set_anchor(button, anchor[0] if anchor else ""))
@@ -735,8 +736,8 @@ class FightPage(QWidget):
         self.saga, self.fight, self.p, self.run = saga, fight, p, run
         self.run_and_leave = run_and_leave
         column = QVBoxLayout(self)
-        column.setContentsMargins(18, 12, 12, 8)
-        column.setSpacing(8)
+        column.setContentsMargins(L, M, M, S)
+        column.setSpacing(S)
         self.header = FightHeader(saga, fight, p)
         self.body = FightBody(saga, fight, p)
         self.buttons = buttons(
@@ -1483,8 +1484,8 @@ class SiegePage(QWidget):
         self.saga, self.siege, self.p, self.run = saga, siege, p, run
         self.run_and_leave = run_and_leave
         column = QVBoxLayout(self)
-        column.setContentsMargins(18, 12, 12, 8)
-        column.setSpacing(8)
+        column.setContentsMargins(L, M, M, S)
+        column.setSpacing(S)
         self.header = SiegeHeader(saga, siege, p)
         self.body = SiegeBody(saga, siege, p)
         self.buttons = buttons(

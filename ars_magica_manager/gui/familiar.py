@@ -17,12 +17,13 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .. import artwork, seat, section_verbs
+from .. import artwork, page_summary, seat, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
 from ..forms import familiar as ff
 from ..forms import trait_roll as trait_roll_forms
+from ..markup import plural
 from ..models import Familiar, Saga
 from ..rules import characteristics as characteristic_rules
 from ..sheets import familiar as fs
@@ -47,6 +48,7 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .style.tokens import HEADING, LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Card,
@@ -74,7 +76,7 @@ CHAPTERS = (
 
 
 def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(12.5, italic=True))
+    return text(words, p["dim"], serif(VALUE, italic=True))
 
 
 class FamiliarPage(QWidget):
@@ -94,8 +96,8 @@ class FamiliarPage(QWidget):
         self.run = run
         self.edits = ff.edits(familiar)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         #: Laid out over the Codex's columns, and kept over them, as a
         #: character's is.
         self.header = SheetHeader(
@@ -114,7 +116,7 @@ class FamiliarPage(QWidget):
             ),
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.familiar(familiar))
         self.inspector = self.codex.inspector
         builders = {
             "Identity & Cords": self._identity,
@@ -163,11 +165,11 @@ class FamiliarPage(QWidget):
     # Above the chapters
 
     def _characteristics_side(self, controls: RecordControls | None) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button (the
-        form for Characteristics and Soak), and the bookmark."""
+        """At the end of the name's row: the cards' Characteristics button
+        (the form for Characteristics and Soak), and the bookmark."""
         form = self.edits["Characteristics"]
         self.characteristics_edit = changing_button(
-            "Edit", self.p, lambda: self.run(form)
+            "Characteristics", self.p, lambda: self.run(form)
         )
         self.characteristics_edit.setToolTip(form.title)
         return characteristics_side(
@@ -182,12 +184,12 @@ class FamiliarPage(QWidget):
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
+        row.setSpacing(M)
         names = QVBoxLayout()
         names.setSpacing(0)
         names.addWidget(display_name(f.name or "(unnamed)", p))
         names.addWidget(
-            text(fs.subtitle(self.saga, f), p["label"], serif(12.5, italic=True))
+            text(fs.subtitle(self.saga, f), p["label"], serif(VALUE, italic=True))
         )
         row.addLayout(names)
         row.addStretch(1)
@@ -220,13 +222,13 @@ class FamiliarPage(QWidget):
             metal = p[f"cord-{cord.name.split()[0].lower()}"]
             card = Card(p, pad=10, edge=metal)
             top = QHBoxLayout()
-            top.addWidget(text(cord.name, p["foreground"], serif(13.5, bold=True)))
+            top.addWidget(text(cord.name, p["foreground"], serif(HEADING, bold=True)))
             top.addStretch(1)
             top.addWidget(
                 text(
                     f"+{cord.score}",
                     mix(metal, p["foreground"], 0.3).name(),
-                    serif(16, bold=True),
+                    serif(HEADING, bold=True),
                 )
             )
             card.column.addLayout(top)
@@ -234,7 +236,7 @@ class FamiliarPage(QWidget):
             card.column.addWidget(text(cord.effect, p["label"], wrap=True))
             card.column.addStretch(1)
             card.column.addWidget(
-                text(f"{cord.cost} points", p["dim"], serif(10, caps=True))
+                text(plural(cord.cost, "point"), p["dim"], serif(LABEL, caps=True))
             )
             cords.append(card)
         table = self._table()
@@ -284,7 +286,7 @@ class FamiliarPage(QWidget):
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(10)
+            stack.setSpacing(S)
             points = fs.vf_points(f, side)
             chooser = Chooser()
             cards = [
@@ -304,7 +306,7 @@ class FamiliarPage(QWidget):
             choose_cards(cards, chooser, self.inspector.shown)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
                     *cards,
                     buttons=verb_buttons(
@@ -343,7 +345,7 @@ class FamiliarPage(QWidget):
                 wound_track(
                     f, fs.wound_track(f), p, self.run, editable=not seat.read_only()
                 ),
-                text("Fatigue", p["heading"], serif(12, italic=True)),
+                text("Fatigue", p["heading"], serif(LABEL, italic=True)),
                 fatigue_ladder(
                     f, fs.fatigue_track(f), p, self.run, editable=not seat.read_only()
                 ),
@@ -391,7 +393,7 @@ class FamiliarPage(QWidget):
                 text(
                     "Shares its magus's Language scores.",
                     p["label"],
-                    serif(12, italic=True),
+                    serif(LABEL, italic=True),
                 ),
                 self.ability_table,
                 buttons=verb_buttons(

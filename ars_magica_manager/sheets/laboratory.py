@@ -135,7 +135,7 @@ def characteristic_text(row: Characteristic) -> str:
     """A Characteristic's working, for a details panel (app markup)."""
     return "\n".join(
         [
-            f"[$label]Typed:[/] {row.manual:+d}",
+            f"[$label]Entered:[/] {row.manual:+d}",
             f"[$label]Virtues:[/] {row.virtues:+d}",
             f"[$label]Flaws:[/] {row.flaws:+d}",
             *(f"  {escape(source)}" for source in row.sources),

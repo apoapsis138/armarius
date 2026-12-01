@@ -107,7 +107,7 @@ class SagaPickerScreen(Screen[None]):
         saga_ids = storage.list_sagas()
         if not saga_ids:
             await list_view.append(
-                ListItem(Label("No sagas yet -- press 'n' to create one."))
+                ListItem(Label("No sagas yet — press 'n' to create one."))
             )
             return
 

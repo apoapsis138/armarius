@@ -4,15 +4,16 @@ from __future__ import annotations
 
 from ...style.palettes import Palette, wash_style
 from . import liveries
-from .tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE
+from .tokens import DATA, HEADING, HINT, LABEL, PAGE_TITLE, VALUE
 
 
 def style_sheet(p: Palette, serif: str) -> str:
     """The whole window's Qt style sheet in palette `p`; `serif` is the
     serif family (EB Garamond) of tabs, menus and fields, and the theme's
     own heading type (a House family's) sets section titles and the tabs,
-    its title type a sheet's name. The data font is the application's, not set here:
-    a style sheet's font would override every widget's own (the
+    its title type a sheet's name. The data font is the application's, set
+    here only on spin boxes and drop-downs, whose typed text is data: a
+    style sheet's font on every widget would override each one's own (the
     fixed-pitch lists, the Arts' italic serif names)."""
     look = liveries.look(p)
     heading, title = look.heading_family, look.title_family
@@ -46,7 +47,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: {wash_style(p)};
         color: {p["foreground"]};
     }}
-    QSplitter::handle {{ background: {p["rule"]}; }}
+    QSplitter::handle {{ background: {p["rule-strong"]}; }}
     QCheckBox::indicator {{
         width: 13px;
         height: 13px;
@@ -60,7 +61,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QTreeWidget, QListWidget {{
         background: {p["surface"]};
-        border: 1px solid {p["rule"]};
+        border: 1px solid {p["rule-strong"]};
         outline: none;
     }}
     QTreeWidget::item, QListWidget::item {{ padding: 3px 4px; }}
@@ -71,7 +72,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QTabWidget::pane {{
         border: none;
-        border-top: 1px solid {p["rule"]};
+        border-top: 1px solid {p["rule-strong"]};
     }}
     QTabBar::tab {{
         font-family: "{heading}";
@@ -91,7 +92,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         font-size: {HEADING.size}pt;
         font-weight: 600;
         color: {p[look.heading_ink]};
-        border-bottom: 1px solid {p["rule"]};
+        border-bottom: 1px solid {p["rule-strong"]};
         padding-bottom: 2px;
     }}
     QLabel#sheetName {{
@@ -117,19 +118,19 @@ def style_sheet(p: Palette, serif: str) -> str:
     QComboBox {{
         background: transparent;
         border: none;
-        font-family: "{serif}";
-        font-size: {VALUE.size}pt;
-        font-style: italic;
+        font-family: "{DATA.face}";
+        font-size: {DATA.size}pt;
+        font-style: normal;
         padding: 3px 30px 7px 6px;
     }}
     QComboBox::drop-down {{ width: 0; border: none; }}
-    QComboBox#quiet {{ font-size: {LABEL.size}pt; padding: 1px 30px 6px 4px; }}
+    QComboBox#quiet {{ padding: 1px 30px 6px 4px; }}
     QAbstractSpinBox {{
         background: transparent;
         border: none;
-        font-family: "{serif}";
-        font-size: {VALUE.size}pt;
-        font-style: italic;
+        font-family: "{DATA.face}";
+        font-size: {DATA.size}pt;
+        font-style: normal;
         padding: 3px 2px 7px 6px;
     }}
     QAbstractSpinBox QLineEdit {{ background: transparent; border: none; padding: 0; }}
@@ -159,17 +160,19 @@ def style_sheet(p: Palette, serif: str) -> str:
         border-bottom-color: {p["button-shadow"]};
         border-radius: 4px;
         padding: 2px 8px;
+        outline: none;
     }}
     QPushButton:hover {{
         color: {p["heading"]};
         background: {p["panel"]};
     }}
     QPushButton:disabled {{
-        color: {p["dim"]};
+        color: {p["disabled"]};
         border-color: transparent;
     }}
     QDialog QPushButton {{ padding: 3px 14px; }}
     QDialog QPushButton:default {{ color: {p["heading"]}; }}
+    QDialog QPushButton:default:disabled {{ color: {p["disabled"]}; }}
     QPushButton#picker {{
         color: {p["foreground"]};
         background: {p["surface"]};

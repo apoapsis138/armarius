@@ -30,6 +30,7 @@ from .. import (
     deeds,
     giving,
     lab_planning,
+    page_summary,
     picture_files,
     research_text,
     saga_index,
@@ -50,7 +51,7 @@ from ..forms import laboratory as lf
 from ..forms import library as library_forms
 from ..forms import menu as menu_forms
 from ..forms import menu_steps
-from ..markup import markdown_text
+from ..markup import markdown_text, plural
 from ..models import Book, Laboratory, Saga
 from ..sections import LAB_ITEMS_SECTION, LAB_TRAITS_SECTION
 from ..sheets import laboratory as ls
@@ -80,6 +81,7 @@ from .menus import Placer
 from .pages import action_rows, card_grid
 from .research import research_chapter
 from .style.pieces import heading as heading_font
+from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, L, M, S
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
 from .widgets import (
@@ -140,14 +142,14 @@ class LaboratoryPage(QWidget):
         self.controls = controls
         self.placer = placer
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(
             with_bookmark(
                 self._header(), controls.bookmark(palette) if controls else None
             )
         )
-        self.codex = Codex(palette)
+        self.codex = Codex(palette, page_summary.laboratory(saga, lab))
         self.inspector = self.codex.inspector
         outer.addWidget(self._characteristics())
         builders = {
@@ -194,7 +196,7 @@ class LaboratoryPage(QWidget):
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
+        row.setSpacing(M)
         magus = ls.owner(saga, lab)
         house = artwork.person_symbol(magus) if magus else None
         symbol = QLabel()
@@ -206,7 +208,7 @@ class LaboratoryPage(QWidget):
         names.setSpacing(0)
         names.addWidget(display_name(lab.name, p))
         names.addWidget(
-            text(ls.subtitle(saga, lab), p["label"], serif(12.5, italic=True))
+            text(ls.subtitle(saga, lab), p["label"], serif(VALUE, italic=True))
         )
         row.addLayout(names)
         row.addStretch(1)
@@ -254,14 +256,14 @@ class LaboratoryPage(QWidget):
             number = text(
                 f"{characteristic.total:+d}" if characteristic.total else "0",
                 _sign_colour(characteristic.total, p),
-                serif(20, bold=True),
+                serif(HEADING, bold=True),
             )
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            caption = text(characteristic.name, p["label"], serif(10.5, caps=True))
+            caption = text(characteristic.name, p["label"], serif(LABEL, caps=True))
             caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
             from_vf = characteristic.virtues + characteristic.flaws
             working = text(
-                f"{characteristic.manual:+d} typed · {from_vf:+d} Virtues & Flaws",
+                f"{characteristic.manual:+d} entered · {from_vf:+d} Virtues & Flaws",
                 p["dim"],
             )
             working.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -276,7 +278,7 @@ class LaboratoryPage(QWidget):
         box = QWidget()
         line = QHBoxLayout(box)
         line.setContentsMargins(0, 0, 0, 0)
-        line.setSpacing(14)
+        line.setSpacing(M)
         line.addWidget(CompassRose(rows, p))
         line.addWidget(card_grid(cards, 4), 1)
         return section(
@@ -301,7 +303,7 @@ class LaboratoryPage(QWidget):
                     "Lab Totals are worked out for the magus who works here: "
                     "give the laboratory an owner to see them.",
                     p["dim"],
-                    serif(13, italic=True),
+                    serif(VALUE, italic=True),
                     wrap=True,
                 ),
             )
@@ -320,12 +322,14 @@ class LaboratoryPage(QWidget):
             {pair: int(total.total) for pair, total in totals.items()}, p, show
         )
         base, by_activity = Card(p), Card(p)
-        base.column.addWidget(text("Base Lab Total", p["heading"], heading_font(13, p)))
+        base.column.addWidget(
+            text("Base Lab Total", p["heading"], heading_font(HEADING, p))
+        )
         base.column.addWidget(
             columns_text(lab_planning.base_lab_total_text(saga, lab, magus), p)
         )
         by_activity.column.addWidget(
-            text("By Activity", p["heading"], heading_font(13, p))
+            text("By Activity", p["heading"], heading_font(HEADING, p))
         )
         by_activity.column.addWidget(
             columns_text(lab_planning.activity_totals_text(saga, lab, magus), p)
@@ -354,7 +358,7 @@ class LaboratoryPage(QWidget):
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(10)
+            stack.setSpacing(S)
             points = labs.vf_points(lab, side)
             chooser = Chooser()
             cards = [
@@ -364,11 +368,11 @@ class LaboratoryPage(QWidget):
             choose_cards(cards, chooser)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
                     *(
                         cards
-                        or [text(f"No {side}s.", p["dim"], serif(12.5, italic=True))]
+                        or [text(f"No {side}s.", p["dim"], serif(VALUE, italic=True))]
                     ),
                     buttons=verb_buttons(
                         table[section_of_side[side]],
@@ -401,13 +405,13 @@ class LaboratoryPage(QWidget):
         frame = ClickableCard(p, edge=colour, pad=10)
         top = QHBoxLayout()
         top.addWidget(
-            text(card.name, p["foreground"], serif(13.5, bold=True), wrap=True), 1
+            text(card.name, p["foreground"], serif(HEADING, bold=True), wrap=True), 1
         )
         top.addWidget(tier_badge(card.tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
         frame.column.addLayout(top)
         if card.summary:
             frame.column.addWidget(text(card.summary, p["label"], wrap=True))
-        frame.column.addWidget(text(card.category, p["dim"], serif(10, caps=True)))
+        frame.column.addWidget(text(card.category, p["dim"], serif(LABEL, caps=True)))
         frame.clicked = lambda: self.inspect(
             card.name,
             f"{card.tier}  ·  {card.category}",
@@ -426,7 +430,7 @@ class LaboratoryPage(QWidget):
         if not parts:
             parts += [
                 chapter_title("Specializations", p),
-                text("None yet.", p["dim"], serif(12.5, italic=True)),
+                text("None yet.", p["dim"], serif(VALUE, italic=True)),
             ]
         parts.append(self._specialty_sources())
         parts.append(self._features())
@@ -499,10 +503,10 @@ class LaboratoryPage(QWidget):
         for feature in features:
             card = ClickableCard(p, pad=10)
             card.column.addWidget(
-                text(feature.name, p["foreground"], serif(13.5, bold=True))
+                text(feature.name, p["foreground"], serif(HEADING, bold=True))
             )
             card.column.addWidget(
-                text(feature.kind, p["label"], serif(11.5, italic=True))
+                text(feature.kind, p["label"], serif(HINT, italic=True))
             )
             if feature.problem:
                 card.column.addWidget(text(feature.problem, p["text-warning"]))
@@ -526,10 +530,10 @@ class LaboratoryPage(QWidget):
         for item in items:
             card = ClickableCard(p, pad=10)
             card.column.addWidget(
-                text(item.name, p["foreground"], serif(13.5, bold=True))
+                text(item.name, p["foreground"], serif(HEADING, bold=True))
             )
             card.column.addWidget(
-                text(item.gives, p["label"], serif(11.5, italic=True))
+                text(item.gives, p["label"], serif(HINT, italic=True))
             )
             if item.problem:
                 card.column.addWidget(text(item.problem, p["text-warning"]))
@@ -557,7 +561,7 @@ class LaboratoryPage(QWidget):
             p,
             card_grid(cards, 3)
             if cards
-            else text(none, p["dim"], serif(12.5, italic=True)),
+            else text(none, p["dim"], serif(VALUE, italic=True)),
             buttons=verb_buttons(ops, chooser, self.run, p),
         )
 
@@ -570,7 +574,7 @@ class LaboratoryPage(QWidget):
         for index, entry in enumerate(entries):
             card = ClickableCard(p, pad=10)
             card.column.addWidget(
-                text(entry.name, p["foreground"], serif(13, bold=True))
+                text(entry.name, p["foreground"], serif(HEADING, bold=True))
             )
             if entry.description:
                 card.column.addWidget(
@@ -604,12 +608,12 @@ class LaboratoryPage(QWidget):
             top.addWidget(symbol)
             words = QVBoxLayout()
             words.setSpacing(0)
-            words.addWidget(text(name, p["foreground"], serif(13.5, italic=True)))
+            words.addWidget(text(name, p["foreground"], serif(VALUE, italic=True)))
             words.addWidget(
                 text(f"{pawns} {'pawn' if pawns == 1 else 'pawns'}", p["label"])
             )
             top.addLayout(words, 1)
-            top.addWidget(text(str(pawns), p["heading"], serif(20, bold=True)))
+            top.addWidget(text(str(pawns), p["heading"], serif(PAGE_TITLE, bold=True)))
             card.column.addLayout(top)
             card.clicked = lambda index=index, name=name: self.inspect(
                 f"{name} vis",
@@ -622,7 +626,7 @@ class LaboratoryPage(QWidget):
         for index, connection in enumerate(lab.arcane_connections):
             card = ClickableCard(p, pad=10)
             card.column.addWidget(
-                text(connection.to, p["foreground"], serif(13, bold=True))
+                text(connection.to, p["foreground"], serif(HEADING, bold=True))
             )
             card.column.addWidget(
                 text(labs.connection_state(connection).capitalize(), p["label"])
@@ -636,7 +640,7 @@ class LaboratoryPage(QWidget):
         for book in books:
             card = ClickableCard(p, pad=10)
             card.column.addWidget(
-                text(book.name, p["foreground"], serif(13, bold=True), wrap=True)
+                text(book.name, p["foreground"], serif(HEADING, bold=True), wrap=True)
             )
             card.clicked = lambda book=book: self.inspect(
                 book.name, "", bk.detail_text(saga, book)
@@ -663,7 +667,7 @@ class LaboratoryPage(QWidget):
                 p,
                 card_grid(phials, 4)
                 if phials
-                else text(none, p["dim"], serif(12.5, italic=True)),
+                else text(none, p["dim"], serif(VALUE, italic=True)),
                 buttons=verb_buttons(
                     table[section_verbs.LAB_RAW_VIS_SECTION],
                     chooser,
@@ -694,7 +698,7 @@ class LaboratoryPage(QWidget):
                 p,
                 offer_rows(card_grid(book_cards, 3), saga_index.BOOKS, choose_book)
                 if book_cards
-                else text(none, p["dim"], serif(12.5, italic=True)),
+                else text(none, p["dim"], serif(VALUE, italic=True)),
                 buttons=verb_buttons(
                     SectionOps(rows=lambda: [b.name for b in books]),
                     chosen_book,
@@ -736,7 +740,7 @@ class LaboratoryPage(QWidget):
                 else text(
                     pls.NOTHING_MATCHES if every else "None recorded.",
                     p["dim"],
-                    serif(12.5, italic=True),
+                    serif(VALUE, italic=True),
                 )
             )
 
@@ -799,11 +803,11 @@ class LaboratoryPage(QWidget):
                 text(
                     f"{entry.season} {entry.year}  ·  {entry.activity or '—'}",
                     p["label"],
-                    serif(11, caps=True),
+                    serif(LABEL, caps=True),
                 )
             )
             if entry.name:
-                card.column.addWidget(text(entry.name, p["foreground"], serif(13)))
+                card.column.addWidget(text(entry.name, p["foreground"], serif(VALUE)))
             card.clicked = lambda index=index: self.inspect(
                 "Diary", "", labs.diary_info_text(lab.diary, index)
             )
@@ -823,7 +827,7 @@ class LaboratoryPage(QWidget):
                 p,
                 card_grid(list(reversed(entries)), 2)
                 if entries
-                else text("Nothing written yet.", p["dim"], serif(12.5, italic=True)),
+                else text("Nothing written yet.", p["dim"], serif(VALUE, italic=True)),
                 buttons=verb_buttons(
                     self._table()[section_verbs.LAB_DIARY_SECTION],
                     diary,

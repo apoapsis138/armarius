@@ -19,7 +19,7 @@ from .. import tribunals
 from ..commands import Command, Confirm, Form, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import Book, Covenant, Saga, Tribunal
 from ..rules import library
 from ..rules.rounding import round_up
@@ -385,7 +385,7 @@ def _tourney_live(values: dict[str, Any]) -> str:
         if key.startswith("event_") and value
     }
     total = total_points({"points": values.get("points") or 0, "events": events})
-    return f"Tally: {total} points." if events else ""
+    return f"Tally: {plural(total, 'point')}." if events else ""
 
 
 def _tourney_problem(values: dict[str, Any]) -> str | None:

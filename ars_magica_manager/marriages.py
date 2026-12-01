@@ -219,7 +219,7 @@ def _spouse_options(saga: Saga) -> list[tuple[str, str]]:
             for n in viewing.shown(saga.neighbours)
             if n.kind == LORD
         ),
-        ("Someone typed in", ""),
+        ("Someone entered by name", ""),
     ]
 
 

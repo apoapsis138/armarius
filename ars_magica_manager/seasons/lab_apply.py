@@ -19,6 +19,7 @@ from .. import (
 from .. import books as bk
 from .. import familiars as fam
 from .. import spells as spl
+from ..markup import plural
 from ..models import (
     SEASONS,
     STORY_EVENT,
@@ -1245,7 +1246,7 @@ def _stabilize(
         if work.finished:
             goal.points += work.research_magnitude
             lines.append(
-                f"Stabilized: +{work.research_magnitude} points toward "
+                f"Stabilized: +{plural(work.research_magnitude, 'point')} toward "
                 f"{goal.name} ({goal.points}/{goal.target}); a Lab Text of it "
                 "is written."
             )
@@ -1267,7 +1268,7 @@ def _invent_insight(work: lab_seasons.LabWork, goal: Breakthrough) -> str:
     goal.points += magnitude
     goal.insights -= 1
     return (
-        f"The insight's effect is invented: +{magnitude} points toward "
+        f"The insight's effect is invented: +{plural(magnitude, 'point')} toward "
         f"{goal.name} ({goal.points}/{goal.target})."
     )
 

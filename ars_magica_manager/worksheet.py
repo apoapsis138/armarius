@@ -52,7 +52,7 @@ from .forms import trait as tf
 from .forms import virtue as vf
 from .forms import worksheet as wf
 from .forms.worksheet import MARKS, Record
-from .markup import aligned, escape
+from .markup import aligned, escape, plural
 from .models import (
     INCOME_TYPE_DEFAULTS,
     ArtScore,
@@ -190,24 +190,44 @@ def step_label(saga: Saga, record: Record, step: rules.Step) -> str:
     )
 
 
-def progress_text(saga: Saga, record: Record) -> str:
-    """How many steps pass, and every check's tally."""
+@dataclass(frozen=True)
+class Progress:
+    """How far a record's worksheet is: `done` of the `checked` steps
+    pass, and `tally` is every check's count ("2 warnings")."""
+
+    done: int
+    checked: int
+    tally: str
+
+
+def progress(saga: Saga, record: Record) -> Progress:
     statuses = [
         rules.step_status(rules.checks(saga, record, s.key))
         for s in rules.steps_for(record)
     ]
     # Steps with no checks (a review) don't count either way.
     checked = [status for status in statuses if status != "none"]
-    done = sum(status == "pass" for status in checked)
-    return (
-        f"{done} of {len(checked)} steps pass\n"
-        f"{rules.summary(rules.checks(saga, record))}"
+    return Progress(
+        sum(status == "pass" for status in checked),
+        len(checked),
+        rules.summary(rules.checks(saga, record)),
     )
 
 
+def progress_text(saga: Saga, record: Record, found: Progress | None = None) -> str:
+    """How many steps pass, and every check's tally (`found`: worked out
+    already)."""
+    found = found or progress(saga, record)
+    return f"{found.done} of {found.checked} steps pass\n{found.tally}"
+
+
+def mode(record: Record) -> str:
+    """Whether the record is being made or already in play."""
+    return "In Creation" if record.in_creation else "In Play"
+
+
 def title(record: Record) -> str:
-    mode = "In Creation" if record.in_creation else "In Play"
-    return f"Creation Worksheet: {escape(record.name)} ({mode})"
+    return f"Creation Worksheet: {escape(record.name)} ({mode(record)})"
 
 
 def pad(text: str, width: int) -> str:
@@ -1173,7 +1193,10 @@ def _finish_budget(saga: Saga, record: Record) -> str:
     rows: list[tuple[str, object]] = [
         ("Personality Traits", traits or "(none)"),
         ("Reputations", reputations or "(none)"),
-        ("Confidence", f"{b.confidence_score}, {b.confidence_points} points"),
+        (
+            "Confidence",
+            f"{b.confidence_score}, {plural(b.confidence_points, 'point')}",
+        ),
     ]
     if chart := aging_chart.worksheet_text(character):
         rows.append(("Pre-play aging", chart))

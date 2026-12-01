@@ -35,6 +35,7 @@ from ..picture_files import PictureSource
 from . import pictures
 from .bookmark import Ribbon, Seal, with_seal
 from .markup_html import plain
+from .style.tokens import HEADING, VALUE, XS, L, M
 from .themes import Palette
 from .widgets import (
     chapter_title,
@@ -158,8 +159,8 @@ def manage_chapter(
     grid_box = QWidget()
     grid = QGridLayout(grid_box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(16)
-    grid.setVerticalSpacing(14)
+    grid.setHorizontalSpacing(L)
+    grid.setVerticalSpacing(M)
     grid.setColumnStretch(1, 1)
     entries: list[tuple[str, str, str, Callable[[], None]]] = []
     for item in menu_forms.manage_items(page):
@@ -197,13 +198,13 @@ def manage_chapter(
         button.setToolTip(label)
         grid.addWidget(button, 2 * row, 0, Qt.AlignmentFlag.AlignTop)
         grid.addWidget(
-            text(detail, p["label"], serif(12.5, italic=True), wrap=True),
+            text(detail, p["label"], serif(VALUE, italic=True), wrap=True),
             2 * row,
             1,
         )
     parts: list[QWidget] = [chapter_title("Manage", p), grid_box]
     if display:
-        parts += [rule(p), text(DISPLAY, p["heading"], serif(13, caps=True))]
+        parts += [rule(p), text(DISPLAY, p["heading"], serif(HEADING, caps=True))]
         parts += display
     return scrolling_page(p, *parts)
 
@@ -261,7 +262,7 @@ class ModeToggle(QWidget):
         super().__init__()
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(2)
+        column.setSpacing(XS)
         creating = record.in_creation
         self.switch = QPushButton(
             pictures.icon("in_creation" if creating else "in_play", p["label"], 16),

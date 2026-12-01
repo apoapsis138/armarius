@@ -266,7 +266,9 @@ async def test_e_and_d_act_on_the_selected_income_source_and_delete_confirms():
         _fill(app, type="Greater", income=260)
         await _save_dialog(pilot, app)
         await wait_until(pilot, lambda: "260" in _eco_labels(app, "income")[1])
-        assert "Current Income: 260 (typed; Greater is usually 250)" in _eco_panel(app)
+        assert "Current Income: 260 (entered; Greater is usually 250)" in _eco_panel(
+            app
+        )
 
         await _select_eco_row(pilot, app, "income", 1)
         await pilot.press("d")

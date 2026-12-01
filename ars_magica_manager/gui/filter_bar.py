@@ -192,7 +192,6 @@ class FilterBar(QWidget):
                     for words, v in values
                 ],
                 self.p,
-                fill=True,
             )
         )
 

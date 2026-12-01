@@ -16,7 +16,7 @@ from typing import Any
 from PySide6.QtWidgets import QLabel, QTableView, QVBoxLayout, QWidget
 
 from .. import page_lists as pls
-from .. import saga_index, stores
+from .. import page_summary, saga_index, stores
 from ..commands import Choice
 from ..forms import library as library_forms
 from ..forms import stores as store_forms
@@ -26,6 +26,7 @@ from .editing import Chooser, Run, follower, give_verb, verb_buttons
 from .figures import fact_grid
 from .filter_bar import page_list_bar
 from .pages import page_header
+from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -61,10 +62,10 @@ class StorePage(QWidget):
         self.chooser = Chooser()
         self.ops = store_forms.store_ops(saga, store, lambda: self.shown)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(page_header(store.title, store.subtitle, p, store.icon))
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.store(saga, store))
         self.codex.add(store.heading, store.icon, self._chapter())
         outer.addWidget(self.codex, 1)
 
@@ -120,7 +121,7 @@ class StorePage(QWidget):
         self.table = (
             table_view(grid.table(), p, self._inspect)
             if self.shown
-            else text(empty, p["dim"], serif(12.5, italic=True), wrap=True)
+            else text(empty, p["dim"], serif(VALUE, italic=True), wrap=True)
         )
         self.rows.addWidget(self.table)
         self.chooser.choose(None)

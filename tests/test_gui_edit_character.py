@@ -56,7 +56,7 @@ def _saved(saga_id: str):
 
 
 def test_the_header_edits_character_info_and_characteristics(app):
-    # The Characteristics' Edit shows only In Creation.
+    # The cards' Characteristics button shows only In Creation.
     window, saga_id = _window(
         lambda saga: setattr(saga.characters[0], "in_creation", True)
     )
@@ -83,7 +83,7 @@ def test_adding_a_templated_ability_then_editing_and_deleting_it(app):
     )
     section_buttons(page, "Abilities")["Add"].click()
     assert isinstance(asked[0], ChooseDialog)
-    assert [d.windowTitle() for d in asked[1:]] == ["Craft: {craft}", "Craft: Smith"]
+    assert [d.windowTitle() for d in asked[1:]] == ["Craft: (Craft)", "Craft: Smith"]
     names = [a.name for a in _saved(saga_id).abilities]
     assert "Craft: Smith" in names
     # Choosing its row, then Edit and Delete act on it.
@@ -118,7 +118,7 @@ def test_adding_and_deleting_a_flaw_from_its_card(app):
     assert saved[-1].vf_id == "vf_afflicted_tongue"
     page = _page(window)
     asked = answering(window, True)
-    controls = section_buttons(page, "Flaws  ·  1 points")
+    controls = section_buttons(page, "Flaws  ·  1 point")
     # The only Flaw: Delete acts on it without choosing.
     controls["Delete"].click()
     assert asked[0].question == "Delete Afflicted Tongue?"
@@ -134,7 +134,7 @@ def test_editing_a_virtue_changes_what_it_names(app):
     window, saga_id = _window(prepare)
     page = _page(window)
     page.open_chapter("Virtues & Flaws")
-    virtues = section_buttons(page, "Virtues  ·  1 points")
+    virtues = section_buttons(page, "Virtues  ·  1 point")
     answering(window, {"ability": "finesse"})
     # The only Virtue: Edit acts on it without choosing.
     virtues["Edit"].click()
@@ -185,7 +185,7 @@ def test_adding_a_research_goal_and_an_item_of_personal_gear(app):
     page.open_chapter("Inventory")
     asked = answering(window, "Item", {"name": "Lantern"})
     section_buttons(page, "Personal Gear")["Add"].click()
-    assert asked[1].windowTitle() == "Add a Item"
+    assert asked[1].windowTitle() == "Add an Item"
     assert _saved(saga_id).inventory[-1].name == "Lantern"
 
 

@@ -20,6 +20,7 @@ from .. import (
     marriages,
     menagerie,
     neighbours,
+    page_summary,
     place_events,
     seat,
     section_verbs,
@@ -74,6 +75,7 @@ from .manage import RecordControls
 from .pages import page_header
 from .ruled_entry import RuledEntry
 from .style.ornaments import InspectorFrame
+from .style.tokens import HEADING, HINT, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -97,12 +99,12 @@ def _column(words: str, p: Palette) -> QWidget:
         if all(is_aligned(line) for line in words.splitlines()):
             return label_values(words, p)
         block = TextBlock(words, p)
-        block.setFont(serif(12.5))
+        block.setFont(serif(VALUE))
         return block
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(4)
+    column.setSpacing(XS)
     column.addWidget(TextBlock(first, p))
     column.addWidget(label_values(rest, p))
     column.addStretch(1)
@@ -123,8 +125,8 @@ class NeighbourPage(QWidget):
         super().__init__()
         self.saga, self.neighbour, self.p, self.run = saga, neighbour, p, run
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         header = page_header(
             neighbour.name,
             region_sheet.card_subtitle(neighbour),
@@ -148,7 +150,7 @@ class NeighbourPage(QWidget):
                 follow=follower(run),
             )
         )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.neighbour(saga, neighbour))
         self.ops = section_verbs.ops_of(saga, neighbour)
         self.kinds = KindChapters(saga, neighbour, p, run, self.ops, self.codex)
         kind = neighbours.kind_of(neighbour)
@@ -229,7 +231,7 @@ class NeighbourPage(QWidget):
                 else text(
                     "Not written yet: edit the neighbour to say.",
                     p["dim"],
-                    serif(12.5, italic=True),
+                    serif(VALUE, italic=True),
                     wrap=True,
                 ),
             ),
@@ -255,9 +257,9 @@ def _gloss(
     seat that may not change the record)."""
     panel = InspectorFrame(heading, p)
     box = QVBoxLayout(panel)
-    box.setContentsMargins(InspectorFrame.MARGIN, 44, 20, 16)
+    box.setContentsMargins(InspectorFrame.MARGIN, InspectorFrame.TOP, L, L)
     block = TextBlock(words, p)
-    block.setFont(serif(13))
+    block.setFont(serif(VALUE))
     box.addWidget(block)
     if edits and not seat.read_only():
         row = QHBoxLayout()
@@ -512,7 +514,7 @@ class KindChapters:
             body = (
                 table_view(grid.table(), p, choose)
                 if grid.rows
-                else text(grid.empty, p["dim"], serif(12.5, italic=True), wrap=True)
+                else text(grid.empty, p["dim"], serif(VALUE, italic=True), wrap=True)
             )
         buttons = verb_buttons(
             self.ops[entry.section_id], chooser, self.run, p, more=more
@@ -574,7 +576,7 @@ class KindChapters:
         body = QWidget()
         stack = QVBoxLayout(body)
         stack.setContentsMargins(0, 0, 0, 0)
-        stack.setSpacing(2)
+        stack.setSpacing(XS)
         for row in rows:
             stack.addWidget(row)
         return body
@@ -622,29 +624,29 @@ class LedgerRow(RuledEntry):
     def __init__(self, entry: LedgerEntry, p: Palette) -> None:
         super().__init__(p)
         row = self.ruled_row()
-        mark = text(entry.rubric, p["heading"], serif(18, bold=True))
+        mark = text(entry.rubric, p["heading"], serif(HEADING, bold=True))
         mark.setFixedWidth(40)
         mark.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(XS)
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(S)
         top.addWidget(
-            text(entry.title, p["heading"], serif(12.5, bold=True, caps=True))
+            text(entry.title, p["heading"], serif(VALUE, bold=True, caps=True))
         )
         if entry.meta:
-            top.addWidget(text(entry.meta, p["label"], serif(11, italic=True)))
+            top.addWidget(text(entry.meta, p["label"], serif(HINT, italic=True)))
         top.addStretch(1)
         if entry.badge:
             top.addWidget(badge(entry.badge, p[entry.tone], p))
         column.addLayout(top)
         if entry.body:
             words = TextBlock(entry.body, p)
-            words.setFont(serif(13))
+            words.setFont(serif(VALUE))
             column.addWidget(words)
         if entry.note:
             note = TextBlock(entry.note, p)
-            note.setFont(serif(11.5))
+            note.setFont(serif(HINT))
             column.addWidget(note)
         row.addLayout(column, 1)

@@ -19,10 +19,11 @@ def fit(text: str, width: int) -> str:
     return text.ljust(width)
 
 
-def plural(count: int, noun: str) -> str:
-    """ "1 pound", "3 pounds": `count` and `noun`, an s added unless it is
-    one."""
-    return f"{count} {noun}{'' if count == 1 else 's'}"
+def plural(count: float, noun: str) -> str:
+    """ "1 pound", "3 pounds", "2.5 points": `count` and `noun`, an s added
+    unless it is one; a whole float is written without its ".0"."""
+    number = f"{count:g}" if isinstance(count, float) else str(count)
+    return f"{number} {noun}{'' if count == 1 else 's'}"
 
 
 def ordinal(number: int) -> str:

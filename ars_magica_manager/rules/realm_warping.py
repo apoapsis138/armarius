@@ -99,6 +99,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .. import catalog
+from ..markup import plural
 from ..models import Character, Saga
 from . import dice, faerie_sympathy, hybrid_magic, infernalists, mysticism
 from . import divine_state as ds
@@ -678,7 +679,7 @@ def leaving_note(days: int, fable: int, taken: int) -> str:
     back = leaving_faerie(days, fable, taken)
     return (
         f"Left Faerie after {days} day(s) at fable score {fable}, taking "
-        f"{taken} Warping Point(s): effective fable score {back.effective}, "
+        f"{plural(taken, 'Warping Point')}: effective fable score {back.effective}, "
         f"each day lasted {back.each_day}, {back.passed} in the mundane world. "
         "No Twilight from these points; a group leaving together takes the "
         "lowest effective score (RoP: Faerie p. 30)."

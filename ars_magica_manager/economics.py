@@ -395,7 +395,7 @@ def _labor_savings(
 MAGIC_RULE = (
     "1 pound a magnitude of each device doing covenfolk's work, 5 a magnitude "
     "of each Ritual cast this year (with the laborers, at most 50% of "
-    "Provisions); bread from magical grain; and any typed"
+    "Provisions); bread from magical grain; and any entered"
 )
 
 
@@ -977,7 +977,7 @@ def source_detail_text(source: IncomeSource | None) -> str:
     if source.income is None:
         income += f" (the usual for {source.type})"
     elif source.income != default:
-        income += f" (typed; {source.type} is usually {default})"
+        income += f" (entered; {source.type} is usually {default})"
     lines = [
         f"[b]Name:[/] {escape(source.name or '(unnamed)')}",
         f"[b]Type:[/] {escape(source.type)}",

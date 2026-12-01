@@ -12,7 +12,7 @@ from typing import Any
 from .. import diaries, dice_text
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import Character, Saga
 from ..rules import apothecary as ap
 from ..rules import dice
@@ -403,8 +403,8 @@ def apply_store(
             )
         elif found := ap.found_points(total, ease):
             outcome = (
-                f"{total} against {ease}: {found} Labor Point(s)' worth in a "
-                "month (or fewer found sooner, a point over for each halving)."
+                f"{total} against {ease}: {plural(found, 'Labor Point')}'{'s' if found == 1 else ''} "
+                "worth in a month (or fewer found sooner, a point over for each halving)."
             )
         else:
             outcome = f"{total} against {ease}: nothing found this month; they may search again."

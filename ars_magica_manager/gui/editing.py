@@ -29,6 +29,7 @@ from .. import giving, seat, viewing
 from ..commands import Act, Command, Go, SectionOps
 from ..models import Saga
 from ..references import Ref
+from .style.tokens import S
 from .themes import Palette
 from .widgets import ClickableCard, edit_button, set_anchor
 
@@ -280,5 +281,5 @@ class Section(QWidget):
         super().__init__()
         self.column = QVBoxLayout(self)
         # Room above the title, so it sits apart from the section above.
-        self.column.setContentsMargins(0, 10, 0, 0)
-        self.column.setSpacing(6)
+        self.column.setContentsMargins(0, S, 0, 0)
+        self.column.setSpacing(S)

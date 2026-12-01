@@ -29,14 +29,19 @@ HEADING = Role(14, fonts.SERIF)
 LABEL = Role(12, fonts.SERIF)
 #: A field's value and running text.
 VALUE = Role(12.5, fonts.SERIF)
-#: A table's figures and typed field text.
-DATA = Role(10, fonts.UI)
+#: A table's figures, the lab's Arts grid and typed field text (also the
+#: application's own font).
+DATA = Role(11, fonts.UI)
 #: A hint under a field, a tooltip, an aside (in italic).
 HINT = Role(11, fonts.SERIF)
 
 #: The spacing steps, in pixels, from a hair's gap to a section's.
 XS, S, M, L, XL = SPACING = (4, 8, 12, 18, 24)
 
+#: A window's width, in pixels: a question or notice, a small window such as
+#: Settings, and a form or a picker with its details beside the list.
+NARROW, MEDIUM, WIDE = 420, 520, 720
+
 #: Every catalog and record picker's window, in pixels: one size, so
 #: pickers don't jump about from one to the next.
-PICKER_WIDTH, PICKER_HEIGHT = 720, 620
+PICKER_WIDTH, PICKER_HEIGHT = WIDE, 620

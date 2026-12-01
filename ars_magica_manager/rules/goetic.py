@@ -45,6 +45,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..markup import plural
 from ..models import Character
 from . import hybrid_magic as hybrid
 from . import penetration, realms
@@ -269,7 +270,7 @@ def outcome(
         taken, points = ablation(total_value, level, might)
         return Result(
             True,
-            f"Its Might falls by {taken}; {points} Ablation Point(s), "
+            f"Its Might falls by {taken}; {plural(points, 'Ablation Point')}, "
             f"{points} xp in an Infernal Reputation and a Warping Point.",
             taken,
             points,

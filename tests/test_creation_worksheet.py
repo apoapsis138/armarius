@@ -723,7 +723,7 @@ async def test_finishing_touches_takes_a_grogs_aging_from_the_grogs_aging_chart(
         assert await wait_until(
             pilot,
             lambda: (
-                "Total: 6 Aging Point(s)" in strip_markup(_text(dialog, "#fields-live"))
+                "Total: 6 Aging Points" in strip_markup(_text(dialog, "#fields-live"))
             ),
         )
         dialog.query_one("#btn-save", Button).press()

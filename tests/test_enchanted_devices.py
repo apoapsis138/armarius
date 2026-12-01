@@ -92,7 +92,7 @@ def test_talisman_capacity_is_the_magus_highest_technique_plus_form():
 def test_capacity_override_wins_and_charged_items_have_none():
     device = _device(components=_staff(), capacity_override=30)
     assert enchantment.capacity(_saga(device), device) == 30
-    assert "typed; worked out: 25" in ed.capacity_text(_saga(device), device)
+    assert "entered; worked out: 25" in ed.capacity_text(_saga(device), device)
     charged = _device(type=CHARGED, components=_staff())
     assert enchantment.capacity(_saga(charged), charged) is None
 

@@ -29,6 +29,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
+from ..markup import plural
 from ..models import Character, Saga
 from . import aging, dice, effects, sites
 from .rounding import round_up
@@ -280,7 +281,7 @@ def decade_text(decade: Decade) -> str:
         crises = f", {decade.crises} crises"
     return (
         f"Ages {decade.first}-{decade.last} ({decade.years} years) at Aging "
-        f"Score {decade.score}: {decade.points} Aging Point(s){crises}"
+        f"Score {decade.score}: {plural(decade.points, 'Aging Point')}{crises}"
     )
 
 

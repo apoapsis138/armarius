@@ -759,7 +759,7 @@ Edit Terms edits it.
 
 Who marries whom, the houses whose pages show it, when, and whether
 they are betrothed or married. Each spouse is a character of the saga,
-a lord of the Region, or a name typed in. Then choose the bride's
+a lord of the Region, or someone entered by name. Then choose the bride's
 family, which sets her dowry:
 
 - **Noble** (LoM p. 11): an equal share of her parents' land between

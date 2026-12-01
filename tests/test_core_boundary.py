@@ -227,6 +227,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "hibernia_meeting",
                 "meeting",
                 "markdown_sheet",
+                # What the desktop Inspector shows of a page while nothing
+                # on it is chosen, from the sheets and saga_overview's cards.
+                "page_summary",
                 "print_layout",
                 # Any Handout a player holds laid out for paper.
                 "print_handouts",

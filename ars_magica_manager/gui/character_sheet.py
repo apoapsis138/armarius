@@ -52,6 +52,7 @@ from .. import (
     entry_reading,
     giving,
     marriages,
+    page_summary,
     picture_files,
     portraits,
     saga_index,
@@ -95,7 +96,7 @@ from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import (
     CHARGED,
     LINE,
@@ -167,12 +168,14 @@ from .sheet_header import (
     saved_on,
 )
 from .style.ornaments import FleuronRule
+from .style.pieces import data_font
 from .style.pieces import heading as heading_font
-from .style.tokens import HINT
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
 from .widgets import (
     ROW_HEIGHT,
+    STATUS,
     XP_BAR,
     XP_FROM,
     ClickableCard,
@@ -184,11 +187,11 @@ from .widgets import (
     arts_heat_grid,
     changing_button,
     chapter_title,
-    chip,
     choose_key,
     display_name,
     edit_button,
     offer_rows,
+    pill,
     scrolling_page,
     serif,
     set_anchor,
@@ -267,8 +270,8 @@ class PointsLine(TextBlock):
     def __init__(self, name: str, palette: Palette) -> None:
         super().__init__("", palette)
         self.name, self.p = name, palette
-        self.setFont(serif(12.5))
-        self.setContentsMargins(0, 10, 0, 0)
+        self.setFont(serif(VALUE))
+        self.setContentsMargins(0, S, 0, 0)
 
     def show_points(self, points: str) -> None:
         self.setText(to_html(points, self.p))
@@ -293,8 +296,8 @@ def label_values(words: str, palette: Palette) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(12)
-    grid.setVerticalSpacing(1)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(XS)
     for row, match in enumerate(lines):
         assert match is not None
         grid.addWidget(
@@ -320,8 +323,8 @@ def columns_text(words: str, p: Palette) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(14)
-    grid.setVerticalSpacing(1)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(XS)
     rows = []
     for line in words.splitlines():
         bold = _BOLD_LINE.match(line.strip())
@@ -424,9 +427,9 @@ def section(
         rows = _button_rows(controls, set(map(id, shown)))
         beside, under = rows[0], rows[1:]
         head = QVBoxLayout()
-        head.setSpacing(1)
+        head.setSpacing(XS)
         row = QHBoxLayout()
-        row.setSpacing(2)
+        row.setSpacing(XS)
         row.addWidget(chapter_title(title, p, rule=False, emblem=emblem), 1)
         level = (
             Qt.AlignmentFlag.AlignBottom
@@ -438,7 +441,7 @@ def section(
         head.addLayout(row)
         for line in under:
             more = QHBoxLayout()
-            more.setSpacing(2)
+            more.setSpacing(XS)
             more.addStretch(1)
             for control in line:
                 more.addWidget(control)
@@ -524,7 +527,7 @@ def connections_section(
         p,
         fact_grid(found, p, 2, follow=follower(run))
         if found
-        else text("No connections.", p["dim"], serif(12.5, italic=True)),
+        else text("No connections.", p["dim"], serif(VALUE, italic=True)),
     )
 
 
@@ -738,7 +741,7 @@ class XpTable(QTreeView):
         self.selectionModel().currentRowChanged.connect(self._chosen)
 
     def group(self, title: str) -> QStandardItem:
-        head = _item(title, font=heading_font(13, self.p, caps=True))
+        head = _item(title, font=heading_font(HEADING, self.p, caps=True))
         head.setForeground(QBrush(QColor(self.p["heading"])))
         head.setSelectable(False)
         self.model_.appendRow(head)
@@ -799,8 +802,7 @@ class XpTable(QTreeView):
 
 
 def _score_item(score: str) -> QStandardItem:
-    font = QFont(pictures.UI)
-    font.setPointSizeF(11)
+    font = data_font(DATA)
     font.setBold(True)
     item = _item(score, font=font)
     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -834,8 +836,8 @@ class CharacterSheet(QWidget):
         self.controls = controls
         self.placer = placer
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         #: Laid out over the Codex's columns, and kept over them.
         self.header = SheetHeader(
             self._portrait(),
@@ -853,7 +855,7 @@ class CharacterSheet(QWidget):
         )
         outer.addWidget(self.header)
 
-        self.codex = Codex(palette)
+        self.codex = Codex(palette, page_summary.character(saga, character))
         self.inspector = self.codex.inspector
         builders = {
             "Statblock": self._statblock,
@@ -966,24 +968,24 @@ class CharacterSheet(QWidget):
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
+        row.setSpacing(M)
         names = QVBoxLayout()
         names.setSpacing(0)
         heading = display_name(c.name, p)
         names.addWidget(heading)
         names.addWidget(
-            text(cs.subtitle(self.saga, c), p["label"], serif(12.5, italic=True))
+            text(cs.subtitle(self.saga, c), p["label"], serif(VALUE, italic=True))
         )
         row.addLayout(names)
         row.addStretch(1)
 
         b = c.background
         confidence = QVBoxLayout()
-        confidence.setSpacing(2)
-        confidence.addWidget(text("Confidence", p["label"], serif(10, caps=True)))
+        confidence.setSpacing(XS)
+        confidence.addWidget(text("Confidence", p["label"], serif(LABEL, caps=True)))
         pips = QHBoxLayout()
         pips.addWidget(
-            text(str(b.confidence_score), p["foreground"], serif(18, bold=True))
+            text(str(b.confidence_score), p["foreground"], serif(HEADING, bold=True))
         )
         pips.addWidget(
             Pips(b.confidence_points, max(5, b.confidence_points), p["accent"])
@@ -995,9 +997,9 @@ class CharacterSheet(QWidget):
         row.addWidget(Dial(cs.warping_dial(c), "Warping", p["text-warning"], p))
         row.addWidget(Dial(cs.decrepitude_dial(c), "Decrepitude", p["text-error"], p))
         status = QVBoxLayout()
-        status.setSpacing(4)
+        status.setSpacing(XS)
         for words, tone in cs.condition(c):
-            status.addWidget(chip(words, p[TONES[tone]]))
+            status.addWidget(pill(STATUS, words, p[TONES[tone]], p))
         status.addStretch(1)
         row.addLayout(status)
         mode = self.controls.mode(p) if self.controls is not None else None
@@ -1036,11 +1038,11 @@ class CharacterSheet(QWidget):
         return button
 
     def _characteristics_side(self) -> QWidget:
-        """Over the inspector, beside the cards: their Edit button, only
-        while the character is In Creation (In Play the cards are edited
-        one at a time), and the bookmark."""
+        """At the end of the name's row: the cards' Characteristics button
+        (their form), only while the character is In Creation (In Play the
+        cards are edited one at a time), and the bookmark."""
         self.characteristics_edit = changing_button(
-            "Edit",
+            "Characteristics",
             self.p,
             lambda: self.run(cf.characteristics_form(self.saga, self.character)),
         )
@@ -1525,10 +1527,10 @@ class CharacterSheet(QWidget):
             column = QWidget()
             stack = QVBoxLayout(column)
             stack.setContentsMargins(0, 0, 0, 0)
-            stack.setSpacing(10)
+            stack.setSpacing(S)
             stack.addWidget(
                 section(
-                    f"{side}s  ·  {points:g} points",
+                    f"{side}s  ·  {plural(points, 'point')}",
                     p,
                     *cards,
                     buttons=verb_buttons(ops, chooser, self.run, p),
@@ -1694,7 +1696,7 @@ class CharacterSheet(QWidget):
                 memory=f"{c.id}:{title}",
             )
             for row in cs.art_rows(c, arts):
-                name = _item(row.art, font=serif(12.5, italic=True))
+                name = _item(row.art, font=serif(VALUE, italic=True))
                 symbol = artwork.art_symbol(row.art)
                 name.setIcon(
                     QIcon(pictures.pixmap(symbol, p["foreground"], ART_SYMBOL, 2.0))
@@ -1831,7 +1833,7 @@ class CharacterSheet(QWidget):
 
         tables: list[QWidget] = []
         for title, table in cs.inventory_tables(c):
-            tables.append(text(title, p["label"], serif(12.5, italic=True)))
+            tables.append(text(title, p["label"], serif(VALUE, italic=True)))
             tables.append(table_view(table, p, show_item))
         parts.append(
             section(
@@ -2176,7 +2178,7 @@ class CharacterSheet(QWidget):
         ]
         if religion_forms.orders_shown(saga, c):
             words = TextBlock(church_forms.orders_desk_text(saga, c), p)
-            words.setFont(serif(12.5))
+            words.setFont(serif(VALUE))
             parts.append(
                 section(
                     "Holy Orders",
@@ -2239,7 +2241,7 @@ def _criamon_chapter(
     chosen one shows in the inspector."""
     ops = section_verbs.ops_of(saga, c)
     words = TextBlock(criamon_forms.path_desk_text(saga, c), p)
-    words.setFont(serif(12.5))
+    words.setFont(serif(VALUE))
     notes = c.enigma.notes.strip()
     path = section(
         criamon_forms.path_title(c),
@@ -2326,7 +2328,7 @@ def ability_view(
     for row in rows:
         if row.category not in groups:
             groups[row.category] = table.group(row.category)
-        specialty = _item(row.specialty, font=serif(11.5, italic=True))
+        specialty = _item(row.specialty, font=serif(HINT, italic=True))
         specialty.setForeground(QBrush(QColor(p["label"])))
         name = _item(row.name)
         kind = category(row) if category is not None else row.category
@@ -2414,20 +2416,20 @@ def vf_card(
     and category."""
     frame = ClickableCard(p, edge=colour, pad=10)
     top = QHBoxLayout()
-    top.addWidget(text(card.name, p["foreground"], serif(13.5, bold=True)))
+    top.addWidget(text(card.name, p["foreground"], serif(HEADING, bold=True)))
     top.addStretch(1)
     top.addWidget(tier_badge(card.tier, colour, p), 0, Qt.AlignmentFlag.AlignTop)
     frame.column.addLayout(top)
     if card.summary:
         frame.column.addWidget(text(card.summary, p["label"], wrap=True))
-    frame.column.addWidget(text(card.category, p["dim"], serif(10, caps=True)))
+    frame.column.addWidget(text(card.category, p["dim"], serif(LABEL, caps=True)))
     frame.clicked = on_click
     return frame
 
 
 def _subheading(words: str, p: Palette) -> QLabel:
-    label = text(words, p["heading"], serif(12, italic=True))
-    label.setContentsMargins(0, 6, 0, 0)
+    label = text(words, p["heading"], serif(LABEL, italic=True))
+    label.setContentsMargins(0, S, 0, 0)
     return label
 
 
@@ -2436,7 +2438,7 @@ def _sigil(sigil: str, p: Palette) -> QWidget:
     label = text(
         f"Wizard's Sigil: \u201c{sigil}\u201d",
         p["foreground"],
-        serif(13, italic=True),
+        serif(VALUE, italic=True),
         wrap=True,
     )
     label.setStyleSheet(
@@ -2461,7 +2463,7 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
     model = QStandardItemModel(0, len(columns))
     model.setHorizontalHeaderLabels(columns)
     for row in rows:
-        name = _item(row.name, font=serif(12))
+        name = _item(row.name, font=serif(LABEL))
         name.setData(row.index, Qt.ItemDataRole.UserRole)
         if row.form:
             name.setIcon(
@@ -2534,7 +2536,7 @@ def table_section(
     body = (
         table_view(table, p, choose)
         if table.rows
-        else text(empty, p["dim"], serif(12.5, italic=True))
+        else text(empty, p["dim"], serif(VALUE, italic=True))
     )
     return section(
         title,
