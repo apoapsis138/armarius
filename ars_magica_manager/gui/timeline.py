@@ -61,7 +61,7 @@ KIND_COLOURS = {
     ov.REST: "season-rest",
     ov.OTHER: "season-other",
 }
-CELL_WIDTH, CELL_HEIGHT = 92, 40
+CELL_WIDTH, CELL_HEIGHT = 104, 40
 SHORT = {"Spring": "Sp", "Summer": "Su", "Autumn": "Au", "Winter": "Wi"}
 
 Choose = Callable[[str, str, ov.Season | None], None]

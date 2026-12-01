@@ -79,13 +79,20 @@ def ahead_section(
     if covenant is None:
         column.addWidget(_chips(saga, p, run))
     grid_box = QWidget()
+    grid_box.setObjectName("calendar")
     grid = QGridLayout(grid_box)
     grid.setContentsMargins(0, 0, 0, 0)
     grid.setHorizontalSpacing(M)
     grid.setVerticalSpacing(M)
     row_index = 0
     first_year = saga.current_year
-    for year, season, entries in ahead.by_season(found):
+    seasons = ahead.by_season(found)
+    # Only the seasons from the first to the last that hold anything, so
+    # a span with Winter alone isn't pushed into the page's right quarter.
+    used = [SEASONS.index(season) for _year, season, _entries in seasons]
+    first_used = min(used, default=0)
+    across = max(used, default=ACROSS - 1) - first_used + 1
+    for year, season, entries in seasons:
         cell = QWidget()
         cell_column = QVBoxLayout(cell)
         cell_column.setContentsMargins(0, 0, 0, 0)
@@ -123,8 +130,8 @@ def ahead_section(
             cell_column.addWidget(card)
         cell_column.addStretch(1)
         # A year to a row and a season to a column, as a calendar.
-        grid.addWidget(cell, year - first_year, SEASONS.index(season))
-    for column_index in range(ACROSS):
+        grid.addWidget(cell, year - first_year, SEASONS.index(season) - first_used)
+    for column_index in range(across):
         grid.setColumnStretch(column_index, 1)
 
     def outline(chosen: int | None) -> None:

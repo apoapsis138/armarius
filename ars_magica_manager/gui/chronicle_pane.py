@@ -701,7 +701,7 @@ def request_card(
     Factor kept from the players (`kept`, the storyguide's alone) and, for
     the storyguide, an outcome to note."""
     card = Card(line, p)
-    asked = text(line, heading_ink(p), serif(LABEL, italic=True), wrap=True)
+    asked = text(line, heading_ink(p), serif(VALUE, italic=True), wrap=True)
     asked.setObjectName("asked")
     card.column.addWidget(asked)
     for name, result, rolls in rows:
@@ -769,7 +769,7 @@ def roll_card(
     card.column.addLayout(top)
     if body.get("for"):
         ink = p["dim"] if quiet else p["foreground"]
-        what = text(str(body["for"]), ink, serif(LABEL, italic=True), wrap=True)
+        what = text(str(body["for"]), ink, serif(VALUE, italic=True), wrap=True)
         what.setObjectName("what")
         card.column.addWidget(what)
     terms = chronicle.terms_of(body)
@@ -832,7 +832,7 @@ def form_roll_card(
     _mark_visibility(top, entry, p)
     card.column.addLayout(top)
     ink = p["dim"] if quiet else p["foreground"]
-    what = text(str(body.get("form") or ""), ink, serif(LABEL, italic=True), wrap=True)
+    what = text(str(body.get("form") or ""), ink, serif(VALUE, italic=True), wrap=True)
     what.setObjectName("what")
     card.column.addWidget(what)
     card.column.addWidget(DiceRow(body, p, quiet, strike, form=True))

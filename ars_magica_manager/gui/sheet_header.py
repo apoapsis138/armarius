@@ -73,7 +73,7 @@ from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
 from .style.pieces import PAGE_MARGIN
-from .style.tokens import LABEL, PAGE_TITLE, S
+from .style.tokens import HEADING, LABEL, S
 from .themes import Palette
 from .widgets import (
     FOOT_GAP,
@@ -395,7 +395,7 @@ class CharacteristicCards(QWidget):
                 if value < 0
                 else p["dim"]
             )
-            number = text(signed(value), colour, serif(PAGE_TITLE, bold=True))
+            number = text(signed(value), colour, serif(HEADING, bold=True))
             number.setAlignment(Qt.AlignmentFlag.AlignCenter)
             card = CharacteristicCard(
                 p,

@@ -84,7 +84,7 @@ class SettingsChapter:
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
         column.addWidget(
-            text(sss.rules_lead(saga), p["label"], serif(LABEL, italic=True), wrap=True)
+            text(sss.rules_lead(saga), p["label"], serif(VALUE, italic=True), wrap=True)
         )
         for group in sss.rule_groups(saga):
             column.addWidget(

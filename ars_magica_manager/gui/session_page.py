@@ -30,7 +30,7 @@ from .figures import fact_grid
 from .pages import page_header
 from .scenes_section import session_scenes_section
 from .sessions_section import PRINT, print_cast
-from .style.tokens import LABEL, VALUE, L, M, S
+from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import scrolling_page, serif, text
 
@@ -54,7 +54,7 @@ def evening_section(saga: Saga, session: Session, p: Palette) -> QWidget:
         if heading:
             plain(heading, "evening-scene", p["label"], serif(VALUE, italic=True))
         for line in lines:
-            plain(line, "evening-line", p["foreground"], serif(LABEL))
+            plain(line, "evening-line", p["foreground"], serif(VALUE))
     if not shown:
         shown.append(
             text(session_sheet.NO_EVENING, p["dim"], serif(VALUE, italic=True))
