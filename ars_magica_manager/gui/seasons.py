@@ -65,18 +65,17 @@ class SeasonsPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        outer.addWidget(
-            page_header(
-                "Seasons",
-                f"It is {saga.current_season} {saga.current_year} · "
-                f"{len(records)} season(s) recorded",
-                p,
-                "season",
-                emblem=Medallion(
-                    saga, saga.current_season, saga.current_year, p, radius=24, now=True
-                ),
-            )
+        self.header = page_header(
+            "Seasons",
+            f"It is {saga.current_season} {saga.current_year} · "
+            f"{len(records)} season(s) recorded",
+            p,
+            "season",
+            emblem=Medallion(
+                saga, saga.current_season, saga.current_year, p, radius=24, now=True
+            ),
         )
+        outer.addWidget(self.header)
         self.codex = Codex(p, page_summary.seasons(saga))
         if played is not None:
             record = played.advanced.record

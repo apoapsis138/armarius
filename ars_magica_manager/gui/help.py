@@ -116,9 +116,10 @@ class HelpPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        outer.addWidget(
-            page_header("Help", f"Opened on {where}" if where else "", p, "help")
+        self.header = page_header(
+            "Help", f"Opened on {where}" if where else "", p, "help"
         )
+        outer.addWidget(self.header)
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("Filter topics")
         self.filter.setClearButtonEnabled(True)

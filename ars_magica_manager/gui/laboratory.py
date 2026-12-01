@@ -19,6 +19,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -78,7 +79,7 @@ from .figures import CompassRose, aura_seal, bar_list, fact_grid, trait_list
 from .manage import RecordControls
 from .markup_html import plain
 from .menus import Placer
-from .pages import action_rows, card_grid
+from .pages import HeaderSymbol, RecordHeader, action_rows, card_grid, record_header
 from .research import research_chapter
 from .style.pieces import heading as heading_font
 from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, L, M, S
@@ -93,7 +94,6 @@ from .widgets import (
     arts_heat_grid,
     changing_button,
     chapter_title,
-    display_name,
     edit_button,
     filter_choice,
     level_box,
@@ -184,6 +184,10 @@ class LabTextFilterBar(QWidget):
 #: is drawn again after every change).
 _LAB_TEXT_FILTERS: dict[str, lt.Filter] = {}
 
+#: A Characteristic card's height: with its working line (full), and
+#: without it (compact).
+CARD_HEIGHT = (70, 56)
+
 
 class LaboratoryPage(QWidget):
     """One laboratory in the Codex layout."""
@@ -255,27 +259,21 @@ class LaboratoryPage(QWidget):
 
     # Above the chapters
 
-    def _header(self) -> QWidget:
+    def _header(self) -> RecordHeader:
+        """The laboratory's symbol (its owner's House), name and line, its
+        capacity, Aura, owner and Edit; compact, its Characteristic cards
+        sit in one row too (_lay_cards)."""
         p, saga, lab = self.p, self.saga, self.lab
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(M)
         magus = ls.owner(saga, lab)
         house = artwork.person_symbol(magus) if magus else None
-        symbol = QLabel()
-        symbol.setPixmap(
-            pictures.pixmap(house or artwork.icon("laboratory"), p["heading"], 56, 2.0)
+        self.header = record_header(
+            lab.name,
+            ls.subtitle(saga, lab),
+            p,
+            HeaderSymbol(house or artwork.icon("laboratory"), p["heading"], 56),
         )
-        row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignTop)
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(lab.name, p))
-        names.addWidget(
-            text(ls.subtitle(saga, lab), p["label"], serif(VALUE, italic=True))
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        self.header.switches.append(self._lay_cards)
+        row = self.header.row
         row.addWidget(fact_grid(ls.capacity_facts(lab), p, 3))
         row.addSpacing(10)
         row.addWidget(aura_seal(saga, ls.aura(saga, lab), p))
@@ -305,7 +303,26 @@ class LaboratoryPage(QWidget):
         )
         self.identity_button.setToolTip("Edit the laboratory's Identity")
         row.addWidget(self.identity_button, 0, Qt.AlignmentFlag.AlignTop)
-        return box
+        return self.header
+
+    def _lay_cards(self, compact: bool) -> None:
+        """The Characteristic cards four to a row beside the compass rose,
+        or all eight in one row while the header is compact, without the
+        rose and each without its working line (entered and from Virtues &
+        Flaws), which its inspector shows."""
+        grid = self.card_grid
+        while grid.count():
+            grid.takeAt(0)
+        across = len(self.characteristic_cards) if compact else 4
+        for i, card in enumerate(self.characteristic_cards):
+            grid.addWidget(card, i // across, i % across)
+            card.setFixedHeight(CARD_HEIGHT[compact])
+        for working in self.working_lines:
+            working.setVisible(not compact)
+        # The rose is the cards' figures drawn again, as tall as two rows.
+        self.rose.setVisible(not compact)
+        for column in range(len(self.characteristic_cards)):
+            grid.setColumnStretch(column, 1 if column < across else 0)
 
     def _characteristics(self) -> QWidget:
         """The eight Characteristics: a compass rose of them, and a card
@@ -313,9 +330,9 @@ class LaboratoryPage(QWidget):
         p = self.p
         rows = ls.characteristics(self.lab, self.saga)
         cards = []
+        self.working_lines: list[QLabel] = []
         for characteristic in rows:
             card = ClickableCard(p, pad=6)
-            card.setFixedHeight(70)
             card.column.setSpacing(0)
             number = text(
                 f"{characteristic.total:+d}" if characteristic.total else "0",
@@ -331,6 +348,7 @@ class LaboratoryPage(QWidget):
                 p["dim"],
             )
             working.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.working_lines.append(working)
             card.column.addWidget(number)
             card.column.addWidget(caption)
             card.column.addWidget(working)
@@ -343,8 +361,14 @@ class LaboratoryPage(QWidget):
         line = QHBoxLayout(box)
         line.setContentsMargins(0, 0, 0, 0)
         line.setSpacing(M)
-        line.addWidget(CompassRose(rows, p))
-        line.addWidget(card_grid(cards, 4), 1)
+        self.rose = CompassRose(rows, p)
+        line.addWidget(self.rose)
+        holder = QWidget()
+        self.card_grid = QGridLayout(holder)
+        self.card_grid.setContentsMargins(0, 0, 0, 0)
+        self.card_grid.setSpacing(M)
+        line.addWidget(holder, 1)
+        self._lay_cards(self.header.compact)
         return section(
             "Characteristics",
             p,

@@ -167,7 +167,7 @@ from .sheet_header import (
     saved_on,
 )
 from .style.ornaments import FleuronRule
-from .style.pieces import data_font
+from .style.pieces import NameTitle, data_font
 from .style.pieces import heading as heading_font
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
@@ -187,7 +187,6 @@ from .widgets import (
     changing_button,
     chapter_title,
     choose_key,
-    display_name,
     edit_button,
     offer_rows,
     pill,
@@ -819,6 +818,7 @@ class CharacterSheet(QWidget):
                 saved_on(saga, character, lambda: self.header, run),
                 self._typed_characteristic,
             ),
+            self.title,
         )
         outer.addWidget(self.header)
 
@@ -936,15 +936,8 @@ class CharacterSheet(QWidget):
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(M)
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        heading = display_name(c.name, p)
-        names.addWidget(heading)
-        names.addWidget(
-            text(cs.subtitle(self.saga, c), p["label"], serif(VALUE, italic=True))
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        self.title = NameTitle(c.name, cs.subtitle(self.saga, c), p)
+        row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
 
         b = c.background
         confidence = QVBoxLayout()

@@ -134,12 +134,14 @@ from .markup_html import plain
 from .medallions import Medallion
 from .menus import Placer
 from .pages import (
+    HeaderSymbol,
     Open,
+    RecordHeader,
     card_grid,
     familiar_card,
     lab_card,
     person_card,
-    symbol_label,
+    record_header,
     with_new,
 )
 from .polemic import charter_strength_verbs
@@ -159,7 +161,6 @@ from .widgets import (
     chapter_title,
     chip_row,
     clear_layout,
-    display_name,
     edit_button,
     offer_rows,
     scrolling_page,
@@ -343,29 +344,17 @@ class CovenantPage(QWidget):
 
     # Above the chapters
 
-    def _header(self, covenant: Covenant | None) -> QWidget:
+    def _header(self, covenant: Covenant | None) -> RecordHeader:
         p, saga = self.p, self.saga
-        box = QWidget()
-        row = QHBoxLayout(box)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(M)
-        row.addWidget(
-            symbol_label(artwork.icon("covenant"), p, 56), 0, Qt.AlignmentFlag.AlignTop
+        box = self.header = record_header(
+            covenant.name if covenant else "Unassigned",
+            cvs.subtitle(saga, covenant)
+            if covenant
+            else "Characters who belong to no covenant",
+            p,
+            HeaderSymbol(artwork.icon("covenant"), p["heading"], 56),
         )
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(covenant.name if covenant else "Unassigned", p))
-        names.addWidget(
-            text(
-                cvs.subtitle(saga, covenant)
-                if covenant
-                else "Characters who belong to no covenant",
-                p["label"],
-                serif(VALUE, italic=True),
-            )
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        row = box.row
         if covenant is None:
             return box
         if covenant.detail != FULL:

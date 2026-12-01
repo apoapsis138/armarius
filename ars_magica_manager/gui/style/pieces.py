@@ -10,8 +10,16 @@ from math import ceil
 from typing import Final, Literal, overload
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPaintEvent
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QPainter,
+    QPaintEvent,
+    QResizeEvent,
+)
 from PySide6.QtWidgets import (
+    QBoxLayout,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -28,7 +36,7 @@ from ...style.palettes import Palette
 from . import families, gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
-from .tokens import DATA, HEADING, XS, L, M, Role, S
+from .tokens import DATA, HEADING, PAGE_TITLE, VALUE, XS, L, M, Role, S
 
 
 def _points(size: float | Role) -> float:
@@ -145,17 +153,33 @@ class GiltName(QLabel):
     the name as rich text, so it reads (and is read) as a plain label;
     only its painting is its own."""
 
-    def __init__(self, name: str, p: Palette, size: int) -> None:
-        first, rest = html.escape(name[0]), html.escape(name[1:])
-        super().__init__(
+    def __init__(self, name: str, p: Palette, size: float) -> None:
+        super().__init__()
+        self.name, self.p = name, p
+        self.initial = QFont(fonts.DISPLAY)
+        self.setObjectName("sheetName")
+        self.setTextFormat(Qt.TextFormat.RichText)
+        self._set_initial(size)
+
+    def _set_initial(self, size: float) -> None:
+        first, rest = html.escape(self.name[0]), html.escape(self.name[1:])
+        self.setText(
             f"<span style=\"font-family:'{fonts.DISPLAY}';"
             f'font-size:{size}pt">{first}</span>{rest}'
         )
-        self.name, self.p = name, p
-        self.initial = QFont(fonts.DISPLAY)
         self.initial.setPointSizeF(size)
-        self.setObjectName("sheetName")
-        self.setTextFormat(Qt.TextFormat.RichText)
+
+    def set_role(self, role: Role) -> None:
+        """Set the name at `role`'s size (the style sheet's PAGE_TITLE
+        until told), its initial grown in the same proportion."""
+        self.setStyleSheet(
+            ""
+            if role == PAGE_TITLE
+            else f"QLabel#sheetName {{ font-size:{role.size}pt; }}"
+        )
+        self._set_initial(role.size * INITIAL_SCALE)
+        self.updateGeometry()
+        self.update()
 
     def _metrics(self) -> tuple[QFontMetricsF, QFontMetricsF]:
         return QFontMetricsF(self.initial), QFontMetricsF(self.font())
@@ -231,10 +255,94 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     return label
 
 
-def display_name(name: str, p: Palette, size: int = 34) -> QLabel:
+#: How much larger a name's initial is than the rest of it.
+INITIAL_SCALE = 34 / PAGE_TITLE.size
+
+#: The side of a record header's portrait or symbol in its compact form.
+COMPACT_PICTURE = 48
+
+
+def display_name(name: str, p: Palette) -> GiltName:
     """A name in the book face with its first letter a gilt-edged
     initial."""
-    return GiltName(name or "(unnamed)", p, size)
+    return GiltName(name or "(unnamed)", p, PAGE_TITLE.size * INITIAL_SCALE)
+
+
+class EndLine(QLabel):
+    """A line that, once `cut` is set, asks for no width of its own and is
+    cut short with "…" where room runs out (the whole of it in its
+    tooltip)."""
+
+    def __init__(self, words: str, colour: str, font: QFont) -> None:
+        super().__init__(words)
+        self.words = words
+        self.cut = False
+        self.setStyleSheet(f"color:{colour}; background:transparent")
+        self.setFont(font)
+
+    def set_cut(self, cut: bool) -> None:
+        self.cut = cut
+        self.updateGeometry()
+        self._fit()
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        return QSize(0, hint.height()) if self.cut else hint
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        shown = self.words
+        if self.cut:
+            shown = QFontMetricsF(self.font()).elidedText(
+                self.words, Qt.TextElideMode.ElideRight, self.width()
+            )
+        if shown != self.text():
+            self.setText(shown)
+        self.setToolTip(self.words if shown != self.words else "")
+
+
+class NameTitle(QWidget):
+    """A record's name (display_name) with its line under it (`line`, if
+    it has one): compact (set_compact), the name at a heading's size with
+    the line beside it, cut short where room runs out, so the header
+    takes one row."""
+
+    def __init__(self, name: str, subtitle: str, p: Palette) -> None:
+        super().__init__()
+        self.name = display_name(name, p)
+        self.line = (
+            EndLine(subtitle, p["label"], serif(VALUE, italic=True))
+            if subtitle
+            else None
+        )
+        self.box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(0)
+        self.box.addWidget(self.name)
+        if self.line is not None:
+            self.box.addWidget(self.line)
+        self.compact = False
+
+    def set_compact(self, compact: bool) -> None:
+        self.compact = compact
+        self.name.set_role(HEADING if compact else PAGE_TITLE)
+        self.box.setDirection(
+            QBoxLayout.Direction.LeftToRight
+            if compact
+            else QBoxLayout.Direction.TopToBottom
+        )
+        self.box.setSpacing(S if compact else 0)
+        if self.line is not None:
+            self.line.set_cut(compact)
+            self.box.setStretchFactor(self.line, 1 if compact else 0)
+            # Beside the name, the line sits on the name's baseline.
+            self.box.setAlignment(
+                self.line,
+                Qt.AlignmentFlag.AlignBottom if compact else Qt.AlignmentFlag(0),
+            )
 
 
 #: Cards to a row of a page.

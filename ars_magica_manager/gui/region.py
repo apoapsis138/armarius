@@ -127,7 +127,7 @@ class NeighbourPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        header = page_header(
+        header = self.header = page_header(
             neighbour.name,
             region_sheet.card_subtitle(neighbour),
             p,

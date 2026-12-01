@@ -71,7 +71,7 @@ class SessionPage(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
-        header = page_header(
+        header = self.header = page_header(
             session_sheet.title(session), session_sheet.subtitle(session), p, "season"
         )
         parts = [

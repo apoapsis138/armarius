@@ -828,10 +828,17 @@ class Medallion(QWidget):
         super().__init__()
         self.saga, self.season, self.year, self.p = saga, season, year, p
         self.drawn_as = drawn_as
-        self.radius, self.now, self.caption = radius, now, caption
-        side = math.ceil(radius * ROOM)
-        self.setFixedSize(side, side + 20 if caption else side)
+        self.now, self.caption = now, caption
+        self.set_radius(radius)
         self.setToolTip(f"{season} {year}" + (" (now)" if now else ""))
+
+    def set_radius(self, radius: float) -> None:
+        """Draw it `radius` across, its room round it growing or shrinking
+        with it."""
+        self.radius = radius
+        side = math.ceil(radius * ROOM)
+        self.setFixedSize(side, side + 20 if self.caption else side)
+        self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)

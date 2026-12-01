@@ -227,10 +227,12 @@ def test_the_cards_share_the_width_from_the_rail_to_the_right_edge(
     app, width, layout, across
 ):
     """At 1366 and 1600 wide each card gets its share of the whole width
-    past the rail, and the captions are whole words where every one fits."""
+    past the rail, and the captions are whole words where every one fits.
+    (Tall enough for the full header: a short window's cards are always
+    one row.)"""
     remember_characteristics_layout(layout)
     sheet = _shown_sheet()
-    sheet.window_.resize(width, 768)
+    sheet.window_.resize(width, 900)
     _settle()
     cards = _placed(sheet, "cards")
     right = _x(sheet, sheet.header) + sheet.header.width()

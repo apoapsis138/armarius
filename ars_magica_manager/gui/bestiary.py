@@ -109,6 +109,7 @@ class CreaturePage(QWidget):
                 characteristic_rules.captions(creature.cunning),
                 saved_on(saga, creature, lambda: self.header, run),
             ),
+            self.title,
         )
         outer.addWidget(self.header)
         self.codex = Codex(p, page_summary.creature(creature))
@@ -186,7 +187,9 @@ class CreaturePage(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
         row = QHBoxLayout()
-        row.addWidget(page_header(c.name, crs.subtitle(c), p), 1)
+        named = page_header(c.name, crs.subtitle(c), p)
+        self.title = named.title
+        row.addWidget(named, 1)
         edit = self._edit(CREATURE_INFO_SECTION)
         if edit is not None:
             button = edit_button("Edit", p, edit)

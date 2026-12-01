@@ -828,27 +828,40 @@ class Seal(QWidget):
     Loyalty. A subclass draws another face in the same place by overriding
     `face`, so whatever stands in a row of seals lines up with them."""
 
-    #: Where the seal's disc sits; the caption is under it.
+    #: Where the seal's disc sits, full and compact (set_compact, in a
+    #: compact record header); the caption is under it.
     DISC = QRectF(18, 6, 68, 68)
+    COMPACT_DISC = QRectF(30, 2, 44, 44)
+    #: The seal's height, full and compact; it is always 104 wide.
+    HEIGHTS = (104, 64)
 
     def __init__(
         self, value: str, caption: str, colour: str, tooltip: str, p: Palette
     ) -> None:
         super().__init__()
         self.value, self.caption, self.colour, self.p = value, caption, colour, p
-        self.setFixedSize(104, 104)
+        self.disc = self.DISC
+        self.setFixedSize(104, self.HEIGHTS[0])
         self.setToolTip(tooltip)
         lift(self, p, blur=12, drop=2)
+
+    def set_compact(self, compact: bool) -> None:
+        """The seal smaller, its caption close under it, or full size."""
+        self.disc = self.COMPACT_DISC if compact else self.DISC
+        self.setFixedHeight(self.HEIGHTS[compact])
+        self.update()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        self.face(painter, self.DISC)
+        self.face(painter, self.disc)
         painter.setPen(QColor(p["label"]))
         painter.setFont(serif(10, caps=True))
         painter.drawText(
-            QRectF(0, 78, 104, 16), Qt.AlignmentFlag.AlignCenter, self.caption
+            QRectF(0, self.disc.bottom() + 4, 104, 16),
+            Qt.AlignmentFlag.AlignCenter,
+            self.caption,
         )
         painter.end()
 
@@ -863,7 +876,10 @@ class Seal(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawEllipse(seal.adjusted(6, 6, -6, -6))
         painter.setPen(QColor(p["foreground"]))
-        painter.setFont(serif(22, bold=True))
+        # 22 pt in the full disc, smaller with a compact one.
+        painter.setFont(
+            serif(round(22 * seal.height() / self.DISC.height()), bold=True)
+        )
         painter.drawText(seal, Qt.AlignmentFlag.AlignCenter, self.value)
 
 
