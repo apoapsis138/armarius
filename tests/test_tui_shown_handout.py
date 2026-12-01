@@ -60,7 +60,6 @@ async def test_a_preview_names_each_picture_in_place() -> None:
             pictures=[HandoutPicture(paths.HANDOUTS, "seal.png")],
         )
     ]
-    handouts.choose_story(saga, "")
     name = handouts.picture_name(saga, saga.handouts[0].pictures[0])
     app: App[Any] = App()
     async with app.run_test() as pilot:

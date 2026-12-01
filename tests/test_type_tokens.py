@@ -56,7 +56,7 @@ RAW: dict[str, int] = {
     "manage.py": 5,
     "mystery_cults.py": 10,
     "note.py": 1,
-    "pages.py": 46,
+    "pages.py": 43,
     "players_section.py": 1,
     "polemic.py": 2,
     "print_sheet.py": 2,

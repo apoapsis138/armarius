@@ -9,8 +9,6 @@ from dialog_contract_support import Contract, run_contract
 from dialog_openers import contract_saga
 from textual.widgets import Select
 
-from ars_magica_manager import neighbour_filter
-
 CONTRACTS: dict[str, Contract] = {
     "add faction": Contract(
         prefill={"Name": "", "Ruler or leader": None, "Detail": "Sketch"},
@@ -19,16 +17,6 @@ CONTRACTS: dict[str, Contract] = {
         expected=("The Soest wool merchants", "faction", "Hanno"),
         invalid={"Name": ""},
         shown={"#region-factions-list": "The Soest wool merchants"},
-    ),
-    "filter neighbours": Contract(
-        prefill={"Region": "siebengebirge"},
-        edits={"Kind": "church"},
-        saved=lambda s: neighbour_filter.current(s),
-        expected=neighbour_filter.Filter(region="siebengebirge", kind="church"),
-        shown={
-            "#region-lords-list": "None match the filter.",
-            "#region-info-right": "Church, in The Siebengebirge",
-        },
     ),
     "edit secrets": Contract(
         prefill={

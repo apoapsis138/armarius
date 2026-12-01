@@ -1,5 +1,5 @@
 """The desktop's written Handouts: Saga Content's Handouts chapter, its
-table narrowed to one Story by the choice above it (handouts.py), and a
+table narrowed by the filter bar above it (handouts.py), and a
 Handout drawn on its Stationery (gui/handout_page.py), as the Handout
 form's Preview opens it."""
 
@@ -28,8 +28,9 @@ from PySide6.QtWidgets import (
 
 from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import handouts
-from ars_magica_manager.commands import Form
+from ars_magica_manager.commands import Form, search_prompt
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.forms import FieldsDialog, step_dialog
 from ars_magica_manager.gui.handout_page import (
     PAGE_WIDTH,
@@ -88,22 +89,44 @@ def _titles(page: SagaContentPage) -> list[str]:
     return found
 
 
-def test_the_story_choice_narrows_the_handouts_table(app: QApplication) -> None:
+def _handouts_bar(page: SagaContentPage) -> FilterBar:
+    (bar,) = [
+        b
+        for b in page.findChildren(FilterBar)
+        if b.search.placeholderText() == search_prompt("Handouts")
+    ]
+    return bar
+
+
+def test_the_filter_bar_narrows_the_handouts_table(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
     saga = _saga()
     page = SagaContentPage(saga, SCRIPTORUM)
     page.codex.open_chapter("Handouts")
     assert _titles(page) == ["Of nothing", "Of the tower"]
-    (choice,) = [
-        c for c in page.findChildren(QComboBox) if c.itemText(0) == "Every story"
-    ]
-    try:
-        choice.setCurrentIndex(choice.findData("st1"))
-        assert handouts.current_story(saga) == "st1"
-        assert _titles(page) == ["Of the tower"]
-        choice.setCurrentIndex(0)
-        assert _titles(page) == ["Of nothing", "Of the tower"]
-    finally:
-        handouts.choose_story(saga, "")
+    bar = _handouts_bar(page)
+    assert bar.count.text() == "2 of 2"
+    story = bar.controls["Story"]
+    assert isinstance(story, QComboBox) and story.itemText(0) == "Any Story"
+    story.setCurrentIndex(story.findData("The Black Tower"))
+    assert _titles(page) == ["Of the tower"]
+    assert bar.count.text() == "1 of 2"
+    bar.clear.click()
+    assert _titles(page) == ["Of nothing", "Of the tower"]
+    bar.search.setText("nothing")
+    assert _titles(page) == ["Of nothing"]
+    assert _handouts_bar(page) is bar
+    bar.search.setText("")
+    # The Story chosen (not the search) comes back after the settings are
+    # read again, as after a restart.
+    story.setCurrentIndex(story.findData("The Black Tower"))
+    monkeypatch.setattr(handouts, "_CHOSEN", {})
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    again = _handouts_bar(page).controls["Story"]
+    assert isinstance(again, QComboBox) and again.currentText() == "The Black Tower"
+    assert _titles(page) == ["Of the tower"]
 
 
 TEXT = (

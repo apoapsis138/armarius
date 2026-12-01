@@ -4,6 +4,8 @@ and kept apart from a covenant's membership of a Tribunal."""
 from __future__ import annotations
 
 from ars_magica_manager import connections, neighbour_filter, places
+from ars_magica_manager import page_lists as pls
+from ars_magica_manager.commands import filter_values
 from ars_magica_manager.models import (
     Character,
     Covenant,
@@ -79,16 +81,11 @@ def test_lying_in_a_tribunals_lands_is_not_belonging_to_it():
 
 def test_the_region_filters_by_a_tribunals_lands():
     saga = _saga()
-    assert [t.id for t in neighbour_filter.tribunals(saga)] == ["rhine", "alps"]
-    neighbour_filter.choose(saga, neighbour_filter.Filter(tribunal="alps"))
-    try:
-        assert [n.id for n in neighbour_filter.shown(saga, "places")] == ["pass"]
-        assert (
-            neighbour_filter.describe(saga, neighbour_filter.current(saga))
-            == "in the lands of Alps"
-        )
-    finally:
-        neighbour_filter.choose(saga, neighbour_filter.Filter())
+    entries = neighbour_filter.entries(saga)
+    assert filter_values(entries, pls.TRIBUNAL) == ["Rhine", "Alps"]
+    neighbour_filter.choose(saga, {pls.TRIBUNAL: "Alps"})
+    assert [n.id for n in neighbour_filter.shown(saga, "places")] == ["pass"]
+    assert neighbour_filter.describe(saga) == "in the lands of Alps"
 
 
 def test_the_place_form_asks_only_once_the_saga_has_a_tribunal():

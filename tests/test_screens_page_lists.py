@@ -1,11 +1,12 @@
-"""The terminal's page lists on the filter row: Saga Content's Spells, a
-magus's Known Spells and the Armarium search, filter, count and clear as a
-picker's row does, and the filters chosen (not the search) come back on a
-fresh app, read again from the settings file. (A laboratory's Lab Texts:
-test_lab_texts.py.)"""
+"""The terminal's page lists on the filter row: Saga Content's Spells and
+Handouts, a magus's Known Spells, the Armarium and the Region's neighbours
+search, filter, count and clear as a picker's row does, and the filters
+chosen (not the search) come back on a fresh app, read again from the
+settings file. (A laboratory's Lab Texts: test_lab_texts.py.)"""
 
 from __future__ import annotations
 
+import pytest
 from screen_helpers import (
     _open_section,
     _open_workspace,
@@ -14,13 +15,21 @@ from screen_helpers import (
     _select_character,
     _show_tab,
 )
-from support import wait_until
+from support import everything_saga, wait_until
 from textual.pilot import Pilot
 from textual.widget import Widget
-from textual.widgets import Button, Checkbox, Input, Select, Static
+from textual.widgets import Button, Checkbox, Collapsible, Input, Select, Static
 
-from ars_magica_manager import catalog, storage
-from ars_magica_manager.models import Book, EnchantedDevice, KnownSpell, Saga
+from ars_magica_manager import catalog, handouts, neighbour_filter, storage
+from ars_magica_manager.models import (
+    STORY_EVENT,
+    Book,
+    CovenantDiaryEntry,
+    EnchantedDevice,
+    Handout,
+    KnownSpell,
+    Saga,
+)
 from ars_magica_manager.models.devices import INVESTED
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SelectableList, SpellListView
@@ -311,6 +320,165 @@ async def test_the_armarium_filters_come_back_and_find_clears_them() -> None:
         assert view.choose("b-lost")  # pyright: ignore[reportAttributeAccessIssue]
         assert _count(view, "store")[0] == total
         assert view.query_one(f"#store-filter-{STORE_TYPE}", Select).is_blank()
+
+
+#: The Region's filters in bar order: Tribunal, Region, Kind (page_lists).
+KIND = 2
+
+
+def _lines(view: Widget, list_id: str) -> list[str]:
+    rows = view.query_one(f"#{list_id}", SelectableList)
+    return [str(label) for _index, label in rows._rows]  # pyright: ignore[reportPrivateUsage]
+
+
+async def _open_region(pilot: Pilot[None], app: ArsMagicaManagerApp) -> Widget:
+    await _open_workspace(pilot)
+    await _select(pilot, app, ("region",))
+    assert await wait_until(pilot, lambda: _view(app, "_region_sheet_view"))
+    return _view(app, "_region_sheet_view")
+
+
+async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage.save_saga(everything_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        view = await _open_region(pilot, app)
+        shown, total = _count(view, "region")
+        assert shown == total > 1
+        kind = view.query_one(f"#region-filter-{KIND}", Select)
+        assert str(kind.prompt) == "Any Kind"
+        kind.value = "Town"
+        assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
+        assert any("Soest" in line for line in _lines(view, "region-lords-list"))
+        assert not any(
+            "Gottfried" in line for line in _lines(view, "region-lords-list")
+        )
+        title = view.query_one("#section-region-lords", Collapsible).title
+        assert "(1 of 2)" in str(title)
+
+        view.query_one("#region-clear", Button).press()
+        assert await wait_until(pilot, lambda: _count(view, "region") == (total, total))
+        view.query_one("#region-search", Input).value = "gott"
+        assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
+        assert not any("Soest" in line for line in _lines(view, "region-lords-list"))
+        view.query_one("#region-search", Input).value = ""
+        kind.value = "Town"
+        assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
+
+    # A fresh launch: the Kind chosen comes back from the settings file.
+    monkeypatch.setattr(neighbour_filter, "_CURRENT", {})
+    again = ArsMagicaManagerApp()
+    async with again.run_test(size=(140, 60)) as pilot:
+        view = await _open_region(pilot, again)
+        assert view.query_one(f"#region-filter-{KIND}", Select).value == "Town"
+        assert _count(view, "region") == (1, total)
+        assert not any(
+            "Gottfried" in line for line in _lines(view, "region-lords-list")
+        )
+
+
+async def test_one_neighbour_edit_redraws_each_group_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage.save_saga(everything_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        view = await _open_region(pilot, app)
+        drawn: dict[str, int] = {}
+        set_rows = SelectableList.set_rows
+
+        def counting(rows: SelectableList, *args: object, **kwargs: object) -> None:
+            drawn[str(rows.id)] = drawn.get(str(rows.id), 0) + 1
+            set_rows(rows, *args, **kwargs)  # pyright: ignore[reportArgumentType]
+
+        monkeypatch.setattr(SelectableList, "set_rows", counting)
+        # What a neighbour's Edit refreshes when it is saved.
+        view.refresh_section("section-region-lords")  # pyright: ignore[reportAttributeAccessIssue]
+        groups = {k: n for k, n in drawn.items() if k.startswith("region-")}
+        assert groups and all(n == 1 for n in groups.values()), groups
+
+
+async def test_slash_on_the_region_goes_to_its_search() -> None:
+    storage.save_saga(everything_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        view = await _open_region(pilot, app)
+        view.query_one("#region-lords-list", SelectableList).focus()
+        await pilot.press("slash")
+        assert await wait_until(
+            pilot, lambda: getattr(app.focused, "id", None) == "region-search"
+        )
+
+
+async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = _sample_saga_with_covenant()
+    saga.covenants[0].diary.append(
+        CovenantDiaryEntry(
+            1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st1"
+        )
+    )
+    saga.handouts = [
+        Handout("h1", title="Of nothing"),
+        Handout("h2", title="Of the tower", story_id="st1"),
+    ]
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _open_workspace(pilot)
+        await _select(pilot, app, ("saga_content",))
+        assert await wait_until(pilot, lambda: _view(app, "_saga_content_view"))
+        view = _view(app, "_saga_content_view")
+        await _show_tab(pilot, app, "tab-content-handouts")
+        assert _count(view, "handout") == (2, 2)
+        view.query_one("#handout-search", Input).value = "nothing"
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+        assert any(
+            "Of nothing" in line for line in _lines(view, "content-handouts-list")
+        )
+        view.query_one("#handout-search", Input).value = ""
+        view.query_one("#handout-filter-0", Select).value = "The Black Tower"
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+        view.query_one("#handout-clear", Button).press()
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (2, 2))
+        view.query_one("#handout-filter-0", Select).value = "The Black Tower"
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+
+    monkeypatch.setattr(handouts, "_CHOSEN", {})
+    again = ArsMagicaManagerApp()
+    async with again.run_test(size=(140, 50)) as pilot:
+        await _open_workspace(pilot)
+        await _select(pilot, again, ("saga_content",))
+        assert await wait_until(pilot, lambda: _view(again, "_saga_content_view"))
+        view = _view(again, "_saga_content_view")
+        await _show_tab(pilot, again, "tab-content-handouts")
+        assert view.query_one("#handout-filter-0", Select).value == "The Black Tower"
+        assert _count(view, "handout") == (1, 2)
+        lines = _lines(view, "content-handouts-list")
+        assert any("Of the tower" in line for line in lines)
+        assert not any("Of nothing" in line for line in lines)
+
+
+async def test_the_first_handout_written_brings_its_bar_and_slash_finds_it() -> None:
+    storage.save_saga(_sample_saga_with_covenant())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _open_workspace(pilot)
+        await _select(pilot, app, ("saga_content",))
+        assert await wait_until(pilot, lambda: _view(app, "_saga_content_view"))
+        view = _view(app, "_saga_content_view")
+        await _show_tab(pilot, app, "tab-content-handouts")
+        view.saga.handouts.append(Handout("h1", title="Of nothing"))  # pyright: ignore[reportAttributeAccessIssue]
+        view.refresh_section("section-handouts")  # pyright: ignore[reportAttributeAccessIssue]
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 1))
+        view.query_one("#content-handouts-list", SelectableList).focus()
+        await pilot.press("slash")
+        assert await wait_until(
+            pilot, lambda: getattr(app.focused, "id", None) == "handout-search"
+        )
 
 
 async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> None:
