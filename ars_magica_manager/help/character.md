@@ -3374,7 +3374,8 @@ descriptions, and offers the same filters as the picker below:
 **Clear filters** sets them all back to any, and the count beside it says
 how many spells are listed. The filters, not the search, are kept on this
 computer for every character's Known Spells, and come back the next time
-the app opens. When nothing is left, the list says "Nothing matches".
+the app opens. When nothing is left, the list says "Nothing matches" and
+the details beside it are cleared.
 **Find** landing on a spell the search or filters hide clears them, so
 the spell is shown and chosen.
 

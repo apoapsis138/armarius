@@ -1444,6 +1444,8 @@ class CharacterSheetView(SheetView):
             except NoMatches:
                 return
             rows.set_rows(self._known_spell_rows())
+            # A spell the filters hid no longer fills the details panel.
+            self._refresh_hermetic_info()
 
         self._known_bar = PageListBar(
             pls.CHARACTER_SPELLS,

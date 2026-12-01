@@ -1765,6 +1765,8 @@ class CharacterSheet(QWidget):
         def show(current: QModelIndex, _previous: QModelIndex) -> None:
             index = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
             if index is None:
+                # The spell shown was hidden by the filters with every other.
+                self.codex.inspector.clear()
                 return
             known = c.spells_known[index]
             spell = catalog.find_spell(saga, known.spell_id)

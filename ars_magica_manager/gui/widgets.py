@@ -811,6 +811,10 @@ class Inspector(QFrame):
             self.symbol.show()
         self.shown.emit()
 
+    def clear(self) -> None:
+        """Show nothing, as when the item shown has gone from its list."""
+        self.show_item("", "", "")
+
 
 class ClickableCard(Card):
     """A card that calls `clicked` when clicked, and lights its border
