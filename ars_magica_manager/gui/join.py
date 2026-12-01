@@ -47,6 +47,7 @@ from ..remote.invites import decode_invite
 from ..remote.seat_session import InviteRefused, SeatEnded, SeatSession
 from ..remote.secure import ChannelError
 from .forms import FormWindow
+from .style.tokens import HEADING, VALUE
 from .themes import Palette
 from .widgets import serif, text
 
@@ -194,7 +195,7 @@ class JoinWindow(FormWindow):
         return page
 
     def _say(self, words: str) -> QWidget:
-        return text(words, self.p["foreground"], serif(13), wrap=True)
+        return text(words, self.p["foreground"], serif(VALUE), wrap=True)
 
     def _paste_page(self) -> None:
         self.invite = QPlainTextEdit()
@@ -209,7 +210,7 @@ class JoinWindow(FormWindow):
         )
 
     def _words_page(self) -> None:
-        self.words = text("", self.p["heading"], serif(17, bold=True))
+        self.words = text("", self.p["heading"], serif(HEADING, bold=True))
         self.words.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.match = QPushButton("They match")
         self.match.clicked.connect(self._words_match)
@@ -242,8 +243,8 @@ class JoinWindow(FormWindow):
         )
 
     def _waiting_page(self) -> None:
-        self.device_words = text("", self.p["heading"], serif(17, bold=True))
-        self.waiting = text("", self.p["label"], serif(12.5, italic=True), wrap=True)
+        self.device_words = text("", self.p["heading"], serif(HEADING, bold=True))
+        self.waiting = text("", self.p["label"], serif(VALUE, italic=True), wrap=True)
         self._page(
             self._say(
                 "Read these three words to your storyguide. When they match "
@@ -392,7 +393,9 @@ class PasscodeWindow(FormWindow):
         super().__init__(f"Rejoin {game_name}", p, "Sign In", parent)
         self.session = session
         self.column.addWidget(
-            text("Your passcode for this saga.", p["foreground"], serif(13), wrap=True)
+            text(
+                "Your passcode for this saga.", p["foreground"], serif(VALUE), wrap=True
+            )
         )
         self.passcode = QLineEdit()
         self.passcode.setEchoMode(QLineEdit.EchoMode.Password)
@@ -402,7 +405,7 @@ class PasscodeWindow(FormWindow):
         self.forgot.setCursor(Qt.CursorShape.PointingHandCursor)
         self.forgot.clicked.connect(self._ask_reset)
         self.column.addWidget(self.forgot, 0, Qt.AlignmentFlag.AlignLeft)
-        self.asked = text("", p["label"], serif(12.5, italic=True), wrap=True)
+        self.asked = text("", p["label"], serif(VALUE, italic=True), wrap=True)
         self.asked.hide()
         self.column.addWidget(self.asked)
         self.update_offer = update_button(self)
@@ -462,7 +465,7 @@ class ChangePasscodeWindow(FormWindow):
                 f"At least {MIN_PASSCODE} characters: a few words you'll "
                 'remember, such as "grey owl over the mill".',
                 p["label"],
-                serif(12.5, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -472,7 +475,7 @@ class ChangePasscodeWindow(FormWindow):
         self.setMinimumWidth(NARROWEST)
 
     def _field(self, p: Palette, label: str) -> QLineEdit:
-        self.column.addWidget(text(label, p["foreground"], serif(13)))
+        self.column.addWidget(text(label, p["foreground"], serif(VALUE)))
         field = QLineEdit()
         field.setEchoMode(QLineEdit.EchoMode.Password)
         self.column.addWidget(field)

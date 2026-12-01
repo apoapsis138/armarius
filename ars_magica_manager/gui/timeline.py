@@ -20,7 +20,6 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QColor,
-    QFont,
     QPainter,
     QPen,
     QShowEvent,
@@ -44,8 +43,9 @@ from PySide6.QtWidgets import (
 from .. import saga_overview as ov
 from ..markup import markdown_text
 from ..models import SEASONS, Saga
-from . import pictures
 from .medallions import paint_season
+from .style.pieces import data_font
+from .style.tokens import DATA, HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette
 from .widgets import serif, text
 
@@ -114,9 +114,7 @@ class SeasonDelegate(QStyledItemDelegate):
             painter.setPen(
                 QColor(p["foreground"] if season.planned else p[f"on-{fill}"])
             )
-            font = QFont(pictures.UI)
-            font.setPointSizeF(8.5)
-            painter.setFont(font)
+            painter.setFont(data_font(DATA))
             painter.drawText(
                 pill.adjusted(3, 0, -3, 0),
                 Qt.AlignmentFlag.AlignCenter,
@@ -141,8 +139,8 @@ def legend(p: Palette) -> QWidget:
     box = QWidget()
     grid = QGridLayout(box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(14)
-    grid.setVerticalSpacing(4)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(XS)
     keys: list[tuple[str, str]] = [
         (kind, f"background:{p[KIND_COLOURS[kind]]}; border-radius:4px")
         for kind in ov.KINDS
@@ -158,7 +156,7 @@ def legend(p: Palette) -> QWidget:
         entry = QWidget()
         row = QHBoxLayout(entry)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(6)
+        row.setSpacing(S)
         swatch = QLabel()
         swatch.setFixedSize(14, 14)
         swatch.setStyleSheet(style)
@@ -210,12 +208,12 @@ class SeasonTimeline(QTableView):
         across = self.horizontalHeader()
         across.setDefaultSectionSize(CELL_WIDTH)
         across.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
-        across.setFont(serif(10.5))
+        across.setFont(serif(HINT))
         across.setMinimumHeight(44)
         down = self.verticalHeader()
         down.setDefaultSectionSize(CELL_HEIGHT)
         down.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
-        down.setFont(serif(12.5))
+        down.setFont(serif(VALUE))
         down.setMinimumWidth(150)
         self.setStyleSheet(
             f"QTableView {{ background:{p['surface']};"
@@ -307,10 +305,10 @@ class Calendar(QWidget):
         view.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        view.horizontalHeader().setFont(serif(12, caps=True))
+        view.horizontalHeader().setFont(serif(LABEL, caps=True))
         down = view.verticalHeader()
         down.setDefaultSectionSize(CELL_HEIGHT)
-        down.setFont(serif(12.5, bold=True))
+        down.setFont(serif(VALUE, bold=True))
         view.setStyleSheet(
             f"QTableView {{ background:{p['surface']};"
             f" border:1px solid {p['rule-strong']}; }}"
@@ -357,7 +355,7 @@ class SeasonHeader(QHeaderView):
         painter.fillRect(rect, QColor(p["surface"]))
         painter.setPen(QColor(p["rule-strong"]))
         painter.drawLine(rect.bottomLeft(), rect.bottomRight())
-        painter.setFont(serif(12, caps=True, bold=now))
+        painter.setFont(serif(LABEL, caps=True, bold=now))
         words = painter.fontMetrics().horizontalAdvance(season)
         left = rect.center().x() - (2 * r + 10 + words) / 2
         paint_season(

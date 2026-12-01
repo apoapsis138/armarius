@@ -22,6 +22,7 @@ from .character_sheet import TextBlock, section
 from .editing import Chooser, RowVerb, Run, verb_buttons
 from .figures import fact_grid
 from .ledger_rows import ledger_rows
+from .style.tokens import VALUE
 from .themes import Palette
 from .widgets import scrolling_page, serif, text
 
@@ -47,7 +48,7 @@ def choice_of(saga: Saga, tribunal: Tribunal) -> ArgumentChoice:
 
 
 def _none(words: str, p: Palette) -> QWidget:
-    return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+    return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
 
 class ArgumentsChapter(QWidget):
@@ -114,7 +115,7 @@ class ArgumentsChapter(QWidget):
             return _none("Add an argument to follow its texts and its total.", p)
         facts = [Fact(k, v) for k, v in pf.argument_facts(saga, t, found)]
         rule = TextBlock(pf.rule_text(), p)
-        rule.setFont(serif(12.5))
+        rule.setFont(serif(VALUE))
         ops = pf.argument_ops(saga, t, self.chosen_argument)
         edit = ops.edit
         return section(

@@ -11,6 +11,7 @@ from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from .style.ornaments import ledger_entry
+from .style.tokens import L, M, S
 from .themes import Palette
 
 
@@ -27,8 +28,8 @@ class RuledEntry(QWidget):
     def ruled_row(self) -> QHBoxLayout:
         """The entry's row: a mark in the margin, then its words."""
         row = QHBoxLayout(self)
-        row.setContentsMargins(16, 8, 10, 10)
-        row.setSpacing(12)
+        row.setContentsMargins(L, S, S, S)
+        row.setSpacing(M)
         return row
 
     def set_chosen(self, chosen: bool) -> None:

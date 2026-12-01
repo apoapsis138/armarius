@@ -30,6 +30,7 @@ from .editing import Run
 from .figures import fact_grid
 from .medallions import Medallion
 from .style.pieces import card_grid, chapter_title, scrolling_page, text
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
 from .themes import Palette
 from .widgets import (
     SETTING,
@@ -81,13 +82,13 @@ class SettingsChapter:
         rules = QWidget()
         column = QVBoxLayout(rules)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(8)
+        column.setSpacing(S)
         column.addWidget(
-            text(sss.rules_lead(saga), p["label"], serif(12, italic=True), wrap=True)
+            text(sss.rules_lead(saga), p["label"], serif(LABEL, italic=True), wrap=True)
         )
         for group in sss.rule_groups(saga):
             column.addWidget(
-                text(group.heading, p["heading"], serif(13, caps=True, bold=True))
+                text(group.heading, p["heading"], serif(HEADING, caps=True, bold=True))
             )
             column.addWidget(self._grid(group.cards))
         chapter = scrolling_page(
@@ -156,10 +157,10 @@ class SettingsChapter:
         p = self.p
         lit = card.on or bool(card.choice)
         drawn = ClickableCard(p, pad=8, edge=p["text-success"] if lit else p["dim"])
-        drawn.column.setSpacing(2)
+        drawn.column.setSpacing(XS)
         top = QHBoxLayout()
         top.addWidget(
-            text(card.title, p["foreground"], serif(12.5, bold=True), wrap=True), 1
+            text(card.title, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
         )
         drawn.column.addLayout(top)
         if card.choice:
@@ -169,11 +170,11 @@ class SettingsChapter:
         else:
             top.addWidget(self._control(card))
         drawn.column.addWidget(
-            text(card.summary, p["foreground"], serif(11.5), wrap=True)
+            text(card.summary, p["foreground"], serif(HINT), wrap=True)
         )
         if card.book:
             drawn.column.addWidget(
-                text(card.book, p["label"], serif(11, italic=True), wrap=True)
+                text(card.book, p["label"], serif(HINT, italic=True), wrap=True)
             )
         drawn.column.addStretch(1)
         drawn.clicked = lambda: self._choose(card)
@@ -189,12 +190,12 @@ class SettingsChapter:
         p, saga = self.p, self.saga
         sets = QWidget()
         column = QVBoxLayout(sets)
-        column.setContentsMargins(0, 8, 0, 0)
-        column.setSpacing(6)
+        column.setContentsMargins(0, S, 0, 0)
+        column.setSpacing(S)
         in_use = medallions.chosen(saga)
         for key, name, looks in medallions.SETS:
             row = QHBoxLayout()
-            row.setSpacing(6)
+            row.setSpacing(S)
             row.addWidget(
                 Medallion(
                     saga,
@@ -212,11 +213,13 @@ class SettingsChapter:
                 text(
                     f"{name} (in use)" if key == in_use else name,
                     p["heading" if key == in_use else "foreground"],
-                    serif(12, bold=True),
+                    serif(LABEL, bold=True),
                     wrap=True,
                 )
             )
-            words.addWidget(text(looks, p["label"], serif(11, italic=True), wrap=True))
+            words.addWidget(
+                text(looks, p["label"], serif(HINT, italic=True), wrap=True)
+            )
             words.addStretch(1)
             row.addLayout(words, 1)
             column.addLayout(row)

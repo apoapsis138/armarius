@@ -15,6 +15,7 @@ from ..tribunal_packages import LedgerCard
 from .character_sheet import TextBlock
 from .editing import Chooser
 from .ruled_entry import RuledEntry
+from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
 from .widgets import badge, serif, text
 
@@ -25,17 +26,19 @@ class LedgerRow(RuledEntry):
     def __init__(self, card: LedgerCard, p: Palette) -> None:
         super().__init__(p)
         row = self.ruled_row()
-        mark = text(card.rubric, p["heading"], serif(18, bold=True))
+        mark = text(card.rubric, p["heading"], serif(HEADING, bold=True))
         mark.setFixedWidth(40)
         mark.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(XS)
         top = QHBoxLayout()
-        top.setSpacing(8)
-        top.addWidget(text(card.title, p["heading"], serif(12.5, bold=True, caps=True)))
+        top.setSpacing(S)
+        top.addWidget(
+            text(card.title, p["heading"], serif(VALUE, bold=True, caps=True))
+        )
         if card.meta:
-            top.addWidget(text(card.meta, p["label"], serif(11, italic=True)))
+            top.addWidget(text(card.meta, p["label"], serif(HINT, italic=True)))
         top.addStretch(1)
         if card.badge is not None and card.badge[0]:
             words, tone = card.badge
@@ -43,11 +46,11 @@ class LedgerRow(RuledEntry):
         column.addLayout(top)
         if card.body:
             words = TextBlock(card.body, p)
-            words.setFont(serif(13))
+            words.setFont(serif(VALUE))
             column.addWidget(words)
         if card.note:
             note = TextBlock(card.note, p)
-            note.setFont(serif(11.5))
+            note.setFont(serif(HINT))
             column.addWidget(note)
         row.addLayout(column, 1)
 
@@ -63,7 +66,7 @@ def ledger_rows(
     body = QWidget()
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
-    stack.setSpacing(2)
+    stack.setSpacing(XS)
     rows = [LedgerRow(card, p) for card in cards]
     for index, row in enumerate(rows):
 

@@ -66,6 +66,7 @@ from .figures import fact_grid
 from .mystery_cults import CultsChapter
 from .pages import card_grid, page_header
 from .style.pieces import heading as heading_font
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
     ANY_LEVEL,
@@ -116,7 +117,7 @@ SORT = Qt.ItemDataRole.UserRole + 2
 
 
 def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(12.5, italic=True))
+    return text(words, p["dim"], serif(VALUE, italic=True))
 
 
 class SagaContentPage(QWidget):
@@ -134,8 +135,8 @@ class SagaContentPage(QWidget):
         self.saga, self.p = saga, p
         self.run = run
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         header = page_header(
             "Saga Content",
             f"What {saga.name}'s pickers offer: books, catalogs, House Rules"
@@ -189,17 +190,17 @@ class SagaContentPage(QWidget):
         groups = QWidget()
         column = QVBoxLayout(groups)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(8)
+        column.setSpacing(S)
         heading = ""
         for group in scs.book_groups(saga, cards):
             if group.heading != heading:
                 heading = group.heading
                 column.addWidget(
-                    text(heading, p["heading"], heading_font(13, p, caps=True))
+                    text(heading, p["heading"], heading_font(HEADING, p, caps=True))
                 )
             if group.subheading:
                 column.addWidget(
-                    text(group.subheading, p["label"], serif(12, italic=True))
+                    text(group.subheading, p["label"], serif(LABEL, italic=True))
                 )
             column.addWidget(card_grid([self._book_card(b) for b in group.cards], 3))
         in_play = sum(1 for c in cards if c.state != scs.OUT_OF_PLAY)
@@ -275,16 +276,18 @@ class SagaContentPage(QWidget):
         top.addWidget(state)
         card.column.addLayout(top)
         card.column.addWidget(
-            text(book.title, p["foreground"], serif(13.5, bold=True), wrap=True)
+            text(book.title, p["foreground"], serif(HEADING, bold=True), wrap=True)
         )
         if book.own:
             card.column.addWidget(
-                text("The saga's own source", p["label"], serif(11, italic=True))
+                text("The saga's own source", p["label"], serif(HINT, italic=True))
             )
         card.column.addWidget(
-            text(book.brings, p["label"], serif(11.5), wrap=True)
+            text(book.brings, p["label"], serif(HINT), wrap=True)
             if book.brings
-            else text(scs.NOTHING_COUNTED, p["dim"], serif(11, italic=True), wrap=True)
+            else text(
+                scs.NOTHING_COUNTED, p["dim"], serif(HINT, italic=True), wrap=True
+            )
         )
         card.column.addStretch(1)
         card.clicked = lambda: self.inspect(
@@ -305,14 +308,14 @@ class SagaContentPage(QWidget):
         body = QWidget()
         column = QVBoxLayout(body)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(8)
+        column.setSpacing(S)
         for group in scs.tradition_groups(saga):
             head = QHBoxLayout()
             head.addWidget(
-                text(group.title, p["heading"], heading_font(13, p, caps=True))
+                text(group.title, p["heading"], heading_font(HEADING, p, caps=True))
             )
             head.addStretch(1)
-            head.addWidget(text(group.state, p["label"], serif(11, italic=True)))
+            head.addWidget(text(group.state, p["label"], serif(HINT, italic=True)))
             switch = ToggleSwitch(
                 group.state == scs.ALL_OFFERED,
                 p,
@@ -369,15 +372,15 @@ class SagaContentPage(QWidget):
         card = ClickableCard(
             p, pad=8, edge=p["text-success"] if row.on and group.in_play else p["dim"]
         )
-        card.column.setSpacing(2)
+        card.column.setSpacing(XS)
         top = QHBoxLayout()
         top.addWidget(
-            text(row.name, p["foreground"], serif(12.5, bold=True), wrap=True), 1
+            text(row.name, p["foreground"], serif(VALUE, bold=True), wrap=True), 1
         )
         top.addWidget(self._tradition_switch(group, row))
         card.column.addLayout(top)
         card.column.addWidget(
-            text(row.kind, p["label"], serif(11, italic=True), wrap=True)
+            text(row.kind, p["label"], serif(HINT, italic=True), wrap=True)
         )
         tradition = traditions.find(row.id)
         if tradition is not None:
@@ -612,7 +615,7 @@ class SagaContentPage(QWidget):
             colour = p["text-error"] if rule.gives else p["text-success"]
             card = ClickableCard(p, pad=10, edge=colour)
             top = QHBoxLayout()
-            top.addWidget(text(rule.name, p["foreground"], serif(13.5, bold=True)))
+            top.addWidget(text(rule.name, p["foreground"], serif(HEADING, bold=True)))
             top.addStretch(1)
             top.addWidget(
                 tier_badge(rule.tier, colour, p), 0, Qt.AlignmentFlag.AlignTop
@@ -621,7 +624,9 @@ class SagaContentPage(QWidget):
             card.column.addWidget(
                 text(f"{rule.kind} {rule.type}  ·  {rule.points}", p["label"])
             )
-            card.column.addWidget(text(rule.category, p["dim"], serif(10, caps=True)))
+            card.column.addWidget(
+                text(rule.category, p["dim"], serif(LABEL, caps=True))
+            )
             card.clicked = lambda rule=rule: self.inspect(
                 rule.name,
                 f"{rule.kind} {rule.type}  ·  {rule.tier}",
@@ -671,7 +676,7 @@ class SagaContentPage(QWidget):
         p = self.p
         box = QWidget()
         column = QVBoxLayout(box)
-        column.setContentsMargins(18, 4, 18, 12)
+        column.setContentsMargins(L, XS, L, M)
         self.spell_chooser = Chooser()
         self.spell_ops = scf.spell_ops(self.saga, lambda: self.shown_spells)
         self.shown_spells: list[Spell] = []
@@ -790,7 +795,7 @@ class SagaContentPage(QWidget):
         model.removeRows(0, model.rowCount())
         self.spell_chooser.choose(None)
         for index, row in enumerate(scs.spell_rows(saga, self.shown_spells)):
-            name = _cell(row.name, row.name.lower(), font=serif(12.5))
+            name = _cell(row.name, row.name.lower(), font=serif(VALUE))
             name.setData(index, Qt.ItemDataRole.UserRole)
             arts = _cell(row.arts, row.arts)
             if row.form in FORMS:

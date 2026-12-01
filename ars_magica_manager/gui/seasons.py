@@ -31,6 +31,7 @@ from .character_sheet import TextBlock, table_section
 from .editing import Run
 from .medallions import Medallion, beside
 from .pages import page_header
+from .style.tokens import HEADING, LABEL, L, M, S
 from .themes import Palette
 from .widgets import Codex, scrolling_page, serif, table_view, text
 
@@ -61,8 +62,8 @@ class SeasonsPage(QWidget):
         self.saga, self.p, self.run = saga, p, run
         records = list(reversed(saga.season_records))
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(
             page_header(
                 "Seasons",
@@ -100,7 +101,7 @@ class SeasonsPage(QWidget):
                     else "Season records are off (the saga's settings): new seasons "
                     "aren't kept here.",
                     p["dim"],
-                    serif(12, italic=True),
+                    serif(LABEL, italic=True),
                     wrap=True,
                 )
             )
@@ -197,7 +198,9 @@ class SeasonsPage(QWidget):
             beside(
                 Medallion(self.saga, record.season, record.year, p, radius=20),
                 text(
-                    f"{record.season} {record.year}", p["heading"], serif(15, bold=True)
+                    f"{record.season} {record.year}",
+                    p["heading"],
+                    serif(HEADING, bold=True),
                 ),
             )
         )

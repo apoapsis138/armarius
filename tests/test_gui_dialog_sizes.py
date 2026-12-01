@@ -13,8 +13,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication, QDialog
 
+from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ConfirmDialog, NoticeDialog
+from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog, NoticeDialog
+from ars_magica_manager.gui.style import tokens
 from ars_magica_manager.gui.themes import PALETTES
 
 LONG = (
@@ -53,3 +55,34 @@ def test_a_long_question_or_notice_fits_its_window(kind: str) -> None:
         else NoticeDialog("Deleted", LONG, p)
     )
     _fits(dialog)
+
+
+@pytest.mark.usefixtures("app")
+def test_dialogs_open_at_the_scales_widths() -> None:
+    p = PALETTES[0]
+    short = FieldsDialog("Add a Clause", [DialogField("name", "Name", "text", "")], p)
+    question = ConfirmDialog("Delete the clause?", p, yes_label="Delete")
+    notice = NoticeDialog("Deleted", "The clause is gone.", p)
+    for dialog in (short, question, notice):
+        dialog.show()
+    QApplication.processEvents()
+    assert [short.width(), question.width(), notice.width()] == [
+        tokens.WIDE,
+        tokens.NARROW,
+        tokens.NARROW,
+    ]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_long_heading_keeps_its_dialogs_width() -> None:
+    p = PALETTES[0]
+    form = FieldsDialog(
+        "Add a Laboratory Personality Trait",
+        [DialogField("name", "Name", "text", "")],
+        p,
+    )
+    notice = NoticeDialog("The Laboratories Were Moved", "Both are at the tower.", p)
+    for dialog in (form, notice):
+        dialog.show()
+    QApplication.processEvents()
+    assert [form.width(), notice.width()] == [tokens.WIDE, tokens.NARROW]

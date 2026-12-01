@@ -40,6 +40,7 @@ from .style import gilding
 from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade
 from .style.pieces import serif, text
+from .style.tokens import HINT, VALUE, M, S
 from .themes import Palette
 
 
@@ -68,16 +69,16 @@ class SeasonPanel(QAbstractButton):
         )
         lift(self, p)
         column = QVBoxLayout(self)
-        column.setContentsMargins(12, 8, 12, 12)
+        column.setContentsMargins(M, S, M, M)
         column.setSpacing(0)
         self.medallion = Medallion(saga, season, year, p, radius=self.RADIUS, now=True)
         # The card's own tooltip and click, not the medallion's.
         self.medallion.setToolTip("")
         column.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignHCenter)
-        self.date = text(f"{season} {year}", p["heading"], serif(12.5, caps=True))
+        self.date = text(f"{season} {year}", p["heading"], serif(VALUE, caps=True))
         self.date.setAlignment(Qt.AlignmentFlag.AlignCenter)
         column.addWidget(self.date)
-        self.words = text("Advance Season", p["label"], serif(11, italic=True))
+        self.words = text("Advance Season", p["label"], serif(HINT, italic=True))
         self.words.setAlignment(Qt.AlignmentFlag.AlignCenter)
         column.addWidget(self.words)
         for part in (self.medallion, self.date, self.words):

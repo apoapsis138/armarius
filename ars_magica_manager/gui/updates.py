@@ -43,6 +43,7 @@ from .style.gilding import worked
 from .style.paper import shade
 from .style.pieces import heading as heading_font
 from .style.pieces import serif
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS
 from .themes import Palette
 
 #: How long the title page's line glows when it first appears (ms).
@@ -312,13 +313,13 @@ class UpdateRow(QWidget):
         self.download_ = download
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(4)
-        column.addWidget(plain_label("Update", p["heading"], heading_font(14, p)))
+        column.setSpacing(XS)
+        column.addWidget(plain_label("Update", p["heading"], heading_font(HEADING, p)))
         self.headline = plain_label(
-            "", p["foreground"], serif(12.5, bold=True), wrap=True
+            "", p["foreground"], serif(VALUE, bold=True), wrap=True
         )
-        self.lines = plain_label("", p["label"], serif(12, italic=True), wrap=True)
-        self.extra = plain_label("", p["label"], serif(12, italic=True), wrap=True)
+        self.lines = plain_label("", p["label"], serif(LABEL, italic=True), wrap=True)
+        self.extra = plain_label("", p["label"], serif(LABEL, italic=True), wrap=True)
         for label in (self.headline, self.lines, self.extra):
             column.addWidget(label)
         row = QHBoxLayout()
@@ -340,7 +341,7 @@ class UpdateRow(QWidget):
             plain_label(
                 "It asks GitHub for the latest Release, sending only this app's version.",
                 p["dim"],
-                serif(11.5, italic=True),
+                serif(HINT, italic=True),
                 wrap=True,
             )
         )
@@ -348,7 +349,7 @@ class UpdateRow(QWidget):
         self.check_now = QPushButton("Check now")
         self.check_now.clicked.connect(self._check_now)
         checking.addWidget(self.check_now)
-        self.outcome = plain_label("", p["label"], serif(12, italic=True), wrap=True)
+        self.outcome = plain_label("", p["label"], serif(LABEL, italic=True), wrap=True)
         checking.addWidget(self.outcome, 1)
         column.addLayout(checking)
         if not notices.copy.checks:

@@ -59,6 +59,7 @@ from .ledger_rows import ledger_rows
 from .manage import RecordControls
 from .pages import symbol_label
 from .polemic import ArgumentsChapter
+from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -72,7 +73,7 @@ from .widgets import (
 
 
 def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+    return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
 
 class TribunalPage(QWidget):
@@ -89,8 +90,8 @@ class TribunalPage(QWidget):
         super().__init__()
         self.saga, self.tribunal, self.p, self.run = saga, tribunal, p, run
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(
             with_bookmark(self._header(), controls.bookmark(p) if controls else None)
         )
@@ -146,7 +147,7 @@ class TribunalPage(QWidget):
         saga, tribunal, p = self.saga, self.tribunal, self.p
         facts = [cs.Fact(k, v) for k, v in words.facts(saga, tribunal)]
         said = TextBlock(words.text(saga, tribunal), p)
-        said.setFont(serif(12.5))
+        said.setFont(serif(VALUE))
         edits = {
             verb.label: lambda build=verb.build: self.run(build(saga, tribunal, 0))
             for verb in words.more
@@ -298,7 +299,7 @@ class TribunalPage(QWidget):
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
-        row.setSpacing(14)
+        row.setSpacing(M)
         row.addWidget(
             symbol_label(artwork.icon("tribunal"), p, 56), 0, Qt.AlignmentFlag.AlignTop
         )
@@ -309,7 +310,7 @@ class TribunalPage(QWidget):
             text(
                 f"Next meeting: {tribunal_sheet.next_meeting(t)}",
                 p["label"],
-                serif(12.5, italic=True),
+                serif(VALUE, italic=True),
             )
         )
         row.addLayout(names)

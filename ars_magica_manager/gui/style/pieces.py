@@ -288,7 +288,7 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
 
 
 #: Every tier pill's size, wide enough for Minor and Major.
-TIER_BADGE = QSize(64, 20)
+TIER_BADGE = QSize(72, 24)
 
 #: The three kinds of pill (`pill`): a status, read and never clicked; a
 #: filter chip, outlined and filled when chosen; a setting's value, drawn
