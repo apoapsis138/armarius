@@ -78,7 +78,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
-from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XL, XS, L, M, S
+from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XS, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
@@ -1084,7 +1084,8 @@ class NoticeDialog(FormWindow):
         self.heading.setText(heading)
         # Wrapping a short title leaves a gap under it, so only a line
         # still wider than the paper after the break wraps.
-        room = NARROW - 2 * XL
+        margins = self.column.contentsMargins()
+        room = NARROW - margins.left() - margins.right()
         measure = self.heading.fontMetrics()
         self.heading.setWordWrap(
             any(measure.horizontalAdvance(line) > room for line in heading.split("\n"))

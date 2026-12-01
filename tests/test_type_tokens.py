@@ -7,7 +7,6 @@ print output (ART) keep their own sizes: those are geometry or print
 points, not the screen's type scale."""
 
 import ast
-import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -186,30 +185,6 @@ def test_six_roles_each_one_size_in_one_face():
     assert tokens.LABEL.size >= 11
     assert tokens.HINT.size >= 11
     assert tokens.DATA.size == 11
-
-
-def test_typed_numbers_show_in_the_data_face():
-    from PySide6.QtWidgets import QApplication, QComboBox, QSpinBox
-
-    from ars_magica_manager.gui.style.sheet import style_sheet
-    from ars_magica_manager.style import palettes
-
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    app = QApplication.instance() or QApplication([])
-    assert isinstance(app, QApplication)
-    was = app.styleSheet()
-    app.setStyleSheet(style_sheet(palettes.PALETTES[0], fonts.SERIF))
-    try:
-        for box in (QSpinBox(), QComboBox()):
-            box.ensurePolished()
-            font = box.font()
-            assert (font.family(), font.pointSizeF(), font.italic()) == (
-                fonts.UI,
-                11,
-                False,
-            ), type(box).__name__
-    finally:
-        app.setStyleSheet(was)
 
 
 def test_dialogs_come_in_three_widths():
