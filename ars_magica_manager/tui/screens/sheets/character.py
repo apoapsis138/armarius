@@ -1461,8 +1461,7 @@ class CharacterSheetView(SheetView):
         every = st.known_spell_rows(self.saga, self.character)
         shown = {entry.value for entry in self._known_bar.matching()}
         rows = [(index, label) for index, label in every if index in shown]
-        nothing = "[dim]Nothing matches: clear the search or the filters.[/]"
-        return rows if rows or not every else [(None, nothing)]
+        return rows if rows or not every else [(None, f"[dim]{pls.NOTHING_MATCHES}[/]")]
 
     def _known_spell_info_text(self, index: int | None) -> str:
         if index is None:  # nothing chosen in any of the panel's three lists

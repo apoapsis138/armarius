@@ -1,0 +1,1 @@
+**Spell lists that keep what you look for.** Find shows a known spell the filters hid. General spells stay listed whatever Level is set. A spell is never learnt twice. A search ranks first the names with every word typed, in the terminal too. Show everything appears only when there is more to show.

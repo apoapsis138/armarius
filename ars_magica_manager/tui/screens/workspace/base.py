@@ -109,6 +109,7 @@ from ....sections import (
 )
 from ....where import Where
 from ..creation_worksheet import CreationWorksheetScreen
+from ..filter_row import PageListBar
 from ..help import HelpContext, HelpScreen, shown_keys
 from ..prompts import (
     ConfirmScreen,
@@ -1326,7 +1327,11 @@ class WorkspaceBase(Screen[None]):
         tabbed = view.query_one(TabbedContent)
         if tab is not None and tabbed.active != tab:
             tabbed.active = tab  # TabActivated focuses the section
-        elif not self._focus_go_section():
+            return
+        # A section focused already (Find's row in the list left focused)
+        # keeps the focus: the first section's would unchoose that row.
+        there = section is not None and _section_named(view, section) is not None
+        if not self._focus_go_section() and not there:
             self._focus_first_section()
 
     def _focus_go_section(self) -> bool:
@@ -1385,7 +1390,15 @@ class WorkspaceBase(Screen[None]):
             )
             index = books.index_of(spot.record_id) if books is not None else None
         rows = lists.first()
-        if index is not None and rows.select_data_index(index):
+        if index is None:
+            return
+        chosen = rows.select_data_index(index)
+        if not chosen:
+            # The section's page list bar hides the row: Find clears it.
+            for bar in section.query(PageListBar).results(PageListBar):
+                bar.show_all()
+            chosen = rows.select_data_index(index)
+        if chosen:
 
             def into_view(tries: int) -> None:
                 # A tab just built is still being laid out, and a details

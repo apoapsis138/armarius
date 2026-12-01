@@ -179,7 +179,7 @@ def test_a_catalog_picker_always_has_its_details_pane() -> None:
 def test_nothing_matching_in_a_picker_with_no_show_everything_says_clear_the_filters() -> (
     None
 ):
-    everything = _opened(_add_a_spell())
+    everything = _opened(_add_a_spell(books_in_play=[]))
     alone = _opened(ChooseDialog("Choose a tale", [Choice("Short", 2)], SCRIPTORUM))
     for dialog in (everything, alone):
         QTest.keyClicks(dialog.search, "zzqx")
@@ -192,7 +192,7 @@ def test_nothing_matching_in_a_picker_with_no_show_everything_says_clear_the_fil
 
 @pytest.mark.usefixtures("app")
 def test_nothing_matching_with_everything_shown_only_says_clear_the_filters() -> None:
-    dialog = _opened(_add_a_spell())
+    dialog = _opened(_add_a_spell(books_in_play=[]))
     dialog.everything.setChecked(True)
     QTest.keyClicks(dialog.search, "zzqx")
 

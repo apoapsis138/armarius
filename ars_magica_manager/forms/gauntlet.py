@@ -14,7 +14,7 @@ from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
-from ..models import Character, DiaryEntry, KnownSpell, Saga, Spell
+from ..models import Character, DiaryEntry, Saga, Spell
 from ..rules import gauntlet as gt
 
 GAUNTLET_TITLE = "The Gauntlet"
@@ -334,7 +334,7 @@ def learn_cantation(
     spell = _spell(saga, character, values)
     if spell is None:
         return []
-    character.spells_known.append(KnownSpell(spell.id))
+    spl.learn(character, spell.id)
     line = (
         f"{spell.name} learned by casting it {_int(values, 'times')} times: "
         f"{gt.cantation_cost(spell.level or 0)} adventure xp spent on it."

@@ -75,7 +75,7 @@ from .. import sheet_text as st
 from .. import spells as spl
 from ..actions import NodeKind
 from ..arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
-from ..commands import Command, Form, SectionOps
+from ..commands import Choice, Command, Form, SectionOps
 from ..forms import agents as agent_forms
 from ..forms import character as cf
 from ..forms import church as church_forms
@@ -152,7 +152,7 @@ from .figures import (
     prose,
     trait_list,
 )
-from .filter_bar import page_list_bar
+from .filter_bar import FilterBar, page_list_bar
 from .manage import RecordControls
 from .markup_html import plain, to_html
 from .medallions import Medallion
@@ -168,6 +168,7 @@ from .sheet_header import (
 )
 from .style.ornaments import FleuronRule
 from .style.pieces import heading as heading_font
+from .style.tokens import HINT
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
 from .widgets import (
@@ -638,14 +639,14 @@ class _ShownRows(QSortFilterProxyModel):
 
 
 def _offer_spell_rows(
-    view: QTableView, proxy: QSortFilterProxyModel, character: Character
+    view: QTableView, proxy: QSortFilterProxyModel, character: Character, bar: FilterBar
 ) -> None:
     """Let Find choose a Known Spell's row (offer_rows), through the
-    sorted view to the spell's place in spells_known."""
+    sorted view to the spell's place in spells_known; where `bar`'s
+    search or filters hide it, they are cleared first, so it is chosen."""
 
-    def choose(spell_id: str) -> QWidget | None:
-        index = saga_index.spell_row(character, spell_id)
-        row = next(
+    def row_of(index: int | None) -> int | None:
+        return next(
             (
                 r
                 for r in range(proxy.rowCount())
@@ -654,6 +655,16 @@ def _offer_spell_rows(
             ),
             None,
         )
+
+    def choose(spell_id: str) -> QWidget | None:
+        index = saga_index.spell_row(character, spell_id)
+        if index is None:
+            return None
+        row = row_of(index)
+        if row is None:
+            bar.search.clear()
+            bar.clear_filters()
+            row = row_of(index)
         if row is None:
             return None
         view.selectRow(row)
@@ -1774,20 +1785,23 @@ class CharacterSheet(QWidget):
         if chooser is not None:
             choose_rows(view, chooser, lambda row: rows[row].index)
 
-        _offer_spell_rows(view, proxy, c)
-
         entries = pls.known_spell_entries(saga, c)
-        bar = page_list_bar(
-            pls.CHARACTER_SPELLS,
-            lambda: entries,
-            p,
-            lambda shown: proxy.show_only({entry.value for entry in shown}),
-        )
-        self.spell_view, self.spell_bar = view, bar
+        #: What the table says when the search and filters hide every spell.
+        empty = text(pls.NOTHING_MATCHES, p["dim"], serif(HINT, italic=True))
+        empty.hide()
+
+        def show_only(shown: list[Choice]) -> None:
+            proxy.show_only({entry.value for entry in shown})
+            empty.setVisible(bool(entries) and not shown)
+
+        bar = page_list_bar(pls.CHARACTER_SPELLS, lambda: entries, p, show_only)
+        _offer_spell_rows(view, proxy, c, bar)
+        self.spell_view, self.spell_bar, self.spell_empty = view, bar, empty
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
         column.addWidget(bar)
+        column.addWidget(empty)
         column.addWidget(view)
         return box
 
