@@ -3,7 +3,7 @@ and single entries it hides from its pickers."""
 
 from dataclasses import asdict
 
-from screen_helpers import _show_tab
+from screen_helpers import _show_tab, _wait_for_picker_ready
 from support import picker_rows, wait_until
 from textual.widgets import Checkbox, Collapsible, Input, Static, Tree
 from textual.widgets.tree import TreeNode
@@ -22,10 +22,8 @@ from ars_magica_manager.tui.screens import (
     SelectableList,
     WorkspaceScreen,
 )
-from ars_magica_manager.tui.screens.pickers import (
-    AbilityPickerScreen,
-    CatalogEntryPickerScreen,
-)
+from ars_magica_manager.tui.screens.pickers import CatalogEntryPickerScreen
+from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
 def _house_rule(saga: Saga, name: str, source: str = "") -> hr.Entry:
@@ -117,6 +115,20 @@ def test_a_hidden_entry_leaves_the_pickers_and_comes_back():
     assert not catalog.hidden(athletics)
 
 
+def test_why_a_picker_leaves_an_entry_out():
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    entries = catalog.load_shape_material_catalog()
+    hearth, book, platinum = (
+        next(e for e in entries if e.name == name)
+        for name in ("Hearth", "Book", "Platinum")
+    )
+    sc.hide_entry(saga, "shapes_materials", hearth.id)
+    books = sourcebooks.saga_books(saga)
+    assert catalog.why_not_offered(book, books) == ""
+    assert catalog.why_not_offered(hearth, books) == "hidden in this saga"
+    assert catalog.why_not_offered(platinum, books) == "book not in play"
+
+
 def test_a_hidden_catalog_keeps_the_sagas_own_entries():
     saga = Saga(id="s", name="S")
     own = _house_rule(saga, "Storm-Touched")
@@ -144,17 +156,24 @@ def test_the_rows_say_what_is_offered():
 
 
 async def test_a_picker_leaves_out_what_the_saga_hides_until_f3():
-    saga = Saga(id="s", name="S")
-    athletics = next(a for a in catalog.load_ability_catalog() if a.name == "Athletics")
-    sc.hide_entry(saga, "abilities", athletics.id)
+    companion = Character(id="c", name="Alys", type="companion")
+    saga = Saga(id="s", name="S", characters=[companion])
+    add = virtue_forms.virtue_flaw_ops(saga, companion, "Virtue").add
+    assert add is not None
+    before = add()
+    assert isinstance(before, Choose)
+    hidden = before.choices()[0].value
+    sc.hide_entry(saga, "virtues_flaws", hidden.id)
+    step = add()
+    assert isinstance(step, Choose)
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
-        picker = AbilityPickerScreen()
+        picker = ChooseScreen(step, step.choices())
         await app.push_screen(picker)
-        await pilot.pause()
+        await _wait_for_picker_ready(pilot, app)
 
         def listed() -> bool:
-            return any(i and i.endswith(athletics.id) for i, _ in picker_rows(picker))
+            return any(hidden.name in label for _, label in picker_rows(picker))
 
         assert picker_rows(picker) and not listed()
         await pilot.press("f3")

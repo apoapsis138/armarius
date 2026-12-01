@@ -13,10 +13,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from . import DATA_DIR
+from . import DATA_DIR, sourcebooks
+from .catalog_filters import HIDDEN_HERE, OUT_OF_PLAY
 from .models import (
     BOON_HOOK_DETAIL,
-    COVENANT_BOON_HOOK_CATEGORIES,
     AbilityDef,
     ArmorDef,
     ArmorPieceDef,
@@ -234,6 +234,15 @@ def hidden(entry: Any) -> bool:
     whole, ids = found
     entry_id = getattr(entry, "id", "")
     return entry_id in ids or (whole and entry_id not in _OWN_IDS)
+
+
+def why_not_offered(entry: Any, books: Collection[str] | None) -> str:
+    """Why a picker leaves `entry` out with `books` in play (None: every
+    book): its book is out of play, or the saga in use hides it. Empty when
+    it is offered."""
+    if not sourcebooks.in_play(getattr(entry, "source", ""), books):
+        return OUT_OF_PLAY
+    return HIDDEN_HERE if hidden(entry) else ""
 
 
 def _with_saga_entries(kind: str, entries: tuple[Any, ...]) -> list[Any]:
@@ -645,21 +654,6 @@ def describe_boon_hook(
         name = f"{name} ({', '.join(extra)})"
     detail = instance.params.get(BOON_HOOK_DETAIL, "").strip()
     return f"{name} - {detail}" if detail else name
-
-
-_TIER_ORDER = {"Free": 0, "Minor": 1, "Major": 2}
-
-
-def boon_hook_sort_key(entry: CovenantBoonHookDef) -> tuple[int, int, str]:
-    """Picker order: by type in the book's order (untyped last), then Free,
-    Minor, Major, then name."""
-    categories = COVENANT_BOON_HOOK_CATEGORIES
-    category = (
-        categories.index(entry.category)
-        if entry.category in categories
-        else len(categories)
-    )
-    return (category, _TIER_ORDER.get(entry.tier, 9), entry.name.lower())
 
 
 @lru_cache(maxsize=4)

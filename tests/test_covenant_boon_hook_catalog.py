@@ -521,13 +521,3 @@ def test_describe_boon_hook_appends_the_optional_detail():
     assert catalog.describe_boon_hook(blank, by_id) == "Edifice"
     unknown = VirtueFlawInstance(vf_id="covbh_gone")
     assert "not in catalog" in catalog.describe_boon_hook(unknown, by_id)
-
-
-def test_boon_hook_sort_key_orders_by_type_then_tier_then_name():
-    entries = sorted(
-        catalog.load_covenant_boon_hook_catalog(), key=catalog.boon_hook_sort_key
-    )
-    keys = [catalog.boon_hook_sort_key(e) for e in entries]
-    assert keys == sorted(keys)
-    tiers = [e.tier for e in entries if e.category == entries[0].category]
-    assert tiers == sorted(tiers, key=["Free", "Minor", "Major"].index)

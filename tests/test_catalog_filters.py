@@ -448,6 +448,56 @@ def test_boon_and_hook_categories_come_in_the_books_order():
         assert _categories(step) == book, kind
 
 
+def _add_a_lab_virtue_or_flaw(saga: Saga) -> Choose:
+    lab = models.Laboratory("l", None, "L")
+    add = virtue_forms.virtue_flaw_ops(saga, lab).add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    return step
+
+
+def test_add_a_lab_virtue_or_flaw_has_the_virtue_filters_with_the_labs_categories():
+    # Covenants p. 113: a laboratory has Virtues and Flaws (no Qualities or
+    # Inferiorities), Major, Minor or Free (p. 109), under Structure
+    # (p. 113), Outfittings (p. 115) and Supernatural (p. 117).
+    step = _add_a_lab_virtue_or_flaw(_sample_saga_with_covenant())
+    offered = step.choices()
+    assert [f.name for f in commands.bar(step, offered)] == [
+        "Type",
+        "Tier",
+        "Category",
+        "Book",
+    ]
+    assert _categories(step) == ["Structure", "Outfittings", "Supernatural"]
+    names = [c.value.name for c in offered]
+    assert names == sorted(names, key=str.lower)
+    minor_flaws = [c.value for c in _passing(step, Type="Flaw", Tier="Minor")]
+    assert minor_flaws and all(
+        e.type == "Flaw" and e.tier == "Minor" for e in minor_flaws
+    )
+    outfittings = [c.value for c in _passing(step, Category="Outfittings")]
+    assert outfittings and all(e.category == "Outfittings" for e in outfittings)
+    projects = [c.value for c in _passing(step, Book="Hermetic Projects")]
+    assert projects and all(e.source == "HP" for e in projects)
+
+
+def test_add_a_lab_virtue_or_flaw_shows_everything_with_why_each_is_not_offered():
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = [sourcebooks.CORE, "Covenants"]
+    saga.hidden_entries = {"lab_virtues_flaws": ["labvf_greater_feature"]}
+    catalog.use_saga(saga)
+    step = _add_a_lab_virtue_or_flaw(saga)
+    offered = {c.value.id for c in step.choices()}
+    assert offered and "labvf_greater_feature" not in offered
+    assert step.others is not None
+    why = {c.value.id: c for c in step.others()}
+    assert "(hidden in this saga)" in why["labvf_greater_feature"].label
+    from_projects = [c for c in why.values() if c.value.source == "HP"]
+    assert from_projects and all("(book not in play)" in c.label for c in from_projects)
+    assert offered.isdisjoint(why)
+
+
 def test_shape_and_material_has_book_listed_a_to_z():
     step = device_forms.choose_shape_material()
     offered = step.choices()
@@ -457,6 +507,29 @@ def test_shape_and_material_has_book_listed_a_to_z():
     assert shapes == sorted(shapes, key=str.lower)
     houses = [c.value for c in _passing(step, Book="Houses of Hermes: Mystery Cults")]
     assert houses and len(houses) < len(offered)
+
+
+def test_shape_and_material_offers_books_in_play_and_shows_everything_with_why():
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    hearth = next(
+        e for e in catalog.load_shape_material_catalog() if e.name == "Hearth"
+    )
+    saga.hidden_entries = {"shapes_materials": [hearth.id]}
+    catalog.use_saga(saga)
+    step = device_forms.choose_shape_material(sourcebooks.saga_books(saga))
+    offered = step.choices()
+    # The core book's rows and Covenants' Book (p. 88); not Mystery Cults'
+    # Platinum (HoH:MC p. 137), nor the hidden Hearth.
+    shapes = {c.value.shape for c in offered}
+    assert {"Book", "Wand/Staff"} <= shapes
+    assert shapes.isdisjoint({"Platinum", "Hearth"})
+    assert step.others is not None
+    why = {c.value.shape: c for c in step.others()}
+    assert "(book not in play)" in why["Platinum"].label
+    assert "(hidden in this saga)" in why["Hearth"].label
+    assert shapes.isdisjoint(why)
+    # Out of play still goes under its book.
+    assert commands.facet(why["Platinum"], "Book") == "Houses of Hermes: Mystery Cults"
 
 
 def test_a_shape_or_materials_bonus_words_find_it():

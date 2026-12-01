@@ -22,11 +22,8 @@ from textual.widgets import Button, Input, Static
 from ars_magica_manager import storage
 from ars_magica_manager.models import VirtueFlawInstance
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import (
-    CovenantBoonHookPickerScreen,
-    FieldsDialog,
-    SelectableList,
-)
+from ars_magica_manager.tui.screens import FieldsDialog, SelectableList
+from ars_magica_manager.tui.screens.steps import ChooseScreen
 from ars_magica_manager.tui.screens.widgets import SplitFooter
 
 
@@ -238,10 +235,13 @@ async def test_picker_search_finds_entries_by_their_type():
         await _select_covenant(pilot, app)
         await _open_cov_section(pilot, app, "section-cov-hooks")
         await pilot.press("a")
-        await wait_until(
-            pilot, lambda: isinstance(app.screen, CovenantBoonHookPickerScreen)
+        # The shared catalog picker, over the Boons and Hooks catalog.
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen)), (
+            type(app.screen).__name__
         )
         picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert picker.step.catalog == "boons_hooks"
 
         def shown() -> list[str]:
             return list(picker_labels(picker).values())

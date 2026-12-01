@@ -1,0 +1,1 @@
+**Filter a laboratory's Virtues and Flaws; Shape & Material from books in play.** Adding a laboratory Virtue or Flaw offers Type, Tier, Category and Book filters. The Shape & Material list offers bonuses from books in play, its details giving the bonus with its book and page. Show everything lists the rest of each, marked with why.

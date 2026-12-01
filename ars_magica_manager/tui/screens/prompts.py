@@ -26,7 +26,6 @@ from ... import players as pl
 from ... import saga_content as sc
 from ...commands import Form, Picked
 from ...form_spec import DialogField, pairs
-from ...forms import ability as ability_forms
 from ...forms import diary as diary_forms
 from ...forms import laboratory as laboratory_forms
 from ...forms import menu_steps
@@ -34,14 +33,11 @@ from ...forms import saga_content as scf
 from ...forms import trait as trait_forms
 from ...forms import virtue as virtue_forms
 from ...forms import vis as vis_forms
-from ...forms.ability import ability_fields as _ability_fields
-from ...forms.ability import ability_problem as _ability_problem
 from ...forms.advance import AdvanceText
 from ...markup import escape
 from ...models import (
     LAB_ACTIVITIES,
     SEASONS,
-    Ability,
     ArcaneConnection,
     Book,
     Character,
@@ -56,14 +52,9 @@ from ...models import (
     Saga,
     SagaSource,
     ScoredTrait,
-    VirtueFlawInstance,
 )
 from .fields import ConfirmScreen, FieldsDialog, ModalDialog
 from .widgets import SelectableList
-
-#: In the core now; the terminal's pickers and lists still import them here.
-_ability_from = ability_forms.ability_from
-param_choices = virtue_forms.param_choices
 
 
 def _date_fields(season: str, year: int) -> list[DialogField]:
@@ -72,43 +63,6 @@ def _date_fields(season: str, year: int) -> list[DialogField]:
         DialogField("season", "Season", "select", season, options=pairs(SEASONS)),
         DialogField("year", "Year", "int", year),
     ]
-
-
-def _ability_dialog(
-    name: str,
-    ability: Ability | None,
-    virtues_flaws: Sequence[VirtueFlawInstance] = (),
-    *,
-    save_label: str = "Save",
-    note: str = "",
-) -> FieldsDialog[dict[str, Any]]:
-    """Add or edit an Ability: its xp, with the score it buys shown live
-    (with the owner's Puissant, from `virtues_flaws`), and its Specialty.
-    `note` follows the live line (e.g. how much xp the Creation Worksheet
-    gave it)."""
-    return FieldsDialog(
-        escape(name),
-        _ability_fields(ability),
-        validate=_ability_problem,
-        live=ability_forms.ability_live(name, virtues_flaws, note),
-        save_label=save_label,
-    )
-
-
-def _param_dialog(
-    title: str,
-    parameters: list[str],
-    choices: dict[str, list[tuple[str, str]]] | None = None,
-) -> FieldsDialog[dict[str, str]]:
-    """Fill in a catalog entry's {placeholders} ("Affinity with {art}"):
-    dismisses with {parameter: value}, values lower-cased. A parameter with
-    `choices` is picked from them; the rest are typed."""
-    return FieldsDialog(
-        title,
-        virtue_forms.param_fields(parameters, choices),
-        save_label="Confirm",
-        build=lambda values: virtue_forms.params_from(parameters, values),
-    )
 
 
 def _lab_choice_dialog(
