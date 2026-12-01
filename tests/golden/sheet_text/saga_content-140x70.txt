@@ -343,12 +343,13 @@
   alogs  3 Goods  4 House Rules  5 Mystery Cults  6 Spells  7 Sessions  8 Scenes  9 Handouts  0 Players
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    Search spell names and descriptions...                                         Source: any      ▼
+    Search spells…                                                                 ▐X▌ Show everything
 
-    Technique: (any) ▼   Form: (any)      ▼   Ritual: any      ▼  Level  from    to
+    Any Technique ▼   Any Form      ▼   Level from to    Any type      ▼   Any Book      ▼
+    Clear filters                                                                        1,317 of 1,317
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
-    ▼ Spells (1317 of 1317)
+    ▼ Spells
 
         Name                           Arts            Level  Range/Duration/Target  Ritual Source
       ○ Boundless Wealth of the Oceans CrAn               20  Touch/Mom/Group        Ritual TME
@@ -398,7 +399,6 @@
       ○ Doublet of Silk, That's Impen… MuAn               15  Touch/Sun/Ind                 MoH
       ○ Gift of Man's Fortitude        MuAn               25  Per/Sun/Ind                   Cal
       ○ Growth of the Creeping Things  MuAn               15  Touch/Sun/Ind                 DE
-      ○ Lion of Outlandish Size        MuAn               15  Per/Sun/Ind (+1 Size)         TtA
 
 
   ▌

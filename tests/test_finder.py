@@ -3,6 +3,7 @@ narrows them, Enter opens the chosen one in the tree, Esc closes it."""
 
 from __future__ import annotations
 
+from screen_helpers import _wait_for_picker_ready
 from support import everything_saga, wait_until
 from textual.widgets import Input
 
@@ -52,6 +53,21 @@ async def test_ctrl_f_finds_a_record_and_enter_opens_it():
             ),
         )
         assert app.screen is workspace
+
+
+async def test_find_fits_80_by_30_keeping_name_and_kind_not_place():
+    saga = everything_saga()
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(80, 30)) as pilot:
+        finder = FinderScreen(saga)
+        app.push_screen(finder)
+        await _wait_for_picker_ready(pilot, app)
+        dialog = finder.query_one("#picker-dialog")
+        assert app.screen.region.contains_region(dialog.region), dialog.region
+        placed = next(e for e in finder._entries if e.kind and e.place)
+        label = finder._label_for(placed)
+        assert placed.name in label and placed.kind in label
+        assert placed.place not in label
 
 
 def _entry(finder: FinderScreen):

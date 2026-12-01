@@ -385,6 +385,11 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Lab Texts (0)
 
+        Search Lab Texts…
+
+        Level from to   ▐X▌ Readable only
+        Clear filters                                                                            0 of 0
+
           Name                      Kind      Te Fo Lvl Author       Sigil      Status      Copy
       (none recorded)
 
@@ -393,11 +398,6 @@
 
           Name                 Type           Subject               Level Quality  Location
         ○ Notes                Other          -                         -       -  Lab: Tower
-
-
-
-
-
 
 
 

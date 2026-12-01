@@ -11,7 +11,7 @@ from tiers import is_screen_test_file
 
 from ars_magica_manager import (
     catalog,
-    neighbour_filter,
+    page_lists,
     paths,
     seat,
     storage,
@@ -132,8 +132,8 @@ def isolated_sagas_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "_in_use", tmp_path)
     # What this "copy" of the app last saw of each saga.
     monkeypatch.setattr(storage, "_last_seen", {})
-    # And how each saga's Region lists are filtered.
-    monkeypatch.setattr(neighbour_filter, "_CURRENT", {})
+    # And how each saga's Region lists and Handouts are filtered.
+    monkeypatch.setattr(page_lists, "_CHOSEN", {})
     # And who is reading: the storyguide, unless a test says otherwise.
     monkeypatch.setattr(viewing, "_in_use", viewing.STORYGUIDE_VIEWER)
     monkeypatch.setattr(viewing, "_saga", None)

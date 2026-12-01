@@ -19,7 +19,16 @@ from .. import familiars as fam
 from .. import possessions as pos
 from .. import sheet_text as st
 from ..arts import FORMS, TECHNIQUES
-from ..commands import Choice, Choose, Command, Form, SectionOps, delete, not_offered
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Form,
+    PickerKind,
+    SectionOps,
+    delete,
+    not_offered,
+)
 from ..form_spec import DialogField, attr, description_field, pairs
 from ..markup import escape
 from ..models import (
@@ -40,7 +49,13 @@ from ..models import (
 from ..rules import creation_access as access
 from ..rules import familiar_seasons, scores
 from . import experimental_effects
-from .ability import ability_fields, ability_from, ability_problem, ability_read
+from .ability import (
+    ability_facets,
+    ability_fields,
+    ability_from,
+    ability_problem,
+    ability_read,
+)
 from .character import (
     characteristics_fields,
     characteristics_from,
@@ -375,6 +390,7 @@ def ability_choices(
             entry,
             st.ability_entry_text(entry),
             entry.category,
+            ability_facets(entry),
             read=ability_read(entry),
         )
         found.append(not_offered(choice, why) if why else choice)
@@ -414,10 +430,14 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
             "Add an Ability",
             lambda: ability_choices(saga, [a.name for a in abilities]),
             chosen,
-            empty="(no more Abilities available)",
+            empty="No more Abilities to take.",
             others=lambda: ability_choices(
                 saga, [a.name for a in abilities], in_play=False
             ),
+            things="Abilities",
+            kind=PickerKind.CATALOG,
+            picker="familiar_ability",
+            catalog="abilities",
         )
 
     def edit(index: int) -> Form:

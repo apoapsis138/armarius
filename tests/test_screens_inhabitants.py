@@ -297,7 +297,8 @@ async def test_a_brand_new_grog_type_person_needs_a_name_but_year_born_may_stay_
         await _open_inh_section(pilot, app, "section-inh-specialist")
         await pilot.press("a")
         await pilot.pause()
-        await pilot.press("enter")  # "(New person...)"
+        # The highlight starts on the first person; up to "(New person...)".
+        await pilot.press("up", "enter")
         await _wait_for_screen(pilot, app, FieldsDialog)
         assert isinstance(app.screen, FieldsDialog)
 
@@ -476,7 +477,8 @@ async def test_craftsperson_score_is_typed_when_there_is_no_sheet_ability():
         await _open_inh_section(pilot, app, "section-inh-craftsperson")
         await pilot.press("a")
         await pilot.pause()
-        await pilot.press("enter")  # (New person): no sheet at all
+        # Up from the first person to (New person): no sheet at all.
+        await pilot.press("up", "enter")
         await pilot.pause()
         _fill(app, name="Travelling Smith", responsibility="Smith", skill_value=6)
         await _save_dialog(pilot, app)

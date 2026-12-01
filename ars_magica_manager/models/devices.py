@@ -79,13 +79,15 @@ class ShapeMaterialDef:
     """A catalog row (shape_material_catalog.json): one shape or material of
     DE's Shape and Material Bonuses Table, its (bonus, effect) pairs, and
     where it comes from. A row with no bonuses keeps the book's text as its
-    `note`."""
+    `note`. `page` is the printed page of `source` it is on (0: not
+    known, as for the saga's own)."""
 
     id: str
     name: str
     bonuses: tuple[tuple[int, str], ...] = ()
     note: str = ""
     source: str = ""
+    page: int = 0
     citation: str = ""
 
     @classmethod

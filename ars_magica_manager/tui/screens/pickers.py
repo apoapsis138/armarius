@@ -4,10 +4,9 @@ Remove/Edit/Restore, and the CSV file picker."""
 from __future__ import annotations
 
 import asyncio
-from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
@@ -15,69 +14,37 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.events import Key
 from textual.widgets import (
     Button,
-    Checkbox,
     DirectoryTree,
     Input,
     Label,
     ListItem,
     ListView,
     OptionList,
-    Select,
     SelectionList,
     Static,
 )
 from textual.widgets.option_list import Option
 
 from ... import catalog, sourcebooks
-from ... import laboratories as labs
-from ... import saga_content as sc
-from ... import sheet_text as st
 from ... import spells as spl
-from ...boon_hook_text import boon_hook_entry_text, boon_hook_names
-from ...forms import covenant as covenant_forms
-from ...forms import virtue as virtue_forms
+from ...catalog_filters import NOTHING_MATCHES_UNFILTERED, nothing_listed
+from ...commands import (
+    RECENT,
+    SPELL_SEARCH_HINT,
+    has_words,
+    search_prompt,
+)
 from ...hosting import ConfinedFolder
 from ...markup import escape
 from ...models import (
-    VIRTUE_FLAW_TIER_COST,
-    Ability,
-    AbilityDef,
-    CovenantBoonHookDef,
-    Laboratory,
-    LabVirtueFlawDef,
     Saga,
     SagaSource,
-    ShapeMaterialBonus,
-    ShapeMaterialDef,
     Spell,
-    VirtueFlawDef,
-    VirtueFlawInstance,
 )
-from ...rules import creation_access as access
-from ...rules.vf_eligibility import VirtueFlawChooser
 from .closing import while_open
-from .fields import FieldsDialog, ModalDialog
-from .prompts import (
-    _ability_dialog,
-    _ability_from,
-    _lab_choice_dialog,
-    _param_dialog,
-    param_choices,
-)
-
-_VIRTUE_FLAW_ITEM_ID_PREFIX = "vf-"
-
-
-_LAB_VIRTUE_FLAW_ITEM_ID_PREFIX = "labvf-"
-
-
-_ABILITY_ITEM_ID_PREFIX = "ability-"
-
+from .fields import ModalDialog
 
 _REMOVAL_ITEM_ID_PREFIX = "remove-"
-
-
-_COVENANT_BOON_HOOK_ITEM_ID_PREFIX = "covbhpick-"
 
 
 class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
@@ -92,12 +59,14 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     Subclasses supply the entry list and how to search/render/activate
     each one; this owns the Input<->list wiring, so that trickier bit
     (live rebuild, keeping the search box focused and typable while
-    letting Down/Enter reach the list) only has to be gotten right once.
+    Up, Down, PgUp, PgDn and Enter reach the list) only has to be gotten
+    right once. Ctrl+L empties the search, the desktop's clear button.
 
-    Subclasses set `PICKER_TITLE`, `EMPTY_MESSAGE` and `SEARCH_PLACEHOLDER`
-    (the defaults for the matching constructor arguments), `LIST_VIEW_ID`
-    (kept distinct per picker, not shared, so existing tests that query e.g.
-    "#vf-picker-list" by id keep working) and the `_load_entries`/
+    Subclasses set `PICKER_TITLE`, `EMPTY_MESSAGE` and `THINGS` (what the
+    list holds, in the plural, which the search prompt names:
+    commands.search_prompt), the defaults for the matching constructor
+    arguments, `LIST_VIEW_ID` (kept distinct per picker, so a test can
+    query its list by id) and the `_load_entries`/
     `_search_text`/`_label_for`/`_item_id`/`_on_entry_selected` hooks below
     (an entry's item id is its option's id). A picker that shows the
     highlighted entry's details under the list sets `DETAILS_HEIGHT` (its
@@ -113,12 +82,15 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     """
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("f3", "toggle_other_books", "Show other books"),
+        Binding("f3", "toggle_other_books", "Show everything"),
+        Binding("ctrl+l", "clear_search", "Clear the search", show=False),
     ]
 
     PICKER_TITLE: ClassVar[str] = "Pick"
-    EMPTY_MESSAGE: ClassVar[str] = "(nothing available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search..."
+    EMPTY_MESSAGE: ClassVar[str] = ""
+    THINGS: ClassVar[str] = ""
+    #: What a search matches besides the name, for the search prompt.
+    SEARCH_HINT: ClassVar[str] = ""
     LIST_VIEW_ID: ClassVar[str] = "picker-list"
     #: The details panel's height in rows; 0: no panel.
     DETAILS_HEIGHT: ClassVar[int] = 0
@@ -143,6 +115,13 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         height: 1fr;
     }
 
+    /* With no details pane to read the rest in, a long row wraps; beside
+       one it ends in "…", one line per entry. */
+    SearchablePickerScreen.-with-details #picker-dialog > OptionList {
+        text-wrap: nowrap;
+        text-overflow: ellipsis;
+    }
+
     #picker-books {
         color: $text-muted;
     }
@@ -162,7 +141,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         title: str = "",
         *,
         empty_message: str = "",
-        search_placeholder: str = "",
+        things: str = "",
+        search_hint: str = "",
         books: frozenset[str] | None = None,
     ) -> None:
         super().__init__()
@@ -178,7 +158,9 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._show_other_books = False
         self._other_books = 0
         self.empty_message = empty_message or self.EMPTY_MESSAGE
-        self.search_placeholder = search_placeholder or self.SEARCH_PLACEHOLDER
+        self.search_placeholder = search_prompt(
+            things or self.THINGS, search_hint or self.SEARCH_HINT
+        )
         self._entries: list[EntryT] = []
         self._by_item_id: dict[str, EntryT] = {}
         #: One refill at a time; a refill a newer query has superseded is
@@ -208,6 +190,11 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     @while_open
     async def on_mount(self) -> None:
         self._entries = self._load_entries()
+        # Show everything (F3) only where it would add something.
+        if self._narrowed and not self._adds_more():
+            self._narrowed = False
+            self.query_one("#picker-books").display = False
+            self.refresh_bindings()
         await self._render_list("")
         self.query_one("#picker-search", Input).focus()
 
@@ -247,6 +234,11 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         """Widgets between the list and the Cancel button."""
         yield from ()
 
+    def _filter_problem(self) -> str:
+        """What is wrong with the filters chosen (catalog_filters.problem),
+        which a list that matches nothing says: "" for none."""
+        return ""
+
     def _candidates(self) -> list[EntryT]:
         """The entries the filters let through, before the search text:
         those from books in play, unless F3 lists the others too."""
@@ -265,6 +257,16 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             return "hidden in this saga"
         return "book not in play"
 
+    def _adds_more(self) -> bool:
+        """Whether F3 would list anything more: an entry out of play."""
+        return not all(self._in_play(e) for e in self._entries)
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        # F3 is left off a list it would add nothing to.
+        if action == "toggle_other_books":
+            return self._narrowed
+        return super().check_action(action, parameters)
+
     def action_toggle_other_books(self) -> None:
         if not self._narrowed:
             return
@@ -274,6 +276,13 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             exclusive=True,
             group="picker-books",
         )
+
+    def action_clear_search(self) -> None:
+        """Empty the search box (the desktop's clear button); the list
+        refills as for any edit."""
+        search = self.query_one("#picker-search", Input)
+        search.value = ""
+        search.focus()
 
     def _update_books_note(self) -> None:
         if not self._narrowed:
@@ -290,11 +299,20 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self.query_one("#picker-books", Static).update(note)
 
     def _match(self, entries: list[EntryT], needle: str) -> list[EntryT]:
-        """The `entries` the (lower-cased) search text matches, in order."""
-        return [e for e in entries if needle in self._search_text(e).lower()]
+        """The `entries` with every word of the search text, in order."""
+        return [e for e in entries if has_words(self._search_text(e), needle)]
 
     def _filled(self, shown: list[EntryT]) -> None:
         """Called with the entries listed after each refill."""
+
+    def _filtering(self) -> bool:
+        """Whether a filter narrows the list now."""
+        return False
+
+    def _is_action(self, entry: EntryT) -> bool:
+        """Whether `entry` does something rather than name a record: the
+        highlight starts on the first entry that isn't one."""
+        return False
 
     def _heading(self, entry: EntryT) -> str:
         """The heading `entry` is listed under ("": none); a heading is
@@ -346,7 +364,14 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         if not self._entries:
             self._filled([])
             self._show_details(None)
-            option_list.add_option(Option(self.empty_message, disabled=True))
+            said = nothing_listed(
+                narrowed=False,
+                can_show_more=False,
+                filtered=False,
+                own=self.empty_message,
+                key="F3",
+            )
+            option_list.add_option(Option(escape(said), disabled=True))
             return
 
         needle = query.strip().lower()
@@ -354,20 +379,34 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._update_books_note()
         matches = self._match(candidates, needle) if needle else candidates
         self._filled(matches)
-        self._show_details(matches[0] if matches else None)
+        # What the list says under it, as the desktop decides it too.
+        said = nothing_listed(
+            listed=len(matches),
+            records=sum(not self._is_action(e) for e in matches),
+            narrowed=bool(needle) or self._filtering(),
+            can_show_more=self._narrowed and not self._show_other_books,
+            filtered=self._filtering(),
+            problem=self._filter_problem(),
+            own=self.empty_message,
+            key="F3",
+        )
+        nothing = Option(escape(said), disabled=True)
         if not matches:
-            message = (
-                f"(no matches for {escape(repr(query))})"
-                if needle
-                else "(nothing matches the filters)"
-            )
-            option_list.add_option(Option(message, disabled=True))
+            self._show_details(None)
+            option_list.add_option(nothing)
             return
+        first = next((e for e in matches if not self._is_action(e)), None)
+        self._show_details(first if first is not None else matches[0])
 
-        options = []
+        options: list[Option | None] = []
         heading = ""
         for entry in matches:
-            if (under := self._heading(entry)) and under != heading:
+            under = self._heading(entry)
+            if heading == RECENT and under != RECENT:
+                # A rule after the recent entries (None draws one), so what
+                # follows doesn't read as recent too.
+                options.append(None)
+            if under and under != heading:
                 options.append(Option(f"[b]{escape(under)}[/]", disabled=True))
             heading = under
             item_id = self._item_id(entry)
@@ -376,10 +415,12 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             if not self._in_play(entry):
                 label += f"  [dim]({self._out_of_play_note(entry)})[/]"
             options.append(Option(label, id=item_id))
+        if said:
+            # No record is listed, only actions: the list still says why.
+            options.append(nothing)
         option_list.add_options(options)
-        option_list.highlighted = next(
-            index for index, option in enumerate(options) if not option.disabled
-        )
+        lead = first if first is not None else matches[0]
+        option_list.highlighted = option_list.get_option_index(self._item_id(lead))
 
     async def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "picker-search":
@@ -394,19 +435,24 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         if option is not None:
             await self._activate(option.id)
 
+    #: The keys the search box hands to the list, with what each does there.
+    _LIST_KEYS: ClassVar[dict[str, Callable[[OptionList], None]]] = {
+        "up": OptionList.action_cursor_up,
+        "down": OptionList.action_cursor_down,
+        "pageup": OptionList.action_page_up,
+        "pagedown": OptionList.action_page_down,
+    }
+
     def on_key(self, event: Key) -> None:
-        # Input has no "down" binding of its own, so it would otherwise
-        # just bubble and do nothing -- forward it to move focus into the
-        # (already-filtered) list, the natural next step after typing.
-        if event.key != "down":
+        # Input has no binding for these, so they bubble here: they move
+        # the (already-filtered) list while focus stays in the box, so
+        # typing and choosing need no Tab between them (Enter chooses the
+        # highlighted entry).
+        move = self._LIST_KEYS.get(event.key)
+        if move is None or self.focused is not self.query_one("#picker-search"):
             return
-        search = self.query_one("#picker-search", Input)
-        if self.focused is not search:
-            return
-        option_list = self._option_list()
-        if option_list.option_count:
-            option_list.focus()
-            event.stop()
+        move(self._option_list())
+        event.stop()
 
     # -- selection / dismissal --
 
@@ -439,615 +485,6 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._on_entry_selected(entry)
 
 
-#: The picker's "Show" choices: one side of the ledger, or both.
-_VF_SIDES: list[tuple[str, str]] = [
-    ("Virtues", "Virtue"),
-    ("Flaws", "Flaw"),
-    ("Virtues & Flaws", "both"),
-]
-_VF_SIDE_TITLES: dict[str, str] = {
-    "Virtue": "Add a Virtue",
-    "Flaw": "Add a Flaw",
-    "both": "Add a Virtue or Flaw",
-}
-#: The core book's Virtue/Flaw types, listed first in the Type filter.
-_VF_CORE_TYPES: tuple[str, ...] = (
-    "General",
-    "Hermetic",
-    "Supernatural",
-    "Social Status",
-    "Personality",
-    "Story",
-    "Tainted",
-)
-
-
-def _vf_types(entries: Sequence[VirtueFlawDef]) -> list[str]:
-    """Every printed type among `entries`: the core book's in its order,
-    then the supplements' alphabetically."""
-    printed = {t for e in entries for t in (e.category, *e.extra_categories)}
-    core = [t for t in _VF_CORE_TYPES if t in printed]
-    return core + sorted(printed - set(core))
-
-
-def _hidden_note(entry: Any) -> str:
-    """Why nobody in particular can take `entry`: the saga hides it."""
-    return "hidden in this saga" if catalog.hidden(entry) else ""
-
-
-class VirtueFlawPickerScreen(
-    SearchablePickerScreen[VirtueFlawDef, VirtueFlawInstance | None]
-):
-    """Pick a character Virtue/Flaw from the catalog, prompting for
-    parameters if needed. Dismisses with the new instance, or None if
-    cancelled.
-
-    Opened on one side (Virtues or Flaws, from the section it was launched
-    from), with a filter bar: that side or both (F2 cycles), a printed type,
-    a tier, and whether to list the entries `chooser` can't take (F3), each
-    marked with why (VirtueFlawChooser). The search also matches
-    each entry's summary, which shows under the list for the chosen row.
-
-    Laboratories have their own, separate Virtue/Flaw catalog and picker
-    -- see LabVirtueFlawPickerScreen -- since a lab's Virtues & Flaws
-    (ArM5 Covenants, Chapter 9) are a completely different list from a character's
-    (Chapter 4), even though both use the same VirtueFlawInstance shape
-    and Free/Minor/Major tiers.
-    """
-
-    EMPTY_MESSAGE: ClassVar[str] = "(no more Virtues/Flaws available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search names, types and summaries..."
-    LIST_VIEW_ID: ClassVar[str] = "vf-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 12
-
-    BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("f2", "cycle_side", "Virtues/Flaws/Both"),
-        Binding("f3", "toggle_ineligible", "Show ineligible"),
-    ]
-
-    DEFAULT_CSS = """
-    VirtueFlawPickerScreen #picker-search {
-        margin-bottom: 0;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-filters {
-        width: 1fr;
-        height: 1;
-        margin: 1 0 0 0;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-filters Select {
-        margin-right: 2;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-side {
-        width: 19;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-type {
-        width: 28;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-tier {
-        width: 14;
-    }
-
-    VirtueFlawPickerScreen #vf-picker-status {
-        color: $text-muted;
-        margin-bottom: 1;
-    }
-    """
-
-    def __init__(
-        self,
-        taken: Sequence[VirtueFlawInstance] = (),
-        *,
-        side: str = "both",
-        chooser: VirtueFlawChooser | None = None,
-        own_abilities: Sequence[str] = (),
-        refusal: Callable[[VirtueFlawInstance], str] | None = None,
-    ) -> None:
-        super().__init__(_VF_SIDE_TITLES[side])
-        #: The character's own Abilities, offered with the catalog's when a
-        #: Virtue or Flaw names an {ability}.
-        self._own_abilities = list(own_abilities)
-        #: The character's Virtues & Flaws: an entry already taken is only
-        #: offered again if it is repeatable (catalog.virtue_flaw_offerable),
-        #: and a repeat is refused past its limits once its parameters are
-        #: known (catalog.virtue_flaw_repeat_refusal).
-        self._taken = list(taken)
-        #: Who is choosing; None: nobody in particular, everything is offered.
-        self._chooser = chooser
-        #: Why the chooser can't take an entry with given parameters, from
-        #: their own scores ("Great Intelligence needs Intelligence at
-        #: +3"); "" if they can. Choices it refuses are not offered.
-        self._instance_refusal = refusal
-        self._catalog = catalog.virtue_flaws_by_name(catalog.load_virtue_flaw_catalog())
-        #: Why the chooser can't take an entry, by id ("" if it can).
-        self._refusals: dict[str, str] = {}
-        # The filters: "Virtue", "Flaw" or "both"; a printed type and a
-        # tier (None: any); and whether ineligible entries are listed.
-        self._side = side
-        self._type: str | None = None
-        self._tier: str | None = None
-        self._show_ineligible = False
-        self._hidden = 0
-
-    # -- the filter bar --
-
-    def _compose_filters(self) -> ComposeResult:
-        with Horizontal(id="vf-picker-filters"):
-            yield Select(
-                _VF_SIDES,
-                value=self._side,
-                allow_blank=False,
-                id="vf-picker-side",
-                compact=True,
-            )
-            yield Select(
-                [(t, t) for t in _vf_types(self._catalog)],
-                prompt="Type: any",
-                id="vf-picker-type",
-                compact=True,
-            )
-            yield Select(
-                [(tier, tier) for tier in VIRTUE_FLAW_TIER_COST],
-                prompt="Tier: any",
-                id="vf-picker-tier",
-                compact=True,
-            )
-            yield Checkbox("Show ineligible", id="vf-picker-ineligible", compact=True)
-        yield Static(id="vf-picker-status")
-
-    def action_cycle_side(self) -> None:
-        sides = [value for _, value in _VF_SIDES]
-        following = sides[(sides.index(self._side) + 1) % len(sides)]
-        self.query_one("#vf-picker-side", Select).value = following
-
-    def action_toggle_ineligible(self) -> None:
-        self.query_one("#vf-picker-ineligible", Checkbox).toggle()
-
-    async def on_select_changed(self, event: Select.Changed) -> None:
-        event.stop()
-        value = event.value if isinstance(event.value, str) else None
-        before = (self._side, self._type, self._tier)
-        if event.select.id == "vf-picker-side" and value is not None:
-            self._side = value
-            self.query_one("#picker-title", Label).update(_VF_SIDE_TITLES[value])
-        elif event.select.id == "vf-picker-type":
-            self._type = value
-        elif event.select.id == "vf-picker-tier":
-            self._tier = value
-        if (self._side, self._type, self._tier) != before:
-            await self._refilter()
-
-    async def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
-        event.stop()
-        self._show_ineligible = event.value
-        await self._refilter()
-
-    async def _refilter(self) -> None:
-        if self.is_mounted:
-            await self._render_list(self.query_one("#picker-search", Input).value)
-
-    # -- the searchable list --
-
-    def _load_entries(self) -> list[VirtueFlawDef]:
-        entries = [
-            entry
-            for entry in self._catalog
-            if catalog.virtue_flaw_offerable(entry, self._taken)
-        ]
-        chooser = self._chooser
-        self._refusals = {
-            entry.id: (chooser.refusal(entry) if chooser else _hidden_note(entry))
-            or self._no_choice_left(entry)
-            for entry in entries
-        }
-        return entries
-
-    def _choices(self, entry: VirtueFlawDef) -> dict[str, list[tuple[str, str]]]:
-        """The parameter choices offered for `entry`: a lone parameter's
-        values the chooser's own refusal turns down are left out."""
-        found = param_choices(entry, self._taken, self._own_abilities)
-        refusal = self._instance_refusal
-        if refusal is not None and len(entry.parameters) == 1:
-            param = entry.parameters[0]
-            if param in found:
-                found[param] = [
-                    (label, value)
-                    for label, value in found[param]
-                    if not refusal(VirtueFlawInstance(entry.id, {param: value}))
-                ]
-        return found
-
-    def _no_choice_left(self, entry: VirtueFlawDef) -> str:
-        """Why `entry` is ineligible when the chooser's own refusal turns
-        down every value of its lone parameter ("" otherwise)."""
-        if self._instance_refusal is None or len(entry.parameters) != 1:
-            return ""
-        param = entry.parameters[0]
-        if param != "characteristic":
-            return ""
-        if self._choices(entry).get(param):
-            return ""
-        return "no Characteristic qualifies"
-
-    def _candidates(self) -> list[VirtueFlawDef]:
-        listed = [
-            entry
-            for entry in self._entries
-            if self._side in ("both", entry.side)
-            and (
-                self._type is None
-                or self._type in (entry.category, *entry.extra_categories)
-            )
-            and self._tier in (None, entry.tier)
-        ]
-        eligible = [entry for entry in listed if not self._refusals[entry.id]]
-        self._hidden = len(listed) - len(eligible)
-        return listed if self._show_ineligible else eligible
-
-    def _match(self, entries: list[VirtueFlawDef], needle: str) -> list[VirtueFlawDef]:
-        """Entries whose name matches come first, then the rest (their type
-        or summary matches)."""
-        matches = super()._match(entries, needle)
-        return sorted(matches, key=lambda entry: needle not in entry.name.lower())
-
-    def _filled(self, shown: list[VirtueFlawDef]) -> None:
-        if self._show_ineligible:
-            hidden = f"{self._hidden} ineligible marked (F3 hides them)"
-        else:
-            hidden = f"{self._hidden} ineligible hidden (F3 shows them)"
-        self.query_one("#vf-picker-status", Static).update(
-            f"{len(shown)} listed, {hidden}.  F2: Virtues / Flaws / Both"
-        )
-
-    def _details(self, entry: VirtueFlawDef) -> str:
-        """The entry's book text (its summary if it has none), source and
-        (if any) why it's ineligible."""
-        facts = [f"Source: {entry.source}"]
-        if refusal := self._refusals.get(entry.id):
-            facts.append(f"Ineligible: {refusal}")
-        text = entry.description or entry.summary
-        return f"[dim]{escape('   '.join(facts))}[/]\n{escape(text)}"
-
-    def _search_text(self, entry: VirtueFlawDef) -> str:
-        return (
-            f"{entry.name} {entry.type} {entry.category_label} {entry.tier} "
-            f"{entry.summary}"
-        )
-
-    def _label_for(self, entry: VirtueFlawDef) -> str:
-        needs = catalog.needs_note(entry.name, entry.parameters)
-        facts = f"{entry.tier} {entry.type}, {entry.category_label}"
-        label = escape(f"{catalog.blank_name(entry.name)}  [{facts}]{needs}")
-        if refusal := self._refusals.get(entry.id):
-            label += f"  [dim]({escape(refusal)})[/]"
-        return label
-
-    def _item_id(self, entry: VirtueFlawDef) -> str:
-        return f"{_VIRTUE_FLAW_ITEM_ID_PREFIX}{entry.id}"
-
-    def _on_entry_selected(self, entry: VirtueFlawDef) -> None:
-        if not entry.parameters:
-            self._add(entry, {})
-            return
-
-        def handle_params(params: dict[str, str] | None) -> None:
-            if params is not None:
-                self._add(entry, params)
-
-        self.app.push_screen(
-            _param_dialog(
-                catalog.blank_name(entry.name), entry.parameters, self._choices(entry)
-            ),
-            handle_params,
-        )
-
-    def _add(self, entry: VirtueFlawDef, params: dict[str, str]) -> None:
-        """Dismiss with the new instance, unless it's a repeat the book
-        doesn't allow: then say why and stay open to pick again."""
-        instance = VirtueFlawInstance(vf_id=entry.id, params=params)
-        refusal = catalog.virtue_flaw_repeat_refusal(entry, self._taken, params)
-        if not refusal and self._instance_refusal is not None:
-            refusal = self._instance_refusal(instance)
-        if refusal:
-            self.app.notify(refusal, severity="warning")
-            return
-        self.dismiss(instance)
-
-
-class LabVirtueFlawPickerScreen(
-    SearchablePickerScreen[LabVirtueFlawDef, VirtueFlawInstance | None]
-):
-    """Pick a Laboratory Virtue/Flaw from the lab catalog (ArM5 Covenants, Chapter 9
-    -- Structure/Outfittings/Supernatural). Dismisses with the new
-    instance, or None if cancelled.
-
-    An entry that asks for something (a Specialization, a Servant's grog
-    or Intelligence) opens _lab_choice_dialog. `repeatable` entries (asterisked in the
-    book -- Feature*, Person*, etc.) aren't excluded just because one's
-    already attached, the same way templated character entries aren't.
-    """
-
-    PICKER_TITLE: ClassVar[str] = "Add a Laboratory Virtue or Flaw"
-    EMPTY_MESSAGE: ClassVar[str] = "(no more Virtues/Flaws available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search Laboratory Virtues & Flaws..."
-    LIST_VIEW_ID: ClassVar[str] = "lab-vf-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 10
-
-    def __init__(
-        self,
-        exclude_ids: set[str] | None = None,
-        *,
-        books: frozenset[str] | None = None,
-        saga: Saga | None = None,
-        lab: Laboratory | None = None,
-    ) -> None:
-        super().__init__(books=books)
-        self._exclude_ids = exclude_ids or set()
-        self._saga, self._lab = saga, lab
-
-    def _load_entries(self) -> list[LabVirtueFlawDef]:
-        return [
-            entry
-            for entry in catalog.load_lab_virtue_flaw_catalog()
-            if entry.repeatable or entry.id not in self._exclude_ids
-        ]
-
-    def _search_text(self, entry: LabVirtueFlawDef) -> str:
-        return f"{entry.name} {entry.type} {entry.category} {entry.tier}"
-
-    def _label_for(self, entry: LabVirtueFlawDef) -> str:
-        return f"{entry.name}  [{entry.type}, {entry.tier}, cost {entry.cost}]"
-
-    def _item_id(self, entry: LabVirtueFlawDef) -> str:
-        return f"{_LAB_VIRTUE_FLAW_ITEM_ID_PREFIX}{entry.id}"
-
-    def _source(self, entry: LabVirtueFlawDef) -> str:
-        return entry.source
-
-    def _details(self, entry: LabVirtueFlawDef) -> str:
-        return labs.vf_entry_text(entry)
-
-    def _on_entry_selected(self, entry: LabVirtueFlawDef) -> None:
-        if not virtue_forms.lab_needs_input(entry):
-            self.dismiss(VirtueFlawInstance(vf_id=entry.id))
-            return
-
-        def handle_choice(params: dict[str, str] | None) -> None:
-            if params is not None:
-                self.dismiss(VirtueFlawInstance(vf_id=entry.id, params=params))
-
-        self.app.push_screen(
-            _lab_choice_dialog(entry, self._saga, self._lab), handle_choice
-        )
-
-
-class CovenantBoonHookPickerScreen(
-    SearchablePickerScreen[CovenantBoonHookDef, VirtueFlawInstance | None]
-):
-    """Pick a covenant Boon or Hook (ArM5 Chapter 6) from the catalog, then
-    optionally name what it applies to (which Edifice, which contested
-    resource...). Dismisses with the new VirtueFlawInstance, or None if
-    cancelled.
-
-    One picker for either kind: `kind` is "Boon" or "Hook". Nothing is
-    hidden or blocked: entries already attached are marked "(taken)" but
-    can be taken again (a covenant may well have two Edifices), and
-    prerequisites and exclusions are shown as notes only.
-    """
-
-    LIST_VIEW_ID: ClassVar[str] = "covbh-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 10
-
-    def __init__(
-        self,
-        kind: str,
-        attached_ids: list[str] | None = None,
-        *,
-        books: frozenset[str] | None = None,
-    ) -> None:
-        super().__init__(
-            f"Add a {kind}",
-            empty_message=f"(no more {kind}s available)",
-            search_placeholder=f"Search {kind}s...",
-            books=books,
-        )
-        self.kind = kind
-        self._taken = Counter(attached_ids or [])
-        self._by_id = catalog.load_covenant_boon_hook_catalog_by_id()
-
-    def _load_entries(self) -> list[CovenantBoonHookDef]:
-        return sorted(
-            (entry for entry in self._by_id.values() if entry.type == self.kind),
-            key=catalog.boon_hook_sort_key,
-        )
-
-    def _search_text(self, entry: CovenantBoonHookDef) -> str:
-        return f"{entry.name} {entry.category} {entry.tier} {entry.description}"
-
-    def _names(self, ids: list[str]) -> str:
-        return boon_hook_names(ids, self._by_id)
-
-    def _label_for(self, entry: CovenantBoonHookDef) -> str:
-        facts = [entry.category] if entry.category else []
-        facts.append(entry.tier)
-        if entry.cost:
-            facts.append(f"{abs(entry.cost):g} pt")
-        label = f"{entry.name}  [{', '.join(facts)}]"
-        if entry.requires:
-            label += f"  (requires: {self._names(entry.requires)})"
-        if entry.requires_any:
-            label += f"  (requires one of: {self._names(entry.requires_any)})"
-        if entry.excludes:
-            label += f"  (not with: {self._names(entry.excludes)})"
-        if entry.unknown:
-            label += "  (may be Unknown)"
-        if self._taken[entry.id]:
-            label += f"  (taken x{self._taken[entry.id]})"
-        return label
-
-    def _item_id(self, entry: CovenantBoonHookDef) -> str:
-        return f"{_COVENANT_BOON_HOOK_ITEM_ID_PREFIX}{entry.id}"
-
-    def _source(self, entry: CovenantBoonHookDef) -> str:
-        return entry.source
-
-    def _details(self, entry: CovenantBoonHookDef) -> str:
-        return boon_hook_entry_text(entry, self._by_id)
-
-    def _on_entry_selected(self, entry: CovenantBoonHookDef) -> None:
-        def handle_detail(result: dict[str, Any] | None) -> None:
-            if result is None:
-                return  # cancelled: back to the picker
-            params = covenant_forms.boon_hook_entry_params(entry, result)
-            self.dismiss(VirtueFlawInstance(vf_id=entry.id, params=params))
-
-        self.app.push_screen(
-            FieldsDialog(
-                f"{self.kind}: {escape(entry.name)}",
-                covenant_forms.boon_hook_entry_fields(entry),
-            ),
-            handle_detail,
-        )
-
-
-class AbilityPickerScreen(SearchablePickerScreen[AbilityDef, Ability | None]):
-    """Pick an Ability from the catalog, resolve any parameter, set score/specialty.
-
-    Non-templated entries already held are excluded (no point in a second
-    "Athletics" row); templated entries ("Craft: {craft}") stay available
-    since a character can hold several distinct instances of the same
-    family. Dismisses with the new Ability, or None if cancelled.
-    """
-
-    PICKER_TITLE: ClassVar[str] = "Add an Ability"
-    EMPTY_MESSAGE: ClassVar[str] = "(no more Abilities available)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search Abilities..."
-    LIST_VIEW_ID: ClassVar[str] = "ability-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 10
-
-    def __init__(
-        self,
-        exclude_names: set[str] | None = None,
-        *,
-        books: frozenset[str] | None = None,
-        virtues_flaws: Sequence[VirtueFlawInstance] = (),
-        ask_details: bool = True,
-        only: Collection[str] | None = None,
-    ) -> None:
-        """`ask_details`: False dismisses with the chosen Ability at once,
-        with no xp or Specialty asked (a form that only needs which one).
-        `only`: offer just the Abilities of these catalog names (a
-        tradition's own)."""
-        super().__init__(books=books)
-        self._exclude_names = exclude_names or set()
-        self._only = None if only is None else set(only)
-        # the owner's, for Puissant and Affinity in the xp's live score
-        self._virtues_flaws = virtues_flaws
-        self._ask_details = ask_details
-
-    def _load_entries(self) -> list[AbilityDef]:
-        entries = catalog.abilities_to_offer(self._exclude_names)
-        if self._only is None:
-            return entries
-        return [e for e in entries if e.name in self._only]
-
-    def _search_text(self, entry: AbilityDef) -> str:
-        return f"{entry.name} {entry.category}"
-
-    def _label_for(self, entry: AbilityDef) -> str:
-        needs = catalog.needs_note(entry.name, entry.parameters)
-        return f"{catalog.blank_name(entry.name)}  [{entry.category}]{needs}"
-
-    def _item_id(self, entry: AbilityDef) -> str:
-        return f"{_ABILITY_ITEM_ID_PREFIX}{entry.id}"
-
-    def _source(self, entry: AbilityDef) -> str:
-        return entry.source
-
-    def _details(self, entry: AbilityDef) -> str:
-        return st.ability_entry_text(entry)
-
-    def _on_entry_selected(self, entry: AbilityDef) -> None:
-        if entry.parameters:
-
-            def handle_params(params: dict[str, str] | None) -> None:
-                if params is not None:
-                    self._prompt_details(
-                        catalog.resolve_ability_name(entry, params), entry.category
-                    )
-
-            self.app.push_screen(
-                _param_dialog(catalog.blank_name(entry.name), entry.parameters),
-                handle_params,
-            )
-        else:
-            self._prompt_details(entry.name, entry.category)
-
-    def _prompt_details(self, name: str, category: str) -> None:
-        if not self._ask_details:
-            self.dismiss(
-                Ability(
-                    name=name,
-                    category=category,
-                    xp_table=access.ability_xp_table(name),
-                )
-            )
-            return
-
-        def handle_ability(result: dict[str, Any] | None) -> None:
-            if result is not None:
-                self.dismiss(_ability_from(name, category, result))
-
-        self.app.push_screen(
-            _ability_dialog(name, None, self._virtues_flaws, save_label="Confirm"),
-            handle_ability,
-        )
-
-
-class CatalogEntryPickerScreen(SearchablePickerScreen[Any, str | None]):
-    """Pick a shared entry of one catalog (saga_content.CATALOGS) for the
-    saga to hide: every entry not hidden yet, whatever its book, searchable
-    by name or book. Dismisses with the entry's id."""
-
-    PICKER_TITLE: ClassVar[str] = "Hide an Entry"
-    EMPTY_MESSAGE: ClassVar[str] = "(every entry is hidden already)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search by name or book..."
-    LIST_VIEW_ID: ClassVar[str] = "catalog-entry-picker-list"
-
-    def __init__(self, saga: Saga, key: str) -> None:
-        info = sc.CATALOGS[key]
-        super().__init__(f"Hide an Entry: {info.label}")
-        # Lists every entry: what's hidden or out of play is the point here.
-        self._narrowed = False
-        self._saga = saga
-        self._key = key
-
-    def _load_entries(self) -> list[Any]:
-        hidden = set(self._saga.hidden_entries.get(self._key, ()))
-        entries = sc.CATALOGS[self._key].shared()
-        return sorted((e for e in entries if e.id not in hidden), key=lambda e: e.name)
-
-    def _in_play(self, entry: Any) -> bool:
-        return True
-
-    def _search_text(self, entry: Any) -> str:
-        return f"{entry.name} {getattr(entry, 'source', '')}"
-
-    def _label_for(self, entry: Any) -> str:
-        source = getattr(entry, "source", "")
-        return escape(f"{entry.name}  [{source}]" if source else entry.name)
-
-    def _item_id(self, entry: Any) -> str:
-        return f"hide-{entry.id}"
-
-    def _on_entry_selected(self, entry: Any) -> None:
-        self.dismiss(entry.id)
-
-
 class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     """Pick a spell -- for a Lab Text or Casting Tablet, or a spell a magus
     knows: every spell there is (the catalog, the saga's own, any magus's
@@ -1058,8 +495,9 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     an informed one."""
 
     PICKER_TITLE: ClassVar[str] = "Choose the spell"
-    EMPTY_MESSAGE: ClassVar[str] = "(no spells)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search spells by name or Arts (e.g. CrIg)..."
+    EMPTY_MESSAGE: ClassVar[str] = "No spells to choose."
+    THINGS: ClassVar[str] = "spells"
+    SEARCH_HINT: ClassVar[str] = SPELL_SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "spell-chooser-list"
     DETAILS_HEIGHT: ClassVar[int] = 12
 
@@ -1115,57 +553,6 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
         self.dismiss(entry.id)
 
 
-class ShapeMaterialPickerScreen(
-    SearchablePickerScreen[
-        tuple[ShapeMaterialDef, int | None], ShapeMaterialBonus | None
-    ]
-):
-    """Pick one bonus from DE's Shape and Material Bonuses Table:
-    a row per (shape or material, bonus), searchable by either. Dismisses
-    with the bonus as a ShapeMaterialBonus (a row with no bonus, e.g. Living
-    Tree, gives its note and +0)."""
-
-    PICKER_TITLE: ClassVar[str] = "Choose a Shape & Material bonus"
-    EMPTY_MESSAGE: ClassVar[str] = "(no bonuses)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "Search shapes, materials or effects..."
-    LIST_VIEW_ID: ClassVar[str] = "shape-material-list"
-
-    def _load_entries(self) -> list[tuple[ShapeMaterialDef, int | None]]:
-        entries: list[tuple[ShapeMaterialDef, int | None]] = []
-        for row in catalog.load_shape_material_catalog():
-            if not row.bonuses:
-                entries.append((row, None))
-            entries += [(row, index) for index in range(len(row.bonuses))]
-        return entries
-
-    @staticmethod
-    def _bonus(entry: tuple[ShapeMaterialDef, int | None]) -> ShapeMaterialBonus:
-        row, index = entry
-        if index is None:
-            return ShapeMaterialBonus(0, row.note, row.name)
-        bonus, effect = row.bonuses[index]
-        return ShapeMaterialBonus(bonus, effect, row.name)
-
-    def _search_text(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        bonus = self._bonus(entry)
-        return f"{bonus.shape} {bonus.applies_to}"
-
-    def _label_for(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        bonus = self._bonus(entry)
-        figure = f"{bonus.bonus:+d} " if entry[1] is not None else ""
-        return f"{escape(bonus.shape)}  [dim]{figure}{escape(bonus.applies_to)}[/]"
-
-    def _item_id(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        row, index = entry
-        return f"smpick-{row.id}-{'note' if index is None else index}"
-
-    def _source(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        return entry[0].source
-
-    def _on_entry_selected(self, entry: tuple[ShapeMaterialDef, int | None]) -> None:
-        self.dismiss(self._bonus(entry))
-
-
 class RemovalPickerScreen(ModalDialog[int | None]):
     """Pick one entry from a list of display labels, by index.
 
@@ -1202,7 +589,7 @@ class RemovalPickerScreen(ModalDialog[int | None]):
     def on_mount(self) -> None:
         list_view = self.query_one("#removal-picker-list", ListView)
         if not self.labels:
-            list_view.append(ListItem(Label("(nothing to remove)")))
+            list_view.append(ListItem(Label(NOTHING_MATCHES_UNFILTERED)))
             return
 
         for index, label in enumerate(self.labels):
@@ -1230,7 +617,8 @@ class SourcebookPickerScreen(ModalDialog[list[str] | None]):
 
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("f2", "tick_all", "All"),
-        Binding("f3", "tick_none", "None"),
+        # F3 is Show everything in every picker, so None is F4.
+        Binding("f4", "tick_none", "None"),
     ]
 
     DEFAULT_CSS = """
@@ -1291,7 +679,7 @@ class SourcebookPickerScreen(ModalDialog[list[str] | None]):
             )
             yield Static(
                 f"{sourcebooks.SOURCEBOOKS[sourcebooks.CORE]} is always in play. "
-                "Space ticks a book; F2 ticks all, F3 none.",
+                "Space ticks a book; F2 ticks all, F4 none.",
                 id="books-hint",
             )
             with Horizontal(id="books-buttons"):

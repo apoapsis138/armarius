@@ -3,7 +3,7 @@ section, a click that focuses before it collapses, the tab numbers, Esc stepping
 / e / d everywhere, the More and New menus, / to filter, and what the footer and the row
 above it say."""
 
-from screen_helpers import _show_tab
+from screen_helpers import _open_section, _show_tab
 from support import NODES, everything_saga, menu, screen_lines, wait_until
 from textual.widgets import Button, Collapsible, Input, TabbedContent, Tree
 from textual.widgets._collapsible import CollapsibleTitle
@@ -17,6 +17,7 @@ from ars_magica_manager.tui.screens import (
     SelectableList,
     WorkspaceScreen,
 )
+from ars_magica_manager.tui.screens.pickers import CsvFilePickerScreen
 from ars_magica_manager.tui.screens.prompts import MenuScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 from ars_magica_manager.tui.screens.widgets import (
@@ -449,9 +450,15 @@ async def test_more_on_the_saga_offers_import_export_and_set_date():
         assert app.screen.title_text == "Set the Saga's Date"
         await pilot.press("escape")
         assert await wait_until(pilot, lambda: app.screen is workspace)
+        # What to import is a menu (a few things to do next), each with its
+        # detail; its first entry, Books, goes on to choose the file.
         await menu(pilot, app, "m", "Import")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
         assert app.screen.help_id == "import-data"
+        await pilot.press("1")
+        assert await wait_until(
+            pilot, lambda: isinstance(app.screen, CsvFilePickerScreen)
+        )
 
 
 async def test_more_on_a_record_offers_export_and_its_mode():
@@ -544,6 +551,18 @@ async def test_slash_moves_to_the_spell_search():
         workspace = await _open(pilot, app, "character")
         assert not workspace.check_action("filter", ())
         assert "Filter" not in _footer(app)
+
+
+async def test_slash_on_known_spells_moves_to_their_search():
+    storage.save_saga(everything_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        await _open(pilot, app, "character")
+        await _open_section(pilot, app, "section-known-spells")
+        assert await wait_until(pilot, lambda: "/ Filter" in _footer(app))
+        await pilot.press("slash")
+        search = app.screen.query_one("#known-spell-search", Input)
+        assert await wait_until(pilot, lambda: app.focused is search)
 
 
 # -- The footer and the row above it ---------------------------

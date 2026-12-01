@@ -22,8 +22,12 @@ from ars_magica_manager.models import (
     Book,
     Character,
     Characteristics,
+    Combatant,
     Covenant,
+    Creature,
     Familiar,
+    Fight,
+    FightSide,
     HermeticBackground,
     KnownSpell,
     LabCharacteristics,
@@ -178,25 +182,6 @@ async def _select(pilot, app, data) -> None:
 
 async def _open_workspace(pilot) -> None:
     await pilot.press("enter")  # picker -> workspace
-    await pilot.pause()
-
-
-async def _select_vf_picker_entry(pilot, app, vf_id: str) -> None:
-    """Highlight and activate a VirtueFlawPickerScreen entry by catalog id.
-
-    The catalog now has 600+ entries, so most are well outside the picker
-    dialog's visible/scrolled area -- pixel-coordinate pilot.click() raises
-    OutOfBounds for anything not currently on screen. Highlighting it and
-    pressing enter selects it the same way a real click/enter would,
-    without needing the item to be visible.
-    """
-    target_id = f"vf-{vf_id}"
-    if target_id not in app.screen.shown_ids():
-        raise AssertionError(f"{target_id!r} not found in Virtue/Flaw picker list")
-    app.screen.highlight(target_id)
-    app.screen.query_one("#vf-picker-list").focus()
-    await pilot.pause()
-    await pilot.press("enter")
     await pilot.pause()
 
 
@@ -739,3 +724,30 @@ async def _pick_csv(pilot, app, path: str) -> None:
     box.focus()
     await pilot.press("enter")
     await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+
+
+def _fray(saga: Saga) -> Fight:
+    """A fight of _saga_with_people's magus and a grog against a Bestiary
+    creature and a figure typed in, the creature added to the saga."""
+    saga.creatures.append(Creature(id="dog", name="Black Dog"))
+    fight = Fight(
+        "Fray at the ford",
+        sides=[
+            FightSide(
+                "Ours",
+                combatants=[
+                    Combatant("Corvinus", "character", "mag1"),
+                    Combatant("Old Thomae", "character", "grog1"),
+                ],
+            ),
+            FightSide(
+                "Theirs",
+                combatants=[
+                    Combatant("Black Dog", "creature", "dog"),
+                    Combatant("Bandit"),
+                ],
+            ),
+        ],
+    )
+    saga.fights.append(fight)
+    return fight

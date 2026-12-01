@@ -13,7 +13,7 @@ from typing import Any
 
 from .. import catalog, covenant_diary
 from .. import inhabitants as inh
-from ..commands import Choice, Choose, Confirm, Form, SectionOps, notes
+from ..commands import Choice, Choose, Confirm, Form, PickerKind, SectionOps, notes
 from ..form_spec import DialogField, description_field, pairs, year_born_field
 from ..markup import add_title, escape
 from ..models import (
@@ -601,12 +601,14 @@ def add_inhabitant(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
     return Choose(
         add_title(inh.KIND_SINGULAR[kind]),
         lambda: (
-            [Choice(new_entry_label(kind), None)]
+            [Choice(new_entry_label(kind), None, action=True)]
             + [Choice(grog_label(g), g, search=g.name) for g in grogs]
         ),
         lambda grog: inhabitant_form(
             covenant, kind, None, grog, year=saga.current_year
         ),
+        kind=PickerKind.RECORD,
+        picker=f"add_grog_inhabitant:{kind}",
     )
 
 
@@ -645,10 +647,12 @@ def _add_from_sheets(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose
     return Choose(
         add_title(inh.KIND_SINGULAR[kind]),
         lambda: (
-            [Choice(NEW_PERSON, None)]
+            [Choice(NEW_PERSON, None, action=True)]
             + [Choice(label(c), c, search=c.name) for c in people]
         ),
         chosen,
+        kind=PickerKind.RECORD,
+        picker=f"add_inhabitant_from_sheets:{kind}",
     )
 
 

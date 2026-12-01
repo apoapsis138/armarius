@@ -1,0 +1,1 @@
+**Search Lab Texts, the Armarium and the Custodia.** Each has the spell pages' filter bar, on both front-ends: a search box, a count, Clear filters, and its own filters (Kind, Arts, Level and Readable only; Holder and Type, such as Talisman). Two holders of one name are two choices. The filters come back the next time the app opens.

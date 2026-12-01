@@ -38,12 +38,14 @@ from .. import spells as spl
 from ..actions import (
     NodeKind,
 )
+from ..catalog_filters import KIND
 from ..commands import (
     Choice,
     Choose,
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     confirm_delete,
     notes,
@@ -362,14 +364,19 @@ def _one_of[T](
     entries: list[T],
     label: Callable[[T], str],
     then: Callable[[T], Command],
+    *,
+    picker: str,
 ) -> Command:
-    """`then` the only entry, or the one chosen from a list."""
+    """`then` the only entry, or the one chosen from a list (`picker` its
+    id, Choose.picker)."""
     if len(entries) == 1:
         return then(entries[0])
     return Choose(
         title,
         lambda: [Choice(label(e), i) for i, e in enumerate(entries)],
         lambda index: then(entries[index]),
+        kind=PickerKind.RECORD,
+        picker=picker,
     )
 
 
@@ -405,8 +412,13 @@ def restore(saga: Saga, covenant: Covenant) -> Command:
 
     return Choose(
         f"Restore which {who}?",
-        lambda: [Choice(label(pair), i) for i, pair in enumerate(entries)],
+        lambda: [
+            Choice(label(pair), i, facets=((KIND, inh.KIND_TITLES[pair[0]]),))
+            for i, pair in enumerate(entries)
+        ],
         lambda index: choose(entries[index]),
+        kind=PickerKind.RECORD,
+        picker="restore_departed",
     )
 
 
@@ -544,6 +556,7 @@ def improve(saga: Saga, covenant: Covenant, row: int | None = None) -> Command:
         list(sources),
         lambda s: escape(s.name) or "(unnamed)",
         lambda s: improve_form(saga, s, covenant),
+        picker="improve_income",
     )
 
 
@@ -583,6 +596,7 @@ def share_spell(saga: Saga, character: Character, row: int | None = None) -> Com
         shareable,
         lambda s: f"{escape(s.name)} ({spl.shorthand(s)})",
         confirm,
+        picker="share_invented_spell",
     )
 
 
@@ -887,6 +901,7 @@ def perform_ritual(
         texts,
         lambda b: escape(b.name),
         lambda b: ritual_again_form(saga, magus, lab, b),
+        picker="longevity_ritual_again",
     )
 
 

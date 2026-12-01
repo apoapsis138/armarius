@@ -19,7 +19,8 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import chronicle, host_table, references, viewing
-from ..commands import Choice, Choose, Form, Picked, Refuse, notes
+from ..catalog_filters import KIND
+from ..commands import Choice, Choose, Form, Picked, PickerKind, Refuse, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
 from ..models import Saga, Session
@@ -32,8 +33,8 @@ HELP_ID = "chronicle-messages"
 Send = Callable[[str, tuple[str, ...], tuple[references.Ref, ...]], str | None]
 
 #: The kinds of record a Message may link (each a page shows), by the
-#: saga's list of them, with the name the chooser filters by.
-_KINDS = {kind: cls.__name__ for cls, kind in references.KINDS.items()}
+#: saga's list of them.
+_KINDS = tuple(references.KINDS.values())
 
 
 def linkable(saga: Saga, viewer: viewing.Viewer) -> list[references.Ref]:
@@ -66,6 +67,11 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
     """A Message by `who` at `session`, handed to `send`."""
     people = [p for p in chronicle.at_session(saga, session) if p != who]
     refs = {_key(r): r for r in linkable(saga, chronicle.viewer_of(saga, who))}
+    # Each one's kind, read while every record is still there.
+    kinds = {
+        key: references.kind_word(references.find(saga, r.kind, r.id))
+        for key, r in refs.items()
+    }
 
     def person(each: Any) -> str:
         return chronicle.name_at(saga, session, str(each))
@@ -76,6 +82,8 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
             lambda: [Choice(escape(person(p)), p) for p in people],
             Picked,
             empty="No one else is at the Session.",
+            kind=PickerKind.RECORD,
+            picker="whisper_to",
         )
 
     def record(each: Any) -> str:
@@ -86,12 +94,13 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
         return Choose(
             "Link a record",
             lambda: [
-                Choice(escape(r.name), key, facets=(("Kind", _KINDS[r.kind]),))
+                Choice(escape(r.name), key, facets=((KIND, kinds[key]),))
                 for key, r in refs.items()
             ],
             Picked,
             empty="No records to link.",
-            filters=("Kind",),
+            kind=PickerKind.RECORD,
+            picker="message_link",
         )
 
     def name_new_links(values: dict[str, Any]) -> dict[str, Any]:

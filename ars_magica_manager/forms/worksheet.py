@@ -8,6 +8,7 @@ worksheet's panels (worksheet.py) say which."""
 
 from __future__ import annotations
 
+import dataclasses
 import random
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -19,7 +20,9 @@ from .. import covenants as cov_rules
 from .. import inhabitants as inh
 from .. import sheet_text as st
 from ..arts import ART_DESCRIPTIONS, ARTS
+from ..catalog_filters import KIND
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Act,
     Choice,
     Choose,
@@ -27,6 +30,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     not_offered,
     notes,
@@ -34,6 +38,7 @@ from ..commands import (
 from ..form_spec import DialogField, pairs
 from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape
 from ..models import (
+    BOOK_TYPE_PLURALS,
     CRAFT_FIELDS,
     INCOME_TYPE_DEFAULTS,
     Ability,
@@ -48,6 +53,7 @@ from ..models import (
     Laboratory,
     Saga,
     Spell,
+    VirtueFlawDef,
     VirtueFlawInstance,
     new_instance_id,
 )
@@ -65,6 +71,7 @@ from ..rules import creation_xp as cx
 from ..rules import xp as xp_rules
 from . import creation as creation_forms
 from . import spell as spell_forms
+from . import virtue as virtue_forms
 from .familiar import ability_choices, parameter_fields
 
 Record = Character | Covenant | Laboratory
@@ -377,7 +384,10 @@ def sample_childhood(saga: Saga, character: Character) -> Choose:
             for c in cx.childhoods_in_play(saga, character)
         ],
         lambda childhood: use_childhood(character, childhood),
-        empty="(no sample childhoods in play)",
+        empty="No sample childhoods are in play.",
+        kind=PickerKind.CATALOG,
+        picker="sample_childhood",
+        catalog="childhoods",
     )
 
 
@@ -408,7 +418,14 @@ def training_package(character: Character) -> Choose:
         rows = tuple(packages.package_xp(package, years))
         return with_blanks(f"{package.name} ({years} years)", rows, apply)
 
-    return Choose("Take a training package", offered, chosen)
+    return Choose(
+        "Take a training package",
+        offered,
+        chosen,
+        kind=PickerKind.CATALOG,
+        picker="training_package",
+        catalog="training_packages",
+    )
 
 
 def drop_package(character: Character, note: str) -> Command:
@@ -454,22 +471,31 @@ def add_type_virtues(character: Character) -> Act:
 
 def mythic_status(saga: Saga, character: Character) -> Choose:
     """Pick the character's one Mythic Companion status Virtue (from the
-    books in play), replacing any other."""
+    books in play, not hidden), replacing any other; Show everything lists
+    the rest, each with why."""
     books = sourcebooks.saga_books(saga)
+    ids = cc.mythic_status_ids()
+    statuses = sorted(
+        (entry for entry in catalog.load_virtue_flaw_catalog() if entry.id in ids),
+        key=lambda entry: entry.name,
+    )
+
+    def choice(e: VirtueFlawDef) -> Choice:
+        return Choice(
+            escape(e.name),
+            e.id,
+            escape(e.description or e.summary),
+            facets=virtue_forms.virtue_flaw_facets(e),
+        )
 
     def offered() -> list[Choice]:
-        statuses = sorted(
-            (
-                entry
-                for entry in catalog.load_virtue_flaw_catalog()
-                if entry.id in cc.mythic_status_ids()
-                and sourcebooks.in_play(entry.source, books)
-            ),
-            key=lambda entry: entry.name,
-        )
+        return [choice(e) for e in statuses if not catalog.why_not_offered(e, books)]
+
+    def others() -> list[Choice]:
         return [
-            Choice(escape(e.name), e.id, escape(e.description or e.summary))
+            not_offered(choice(e), why)
             for e in statuses
+            if (why := catalog.why_not_offered(e, books))
         ]
 
     def chosen(vf_id: str) -> None:
@@ -479,7 +505,15 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
         ]
         character.virtues_flaws.append(VirtueFlawInstance(vf_id))
 
-    return Choose("Choose the Mythic Companion status Virtue", offered, chosen)
+    return Choose(
+        "Choose the Mythic Companion status Virtue",
+        offered,
+        chosen,
+        others=others,
+        kind=PickerKind.CATALOG,
+        picker="mythic_companion_virtue",
+        catalog="virtues_flaws",
+    )
 
 
 def choose_tradition(saga: Saga, character: Character) -> Command:
@@ -503,6 +537,9 @@ def choose_tradition(saga: Saga, character: Character) -> Command:
         "Choose the character's tradition",
         lambda: [Choice(escape(t.name), t.id, escape(t.description)) for t in offered],
         chosen,
+        kind=PickerKind.CATALOG,
+        picker="tradition",
+        catalog="traditions",
     )
 
 
@@ -535,8 +572,10 @@ def house_virtue_name(option: dict) -> str:
     )
 
 
-def add_house_virtue(character: Character) -> Command:
-    """Add the House's free Virtue; a House with a choice asks which."""
+def add_house_virtue(saga: Saga, character: Character) -> Command:
+    """Add the House's free Virtue; a House with a choice asks which,
+    offering those from books in play and not hidden, and Show everything
+    the rest, each with why."""
     house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
     if house is None or not house.virtues:
         return Refuse("Add the House Virtue", "The House gives no Virtue.")
@@ -548,11 +587,40 @@ def add_house_virtue(character: Character) -> Command:
 
     if len(house.virtues) == 1:
         return Act(lambda: add(house.virtues[0]))
+    by_id = catalog.load_virtue_flaw_catalog_by_id()
+    books = sourcebooks.saga_books(saga)
+
+    def choice(option: dict) -> Choice:
+        entry = by_id.get(option["vf_id"])
+        facets = virtue_forms.virtue_flaw_facets(entry) if entry else ()
+        return Choice(escape(house_virtue_name(option)), option, facets=facets)
+
+    def why(option: dict) -> str:
+        entry = by_id.get(option["vf_id"])
+        return catalog.why_not_offered(entry, books) if entry else ""
+
+    def offered() -> list[Choice]:
+        return [choice(o) for o in house.virtues if not why(o)]
+
+    def others() -> list[Choice]:
+        return [not_offered(choice(o), w) for o in house.virtues if (w := why(o))]
+
     return Choose(
         f"House {escape(house.name)}'s free Virtue",
-        lambda: [Choice(escape(house_virtue_name(o)), o) for o in house.virtues],
+        offered,
         add,
+        others=others,
+        kind=PickerKind.CATALOG,
+        picker="house_virtue",
+        catalog="virtues_flaws",
     )
+
+
+#: The anchors of the worksheet's buttons that ask a menu, each shared by
+#: the button (worksheet.Action) and the menu it asks.
+FILL_FROM_AN_ARRAY = "fill_from_an_array"
+STARTING_INCOME = "starting_income"
+BASE_COVENANT = "base_covenant"
 
 
 def characteristic_array(character: Character) -> Choose:
@@ -570,6 +638,8 @@ def characteristic_array(character: Character) -> Choose:
             for array in cch.GROG_ARRAYS
         ],
         lambda array: array_placement(character, array),
+        kind=PickerKind.MENU,
+        anchor=FILL_FROM_AN_ARRAY,
     )
 
 
@@ -629,13 +699,11 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
                 continue
             cap = magus.spell_cap(saga, character, spell)
             found.append(
-                Choice(
-                    choice.label,
-                    choice.value,
-                    choice.detail
+                dataclasses.replace(
+                    choice,
+                    detail=choice.detail
                     + f"\n[b]{escape(character.name)}'s Lab Total for it (aura 3):[/]"
                     f" {cap}",
-                    choice.search,
                 )
             )
         return found
@@ -653,10 +721,15 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
         f"A spell {escape(character.name)} learns",
         offered,
         chosen,
-        empty="(no spells)",
+        empty="No more spells to learn.",
         others=lambda: spell_forms.spell_choices(
             saga, {k.spell_id for k in character.spells_known}, in_play=False
         ),
+        things="spells",
+        search_hint=SPELL_SEARCH_HINT,
+        kind=PickerKind.CATALOG,
+        picker="worksheet_spell",
+        catalog="spells",
     )
 
 
@@ -990,6 +1063,8 @@ def starting_income(saga: Saga, covenant: Covenant) -> Choose:
             Choice(escape(c.label), c) for c in cov.income_choices(saga, covenant)
         ],
         chosen,
+        kind=PickerKind.MENU,
+        anchor=STARTING_INCOME,
     )
 
 
@@ -1047,7 +1122,10 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
             if sourcebooks.in_play(s.source, books)
         ],
         chosen,
-        empty="(no Covenant Situations in play)",
+        empty="No Covenant Situations are in play.",
+        kind=PickerKind.CATALOG,
+        picker="covenant_situation",
+        catalog="covenant_situations",
     )
 
 
@@ -1090,6 +1168,8 @@ def base_covenant(saga: Saga, covenant: Covenant) -> Choose:
             for b in base_covenants.BASE_COVENANTS
         ],
         chosen,
+        kind=PickerKind.MENU,
+        anchor=BASE_COVENANT,
     )
 
 
@@ -1108,6 +1188,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
             book,
             bk.detail_text(saga, book),
             f"{book.type} {library.subject(book, saga)} {book.author} {book.language}",
+            facets=((KIND, BOOK_TYPE_PLURALS.get(book.type, book.type)),),
         )
 
     def books(over: bool) -> list[Choice]:
@@ -1135,8 +1216,10 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
         "Buy one of the saga's books",
         lambda: books(False),
         chosen,
-        empty="(no books a new covenant may buy)",
+        empty="No books a new covenant may buy are in play.",
         others=lambda: books(True),
+        kind=PickerKind.RECORD,
+        picker="buy_saga_book",
     )
 
 
@@ -1184,6 +1267,9 @@ def choose_ability(saga: Saga, title: str = "Choose an Ability") -> Choose:
         lambda: ability_choices(saga, []),
         chosen,
         others=lambda: ability_choices(saga, [], in_play=False),
+        kind=PickerKind.CATALOG,
+        picker="worksheet_ability",
+        catalog="abilities",
     )
 
 

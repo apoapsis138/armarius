@@ -29,11 +29,13 @@ from .... import (
 from .... import enchanted_devices as ed
 from .... import lab_texts as lt
 from .... import laboratories as lab_text
+from .... import page_lists as pls
 from .... import research_text as rt
 from .... import saga_overview as ov
 from .... import sheet_text as st
 from ....arts import FORMS, TECHNIQUES
 from ....boon_hook_text import counted, match_colour, points_title
+from ....commands import Choice
 from ....forms import agents as agent_forms
 from ....forms import church as church_forms
 from ....forms import constant_effect as constant_forms
@@ -71,6 +73,7 @@ from ....sections import CHAR_AHEAD_SECTION as AHEAD_SECTION
 from ....sections import CHAR_CALENDAR_SECTION as CALENDAR_SECTION
 from ....sheets import character as cs
 from ....traditions import tradition_list, tradition_section, tradition_tab
+from ..filter_row import PageListBar
 from ..widgets import (
     DetailsPanel,
     PinnedCollapsible,
@@ -852,6 +855,7 @@ class CharacterSheetView(SheetView):
                     ),
                     id="section-known-spells",
                 ):
+                    yield self._known_spells_bar()
                     yield self._list(
                         "section-known-spells",
                         self._known_spell_rows,
@@ -1427,8 +1431,40 @@ class CharacterSheetView(SheetView):
             "#research-goals-list", SelectableList
         ).selected_data_index
 
+    def _known_spells_bar(self) -> PageListBar:
+        """The search and filter row over Known Spells (page_lists: the
+        spells catalog's filters, as last chosen on any character)."""
+
+        def show(_shown: list[Choice]) -> None:
+            try:
+                rows = self.query_one("#known-spells-list", SelectableList)
+            except NoMatches:
+                return
+            chosen = rows.selected_data_index
+            rows.set_rows(self._known_spell_rows())
+            # The spell chosen stays chosen while it is listed; one the
+            # filters hid no longer fills the details panel.
+            if chosen is not None:
+                rows.select_data_index(chosen)
+            self._refresh_hermetic_info()
+
+        self._known_bar = PageListBar(
+            pls.CHARACTER_SPELLS,
+            lambda: pls.known_spell_entries(self.saga, self.character),
+            show,
+            prefix="known-spell",
+        )
+        # An added or removed spell changes the count and the values the
+        # filters offer as well as the rows.
+        self._on_refresh("section-known-spells", self._known_bar.offer)
+        return self._known_bar
+
     def _known_spell_rows(self) -> list[tuple[int | None, str]]:
-        return st.known_spell_rows(self.saga, self.character)
+        """The Known Spells the search and the filters let through."""
+        every = st.known_spell_rows(self.saga, self.character)
+        shown = {entry.value for entry in self._known_bar.matching()}
+        rows = [(index, label) for index, label in every if index in shown]
+        return rows if rows or not every else [(None, f"[dim]{pls.NOTHING_MATCHES}[/]")]
 
     def _known_spell_info_text(self, index: int | None) -> str:
         if index is None:  # nothing chosen in any of the panel's three lists

@@ -78,6 +78,32 @@ LINK_KINDS: dict[str, str] = {
 #: What a neighbour's ruler can be.
 RULER_KINDS: tuple[str, ...] = ("characters", "neighbours", "creatures")
 
+#: A record picker's Kind values: each kind of record as the glossary
+#: names it, plural; a character by its type (kind_word).
+KIND_WORDS: dict[str, str] = {
+    "covenants": "Covenants",
+    "laboratories": "Laboratories",
+    "familiars": "Familiars",
+    "tribunals": "Tribunals",
+    "neighbours": "Neighbours",
+    "creatures": "Creatures",
+}
+CHARACTER_KIND_WORDS: dict[str, str] = {
+    "magus": "Magi",
+    "companion": "Companions",
+    "mythic companion": "Companions",
+    "grog": "Grogs",
+}
+
+
+def kind_word(record: Any) -> str:
+    """What a record picker's Kind filter calls `record`'s kind: Magi,
+    Companions, Grogs, Creatures, Covenants... (a character of a type
+    the app doesn't name: its own type)."""
+    if isinstance(record, Character):
+        return CHARACTER_KIND_WORDS.get(record.type, record.type.capitalize())
+    return KIND_WORDS[KINDS[type(record)]]
+
 
 def find(saga: Saga, kind: str, record_id: str | None) -> Any | None:
     """The record of `kind` with `record_id`, or None if it is gone."""

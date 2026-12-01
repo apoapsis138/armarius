@@ -287,7 +287,7 @@ def saga_ops(saga: Saga, record: Saga) -> dict[str, SectionOps]:
         HANDOUTS_SECTION: handout_forms.handout_ops(saga),
         **{
             store.section: store_forms.store_ops(
-                saga, store, lambda store=store: stores.shown(saga, store)
+                saga, store, lambda store=store: store.items(saga)
             )
             for store in stores.STORES.values()
         },

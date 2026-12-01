@@ -64,6 +64,19 @@ TYPE_WORDS: dict[str, str] = {
     LESSER: "Lesser",
     CHARGED: "Charged",
 }
+#: How a talisman is named in a list row, in place of its type.
+TALISMAN_WORDS = "Talisman"
+
+
+def type_words(device: EnchantedDevice) -> str:
+    """A device's type as every list shows it (a holder's devices, the
+    Custodia's row, inspector and Type filter): Invested, Lesser or
+    Charged, Talisman for a talisman, and a type the app doesn't know as
+    saved."""
+    if is_talisman(device):
+        return TALISMAN_WORDS
+    return TYPE_WORDS.get(device.type, device.type)
+
 
 #: The details panel with nothing chosen, where devices share a sheet's panel.
 PANEL_HINT = "[dim]Select an enchanted device or effect to see its details.[/]"
@@ -461,7 +474,7 @@ def device_rows(saga: Saga, kind: str, holder_id: str) -> list[tuple[int, str]]:
     rows: list[tuple[int, str]] = []
     for index, (device, effect) in enumerate(targets):
         if effect is None:
-            word = "Talisman" if is_talisman(device) else TYPE_WORDS[device.type]
+            word = type_words(device)
             label = (
                 f"{escape(fit(device.name, width))}  {fit(word, 8)}  "
                 f"{device_status(saga, device)}"
@@ -484,7 +497,7 @@ def device_table(saga: Saga, kind: str, holder_id: str) -> Table:
     rows: list[list[str]] = []
     for device, effect in device_targets(saga, kind, holder_id):
         if effect is None:
-            word = "Talisman" if is_talisman(device) else TYPE_WORDS[device.type]
+            word = type_words(device)
             state = device_status(saga, device)
             if warnings(saga, device):
                 state += f"  [$text-error]{PROBLEM_GLYPH}[/]"

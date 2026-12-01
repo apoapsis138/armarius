@@ -24,15 +24,18 @@ from .. import (
     vassals,
     vis_harvest,
 )
+from .. import catalog_filters as cf
 from .. import covenants as cov_rules
 from .. import economics as eco
 from .. import goods as gd
 from ..commands import (
+    Answer,
     Choice,
     Choose,
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     delete,
@@ -365,8 +368,8 @@ def boon_hook_choice_label(entry: CovenantBoonHookDef, taken: int) -> str:
 
 
 def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]:
-    """The catalog's Boons or Hooks from books in play (and not hidden), in
-    the book's order. One already attached can be taken again."""
+    """The catalog's Boons or Hooks from books in play (and not hidden),
+    A to Z. One already attached can be taken again."""
     by_id = catalog.load_covenant_boon_hook_catalog_by_id()
     books = sourcebooks.saga_books(saga)
     taken = [bh.vf_id for bh in covenant.boons_hooks]
@@ -378,7 +381,7 @@ def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]
             and sourcebooks.in_play(e.source, books)
             and not catalog.hidden(e)
         ),
-        key=catalog.boon_hook_sort_key,
+        key=lambda e: e.name.lower(),
     )
     return [
         Choice(
@@ -386,10 +389,22 @@ def boon_hook_choices(saga: Saga, covenant: Covenant, kind: str) -> list[Choice]
             e,
             boon_hook_text.boon_hook_entry_text(e, by_id),
             f"{e.name} {e.category} {e.tier} {e.description}",
+            boon_hook_facets(e),
             read=boon_hook_read(e),
         )
         for e in entries
     ]
+
+
+def boon_hook_facets(entry: CovenantBoonHookDef) -> tuple[tuple[str, str], ...]:
+    """A catalog Boon or Hook's value for each of the Boons & Hooks
+    catalog's filters (catalog_filters.CATALOGS): its tier, its category
+    and each book it cites, by title."""
+    return (
+        (cf.TIER, entry.tier),
+        (cf.CATEGORY, entry.category),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
+    )
 
 
 def boon_hook_page(definition: CovenantBoonHookDef) -> Reading:
@@ -455,7 +470,11 @@ def add_boon_hook(saga: Saga, covenant: Covenant, kind: str) -> Choose:
         f"Add a {kind}",
         lambda: boon_hook_choices(saga, covenant, kind),
         details,
-        empty=f"(no more {kind}s available)",
+        empty=f"No more {kind}s to take.",
+        things=f"{kind}s",
+        kind=PickerKind.CATALOG,
+        picker=f"add_boon_or_hook:{kind}",
+        catalog="boons_hooks",
     )
 
 
@@ -809,6 +828,9 @@ def buy_from_goods(saga: Saga, covenant: Covenant) -> Choose:
             if gd.buying_prices(good)
         ],
         lambda good: _buy_good_form(saga, covenant, good),
+        kind=PickerKind.CATALOG,
+        picker="buy_goods",
+        catalog="goods",
     )
 
 
@@ -957,14 +979,14 @@ def economics_row_form(
     )
 
 
-#: The emergency draw's choices.
-DRAW, EDIT_ROW = "draw", "edit"
+#: What the emergency draw asks.
+DRAW_QUESTION = "Draw from Wealth to cover the deficit?"
 
 
-def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Choose:
-    """With a deficit, editing Emergency Savings first offers to cover it
-    from Wealth: all of it, or as much as Wealth holds; or to edit the row
-    as usual."""
+def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Confirm:
+    """With a deficit, editing Emergency Savings first asks whether to
+    cover it from Wealth: all of it, or as much as Wealth holds; or to
+    edit the row as usual instead."""
     deficit = -summary.surplus_deficit
     draw = eco.emergency_draw(summary)
     outcome = (
@@ -974,27 +996,21 @@ def emergency_draw(covenant: Covenant, row: eco.Row, summary: eco.Summary) -> Ch
         f"{deficit - draw} stays uncovered."
     )
 
-    def apply(choice: str) -> Form | list[str]:
-        if choice == EDIT_ROW:
-            return economics_row_form(covenant, "savings", row)
+    def apply() -> list[str]:
         eco.draw_from_wealth(covenant, draw)
         return notes(f"Drew {draw} from Wealth to cover the deficit.")
 
-    return Choose(
-        "Draw from Wealth to cover the deficit?",
-        lambda: [
-            Choice(
-                "Draw from Wealth",
-                DRAW,
-                f"Deficit: {deficit}    Wealth: {summary.wealth}\n{outcome}",
-            ),
-            Choice(
-                f"Edit {row.name} instead",
-                EDIT_ROW,
-                "Type the savings and notes yourself.",
-            ),
-        ],
+    return Confirm(
+        f"{DRAW_QUESTION}\n\nDeficit: {deficit}    Wealth: {summary.wealth}\n"
+        f"{outcome}\n\nOr edit {escape(row.name)} to type the savings yourself.",
         apply,
+        yes_label="Draw from Wealth",
+        title=row.name,
+        others=(
+            Answer(
+                f"Edit {row.name}", lambda: economics_row_form(covenant, "savings", row)
+            ),
+        ),
     )
 
 

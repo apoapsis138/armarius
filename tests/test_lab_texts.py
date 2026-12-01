@@ -1,5 +1,5 @@
-"""The Lab Texts database: kinds, a reader's status, the filter,
-the migrations, and the laboratory's Lab Texts list."""
+"""The Lab Texts database: kinds, a reader's status, the migrations, and
+the laboratory's Lab Texts list with its search and filters."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import asdict
 
 from support import strip_markup, wait_until
 from test_list_flows import ListCase, _open
-from textual.widgets import Collapsible, Select, Static
+from textual.widgets import Checkbox, Collapsible, Input, Label, Select, Static
 
 from ars_magica_manager import lab_texts as lt
 from ars_magica_manager import seasons, storage
@@ -212,29 +212,6 @@ def test_copy_shows_a_share_of_a_scribes_season():
     assert lt.short_copy(saga, reader, texts["t-own"]) == "-"
 
 
-def test_the_filter_narrows_by_kind_art_level_and_readability():
-    saga = _saga()
-    reader = saga.character("mag1")
-    texts = lt.texts_of(saga, "laboratory", "lab1")
-
-    def ids(**wanted) -> list[str]:
-        return [b.id for b in lt.filtered(saga, reader, texts, lt.Filter(**wanted))]
-
-    assert ids() == ["t-own", "t-wolf", "t-ring", "t-long"]
-    assert ids(kind="Enchantment") == ["t-ring"]
-    assert ids(technique="Creo") == ["t-own", "t-ring", "t-long"]
-    assert ids(technique="Creo", form="Ignem") == ["t-own", "t-ring"]
-    assert ids(min_level=15, max_level=20) == ["t-own", "t-wolf"]
-    assert ids(readable=True) == ["t-own", "t-ring"]
-    wanted = lt.Filter(kind="Spell", min_level=10, readable=True)
-    assert wanted.describe() == "Spell, level 10+, readable"
-    assert lt.title(1, 4, wanted) == "Lab Texts (1 of 4: Spell, level 10+, readable)"
-    assert lt.title(4, 4, lt.Filter()) == "Lab Texts (4)"
-    assert lt.filter_problem(lt.Filter(min_level=20, max_level=10)) == (
-        "The lowest level is above the highest."
-    )
-
-
 def test_rows_and_details_show_what_a_text_records():
     saga = _saga()
     reader, texts = saga.character("mag1"), _texts(saga)
@@ -358,6 +335,26 @@ CASE = ListCase(
 )
 
 
+async def test_level_lines_up_with_the_search_when_it_leads_the_row():
+    # One text: every drop-down offers one value or none, so is hidden,
+    # and Level leads the row.
+    saga = _saga()
+    saga.books = [b for b in saga.books if b.id == "t-ring"]
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        _workspace, view = await _open(pilot, app, CASE)
+        search = view.query_one("#lab-text-search", Input)
+        level = view.query_one("#lab-text-filters Label", Label)
+        assert await wait_until(
+            pilot,
+            lambda: (
+                not any(s.display for s in view.query("#lab-text-filters Select"))
+                and level.content_region.x == search.content_region.x
+            ),
+        )
+
+
 async def test_the_lab_sheet_lists_lab_texts_and_filters_them():
     storage.save_saga(_saga())
     app = ArsMagicaManagerApp()
@@ -370,19 +367,23 @@ async def test_the_lab_sheet_lists_lab_texts_and_filters_them():
         texts = view.lab_text_view()
         assert [b.id for b in texts.books] == ["t-own", "t-wolf", "t-ring", "t-long"]
         assert workspace._book_view() is texts
-        assert workspace.check_action("filter_lab_texts", ())
+        # / moves to the search over the list: a spell's name finds its text.
         await pilot.press("slash")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-kind")))
-        app.screen.query_one("#fld-technique", Select).value = "Creo"
-        app.screen.query_one("#fld-readable").value = True
-        await pilot.pause()
-        app.screen.query_one("#btn-save").press()
-        assert await wait_until(pilot, lambda: app.screen is workspace)
+        search = view.query_one("#lab-text-search", Input)
+        assert await wait_until(pilot, lambda: search.has_focus)
+        assert search.placeholder == "Search Lab Texts…"
+        search.value = "pilum"
+        assert await wait_until(pilot, lambda: [b.id for b in texts.books] == ["t-own"])
+        search.value = ""
+        # Kind, Technique, Form, Level and Readable only, on the row.
+        view.query_one("#lab-text-filter-1", Select).value = "Creo"
+        view.query_one("#lab-text-filter-4", Checkbox).value = True
         assert await wait_until(
             pilot, lambda: [b.id for b in texts.books] == ["t-own", "t-ring"]
         )
-        assert section.title == "Lab Texts (2 of 4: Creo, readable)"
+        count = view.query_one("#lab-text-count", Static)
+        assert str(count.render()) == "2 of 4"
+        assert section.title == "Lab Texts (4)"
         # The chosen text's details are in the tab's panel, for the owner.
         rows = view.query_one("#section-lab-texts-list", SelectableList)
         rows.focus()
@@ -407,3 +408,36 @@ async def test_the_lab_sheet_lists_lab_texts_and_filters_them():
         assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
         assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-type")))
         assert app.screen.query_one("#fld-type", Select).value == "Lab Text"
+
+
+async def test_a_search_hiding_the_chosen_lab_text_lets_its_details_go():
+    storage.save_saga(_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 70)) as pilot:
+        _workspace, view = await _open(pilot, app, CASE)
+        texts = view.lab_text_view()
+        rows = view.query_one("#section-lab-texts-list", SelectableList)
+        rows.focus()
+        rows.highlighted = 2
+        await pilot.pause()
+        await pilot.press("enter")
+        panel = view.query_one("#lab-inv-panel", Static)
+        assert await wait_until(pilot, lambda: "Warmth" in str(panel.render()))
+        view.query_one("#lab-text-search", Input).value = "pilum"
+        assert await wait_until(pilot, lambda: [b.id for b in texts.books] == ["t-own"])
+        await pilot.pause()
+        assert "Warmth" not in str(panel.render())
+
+
+async def test_a_lab_text_deleted_is_counted_no_more():
+    saga = _saga()
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 70)) as pilot:
+        workspace, view = await _open(pilot, app, CASE)
+        count = view.query_one("#lab-text-count", Static)
+        assert str(count.render()) == "4 of 4"
+        # Deleted as d does: the list, its count and its filters follow.
+        workspace.saga.books = [b for b in workspace.saga.books if b.id != "t-wolf"]
+        workspace._books_changed()
+        assert await wait_until(pilot, lambda: str(count.render()) == "3 of 3")

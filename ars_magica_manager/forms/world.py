@@ -14,6 +14,7 @@ from ..commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -414,6 +415,10 @@ def link_fields(
     ]
 
 
+#: The anchor of the Links section's Add and of the menu it asks.
+LINKS_ADD = "links_add"
+
+
 def link_ops(saga: Saga, record: Any) -> SectionOps:
     links: list[Link] = record.links
 
@@ -441,6 +446,8 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             "Link to what?",
             lambda: [Choice(LINK_NOUNS.get(k, k), k) for k in kinds],
             lambda kind: link_form(kind, None),
+            kind=PickerKind.MENU,
+            anchor=LINKS_ADD,
         )
 
     def remove(index: int) -> Command:
@@ -456,6 +463,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
         edit=lambda index: link_form(links[index].kind, links[index]),
         remove=remove,
         rows=lambda: [world.link_label(saga, link) for link in links],
+        anchor=LINKS_ADD,
     )
 
 

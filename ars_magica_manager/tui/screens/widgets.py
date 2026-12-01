@@ -701,13 +701,26 @@ def is_stop(widget: Widget) -> bool:
     return isinstance(widget, ScrollView) or not isinstance(widget, ScrollableContainer)
 
 
+#: The class of a list's search and filter row (filter_row.PageListBar):
+#: its section's stop is the list under it, so its keys act on a row
+#: rather than typing into the search (/ goes to the search).
+FILTER_BAR_CLASS = "page-list-bar"
+
+
 def section_stop(section: Collapsible) -> Widget:
     """Where focus goes when `section` takes it: its first list or field
-    while it's open and has one, else its title."""
+    (past a filter row) while it's open and has one, else its title."""
     if not section.collapsed:
-        for widget in section.query("*"):
-            if is_stop(widget) and section_of(widget) is section:
+        stops = [
+            widget
+            for widget in section.query("*")
+            if is_stop(widget) and section_of(widget) is section
+        ]
+        for widget in stops:
+            if not any(a.has_class(FILTER_BAR_CLASS) for a in widget.ancestors):
                 return widget
+        if stops:
+            return stops[0]
     return section.query_one(CollapsibleTitle)
 
 

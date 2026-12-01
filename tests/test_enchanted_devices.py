@@ -8,6 +8,7 @@ from support import strip_markup
 
 from ars_magica_manager import catalog, deletion
 from ars_magica_manager import enchanted_devices as ed
+from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.models import (
     CHARGED,
     LESSER,
@@ -421,3 +422,13 @@ def test_catalog_is_the_books_table_row_for_row():
         (4, "prevent disease"),
     )
     assert len({r.id for r in rows}) == len(rows)
+
+
+def test_a_shape_or_materials_source_line_names_its_book_in_full():
+    alexandrite = next(
+        r for r in catalog.load_shape_material_catalog() if r.name == "Alexandrite"
+    )
+
+    assert device_forms.shape_material_source(alexandrite) == (
+        "Source: Houses of Hermes: Mystery Cults, p. 137"
+    )

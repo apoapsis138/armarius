@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
-from ars_magica_manager import saga_index, storage, stores, viewing
+from ars_magica_manager import saga_index, settings, storage, stores, viewing
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
@@ -67,6 +67,11 @@ def test_ctrl_f_finds_a_character_and_enter_opens_their_page(app):
     corner = button.mapToGlobal(button.rect().bottomRight())
     assert abs(finder.geometry().right() - corner.x()) <= 3
     assert QApplication.focusWidget() is finder.field
+    # As the terminal's.
+    assert (
+        finder.field.placeholderText()
+        == "Search records for a name, a place or a Tribunal…"
+    )
     QTest.keyClicks(finder.field, magus.name[:4].lower())
     assert finder.shown()[0] == magus.name
     QTest.keyClick(finder.field, Qt.Key.Key_Return)
@@ -94,7 +99,8 @@ def test_a_click_on_find_and_on_a_match_opens_it_and_esc_closes(app):
     finder = _open_finder(window)
     QTest.keyClicks(finder.field, "no such record anywhere")
     assert finder.shown() == []
-    assert finder.more.text() == "No record has that name."
+    # The words every list says, less the filters Find hasn't got.
+    assert finder.more.text() == "Nothing matches."
     QTest.keyClick(finder.field, Qt.Key.Key_Escape)
     assert not finder.isVisible()
     assert isinstance(window.page(), CovenantPage)  # Esc only closed Find
@@ -216,7 +222,7 @@ def test_the_storyguides_find_opens_a_book_or_device_in_its_store(app):
     window = MainWindow(saga_ids=[saga.id])
     window.resize(1400, 900)
     window.show()
-    StorePage.remembered["armarium"] = stores.Filter(kind="Tractatus")
+    settings.update_settings(page_filters={stores.ARMARIUM: {"type": "Tractatus"}})
     found = {e.name: e for e in saga_index.entries(saga)}
     for name, title in (
         ("Quires Lost", "The Armarium"),
@@ -229,5 +235,4 @@ def test_the_storyguides_find_opens_a_book_or_device_in_its_store(app):
         assert isinstance(page, StorePage), name
         assert page.store.title == title
         assert page.codex.inspector.title.text() == name, name
-    StorePage.remembered.clear()
     window.close()

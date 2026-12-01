@@ -31,7 +31,6 @@ from ars_magica_manager import (
     meeting,
     melee_events,
     menagerie,
-    neighbour_filter,
     references,
     section_verbs,
     show_copy,
@@ -405,16 +404,6 @@ def _move_to_source(ws: WorkspaceScreen) -> None:
             ws.saga, hr.CHARACTER, {"name": "Ours", "type": "Virtue", "tier": "Minor"}
         )
     ws.action_move_to_source()
-
-
-def _filter_neighbours(ws: WorkspaceScreen) -> None:
-    """Filter Neighbours, the Region already narrowed to the
-    Siebengebirge, from its Lords and Towns."""
-    neighbour_filter.choose(ws.saga, neighbour_filter.Filter(region="siebengebirge"))
-    region = ws._region_sheet_view
-    assert region is not None, "no Region sheet on show"
-    region.refresh_all()
-    ws._filter_neighbours()
 
 
 def _param_vf() -> str:
@@ -1504,7 +1493,6 @@ OPENERS: dict[str, Opener] = {
     "add faction": Opener(
         "region", lambda ws: ws._core_verb("section-region-factions", "add")
     ),
-    "filter neighbours": Opener("region", _filter_neighbours),
     "create creature": Opener("bestiary", lambda ws: ws._run_more("create_creature")),
     "edit creature": Opener(
         "creature", lambda ws: ws._core_verb("section-cr-info", "edit")
@@ -3007,11 +2995,8 @@ async def reopen_dialog(
 
 #: Screens a dialog is opened through (not the dialog itself).
 _ON_THE_WAY = (
-    scr.VirtueFlawPickerScreen,
     ListFieldScreen,
     scr.RemovalPickerScreen,
-    scr.AbilityPickerScreen,
-    scr.CovenantBoonHookPickerScreen,
 )
 
 

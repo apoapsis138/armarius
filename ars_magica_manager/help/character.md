@@ -49,8 +49,9 @@ Creation Worksheet, which walks through the creation steps.
 
 <!-- gui -->
 The frame over the rail, the height of the header, holds the character's
-portrait. Click it to choose a picture from anywhere on the computer, and
-click again to change or remove it. The app keeps a copy in the save
+portrait. Click it to choose a picture from anywhere on the computer.
+Click it again and a question offers **Choose Another** or **Remove**
+(the frame then shows the symbol below). The app keeps a copy in the save
 folder's `portraits`
 folder, so moving or deleting the original doesn't lose it. A portrait
 can be up to 5 MB in an export or on the troupe's Remote seats; a larger
@@ -2434,6 +2435,9 @@ foot of its details; in the Add list, press `F4`.
 Click **Read in full** under its summary in the inspector, or under the
 preview in the Add list.
 <!-- /gui -->
+
+The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Category** (General, Academic, Arcane, Martial, Supernatural or Hedge Art, in the book's order) and **Book**. A familiar's Add list, and the one that chooses a specialist's Ability for a new covenant, have the same two. It offers Abilities from books in play and not hidden in this saga; **Show everything** (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
+
 **Divination** (Supernatural) is given at 1 by Divination & Augury or Hermetic Dream Interpreter. A magus with either may buy it at creation (The Mysteries Revised Edition pp. 59, 62).
 
 Abilities from supplements are listed only while their book is in play, such as the Divine's Holy Powers and Methods, Mythic Herbalism or Mechanica of Heron. **Hedge Art** is the category for a hedge tradition's Arts, such as the learned elementalists' Elementalist Fire. Like a Supernatural Ability, one is learned through the Virtue that grants it.
@@ -3009,6 +3013,17 @@ Click **Read in full** under its summary in the inspector.
 
 The Add list shows a long entry's summary too, and [Read in full](help:read-in-full) opens it before you take it.
 
+The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Type** (Virtue, Flaw, Quality or Inferiority), **Tier** (Minor, Major or Free), **Category** (General, Hermetic, Supernatural and the rest) and **Book**. Every picker of Virtues and Flaws has the same four, in character creation and during the saga alike. One printed under two categories, or in two books, is found under each. The Add list offers only what the character may take, from books in play.
+<!-- tui -->
+F3 lists the rest too,
+<!-- /tui -->
+<!-- gui -->
+**Show everything** lists the rest too,
+<!-- /gui -->
+each marked with why, such as "(book not in play)" or "(needs The Gift)". A Virtue the rules don't allow can still be taken this way, as the troupe decides.
+
+Choosing a Mythic Companion's status Virtue, or a magus's House Virtue where the House offers a choice, uses the same list and filters. It offers what is from books in play and not hidden in this saga, and Show everything (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
+
 A magus's House Virtue is marked Free and counts no points (Ars Magica Definitive Edition, Chapter 3: Characters, Hermetic Houses).
 
 The catalog lists a supplement's Virtues and Flaws only while its book is in play (Saga Content's Books in Play). Some supplements print a Virtue or Flaw the Definitive Edition also prints, such as Art & Academe's Failed Student or The Church's Brother-Priest (the DE's Brother Chaplain). The catalog then has the Definitive Edition's alone, with its name, tier and text, whichever books are in play.
@@ -3343,19 +3358,46 @@ description included, so you can compare spells before choosing. **Edit**
 edits the spell's Mastery score and XP, its Mastery Abilities and
 **Favourite** (shown on the [cast at a glance](help:cast-glance)).
 Clicking a spell shows it in the inspector, with what the magus casts it
-at. The table sorts by any column you click, and the box above it filters
-the spells by name. A spell the magus invented has a **Shared** tick in its
-Edit form, which makes it available to the whole saga. The list's Shared
+at. The table sorts by any column you click. A spell the magus invented
+has a **Shared** tick in its Edit form, which makes it available to the
+whole saga. The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
 <!-- /gui -->
 Once shared, a spell stays shared.
+
+The filter bar above the list searches the spells' names and
+descriptions, and offers the same filters as the picker below:
+**Technique**, **Form**, **Level**, **Type** and **Book**.
 <!-- tui -->
-The picker offers only spells from books in play, and F3 shows the rest.
+`/` moves to the search box.
+<!-- /tui -->
+**Clear filters** sets them all back to any, and the count beside it says
+how many spells are listed. The filters, not the search, are kept on this
+computer for every character's Known Spells, and come back the next time
+the app opens. When nothing is left, the list says "Nothing matches" and
+the details beside it are cleared.
+**Find** landing on a spell the search or filters hide clears them, so
+the spell is shown and chosen.
+
+The picker lists the spells under their Form, in the book's order, with
+the [filters](help:workspace-keys) above them: **Technique**, **Form**, a
+**Level** from and to (each from 0 to 100), a **Type** of Ritual or
+Formulaic, and **Book**. A General spell, which can be learnt at any
+level, stays listed here whatever Level is set, unless from is above to:
+then nothing is listed, and the count says "The lowest level is above the
+highest." In the list above, a General spell the magus knows is known at
+one level (DE p. 314), so Level filters it by that level; one known at no
+recorded level is listed only while Level is open.
+It offers only spells from books in play that the magus doesn't know
+yet, and a spell is never learnt twice.
+<!-- tui -->
+F3 lists the spells of books out of play too,
 <!-- /tui -->
 <!-- gui -->
-The picker offers only spells from books in play, and **Show everything**
-lists the rest.
+**Show everything** lists the spells of books out of play too,
 <!-- /gui -->
+each marked "(book not in play)", when there are any. A spell the magus
+knows already is never listed.
 A spell already known from a book that goes out of play stays, marked "(not in play)".
 
 A demon-hunter's spells say what they do at their level (Realms of Power: The Infernal pp. 121-122, with the Errata's levels):
@@ -4359,11 +4401,11 @@ in both, and it's given away the same way.
 
 <!-- tui -->
 The character's Weapons, Armor and Other Items, in one list. `a` asks
-which kind first.
+which kind first, in a menu: `1` Weapon, `2` Armor, `3` Item.
 <!-- /tui -->
 <!-- gui -->
 The character's Weapons, Armor and Other Items, each kind in its own
-table. **Add** asks which kind first.
+table. **Add** asks which kind first, in a menu dropped from the button.
 <!-- /gui -->
 Choosing a weapon shows its Initiative, Attack, Defence and Damage totals
 and the character's Soak, worked out from the weapon and the character (DE

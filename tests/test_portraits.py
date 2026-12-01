@@ -17,9 +17,11 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import portraits, storage
-from ars_magica_manager.commands import ChooseFile
+from ars_magica_manager.commands import OTHER, ChooseFile, Confirm
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Character
 
 
@@ -64,6 +66,16 @@ def test_only_pictures_are_taken(tmp_path):
     assert isinstance(step, ChooseFile) and ".jpg" in step.suffixes
 
 
+def test_the_portrait_question_keeps_a_bracketed_name(app, tmp_path):
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    magus.name = "Ann [the Red]"
+    portraits.set_portrait(saga, magus, _picture(tmp_path))
+    question = portraits.portrait(saga, magus)
+    assert isinstance(question, Confirm)
+    assert plain(question.title) == "Portrait of Ann [the Red]"
+
+
 def test_an_older_save_or_a_missing_file_has_no_portrait():
     loaded = Character.from_dict({"id": "x", "name": "Old", "type": "grog"})
     assert loaded.portrait == ""
@@ -86,9 +98,11 @@ def test_the_sheet_frames_the_portrait_and_choosing_one_shows_it(app, tmp_path):
     assert isinstance(page, CharacterSheet) and page.portrait.has_picture()
     saved = storage.load_saga(saga.id).characters[0]
     assert saved.portrait and (storage.portraits_dir() / saved.portrait).is_file()
-    # With one set, it can be taken off again.
-    answering(window, "Remove the portrait")
+    # With one set, a question offers another picture, or none.
+    asked = answering(window, OTHER)
     page.portrait.clicked()
+    assert isinstance(asked[0], ConfirmDialog)
+    assert asked[0].answers()[1:] == ["Remove"]
     page = window.page()
     assert isinstance(page, CharacterSheet) and not page.portrait.has_picture()
     assert storage.load_saga(saga.id).characters[0].portrait == ""

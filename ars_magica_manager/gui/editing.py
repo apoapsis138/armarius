@@ -37,7 +37,7 @@ from .style.ornaments import FleuronRule
 from .style.pieces import serif, text
 from .style.tokens import HINT, XS, S
 from .themes import Palette
-from .widgets import ClickableCard, chapter_title, edit_button
+from .widgets import ClickableCard, chapter_title, edit_button, set_anchor
 
 Run = Callable[[Command], None]
 
@@ -150,7 +150,9 @@ def verb_buttons(
         return buttons
     if ops.add is not None:
         start = ops.add
-        buttons.append(edit_button(add, p, lambda: run(start()), "add"))
+        buttons.append(
+            set_anchor(edit_button(add, p, lambda: run(start()), "add"), ops.anchor)
+        )
     per_row: list[tuple[QPushButton, Callable[[int], bool | str]]] = []
     verbs: list[RowVerb] = [
         (words, concept, step, lambda _row: True)

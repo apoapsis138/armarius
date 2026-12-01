@@ -41,7 +41,15 @@ from PySide6.QtWidgets import (
 )
 
 from .. import hosting
-from ..commands import Command, Empty, Finished, Picked, Refuse, drive
+from ..commands import (
+    Command,
+    Empty,
+    Finished,
+    Picked,
+    PickerMemory,
+    Refuse,
+    drive,
+)
 from ..forms import hosting as hosting_forms
 from ..forms.remote_seats import NEW_PASSCODE, IssuedInvite, SeatsDesk
 from ..remote.identity import NoKeychainError
@@ -241,10 +249,14 @@ class HostingWindow(FormWindow):
         *,
         ask: Ask | None = None,
         changed: Callable[[], None] | None = None,
+        memory: PickerMemory | None = None,
     ) -> None:
         super().__init__(TITLE, p, "Close", parent)
         self.setModal(False)
         self.desk, self.p = desk, p
+        #: The main window's memory of pickers' filters, handed on to the
+        #: pickers this window's steps open.
+        self.memory = memory
         self.ask: Ask = ask or (lambda dialog: dialog.exec())
         self.changed = changed or (lambda: None)
         self.column.addWidget(
@@ -527,7 +539,10 @@ class HostingWindow(FormWindow):
     def run(self, command: Command) -> None:
         """Run a command's steps, each as a window over this one; then show
         what it ended with and draw everything again."""
-        outcome = drive(command, lambda q: ask_question(q, self.p, self, self.ask))
+        outcome = drive(
+            command,
+            lambda q: ask_question(q, self.p, self, self.ask, memory=self.memory),
+        )
         if isinstance(outcome, Refuse | Empty):
             sounds.play("tock")
             self.tell(outcome.title, outcome.why)

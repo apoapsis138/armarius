@@ -320,7 +320,7 @@
       Perdo           1    1    1    1    1    1    1    1    1    1
       Rego            1    1    1    1    1    1    1    1    1    1
 
-      Every score adds: Stamina +0, Aura (Magic 1) +1 (firm words, bold gestures).                    ▆▆
+      Every score adds: Stamina +0, Aura (Magic 1) +1 (firm words, bold gestures).
       Formulaic: score + die >= level casts it; up to 10 short costs a Fatigue level.
       Spontaneous: score / 5 without Fatigue; (score + stress die) / 2 for a Fatigue level.
       Fast casting (Spontaneous): speed Quickness + Finesse +0 + stress die against the foe's

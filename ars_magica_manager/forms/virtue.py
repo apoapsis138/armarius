@@ -21,6 +21,7 @@ from functools import partial
 from typing import Any
 
 from .. import catalog, entry_reading, sourcebooks
+from .. import catalog_filters as cf
 from .. import laboratories as lab_rules
 from .. import sheet_text as st
 from ..arts import ARTS, FORMS, TECHNIQUES
@@ -31,6 +32,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     not_offered,
@@ -142,6 +144,18 @@ ADD_TITLES: dict[str | None, str] = {
     "Virtue": "Add a Virtue",
     "Flaw": "Add a Flaw",
     None: "Add a Virtue or Flaw",
+}
+#: What each side's Add picker lists, as its search prompt names it.
+ADD_THINGS: dict[str | None, str] = {
+    "Virtue": "Virtues",
+    "Flaw": "Flaws",
+    None: "Virtues and Flaws",
+}
+#: What each side's empty Add picker says.
+NONE_LEFT: dict[str | None, str] = {
+    "Virtue": "No more Virtues to take.",
+    "Flaw": "No more Flaws to take.",
+    None: "No more Virtues or Flaws to take.",
 }
 
 
@@ -680,9 +694,12 @@ def choose_virtue_flaw(
         lambda: [virtue_flaw_choice(entry) for entry in adder.offered()],
         adder.picked,
         empty=(
-            f"(no {side}s available)" if side and not category else "(none available)"
+            f"No {side}s to take." if side and not category else f"No {what} to take."
         ),
         others=adder.others,
+        kind=PickerKind.CATALOG,
+        picker="choose_virtue",
+        catalog="virtues_flaws",
     )
 
 
@@ -712,16 +729,45 @@ def virtue_flaw_choice(entry: VirtueFlawDef) -> Choice:
         entry,
         detail,
         f"{entry.type} {entry.category_label} {entry.tier} {entry.summary}",
+        virtue_flaw_facets(entry),
         read=partial(entry_page, entry) if long else None,
     )
 
 
+def virtue_flaw_facets(entry: VirtueFlawDef) -> tuple[tuple[str, str], ...]:
+    """A character catalog entry's value for each of the Virtues & Flaws
+    catalog's filters (catalog_filters.CATALOGS): its type, its tier, each
+    category it is printed under and each book it cites, by title, in the
+    order printed (the first is the one its label names)."""
+    return (
+        (cf.TYPE, entry.type),
+        (cf.TIER, entry.tier),
+        *((cf.CATEGORY, c) for c in (entry.category, *entry.extra_categories)),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
+    )
+
+
 def lab_virtue_flaw_choice(entry: LabVirtueFlawDef) -> Choice:
+    """A laboratory catalog entry as the Add list offers it, with its
+    value for each of the catalog's filters (lab_virtue_flaw_facets)."""
     return Choice(
         escape(f"{entry.name}  [{entry.type}, {entry.tier}, cost {entry.cost}]"),
         entry,
         lab_rules.vf_entry_text(entry),
         f"{entry.type} {entry.category} {entry.tier}",
+        lab_virtue_flaw_facets(entry),
+    )
+
+
+def lab_virtue_flaw_facets(entry: LabVirtueFlawDef) -> tuple[tuple[str, str], ...]:
+    """A laboratory catalog entry's value for each of its catalog's filters
+    (catalog_filters.CATALOGS): its type, tier, category and each book it
+    cites, by title."""
+    return (
+        (cf.TYPE, entry.type),
+        (cf.TIER, entry.tier),
+        (cf.CATEGORY, entry.category),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
     )
 
 
@@ -747,14 +793,32 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
             save_label="Confirm",
         )
 
+    def takeable() -> list[LabVirtueFlawDef]:
+        """The side's entries the lab doesn't hold (or may hold again), A
+        to Z."""
+        return sorted(
+            (
+                entry
+                for entry in catalog.load_lab_virtue_flaw_catalog()
+                if side in (None, entry.type)
+                and (entry.repeatable or entry.id not in held)
+            ),
+            key=lambda entry: entry.name.lower(),
+        )
+
     def offered() -> list[Choice]:
         return [
-            lab_virtue_flaw_choice(entry)
-            for entry in catalog.load_lab_virtue_flaw_catalog()
-            if side in (None, entry.type)
-            and (entry.repeatable or entry.id not in held)
-            and sourcebooks.in_play(entry.source, books)
-            and not catalog.hidden(entry)
+            lab_virtue_flaw_choice(e)
+            for e in takeable()
+            if not catalog.why_not_offered(e, books)
+        ]
+
+    def others() -> list[Choice]:
+        """Those not offered, each marked with why, for Show everything."""
+        return [
+            not_offered(lab_virtue_flaw_choice(e), why)
+            for e in takeable()
+            if (why := catalog.why_not_offered(e, books))
         ]
 
     title = {
@@ -762,7 +826,17 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         "Flaw": "Add a Laboratory Flaw",
         None: "Add a Laboratory Virtue or Flaw",
     }[side]
-    return Choose(title, offered, chosen, empty="(no more Virtues/Flaws available)")
+    return Choose(
+        title,
+        offered,
+        chosen,
+        empty=NONE_LEFT[side],
+        things=f"Laboratory {ADD_THINGS[side]}",
+        others=others,
+        kind=PickerKind.CATALOG,
+        picker="lab_virtue_or_flaw",
+        catalog="lab_virtues_flaws",
+    )
 
 
 # -- deleting --
@@ -954,8 +1028,12 @@ def virtue_flaw_ops(saga: Saga, owner: Owner, side: str | None = None) -> Sectio
             ADD_TITLES[side],
             lambda: [virtue_flaw_choice(entry) for entry in adder.offered()],
             adder.chosen,
-            empty="(no more Virtues/Flaws available)",
+            empty=NONE_LEFT[side],
             others=adder.others,
+            things=ADD_THINGS[side],
+            kind=PickerKind.CATALOG,
+            picker="add_virtue_or_flaw",
+            catalog="virtues_flaws",
         )
 
     def edit(row: int) -> Command:

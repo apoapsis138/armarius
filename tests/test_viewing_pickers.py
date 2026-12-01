@@ -13,6 +13,8 @@ from ars_magica_manager import (
     neighbour_filter,
     viewing,
 )
+from ars_magica_manager.catalog_filters import KIND
+from ars_magica_manager.commands import filter_values
 from ars_magica_manager.form_spec import covenant_options
 from ars_magica_manager.forms import certamen_duel, polemic
 from ars_magica_manager.forms import device as device_forms
@@ -97,8 +99,8 @@ BUILDERS = {
     ),
     "polemic authors": (lambda s: _names(polemic._magi_options(s)), HIDDEN_PERSON),
     "neighbour kinds": (
-        lambda s: " | ".join(k.key for k in neighbour_filter.kinds(s)),
-        "lord",
+        lambda s: " | ".join(filter_values(neighbour_filter.entries(s), KIND)),
+        "Lord",
     ),
 }
 

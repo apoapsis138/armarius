@@ -30,7 +30,16 @@ from .. import (
     shows,
     virtual_tabletop,
 )
-from ..commands import Choice, Choose, Command, Form, Refuse, notes
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Form,
+    PickerKind,
+    Refuse,
+    has_words,
+    notes,
+)
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
@@ -114,11 +123,18 @@ def _copies(reads: Reads, kept: handout_list.Kept) -> Command:
         ],
         lambda index: _open(reads, kept.copies[index]),
         help_id=HELP_ID,
+        kind=PickerKind.RECORD,
+        picker="handout_copies",
     )
 
 
-#: What a player's own list filters by (Choice.facets).
-FILTERS = ("Folder", "Session", "Kind", "Story")
+#: More's Handouts on a character the reader plays: the action's key, and
+#: the anchor of each button that opens the reader's own list (it and the
+#: sheet's Open Handouts), which a Handout's menu drops from.
+MINE = "my_handouts"
+#: What a player's own list filters by (Choice.facets), and heads it.
+FOLDER = "Folder"
+FILTERS = (FOLDER, "Session", "Kind", "Story")
 #: What to do with one of the player's own Handouts.
 OPEN, RENAME, PIN, MOVE = "open", "rename", "pin", "move"
 #: The list's first entry: search the words of the copies, on the host.
@@ -257,6 +273,10 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
         words,
         lambda step: steps[step](),
         help_id=HELP_ID,
+        kind=PickerKind.MENU,
+        # Asked after the list of the reader's own, which More's Handouts
+        # and the character sheet's Open Handouts both open.
+        anchor=MINE,
     )
 
 
@@ -289,8 +309,7 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
         keys = reads.search_handouts(player_id, words)
         if isinstance(keys, str):
             return Refuse(TITLE, escape(keys))
-        wanted = words.lower().split()
-        titled = {k.key for k in found if all(w in _search(k).lower() for w in wanted)}
+        titled = {k.key for k in found if has_words(_search(k), words)}
         hits = [k for k in found if k.key in keys | titled]
         return Choose(
             f"{TITLE} holding {escape(words)}",
@@ -299,6 +318,9 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
             empty="None of your Handouts holds those words.",
             help_id=HELP_ID,
             filters=FILTERS,
+            headings=FOLDER,
+            kind=PickerKind.RECORD,
+            picker="handout_search",
         )
 
     return Form(
@@ -336,6 +358,8 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
             lambda index: _copies(reads, found[index]),
             empty="Nothing has been shown to them yet.",
             help_id=HELP_ID,
+            kind=PickerKind.RECORD,
+            picker="players_handouts",
         )
     del saga
     kept = reads.arrangement(player_id)
@@ -352,7 +376,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
         TITLE,
         lambda: (
             [
-                Choice("Search their words...", SEARCH),
+                Choice("Search their words...", SEARCH, action=True),
                 *_arranged_choices(reads, player_id, found),
             ]
             if found
@@ -362,6 +386,9 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
         empty="Nothing has been shown to you yet.",
         help_id=HELP_ID,
         filters=FILTERS,
+        headings=FOLDER,
+        kind=PickerKind.RECORD,
+        picker="own_handouts",
     )
 
 

@@ -18,12 +18,10 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QCheckBox,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -44,17 +42,18 @@ from .. import (
 from .. import books as bk
 from .. import lab_texts as lt
 from .. import laboratories as labs
+from .. import page_lists as pls
 from .. import saga_overview as ov
 from ..actions import NodeKind
-from ..arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
-from ..commands import SectionOps
+from ..arts import ART_ABBREVIATIONS
+from ..commands import Choice, SectionOps
 from ..forms import lab_plan as lab_plan_forms
 from ..forms import laboratory as lf
 from ..forms import library as library_forms
 from ..forms import menu as menu_forms
 from ..forms import menu_steps
-from ..markup import escape, markdown_text, plural
-from ..models import LAB_TEXT_KINDS, Book, Laboratory, Saga
+from ..markup import markdown_text, plural
+from ..models import Book, Laboratory, Saga
 from ..sections import LAB_ITEMS_SECTION, LAB_TRAITS_SECTION
 from ..sheets import laboratory as ls
 from . import pictures
@@ -77,6 +76,7 @@ from .editing import (
     verb_buttons,
 )
 from .figures import CompassRose, aura_seal, bar_list, fact_grid, trait_list
+from .filter_bar import page_list_bar
 from .manage import RecordControls
 from .markup_html import plain
 from .menus import Placer
@@ -87,7 +87,6 @@ from .style.tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE, L, M, S
 from .themes import Palette
 from .timeline import Calendar, legend, season_text
 from .widgets import (
-    ANY_LEVEL,
     Card,
     ClickableCard,
     Codex,
@@ -95,9 +94,8 @@ from .widgets import (
     arts_heat_grid,
     changing_button,
     chapter_title,
+    clear_layout,
     edit_button,
-    filter_choice,
-    level_box,
     offer_rows,
     scrolling_page,
     serif,
@@ -123,67 +121,6 @@ def _sign_colour(value: float, p: Palette) -> str:
         return p["text-error"]
     return p["dim"]
 
-
-class LabTextFilterBar(QWidget):
-    """What a laboratory's Lab Texts are narrowed to, as a row of
-    drop-downs, levels and a tick (lab_texts.Filter)."""
-
-    def __init__(self, wanted: lt.Filter) -> None:
-        super().__init__()
-        self.kind = filter_choice("Any kind", [(k, k) for k in LAB_TEXT_KINDS])
-        self.technique = filter_choice("Any Technique", [(t, t) for t in TECHNIQUES])
-        self.form = filter_choice("Any Form", [(f, f) for f in FORMS])
-        self.lowest, self.highest = level_box("From level"), level_box("To level")
-        self.readable = QCheckBox("Readable only")
-        for combo, value in (
-            (self.kind, wanted.kind),
-            (self.technique, wanted.technique),
-            (self.form, wanted.form),
-        ):
-            combo.setCurrentIndex(max(combo.findData(value or None), 0))
-        for spin, value in (
-            (self.lowest, wanted.min_level),
-            (self.highest, wanted.max_level),
-        ):
-            spin.setValue(ANY_LEVEL if value is None else value)
-        self.readable.setChecked(wanted.readable)
-        rows = QVBoxLayout(self)
-        rows.setContentsMargins(0, 0, 0, 0)
-        for widgets in (
-            (self.kind, self.technique, self.form),
-            (self.lowest, self.highest, self.readable),
-        ):
-            row = QHBoxLayout()
-            for widget in widgets:
-                row.addWidget(widget)
-            row.addStretch(1)
-            rows.addLayout(row)
-
-    def wanted(self) -> lt.Filter:
-        def level(spin: QSpinBox) -> int | None:
-            return None if spin.value() == ANY_LEVEL else spin.value()
-
-        return lt.Filter(
-            kind=self.kind.currentData() or "",
-            technique=self.technique.currentData() or "",
-            form=self.form.currentData() or "",
-            min_level=level(self.lowest),
-            max_level=level(self.highest),
-            readable=self.readable.isChecked(),
-        )
-
-    def changed(self, then: Callable[[], None]) -> None:
-        """Call `then` whenever any part of the filter changes."""
-        for combo in (self.kind, self.technique, self.form):
-            combo.currentIndexChanged.connect(lambda _index: then())
-        for spin in (self.lowest, self.highest):
-            spin.valueChanged.connect(lambda _value: then())
-        self.readable.toggled.connect(lambda _on: then())
-
-
-#: Each laboratory's Lab Texts filter, kept while the app runs (the page
-#: is drawn again after every change).
-_LAB_TEXT_FILTERS: dict[str, lt.Filter] = {}
 
 #: A Characteristic card's height: with its working line (full), and
 #: without it (compact).
@@ -800,56 +737,46 @@ class LaboratoryPage(QWidget):
         )
 
     def _lab_texts(self) -> QWidget:
-        """The laboratory's Lab Texts, read for its owner, with a filter
-        bar (kind, Arts, levels, readable only: lab_texts.Filter) that
-        narrows the list as it is changed; Add, Edit and Delete for the
-        text clicked."""
+        """The laboratory's Lab Texts, read for its owner, under the filter
+        bar of Lab Texts' filters (page_lists: kind, Arts, level, readable
+        only), which come back as last chosen; Add, Edit and Delete for
+        the text clicked."""
         p, saga, lab = self.p, self.saga, self.lab
         reader = saga.character(lab.owner_id) if lab.owner_id else None
         every = lt.texts_of(saga, "laboratory", lab.id)
+        entries = pls.lab_text_entries(saga, reader, every)
         shown: list[Book] = []
         chooser = Chooser()
-        bar = LabTextFilterBar(_LAB_TEXT_FILTERS.get(lab.id, lt.Filter()))
         holder = QVBoxLayout()
         holder.setContentsMargins(0, 0, 0, 0)
         box = QWidget()
         box.setLayout(holder)
 
-        def show(index: int) -> None:
+        def inspect(index: int) -> None:
             chooser.choose(index)
             book = shown[index]
             self.inspect(book.name, "Lab Text", lt.detail_text(saga, reader, book))
 
-        def refilter() -> None:
-            wanted = bar.wanted()
-            _LAB_TEXT_FILTERS[lab.id] = wanted
-            shown[:] = lt.filtered(saga, reader, every, wanted)
+        def show(passing: list[Choice]) -> None:
+            shown[:] = [every[entry.value] for entry in passing]
             chooser.choose(None)
-            while holder.count():
-                item = holder.takeAt(0)
-                old = item.widget() if item is not None else None
-                if old is not None:
-                    old.setParent(None)
-                    old.deleteLater()
-            problem = lt.filter_problem(wanted)
-            if problem:
-                holder.addWidget(TextBlock(f"[$text-warning]{escape(problem)}[/]", p))
-            title.setText(lt.title(len(shown), len(every), wanted))
+            clear_layout(holder)
             holder.addWidget(
-                table_view(lt.text_table(saga, reader, shown), p, show)
+                table_view(lt.text_table(saga, reader, shown), p, inspect)
                 if shown
                 else text(
-                    "None match the filter." if wanted.active else "None recorded.",
+                    pls.NOTHING_MATCHES if every else "None recorded.",
                     p["dim"],
                     serif(VALUE, italic=True),
                 )
             )
 
+        bar = page_list_bar(pls.LAB_TEXTS, lambda: entries, p, show)
         ops = library_forms.book_ops(
             saga, lambda: shown, bk.owner_value("laboratory", lab.id), "Lab Text"
         )
         part = section(
-            "Lab Texts",
+            f"Lab Texts ({len(every)})",
             p,
             bar,
             box,
@@ -864,12 +791,7 @@ class LaboratoryPage(QWidget):
                 *self._texts_read(),
             ],
         )
-        title = next(
-            label for label in part.findChildren(QLabel) if label.text() == "Lab Texts"
-        )
-        refilter()
-        bar.changed(refilter)
-        self.lab_text_filter = bar
+        self.lab_text_bar = bar
         return part
 
     def _texts_read(self) -> list[QPushButton]:

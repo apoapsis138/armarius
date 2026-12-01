@@ -7,8 +7,21 @@ from __future__ import annotations
 from typing import Any
 
 from .. import catalog, sourcebooks
+from .. import catalog_filters as cf
 from .. import spells as spl
-from ..commands import Choice, Choose, Form, SectionOps, delete, not_offered, picked
+from ..arts import FORMS
+from ..commands import (
+    SPELL_SEARCH_HINT,
+    Choice,
+    Choose,
+    Form,
+    PickerKind,
+    SectionOps,
+    delete,
+    facet,
+    not_offered,
+    picked,
+)
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
@@ -135,8 +148,11 @@ def spell_choices(
         if sourcebooks.in_play(source, books) != in_play:
             continue
         choice = _spell_choice(saga, spell, origin)
-        found.append(choice if in_play else not_offered(choice, "book not in play"))
-    return found
+        found.append(choice if in_play else not_offered(choice, cf.OUT_OF_PLAY))
+    # Under the Form headings in the book's order, the saga's own and
+    # invented spells among the catalog's.
+    rank = {form: i for i, form in enumerate(FORMS)}
+    return sorted(found, key=lambda c: rank.get(facet(c, cf.FORM), len(rank)))
 
 
 def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
@@ -146,6 +162,7 @@ def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
         spell.id,
         spl.detail_text(saga, spell),
         shorthand,
+        spl.facets(spell, origin),
     )
 
 
@@ -198,17 +215,27 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
     known = character.spells_known
 
     def add() -> Choose:
-        def apply(spell_id: str) -> None:
-            known.append(KnownSpell(spell_id=spell_id))
+        title = f"Add a spell {escape(character.name)} knows"
 
+        def apply(spell_id: str) -> None:
+            spl.learn(character, spell_id)
+
+        # Show everything adds the spells from books out of play; one the
+        # magus knows already is never listed, and learn refuses it should
+        # it be chosen all the same (a picker left open).
         return Choose(
-            f"Add a spell {escape(character.name)} knows",
+            title,
             lambda: spell_choices(saga, {k.spell_id for k in known}),
             apply,
-            empty="(no spells)",
+            empty="No more spells to learn.",
             others=lambda: spell_choices(
                 saga, {k.spell_id for k in known}, in_play=False
             ),
+            things="spells",
+            search_hint=SPELL_SEARCH_HINT,
+            kind=PickerKind.CATALOG,
+            picker="add_spell",
+            catalog="spells",
         )
 
     def edit(index: int) -> Form:

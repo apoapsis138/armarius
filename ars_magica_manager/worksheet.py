@@ -26,7 +26,16 @@ from . import sheet_text as st
 from . import spells as spl
 from .arts import ART_DESCRIPTIONS, ARTS
 from .boon_hook_text import boon_hook_info_text
-from .commands import Act, Choice, Choose, Command, Confirm, Refuse, SectionOps
+from .commands import (
+    Act,
+    Choice,
+    Choose,
+    Command,
+    Confirm,
+    PickerKind,
+    Refuse,
+    SectionOps,
+)
 from .covenants import boon_hook_points, covenant_boon_points, covenant_hook_points
 from .forms import animal as animal_forms
 from .forms import character as cf
@@ -91,6 +100,9 @@ class Action:
 
     label: str
     start: Start
+    #: The anchor the button is marked with when `start` asks a menu (the
+    #: menu's Choose.anchor); "" when it asks none.
+    anchor: str = ""
 
 
 @dataclass
@@ -127,6 +139,9 @@ class StepList:
     hint: str = "Choose a row to see its details."
     #: `header`'s column titles, one a cell of each row (Row.cells).
     columns: list[str] = field(default_factory=list)
+    #: The anchor Add is marked with when `add` asks a menu (the menu's
+    #: Choose.anchor); "" when it asks none.
+    anchor: str = ""
 
 
 @dataclass
@@ -333,7 +348,10 @@ def _concept_actions(saga: Saga, record: Record) -> list[Action]:
             and not any(cv.held_option(character, o) for o in house.virtues)
         ):
             actions.append(
-                Action("Add the House Virtue", lambda: wf.add_house_virtue(character))
+                Action(
+                    "Add the House Virtue",
+                    lambda: wf.add_house_virtue(saga, character),
+                )
             )
     if character.type == "mythic companion":
         actions.append(
@@ -498,7 +516,11 @@ def _characteristics_actions(saga: Saga, record: Record) -> list[Action]:
     ]
     if cch.arrays_offered(character):
         actions.append(
-            Action("Fill from an array", lambda: wf.characteristic_array(character))
+            Action(
+                "Fill from an array",
+                lambda: wf.characteristic_array(character),
+                wf.FILL_FROM_AN_ARRAY,
+            )
         )
     return actions
 
@@ -1349,6 +1371,7 @@ PANELS[("character", "equipment")] = Panel(
         _equipment_rows,
         add=_add_equipment,
         add_label="Add an item",
+        anchor=cf.INVENTORY_ADD,
         hint="Choose an item to edit or delete it.",
         columns=["Item"],
     ),
@@ -1489,11 +1512,19 @@ def _power_actions(saga: Saga, record: Record) -> list[Action]:
         Action(
             "Edit covenant (season, aura)", lambda: covf.covenant_form(saga, covenant)
         ),
-        Action("Set starting income", lambda: wf.starting_income(saga, covenant)),
+        Action(
+            "Set starting income",
+            lambda: wf.starting_income(saga, covenant),
+            wf.STARTING_INCOME,
+        ),
         Action(
             "Use a Covenant Situation", lambda: wf.covenant_situation(saga, covenant)
         ),
-        Action("Use a base covenant", lambda: wf.base_covenant(saga, covenant)),
+        Action(
+            "Use a base covenant",
+            lambda: wf.base_covenant(saga, covenant),
+            wf.BASE_COVENANT,
+        ),
     ]
 
 
@@ -1787,6 +1818,10 @@ def resource_adds(saga: Saga, covenant: Covenant) -> list[tuple[str, Start]]:
     return adds
 
 
+#: The anchor of Resources' Buy something and of the menu it asks.
+BUY_SOMETHING = "buy_something"
+
+
 def _buy_something(saga: Saga, record: Record) -> Choose:
     """Add on Resources: what to buy, then its form."""
     covenant = _covenant(record)
@@ -1797,6 +1832,8 @@ def _buy_something(saga: Saga, record: Record) -> Choose:
             for label, start in resource_adds(saga, covenant)
         ],
         lambda start: start(),
+        kind=PickerKind.MENU,
+        anchor=BUY_SOMETHING,
     )
 
 
@@ -1810,6 +1847,7 @@ PANELS[("covenant", "build_points")] = Panel(
         delete_label="Delete",
         hint="Choose a row to see what it is and what it costs.",
         columns=BP_COLUMNS,
+        anchor=BUY_SOMETHING,
     ),
 )
 
@@ -2005,7 +2043,11 @@ def _setup_actions(saga: Saga, record: Record) -> list[Action]:
         Action("Edit identity (owner)", lambda: labf.identity_form(saga, lab)),
         Action("Edit Characteristics", lambda: labf.characteristics_form(lab)),
         Action("Starting lab: yes/no", lambda: toggle_starting(lab)),
-        Action("Install a magic item", lambda: item_forms.install(saga, lab)),
+        Action(
+            "Install a magic item",
+            lambda: item_forms.install(saga, lab),
+            item_forms.INSTALL,
+        ),
     ]
 
 

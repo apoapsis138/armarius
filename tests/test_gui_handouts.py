@@ -1,5 +1,5 @@
 """The desktop's written Handouts: Saga Content's Handouts chapter, its
-table narrowed to one Story by the choice above it (handouts.py), and a
+table narrowed by the filter bar above it (handouts.py), and a
 Handout drawn on its Stationery (gui/handout_page.py), as the Handout
 form's Preview opens it."""
 
@@ -18,7 +18,6 @@ from PySide6.QtGui import QColor, QFontMetricsF, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QDialog,
     QLabel,
     QPushButton,
@@ -27,9 +26,11 @@ from PySide6.QtWidgets import (
 )
 
 from ars_magica_manager import handout_layout as layout
-from ars_magica_manager import handouts
-from ars_magica_manager.commands import Form
+from ars_magica_manager import handouts, hosting
+from ars_magica_manager import page_lists as pls
+from ars_magica_manager.commands import Form, search_prompt
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.forms import FieldsDialog, step_dialog
 from ars_magica_manager.gui.handout_page import (
     PAGE_WIDTH,
@@ -88,22 +89,130 @@ def _titles(page: SagaContentPage) -> list[str]:
     return found
 
 
-def test_the_story_choice_narrows_the_handouts_table(app: QApplication) -> None:
+def _handouts_bar(page: SagaContentPage) -> FilterBar:
+    (bar,) = [
+        b
+        for b in page.findChildren(FilterBar)
+        if b.search.placeholderText() == search_prompt("Handouts")
+    ]
+    return bar
+
+
+def _two_stories() -> Saga:
+    """`_saga` with a second Story and a Handout for it, so the bar's Story
+    has a choice to offer (Facet.shows)."""
     saga = _saga()
+    saga.covenants[0].diary.append(
+        CovenantDiaryEntry(
+            1221, name="The Drowned Mill", category=STORY_EVENT, status="Open", id="st2"
+        )
+    )
+    saga.handouts.append(Handout("h3", title="Of the mill", story_id="st2"))
+    return saga
+
+
+def test_the_handouts_bar_hides_a_story_filter_with_one_story(
+    app: QApplication,
+) -> None:
+    page = SagaContentPage(_saga(), SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    bar = _handouts_bar(page)
+    assert bar.controls["Story"].isHidden()
+    # Its only filter hidden, the bar has nothing to clear.
+    assert bar.clear.isHidden()
+    assert bar.wanted()["Story"] is None
+
+
+def test_the_filter_bar_narrows_the_handouts_table(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = _two_stories()
     page = SagaContentPage(saga, SCRIPTORUM)
     page.codex.open_chapter("Handouts")
-    assert _titles(page) == ["Of nothing", "Of the tower"]
-    (choice,) = [
-        c for c in page.findChildren(QComboBox) if c.itemText(0) == "Every story"
+    every = ["Of nothing", "Of the tower", "Of the mill"]
+    assert sorted(_titles(page)) == sorted(every)
+    bar = _handouts_bar(page)
+    assert bar.count.text() == "3 of 3"
+    # Two Stories: chips, each filled when chosen.
+    story = bar.controls["Story"]
+    assert not story.isHidden() and not bar.clear.isHidden()
+
+    def tower(on: FilterBar) -> QPushButton:
+        return next(
+            b for b in on.findChildren(QPushButton) if b.text() == "The Black Tower"
+        )
+
+    tower(bar).click()
+    # Chosen by the Story's id, shown by its name.
+    assert bar.wanted()["Story"] == "st1"
+    assert _titles(page) == ["Of the tower"]
+    assert bar.count.text() == "1 of 3"
+    bar.clear.click()
+    assert sorted(_titles(page)) == sorted(every)
+    bar.search.setText("nothing")
+    assert _titles(page) == ["Of nothing"]
+    assert _handouts_bar(page) is bar
+    bar.search.setText("")
+    # The Story chosen (not the search) comes back after the settings are
+    # read again, as after a restart.
+    tower(bar).click()
+    monkeypatch.setattr(pls, "_CHOSEN", {})
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    assert _handouts_bar(page).wanted()["Story"] == "st1"
+    assert _titles(page) == ["Of the tower"]
+
+
+@pytest.mark.parametrize("hosted", [False, True])
+def test_the_handouts_page_drawn_again_keeps_the_search_and_story(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch, hosted: bool
+) -> None:
+    # A save draws the page again: its bar starts from what the core has
+    # the list narrowed to, the words typed too, not from the settings
+    # file (which a copy hosted for a player never reads).
+    if hosted:
+        monkeypatch.setenv(hosting.TRANSPORT_VAR, "web")
+    saga = _two_stories()
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    bar = _handouts_bar(page)
+    next(
+        b for b in bar.findChildren(QPushButton) if b.text() == "The Black Tower"
+    ).click()
+    bar.search.setText("tower")
+
+    again = SagaContentPage(saga, SCRIPTORUM)
+    again.codex.open_chapter("Handouts")
+    bar = _handouts_bar(again)
+    assert bar.search.text() == "tower"
+    assert bar.wanted()["Story"] == "st1"
+    assert _titles(again) == ["Of the tower"]
+    assert handouts.title(saga) == "Handouts (1 of 3)"
+
+
+def test_two_same_named_stories_are_two_choices_each_keeping_its_own(
+    app: QApplication,
+) -> None:
+    saga = _saga()
+    saga.covenants.append(Covenant(id="k", saga_id=saga.id, name="Crintera"))
+    saga.covenants[1].diary = [
+        CovenantDiaryEntry(
+            1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st2"
+        )
     ]
-    try:
-        choice.setCurrentIndex(choice.findData("st1"))
-        assert handouts.current_story(saga) == "st1"
-        assert _titles(page) == ["Of the tower"]
-        choice.setCurrentIndex(0)
-        assert _titles(page) == ["Of nothing", "Of the tower"]
-    finally:
-        handouts.choose_story(saga, "")
+    saga.handouts.append(Handout("h3", title="Of Crintera's tower", story_id="st2"))
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    bar = _handouts_bar(page)
+    # Two Stories are two chips, each told apart by its covenant.
+    chips = bar.controls["Story"].findChildren(QPushButton)
+    assert [chip.text() for chip in chips] == [
+        "The Black Tower (Crintera)",
+        "The Black Tower (Fengheld)",
+    ]
+    chips[0].click()
+    assert bar.wanted()["Story"] == "st2"
+    assert _titles(page) == ["Of Crintera's tower"]
 
 
 TEXT = (

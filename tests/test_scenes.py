@@ -167,6 +167,24 @@ def test_regulars_are_actors_characters_creatures_and_lords():
     assert scenes.actor_names(saga, scene.regulars) == ["Gus", "Grey Wolf"]
 
 
+def test_choose_an_actor_filters_by_the_kinds_of_actor_only():
+    saga = _saga()
+    add = _library(saga).add
+    assert add is not None
+    regulars = _fields(add())["regulars"]
+    assert regulars.items is not None
+    choose = regulars.items.entry(None)
+    assert isinstance(choose, commands.Choose)
+    (kind,) = commands.bar(choose, choose.choices())
+    assert kind.name == "Kind"
+    assert commands.filter_values(choose.choices(), kind.name) == [
+        "Magi",
+        "Grogs",
+        "Creatures",
+        "Neighbours",
+    ]
+
+
 def test_a_scene_takes_a_story_a_map_and_what_to_show():
     saga = _saga()
     add = _library(saga).add

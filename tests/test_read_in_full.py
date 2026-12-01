@@ -14,7 +14,6 @@ from textual.widgets import Static
 from ars_magica_manager import (
     catalog,
     entry_reading,
-    handouts,
     storage,
     viewing,
     worksheet,
@@ -218,7 +217,6 @@ async def test_on_the_terminal_sheet_more_reads_the_long_virtue_in_full() -> Non
 async def test_a_handouts_reading_keeps_the_handouts_help() -> None:
     saga = Saga(id="quiet", name="Quiet")
     saga.handouts = [Handout("letter", "A Letter", text="Greetings.")]
-    handouts.choose_story(saga, "")
     app: App[Any] = App()
     async with app.run_test() as pilot:
         run_steps(app, handout_forms.preview_handout(saga, 0), lambda _e: None)

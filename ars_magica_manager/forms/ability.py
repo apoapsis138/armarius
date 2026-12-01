@@ -14,8 +14,18 @@ from functools import partial
 from typing import Any
 
 from .. import catalog, entry_reading, sourcebooks
+from .. import catalog_filters as cf
 from .. import sheet_text as st
-from ..commands import Choice, Choose, Command, Form, SectionOps, delete
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Form,
+    PickerKind,
+    SectionOps,
+    delete,
+    not_offered,
+)
 from ..form_spec import DialogField, attr
 from ..handout_layout import Reading
 from ..markup import escape
@@ -109,7 +119,18 @@ def ability_choice(entry: AbilityDef) -> Choice:
         entry,
         st.ability_entry_text(entry),
         entry.category,
+        ability_facets(entry),
         read=ability_read(entry),
+    )
+
+
+def ability_facets(entry: AbilityDef) -> tuple[tuple[str, str], ...]:
+    """A catalog Ability's value for each of the Abilities catalog's
+    filters (catalog_filters.CATALOGS): its category and each book it
+    cites, by title."""
+    return (
+        (cf.CATEGORY, entry.category),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
     )
 
 
@@ -221,7 +242,18 @@ def ability_ops(
                 if only is None or e.name in only
             ],
             chosen,
-            empty="(no more Abilities available)",
+            empty="No more Abilities to take.",
+            # Show everything: those from a book out of play or hidden here.
+            others=lambda: [
+                not_offered(ability_choice(e), why)
+                for e in catalog.abilities_to_offer({a.name for a in abilities})
+                if (only is None or e.name in only)
+                and (why := catalog.why_not_offered(e, books))
+            ],
+            things="Abilities",
+            kind=PickerKind.CATALOG,
+            picker="add_ability",
+            catalog="abilities",
         ),
         edit=edit,
         remove=lambda index: delete(abilities, index, abilities[index].name),

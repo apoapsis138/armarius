@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from support import choose, menu
+from support import menu, pick_from_menu
 
 from ars_magica_manager import catalog, storage, transfer
 from ars_magica_manager import house_rules as hr
@@ -584,7 +584,7 @@ async def test_x_exports_a_character_and_the_saga_imports_it():  # noqa: PLR0915
         assert await wait_until(pilot, lambda: workspace.selected_kind.value == "saga")
         await menu(pilot, app, "m", "Import")
         # One entry per kind: a character's file isn't taken as a covenant.
-        await choose(pilot, app, "Covenants")
+        await pick_from_menu(pilot, app, "Covenants")
         assert await wait_until(
             pilot, lambda: isinstance(app.screen, CsvFilePickerScreen)
         )
@@ -595,7 +595,7 @@ async def test_x_exports_a_character_and_the_saga_imports_it():  # noqa: PLR0915
         assert await wait_until(pilot, lambda: app.screen is workspace)
         assert len(storage.load_saga("test_saga").characters) == 3
         await menu(pilot, app, "m", "Import")
-        await choose(pilot, app, "Characters")
+        await pick_from_menu(pilot, app, "Characters")
         assert await wait_until(
             pilot, lambda: isinstance(app.screen, CsvFilePickerScreen)
         )

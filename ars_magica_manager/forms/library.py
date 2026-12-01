@@ -19,11 +19,13 @@ from .. import library_holding as lh
 from .. import spells as spl
 from ..arts import ARTS, FORMS, TECHNIQUES
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Choose,
     Command,
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -261,8 +263,13 @@ def _spell_field(
             "Choose the spell",
             lambda: spell_forms.spell_choices(saga, set()),
             Picked,
-            empty="(no spells)",
+            empty="No spells to choose.",
             others=lambda: spell_forms.spell_choices(saga, set(), in_play=False),
+            things="spells",
+            search_hint=SPELL_SEARCH_HINT,
+            kind=PickerKind.CATALOG,
+            picker="library_spell",
+            catalog="spells",
         )
 
     return DialogField(

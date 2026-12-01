@@ -1,6 +1,6 @@
 """A laboratory's Lab Texts on the desktop: listed for the lab's owner,
-narrowed by the filter bar (the terminal's / filter), which the page keeps
-when it is drawn again, with Add making a Lab Text."""
+narrowed by the filter bar, which the page keeps when it is drawn again,
+with Add making a Lab Text."""
 
 from __future__ import annotations
 
@@ -12,9 +12,10 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, section_buttons
-from PySide6.QtWidgets import QApplication, QTableView
+from PySide6.QtWidgets import QApplication, QComboBox, QTableView
 from screen_helpers import _sample_saga_with_covenant
 
+from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import FieldsDialog
@@ -39,7 +40,7 @@ def _lab_page(window: MainWindow) -> LaboratoryPage:
 
 def _texts(page: LaboratoryPage) -> list[str]:
     """The Lab Texts table's rows, each its cells joined by spaces."""
-    holder = page.lab_text_filter.parentWidget()
+    holder = page.lab_text_bar.parentWidget()
     assert holder is not None
     found = holder.findChild(QTableView)
     if found is None:
@@ -72,8 +73,9 @@ def test_lab_texts_are_filtered_and_the_filter_is_kept(app):
     page = _lab_page(window)
     page.codex.open_chapter("Stores")
     assert len(_texts(page)) == 2
-    bar = page.lab_text_filter
-    bar.kind.setCurrentIndex(bar.kind.findData("Spell"))
+    kind = page.lab_text_bar.controls[cf.KIND]
+    assert isinstance(kind, QComboBox)
+    kind.setCurrentIndex(kind.findData("Spell"))
     assert [row.split()[0] for row in _texts(page)] == ["Lamp"]
     # Adding a text draws the page again: the filter stays.
     asked = answering(
@@ -85,4 +87,4 @@ def test_lab_texts_are_filtered_and_the_filter_is_kept(app):
     added = next(b for b in saved.books if b.name == "Lab Text: Ward")
     assert added.type == "Lab Text"
     page = _lab_page(window)
-    assert page.lab_text_filter.wanted().kind == "Spell"
+    assert page.lab_text_bar.wanted()[cf.KIND] == "Spell"

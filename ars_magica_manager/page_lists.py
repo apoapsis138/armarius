@@ -1,0 +1,451 @@
+"""The page lists on the filter bar (Saga Content's Spells and Handouts, a
+character's Spells, a laboratory's Lab Texts, the Armarium, the Custodia
+Mirabilium and The Region's neighbours), each declared as a picker is:
+what it lists and the filters it offers, a catalog's
+(catalog_filters.CATALOGS) or its own. Both front-ends build the page's
+bar from the declaration (Builder), and narrow its entries (Choices with
+their facets) with commands.passes.
+
+A facet of records (a holder, a Story, a Region, a Tribunal) has the
+record's id as its value and its name as its words, so two of one name
+are two choices (told_apart). The lists the core narrows itself (the
+Region's, the Handouts) keep what is chosen and typed here while the app
+runs (chosen, choose, let_through), for both front-ends.
+
+The filters chosen on a page list (never its typed search) are kept in
+the app settings file, under "page_filters" and the page list's key, on
+the computer running the front-end: never in the saga, so a Remote seat
+keeps its own and sends nothing to the host. Read back, a value no longer
+offered or of the wrong shape is any, so an old or damaged file still
+opens.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Collection, Iterable, Sequence
+from dataclasses import dataclass, replace
+from typing import Any
+
+from . import catalog, hosting, neighbours, settings, stores
+from . import lab_texts as lt
+from . import spells as spl
+from .arts import FORMS, TECHNIQUES
+from .catalog_filters import (
+    CATALOGS,
+    FORM,
+    KIND,
+    LEVEL,
+    NOTHING_MATCHES_ALL_SHOWN,
+    SPELL_FILTERS,
+    TECHNIQUE,
+    Facet,
+    Filter,
+    LevelRange,
+    Tick,
+)
+from .commands import Choice, blank, filter_values, has_words, passes, restored
+from .models import LAB_TEXT_KINDS, Book, Character, Covenant, Saga, Spell
+from .rules import book_seasons as bs
+from .rules import library
+
+#: The settings file's key for every page list's chosen filters.
+SETTING = "page_filters"
+
+#: What a page list with no Show everything says when its search and
+#: filters leave nothing: a picker's words.
+NOTHING_MATCHES = NOTHING_MATCHES_ALL_SHOWN
+
+
+@dataclass(frozen=True)
+class PageList:
+    """A list on a page with the filter bar over it: its key in the
+    settings file, what it holds in the plural (its search prompt), and
+    the catalog whose filters it offers, or its `own` filters where it
+    lists no catalog (Lab Texts, the Armarium, the Region's neighbours) or
+    filters one its own way (Known Spells, built from SPELL_FILTERS)."""
+
+    key: str
+    things: str
+    catalog: str = ""
+    own: tuple[Filter, ...] = ()
+
+    @property
+    def filters(self) -> tuple[Filter, ...]:
+        """Its filters, in bar order: its own, else its catalog's."""
+        return self.own or CATALOGS[self.catalog].filters
+
+
+SAGA_CONTENT_SPELLS = PageList("saga_content_spells", "spells", "spells")
+
+#: Known Spells: the spells catalog's filters, a General spell filtered by
+#: the level it is known at (ArM5 DE p. 314), none recorded being none.
+CHARACTER_SPELLS = PageList(
+    "character_spells",
+    "spells",
+    "spells",
+    own=tuple(
+        LevelRange(LEVEL, any_level=False) if each.name == LEVEL else each
+        for each in SPELL_FILTERS
+    ),
+)
+
+#: Lab Texts' tick for the texts the laboratory's owner can read.
+READABLE = "Readable only"
+
+#: The facets of Lab Texts and the stores are drop-downs, never chips: the
+#: bar sits in a page's column, and a row of chips would run past its edge.
+LAB_TEXTS = PageList(
+    "lab_texts",
+    "Lab Texts",
+    own=(
+        Facet(KIND, LAB_TEXT_KINDS, chips=False),
+        Facet(TECHNIQUE, TECHNIQUES, chips=False),
+        Facet(FORM, FORMS, chips=False),
+        LevelRange(LEVEL),
+        Tick(READABLE),
+    ),
+)
+
+#: The Armarium's and the Custodia's filters: who holds an item and its
+#: type, named in lower case so they read "Any holder", "Any type".
+HOLDER, TYPE = "holder", "type"
+
+
+def _store_list(store: stores.Store) -> PageList:
+    return PageList(
+        store.key,
+        store.nouns,
+        own=(
+            Facet(HOLDER, (stores.UNASSIGNED_WORDS,), alphabetical=True, chips=False),
+            Facet(TYPE, store.kinds, chips=False),
+        ),
+    )
+
+
+#: The Armarium's and the Custodia's lists, by the store's key.
+STORE_LISTS: dict[str, PageList] = {
+    key: _store_list(store) for key, store in stores.STORES.items()
+}
+
+#: The Region's and the Handouts' filters (the names their entries'
+#: facets use; Kind as a record picker's).
+TRIBUNAL, REGION, STORY = "Tribunal", "Region", "Story"
+
+#: The Region's neighbours: whose lands, which region (a place inside no
+#: other) and which kind, in New Neighbour's order.
+REGION_NEIGHBOURS = PageList(
+    "region_neighbours",
+    "neighbours",
+    own=(
+        Facet(TRIBUNAL, alphabetical=True),
+        Facet(REGION, alphabetical=True),
+        Facet(KIND, tuple(k.name for k in neighbours.KINDS.values())),
+    ),
+)
+
+#: The written Handouts, by the Story each belongs to.
+HANDOUTS = PageList("handouts", "Handouts", own=(Facet(STORY, alphabetical=True),))
+
+#: Every page list on the filter bar, by its key (Registry).
+PAGE_LISTS: dict[str, PageList] = {
+    page.key: page
+    for page in (
+        SAGA_CONTENT_SPELLS,
+        CHARACTER_SPELLS,
+        LAB_TEXTS,
+        *STORE_LISTS.values(),
+        REGION_NEIGHBOURS,
+        HANDOUTS,
+    )
+}
+
+
+def spell_entries(saga: Saga, spells: Sequence[Spell]) -> list[Choice]:
+    """`spells` as a page list's entries, in their order: each its name,
+    its position in `spells` as its value, its description for the search
+    and the spells catalog's facets, as Add a spell gives them."""
+    origins = {id(spell): origin for spell, origin in spl.pickable_spells(saga)}
+    return [
+        Choice(
+            spell.name,
+            index,
+            search=spell.description,
+            facets=spl.facets(spell, origins.get(id(spell), spell.source)),
+        )
+        for index, spell in enumerate(spells)
+    ]
+
+
+def left_out(saga: Saga, spells: Sequence[Spell]) -> list[str]:
+    """Why the saga leaves each of `spells` out ("" for one in play):
+    Show everything lists these too, each saying why."""
+    return [spl.out_of_play(saga, spell) for spell in spells]
+
+
+def listed(
+    entries: Sequence[Choice], why: Sequence[str], everything: bool
+) -> list[Choice]:
+    """The `entries` a page list lists: those in play (no reason in `why`
+    to leave them out), and with Show everything (`everything`) the rest
+    too."""
+    return [
+        entry
+        for entry, reason in zip(entries, why, strict=True)
+        if everything or not reason
+    ]
+
+
+def known_spell_entries(saga: Saga, character: Character) -> list[Choice]:
+    """`character`'s Known Spells as a page list's entries: each its
+    position in spells_known as its value; a spell no longer found has
+    its id and no facets, so it shows only while nothing is chosen."""
+    spells = [catalog.find_spell(saga, k.spell_id) for k in character.spells_known]
+    found = [s for s in spells if s is not None]
+    entries = iter(spell_entries(saga, found))
+    return [
+        replace(next(entries), value=index)
+        if spell is not None
+        else Choice(known.spell_id, index)
+        for index, (known, spell) in enumerate(
+            zip(character.spells_known, spells, strict=True)
+        )
+    ]
+
+
+def lab_text_entries(
+    saga: Saga, reader: Character | None, texts: Sequence[Book]
+) -> list[Choice]:
+    """`texts` as Lab Texts' entries, in their order: each its name, its
+    position in `texts` as its value, its spell and author (as the table
+    names them) for the search,
+    and its kind, Arts, level and whether `reader` (the laboratory's
+    owner) can use it as its facets."""
+    entries = []
+    for index, book in enumerate(texts):
+        technique, form = lt.arts(saga, book)
+        spell = library.book_spell(saga, book)
+        spell_name = spell.name if spell is not None else book.spell_name
+        entries.append(
+            Choice(
+                book.name,
+                index,
+                search=f"{spell_name} {bs.author_name(saga, book)}",
+                facets=(
+                    (KIND, lt.kind(book)),
+                    (TECHNIQUE, technique),
+                    (FORM, form),
+                    (LEVEL, str(lt.level(saga, book))),
+                    (READABLE, READABLE if lt.can_use(reader, book) else ""),
+                ),
+            )
+        )
+    return entries
+
+
+def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:
+    """The words a filter shows for each record, by its id, from (id,
+    name, hint) in list order: its name, unless another record has the
+    same one; then its hint, where each sharing the name has its own (the
+    covenant it is at), else its place among them: "Fengheld (2)"."""
+    first: dict[str, tuple[str, str]] = {}
+    for value, words, hint in named:
+        first.setdefault(value, (words, hint))
+    sharing: dict[str, list[str]] = {}
+    for value, (words, _hint) in first.items():
+        sharing.setdefault(words, []).append(value)
+    told: dict[str, str] = {}
+    for words, values in sharing.items():
+        hints = [first[value][1] for value in values]
+        if len(values) == 1:
+            told[values[0]] = words
+        elif all(hints) and len(set(hints)) == len(hints):
+            told |= {v: f"{words} ({h})" for v, h in zip(values, hints, strict=True)}
+        else:
+            told |= {v: f"{words} ({n})" for n, v in enumerate(values, 1)}
+    return told
+
+
+def _at(saga: Saga, holder: stores.Holder) -> str:
+    """The covenant a laboratory or character is at, by name ("" for a
+    covenant, or none): what tells two same-named holders apart."""
+    if isinstance(holder, Covenant):
+        return ""
+    found = saga.covenant(holder.covenant_id)
+    return found.name if found is not None else ""
+
+
+def store_entries(saga: Saga, store: stores.Store) -> list[Choice]:
+    """Every item of `store` as its list's entries, in list order: each
+    its name, its position in the store's items as its value, its other
+    columns for the search, and its holder and type as its facets. The
+    holder's value is the record's kind and id, or Unassigned; its words
+    "Covenant: Fengheld", told apart from another of that name."""
+    items = store.items(saga)
+    holders = [store.holder(saga, item) for item in items]
+    told = told_apart(
+        (stores.holder_value(h), stores.holder_label(h), _at(saga, h))
+        for h in holders
+        if h is not None
+    )
+    entries = []
+    for index, (item, holder) in enumerate(zip(items, holders, strict=True)):
+        name, *rest = store.cells(saga, item)
+        held = stores.holder_value(holder) if holder is not None else ""
+        entries.append(
+            Choice(
+                name,
+                index,
+                search=" ".join(rest),
+                facets=(
+                    (HOLDER, held or stores.UNASSIGNED_WORDS),
+                    (TYPE, store.kind(item)),
+                ),
+                facet_labels=((HOLDER, held, told[held]),) if held else (),
+            )
+        )
+    return entries
+
+
+def matching(
+    page: PageList, entries: Sequence[Choice], words: str, chosen: dict[str, Any]
+) -> list[Choice]:
+    """The `entries` whose name or search words have every word of
+    `words` (any case, any order) and that pass every filter `chosen`."""
+    return [
+        entry
+        for entry in entries
+        if has_words(f"{entry.label} {entry.search}", words)
+        and passes(entry, chosen, page.filters)
+    ]
+
+
+#: The filters chosen and the words typed on each list the core narrows
+#: (the Region's, the Handouts), by its key and the saga's id, while the
+#: app runs: kept here in the core, so the list, its title and the rows
+#: Edit and Delete act on always agree, whichever front-end's bar chose
+#: them.
+_CHOSEN: dict[tuple[str, str], tuple[dict[str, Any], str]] = {}
+
+
+def chosen(
+    page: PageList, saga_id: str, entries: Callable[[], Sequence[Choice]]
+) -> tuple[dict[str, Any], str]:
+    """The filters chosen on `page` for the saga and the words typed; at
+    first the filters kept from the last launch (kept) over its
+    `entries`, and nothing typed."""
+    key = (page.key, saga_id)
+    if key not in _CHOSEN:
+        _CHOSEN[key] = (kept(page, entries()), "")
+    return _CHOSEN[key]
+
+
+def starting(
+    page: PageList, saga_id: str | None, entries: Callable[[], Sequence[Choice]]
+) -> tuple[dict[str, Any], str]:
+    """What a bar over `page` starts on: for a list the core narrows (a
+    saga's, `saga_id`) what was chosen there (chosen); else the filters
+    kept from the last launch over its `entries`, and nothing typed."""
+    if saga_id is None:
+        return kept(page, entries()), ""
+    return chosen(page, saga_id, entries)
+
+
+def choose(
+    page: PageList, saga_id: str, wanted: dict[str, Any], typed: str = ""
+) -> None:
+    """Narrow the saga's `page` to the filters `wanted` and the words
+    `typed` (both front-ends' bars call this whenever either changes)."""
+    _CHOSEN[(page.key, saga_id)] = (blank(page.filters) | wanted, typed)
+
+
+def offered(
+    page: PageList, entries: Sequence[Choice], wanted: dict[str, Any]
+) -> dict[str, Any]:
+    """`wanted`, each facet's value no entry has now (a Story since gone)
+    let go to any."""
+    still: dict[str, Any] = {}
+    for each in page.filters:
+        value = wanted.get(each.name, each.blank)
+        gone = isinstance(each, Facet) and value not in filter_values(
+            entries, each.name
+        )
+        still[each.name] = each.blank if gone else value
+    return still
+
+
+def narrows(page: PageList, wanted: dict[str, Any], typed: str) -> bool:
+    """Whether a filter of `page` is set in `wanted` or words are typed."""
+    return bool(typed.strip()) or any(
+        wanted.get(each.name, each.blank) != each.blank for each in page.filters
+    )
+
+
+def let_through(
+    page: PageList, saga_id: str, entries: Callable[[], Sequence[Choice]]
+) -> list[Choice] | None:
+    """The entries the saga's chosen filters and search let through on
+    `page`, or None while nothing narrows it; a value no entry has now
+    narrows nothing. The entries are built only once something is
+    chosen."""
+    wanted, typed = chosen(page, saga_id, entries)
+    if not narrows(page, wanted, typed):
+        return None
+    found = entries()
+    wanted = offered(page, found, wanted)
+    if not narrows(page, wanted, typed):
+        return None
+    return matching(page, found, typed, wanted)
+
+
+def _saved() -> dict[str, Any]:
+    """Every page list's saved filters, by key ({} for none or a damaged
+    entry, and in a copy hosted for a player, whose settings file is the
+    storyguide's)."""
+    if hosting.is_hosted_copy():
+        return {}
+    every = settings.load_settings().get(SETTING)
+    return every if isinstance(every, dict) else {}
+
+
+def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
+    """The filters last chosen on `page`, read back from the settings file
+    over its `entries`: each filter's blank where nothing was saved, or
+    what was saved is no longer offered (a facet's value no entry has) or
+    has the wrong shape. A record's name, as saved before facets kept ids,
+    still finds the one record of that name (Facet.restore)."""
+    return restored(page.filters, _saved().get(page.key), entries)
+
+
+def keep(
+    page: PageList, chosen: dict[str, Any], shown: Collection[str] | None = None
+) -> None:
+    """Save the filters chosen on `page` (those set: a blank is left out)
+    in the settings file, keeping every other setting; nothing is written
+    when they are as saved, so opening a page writes nothing. A filter
+    left off the bar's row (not in `shown`, by name: a facet with one
+    value) keeps what was saved for it, as a picker's memory does. A copy
+    hosted for a player keeps nothing, and a file that can't be written (held by another program) leaves them
+    unkept: they are conveniences."""
+    if hosting.is_hosted_copy():
+        return
+    every = _saved()
+    before = every.get(page.key)
+    before = before if isinstance(before, dict) else {}
+    wanted = {
+        each.name: list(value) if isinstance(value, tuple) else value
+        for each in page.filters
+        if (value := chosen.get(each.name, each.blank)) != each.blank
+    }
+    if shown is not None:
+        off_row = {
+            each.name: before[each.name]
+            for each in page.filters
+            if each.name not in shown and each.name in before
+        }
+        wanted = {n: v for n, v in wanted.items() if n in shown} | off_row
+    if before == wanted:
+        return
+    try:
+        settings.update_settings(**{SETTING: every | {page.key: wanted}})
+    except OSError:
+        pass

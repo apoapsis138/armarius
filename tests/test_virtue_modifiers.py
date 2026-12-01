@@ -7,6 +7,7 @@ import random
 import pytest
 
 from ars_magica_manager import catalog, seasons
+from ars_magica_manager.forms.virtue import param_choices
 from ars_magica_manager.models import Ability, ArtScore, Character, Saga, Wounds
 from ars_magica_manager.models import VirtueFlawInstance as V
 from ars_magica_manager.rules import (
@@ -23,7 +24,6 @@ from ars_magica_manager.rules import (
 from ars_magica_manager.rules import creation_characteristics as cch
 from ars_magica_manager.rules import creation_virtues as cv
 from ars_magica_manager.rules.xp import ability_xp, art_xp
-from ars_magica_manager.tui.screens.prompts import param_choices
 
 
 @pytest.mark.parametrize(

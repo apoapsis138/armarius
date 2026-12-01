@@ -458,7 +458,7 @@ The spells become the saga's own, and you can edit them on [Spells](help:tab-con
 ### When a name is already taken
 <!-- help: guide-import-export-duplicates -->
 
-When an imported book or spell has the name of one already in the saga (spell names compared in any case), the app asks about each one, as [What can be imported](help:import-data-kinds) says. **Skip** leaves it out, and **Duplicate** adds it anyway. **Skip All** and **Duplicate All** give the same answer for the rest of that import.
+When an imported book or spell has the name of one already in the saga (spell names compared in any case), the app asks about each one, as [What can be imported](help:import-data-kinds) says. **Skip** leaves it out, and **Duplicate** adds it anyway. **Skip All** and **Duplicate All** give the same answer for the rest of that import. Enter takes Skip, and Cancel (or Esc) stops the import with nothing added.
 
 ### Keeping backups
 <!-- help: guide-import-export-backups -->
@@ -1277,10 +1277,10 @@ A faction's page can name its leader and list its members, each a link to its re
 
 1. **Make the leader's record first**, if the saga has none. Make a character for a mortal, a neighbour for another company, or a creature in the [Bestiary](help:bestiary) for a faerie, a demon or a beast (see [How to add a creature from a book](help:guide-bestiary)).
 <!-- tui -->
-2. **Choose the leader.** On the faction's sheet press `e`, and choose **Ruler or leader**. Pick the leader from the list, headed Characters, Neighbours and Bestiary (type to search). Or choose **Type a name...** for one the saga has no record of yet.
+2. **Choose the leader.** On the faction's sheet press `e`, and choose **Ruler or leader**. Pick the leader from the list (type to search; with records of more than one kind, it is A to Z and its Kind filter narrows it to the Magi, Neighbours, Creatures and so on). Or choose **Type a name...**, at the top, for one the saga has no record of yet.
 <!-- /tui -->
 <!-- gui -->
-2. **Choose the leader.** On the faction's page click **Edit**, and click **Ruler or leader**. Pick the leader from the list, headed Characters, Neighbours and Bestiary (type to search). Or choose **Type a name...** for one the saga has no record of yet.
+2. **Choose the leader.** On the faction's page click **Edit**, and click **Ruler or leader**. Pick the leader from the list (type to search; with records of more than one kind, it is A to Z and its Kind filter narrows it to the Magi, Neighbours, Creatures and so on). Or choose **Type a name...**, at the top, for one the saga has no record of yet.
 <!-- /gui -->
 3. **Save.** The leader's name on the faction's page now opens their record. The leader lists the faction under **Rules**, a character in their sheet's [Connections](help:section-connections), a creature or neighbour on its page.
 

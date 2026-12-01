@@ -323,6 +323,18 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/gui/forms.py": (
         "test_gui_edit_shared.py",
         "test_activity_picker.py",
+        "test_gui_filter_bar.py",
+    ),
+    # The filter bar over every picker with filters, both front-ends.
+    "ars_magica_manager/catalog_filters.py": (
+        "test_catalog_filters.py",
+        "test_gui_filter_bar.py",
+        "test_screens_filter_row.py",
+        "test_activity_picker.py",
+    ),
+    "ars_magica_manager/gui/filter_bar.py": (
+        "test_gui_filter_bar.py",
+        "test_activity_picker.py",
     ),
     # The type and spacing scale, and the font pieces that ask for it.
     "ars_magica_manager/gui/style/tokens.py": (

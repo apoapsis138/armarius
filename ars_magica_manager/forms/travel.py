@@ -17,10 +17,12 @@ from typing import Any
 
 from .. import atlas, diaries
 from .. import goods as gd
-from ..commands import Choice, Choose, Form, Picked, notes
+from ..catalog_filters import KIND
+from ..commands import Choice, Choose, Form, Picked, PickerKind, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
 from ..models import CalendarEntry, Character, Covenant, Saga
+from ..references import kind_word
 from ..rules import harm
 from ..rules import journeys as tr
 
@@ -74,19 +76,24 @@ def traveller_name(saga: Saga) -> Callable[[str], str]:
     return lambda character_id: _character_name(saga, character_id)
 
 
-def choose_traveller(saga: Saga, title: str = "Who Goes") -> Callable[[Any], Choose]:
-    """Who goes's chooser (and The Hunt's): one of the saga's characters."""
+def choose_traveller(
+    saga: Saga, title: str = "Who Goes", *, picker: str = "who_goes"
+) -> Callable[[Any], Choose]:
+    """Who goes's chooser (and The Hunt's, each field with a `picker` id
+    of its own): one of the saga's characters."""
 
     def choose(_current: Any = None) -> Choose:
         return Choose(
             title,
             lambda: [
-                Choice(escape(c.name), c.id)
+                Choice(escape(c.name), c.id, facets=((KIND, kind_word(c)),))
                 for c in sorted(saga.characters, key=lambda c: c.name)
                 if c.name
             ],
             Picked,
             empty="The saga has no characters.",
+            kind=PickerKind.RECORD,
+            picker=picker,
         )
 
     return choose

@@ -9,8 +9,8 @@ keeping of wonders".
 
 Each store is a `Store` (Strategy, as a pair of values): what differs
 between books and devices is held there, so a front-end draws either
-store with one view and never asks which it is. A `Filter` narrows a
-store to one holder, or to the Unassigned, and to one type. The
+store with one view and never asks which it is. Its list is searched and
+filtered by holder and type as a page list (page_lists.STORE_LISTS). The
 storyguide alone reads either store (viewing.STORYGUIDE_ONLY).
 """
 
@@ -43,20 +43,8 @@ Holder = Character | Laboratory | Covenant
 
 ARMARIUM, CUSTODIA = "armarium", "custodia"
 
-#: The holder filter's value for what nobody holds; "" is every item.
-UNASSIGNED = "unassigned"
-#: What a row and the filter call an item nobody holds.
+#: What a row and the holder filter call an item nobody holds.
 UNASSIGNED_WORDS = "Unassigned"
-
-
-@dataclass(frozen=True)
-class Filter:
-    """What a store shows: `holder` "" for every item, UNASSIGNED for
-    those nobody holds, or one holder ("kind:id"); `kind` "" for any type,
-    else one book or device type."""
-
-    holder: str = ""
-    kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -82,9 +70,10 @@ class Store:
     items: Callable[[Saga], list[Any]]
     #: The record that holds an item, None for none.
     holder: Callable[[Saga, Any], Holder | None]
-    #: An item's type (a book's Type, a device's).
+    #: An item's type as its Type column shows it, which the Type filter
+    #: offers too: a book's Type; a device's "Invested" or "Talisman".
     kind: Callable[[Any], str]
-    #: Every type an item can have.
+    #: Every type an item can have, in those words.
     kinds: tuple[str, ...]
     #: Its list's column titles and an item's cells (plain words).
     columns: tuple[str, ...]
@@ -121,10 +110,14 @@ def _book_name(saga: Saga, book: Book) -> str:
     return f"{name} (in {codex.name})" if codex is not None else name
 
 
+def _book_type(book: Book) -> str:
+    return book.type
+
+
 def _book_cells(saga: Saga, book: Book) -> list[str]:
     return [
         _book_name(saga, book),
-        book.type,
+        _book_type(book),
         library.subject(book, saga) or "-",
         holder_name(_book_holder(saga, book)),
     ]
@@ -140,18 +133,18 @@ def effects_text(device: EnchantedDevice) -> str:
     return f"{first} +{more} more" if more else first
 
 
-def device_type(device: EnchantedDevice) -> str:
-    """A device's type as its row shows it (Invested, Lesser, Charged): a
-    talisman says so."""
-    if enchantment.is_talisman(device):
-        return "Talisman"
-    return ed.TYPE_WORDS.get(device.type, device.type)
+#: Every device type in its row's words (enchanted_devices.type_words), in
+#: the Type filter's order: Invested, Lesser, Charged, Talisman.
+DEVICE_TYPE_WORDS: tuple[str, ...] = (
+    *(ed.TYPE_WORDS[kind] for kind in DEVICE_TYPES),
+    ed.TALISMAN_WORDS,
+)
 
 
 def _device_cells(saga: Saga, device: EnchantedDevice) -> list[str]:
     return [
         device.name or "(unnamed)",
-        device_type(device),
+        ed.type_words(device),
         effects_text(device),
         holder_name(_device_holder(saga, device)),
     ]
@@ -185,7 +178,7 @@ STORES: dict[str, Store] = {
         icon="library",
         items=_books,
         holder=_book_holder,
-        kind=lambda book: book.type,
+        kind=_book_type,
         kinds=BOOK_TYPES,
         columns=("Name", "Type", "Subject", "Holder"),
         cells=_book_cells,
@@ -205,8 +198,8 @@ STORES: dict[str, Store] = {
         icon="enchanted_item",
         items=_devices,
         holder=_device_holder,
-        kind=lambda device: device.type,
-        kinds=DEVICE_TYPES,
+        kind=ed.type_words,
+        kinds=DEVICE_TYPE_WORDS,
         columns=("Name", "Type", "Effect", "Holder"),
         cells=_device_cells,
         details=_device_details,
@@ -219,11 +212,11 @@ STORES: dict[str, Store] = {
 BY_SECTION: dict[str, Store] = {store.section: store for store in STORES.values()}
 
 
-# -- holders and the filter --
+# -- holders --
 
 
 def holder_value(holder: Holder | None) -> str:
-    """A holder as the filter's and the forms' "kind:id" ("" for none)."""
+    """A holder as the forms' "kind:id" ("" for none)."""
     if holder is None:
         return ""
     return bk.owner_value(vis.kind_of(holder), holder.id)
@@ -238,62 +231,18 @@ def holder_label(holder: Holder) -> str:
     return f"{holder.name} ({holder.type})"
 
 
-def holder_choices(saga: Saga, store: Store) -> list[tuple[str, str]]:
-    """The holder filter's (label, value): All, Unassigned, then each
-    record holding at least one of the store's items, by label."""
-    held: dict[str, str] = {}
-    for item in store.items(saga):
-        holder = store.holder(saga, item)
-        if holder is not None:
-            held[holder_value(holder)] = holder_label(holder)
-    return [
-        ("All holders", ""),
-        (UNASSIGNED_WORDS, UNASSIGNED),
-        *sorted(((label, value) for value, label in held.items()), key=_label_key),
-    ]
-
-
-def _label_key(choice: tuple[str, str]) -> str:
-    return choice[0].casefold()
-
-
-def kind_choices(store: Store) -> list[tuple[str, str]]:
-    """The type filter's (label, value): any, then each type."""
-    return [("Any type", ""), *((kind, kind) for kind in store.kinds)]
-
-
-def passes(saga: Saga, store: Store, item: Any, wanted: Filter) -> bool:
-    if wanted.kind and store.kind(item) != wanted.kind:
-        return False
-    if not wanted.holder:
-        return True
-    holder = store.holder(saga, item)
-    if wanted.holder == UNASSIGNED:
-        return holder is None
-    return holder_value(holder) == wanted.holder
-
-
-#: Every item, held or not, of any type.
-EVERY = Filter()
-
-
-def shown(saga: Saga, store: Store, wanted: Filter = EVERY) -> list[Any]:
-    """The store's items the filter lets through, in list order."""
-    return [item for item in store.items(saga) if passes(saga, store, item, wanted)]
-
-
 def unassigned(saga: Saga, store: Store) -> list[Any]:
-    return shown(saga, store, Filter(holder=UNASSIGNED))
+    """The store's items nobody holds, in list order."""
+    return [item for item in store.items(saga) if store.holder(saga, item) is None]
 
 
 # -- what a front-end shows --
 
 
-def title(saga: Saga, store: Store, listed: Sequence[Any]) -> str:
-    """The list's title, counting what it shows: "Books (3 of 12)"."""
-    every = len(store.items(saga))
-    count = str(every) if len(listed) == every else f"{len(listed)} of {every}"
-    return f"{store.heading} ({count})"
+def title(saga: Saga, store: Store) -> str:
+    """The list's title, counting all the store holds: "Books (12)" (the
+    filter bar counts those listed: page_lists)."""
+    return f"{store.heading} ({len(store.items(saga))})"
 
 
 def grid(saga: Saga, store: Store, listed: Sequence[Any]) -> Grid:

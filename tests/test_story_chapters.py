@@ -14,7 +14,7 @@ from ars_magica_manager import (
     story_chapters,
     threats,
 )
-from ars_magica_manager.commands import Choose, Confirm, Form, Refuse, Then
+from ars_magica_manager.commands import Confirm, Form, Refuse, Then
 from ars_magica_manager.forms import diary as diary_forms
 from ars_magica_manager.forms import take_up
 from ars_magica_manager.models import CHAPTER, STORY_EVENT, CovenantDiaryEntry
@@ -197,8 +197,9 @@ def test_deleting_a_story_with_chapters_asks_what_becomes_of_them():
     ops = diary_forms.covenant_diary_ops(saga, covenant)
     assert ops.remove is not None
     asked = ops.remove(covenant.diary.index(story))
-    assert isinstance(asked, Choose) and "1 chapter" in asked.title
-    asked.apply(story_chapters.KEEP)
+    assert isinstance(asked, Confirm) and "1 chapter" in asked.question
+    assert asked.labels == ("Delete Both", "Keep Chapters")
+    asked.others[0].apply()
     assert story not in covenant.diary
     assert covenant.diary[-1].category == CHAPTER
     shown = strip_markup(
@@ -214,8 +215,8 @@ def test_deleting_a_story_can_take_its_chapters_too():
     ops = diary_forms.covenant_diary_ops(saga, covenant)
     assert ops.remove is not None
     asked = ops.remove(covenant.diary.index(story))
-    assert isinstance(asked, Choose)
-    asked.apply(story_chapters.DROP)
+    assert isinstance(asked, Confirm) and asked.yes_label == "Delete Both"
+    asked.apply()
     assert len(covenant.diary) == before - 2
     # Anything else is deleted after the usual confirmation.
     covenant.diary.append(CovenantDiaryEntry(1220, "Summer", "Bought a mill"))

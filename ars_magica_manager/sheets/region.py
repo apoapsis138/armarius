@@ -24,6 +24,7 @@ from .. import (
 from ..grids import Grid
 from ..markup import escape
 from ..models import Covenant, Creature, Neighbour, Saga, Tribunal
+from ..page_lists import NOTHING_MATCHES
 from ..references import Fact, Ref
 from ..rules import sites
 
@@ -86,10 +87,9 @@ def facts(saga: Saga, showing: bool = True) -> list[Fact]:
 
 def _filter_fact(saga: Saga) -> list[Fact]:
     """What the lists are narrowed to, while they are."""
-    wanted = neighbour_filter.current(saga)
-    if not wanted.active:
+    if not neighbour_filter.active(saga):
         return []
-    return [Fact("Showing", neighbour_filter.describe(saga, wanted))]
+    return [Fact("Showing", neighbour_filter.describe(saga))]
 
 
 def _soonest(saga: Saga) -> tuple[Neighbour, str] | None:
@@ -173,7 +173,7 @@ def group_title(saga: Saga, group_key: str) -> str:
     """ "Lords and Towns (102)", or "(12 of 102)" while filtered."""
     group = neighbours.group(group_key)
     total = len(neighbours.members(saga, group_key))
-    if not neighbour_filter.current(saga).active:
+    if not neighbour_filter.active(saga):
         return f"{group.title} ({total})"
     shown = len(neighbour_filter.shown(saga, group_key))
     return f"{group.title} ({shown} of {total})"
@@ -181,9 +181,9 @@ def group_title(saga: Saga, group_key: str) -> str:
 
 def _empty(saga: Saga, group_key: str, words: str) -> str:
     """A list's words when it shows nothing: `words`, or that the
-    filter lets none through."""
+    search and the filters let none through."""
     if _filtered(saga, group_key):
-        return "None match the filter."
+        return NOTHING_MATCHES
     return words
 
 
@@ -191,9 +191,7 @@ def _filtered(saga: Saga, group_key: str) -> bool:
     """Whether the filter hides some of the group's list (its grid's
     `filtered`: an empty line then says so in the terminal, not the
     section's sentence). A list with nothing in it has nothing to hide."""
-    return neighbour_filter.current(saga).active and bool(
-        neighbours.members(saga, group_key)
-    )
+    return neighbour_filter.active(saga) and bool(neighbours.members(saga, group_key))
 
 
 def places_grid(saga: Saga) -> Grid:

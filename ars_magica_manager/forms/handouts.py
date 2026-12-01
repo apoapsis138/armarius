@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import handouts, scenes
+from ..catalog_filters import KIND
 from ..commands import (
     Choice,
     Choose,
@@ -23,6 +24,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     confirm_delete,
@@ -61,13 +63,15 @@ def _choose_picture(saga: Saga) -> Command:
     return Choose(
         "Choose a Picture",
         lambda: [
-            Choice("A new picture file...", _NEW),
+            Choice("A new picture file...", _NEW, action=True),
             *(
-                Choice(escape(label), ref)
-                for label, ref in handouts.picture_choices(saga)
+                Choice(escape(label), ref, facets=((KIND, kind),))
+                for kind, label, ref in handouts.picture_choices(saga)
             ),
         ],
         chosen,
+        kind=PickerKind.RECORD,
+        picker="choose_picture",
     )
 
 
@@ -247,37 +251,10 @@ def delete_handout(saga: Saga, handout: Handout) -> Confirm:
 
 def handout_ops(saga: Saga) -> SectionOps:
     """Add, Edit and Delete for the saga's written Handouts, by their row
-    in the list as shown (handouts.shown: narrowed to a Story or not)."""
+    in the list as shown (handouts.shown: as the filter bar narrows it)."""
     return SectionOps(
         add=lambda: handout_form(saga, None),
         edit=lambda index: handout_form(saga, handouts.shown(saga)[index]),
         remove=lambda index: delete_handout(saga, handouts.shown(saga)[index]),
         rows=lambda: [handouts.row(h) for h in handouts.shown(saga)],
-    )
-
-
-def filter_form(saga: Saga) -> Form:
-    """Narrow the Handouts list to the Handouts of one Story; blank shows
-    them all."""
-
-    def apply(values: dict[str, Any]) -> None:
-        handouts.choose_story(saga, values.get("story") or "")
-
-    return Form(
-        "Narrow the Handouts",
-        lambda: [
-            DialogField(
-                "story",
-                "Story",
-                "select",
-                handouts.current_story(saga) or None,
-                options=[(escape(n), i) for n, i in handouts.story_filters(saga)],
-                allow_blank=True,
-                placeholder="(every story)",
-                hint="Only the Handouts of this story.",
-            )
-        ],
-        apply,
-        save_label="Show",
-        help_id=HANDOUTS_HELP,
     )

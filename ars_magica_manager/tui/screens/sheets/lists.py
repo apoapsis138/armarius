@@ -4,16 +4,13 @@ House Rules, players and the saga's spells."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical
+from textual.containers import Vertical
 from textual.css.query import NoMatches
 from textual.widgets import (
+    Checkbox,
     Collapsible,
-    Input,
-    Label,
-    Select,
     Static,
 )
 
@@ -21,12 +18,12 @@ from .... import books as bk
 from .... import house_rules as hr
 from .... import lab_texts as lt
 from .... import library_holding as lh
+from .... import page_lists as pls
 from .... import players as pl
 from .... import sessions as ss
 from .... import spells as spl
-from ....arts import FORMS, TECHNIQUES
 from ....boon_hook_text import counted
-from ....form_spec import pairs
+from ....commands import Choice
 from ....models import (
     Book,
     Character,
@@ -41,6 +38,7 @@ from ....sections import (
     SPELL_SECTION,
 )
 from ....sections import LIBRARY_SUBJECTS_SECTION as SUBJECTS_SECTION
+from ..filter_row import PageListBar
 from ..widgets import (
     DETAILS_PANEL_MAX_HEIGHT,
     DETAILS_PANEL_MIN_HEIGHT,
@@ -230,6 +228,11 @@ class BookListView(Vertical):
         cap = max(DETAILS_PANEL_MIN_HEIGHT, min(DETAILS_PANEL_MAX_HEIGHT, spare - 1))
         panel.styles.max_height = cap
 
+    def _above_list(self) -> ComposeResult:
+        """What the section shows over its column header (Lab Texts' search
+        and filters): nothing."""
+        yield from ()
+
     def _book_list(self) -> ComposeResult:
         # Closed while a covenant's Library shows its subjects instead.
         with SheetSection(
@@ -238,6 +241,7 @@ class BookListView(Vertical):
             classes="books-section",
             collapsed=self._view == lh.SUBJECTS,
         ):
+            yield from self._above_list()
             yield TableHeader(self._header(), classes="books-header")
             yield SelectableList(
                 self._rows(), id=f"{self.section_id}-list", multi=True, group=self.group
@@ -557,10 +561,10 @@ class SessionsView(Vertical):
 
 class LabTextListView(BookListView):
     """A laboratory's Lab Texts database: the book list with the
-    Lab Texts' own columns (lab_texts.table_header), narrowed by a filter
-    and read for one reader, the laboratory's owner (`reader`, called as
-    the list is built). Always inline: the sheet's shared panel shows the
-    chosen text."""
+    Lab Texts' own columns (lab_texts.table_header), under its search and
+    filters (page_lists, kept for the next launch), read for one reader,
+    the laboratory's owner (`reader`, called as the list is built). Always
+    inline: the sheet's shared panel shows the chosen text."""
 
     def __init__(
         self,
@@ -573,7 +577,14 @@ class LabTextListView(BookListView):
     ) -> None:
         self._all_texts = books
         self._reader = reader
-        self.filter = lt.Filter()
+        #: The entries the bar has just matched, while it lists them.
+        self._matched: list[Choice] | None = None
+        self.bar = PageListBar(
+            pls.LAB_TEXTS,
+            lambda: pls.lab_text_entries(saga, reader(), books()),
+            self._list_matching,
+            prefix="lab-text",
+        )
         super().__init__(
             saga,
             self._shown,
@@ -589,13 +600,40 @@ class LabTextListView(BookListView):
         return self._reader()
 
     def _shown(self) -> list[Book]:
-        return lt.filtered(self.saga, self._reader(), self._all_texts(), self.filter)
+        """The texts the search and the filters let through."""
+        texts = self._all_texts()
+        matched = self.bar.matching() if self._matched is None else self._matched
+        return [texts[entry.value] for entry in matched]
+
+    def _list_matching(self, shown: list[Choice]) -> None:
+        """List the texts of the entries the bar matched (not matching
+        them again)."""
+        self._matched = shown
+        try:
+            super().rebuild()
+        finally:
+            self._matched = None
+
+    def _above_list(self) -> ComposeResult:
+        yield self.bar
+
+    def rebuild(self) -> None:
+        """List the texts again (after a book edit, or the owner changed):
+        the filters offer the values the texts have now, and the bar counts
+        them."""
+        if self.bar.is_mounted:
+            self.bar.offer()
+        else:
+            super().rebuild()
 
     def _title(self, checked: int = 0) -> str:
-        title = lt.title(len(self._books), len(self._all_texts()), self.filter)
+        """Every text the lab holds (the bar counts those listed)."""
+        title = counted(self.title_text, len(self._all_texts()))
         return title + (f" - {checked} marked" if checked else "")
 
-    def _rows(self) -> list[tuple[int, str]]:
+    def _rows(self) -> list[tuple[int | None, str]]:
+        if not self._books and self._all_texts():
+            return [(None, f"[dim]{pls.NOTHING_MATCHES}[/]")]
         reader = self._reader()
         return [
             (i, lt.row_label(self.saga, reader, b, self._layout))
@@ -618,10 +656,6 @@ class LabTextListView(BookListView):
         except NoMatches:
             return
 
-    def set_filter(self, wanted: lt.Filter) -> None:
-        self.filter = wanted
-        self.rebuild()
-
     def detail_text(self, index: int | None) -> str:
         book = (
             self._books[index]
@@ -632,50 +666,17 @@ class LabTextListView(BookListView):
 
 
 class SpellListView(Vertical):
-    """The saga's Spells view: a filter bar, the list of spells (the catalog
-    plus the saga's own) stretching down to a scrolling details panel.
-
-    Filters apply as they change: a search over name and description (every
-    word must match), Technique, Form (both also match a requisite), Ritual,
-    Source (a book, or the saga's own), and a level range (General spells pass
-    any range). The section title shows how many of how many are listed.
+    """The saga's Spells view: the filter row of the spells catalog's filters
+    (page_lists, as Add a spell offers them; they come back as last
+    chosen), the list of spells (the catalog plus the saga's own) stretching
+    down to a scrolling details panel. The search looks in names and
+    descriptions (every word must match); Show everything adds the spells
+    the saga leaves out, each row saying so.
     """
 
     DEFAULT_CSS = """
     SpellListView {
         height: 1fr;
-    }
-
-    SpellListView #spell-filters {
-        height: auto;
-        padding: 0 1;
-    }
-
-    SpellListView .spell-filter-row {
-        height: 1;
-        width: 1fr;
-        margin-bottom: 1;
-    }
-
-    SpellListView #spell-search {
-        width: 1fr;
-        margin-right: 2;
-    }
-
-    SpellListView .spell-filter-row Select {
-        width: 20;
-        margin-right: 1;
-    }
-
-    SpellListView .spell-filter-label {
-        width: auto;
-        margin-right: 1;
-        color: $text-muted;
-    }
-
-    SpellListView .spell-level {
-        width: 7;
-        margin-right: 1;
     }
 
     /* The list and the panel share the height 2:1, so both stay usable on
@@ -703,70 +704,46 @@ class SpellListView(Vertical):
     def __init__(self, saga: Saga) -> None:
         super().__init__()
         self.saga = saga
-        self._all: list[Spell] = spl.all_spells(saga)
-        #: Before any filter is set: the spells in play.
-        self._shown: list[Spell] = spl.filter_spells(saga, self._all)
+        self._read()
+        self._shown: list[Spell] = []
+        self._everything = Checkbox(
+            "Show everything", id="spell-everything", compact=True
+        )
+        self._everything.tooltip = (
+            "Also list the spells from books not in play or hidden in this saga."
+        )
+        self.bar = PageListBar(
+            pls.SAGA_CONTENT_SPELLS,
+            self._listed,
+            self._list,
+            prefix="spell",
+            beside=[self._everything],
+            everything=lambda: self._entries,
+        )
+        self._match()
+
+    def _match(self) -> None:
+        """The spells the bar lets through, before it is drawn."""
+        self._shown = [self._all[e.value] for e in self.bar.matching()]
+
+    def _read(self) -> None:
+        """Read the spells again (after an edit, or the books in play
+        changed): each one's entry and why the saga leaves it out."""
+        self._all: list[Spell] = spl.all_spells(self.saga)
+        self._entries = pls.spell_entries(self.saga, self._all)
+        self._left_out = pls.left_out(self.saga, self._all)
+
+    def _listed(self) -> list[Choice]:
+        """The spells' entries listed: those in play, and with Show
+        everything those the saga leaves out too."""
+        return pls.listed(self._entries, self._left_out, self._everything.value)
 
     def compose(self) -> ComposeResult:
-        arts_blank = "(any)"
-        with Vertical(id="spell-filters"):
-            with Horizontal(classes="spell-filter-row"):
-                yield Input(
-                    placeholder="Search spell names and descriptions...",
-                    id="spell-search",
-                    compact=True,
-                )
-                yield Select(
-                    [(f"{key} - {name}", key) for key, name in spl.catalog_sources()]
-                    + [
-                        ("The saga's own", spl.OWN_SOURCE),
-                        ("Not in play", spl.OUT_OF_PLAY_SOURCE),
-                    ],
-                    prompt="Source: any",
-                    id="spell-source",
-                    compact=True,
-                )
-            with Horizontal(classes="spell-filter-row"):
-                yield Select(
-                    pairs(TECHNIQUES),
-                    prompt=f"Technique: {arts_blank}",
-                    id="spell-technique",
-                    compact=True,
-                )
-                yield Select(
-                    pairs(FORMS),
-                    prompt=f"Form: {arts_blank}",
-                    id="spell-form",
-                    compact=True,
-                )
-                yield Select(
-                    [("Rituals", "yes"), ("Formulaic", "no")],
-                    prompt="Ritual: any",
-                    id="spell-ritual",
-                    compact=True,
-                )
-                yield Label("Level", classes="spell-filter-label")
-                yield Input(
-                    placeholder="from",
-                    type="integer",
-                    id="spell-min-level",
-                    classes="spell-level",
-                    compact=True,
-                )
-                yield Input(
-                    placeholder="to",
-                    type="integer",
-                    id="spell-max-level",
-                    classes="spell-level",
-                    compact=True,
-                )
-        with SheetSection(title=self._title(), id=SPELL_SECTION):
+        yield self.bar
+        with SheetSection(title="Spells", id=SPELL_SECTION):
             yield TableHeader(spl.table_header())
             yield SelectableList(self._rows(), id="spell-list")
         yield DetailsPanel(spl.detail_text(self.saga, None), id="spell-panel-text")
-
-    def _title(self) -> str:
-        return f"Spells ({len(self._shown)} of {len(self._all)})"
 
     def _rows(self) -> list[tuple[int, str]]:
         return [(i, spl.row_label(self.saga, s)) for i, s in enumerate(self._shown)]
@@ -784,60 +761,40 @@ class SpellListView(Vertical):
             else None
         )
 
-    def _filters(self) -> dict[str, Any]:
-        def select(widget_id: str) -> str | None:
-            value = self.query_one(widget_id, Select).value
-            return value if isinstance(value, str) else None
-
-        def number(widget_id: str) -> int | None:
-            try:
-                return int(self.query_one(widget_id, Input).value)
-            except ValueError:
-                return None
-
-        ritual = select("#spell-ritual")
-        return {
-            "text": self.query_one("#spell-search", Input).value,
-            "technique": select("#spell-technique"),
-            "form": select("#spell-form"),
-            "ritual": None if ritual is None else ritual == "yes",
-            "source": select("#spell-source"),
-            "min_level": number("#spell-min-level"),
-            "max_level": number("#spell-max-level"),
-        }
-
     def refilter(self) -> None:
-        """Re-apply the filters (and re-read the spells, after an edit); the
-        chosen spell stays chosen if it's still listed."""
+        """Read the spells again (after an edit) and list those that match;
+        the chosen spell stays chosen if it's still listed. The filters
+        offer the values the spells have now (the saga's first own spell
+        adds its Book); before the bar is drawn, those it will list."""
+        self._read()
+        if self.bar.is_mounted:
+            self.bar.offer()
+        else:
+            self._match()
+
+    def _list(self, shown: list[Choice]) -> None:
         try:
-            chosen = self.selected_spell()
-            self._all = spl.all_spells(self.saga)
-            self._shown = spl.filter_spells(self.saga, self._all, **self._filters())
-            self.query_one(f"#{SPELL_SECTION}", Collapsible).title = self._title()
             rows = self.query_one("#spell-list", SelectableList)
-            rows.set_rows(self._rows())
-            position = next(
-                (i for i, sp in enumerate(self._shown) if sp is chosen), None
-            )
-            if position is not None:
-                rows.highlighted = position  # posts Chosen -> refreshes the panel
-            else:
-                self._show(None)
         except NoMatches:
             return
+        chosen = self.selected_spell()
+        self._shown = [self._all[entry.value] for entry in shown]
+        rows.set_rows(self._rows())
+        position = next((i for i, sp in enumerate(self._shown) if sp is chosen), None)
+        if position is not None:
+            rows.highlighted = position  # posts Chosen -> refreshes the panel
+        else:
+            self._show(None)
 
     def _show(self, spell: Spell | None) -> None:
         self.query_one("#spell-panel-text", Static).update(
             spl.detail_text(self.saga, spell)
         )
 
-    def on_input_changed(self, event: Input.Changed) -> None:
-        event.stop()
-        self.refilter()
-
-    def on_select_changed(self, event: Select.Changed) -> None:
-        event.stop()
-        self.refilter()
+    def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
+        if event.checkbox is self._everything:
+            event.stop()
+            self.bar.show_everything(event.value)
 
     def on_selectable_list_chosen(self, event: SelectableList.Chosen) -> None:
         event.stop()

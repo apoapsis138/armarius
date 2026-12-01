@@ -26,6 +26,7 @@ from support import (
     click_when_shown,
     close_worksheet,
     menu,
+    pick_from_menu,
     screen_lines,
     strip_markup,
     wait_until,
@@ -719,8 +720,7 @@ async def test_add_and_remove_inventory_item():
         await _open_section(pilot, app, "section-inventory")
 
         await pilot.press("a")
-        await _wait_for_screen(pilot, app, ChooseScreen)  # which kind?
-        await choose(pilot, app, "Item")
+        await pick_from_menu(pilot, app, "Item")  # which kind?
         await _wait_for_screen(pilot, app, FieldsDialog)
         assert isinstance(app.screen, FieldsDialog)
 

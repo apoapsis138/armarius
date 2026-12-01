@@ -3,15 +3,19 @@ and single entries it hides from its pickers."""
 
 from dataclasses import asdict
 
-from screen_helpers import _show_tab
-from support import picker_rows, wait_until
-from textual.widgets import Collapsible, Input, Tree
+from screen_helpers import _show_tab, _wait_for_picker_ready
+from support import picker_rows, strip_markup, wait_until
+from textual.widgets import Checkbox, Collapsible, Input, Static, Tree
 from textual.widgets.tree import TreeNode
 
 from ars_magica_manager import catalog, sourcebooks, storage
+from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import saga_content as sc
-from ars_magica_manager.models import Saga, SagaSource
+from ars_magica_manager.commands import Choose
+from ars_magica_manager.forms import saga_content as scf
+from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.models import Character, Saga, SagaSource
 from ars_magica_manager.rules.vf_eligibility import VirtueFlawChooser
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import (
@@ -20,11 +24,7 @@ from ars_magica_manager.tui.screens import (
     SelectableList,
     WorkspaceScreen,
 )
-from ars_magica_manager.tui.screens.pickers import (
-    AbilityPickerScreen,
-    CatalogEntryPickerScreen,
-    VirtueFlawPickerScreen,
-)
+from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
 def _house_rule(saga: Saga, name: str, source: str = "") -> hr.Entry:
@@ -116,6 +116,20 @@ def test_a_hidden_entry_leaves_the_pickers_and_comes_back():
     assert not catalog.hidden(athletics)
 
 
+def test_why_a_picker_leaves_an_entry_out():
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    entries = catalog.load_shape_material_catalog()
+    hearth, book, platinum = (
+        next(e for e in entries if e.name == name)
+        for name in ("Hearth", "Book", "Platinum")
+    )
+    sc.hide_entry(saga, "shapes_materials", hearth.id)
+    books = sourcebooks.saga_books(saga)
+    assert catalog.why_not_offered(book, books) == ""
+    assert catalog.why_not_offered(hearth, books) == "hidden in this saga"
+    assert catalog.why_not_offered(platinum, books) == "book not in play"
+
+
 def test_a_hidden_catalog_keeps_the_sagas_own_entries():
     saga = Saga(id="s", name="S")
     own = _house_rule(saga, "Storm-Touched")
@@ -143,34 +157,40 @@ def test_the_rows_say_what_is_offered():
 
 
 async def test_a_picker_leaves_out_what_the_saga_hides_until_f3():
-    saga = Saga(id="s", name="S")
-    athletics = next(a for a in catalog.load_ability_catalog() if a.name == "Athletics")
-    sc.hide_entry(saga, "abilities", athletics.id)
+    companion = Character(id="c", name="Alys", type="companion")
+    saga = Saga(id="s", name="S", characters=[companion])
+    add = virtue_forms.virtue_flaw_ops(saga, companion, "Virtue").add
+    assert add is not None
+    before = add()
+    assert isinstance(before, Choose)
+    hidden = before.choices()[0].value
+    sc.hide_entry(saga, "virtues_flaws", hidden.id)
+    step = add()
+    assert isinstance(step, Choose)
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
-        picker = AbilityPickerScreen()
+        picker = ChooseScreen(step, step.choices())
         await app.push_screen(picker)
-        await pilot.pause()
+        await _wait_for_picker_ready(pilot, app)
 
         def listed() -> bool:
-            return any(i and i.endswith(athletics.id) for i, _ in picker_rows(picker))
+            return any(hidden.name in label for _, label in picker_rows(picker))
 
         assert picker_rows(picker) and not listed()
         await pilot.press("f3")
         assert await wait_until(pilot, listed)
 
 
-async def test_a_hidden_catalog_leaves_only_the_sagas_own_in_its_picker():
-    saga = Saga(id="s", name="S")
+def test_a_hidden_catalog_leaves_only_the_sagas_own_in_its_picker():
+    companion = Character(id="c", name="Alys", type="companion")
+    saga = Saga(id="s", name="S", characters=[companion])
     own = _house_rule(saga, "Storm-Touched")
     sc.set_catalog_shown(saga, "virtues_flaws", False)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        picker = VirtueFlawPickerScreen()
-        await app.push_screen(picker)
-        await pilot.pause()
-        listed = [item_id for item_id, _ in picker_rows(picker) if item_id]
-        assert listed == [f"vf-{own.id}"]
+    add = virtue_forms.virtue_flaw_ops(saga, companion, "Virtue").add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    assert [c.value.id for c in step.choices()] == [own.id]
 
 
 # -- the view --
@@ -270,20 +290,16 @@ async def test_an_entry_is_hidden_from_the_catalogs_tab_and_offered_again():
         app.screen.query_one("#btn-save").press()
         assert await wait_until(
             pilot,
-            lambda: (
-                isinstance(app.screen, CatalogEntryPickerScreen)
-                and app.screen.is_mounted
-            ),
+            lambda: isinstance(app.screen, ChooseScreen) and app.screen.is_mounted,
         )
         picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert picker.step.catalog == "abilities"
         athletics = next(
             a for a in catalog.load_ability_catalog() if a.name == "Athletics"
         )
-        assert await wait_until(
-            pilot,
-            lambda: f"hide-{athletics.id}" in [i for i, _ in picker_rows(picker)],
-        )
-        picker.dismiss(athletics.id)
+        values = [choice.value for choice in picker.choices]
+        picker.dismiss(values.index(athletics.id))
         assert await wait_until(pilot, lambda: app.screen is workspace)
         section = view.query_one("#section-hidden-entries", Collapsible)
         assert await wait_until(pilot, lambda: section.title == "Hidden Entries (1)")
@@ -307,6 +323,38 @@ async def test_an_entry_is_hidden_from_the_catalogs_tab_and_offered_again():
     assert storage.load_saga("test_saga").hidden_entries == {}
 
 
+def test_hide_an_entry_offers_its_catalogs_own_filters():
+    """Hide an entry lists a catalog's entries under that catalog's name in
+    the registry, each with its value for every filter there, so its
+    filters are the ones the catalog's own picker offers."""
+    saga = Saga(id="s", name="S")
+    for key in sc.CATALOGS:
+        step = scf.hide_entry_choose(saga, key)
+        wanted = {f.name for f in cf.CATALOGS[key].filters}
+        first = step.choices()[0]
+
+        assert step.catalog == key
+        assert wanted <= {name for name, _ in first.facets}, key
+
+
+def test_hide_an_entrys_details_and_search_name_its_book_in_full():
+    """The details name the book as the Book filter does, with its page
+    where known, and typing its title finds the entry, as the search hint
+    ("by name or book") says."""
+    alexandrite = next(
+        e for e in catalog.load_shape_material_catalog() if e.name == "Alexandrite"
+    )
+    choice = scf.entry_choice(alexandrite, "shapes_materials")
+    assert strip_markup(choice.detail) == (
+        "Source: Houses of Hermes: Mystery Cults, p. 137"
+    )
+    assert "Houses of Hermes: Mystery Cults" in choice.search
+    # A catalog that keeps no page gives the book alone.
+    lab = next(e for e in catalog.load_lab_virtue_flaw_catalog() if e.source == "HP")
+    lab_choice = scf.entry_choice(lab, "lab_virtues_flaws")
+    assert strip_markup(lab_choice.detail) == "Source: Hermetic Projects"
+
+
 async def test_the_spells_tab_lists_only_spells_in_play():
     storage.save_saga(Saga(id="test_saga", name="Spells", books_in_play=[]))
     every = len(catalog.load_spell_catalog())
@@ -322,20 +370,21 @@ async def test_the_spells_tab_lists_only_spells_in_play():
         # The Spells tab is built on its first visit: wait for the switch to
         # finish (its list focused) before reaching into it.
         await _show_tab(pilot, app, "tab-content-spells")
-        section = view.query_one("#section-spells", Collapsible)
+        count = view.query_one("#spell-count", Static)
         assert await wait_until(
-            pilot, lambda: section.title == f"Spells ({core} of {every})"
+            pilot, lambda: str(count.render()) == f"{core:,} of {core:,}"
         )
-        view.query_one("#spell-source").value = "__out__"
+        # Show everything lists the rest too, each marked.
+        view.query_one("#spell-everything", Checkbox).value = True
         assert await wait_until(
-            pilot, lambda: section.title == f"Spells ({every - core} of {every})"
+            pilot, lambda: str(count.render()) == f"{every:,} of {every:,}"
         )
         rows = view.query_one("#spell-list", SelectableList)
-        assert "(not in play)" in rows._rows[0][1]
-        # Putting every book in play lists them all.
-        view.query_one("#spell-source").clear()
+        assert any("(not in play)" in label for _index, label in rows._rows)
+        # Putting every book in play lists them all without it.
+        view.query_one("#spell-everything", Checkbox).value = False
         sc.set_books_in_play(workspace.saga, sourcebooks.SUPPLEMENTS)
         workspace._saga_content_changed()
         assert await wait_until(
-            pilot, lambda: section.title == f"Spells ({every} of {every})"
+            pilot, lambda: str(count.render()) == f"{every:,} of {every:,}"
         )

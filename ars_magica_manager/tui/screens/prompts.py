@@ -4,7 +4,7 @@ open."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, ClassVar
 
@@ -22,29 +22,21 @@ from textual.widgets.option_list import Option
 
 from ... import hosted_signin
 from ... import house_rules as hr
-from ... import lab_texts as lt
 from ... import players as pl
 from ... import saga_content as sc
-from ...arts import FORMS, TECHNIQUES
 from ...commands import Form, Picked
 from ...form_spec import DialogField, pairs
-from ...forms import ability as ability_forms
 from ...forms import diary as diary_forms
 from ...forms import laboratory as laboratory_forms
 from ...forms import menu_steps
 from ...forms import saga_content as scf
 from ...forms import trait as trait_forms
-from ...forms import virtue as virtue_forms
 from ...forms import vis as vis_forms
-from ...forms.ability import ability_fields as _ability_fields
-from ...forms.ability import ability_problem as _ability_problem
 from ...forms.advance import AdvanceText
 from ...markup import escape
 from ...models import (
     LAB_ACTIVITIES,
-    LAB_TEXT_KINDS,
     SEASONS,
-    Ability,
     ArcaneConnection,
     Book,
     Character,
@@ -53,20 +45,14 @@ from ...models import (
     DiaryEntry,
     Laboratory,
     LabSpecialtyEntry,
-    LabVirtueFlawDef,
     NamedDescription,
     Player,
     Saga,
     SagaSource,
     ScoredTrait,
-    VirtueFlawInstance,
 )
 from .fields import ConfirmScreen, FieldsDialog, ModalDialog
 from .widgets import SelectableList
-
-#: In the core now; the terminal's pickers and lists still import them here.
-_ability_from = ability_forms.ability_from
-param_choices = virtue_forms.param_choices
 
 
 def _date_fields(season: str, year: int) -> list[DialogField]:
@@ -75,59 +61,6 @@ def _date_fields(season: str, year: int) -> list[DialogField]:
         DialogField("season", "Season", "select", season, options=pairs(SEASONS)),
         DialogField("year", "Year", "int", year),
     ]
-
-
-def _ability_dialog(
-    name: str,
-    ability: Ability | None,
-    virtues_flaws: Sequence[VirtueFlawInstance] = (),
-    *,
-    save_label: str = "Save",
-    note: str = "",
-) -> FieldsDialog[dict[str, Any]]:
-    """Add or edit an Ability: its xp, with the score it buys shown live
-    (with the owner's Puissant, from `virtues_flaws`), and its Specialty.
-    `note` follows the live line (e.g. how much xp the Creation Worksheet
-    gave it)."""
-    return FieldsDialog(
-        escape(name),
-        _ability_fields(ability),
-        validate=_ability_problem,
-        live=ability_forms.ability_live(name, virtues_flaws, note),
-        save_label=save_label,
-    )
-
-
-def _param_dialog(
-    title: str,
-    parameters: list[str],
-    choices: dict[str, list[tuple[str, str]]] | None = None,
-) -> FieldsDialog[dict[str, str]]:
-    """Fill in a catalog entry's {placeholders} ("Affinity with {art}"):
-    dismisses with {parameter: value}, values lower-cased. A parameter with
-    `choices` is picked from them; the rest are typed."""
-    return FieldsDialog(
-        title,
-        virtue_forms.param_fields(parameters, choices),
-        save_label="Confirm",
-        build=lambda values: virtue_forms.params_from(parameters, values),
-    )
-
-
-def _lab_choice_dialog(
-    entry: LabVirtueFlawDef,
-    saga: Saga | None = None,
-    lab: Laboratory | None = None,
-) -> FieldsDialog[dict[str, str]]:
-    """What adding a laboratory Virtue or Flaw asks for: the Specialization
-    it grants points to, and for a Servant its grog or Intelligence
-    (virtue_forms.lab_param_fields)."""
-    return FieldsDialog(
-        entry.name,
-        virtue_forms.lab_param_fields(saga, lab, entry),
-        save_label="Confirm",
-        build=lambda values: virtue_forms.lab_params_from(entry, values),
-    )
 
 
 def _lab_specialty_entry_dialog(
@@ -333,55 +266,6 @@ def _ritual_again_dialog(
     )
 
 
-def _lab_text_filter_dialog(current: lt.Filter) -> FieldsDialog[lt.Filter]:
-    """Narrow a laboratory's Lab Texts: by kind, Technique,
-    Form, a range of levels, and to those its owner can read. Everything
-    left blank shows them all. Builds the Filter."""
-
-    def build(values: dict[str, Any]) -> lt.Filter:
-        return lt.Filter(
-            kind=values.get("kind") or "",
-            technique=values.get("technique") or "",
-            form=values.get("form") or "",
-            min_level=values.get("min_level"),
-            max_level=values.get("max_level"),
-            readable=bool(values.get("readable")),
-        )
-
-    def choice(key: str, label: str, value: str, options: Sequence[str]):
-        return DialogField(
-            key,
-            label,
-            "select",
-            value or None,
-            options=[(option, option) for option in options],
-            allow_blank=True,
-            placeholder="(any)",
-        )
-
-    return FieldsDialog(
-        "Filter Lab Texts",
-        [
-            choice("kind", "Kind", current.kind, LAB_TEXT_KINDS),
-            choice("technique", "Technique", current.technique, TECHNIQUES),
-            choice("form", "Form", current.form, FORMS),
-            DialogField("min_level", "Lowest level", "optint", current.min_level),
-            DialogField("max_level", "Highest level", "optint", current.max_level),
-            DialogField(
-                "readable",
-                "Readable only",
-                "check",
-                current.readable,
-                hint="Leaves out raw texts the laboratory's owner hasn't decoded. "
-                "Blank everything to show them all.",
-            ),
-        ],
-        save_label="Filter",
-        validate=lambda values: lt.filter_problem(build(values)),
-        build=build,
-    )
-
-
 def _named_description_dialog(
     title: str, name_placeholder: str, existing: NamedDescription | None = None
 ) -> FieldsDialog[NamedDescription]:
@@ -499,11 +383,14 @@ class AdvanceSeasonScreen(ModalDialog[bool]):
 
 
 class MenuScreen(ModalDialog[str | None]):
-    """A short menu of actions (the workspace's More and New):
-    each item has its own letter, shown in front of it. Pressing the letter,
+    """A short menu of actions (the workspace's More and New, and a
+    step's menu, steps._show_menu): each item has its own letter or
+    number, shown in front of it. Pressing the letter,
     or Enter on the highlighted item, dismisses with that item's key; Escape
     with None. `items` are (letter, key, label); labels are markup. An item
-    with no letter is a header over the items after it, not chosen."""
+    with no letter is a header over the items after it, not chosen. With
+    `details` (markup, by key), the highlighted item's is shown under the
+    list."""
 
     DEFAULT_CSS = """
     MenuScreen {
@@ -527,12 +414,26 @@ class MenuScreen(ModalDialog[str | None]):
         padding: 0;
         background: transparent;
     }
+
+    #menu-detail {
+        width: 100%;
+        height: auto;
+        min-height: 2;
+        margin-top: 1;
+        color: $text-muted;
+    }
     """
 
-    def __init__(self, title: str, items: Sequence[tuple[str, str, str]]) -> None:
+    def __init__(
+        self,
+        title: str,
+        items: Sequence[tuple[str, str, str]],
+        details: Mapping[str, str] | None = None,
+    ) -> None:
         super().__init__()
         self.menu_title = title
         self.items = list(items)
+        self.details = {key: text for key, text in (details or {}).items() if text}
 
     def compose(self) -> ComposeResult:
         with Vertical(id="menu-dialog", classes="dialog-box"):
@@ -547,6 +448,16 @@ class MenuScreen(ModalDialog[str | None]):
                 id="menu-list",
                 compact=True,
             )
+            if self.details:
+                yield Static(id="menu-detail")
+
+    def on_option_list_option_highlighted(
+        self, event: OptionList.OptionHighlighted
+    ) -> None:
+        event.stop()
+        if self.details:
+            key = event.option.id or ""
+            self.query_one("#menu-detail", Static).update(self.details.get(key, ""))
 
     #: Focused once composed (Textual's own auto focus), never looked up
     #: after the screen may have closed.

@@ -13,10 +13,10 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from . import DATA_DIR
+from . import DATA_DIR, sourcebooks
+from .catalog_filters import HIDDEN_HERE, OUT_OF_PLAY
 from .models import (
     BOON_HOOK_DETAIL,
-    COVENANT_BOON_HOOK_CATEGORIES,
     AbilityDef,
     ArmorDef,
     ArmorPieceDef,
@@ -224,16 +224,22 @@ def hides_any() -> bool:
 def hidden(entry: Any) -> bool:
     """Whether the saga in use doesn't offer `entry`: its catalog is hidden
     (the saga's own entries excepted) or the entry is. A picker treats it
-    like an entry from a book out of play. A (definition, bonus) pair, as
-    the Shape & Material picker lists them, is its definition's."""
-    if isinstance(entry, tuple):
-        entry = entry[0]
+    like an entry from a book out of play."""
     found = _HIDDEN.get(type(entry))
     if found is None:
         return False
     whole, ids = found
     entry_id = getattr(entry, "id", "")
     return entry_id in ids or (whole and entry_id not in _OWN_IDS)
+
+
+def why_not_offered(entry: Any, books: Collection[str] | None) -> str:
+    """Why a picker leaves `entry` out with `books` in play (None: every
+    book): its book is out of play, or the saga in use hides it. Empty when
+    it is offered."""
+    if not sourcebooks.in_play(getattr(entry, "source", ""), books):
+        return OUT_OF_PLAY
+    return HIDDEN_HERE if hidden(entry) else ""
 
 
 def _with_saga_entries(kind: str, entries: tuple[Any, ...]) -> list[Any]:
@@ -402,12 +408,16 @@ def abilities_to_offer(held_names: Collection[str]) -> list[AbilityDef]:
     """The Abilities a character holding `held_names` can still take: an
     Ability already held isn't offered again (no point in a second
     "Athletics"), but a templated one ("Craft: {craft}") always is, since a
-    character can hold several of the same family."""
-    return [
-        entry
-        for entry in load_ability_catalog()
-        if entry.parameters or entry.name not in held_names
-    ]
+    character can hold several of the same family. A to Z, as a picker
+    lists them."""
+    return sorted(
+        (
+            entry
+            for entry in load_ability_catalog()
+            if entry.parameters or entry.name not in held_names
+        ),
+        key=lambda entry: entry.name.lower(),
+    )
 
 
 def resolve_ability_name(entry: AbilityDef, params: dict[str, str]) -> str:
@@ -641,21 +651,6 @@ def describe_boon_hook(
         name = f"{name} ({', '.join(extra)})"
     detail = instance.params.get(BOON_HOOK_DETAIL, "").strip()
     return f"{name} - {detail}" if detail else name
-
-
-_TIER_ORDER = {"Free": 0, "Minor": 1, "Major": 2}
-
-
-def boon_hook_sort_key(entry: CovenantBoonHookDef) -> tuple[int, int, str]:
-    """Picker order: by type in the book's order (untyped last), then Free,
-    Minor, Major, then name."""
-    categories = COVENANT_BOON_HOOK_CATEGORIES
-    category = (
-        categories.index(entry.category)
-        if entry.category in categories
-        else len(categories)
-    )
-    return (category, _TIER_ORDER.get(entry.tier, 9), entry.name.lower())
 
 
 @lru_cache(maxsize=4)

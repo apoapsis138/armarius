@@ -40,6 +40,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     notes,
 )
@@ -306,6 +307,8 @@ def show_form(
             lambda: [Choice(escape(person(p)), p) for p in people],
             Picked,
             empty="No Player is at the Session.",
+            kind=PickerKind.RECORD,
+            picker="show_to",
         )
 
     def named(values: dict[str, Any]) -> dict[str, Any]:
@@ -492,6 +495,8 @@ def open_show(saga: Saga, session: Session) -> Command:
         lambda: [Choice(escape(_titled(e, gone)), e.number) for e in found],
         lambda number: open_one(table, next(e for e in found if e.number == number)),
         empty=STILL_OUT_NONE,
+        kind=PickerKind.RECORD,
+        picker="open_show",
     )
 
 
@@ -535,6 +540,8 @@ def withdraw_from(saga: Saga, session: Session, who: str, table: Table) -> Choos
             table, next(e for e in found if e.number == number)
         ),
         empty=STILL_OUT_NONE,
+        kind=PickerKind.RECORD,
+        picker="withdraw_show",
     )
 
 

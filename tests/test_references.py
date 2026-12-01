@@ -19,7 +19,17 @@ from ars_magica_manager import (
     references,
     transfer,
 )
-from ars_magica_manager.commands import Act, Choose, Form, Go, Picked, Refuse
+from ars_magica_manager.catalog_filters import Facet
+from ars_magica_manager.commands import (
+    Act,
+    Choose,
+    Form,
+    Go,
+    Picked,
+    Refuse,
+    bar,
+    heading,
+)
 from ars_magica_manager.forms import go_to as go_to_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
@@ -149,11 +159,28 @@ def test_go_to_lists_what_the_page_names_and_ends_with_go():
     assert isinstance(step, Choose)
     choices = step.choices()
     assert [c.value for c in choices] == [r for _label, r in named]
+    # Each filtered by what the page names it as (Named as), no headings.
+    assert [dict(c.facets)[go_to_forms.NAMED_AS] for c in choices] == [
+        label for label, _r in named
+    ]
+    assert {heading(step, c) for c in choices} == {""}
     assert step.apply(choices[0].value) == Go(Ref("creatures", "aeolus", "Aeolus"))
     # A page that names nothing has nothing to go to.
     studium = saga.neighbour("studium")
     assert studium is not None
     assert isinstance(go_to_forms.go_to(saga, studium), Refuse)
+
+
+def test_go_tos_filter_reads_any_name() -> None:
+    # "Any named as" reads badly: Go To's one filter says "Any name".
+    saga = _court()
+    coven = saga.neighbour("coven")
+    assert coven is not None
+    step = go_to_forms.go_to(saga, coven)
+    assert isinstance(step, Choose)
+    (named_as,) = bar(step, step.choices())
+    assert named_as.name == go_to_forms.NAMED_AS
+    assert isinstance(named_as, Facet) and named_as.prompt == "Any name"
 
 
 def test_a_links_row_opens_the_record_it_points_at():
@@ -190,8 +217,10 @@ def test_the_ruler_is_chosen_from_the_records_or_typed():
     assert field.kind == "picker" and field.choose is not None
     step = field.choose(None)
     assert isinstance(step, Choose)
-    heads = {c.facets[0][1] for c in step.choices()}
-    assert heads == {"A name", "Characters", "Neighbours", "Bestiary"}
+    (typed_in,) = [c for c in step.choices() if c.action]
+    assert typed_in.value == neighbour_forms.TYPE_A_NAME
+    kinds = {c.facets[0][1] for c in step.choices() if not c.action}
+    assert kinds == {"Magi", "Companions", "Neighbours", "Creatures"}
     # It can't rule itself.
     assert all(c.value != "coven" for c in step.choices())
     assert step.apply("aeolus") == Picked("aeolus")

@@ -10,11 +10,13 @@ from textual.app import ComposeResult
 from textual.containers import Vertical, VerticalScroll
 from textual.css.query import NoMatches
 from textual.widget import Widget
-from textual.widgets import Static, TabbedContent, TabPane
+from textual.widgets import Collapsible, Static, TabbedContent, TabPane
 
 from .... import handouts, scenes, viewing
+from .... import page_lists as pls
 from .... import saga_content as sc
 from ....boon_hook_text import counted
+from ....commands import Choice
 from ....forms import goods as goods_forms
 from ....forms import mystery_cults as cult_forms
 from ....forms import saga_content as scf
@@ -40,6 +42,7 @@ from ....sections import (
     TRADITIONS_SECTION,
 )
 from ....sheets import saga_content as scs
+from ..filter_row import PageListBar
 from ..widgets import SelectableList, SheetSection, TableHeader
 from .base import SheetView
 from .lists import HouseRulesView, PlayersView, SessionsView, SpellListView
@@ -397,29 +400,54 @@ class SagaContentSheetView(SheetView):
                     id=HANDOUTS_SECTION,
                 ),
             ):
-                yield self._list(
-                    HANDOUTS_SECTION,
-                    lambda: (
-                        [
-                            (i, escape(handouts.row(h)))
-                            for i, h in enumerate(handouts.shown(saga))
-                        ]
-                        or [
-                            (
-                                None,
-                                "[$label]None of this story: / shows them all.[/]"
-                                if saga.handouts
-                                else "[$label]None yet: a writes one.[/]",
-                            )
-                        ]
-                    ),
-                    id=HANDOUTS_LIST,
-                )
+                yield self._handouts_bar()
+                yield self._list(HANDOUTS_SECTION, self._handout_rows, id=HANDOUTS_LIST)
             yield self._panel(
                 HANDOUTS_SECTION,
                 lambda: self._handout_text(self.section_row(HANDOUTS_SECTION)),
                 id=HANDOUTS_INFO,
             )
+
+    def _handout_rows(self) -> list[tuple[int | None, str]]:
+        saga = self.saga
+        return [
+            (i, escape(handouts.row(h))) for i, h in enumerate(handouts.shown(saga))
+        ] or [
+            (
+                None,
+                f"[$label]{pls.NOTHING_MATCHES}[/]"
+                if saga.handouts
+                else "[$label]None yet: a writes one.[/]",
+            )
+        ]
+
+    def _handouts_bar(self) -> PageListBar:
+        """The search and Story filter over the Handouts (page_lists), which
+        the core narrows (handouts.shown) so e and d act on the rows shown.
+        It is hidden while there are no Handouts, and shown with the first."""
+        saga = self.saga
+
+        def show(_shown: list[Choice]) -> None:
+            bar.display = bool(saga.handouts)
+            try:
+                rows = self.query_one(f"#{HANDOUTS_LIST}", SelectableList)
+                section = self.query_one(f"#{HANDOUTS_SECTION}", Collapsible)
+            except NoMatches:
+                return
+            rows.set_rows(self._handout_rows())
+            self._set_section_title(section, handouts.title(saga))
+
+        bar = PageListBar(
+            pls.HANDOUTS,
+            lambda: handouts.entries(saga),
+            show,
+            prefix="handout",
+            saga_id=saga.id,
+        )
+        # A Handout written, renamed or moved to another Story changes the
+        # values offered.
+        self._on_refresh(HANDOUTS_SECTION, bar.offer)
+        return bar
 
     def _handout_text(self, row: int | None) -> str:
         listed = handouts.shown(self.saga)

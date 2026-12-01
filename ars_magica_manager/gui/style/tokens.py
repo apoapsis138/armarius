@@ -41,3 +41,7 @@ XS, S, M, L, XL = SPACING = (4, 8, 12, 18, 24)
 #: A window's width, in pixels: a question or notice, a small window such as
 #: Settings, and a form or a picker with its details beside the list.
 NARROW, MEDIUM, WIDE = 420, 520, 720
+
+#: Every catalog and record picker's window, in pixels: one size, so
+#: pickers don't jump about from one to the next.
+PICKER_WIDTH, PICKER_HEIGHT = WIDE, 620

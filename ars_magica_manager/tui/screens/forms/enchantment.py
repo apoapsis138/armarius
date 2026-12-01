@@ -1,18 +1,14 @@
 """Enchanted Devices & Talismans: a device, its components, bonuses and
 instilled effects, drawn from the core's forms (device_forms) with the
-terminal's own Shape & Material picker and list screens."""
+terminal's own list screens; a Shape & Material bonus is chosen in the
+core's catalog picker."""
 
 from __future__ import annotations
 
 from ....forms import device as device_forms
 from ....models import EnchantedDevice, InstilledEffect, Saga
 from ..fields import FieldsDialog
-from ..pickers import ShapeMaterialPickerScreen
 from ..prompts import terminal_fields
-
-
-def _shape_picker(_current: object) -> ShapeMaterialPickerScreen:
-    return ShapeMaterialPickerScreen()
 
 
 def _enchanted_device_dialog(
@@ -28,11 +24,7 @@ def _enchanted_device_dialog(
     base = device or EnchantedDevice(id="", name="")
     return FieldsDialog(
         device_forms.device_title(device),
-        terminal_fields(
-            device_forms.device_fields(
-                saga, device, holder=holder, shape_picker=_shape_picker
-            )
-        ),
+        terminal_fields(device_forms.device_fields(saga, device, holder=holder)),
         validate=lambda values: device_forms.device_problem(base, values),
         live=lambda values: device_forms.device_live(saga, base, values),
         save_label="Add" if device is None else "Save",

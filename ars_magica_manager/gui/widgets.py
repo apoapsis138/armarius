@@ -66,10 +66,12 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
+    QWidgetItem,
 )
 
 from .. import artwork, seat, viewing
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
+from ..catalog_filters import HIGHEST_LEVEL
 from ..page_summary import Summary
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
@@ -142,6 +144,28 @@ def edit_button(
     return button
 
 
+def rule(p: Palette) -> QWidget:
+    """A thin line across, in the theme's rule colour: between parts of a
+    card, or rows of a list."""
+    line = QLabel()
+    line.setFixedHeight(1)
+    line.setStyleSheet(f"background:{p['rule']}")
+    return line
+
+
+#: The property a button that asks a menu carries: the menu's anchor
+#: (commands.Choose.anchor), which forms.anchor_button finds it by.
+ANCHOR = "menu-anchor"
+
+
+def set_anchor[ButtonT: QAbstractButton](button: ButtonT, anchor: str) -> ButtonT:
+    """Mark `button` as the one the menu with this `anchor` drops from
+    ("": none); the button."""
+    if anchor:
+        button.setProperty(ANCHOR, anchor)
+    return button
+
+
 def changing_button(
     words: str, p: Palette, on_click: Callable[[], None], concept: str = "edit"
 ) -> QPushButton:
@@ -154,10 +178,14 @@ def changing_button(
 
 
 def chip_row(
-    label: str, chips: Sequence[tuple[str, bool, Callable[[], None]]], p: Palette
+    label: str,
+    chips: Sequence[tuple[str, bool, Callable[[], None]]],
+    p: Palette,
 ) -> QWidget:
-    """A line of chips after an italic `label`: each its words, lit or not,
-    and what clicking it does (Ahead's Show, a history's records)."""
+    """A line of filter pills after an italic `label`: each its words, lit
+    (filled, so being chosen never shows by colour alone) or not, and what
+    clicking it does (Ahead's Show, a history's records, a filter bar's
+    values)."""
     row = QWidget()
     line = QHBoxLayout(row)
     line.setContentsMargins(0, 0, 0, 0)
@@ -220,6 +248,15 @@ class FlowLayout(QLayout):
     def takeAt(self, index: int) -> QLayoutItem | None:
         return self._items.pop(index) if 0 <= index < len(self._items) else None
 
+    def replace(self, old: QWidget, new: QWidget) -> None:
+        """Put `new` where `old` was in the row, and let `old` go."""
+        at = next(i for i, item in enumerate(self._items) if item.widget() is old)
+        self.addChildWidget(new)
+        self._items[at] = QWidgetItem(new)
+        old.hide()
+        old.deleteLater()
+        self.invalidate()
+
     def expandingDirections(self) -> Qt.Orientation:
         return Qt.Orientation(0)
 
@@ -249,19 +286,31 @@ class FlowLayout(QLayout):
         """Lay the items out in `rect` (only measuring unless `move`), and
         return the height they take."""
         area = rect.marginsRemoved(self.contentsMargins())
-        x, y, line = area.x(), area.y(), 0
         gap = self.spacing()
+        # The items in lines, each item where it starts along its line.
+        lines: list[list[tuple[int, QLayoutItem, QSize]]] = [[]]
+        x = area.x()
         for item in self._items:
+            if item.isEmpty():  # a hidden widget takes no room
+                continue
             hint = item.sizeHint()
             if hint.width() > area.width() > 0 and item.hasHeightForWidth():
                 hint = QSize(area.width(), item.heightForWidth(area.width()))
             if x > area.x() and x + hint.width() > area.right() + 1:
-                x, y, line = area.x(), y + line + self._row_spacing, 0
-            if move:
-                item.setGeometry(QRect(QPoint(x, y), hint))
+                lines.append([])
+                x = area.x()
+            lines[-1].append((x, item, hint))
             x += hint.width() + gap
-            line = max(line, hint.height())
-        return y + line - rect.y() + self.contentsMargins().bottom()
+        y = area.y()
+        for line in lines:
+            tall = max((hint.height() for _, _, hint in line), default=0)
+            if move:
+                # Each item centred on its line: a chip beside a drop-down.
+                for start, item, hint in line:
+                    top = y + (tall - hint.height()) // 2
+                    item.setGeometry(QRect(QPoint(start, top), hint))
+            y += tall + self._row_spacing
+        return y - self._row_spacing - rect.y() + self.contentsMargins().bottom()
 
 
 #: A read-only switch's tooltip: what it stands at, and who changes it.
@@ -734,10 +783,7 @@ class Inspector(QFrame):
         column.addLayout(top)
         self.subtitle = text("", p["label"], serif(HINT, italic=True), wrap=True)
         column.addWidget(self.subtitle)
-        rule = QFrame()
-        rule.setFixedHeight(1)
-        rule.setStyleSheet(f"background:{p['rule']}")
-        column.addWidget(rule)
+        column.addWidget(rule(p))
         self.body = QLabel()
         self.body.setFont(serif(VALUE))
         self.body.setTextFormat(Qt.TextFormat.RichText)
@@ -803,14 +849,10 @@ class Inspector(QFrame):
         shown at its own size; `action` goes at the top right (a switch),
         and `extra` under the words (pictures of the choices)."""
         self._ink_in()
-        if self.extra is not None:
-            discard(self.extra)
+        self._drop_extras()
         self.extra = extra
         if extra is not None:
             self.under.insertWidget(1, extra)
-        if self.action is not None:
-            self.action.setParent(None)
-            self.action.deleteLater()
         self.action = action
         if action is not None:
             self.top.addWidget(action, 0, Qt.AlignmentFlag.AlignTop)
@@ -826,6 +868,27 @@ class Inspector(QFrame):
             self.symbol.setPixmap(symbol)
             self.symbol.show()
         self.shown.emit()
+
+    def _drop_extras(self) -> None:
+        """Take away the last item's switch and pictures."""
+        for widget in (self.extra, self.action):
+            if widget is not None:
+                discard(widget)
+        self.extra = self.action = None
+
+    def showing(self, title: str, subtitle: str) -> bool:
+        """Whether the item shown has this title and line."""
+        return (self.title.text(), self.subtitle.text()) == (title, subtitle)
+
+    def clear(self) -> None:
+        """Show nothing, as when the item shown has gone from its list:
+        no ink, and nothing told (`shown`), as nothing new is shown."""
+        self._drop_extras()
+        self.title.setText("")
+        self.subtitle.setText("")
+        self.subtitle.hide()
+        self.body.setText("")
+        self.symbol.hide()
 
 
 class ClickableCard(Card):
@@ -1425,14 +1488,27 @@ def table_view(
     return view
 
 
-#: A level filter left at "any".
-ANY_LEVEL = -1
+#: A level filter left at "any": one step of five below LOWEST_LEVEL, so
+#: stepping up from any lands on 0, 5, 10 and on, as spell levels run.
+ANY_LEVEL = -5
+
+
+class WholeListCombo(QComboBox):
+    """A drop-down whose open list is as wide as its longest value, however
+    narrow the box: a value told apart from another of its name only at
+    its end ("Covenant: Fengheld (2)") is read whole there. Measured as it
+    opens, in the font the list is drawn in then."""
+
+    def showPopup(self) -> None:
+        view = self.view()
+        view.setMinimumWidth(view.sizeHintForColumn(0) + 24)
+        super().showPopup()
 
 
 def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBox:
     """A filter's drop-down: `blank` (no filter) first, then `options` as
-    (label, value)."""
-    combo = QComboBox()
+    (label, value), its open list showing each whole (WholeListCombo)."""
+    combo = WholeListCombo()
     combo.addItem(blank, None)
     for label, value in options:
         combo.addItem(label, value)
@@ -1442,7 +1518,8 @@ def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBo
 def level_box(prefix: str) -> QSpinBox:
     """A filter's level: ANY_LEVEL (shown "`prefix`: any") for none."""
     spin = QSpinBox()
-    spin.setRange(ANY_LEVEL, 100)
+    # Any (just below LOWEST_LEVEL), then the levels up to HIGHEST_LEVEL.
+    spin.setRange(ANY_LEVEL, HIGHEST_LEVEL)
     spin.setSingleStep(5)
     spin.setValue(ANY_LEVEL)
     spin.setSpecialValueText(f"{prefix}: any")

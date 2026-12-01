@@ -308,7 +308,7 @@ async def _choose(pilot, screen, text: str) -> None:
 
 
 async def test_the_covenant_worksheet_lists_what_build_points_went_on():
-    from support import choose, strip_markup, wait_until
+    from support import pick_from_menu, strip_markup, wait_until
     from textual.widgets import OptionList, Static
 
     from ars_magica_manager import storage
@@ -360,9 +360,9 @@ async def test_the_covenant_worksheet_lists_what_build_points_went_on():
         # a asks what to buy; n is a new book for the covenant's library
         # (with no books of the saga's own, that's the only book offered).
         await pilot.press("a")
-        picker = await choose(pilot, app, "A new book")
+        menu = await pick_from_menu(pilot, app, "A new book")
         assert "A book from the saga's books" not in [
-            strip_markup(c.label) for c in picker.choices
+            strip_markup(label) for _letter, _key, label in menu.items
         ]
         assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
         await pilot.pause()
@@ -756,7 +756,7 @@ async def test_the_baseline_step_starts_the_income_by_the_rules():
 
     from ars_magica_manager import storage
     from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens.steps import ChooseScreen
+    from ars_magica_manager.tui.screens.prompts import MenuScreen
     from ars_magica_manager.tui.screens.workspace.base import NodeKind
 
     saga = _saga()
@@ -781,8 +781,8 @@ async def test_the_baseline_step_starts_the_income_by_the_rules():
 
         assert await wait_until(pilot, lambda: button() is not None)
         button().press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        app.screen.dismiss(1)  # two Lesser sources
+        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
+        await pilot.press("2")  # two Lesser sources
         assert await wait_until(
             pilot,
             lambda: (
@@ -852,7 +852,7 @@ async def test_the_baseline_step_starts_from_a_base_covenant():
     from ars_magica_manager import storage
     from ars_magica_manager.tui.app import ArsMagicaManagerApp
     from ars_magica_manager.tui.screens import ConfirmScreen
-    from ars_magica_manager.tui.screens.steps import ChooseScreen
+    from ars_magica_manager.tui.screens.prompts import MenuScreen
     from ars_magica_manager.tui.screens.workspace.base import NodeKind
 
     saga = _saga()
@@ -876,8 +876,8 @@ async def test_the_baseline_step_starts_from_a_base_covenant():
 
         assert await wait_until(pilot, lambda: button() is not None)
         button().press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        app.screen.dismiss(0)  # Weak
+        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
+        await pilot.press("1")  # Weak
         assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
         await pilot.press("y")
         assert await wait_until(
@@ -997,7 +997,7 @@ def test_a_saga_book_a_new_covenant_may_buy_is_copied_into_its_library():
 
 
 async def test_resources_buys_a_copy_of_one_of_the_sagas_books():
-    from support import choose, strip_markup, wait_until
+    from support import choose, pick_from_menu, strip_markup, wait_until
     from textual.widgets import OptionList
 
     from ars_magica_manager import storage
@@ -1030,7 +1030,7 @@ async def test_resources_buys_a_copy_of_one_of_the_sagas_books():
         screen.query_one("#ws-steps", OptionList).highlighted = 1
         assert await wait_until(pilot, lambda: screen.step == "build_points")
         await pilot.press("a")
-        await choose(pilot, app, "A book from the saga's books")
+        await pick_from_menu(pilot, app, "A book from the saga's books")
         assert await wait_until(
             pilot,
             lambda: (

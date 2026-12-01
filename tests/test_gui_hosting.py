@@ -14,9 +14,21 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton
 
 from ars_magica_manager import hosting, players, storage
+from ars_magica_manager.commands import (
+    Choice,
+    Choose,
+    Picked,
+    PickerKind,
+    PickerMemory,
+)
 from ars_magica_manager.forms.remote_seats import SeatsDesk
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog, NoticeDialog
+from ars_magica_manager.gui.forms import (
+    ChooseDialog,
+    ConfirmDialog,
+    FieldsDialog,
+    NoticeDialog,
+)
 from ars_magica_manager.gui.hosting import HostingWindow, InviteDialog
 from ars_magica_manager.gui.pages import SagaPage
 from ars_magica_manager.gui.themes import PALETTES
@@ -76,6 +88,32 @@ def _window(desk: SeatsDesk, answers: Answers) -> HostingWindow:
     window = HostingWindow(desk, PALETTES[0], ask=answers)
     window.show()
     return window
+
+
+@pytest.mark.usefixtures("app")
+def test_the_window_hands_the_memory_it_is_given_to_its_pickers() -> None:
+    kept: PickerMemory = {}
+    opened: list[QDialog] = []
+
+    def ask(dialog: QDialog) -> int:
+        opened.append(dialog)
+        return 0  # backed out of
+
+    window = HostingWindow(_desk(), PALETTES[0], ask=ask, memory=kept)
+    window.run(
+        Choose(
+            "Pick a player",
+            lambda: [Choice("Anna", "anna")],
+            Picked,
+            kind=PickerKind.RECORD,
+            picker="test_hosting_player",
+        )
+    )
+    (dialog,) = opened
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.memory is kept
+    dialog.close()
+    window.close()
 
 
 @pytest.mark.usefixtures("app")

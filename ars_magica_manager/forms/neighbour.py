@@ -18,6 +18,7 @@ from .. import (
     references,
     sourcebooks,
 )
+from ..catalog_filters import KIND
 from ..commands import (
     Choice,
     Choose,
@@ -25,6 +26,7 @@ from ..commands import (
     Confirm,
     Form,
     Picked,
+    PickerKind,
     SectionOps,
     confirm_delete,
     not_offered,
@@ -134,18 +136,11 @@ def neighbour_fields(
 #: The Ruler or leader chooser's entry that types a name instead.
 TYPE_A_NAME = "\0name"
 
-#: How the chooser heads each kind of record it offers.
-_RULER_KINDS: tuple[tuple[str, str], ...] = (
-    ("characters", "Characters"),
-    ("neighbours", "Neighbours"),
-    ("creatures", "Bestiary"),
-)
-
 
 def _ruler_display(saga: Saga, value: Any) -> str:
     """The ruler as the field shows them: a record's name, or the name
     typed."""
-    for kind, _heading in _RULER_KINDS:
+    for kind in references.RULER_KINDS:
         found = references.find(saga, kind, value)
         if found is not None:
             return found.name
@@ -159,13 +154,13 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
     def choices() -> list[Choice]:
         found = [
             Choice(
-                "[i]Type a name...[/]",
+                "Type a name...",
                 TYPE_A_NAME,
                 "A ruler the saga has no record of: their name only.",
-                facets=(("Kind", "A name"),),
+                action=True,
             )
         ]
-        for kind, heading in _RULER_KINDS:
+        for kind in references.RULER_KINDS:
             for record in getattr(saga, kind):
                 if record is neighbour:
                     continue
@@ -174,7 +169,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
                         escape(record.name),
                         record.id,
                         _ruler_detail(record),
-                        facets=(("Kind", heading),),
+                        facets=((KIND, references.kind_word(record)),),
                     )
                 )
         return found
@@ -205,8 +200,9 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
         "Ruler or Leader",
         choices,
         apply,
-        filters=("Kind",),
         help_id="neighbour-ruler",
+        kind=PickerKind.RECORD,
+        picker="neighbour_ruler",
     )
 
 
@@ -317,6 +313,9 @@ def new_neighbour(saga: Saga, group: str | None = None) -> Command:
         lambda key: new_neighbour_form(saga, key),
         empty="No kind of neighbour has its book in play.",
         others=others,
+        kind=PickerKind.CATALOG,
+        picker="neighbour_kind",
+        catalog="neighbour_kinds",
     )
 
 
@@ -339,67 +338,6 @@ def group_ops(saga: Saga, group: str) -> SectionOps:
         remove=lambda index: _delete(saga, members()[index]),
         rows=lambda: [n.name for n in members()],
     )
-
-
-def filter_form(saga: Saga) -> Form:
-    """Narrow the Region's lists of neighbours to a region (a place that
-    sits inside no other) and a kind; both blank shows them all."""
-    wanted = neighbour_filter.current(saga)
-
-    def fields() -> list[DialogField]:
-        lands = neighbour_filter.tribunals(saga)
-        return [
-            *(
-                [
-                    DialogField(
-                        "tribunal",
-                        "Tribunal's lands",
-                        "select",
-                        wanted.tribunal or None,
-                        options=[(escape(t.name), t.id) for t in lands],
-                        allow_blank=True,
-                        placeholder="(any)",
-                        hint="What lies in its lands, whoever it belongs to.",
-                    )
-                ]
-                if lands
-                else []
-            ),
-            DialogField(
-                "region",
-                "Region",
-                "select",
-                wanted.region or None,
-                options=[
-                    (escape(p.name), p.id) for p in neighbour_filter.regions(saga)
-                ],
-                allow_blank=True,
-                placeholder="(any)",
-                hint="A neighbour inside it at any depth, or the region itself.",
-            ),
-            DialogField(
-                "kind",
-                "Kind",
-                "select",
-                wanted.kind or None,
-                options=[(k.name, k.key) for k in neighbour_filter.kinds(saga)],
-                allow_blank=True,
-                placeholder="(any)",
-                hint="Blank them all to show every neighbour.",
-            ),
-        ]
-
-    def apply(values: dict[str, Any]) -> None:
-        neighbour_filter.choose(
-            saga,
-            neighbour_filter.Filter(
-                region=values.get("region") or "",
-                kind=values.get("kind") or "",
-                tribunal=values.get("tribunal") or "",
-            ),
-        )
-
-    return Form("Filter Neighbours", fields, apply, save_label="Filter")
 
 
 def region_ops(saga: Saga) -> dict[str, SectionOps]:

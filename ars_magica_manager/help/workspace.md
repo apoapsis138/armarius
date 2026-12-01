@@ -170,9 +170,21 @@ A character's node shows its type, such as "Leandro (magus)". A covenant, labora
 
 **a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry. An empty section says what it holds and, where you may add, what adds the first, such as "No Favours yet: a adds the first." The desktop names its button instead, such as Add.
 
+What a key asks comes in a picker of one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists you type into to search. A **menu** is a few things to do next, such as Inventory's `a` offering Weapon, Armor or Item: each has a number (a letter after the ninth), and pressing it picks it. What the highlighted one does is shown under the list. A **question** has only answers to give, such as Delete or Cancel, and some have more, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question with more answers reads Cancel first, then the others, with its main answer last on the right. A question opens on No (Cancel), so a stray Enter changes nothing, unless it names a safe answer of its own, one that also changes nothing, such as Skip or Keep, never one that deletes or overwrites: an import's duplicate opens on Skip, as Cancel would drop the whole import.
+
+A picker with filters has a row of them under its search box, the same in every picker of that catalog: a spell picker has **Technique**, **Form**, a **Level** from and to, **Type** (Ritual or Formulaic) and **Book**. Each list starts on "Any", such as "Any Form", or on its own words: Start from's "Any source" and Go To's "Any name". **Clear filters** puts them all back. A filter with only one value would narrow nothing, so it is left off the row: on Add a Virtue every entry is a Virtue, so there is no Type. One that `F3` gives more values comes back. Under the row, "312 of 1,319" says how many entries the list shows of those it has. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or press F3 for Show everything.", or, in a list with nothing more to show, "Nothing matches: clear the filters." With every filter on Any, as in Find's list, which has none, it says just "Nothing matches.", or "Nothing matches: press F3 for Show everything." when `F3` would list more. A list empty before anything is typed says the same, or what is missing, such as "No sample childhoods are in play."
+
+A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own. A remembered choice only `F3` offers, such as a book out of play, comes back when `F3` is pressed, unless you have chosen another first or pressed Clear filters. `F3` again puts it back to Any and keeps it for next time.
+
+A **Level** whose from is above its to lists nothing, and the count and the list both say "The lowest level is above the highest." instead. A drop-down's choice too long for its box, such as a holder's "Covenant: Rabenstein (2)", is cut in the middle while the list is closed, keeping its start and its number in brackets ("Cove…tein (2)"); the open list shows each whole.
+
+A record picker whose entries are of more than one kind has a **Kind** filter on the same row, and lists them A to Z with no headings. Its kinds are named in the plural: Who Goes, listing a magus, a companion and a grog, can be narrowed to the Grogs; Choose a Picture to the Maps, Portraits or Handouts; Buy one of the saga's books to one type of book, such as its Lab Texts. A record picker whose entries are all of one kind has no Kind filter, only its search.
+
+An entry that does something rather than name a record, such as **A new picture file...** or a ruler's **Type a name...**, is in italic at the top of the list. It stays there whatever you type or choose, and the count leaves it out. The highlight starts on the first record under it, so Enter after typing a name picks that record. A picker that remembers what you chose last, such as Plan Season's Activity, lists those under **Recent** above everything else, with a thin line after them; they go once you type or choose a filter. When the search or filters leave no record, a picker says "Nothing matches: …" as a filtered list does; one with only such an entry and nothing to search, such as a ruler's list in a saga with no characters, says why. The desktop and the terminal say the same, the desktop naming its Show everything box where the terminal names `F3`.
+
 - **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
 - **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.
-- **/** filters a list that can be filtered. On the Saga Content Spells tab it moves to the search box, and on a laboratory's Lab Texts it opens the filter.
+- **/** filters a list that can be filtered. On the Saga Content Spells tab, a magus's Known Spells, a laboratory's Lab Texts and the Armarium and Custodia it moves to the search box.
 - **t** advances the saga by one season. See [Advance Season](help:advance-season).
 - **Ctrl+F** opens Find, to open any record by its name. See [Find](help:find).
 - **q** quits, and **Ctrl+P** opens Textual's command palette (see [the theme](help:workspace-status)).
@@ -180,12 +192,25 @@ A character's node shows its type, such as "Leandro (magus)". A covenant, labora
 
 The footer shows the keys that work where focus is at its left, and the ones that always work at its right: New, Advance Season, Help, Back and Quit.
 
+### Choosing from a list
+<!-- help: picker-keys -->
+
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…", and each letter typed narrows the list. It lists the entries with every word you typed, in any order, so "fire pilum" finds Pilum of Fire. The entries whose name has each word you typed come first, then those whose other words have it.
+
+- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
+- **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
+- **Ctrl+L** empties the search box.
+- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no F3.
+- A row too long for the list ends in "…" beside a details pane, which shows it whole. In a list with none, such as Find's, a long row wraps onto the next line.
+
 ### Where you are, the details panel and the theme
 <!-- help: workspace-status -->
 
 The row above the footer says where focus is: the tree node on show, then the tab, the section and the chosen row, separated by "›".
 
 Lists that hold records, such as books, spells, House Rules and a sheet's lists, have a details panel below them that shows the chosen row in full.
+
+Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A region's neighbours and the Handouts keep theirs the same way. A player's copy hosted in a browser or over SSH keeps none.
 
 At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time. A copy opened in a browser or over SSH has no command palette, and keeps the storyguide's theme.
 
@@ -244,7 +269,12 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 <!-- help: workspace-keys; gui -->
 
 - A section's **Add**, **Edit** and **Delete** buttons act on that section. Edit and Delete act on the row or card last clicked in it, or the only one there is, and stay greyed out until there is one. Delete asks first.
-- A form, a list to choose from and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
+- A form, a picker and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
+  - A picker is one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists with a search box over them. A **menu** is a few things to do next, such as Add's Weapon, Armor or Item: it drops from the button that asks it, even when its key asked it, and a click away closes it. A **question** has only answers to give, such as Delete or Cancel, and some have more beside them, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question is a window, so a click elsewhere leaves it open. Its main answer is on the right, any others between it and Cancel. Enter takes Cancel, so a slip changes nothing, unless the question names a safe answer, one that also changes nothing, such as Skip or Keep, never one that deletes or overwrites: an import's duplicate takes Skip, as Cancel would drop the whole import.
+  - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, then **Show everything** and **Clear filters**, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, a **Type** of Ritual or Formulaic, and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any", such as "Any Form" or "Any type": only the game's own terms, such as Technique, Form, Tribunal and Book, keep their capital. A filter with only one value would narrow nothing, so it is left off the row: on Add a Virtue every entry is a Virtue, so there is no Type. One that Show everything gives more values comes back. When the filters don't fit on one line, as at a large text size, the row goes on to a second. **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything.", or, in a list with no Show everything or with it ticked, "Nothing matches: clear the filters." With every filter on Any it says just "Nothing matches.", or "Nothing matches: tick Show everything." when Show everything would list more. A list empty before anything is typed says the same, or what is missing, such as "No sample childhoods are in play."
+  - A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own. A remembered choice only Show everything offers, such as a book out of play, comes back when Show everything is ticked, unless you have chosen another first or pressed Clear filters. Unticking it puts it back to Any and keeps it for next time.
+  - A **Level** whose from is above its to lists nothing, and the count and the list both say "The lowest level is above the highest." instead.
+  - A page list has the same bar over it: Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium, the Custodia Mirabilium, a region's neighbours and the Handouts. Its filters, not its search, are kept on this computer and come back the next time the app opens, never in the saga.
   - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list, a Show's copy or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
   - A picture, a Show's copy or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
   - Choosing a file or folder uses the system's own window.
@@ -260,6 +290,17 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 - The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
+
+### Choosing from a list
+<!-- help: picker-keys; gui -->
+
+Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. It lists the entries with every word you typed, in any order, so "fire pilum" finds Pilum of Fire. The entries whose name has each word you typed come first, then those whose other words have it.
+
+- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.
+- **Enter** or **Choose** takes the highlighted entry, and **Esc** or **Cancel** closes the list without choosing.
+- The clear button at the right of the search box, there once you've typed, empties it.
+- **Show everything**, or **F3**, also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no Show everything.
+- A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme
 <!-- help: workspace-status; gui -->
@@ -358,13 +399,16 @@ The app remembers each choice on this computer.
 Find opens any record in the saga by its name, without going through the pages above it.
 
 <!-- tui -->
-**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Down** moves into the list and **Enter** opens the chosen match, or the first one if you press it in the box. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
+**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Up** and **Down** move the highlight while you go on typing, and **Enter** opens the highlighted match. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
 <!-- /tui -->
 <!-- gui -->
 **Find**, in the top bar just left of Help, or **Ctrl+F** on any page of a saga, drops a box under the button with the matches below it. Each letter typed narrows the list. **Up** and **Down** choose a match and **Enter** opens it, or click one. It opens below the page on show, so the trail leads back. **Esc**, or a click anywhere else, closes Find. It lists sixty matches at most, and says how many more there are.
 <!-- /gui -->
 
-Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · Lord · The Drachenfels".
+Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · Lord · The Drachenfels". When nothing matches, Find says "Nothing matches.": it has no filters to clear.
+<!-- tui -->
+In a terminal narrower than 100 columns, such as 80, Find is narrower too, and each match shows its name and kind without where it is.
+<!-- /tui -->
 
 - **What it finds:** characters, covenants, laboratories, familiars, Tribunals, neighbours of every kind, creatures, books, spells and enchanted devices. Neighbours include lords, towns, the Church, universities, factions, threats, places, customs and lore.
 - **By name first**, in any case and with or without accents ("dammerstein" finds Dammërstein).
@@ -373,7 +417,7 @@ Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · L
 - **Then by what it's tied to**, with the reason shown beside the match. A faction is found by its members ("member Gottfried of Arnsberg"). A record is found by the place it's at, and by the Tribunal whose lands it lies in ("in the lands of Rhine"), set on a place (see [Place](help:tab-nb-place)).
 - **Books, spells and enchanted devices** have no page of their own.
   - A spell opens the page of the magus who knows it, at Known Spells with its row chosen. A spell nobody knows isn't listed.
-  - For the storyguide, every book opens [the Armarium](help:armarium) and every device [the Custodia Mirabilium](help:custodia), at its row, held or unassigned. A filter hiding it is cleared.
+  - For the storyguide, every book opens [the Armarium](help:armarium) and every device [the Custodia Mirabilium](help:custodia), at its row, held or unassigned. A search or filter hiding it is cleared.
   - For a player, a book or device opens the page of whoever holds it, at its row: a covenant's book in its Library, or a device among its holder's Enchanted Devices. One nobody holds isn't listed.
 - **Secrets, for the storyguide:** your Find also looks in each record's [Secrets](help:tab-secrets), last. A match there is marked "secret", with the words around it. A player's Find never does, and in [Player view](help:player-view) yours doesn't either.
 - **What the players don't know of** is never listed for a player or in Player view, nor named as where another record is.
@@ -773,14 +817,14 @@ Open it from its card at the top of the saga page's **Compendium** chapter, besi
 ### Books
 <!-- help: tab-armarium -->
 
-The Armarium's one list, [Books](help:section-armarium), with its filter above it and the chosen book's details below.
+The Armarium's one list, [Books](help:section-armarium), with its search and filters above it and the chosen book's details below.
 
 ### The books
 <!-- help: section-armarium -->
 
 Each row is a book: its Name, Type, Subject (the Art, Ability or spell it's on) and Holder. The Holder is the covenant, laboratory or character that has it, or Unassigned.
 
-**Filter:** choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**. The list's title counts what it shows, such as "Books (3 of 59)".
+**Search and filters:** the search box looks in each book's name, type, subject and holder. Choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**; each starts on "Any holder" and "Any type", and **Clear filters** puts them back. Two holders of one name are told apart by the covenant they are at, such as "Laboratory: Tower (Fengheld)", or else by a number, such as "Covenant: Fengheld (2)". The list's title counts every book, and the count by the search box says how many are listed, such as "3 of 59". The filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
 
 <!-- tui -->
 **You type:** `a` adds a book with no owner, and `e` and `d` edit and delete the chosen one, in the same form as a library's. More's **Give** hands the chosen book to a covenant, laboratory or character.
@@ -818,14 +862,14 @@ Open it from its card at the top of the saga page's **Compendium** chapter, besi
 ### Enchanted Devices
 <!-- help: tab-custodia -->
 
-The Custodia's one list, [Enchanted Devices](help:section-custodia), with its filter above it and the chosen device's details below.
+The Custodia's one list, [Enchanted Devices](help:section-custodia), with its search and filters above it and the chosen device's details below.
 
 ### The devices
 <!-- help: section-custodia -->
 
 Each row is a device: its Name, Type (Invested, Lesser, Charged or Talisman), its first Effect and how many more ("+2 more"), and its Holder, or Unassigned. The details list every effect.
 
-**Filter:** choose a **Holder**, one record or **Unassigned**, and a **Type**.
+**Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, in the words the Type column shows (a talisman is under Talisman, not Invested), as in the Armarium; they are kept for the next time the app opens too.
 
 <!-- tui -->
 **You type:** `a` adds a device with no holder, and `e` and `d` edit and delete the chosen one, in the same form as on a holder's sheet. More's **Give** hands the chosen device to a covenant, laboratory or character.
@@ -1047,7 +1091,7 @@ The sourcebooks the saga uses, and the saga's own sources.
 <!-- help: section-books-in-play -->
 
 <!-- tui -->
-Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses. The core book is always in play.
+Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses: Space ticks one, `F2` ticks all and `F4` none. The core book is always in play.
 <!-- /tui -->
 <!-- gui -->
 Every sourcebook as a card, with whether it's in play. The core book comes first, then the supplements under the book lines they belong to, then the saga's own sources. The book lines are:
@@ -1146,7 +1190,7 @@ A catalog not offered leaves its pickers with only the saga's own entries, its H
 ### Hidden Entries
 <!-- help: section-hidden-entries -->
 
-Single entries this saga's pickers leave out, as if their book were out of play.
+Single entries this saga's pickers leave out, as if their book were out of play. The entry is chosen from a list with that catalog's own filters, such as a Virtue's Type, Tier, Category and Book, and every entry is listed whatever its book.
 <!-- tui -->
 `a` asks which catalog, then which entry to hide. `d` offers the chosen one again, after a confirmation.
 <!-- /tui -->
@@ -1371,7 +1415,7 @@ On a degree with no Script, `a` writes one. Otherwise `a` adds a component, with
 
 Every spell the saga knows: the catalog's spells from the books in play, and the saga's own.
 
-Some are left out until the Source filter asks for them, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
+Some are left out until **Show everything** is ticked, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
 <!-- tui -->
 The list stretches down to a details panel that shows the chosen spell in full.
 <!-- /tui -->
@@ -1386,7 +1430,7 @@ The Inspector shows the spell last clicked in full.
 **You type:** the saga's own spells, with **Add** and **Edit**. Catalog spells are read-only, so to make your own version of one, add a spell with Add. **Delete** deletes only the saga's own spells.
 <!-- /gui -->
 
-**The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The section title shows how many spells are listed out of how many there are.
+**The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The filter bar's count shows how many spells are listed out of how many there are.
 
 ### The spells
 <!-- help: section-spells -->
@@ -1409,10 +1453,14 @@ The filters apply as you change them:
 <!-- /gui -->
 
 - **Search** looks in spell names and descriptions. Every word must match.
-- **Source** is one sourcebook (its spells, in play or not), "The saga's own", or "Not in play" for the catalog spells the saga leaves out.
-- **Technique** and **Form** each also match a spell that has it as a requisite.
-- **Ritual** is Rituals or Formulaic.
-- **Level** runs from and to. General spells pass any level range.
+- **Technique** and **Form** each match a spell's own Technique or Form.
+- **Level** runs from and to, each from 0 to 100. A General spell, which can be learnt at any level, stays listed whatever is set. With from above to, nothing is listed and the count says "The lowest level is above the highest."
+- **Type** lists only Ritual or only Formulaic spells.
+- **Book** is one sourcebook, or "Saga" for the saga's own spells.
+- **Show everything** also lists the spells the saga leaves out, marked "(not in play)".
+- **Clear filters** sets every filter back to any. The count beside it shows how many spells are listed.
+
+The filters, not the search, are kept on this computer and come back the next time the app opens. A book no longer offered goes back to any. A kept book only Show everything lists, such as one out of play, waits: it comes back when Show everything is ticked, unless another book is chosen first or Clear filters is pressed.
 
 ### Importing spells
 <!-- help: spells-import -->
@@ -1906,16 +1954,16 @@ They're in the saga's **Saga Content**, under **Handouts**. Choose one to read i
 
 Each written Handout: its title, its Stationery, who found it and the Story it belongs to. Add writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
 
-To see only one Story's Handouts, narrow the list to it, and the title counts what it shows, as "Handouts (1 of 3)". Edit and Delete act on the list as it's shown. The list stays narrowed until you choose every story again or close the app.
+The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. Two Stories of one name are told apart by their covenant, such as "The Black Tower (Fengheld)". The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story and the search stay as they are while the app runs, after a save or a trip to another page. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
 
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way.
 
 With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players a copy as the Handout stands then.
 <!-- tui -->
-Press `/` on the list to choose the Story; leave it blank for every story. To Preview or Show the chosen Handout, press `m` for More and choose **Preview** or **Show**. Preview shows its text under its Stationery's name, each picture named where it's placed.
+`/` on the list moves to its search box. To Preview or Show the chosen Handout, press `m` for More and choose **Preview** or **Show**. Preview shows its text under its Stationery's name, each picture named where it's placed.
 <!-- /tui -->
 <!-- gui -->
-Choose the Story above the list, or **Every story**. **Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
+**Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
 <!-- /gui -->
 
 **See also:** [Writing a Handout](help:handouts-written)

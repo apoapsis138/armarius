@@ -12,9 +12,12 @@ from functools import partial
 
 from textual.app import ComposeResult
 from textual.containers import Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.widgets import Button, Collapsible, Static, TabbedContent
 
 from .... import arms, neighbour_filter, neighbours, open_stories, viewing
+from .... import page_lists as pls
+from ....commands import Choice
 from ....markup import aligned, escape, markdown_text
 from ....models import Covenant, Neighbour, Saga
 from ....neighbour_lists import KindTab
@@ -29,6 +32,7 @@ from ....sections import (
     REGION_STORIES_SECTION,
 )
 from ....sheets import region as region_sheet
+from ..filter_row import PageListBar
 from ..widgets import (
     PinnedCollapsible,
     SelectableList,
@@ -131,6 +135,7 @@ class RegionSheetView(SheetView):
                         lambda: region_sheet.covenants_grid(saga).lines(),
                         id=_list_id(REGION_COVENANTS_SECTION),
                     )
+                yield self._neighbours_bar()
                 for group in neighbours.groups_shown(saga):
                     with SheetSection(
                         title=self._titled(
@@ -170,6 +175,57 @@ class RegionSheetView(SheetView):
                 self._details,
                 id="region-info-panel",
             )
+
+    def _neighbours_bar(self) -> PageListBar:
+        """The search and filter row over the neighbours' lists (page_lists:
+        a Tribunal's lands, a region and a kind), which the core narrows
+        (neighbour_filter) so a / e / d act on the rows shown. It is hidden
+        while there are no neighbours, and shown with the first."""
+        saga = self.saga
+        # While a group section refreshes, the groups' rows and the info panel
+        # redraw themselves (their refreshers come after the bar's, so the
+        # core is narrowed first): the bar draws only the titles then.
+        refreshing = False
+
+        def show(_shown: list[Choice]) -> None:
+            bar.display = bool(saga.neighbours)
+            # Each group's rows and title, and the Showing fact, after the
+            # search or a filter changed; drawn here rather than by
+            # refreshing the groups, which offer the bar their entries again.
+            for group in neighbours.groups_shown(saga):
+                try:
+                    if not refreshing:
+                        self.query_one(
+                            f"#{_list_id(group.section_id)}", SelectableList
+                        ).set_rows(region_sheet.group_grid(saga, group.key).lines())
+                    self._set_section_title(
+                        self.query_one(f"#{group.section_id}", Collapsible),
+                        region_sheet.group_title(saga, group.key),
+                    )
+                except NoMatches:
+                    continue
+            if not refreshing:
+                self.refresh_section(REGION_INFO_SECTION)
+
+        bar = PageListBar(
+            pls.REGION_NEIGHBOURS,
+            lambda: neighbour_filter.entries(saga),
+            show,
+            prefix="region",
+            saga_id=saga.id,
+        )
+
+        def offer() -> None:
+            nonlocal refreshing
+            refreshing = True
+            try:
+                bar.offer()
+            finally:
+                refreshing = False
+
+        # A neighbour added, moved or deleted changes the values offered.
+        self._on_refresh(_GROUP_SECTIONS, offer)
+        return bar
 
     def _details(self) -> str:
         if self._story is not None:

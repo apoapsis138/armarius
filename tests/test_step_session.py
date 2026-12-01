@@ -44,10 +44,20 @@ def test_cancelling_any_step_ends_the_run_and_nothing_more_is_applied():
 
 
 def test_an_empty_list_ends_the_run_with_the_reason_and_asks_nothing():
-    choose = c.Choose("Pick", list, lambda v: None, empty="Nothing here")
+    choose = c.Choose(
+        "Pick", list, lambda v: None, empty="Nothing here", kind=c.PickerKind.RECORD
+    )
     outcome, asked = _drive(choose)
     assert outcome == c.Empty("Pick", "Nothing here") and asked == []
     assert not c.saves(outcome)
+
+
+def test_an_empty_list_with_no_sentence_of_its_own_says_nothing_matches():
+    choose = c.Choose("Pick", list, lambda v: None, kind=c.PickerKind.RECORD)
+
+    outcome, _asked = _drive(choose)
+
+    assert outcome == c.Empty("Pick", "Nothing matches.")
 
 
 def test_a_chooser_applies_the_chosen_value_and_a_file_its_path():
@@ -56,6 +66,7 @@ def test_a_chooser_applies_the_chosen_value_and_a_file_its_path():
         "Pick",
         lambda: [c.Choice("A", "a")],
         lambda v: c.ChooseFile("F", ".csv", Path("."), lambda p: got.append((v, p))),
+        kind=c.PickerKind.RECORD,
     )
     outcome, _ = _drive(choose, "a", Path("x.csv"))
     assert got == [("a", Path("x.csv"))] and outcome == c.Finished(None)

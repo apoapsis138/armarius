@@ -23,10 +23,13 @@ import shutil
 import uuid
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from . import handout_layout as layout
 from . import handout_markup as hm
-from . import picture_files, record_links, scenes, shapes
+from . import page_lists as pls
+from . import picture_files, record_links, scenes, shapes, story_chapters
+from .commands import Choice
 from .markup import escape
 from .models import Handout, HandoutPicture, Saga
 from .paths import HANDOUTS, MAPS, PORTRAITS
@@ -154,25 +157,31 @@ def pictures_from(refs: list[str]) -> list[HandoutPicture]:
     return found
 
 
-def picture_choices(saga: Saga) -> list[tuple[str, str]]:
-    """The pictures already in the saga, as (label, "folder:name"): the
-    maps', the portraits, then the handouts' own, each once."""
-    found: dict[str, str] = {}
+def picture_choices(saga: Saga) -> list[tuple[str, str, str]]:
+    """The pictures already in the saga, as (kind, label, "folder:name"):
+    the maps', the portraits, then the handouts' own, each once, each
+    kind as Choose a Picture filters them ("Maps")."""
+    found: dict[str, tuple[str, str]] = {}
     for atlas_map in saga.maps:
         if atlas_map.picture:
-            found.setdefault(f"{MAPS}:{atlas_map.picture}", f"{atlas_map.name} (map)")
+            found.setdefault(f"{MAPS}:{atlas_map.picture}", (MAPS, atlas_map.name))
     for character in saga.characters:
         if character.portrait:
             found.setdefault(
-                f"{PORTRAITS}:{character.portrait}", f"{character.name} (portrait)"
+                f"{PORTRAITS}:{character.portrait}", (PORTRAITS, character.name)
             )
     for handout in saga.handouts:
         for picture in handout.pictures:
             if picture.folder == HANDOUTS:
-                found.setdefault(
-                    picture_ref(picture), f"{picture.name} (handout picture)"
-                )
-    return [(label, ref) for ref, label in found.items()]
+                found.setdefault(picture_ref(picture), (HANDOUTS, picture.name))
+    return [
+        (
+            f"{PICTURE_KINDS[folder].capitalize()}s",
+            f"{name} ({PICTURE_KINDS[folder]})",
+            ref,
+        )
+        for ref, (folder, name) in found.items()
+    ]
 
 
 def picture_name(saga: Saga, picture: HandoutPicture) -> str:
@@ -247,56 +256,63 @@ def place_name(saga: Saga, handout: Handout) -> str:
     return found.name if found is not None else handout.place_name
 
 
-def listed(saga: Saga, story_id: str = "") -> list[Handout]:
-    """The Handouts, in the order written; with `story_id`, only that
-    Story's."""
-    if not story_id:
-        return list(saga.handouts)
-    return [h for h in saga.handouts if h.story_id == story_id]
+def _story_words(saga: Saga) -> dict[str, str]:
+    """Each Story a Handout belongs to, by its id: its name, told apart
+    from another of that name by its covenant (page_lists.told_apart)."""
+    wanted = {handout.story_id for handout in saga.handouts if handout.story_id}
+    return pls.told_apart(
+        (entry.id, entry.name or "(unnamed)", covenant.name)
+        for covenant in saga.covenants
+        for entry in covenant.diary
+        if entry.id in wanted and story_chapters.is_story(entry)
+    )
 
 
-#: Each saga's chosen Story ("": every story), by the saga's id, while the
-#: app runs. Pattern: Specification, as neighbour_filter's: kept here in
-#: the core, so the list, its title and the rows Edit and Delete act on
-#: always agree, whichever front-end's control chose it.
-_STORY: dict[str, str] = {}
+def entries(saga: Saga) -> list[Choice]:
+    """The Handouts as their page list's entries (page_lists.HANDOUTS), in
+    the order written: each its title, its position in the saga's list as
+    its value, its Stationery and finder for the search, and as its facet
+    its Story's id, with its name as the filter's words."""
+    told = _story_words(saga)
+    found = []
+    for index, handout in enumerate(saga.handouts):
+        story = handout.story_id if handout.story_id in told else ""
+        found.append(
+            Choice(
+                handout.title or "(untitled)",
+                index,
+                search=f"{handout.stationery} {finder_name(saga, handout)}",
+                facets=((pls.STORY, story),) if story else (),
+                facet_labels=((pls.STORY, story, told[story]),) if story else (),
+            )
+        )
+    return found
 
 
-def current_story(saga: Saga) -> str:
-    """The Story the list is narrowed to; one since gone narrows nothing."""
-    chosen = _STORY.get(saga.id, "")
-    return chosen if chosen and scenes.story_name(saga, chosen) else ""
-
-
-def choose_story(saga: Saga, story_id: str) -> None:
-    if story_id:
-        _STORY[saga.id] = story_id
-    else:
-        _STORY.pop(saga.id, None)
+def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
+    """Narrow the list to the filters `chosen` and the words `typed`, as
+    either front-end's bar does whenever either changes. Pattern:
+    Specification, the chosen state kept in the core (page_lists.choose)."""
+    pls.choose(pls.HANDOUTS, saga.id, chosen, typed)
 
 
 def shown(saga: Saga) -> list[Handout]:
-    """The Handouts the list shows: the chosen Story's, or every one."""
-    return listed(saga, current_story(saga))
+    """The Handouts the list shows, in the order written: those the
+    filters and the search let through. A Story since gone narrows
+    nothing."""
+    found = pls.let_through(pls.HANDOUTS, saga.id, lambda: entries(saga))
+    if found is None:
+        return list(saga.handouts)
+    return [saga.handouts[entry.value] for entry in found]
 
 
 def title(saga: Saga) -> str:
     """ "Handouts (3)", or "Handouts (1 of 3)" while narrowed."""
     total = len(saga.handouts)
-    if not current_story(saga):
+    listed = len(shown(saga))
+    if listed == total:
         return f"Handouts ({total})"
-    return f"Handouts ({len(shown(saga))} of {total})"
-
-
-def story_filters(saga: Saga) -> list[tuple[str, str]]:
-    """The Stories the Handouts belong to, as (name, id): what the list can
-    be narrowed to."""
-    found: dict[str, str] = {}
-    for handout in saga.handouts:
-        name = scenes.story_name(saga, handout.story_id)
-        if name:
-            found.setdefault(handout.story_id, name)
-    return [(name, story_id) for story_id, name in found.items()]
+    return f"Handouts ({listed} of {total})"
 
 
 # -- as the lists show it --

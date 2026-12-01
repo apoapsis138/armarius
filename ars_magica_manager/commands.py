@@ -21,15 +21,31 @@ index in the section's list).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator, MutableSequence, Sequence
+import unicodedata
+from collections.abc import (
+    Callable,
+    Collection,
+    Generator,
+    MutableSequence,
+    Sequence,
+)
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
 from . import record_links
+from .catalog_filters import (
+    CATALOGS,
+    KIND,
+    NOTHING_MATCHES_UNFILTERED,
+    CatalogFilters,
+    Facet,
+    Filter,
+)
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
-from .markup import escape
+from .markup import escape, plain
 from .models import Saga
 
 
@@ -110,6 +126,29 @@ class Choice:
     #: builds its reading page (a long catalog entry), which each
     #: front-end's picker opens its own way. Built only when asked for.
     read: Callable[[], Reading] | None = None
+    #: The words a filter shows for a facet value that is a record's id
+    #: (a holder, a Story), as (filter, value, words) triples: the value
+    #: tells records apart, the words are what the user reads. A value
+    #: with none is its own words ("Creo").
+    facet_labels: tuple[tuple[str, str, str], ...] = ()
+    #: An entry that does something rather than name a record ("A new
+    #: picture file...", "Type a name..."): listed first, in italic,
+    #: whatever is typed or chosen, and never counted.
+    action: bool = False
+
+
+class PickerKind(Enum):
+    """Which kind of picker a Choose is, which decides its parts: a
+    catalog picker lists a catalog's entries (it names the catalog); a
+    record picker lists things in the saga; a menu is a short fixed set of
+    verbs or kinds, with no search, filters or Show everything, which the
+    desktop drops from the button that opens it and the terminal shows as
+    a short option list. The fourth kind, a yes-or-no question, is a
+    `Confirm`, not a Choose."""
+
+    CATALOG = "catalog"
+    RECORD = "record"
+    MENU = "menu"
 
 
 @dataclass(frozen=True)
@@ -118,53 +157,410 @@ class Choose:
     chosen entry's value. `others` are the entries not offered (from a
     book not in play, or ones the rules say this record can't take),
     listed too only when the user asks to see everything, each marked
-    with why (`not_offered`)."""
+    with why (`not_offered`). `kind` says which kind of picker it is, a
+    catalog picker names its `catalog`, and a menu its `anchor`."""
 
     title: str
     choices: Callable[[], list[Choice]]
     apply: Callable[[Any], Any]
-    empty: str = "Nothing to choose from."
+    kind: PickerKind = field(kw_only=True)
+    #: The catalog a catalog picker lists ("spells", "virtues_flaws").
+    catalog: str = field(default="", kw_only=True)
+    #: The sentence naming what's missing when the list has nothing at all
+    #: (catalog_filters.nothing_listed); none says "Nothing matches.".
+    empty: str = ""
     others: Callable[[], list[Choice]] | None = None
     #: The list's own help page (help/*.md), if it has one.
     help_id: str = ""
     #: The filters offered above the list, in order, each narrowing it to
-    #: the entries with the value chosen (Choice.facets); with any, the
-    #: list is headed by each entry's value of the first.
-    filters: tuple[str, ...] = ()
+    #: the entries with the value chosen (Choice.facets). A catalog picker
+    #: gives none: it takes its catalog's from catalog_filters.CATALOGS
+    #: (`bar`). A filter heads nothing: only `headings` does. Each is a
+    #: name, or a Facet declared with its own words ("Any name").
+    filters: tuple[str | Facet, ...] = ()
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
+    #: The filter whose value heads the list's entries, declared apart
+    #: from the filters ("" for A-Z with none); a catalog picker's comes
+    #: from its catalog.
+    headings: str = ""
+    #: What the list holds, in the plural ("spells"), which its search
+    #: prompt names (search_prompt); "" for a plain "Search…".
+    things: str = ""
+    #: What a search matches besides the name, which the search prompt
+    #: says after `things` ("by name or Arts (e.g. CrIg)"); "" for none.
+    search_hint: str = ""
+    #: A menu's button: a name the button that asks it is marked with
+    #: ("inventory_add", "buy_something"), which the desktop drops it
+    #: from; never matched against the button's words, so two sections'
+    #: Adds each drop their own.
+    anchor: str = field(default="", kw_only=True)
+    #: Which picker this is, fixed where it is declared ("add_spell"),
+    #: under which its filters are remembered while the app is open
+    #: (PickerMemory); never its title, so two pickers sharing a title
+    #: each remember their own. "" remembers nothing.
+    picker: str = field(default="", kw_only=True)
+
+    def __post_init__(self) -> None:
+        if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
+            raise ValueError(
+                f"{self.title!r}: a catalog picker, and only one, names its catalog"
+            )
+        if self.kind is PickerKind.CATALOG and self.catalog not in CATALOGS:
+            raise ValueError(
+                f"{self.title!r}: catalog {self.catalog!r} has no entry in the "
+                "registry (catalog_filters.CATALOGS)"
+            )
+        if self.kind is PickerKind.CATALOG and (self.filters or self.headings):
+            raise ValueError(
+                f"{self.title!r}: a catalog picker takes its filters and "
+                "headings from the registry (catalog_filters.CATALOGS)"
+            )
+        if (self.kind is PickerKind.MENU) != bool(self.anchor):
+            raise ValueError(
+                f"{self.title!r}: a menu, and only one, names the button that asks it"
+            )
+        if self.kind is PickerKind.MENU and (
+            self.filters or self.recent is not None or self.others is not None
+        ):
+            raise ValueError(
+                f"{self.title!r}: a menu has no filters, recent entries or "
+                "Show everything"
+            )
 
 
 #: The heading a Choose's recent entries are listed under.
 RECENT = "Recent"
+#: The heading Show everything's entries are listed under, after the
+#: offered ones, in a list with no headings of its own.
+NOT_OFFERED = "Not offered"
+
+
+#: The search hint of a list of spells, whose search matches their Arts.
+SPELL_SEARCH_HINT = "by name or Arts (e.g. CrIg)"
+
+
+def search_prompt(things: str = "", hint: str = "") -> str:
+    """A picker's search prompt, naming what it lists and, given a `hint`,
+    what a search matches: "Search spells by name or Arts (e.g. CrIg)…"
+    ("Search…" for a list that names nothing). Every picker in both
+    front-ends asks this, so the words agree."""
+    return " ".join(part for part in ("Search", things, hint) if part) + "…"
 
 
 def facet(choice: Choice, name: str) -> str:
     """`choice`'s value for the filter `name` ("" for none)."""
-    return next((value for key, value in choice.facets if key == name), "")
+    return next(iter(facet_values(choice, name)), "")
+
+
+def facet_values(choice: Choice, name: str) -> list[str]:
+    """Every value `choice` has for the filter `name`, `facet`'s first: an
+    entry printed under two categories, or in two books, has both."""
+    return [value for key, value in choice.facets if key == name and value]
 
 
 def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
     """The values the filter `name` offers: each one some entry has, in
     the order the entries first have them."""
-    return list(dict.fromkeys(v for c in choices if (v := facet(c, name))))
+    return list(dict.fromkeys(v for c in choices for v in facet_values(c, name)))
 
 
-def passes(choice: Choice, chosen: dict[str, str | None]) -> bool:
-    """Whether `choice` has every filter value `chosen` (filter -> value;
-    None: any). Each filter is a test an entry passes or not, and the list
-    shows those passing them all (Specification, reduced to a dict of
-    wanted values)."""
+def facet_words(choices: Sequence[Choice], name: str) -> dict[str, str]:
+    """The words the filter `name` shows for each of its values that is an
+    id (Choice.facet_labels), by value; a value missing is its own words."""
+    return {
+        value: words
+        for choice in choices
+        for key, value, words in choice.facet_labels
+        if key == name
+    }
+
+
+def facet_options(each: Facet, choices: Sequence[Choice]) -> list[tuple[str, str]]:
+    """What the facet `each` offers over `choices`, as (words, value) in
+    its order: what both front-ends' bars draw, the words shown and the
+    value chosen."""
+    words = facet_words(choices, each.name)
+    return [
+        (words.get(value, value), value)
+        for value in each.values(filter_values(choices, each.name), words)
+    ]
+
+
+def _declared(step: Choose) -> CatalogFilters | None:
+    """The registry's filters and headings for `step`, a catalog picker
+    (None for any other, or a catalog with none declared)."""
+    return CATALOGS.get(step.catalog)
+
+
+def bar(
+    step: Choose, choices: Sequence[Choice], others: Sequence[Choice] | None = None
+) -> tuple[Filter, ...]:
+    """The filters `step` offers over `choices`, in bar order: its
+    catalog's, or a facet for each it names itself; a record picker that
+    names none offers Kind when its entries, with Show everything's, are
+    of more than one kind. A front-end that has Show everything's entries
+    already passes them as `others`, so the step isn't asked again."""
+    declared = _declared(step)
+    if declared is not None:
+        return declared.filters
+    if step.filters:
+        return tuple(
+            each if isinstance(each, Facet) else Facet(each) for each in step.filters
+        )
+    if step.kind is PickerKind.RECORD:
+        if others is None:
+            others = step.others() if step.others is not None else ()
+        every = [*choices, *others]
+        if len(filter_values(every, KIND)) > 1:
+            return (Facet(KIND),)
+    return ()
+
+
+def blank(filters: Sequence[Filter]) -> dict[str, Any]:
+    """Each of `filters` with nothing chosen, by name."""
+    return {f.name: f.blank for f in filters}
+
+
+def restored(
+    filters: Sequence[Filter],
+    saved: object,
+    entries: Sequence[Choice],
+    others: Sequence[Choice] = (),
+) -> dict[str, Any]:
+    """What each of `filters` wants, read back from `saved` (what was
+    chosen, by filter name) over `entries` and Show everything's `others`
+    together: its blank where nothing was kept, or what was kept is no
+    longer offered (a facet's value no entry has) or has the wrong shape.
+    A record's name, as saved before facets kept ids, still finds the one
+    record of that name (Facet.restore)."""
+    chosen = blank(filters)
+    if not isinstance(saved, dict):
+        return chosen
+    every = [*entries, *others]
+    for each in filters:
+        if each.name not in saved:
+            continue
+        offered = facet_options(each, every) if isinstance(each, Facet) else []
+        chosen[each.name] = each.restore(saved[each.name], offered)
+    return chosen
+
+
+def waiting(
+    filters: Sequence[Filter], chosen: dict[str, Any], entries: Sequence[Choice]
+) -> dict[str, Any]:
+    """The facets' values in `chosen` (restored) that none of `entries`
+    (those listed) has, by filter name: only Show everything's entries
+    offer them. A picker opens with each at any, keeps it remembered, and
+    chooses it once Show everything is ticked, unless something else was
+    chosen for it first."""
+    return {
+        each.name: chosen[each.name]
+        for each in filters
+        if isinstance(each, Facet)
+        and chosen.get(each.name) is not None
+        and chosen[each.name] not in filter_values(entries, each.name)
+    }
+
+
+@dataclass
+class Waiting:
+    """The values a list's filters keep for Show everything, by filter
+    name: values only Show everything's entries offer (waiting), which the
+    list opens without and goes on remembering. Ticking Show everything
+    chooses them; clearing it puts each value chosen that only its entries
+    offer back to waiting. Choosing another value for a filter, or Clear
+    filters, lets its waiting value go. Both front-ends' pickers and page
+    lists keep this one account."""
+
+    filters: Sequence[Filter]
+    values: dict[str, Any] = field(default_factory=dict)
+
+    def open(self, chosen: dict[str, Any], listed: Sequence[Choice]) -> dict[str, Any]:
+        """`chosen` (read back over every entry) as the list opens on
+        `listed`: each value only Show everything offers at any, and
+        waiting."""
+        self.values = waiting(self.filters, chosen, listed)
+        return chosen | dict.fromkeys(self.values)
+
+    def kept(self, chosen: dict[str, Any], shown: Collection[str]) -> set[str]:
+        """The filters now want `chosen`: each waiting value whose filter
+        has something else chosen is forgotten. The filters of those
+        `shown` (by name) whose value is kept as chosen now: not one still
+        waiting, which keeps what it had."""
+        self.values = {n: v for n, v in self.values.items() if chosen.get(n) is None}
+        return set(shown) - set(self.values)
+
+    def show_everything(
+        self, on: bool, chosen: dict[str, Any], listed: Sequence[Choice]
+    ) -> dict[str, Any]:
+        """Show everything ticked (`on`) or cleared, the filters wanting
+        `chosen` just before and `listed` the entries listed now. Ticked:
+        the waiting values, to choose, none left waiting. Cleared: each
+        value chosen that `listed` doesn't offer waits again; nothing to
+        choose."""
+        if on:
+            wanted, self.values = self.values, {}
+            return wanted
+        self.values = {**self.values, **waiting(self.filters, chosen, listed)}
+        return {}
+
+    def let_go(self) -> set[str]:
+        """Forget every waiting value (Clear filters): the filters that
+        had one, by name."""
+        names, self.values = set(self.values), {}
+        return names
+
+
+#: The filters each picker had last, while the app is open: what was
+#: chosen, by filter name, under the picker's declared id
+#: (Choose.picker). Each front-end's app object holds its own (a seat its
+#: own, never sent to the host), and nothing of it is saved; the typed
+#: search is never kept.
+PickerMemory = dict[str, dict[str, Any]]
+
+#: The name of the PickerMemory a front-end's app object holds.
+PICKER_MEMORY = "picker_filters"
+
+
+def picker_memory(holder: object) -> PickerMemory | None:
+    """The PickerMemory `holder` keeps (a front-end's app object), or None
+    for one that keeps none."""
+    kept = getattr(holder, PICKER_MEMORY, None)
+    return kept if isinstance(kept, dict) else None
+
+
+def remembered(
+    kept: object, chosen: dict[str, Any], shown: Collection[str]
+) -> dict[str, Any]:
+    """What a picker remembers of its filters once they change: each
+    filter on show (`shown`, by name) what it wants now (`chosen`), and
+    one left off the row (one value or none) what was `kept` for it, so
+    a narrower picker of the same id forgets nothing it couldn't show."""
+    before = kept if isinstance(kept, dict) else {}
+    return {**before, **{n: v for n, v in chosen.items() if n in shown}}
+
+
+def passes(
+    choice: Choice, chosen: dict[str, Any], filters: Sequence[Filter] = ()
+) -> bool:
+    """Whether `choice` passes every filter's wanted value in `chosen`
+    (filter name -> what is wanted; a filter's blank: any). Each filter is
+    a test an entry passes or not, its kind (`filters`, by name; a facet
+    by default) saying how, and the list shows those passing them all
+    (Specification). An entry with two values for a filter passes it by
+    either; an action entry (Choice.action) passes every one."""
+    if choice.action:
+        return True
+    kinds = {f.name: f for f in filters}
     return all(
-        value is None or facet(choice, name) == value for name, value in chosen.items()
+        any(
+            kinds.get(name, Facet(name)).passes(value, wanted)
+            for value in facet_values(choice, name) or [""]
+        )
+        for name, wanted in chosen.items()
     )
 
 
-def heading(step: Choose, choice: Choice) -> str:
-    """The heading `choice` is listed under: its value of the first
-    filter ("" for a list without filters)."""
-    return facet(choice, step.filters[0]) if step.filters else ""
+def heading(step: Choose, choice: Choice, offered: bool = True) -> str:
+    """The heading `choice` is listed under: its value of the step's
+    headings filter, or its catalog's; "" for a list declaring none (a
+    filter alone heads nothing). An entry only Show everything lists (not
+    `offered`) with no heading of its own goes under NOT_OFFERED, so it
+    never reads as one of the last heading's."""
+    declared = _declared(step)
+    by = step.headings or (declared.headings if declared is not None else "")
+    under = facet(choice, by) if by else ""
+    return under or ("" if offered else NOT_OFFERED)
+
+
+def a_to_z(
+    step: Choose,
+    choices: Sequence[Choice],
+    filters: Sequence[Filter] | None = None,
+) -> bool:
+    """Whether `step` lists its entries A-Z by name: a record picker with
+    a filter (Kind, Go To's Named as) and no headings of its own. A
+    front-end that has built its filters already passes them, so the
+    step's others aren't asked for again."""
+    offered = filters if filters is not None else bar(step, choices)
+    return step.kind is PickerKind.RECORD and not step.headings and bool(offered)
+
+
+def _name(choice: Choice) -> str:
+    """`choice`'s name, as A-Z sorts it: its label, plain, any case, an
+    accented letter beside its plain one."""
+    folded = unicodedata.normalize("NFKD", plain(choice.label))
+    return "".join(c for c in folded if not unicodedata.combining(c)).casefold()
+
+
+def in_headings(
+    step: Choose,
+    choices: Sequence[Choice],
+    offered: int | None = None,
+    *,
+    filters: Sequence[Filter] | None = None,
+) -> list[int]:
+    """The positions of `choices` gathered under their headings, each
+    heading once, in the order the headings first come (Show everything's
+    entries joining the offered ones under the same Form, or after them
+    all under NOT_OFFERED); within one, A-Z where the step lists so
+    (a_to_z), else in their own order. The first `offered` are offered
+    (all by default), the rest Show everything's."""
+    first_other = len(choices) if offered is None else offered
+    under = [heading(step, choice, i < first_other) for i, choice in enumerate(choices)]
+    first: dict[str, int] = {}
+    for each in under:
+        first.setdefault(each, len(first))
+    by_name = a_to_z(step, choices, filters)
+    return sorted(
+        range(len(choices)),
+        key=lambda i: (
+            not choices[i].action,
+            first[under[i]],
+            _name(choices[i]) if by_name else "",
+        ),
+    )
+
+
+def counted(choices: Sequence[Choice]) -> int:
+    """How many of `choices` a list's count counts: its records, not its
+    action entries (Choice.action)."""
+    return sum(not choice.action for choice in choices)
+
+
+def has_words(text: str, typed: str) -> bool:
+    """Whether `text` has every word of `typed`, in any case and order:
+    a search's match, in every picker and page list (Find, which ranks
+    its matches, keeps its own: saga_index.search)."""
+    lower = text.lower()
+    return all(word in lower for word in typed.lower().split())
+
+
+def name_first(
+    choices: Sequence[Choice], words: Sequence[str], under: Sequence[str] = ()
+) -> list[int]:
+    """The positions of `choices` (those a search for the lower-cased
+    `words` matched), the entries whose name has every word first, then
+    those matched by their other words; ranked within each run of
+    entries under one heading (`under`, by position; none: one run), in
+    their own order otherwise. An entry's name is its label up to the
+    first double space ("Pilum of Fire  [dim]PeIg 15[/]")."""
+
+    def named(choice: Choice) -> bool:
+        name = plain(choice.label).split("  ", 1)[0].lower()
+        return all(word in name for word in words)
+
+    # Each entry's run: how many times the heading changed before it.
+    run, runs = 0, [0] * len(choices)
+    for i in range(1, len(under)):
+        run += under[i] != under[i - 1]
+        runs[i] = run
+    return sorted(
+        range(len(choices)),
+        key=lambda i: (not choices[i].action, runs[i], not named(choices[i])),
+    )
 
 
 def not_offered(choice: Choice, why: str) -> Choice:
@@ -177,7 +573,20 @@ def not_offered(choice: Choice, why: str) -> Choice:
         f"{choice.search} {why}",
         choice.facets,
         choice.read,
+        choice.facet_labels,
+        choice.action,
     )
+
+
+@dataclass(frozen=True)
+class Answer:
+    """One of a question's answers besides Yes (Confirm.others): its
+    button's words, and what taking it runs. `safe` marks one that changes
+    nothing (Skip, Keep), which alone may be the question's default."""
+
+    label: str
+    apply: Callable[[], Any]
+    safe: bool = False
 
 
 @dataclass(frozen=True)
@@ -186,13 +595,63 @@ class Confirm:
     it where a front-end titles its questions ("" for its own).
     `roll_result` marks a question that shows a roll's result and asks
     whether to keep it (Take Harm, a Disputatio): a Table roll posts its
-    text as the roll's result (table_rolls.result_lines)."""
+    text as the roll's result (table_rolls.result_lines). With `others`,
+    a question with more answers than Yes, each on a button of its own:
+    taking one (Other(i)) runs its own apply instead, and No still
+    changes nothing. `default` names the answer Enter takes (one of
+    `labels`), which must be marked safe where it is declared: `yes_safe`
+    for the main answer, Answer.safe for another; "" leaves it No, so a
+    stray Enter changes nothing. Escape is always No."""
 
     question: str
     apply: Callable[[], Any]
     yes_label: str = "Delete"
     title: str = ""
     roll_result: bool = False
+    others: tuple[Answer, ...] = ()
+    default: str = ""
+    #: Whether the main answer changes nothing (an import's Skip), so it
+    #: may be the default.
+    yes_safe: bool = False
+
+    def __post_init__(self) -> None:
+        if len(set(self.labels)) != len(self.labels) or not all(self.labels):
+            raise ValueError(
+                f"{self.question!r}: each answer has words of its own: {self.labels}"
+            )
+        if self.default and self.default not in self.labels:
+            raise ValueError(
+                f"{self.question!r}: the default {self.default!r} is not one of "
+                f"its answers {self.labels}"
+            )
+        if self.default and not self.safe[self.labels.index(self.default)]:
+            raise ValueError(
+                f"{self.question!r}: Enter takes an answer that changes nothing "
+                f"(Cancel, or one marked safe), not {self.default!r}"
+            )
+
+    @property
+    def labels(self) -> tuple[str, ...]:
+        """Every answer's words, in order: Yes's, then the others'."""
+        return (self.yes_label, *(answer.label for answer in self.others))
+
+    @property
+    def safe(self) -> tuple[bool, ...]:
+        """Whether each answer, in `labels` order, is marked safe."""
+        return (self.yes_safe, *(answer.safe for answer in self.others))
+
+    @property
+    def default_index(self) -> int | None:
+        """The answer Enter takes, as its place in `labels` (0 the main
+        answer, then the others); None for No (Cancel), the usual. Both
+        front-ends read this, never the default's words."""
+        return self.labels.index(self.default) if self.default else None
+
+    def reply(self, label: str) -> object:
+        """The answer commands.steps wants for taking the answer called
+        `label`: True for Yes, else Other(i)."""
+        index = self.labels.index(label)
+        return True if index == 0 else Other(index - 1)
 
 
 @dataclass(frozen=True)
@@ -279,6 +738,18 @@ CANCELLED = Cancelled()
 
 
 @dataclass(frozen=True)
+class Other:
+    """The answer to a Confirm when the user takes one of its other
+    answers (Confirm.others[index]) rather than Yes."""
+
+    index: int = 0
+
+
+#: The first of a question's other answers.
+OTHER = Other()
+
+
+@dataclass(frozen=True)
 class Empty:
     """The outcome of a run whose list had nothing to choose from: the
     front-end tells the user `why` under `title`. Nothing is saved."""
@@ -310,21 +781,25 @@ def saves(outcome: Outcome) -> bool:
 def steps(first: object) -> Generator[Question, object, Outcome]:
     """Run `first` and each step it leads to: yields every step that needs
     an answer (a Form, Choose, Confirm or ChooseFile) and is sent the
-    answer (the form's values, the chosen value, True, the file's path) or
-    CANCELLED; an Act runs at once. Returns the Outcome. Drawing the steps,
+    answer (the form's values, the chosen value, True or Other, the file's
+    path) or CANCELLED; an Act runs at once. Returns the Outcome. Drawing the steps,
     saving and redrawing are the front-end's."""
     step = first
     while True:
         if isinstance(step, Act):
             step = step.apply()
         elif isinstance(step, Choose) and not step.choices() and step.others is None:
-            return Empty(step.title, step.empty)
+            return Empty(step.title, step.empty or NOTHING_MATCHES_UNFILTERED)
         elif isinstance(step, Form | Choose | Confirm | ChooseFile):
             given: Any = yield step
             if isinstance(given, Cancelled):
                 return CANCELLED
             if isinstance(step, Form | Choose | ChooseFile):
                 step = step.apply(given)
+            elif isinstance(given, Other):
+                if not 0 <= given.index < len(step.others):
+                    raise ValueError(f"{step.question!r} has no other answer {given}")
+                step = step.others[given.index].apply()
             else:
                 step = step.apply()
         elif isinstance(step, Refuse | Go | Then):
@@ -366,6 +841,9 @@ class SectionOps:
     #: The row Edit and Delete act on while none is chosen (None: they
     #: wait for a choice), such as the meeting's step in hand.
     unchosen: Callable[[], int] | None = None
+    #: The anchor the section's Add is marked with, when Add asks a menu
+    #: (the menu's Choose.anchor); "" when it asks none.
+    anchor: str = ""
     #: The section's id, as section_verbs.ops_of keys it (for the words an
     #: empty section shows, actions.EMPTY_WORDS).
     section: str = ""

@@ -23,7 +23,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import sieges
-from .commands import Choice, Choose, Command, Form, Refuse, notes
+from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import WALLS, Saga, Siege, SiegeEvent
@@ -33,6 +33,8 @@ from .rules import siege as rules
 
 TITLE = "Siege Actions"
 HELP_ID = "siege-actions"
+#: The anchor of the siege page's Siege Actions and of the menu it asks.
+ANCHOR = "siege_actions"
 #: Conjuration of Bread's bonus to a season's supplies rolls (p. 116).
 BREAD_BONUS = rules.BREAD_BONUS
 #: Raise the Siege: the commander's Intelligence + Leadership simple roll
@@ -347,4 +349,6 @@ def actions(saga: Saga, siege: Siege | None) -> Command:
         lambda: [Choice(label, key) for key, (label, _build) in STEPS.items()],
         lambda key: STEPS[key][1](saga, siege),
         help_id=HELP_ID,
+        kind=PickerKind.MENU,
+        anchor=ANCHOR,
     )

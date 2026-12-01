@@ -15,11 +15,10 @@ from screen_helpers import (
     _show_tab,
     _wait_for_screen,
 )
-from support import choose, menu, screen_lines, wait_until
+from support import menu, pick_from_menu, screen_lines, wait_until
 from textual.widgets import (
     Button,
     Checkbox,
-    Collapsible,
     Input,
     Select,
     Static,
@@ -70,26 +69,23 @@ async def test_the_spells_node_lists_the_catalog_with_search_and_filters():
     async with app.run_test(size=(140, 50)) as pilot:
         await _open_workspace(pilot)
         view = await _open_spells(pilot, app)
-        section = view.query_one("#section-spells", Collapsible)
-        assert section.title == f"Spells ({total} of {total})"
+        count = view.query_one("#spell-count", Static)
+        assert str(count.render()) == f"{total:,} of {total:,}"
 
         # Every word, in the name or the description.
         view.query_one("#spell-search", Input).value = "pilum palms"
         await pilot.pause()
         assert _shown_names(view) == ["Pilum of Fire"]
-        assert section.title == f"Spells (1 of {total})"
+        assert str(count.render()) == f"1 of {total:,}"
 
+        # The spells catalog's filters: Technique, Form, Level, Type, Book.
         view.query_one("#spell-search", Input).value = ""
-        view.query_one("#spell-technique", Select).value = "Rego"
-        view.query_one("#spell-form", Select).value = "Vim"
-        view.query_one("#spell-ritual", Select).value = "yes"
+        view.query_one("#spell-filter-0", Select).value = "Rego"
+        view.query_one("#spell-filter-1", Select).value = "Vim"
+        view.query_one("#spell-filter-3", Select).value = "Ritual"
         await pilot.pause()
         assert "Aegis of the Hearth" in _shown_names(view)
         assert all(s.ritual for s in view.shown)
-        view.query_one("#spell-min-level", Input).value = "100"
-        await pilot.pause()
-        # General spells pass any level range; the rest are filtered out.
-        assert all(s.level is None for s in view.shown)
 
         await _choose_spell(pilot, view, "Aegis of the Hearth")
         panel = str(view.query_one("#spell-panel-text", Static).render())
@@ -143,7 +139,7 @@ async def test_adding_editing_and_deleting_the_sagas_own_spells():
         spell = app.screen.saga.spells[0]
         assert spell.id == "saga_lantern_of_truth"
         assert (spell.range, spell.requisites, spell.ritual) == ("Road", ["Rego"], True)
-        view.query_one("#spell-source", Select).value = "__own__"
+        view.query_one("#spell-filter-4", Select).value = "Saga"
         await pilot.pause()
         assert _shown_names(view) == ["Lantern [of] Truth"]
 
@@ -161,7 +157,9 @@ async def test_adding_editing_and_deleting_the_sagas_own_spells():
         assert isinstance(app.screen, ConfirmScreen)
         await pilot.press("y")
         await wait_until(pilot, lambda: app.screen.saga.spells == [])
-        assert _shown_names(view) == []
+        # The saga's Book goes with its last spell, so the list is whole.
+        assert "Lantern [of] Truth" not in _shown_names(view)
+        assert view.query_one("#spell-filter-4", Select).is_blank()
 
     assert storage.load_saga("test_saga").spells == []
 
@@ -231,10 +229,26 @@ async def test_the_spell_picker_lists_the_sagas_own_and_invented_spells():
 async def _import_spells(pilot, app) -> FieldsDialog:
     """More's Import, Spells: the Import Spells form (its CSV help)."""
     await menu(pilot, app, "m", "Import")
-    await choose(pilot, app, "Spells")
+    await pick_from_menu(pilot, app, "Spells")
     assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
     await pilot.pause()
     return app.screen
+
+
+async def _answer(pilot, app, label: str) -> ConfirmScreen:
+    """Wait for a duplicate's question and press its answer called
+    `label`. Returns the question."""
+    assert await wait_until(
+        pilot,
+        lambda: (
+            isinstance(app.screen, ConfirmScreen)
+            and any(str(b.label) == label for b in app.screen.query(Button))
+        ),
+    )
+    question = app.screen
+    next(b for b in question.query(Button) if str(b.label) == label).press()
+    await pilot.pause()
+    return question
 
 
 async def test_import_data_offers_spells_with_a_helper_and_an_example_file(
@@ -294,8 +308,8 @@ async def test_importing_spells_twice_asks_about_duplicates(tmp_path):
             await _pick_csv(pilot, app, str(csv_path))
             await pilot.press("y")
             for answer in answers:
-                picker = await choose(pilot, app, answer)
-                assert "A spell named Palm of Warming Flame" in picker.picker_title
+                question = await _answer(pilot, app, answer)
+                assert "A spell named Palm of Warming Flame" in question.message
                 await pilot.pause()
             await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
             await pilot.pause()
@@ -324,7 +338,7 @@ async def test_a_spell_import_asks_about_a_name_in_another_case(tmp_path):
         message = str(app.screen.query_one("#confirm-message", Static).render())
         assert "1 has the same name as another spell" in message
         await pilot.press("y")
-        await choose(pilot, app, "Skip")
+        await _answer(pilot, app, "Skip")
         await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
         assert [s.name for s in app.screen.saga.spells] == ["Palm of Warming Flame"]
 
@@ -338,3 +352,20 @@ async def test_the_spell_import_helper_fits_a_small_terminal():
         helper = await _import_spells(pilot, app)
         for button in helper.query(Button):
             assert button.region.height > 0 and button.region.bottom <= 45, button.id
+
+
+def test_a_spell_list_not_yet_drawn_reads_the_spells_again_without_raising():
+    # Refiltered before it is drawn (a spell saved while its tab is still
+    # being built), the view lists the spells it reads; the bar draws them.
+    saga = _sample_saga_with_covenant()
+    view = SpellListView(saga)
+    saga.spells.append(
+        Spell(
+            id="ward-unwritten-page",
+            name="Ward of the Unwritten Page",
+            technique="Rego",
+            form="Vim",
+        )
+    )
+    view.refilter()
+    assert "Ward of the Unwritten Page" in _shown_names(view)

@@ -17,13 +17,15 @@ steps the same way, in place.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+import shiboken6
+from PySide6.QtCore import QEvent, QObject, QSize, Qt
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QAbstractItemView,
     QApplication,
     QCheckBox,
@@ -37,16 +39,20 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
     QSplitter,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
 
 from .. import form_spec
+from ..catalog_filters import nothing_listed
+from ..catalog_filters import problem as filter_problem
 from ..commands import (
     CANCELLED,
     RECENT,
@@ -59,13 +65,23 @@ from ..commands import (
     Finished,
     Form,
     FormCard,
+    Other,
     Picked,
+    PickerKind,
+    PickerMemory,
     Question,
     Refuse,
+    bar,
+    counted,
     drive,
-    filter_values,
+    has_words,
     heading,
+    in_headings,
+    name_first,
     passes,
+    remembered,
+    restored,
+    search_prompt,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
@@ -73,6 +89,7 @@ from ..handout_layout import Preview
 from ..markup import escape
 from ..shows import WITHDRAWN_NOTE
 from . import shields, sounds
+from .filter_bar import FilterBar
 from .handout_copy import copy_window
 from .handout_page import preview_window
 from .handout_print import print_handout
@@ -80,17 +97,31 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
-from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XS, L, M, S
+from .style.tokens import (
+    HINT,
+    LABEL,
+    MEDIUM,
+    NARROW,
+    PICKER_HEIGHT,
+    PICKER_WIDTH,
+    VALUE,
+    WIDE,
+    XS,
+    L,
+    M,
+    S,
+)
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
+    ANCHOR,
     ClickableCard,
     Inspector,
     TitledRows,
     ToggleSwitch,
     card_grid,
     edit_button,
-    filter_choice,
+    rule,
     serif,
     table_style,
     text,
@@ -230,8 +261,10 @@ class FieldsDialog(FormWindow):
     ) -> None:
         super().__init__(title, p, save_label, parent)
         self.cancel.setText(cancel_label)
-        self.picture = picture
-        self.preview = preview
+        #: The main window's memory of pickers' filters (step_dialog sets
+        #: it), handed on to the pickers this form's fields open.
+        self.memory: PickerMemory | None = None
+        self.picture, self.preview = picture, preview
         self.fields = fields
         if ask is not None:
             self.ask = ask
@@ -485,7 +518,7 @@ class FieldsDialog(FormWindow):
     def run(self, step: object) -> tuple[bool, object]:
         """Run a field's steps as windows over the form (run_steps); a
         refusal is shown as the form's error."""
-        answered, result = run_steps(step, self.p, self, self.ask)
+        answered, result = run_steps(step, self.p, self, self.ask, memory=self.memory)
         if isinstance(result, Refuse):
             self.refuse(f"{result.title}: {result.why}")
             return False, None
@@ -752,12 +785,17 @@ class _ListField(QWidget):
 #: The button under a picker's preview that reads an entry in full.
 READ_IN_FULL = "Read in full"
 
+#: The keys the search box hands to the list.
+_LIST_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
+
 
 class ChooseDialog(FormWindow):
     """A searchable list of `choices`, with the highlighted one's details
     beside it, and Read in full under them for an entry that can be read
     (Choice.read); `chosen` holds the value picked, after exec() returns
-    Accepted (a double-click picks too)."""
+    Accepted (a double-click picks too). `memory` is the main window's
+    memory of pickers' filters, handed down by whoever opens the picker;
+    without it nothing is remembered."""
 
     def __init__(
         self,
@@ -766,37 +804,123 @@ class ChooseDialog(FormWindow):
         p: Palette,
         parent: QWidget | None = None,
         *,
-        empty: str = "Nothing to choose from.",
+        empty: str = "",
         others: Callable[[], list[Choice]] | None = None,
         step: Choose | None = None,
+        memory: PickerMemory | None = None,
     ) -> None:
         super().__init__(title, p, "Choose", parent)
+        #: The entries Show everything adds, worked out once.
+        self.not_offered = others() if others is not None else []
+        self.filters = bar(step, choices, self.not_offered) if step is not None else ()
+        if step is not None:
+            # In the step's order: under its headings, or A-Z (in_headings).
+            order = in_headings(step, choices, filters=self.filters)
+            choices = [choices[i] for i in order]
         self.offered = choices
         self.choices = choices
+        #: The positions in `choices` of Show everything's entries.
+        self._extra: set[int] = set()
         self.chosen: Any = None
         #: The Choose drawn, for its filters and recent entries.
         self.step = step
         self.recent = step.recent() if step is not None and step.recent else []
-        self.search = QLineEdit()
-        self.search.setPlaceholderText("Search…")
-        self.search.textChanged.connect(self.refilter)
-        self.column.addWidget(self.search)
-        #: A drop-down per filter the Choose has, by its name.
-        self.filters: dict[str, QComboBox] = {}
-        if step is not None and step.filters:
-            self._add_filters(step, choices)
+        #: The step's empty sentence, for a list with nothing to offer.
+        self.empty_words = plain(empty)
+        #: Search, the count, the step's filters and Clear filters.
+        self.bar = self._make_bar(step, choices)
+        self.search = self.bar.search
+        self.column.addWidget(self.bar)
         #: Lists the entries not offered too, each marked with why (the
         #: terminal's F3); only for a list that has any.
         self.everything = QCheckBox("Show everything")
         self.everything.setToolTip(
             "Also list what isn't offered here (from books not in play, or "
-            "what the rules say can't be taken), marked with why."
+            "what the rules say can't be taken), marked with why. F3 ticks or "
+            "clears it."
         )
-        self.everything.toggled.connect(lambda on: self._list_everything(on, others))
-        self.everything.setVisible(others is not None)
-        self.column.addWidget(self.everything)
-        self.list = QListWidget()
-        self.list.setFont(serif(VALUE))
+        self.everything.toggled.connect(self._list_everything)
+        #: Whether the list has Show everything (which nothing matching
+        #: names): only when it would add something.
+        self.has_others = bool(self.not_offered)
+        self.everything.setVisible(self.has_others)
+        self.bar.add_to_row(self.everything)
+        self.list = self._make_list()
+        details = self._make_details(p)
+        split = QSplitter()
+        split.addWidget(self.list)
+        split.addWidget(details)
+        split.setSizes([360, 320])
+        # A catalog picker always shows its entry's details; another only
+        # when some choice has any.
+        catalog = step is not None and step.kind is PickerKind.CATALOG
+        if not catalog and not any(choice.detail for choice in choices):
+            details.hide()
+        self.column.addWidget(split, 1)
+        self.empty = text(plain(empty), p["dim"], serif(VALUE, italic=True))
+        self.column.addWidget(self.empty)
+        self.list.currentRowChanged.connect(self._show)
+        self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
+        self.save.clicked.connect(self.try_save)
+        self.finish()
+        self._list_first(step, choices, memory)
+        self.resize(PICKER_WIDTH, PICKER_HEIGHT)
+        # Typing starts at once: the search box, not the title bar's button.
+        self.search.setFocus()
+        self.search.installEventFilter(self)
+
+    def _list_first(
+        self, step: Choose | None, choices: list[Choice], memory: PickerMemory | None
+    ) -> None:
+        """List the entries on opening, under the filters this picker had
+        last (the window's `memory`), or none."""
+        #: The window's memory of each picker's filters, which this one
+        #: opens with and keeps its own in under its id
+        #: (commands.PickerMemory); none for a picker that declares no id.
+        self.memory = memory if step is not None and step.picker else None
+        #: The filters as last remembered: the memory is written only when
+        #: they change from these, so opening a picker that offers less of
+        #: its catalog (a value let go) forgets nothing.
+        self._had: dict[str, Any] = {}
+        if step is not None and self.memory is not None:
+            kept = self.memory.get(step.picker)
+            had = restored(self.filters, kept, choices, self.not_offered)
+            # A value only Show everything offers waits for it
+            # (commands.Waiting).
+            self._had = self.bar.waits.open(had, choices)
+            # Choosing them lists the entries (refilter).
+            self.bar.choose(self._had)
+        else:
+            self.refilter("")
+
+    def _make_bar(self, step: Choose | None, choices: list[Choice]) -> FilterBar:
+        """The filter bar, its search box prompting with what is listed,
+        with a button that empties it."""
+        filters = FilterBar(
+            self.filters, choices, self.p, lambda: self.refilter(self.search.text())
+        )
+        filters.search.setPlaceholderText(
+            search_prompt(step.things, step.search_hint) if step else search_prompt()
+        )
+        filters.search.setClearButtonEnabled(True)
+        # Pressed comes before the filters clear: a value waiting for Show
+        # everything is let go of too.
+        filters.clear.pressed.connect(self._let_go_of_waiting)
+        return filters
+
+    def _let_go_of_waiting(self) -> None:
+        """Forget the values waiting for Show everything, here and in the
+        window's memory (Clear filters)."""
+        names = self.bar.waits.let_go()
+        if names and self.memory is not None and self.step is not None:
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), dict.fromkeys(names), names
+            )
+
+    def _make_details(self, p: Palette) -> QWidget:
+        """The highlighted entry's details beside the list (`details`),
+        scrolling, with Read in full under them."""
         self.details = QLabel()
         self.details.setTextFormat(Qt.TextFormat.RichText)
         self.details.setWordWrap(True)
@@ -813,67 +937,113 @@ class ChooseDialog(FormWindow):
         beside.setContentsMargins(0, 0, 0, 0)
         beside.addWidget(scroll, 1)
         beside.addWidget(self.read_button, 0, Qt.AlignmentFlag.AlignLeft)
-        split = QSplitter()
-        split.addWidget(self.list)
-        split.addWidget(details)
-        split.setSizes([360, 320])
-        if not any(choice.detail for choice in choices):
-            details.hide()
-        self.column.addWidget(split, 1)
-        self.empty = text(plain(empty), p["dim"], serif(VALUE, italic=True))
-        self.column.addWidget(self.empty)
-        self.list.currentRowChanged.connect(self._show)
-        self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
-        self.save.clicked.connect(self.try_save)
-        self.finish()
-        self.refilter("")
-        self.resize(WIDE if not details.isHidden() else MEDIUM, 620)
+        return details
 
-    def _add_filters(self, step: Choose, choices: list[Choice]) -> None:
-        """A row of drop-downs over the list, one per filter, each "any"
-        until a value is chosen."""
-        row = QHBoxLayout()
-        for name in step.filters:
-            combo = filter_choice(
-                f"{name}: any",
-                [(f"{name}: {v}", v) for v in filter_values(choices, name)],
+    def _make_list(self) -> QListWidget:
+        """The list of choices: one line a row, a row too long for it
+        ending in "…" (its tooltip has the whole), never a sideways scroll
+        bar."""
+        listed = QListWidget()
+        listed.setFont(serif(VALUE))
+        listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        listed.setTextElideMode(Qt.TextElideMode.ElideRight)
+        listed.setWordWrap(False)
+        listed.viewport().installEventFilter(self)
+        return listed
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Up, Down, PgUp and PgDn typed in the search box move the list,
+        so the keyboard chooses without leaving the box (with Shift or
+        Ctrl held they stay the box's own)."""
+        if (
+            watched is self.search
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() in _LIST_KEYS
+            and event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+            == Qt.KeyboardModifier.NoModifier
+        ):
+            QApplication.sendEvent(self.list, event)
+            return True
+        if watched is self.list.viewport() and event.type() == QEvent.Type.Resize:
+            self._tip_long_rows()
+        return super().eventFilter(watched, event)
+
+    def _tip_long_rows(self) -> None:
+        """Give each row too long for the list its whole text as a tooltip
+        (the list ends it in "…"); a row that fits has none."""
+        # Each side loses the row's padding (XS) and the style's text
+        # margin, and a chosen row its left border (within another XS).
+        style = self.list.style()
+        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        room = (
+            self.list.viewport().width() - 2 * (self.list.spacing() + XS + margin) - XS
+        )
+        for row in range(self.list.count()):
+            item = self.list.item(row)
+            font = item.data(Qt.ItemDataRole.FontRole) or self.list.font()
+            wide = QFontMetrics(font).horizontalAdvance(item.text())
+            item.setToolTip(item.text() if wide > room else "")
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """F3 ticks or clears Show everything, as in every picker."""
+        if event.key() == Qt.Key.Key_F3 and self.everything.isVisibleTo(self):
+            self.everything.toggle()
+            return
+        super().keyPressEvent(event)
+
+    def _list_everything(self, on: bool) -> None:
+        self.choices = [*self.offered, *(self.not_offered if on else [])]
+        self._extra = set()
+        if self.step is not None:
+            every = self.choices
+            order = in_headings(
+                self.step, every, len(self.offered), filters=self.filters
             )
-            combo.currentIndexChanged.connect(
-                lambda _index: self.refilter(self.search.text())
-            )
-            self.filters[name] = combo
-            row.addWidget(combo)
-        row.addStretch(1)
-        self.column.addLayout(row)
-
-    def _list_everything(
-        self, on: bool, others: Callable[[], list[Choice]] | None
-    ) -> None:
-        self.choices = [*self.offered, *(others() if on and others else [])]
-        self.refilter(self.search.text())
-
-    def wanted(self) -> dict[str, str | None]:
-        """Each filter's chosen value (None: any)."""
-        return {name: combo.currentData() for name, combo in self.filters.items()}
+            self.choices = [every[i] for i in order]
+            self._extra = {at for at, i in enumerate(order) if i >= len(self.offered)}
+        self.bar.show_everything(on, self.choices)
 
     def refilter(self, words: str) -> None:
         """List the choices whose label or search words have every word
-        typed and that every filter lets through, under their headings;
-        with nothing typed or chosen, the recent ones first."""
+        typed and that every filter lets through, under their headings,
+        those whose name has the words first (name_first); with nothing
+        typed or chosen, the recent ones first."""
         wanted = words.lower().split()
-        chosen = self.wanted()
+        chosen = self.bar.wanted()
+        kept = self.bar.waits.kept(chosen, self.bar.shown())
+        if self.memory is not None and self.step is not None and chosen != self._had:
+            self._had = chosen
+            picker = self.step.picker
+            self.memory[picker] = remembered(self.memory.get(picker), chosen, kept)
+        narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
         self.list.clear()
         listed: list[tuple[str, Choice, int]] = []
-        if not wanted and not any(v is not None for v in chosen.values()):
+        if not narrowed:
             listed += [(RECENT, choice, -1 - i) for i, choice in enumerate(self.recent)]
         for index, choice in enumerate(self.choices):
-            haystack = f"{plain(choice.label)} {choice.search}".lower()
-            if all(word in haystack for word in wanted) and passes(choice, chosen):
-                under = heading(self.step, choice) if self.step is not None else ""
+            haystack = f"{plain(choice.label)} {choice.search}"
+            typed = choice.action or has_words(haystack, words)
+            if typed and passes(choice, chosen, self.filters):
+                under = (
+                    heading(self.step, choice, index not in self._extra)
+                    if self.step is not None
+                    else ""
+                )
                 listed.append((under, choice, index))
+        if wanted:
+            # What is typed is in no recent entry's list (narrowed).
+            order = name_first(
+                [choice for _, choice, _ in listed],
+                wanted,
+                [under for under, _, _ in listed],
+            )
+            listed = [listed[i] for i in order]
         heading_now = ""
         for under, choice, index in listed:
+            if heading_now == RECENT and under != RECENT:
+                self._add_rule()
             if under and under != heading_now:
                 head = QListWidgetItem(under)
                 head.setFlags(Qt.ItemFlag.NoItemFlags)
@@ -883,18 +1053,62 @@ class ChooseDialog(FormWindow):
             heading_now = under
             item = QListWidgetItem(plain(choice.label))
             item.setData(Qt.ItemDataRole.UserRole, index)
+            if choice.action:
+                font = QFont(self.list.font())
+                font.setItalic(True)
+                item.setFont(font)
             self.list.addItem(item)
-        self.empty.setVisible(not listed)
+        self._tip_long_rows()
+        self.bar.show_count(
+            counted([choice for _, choice, index in listed if index >= 0]),
+            counted(self.choices),
+        )
+        # With nothing at all to offer, typing can't help: its own sentence.
+        entries = bool(self.choices or self.not_offered or self.recent)
+        said = nothing_listed(
+            listed=len(listed),
+            records=counted([choice for _, choice, _ in listed]),
+            narrowed=narrowed and entries,
+            can_show_more=self.has_others and not self.everything.isChecked(),
+            filtered=self.bar.narrowed(),
+            own=self.empty_words,
+            problem=filter_problem(self.filters, chosen),
+        )
+        self.empty.setText(said)
+        self.empty.setVisible(bool(said))
         if listed:
             self.list.setCurrentRow(self._first_entry())
 
+    def _add_rule(self) -> None:
+        """A thin line across the list, which nothing can choose: after
+        the recent entries, so what follows (an action, a list with no
+        headings) doesn't read as recent too."""
+        item = QListWidgetItem()
+        item.setFlags(Qt.ItemFlag.NoItemFlags)
+        item.setSizeHint(QSize(0, 2 * XS + 1))
+        self.list.addItem(item)
+        holder = QWidget()
+        around = QVBoxLayout(holder)
+        # No margin above or below: the style sheet's row padding already
+        # takes most of the row, and the line is centred in what is left.
+        around.setContentsMargins(XS, 0, XS, 0)
+        around.addWidget(rule(self.p), 0, Qt.AlignmentFlag.AlignVCenter)
+        self.list.setItemWidget(item, holder)
+
     def _first_entry(self) -> int:
-        """The row of the first entry listed (not a heading)."""
-        return next(
+        """The row of the first record listed (not a heading), or of the
+        first action when no record is."""
+        rows = [
             row
             for row in range(self.list.count())
             if self.list.item(row).data(Qt.ItemDataRole.UserRole) is not None
-        )
+        ]
+        records = [
+            row
+            for row in rows
+            if not (choice := self._choice_at(self.list.item(row))) or not choice.action
+        ]
+        return (records or rows)[0]
 
     def _choice_at(self, item: QListWidgetItem) -> Choice | None:
         index = item.data(Qt.ItemDataRole.UserRole)
@@ -943,6 +1157,96 @@ class ChooseDialog(FormWindow):
             return
         self.chosen = choice.value
         self.accept()
+
+
+def _menu_words(text: str) -> str:
+    """`text` as a menu entry shows it: an & doubled, or Qt takes it for a
+    shortcut."""
+    return plain(text).replace("&", "&&")
+
+
+class MenuDrop(QDialog):
+    """A menu (a Choose of kind commands.PickerKind.MENU): its few entries
+    drop from `anchor`, the button that asks it (at the pointer when it
+    isn't on show), headed by the Choose's title, each entry's detail its
+    tooltip. exec() returns Accepted once an entry is picked, `chosen`
+    then holding its value; clicking away cancels. The dialog itself is
+    never shown: it stands in for the menu wherever a step's window is
+    asked (MainWindow.ask), as the other steps' windows do."""
+
+    def __init__(
+        self,
+        title: str,
+        choices: list[Choice],
+        anchor: QAbstractButton | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setWindowTitle(plain(title))
+        self.choices = choices
+        self.chosen: Any = None
+        #: The button the menu drops from.
+        self.anchor = anchor
+        self.menu = QMenu(self)
+        self.menu.setToolTipsVisible(True)
+        # A section's words are drawn or not as the style likes, and the
+        # app's draws a bare rule: the question heads it as an entry that
+        # can't be picked.
+        heading = self.menu.addAction(_menu_words(title))
+        heading.setEnabled(False)
+        self.menu.addSeparator()
+        for choice in choices:
+            action = self.menu.addAction(_menu_words(choice.label))
+            action.setToolTip(plain(choice.detail))
+            action.triggered.connect(
+                lambda _checked=False, value=choice.value: self._pick(value)
+            )
+
+    def entries(self) -> list[str]:
+        """The entries' labels, as listed."""
+        return [plain(choice.label) for choice in self.choices]
+
+    def choose(self, label: str) -> None:
+        """Pick the entry called `label`, as clicking it does."""
+        self._pick(self.choices[self.entries().index(label)].value)
+
+    def _pick(self, value: Any) -> None:
+        self.chosen = value
+        self.setResult(QDialog.DialogCode.Accepted)
+
+    def exec(self) -> int:
+        self.setResult(QDialog.DialogCode.Rejected)
+        anchor = self.anchor
+        if anchor is not None and shiboken6.isValid(anchor) and anchor.isVisible():
+            self.menu.exec(anchor.mapToGlobal(anchor.rect().bottomLeft()))
+        else:
+            self.menu.exec(QCursor.pos())
+        # Never shown, so never closed: let go of it and its menu, as
+        # Window.exec does.
+        self.deleteLater()
+        return self.result()
+
+
+def anchor_button(parent: QWidget | None, anchor: str) -> QAbstractButton | None:
+    """The button in `parent`'s window marked with a menu's `anchor`
+    (widgets.set_anchor), never one that only has the same words: of
+    several (Open Handouts and Manage's Handouts), the one with the focus,
+    which a click or a key on it gives, else the one under the pointer,
+    else the first on show, else the first; None when there is none."""
+    window = parent.window() if parent is not None else QApplication.activeWindow()
+    if window is None or not anchor:
+        return None
+    found = [
+        button
+        for button in window.findChildren(QAbstractButton)
+        if button.property(ANCHOR) == anchor
+    ]
+    focused = window.focusWidget()
+    ranked = sorted(
+        found,
+        key=lambda b: (b is not focused, not b.underMouse(), not b.isVisibleTo(window)),
+    )
+    return ranked[0] if ranked else None
 
 
 class CardsDialog(FormWindow):
@@ -1112,7 +1416,13 @@ CONFIRM_WIDTH = NARROW
 
 
 class ConfirmDialog(FormWindow):
-    """A yes-or-no question; Accepted means yes."""
+    """A yes-or-no question; Accepted means yes. With `other_labels`, more
+    answers, each on its own button between Cancel and Yes (the main
+    answer on the right, as on every window): taking one accepts too,
+    and `chosen_other` says which (its place among them). Enter takes
+    Cancel, or the answer at `default_index` among `answer_buttons()`
+    when there is one (commands.Confirm.default_index). Being a window,
+    not a menu, a click elsewhere doesn't answer it."""
 
     controls = (CLOSE,)
 
@@ -1124,6 +1434,8 @@ class ConfirmDialog(FormWindow):
         *,
         yes_label: str = "Delete",
         title: str = "",
+        other_labels: Sequence[str] = (),
+        default_index: int | None = None,
     ) -> None:
         super().__init__(title or "Are you sure?", p, yes_label, parent)
         words = QLabel(to_html(question, p))
@@ -1137,11 +1449,52 @@ class ConfirmDialog(FormWindow):
         self.save.setDefault(False)
         self.cancel.setDefault(True)
         self.finish()
-        # Tall enough for every line of the question at this width: a
-        # wrapped question doesn't make its window grow by itself.
+        #: Which of the other answers was taken (None: Yes, or none).
+        self.chosen_other: int | None = None
+        #: The other answers' buttons, in order before Yes (none: a plain
+        #: yes-or-no question).
+        self.others: list[QPushButton] = []
+        for index, label in enumerate(other_labels):
+            button = QPushButton(label)
+            button.setObjectName("other-answer")
+            button.setAutoDefault(False)
+            button.clicked.connect(
+                lambda _checked=False, index=index: self._take_other(index)
+            )
+            # Between Cancel and Yes: the main answer stays on the right.
+            self.buttons_row.insertWidget(self.buttons_row.indexOf(self.save), button)
+            self.others.append(button)
+        # The question's safe answer, when it names one, takes Enter in
+        # Cancel's place (commands.Confirm.default_index); Escape stays
+        # Cancel.
+        if default_index is not None:
+            safe = self.answer_buttons()[default_index]
+            self.cancel.setDefault(False)
+            self.cancel.setAutoDefault(False)
+            safe.setAutoDefault(True)
+            safe.setDefault(True)
+            safe.setFocus()
+        # Wide enough for every answer, and tall enough for every line of
+        # the question at that width: a wrapped question doesn't make its
+        # window grow by itself.
         outer = self.layout()
-        tall = outer.totalHeightForWidth(CONFIRM_WIDTH) if outer is not None else 0
-        self.resize(CONFIRM_WIDTH, max(200, tall))
+        margins = outer.contentsMargins() if outer is not None else None
+        sides = margins.left() + margins.right() if margins is not None else 0
+        wide = max(CONFIRM_WIDTH, self.buttons_row.sizeHint().width() + sides)
+        tall = outer.totalHeightForWidth(wide) if outer is not None else 0
+        self.resize(wide, max(200, tall))
+
+    def answer_buttons(self) -> list[QPushButton]:
+        """Yes's button, then the other answers'."""
+        return [self.save, *self.others]
+
+    def answers(self) -> list[str]:
+        """Every answer's words, in order."""
+        return [button.text() for button in self.answer_buttons()]
+
+    def _take_other(self, index: int) -> None:
+        self.chosen_other = index
+        self.accept()
 
 
 #: The longest notice title kept on one line.
@@ -1222,8 +1575,11 @@ def step_dialog(
     parent: QWidget | None,
     *,
     ask: Ask | None = None,
+    memory: PickerMemory | None = None,
 ) -> QDialog | None:
-    """The dialog that asks `step` (None: a list with nothing in it)."""
+    """The dialog that asks `step` (None: a list with nothing in it); a
+    picker remembers its filters in `memory` (the main window's), and a
+    form hands it on to the pickers its fields open."""
     if isinstance(step, ChooseFile):
         return file_dialog(step, parent)
     if isinstance(step, Form) and step.reading is not None:
@@ -1258,6 +1614,7 @@ def step_dialog(
             cancel_label=step.cancel_label,
             preview=step.preview,
         )
+        dialog.memory = memory
         if step.printed is not None:
             offer_pdf(dialog, dialog.buttons_row, step.printed, p, ask)
         return dialog
@@ -1265,6 +1622,10 @@ def step_dialog(
         choices = step.choices()
         if not choices and step.others is None:
             return None
+        if step.kind is PickerKind.MENU:
+            return MenuDrop(
+                step.title, choices, anchor_button(parent, step.anchor), parent
+            )
         return ChooseDialog(
             step.title,
             choices,
@@ -1273,6 +1634,7 @@ def step_dialog(
             empty=step.empty,
             others=step.others,
             step=step,
+            memory=memory,
         )
     return ConfirmDialog(
         step.question,
@@ -1280,23 +1642,28 @@ def step_dialog(
         parent,
         yes_label=step.yes_label,
         title=step.title,
+        other_labels=step.labels[1:],
+        default_index=step.default_index,
     )
 
 
 def reply(step: Step, dialog: QDialog) -> Any:
     """What an (accepted) dialog holds, as commands.steps wants the answer:
-    the form's values, the chosen value, the file's path, or True."""
+    the form's values, the chosen value, the file's path, or True (an
+    Other for one of a question's other answers)."""
     if isinstance(step, Form) and step.reading is not None:
         return {}  # a copy to read: closing it answers with no values
     if isinstance(step, Form):
         assert isinstance(dialog, FieldsDialog | CardsDialog)
         return dialog.values
     if isinstance(step, Choose):
-        assert isinstance(dialog, ChooseDialog)
+        assert isinstance(dialog, ChooseDialog | MenuDrop)
         return dialog.chosen
     if isinstance(step, ChooseFile):
         assert isinstance(dialog, QFileDialog)
         return Path(dialog.selectedFiles()[0])
+    if isinstance(dialog, ConfirmDialog) and dialog.chosen_other is not None:
+        return Other(dialog.chosen_other)
     return True
 
 
@@ -1305,16 +1672,24 @@ def answer(step: Step, dialog: QDialog) -> object:
     step, or what the steps end with."""
     given = reply(step, dialog)
     if isinstance(step, Confirm):
+        if isinstance(given, Other):
+            return step.others[given.index].apply()
         return step.apply()
     return step.apply(given)
 
 
 def ask_question(
-    question: Question, p: Palette, parent: QWidget | None, ask: Ask
+    question: Question,
+    p: Palette,
+    parent: QWidget | None,
+    ask: Ask,
+    *,
+    memory: PickerMemory | None = None,
 ) -> object:
     """Show one step as a window: the answer commands.steps wants, or
-    CANCELLED when the user backs out."""
-    dialog = step_dialog(question, p, parent, ask=ask)
+    CANCELLED when the user backs out. A picker remembers its filters in
+    `memory` (step_dialog)."""
+    dialog = step_dialog(question, p, parent, ask=ask, memory=memory)
     assert dialog is not None  # commands.steps ends an empty Choose itself
     if ask(dialog) != QDialog.DialogCode.Accepted:
         return CANCELLED
@@ -1389,12 +1764,19 @@ def offer_pdf(
 
 
 def run_steps(
-    step: object, p: Palette, parent: QWidget | None, ask: Ask
+    step: object,
+    p: Palette,
+    parent: QWidget | None,
+    ask: Ask,
+    *,
+    memory: PickerMemory | None = None,
 ) -> tuple[bool, object]:
     """Run `step` and the steps it leads to, each as a window; whether
     every one was answered, and what the last led to (a Picked value, a
-    Refuse...)."""
-    outcome = drive(step, lambda question: ask_question(question, p, parent, ask))
+    Refuse...). Its pickers remember their filters in `memory`."""
+    outcome = drive(
+        step, lambda question: ask_question(question, p, parent, ask, memory=memory)
+    )
     if isinstance(outcome, Cancelled):
         return False, None
     if isinstance(outcome, Empty):

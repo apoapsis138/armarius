@@ -3,18 +3,18 @@
    1 Enchanted Devices
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-    Holder: all                      ▼    Type: any                        ▼
+    Search enchanted devices…
 
-  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+    Any holder    ▼   Any type      ▼
+    Clear filters                                                            3 of 3
+
+  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Enchanted Devices (3)
 
         Name     Type      Effect  Holder
       ○ Wand     Invested  Pilum   Tower
       ○ Ring     Talisman  -       Leandro
       ○ Potions  Charged   Heal    Keep
-
-
-
 
 
 

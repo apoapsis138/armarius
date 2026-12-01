@@ -35,7 +35,7 @@ not.
 A group with more than a dozen neighbours shows its first twelve and a
 **Show more** card that draws the rest. A Tribunal book brings hundreds,
 and a card for each would make the saga slow to open, so use the filter
-below to narrow them.
+bar over the groups to narrow them.
 <!-- /gui -->
 
 **See also:** [A neighbour](help:neighbour), [Tribunal sheet](help:tribunal),
@@ -102,28 +102,33 @@ attitude toward each player covenant and how it was reached, the first
 line of its summary and the favours still open. A group is listed when
 it has a neighbour, or when the book one of its kinds needs is in play.
 
-A Tribunal book brings a great many neighbours, so the lists can be
-narrowed:
+A Tribunal book brings a great many neighbours, so the filter bar over
+the lists narrows them all at once. Its search looks in the neighbours'
+names and kinds, and its filters are:
 
+- **Tribunal**, once a place names a Tribunal's lands: whatever lies in
+  them, member of that Tribunal or not. See [A place](help:tab-nb-place).
 - **Region**: a place that sits inside no other, such as the Black
   Forest. It shows the region and everything inside it at any depth.
 - **Kind**: lords, towns, places and so on.
-- **Tribunal's lands**, once a place names one: whatever lies in them,
-  member of that Tribunal or not. See [A place](help:tab-nb-place).
 
-Each list's title then says how many it shows of how many. The filter
-stays while the app is open.
+Each starts on "Any", and **Clear filters** puts them all back. Two
+Tribunals or regions of one name that the filter offers are numbered,
+such as "Rhine (2)". The
+count says how many neighbours are listed of how many, and each list's
+title how many it shows of its own. The filters and the search stay as
+they are while the app runs, after a save or a trip to another page.
+The filters, not the search, are kept on this computer and come back the
+next time the app opens, never in the saga.
 
 <!-- tui -->
-The Region's facts say what the lists are narrowed to ("Showing").
-Press `/` (Filter) on any of the lists and choose a Tribunal's lands, a
-region, a kind, or any of them. Blank them all to show everything again.
+The bar is under Other Covenants. `/` on any of the lists moves to its
+search box. The Region's facts say what the lists are narrowed to
+("Showing").
 <!-- /tui -->
 <!-- gui -->
-Choose them in the quiet drop-downs at the right of the first list's
-heading ("Show: Every Tribunal, Every region, Every kind"). The Tribunal
-one shows once a place names a Tribunal's lands. Set them back to Every
-to show everything again.
+The bar is under the By kind and By place chips. It narrows the cards,
+not the Region by place.
 <!-- /gui -->
 
 ### Other Covenants
@@ -354,9 +359,9 @@ the chosen link points at.
 
 Click a name with the mouse to open its record. It's chosen in the tree
 and its sheet shown. From the keyboard, **Go To** in More (`m`) lists
-every record the page names, its links' too. Each is listed under what
-it's named as, such as Ruler or leader, Answers to or Links. Choose one
-to open it.
+every record the page names, its links' too, A to Z. Its **Named as**
+filter narrows them to what each is named as, such as Ruler or leader,
+Answers to or Links. Choose one to open it.
 <!-- /tui -->
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
@@ -364,23 +369,27 @@ to open it.
 ### Go To
 <!-- help: go-to; tui -->
 
-The records the page on show names, each under what it's named as.
-Choose one to open its sheet. The filter at the top narrows the list to
-one kind of name. See [Following a record's links](help:record-links).
+The records the page on show names, A to Z. Choose one to open its
+sheet. The Named as filter at the top narrows the list to what each is
+named as, such as Ruler or leader. See [Following a record's links](help:record-links).
 
 ### Ruler or Leader
 <!-- help: neighbour-ruler -->
 
-Who rules or leads the neighbour, chosen from the saga's records:
+Who rules or leads the neighbour, chosen from the saga's records, listed
+A to Z. The Kind filter narrows them to one kind:
 
-- **Characters**: a lord, an abbess, a hedge wizard, at any detail.
+- **Magi**, **Companions** or **Grogs**: a lord, an abbess, a hedge
+  wizard, at any detail.
 - **Neighbours**: another neighbour, such as the faction a puppet lord
   really serves.
-- **Bestiary**: a creature, such as the faerie who rules a court.
-- **Type a name...**: a name only, for a ruler the saga has no record
-  of yet. It opens the record of that name if exactly one character,
-  neighbour or creature has it. So a pack's rulers link as soon as
-  their records are there.
+- **Creatures**: one of the Bestiary, such as the faerie who rules a
+  court.
+
+**Type a name...**, at the top, is a name only, for a ruler the saga has
+no record of yet. It opens the record of that name if exactly one
+character, neighbour or creature has it. So a pack's rulers link as soon
+as their records are there.
 
 The ruler shows on the neighbour's page as a link to their record. A
 ruling creature's or neighbour's page lists what it rules under

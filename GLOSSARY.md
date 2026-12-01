@@ -289,6 +289,37 @@ _Avoid_: Box, group, pane
 A change made by clicking a value on a sheet, applied at once with no form.
 _Avoid_: inline edit, quick edit
 
+**Picker**:
+A window asking the user to choose one of several entries; one of four kinds,
+a Catalog picker, a Record picker, a Menu or a Question. In code a picker is
+a `Choose` step (a Question is a `Confirm`).
+_Avoid_: Chooser, list, dialog
+
+**Catalog picker**:
+A picker over one of the catalogs (Virtues and Flaws, spells, Abilities...),
+searchable, with filters and the highlighted entry's rules beside the list.
+
+**Filter bar**:
+The search box, count and row of filters over a picker's list, the same in
+every picker of a catalog: facets (one value per entry), a level range and
+ticks, with Clear filters.
+_Avoid_: Filter panel, facet bar
+
+**Record picker**:
+A picker over the saga's own records (characters, books, places...),
+searchable.
+
+**Menu**:
+A picker of a few things to do next, with no search: on the desktop it drops
+from the button that asked it, in the terminal it is a short numbered list on
+the same key.
+_Avoid_: Popup, action list
+
+**Question**:
+A picker with only answers to give: its own answer (Delete, Draw from Wealth)
+or Cancel, sometimes with a second answer beside them (Keep Chapters, Remove).
+_Avoid_: Prompt, yes/no picker
+
 **Detail level**:
 How much of a character or covenant is written down: a Line, a Sketch or
 Full. Only a Full one is played.

@@ -1,8 +1,8 @@
 """Choosing a season's activity, independent of how it is drawn: the
 activity picker the Plan Season form and the lab work form open, its
 entries grouped by what the season is for (rules.activity_groups) and
-filtered by that Type and by sourcebook, with the character's recent
-activities first.
+filtered by that Type and by sourcebook (the activities' filters in
+catalog_filters.CATALOGS), with the character's recent activities first.
 
 The groups are the activity registry's own (Activity.group), so a new
 activity is listed under its group without another table to keep."""
@@ -10,7 +10,8 @@ activity is listed under its group without another table to keep."""
 from __future__ import annotations
 
 from .. import sourcebooks
-from ..commands import Choice, Choose, Picked, not_offered
+from ..catalog_filters import BOOK, TYPE
+from ..commands import Choice, Choose, Picked, PickerKind, not_offered
 from ..markup import escape
 from ..models import SEASONS, Character, Saga
 from ..rules import activities as season_rules
@@ -18,10 +19,9 @@ from ..rules import activity_groups as groups
 from ..rules import lab_seasons
 from ..seasons.plans import _cite
 
-#: The picker's filters, in order: the first heads the list.
-TYPE, BOOK = "Type", "Book"
-#: The Book filter's value for an activity of the core rules.
-CORE_BOOK = "Core rules"
+#: The Book filter's value for an activity of the core rules: the core
+#: book's title, as every catalog's Book filter names it.
+CORE_BOOK = sourcebooks.SOURCEBOOKS[sourcebooks.CORE]
 #: How many recent activities head the list.
 RECENT_COUNT = 3
 
@@ -128,6 +128,9 @@ def choose_activity(
             else None
         ),
         help_id="invent-spell-activity" if lab else "plan-season-activity",
-        filters=(TYPE, BOOK),
         recent=recent,
+        things="activities",
+        kind=PickerKind.CATALOG,
+        picker="choose_activity",
+        catalog="activities",
     )

@@ -15,7 +15,7 @@ right. The chapter opens on the one shown last.
   trail, returns to the Atlas at the same map and place. Where several
   share the spot, a click lists them to choose from.
 - **Show** chooses which kinds of record the map shows: covenants,
-  laboratories, neighbours and places, creatures.
+  laboratories, neighbours (places among them), creatures.
 - **Player view** is for a screen your players can see across the
   table. Turn it on with the eye in the title bar (see
   [Player view](help:player-view)).

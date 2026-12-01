@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, section_buttons
+from gui_steps import answering, click, section_buttons
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView, QWidget
 from screen_helpers import _sample_saga_with_covenant
@@ -23,7 +23,12 @@ from ars_magica_manager.forms.worksheet import MARK_GLYPHS
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.editing import Section
-from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
+from ars_magica_manager.gui.forms import (
+    ChooseDialog,
+    ConfirmDialog,
+    FieldsDialog,
+    MenuDrop,
+)
 from ars_magica_manager.gui.manage import ModeToggle
 from ars_magica_manager.gui.pages import RecordHeader
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -275,8 +280,10 @@ def test_a_new_covenant_buys_a_vis_source_with_its_build_points(app):
             "pawns": "4",
         },
     )
-    section_buttons(page, "Resources")["Buy something"].click()
-    assert isinstance(asked[0], ChooseDialog)
+    buy = section_buttons(page, "Resources")["Buy something"]
+    click(buy)
+    # A menu, dropped from the button.
+    assert isinstance(asked[0], MenuDrop) and asked[0].anchor is buy
     saved = storage.load_saga(saga.id).covenant(covenant.id)
     assert saved is not None
     assert "The Singing Spring" in [p.name for p in saved.possessions]

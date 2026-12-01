@@ -1,0 +1,1 @@
+**Filter neighbours and Handouts on the same bar.** The Region's neighbours and Saga Content's Handouts have the spell pages' filter bar on both front-ends: search, count and Clear filters, with Tribunal, Region, Kind and Story. The search and filters survive a save; the filters come back next launch. Two records of one name are two choices.

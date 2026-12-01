@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QGridLayout,
-    QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -37,7 +36,15 @@ from .bookmark import Ribbon, Seal, with_seal
 from .markup_html import plain
 from .style.tokens import HEADING, VALUE, XS, L, M
 from .themes import Palette
-from .widgets import chapter_title, edit_button, scrolling_page, serif, text
+from .widgets import (
+    chapter_title,
+    edit_button,
+    rule,
+    scrolling_page,
+    serif,
+    set_anchor,
+    text,
+)
 
 #: Runs a command, then (once its last step is answered) `then` instead
 #: of drawing the page again.
@@ -177,7 +184,10 @@ def manage_chapter(
         entries.insert(at_end, ("show_on_map", SHOW_ON_MAP, SHOW_ON_MAP_DETAIL, shown))
     for row, (action, label, detail, go) in enumerate(entries):
         deleting = action == DELETE_RECORD
-        button = edit_button(label, p, go, ICONS.get(action, "export"))
+        # A menu the entry asks drops from here (Choose.anchor).
+        button = set_anchor(
+            edit_button(label, p, go, ICONS.get(action, "export")), action
+        )
         if deleting:
             button.setIcon(pictures.icon("delete", p["text-error"], 16))
             button.setStyleSheet(
@@ -226,14 +236,6 @@ def _worksheet_once_creating(controls: RecordControls) -> Callable[[], None] | N
     if record is None or world.promoted(getattr(record, "detail", FULL)) != FULL:
         return None
     return lambda: controls.worksheet(record.id)
-
-
-def rule(p: Palette) -> QWidget:
-    """A thin line between the record's files and its Delete."""
-    line = QLabel()
-    line.setFixedHeight(1)
-    line.setStyleSheet(f"background:{p['rule']}")
-    return line
 
 
 class ModeToggle(QWidget):

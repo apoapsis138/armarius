@@ -137,3 +137,15 @@ def test_on_the_hosts_own_copy_a_message_is_written_to_the_chronicle() -> None:
     book.refresh()
     entry = book.entries[-1]
     assert entry.kind == chronicle.MESSAGE and entry.author == HOST
+
+
+def test_a_record_gone_since_the_composer_opened_still_lists_by_its_kind() -> None:
+    saga, session = _saga()
+    form = message.message_form(saga, session, HOST, lambda *_: None)
+    saga.neighbours = [n for n in saga.neighbours if n.id != "abbey"]
+
+    step = _field(form, "links").items.entry(None)
+    assert isinstance(step, commands.Choose)
+    kinds = {c.value: dict(c.facets).get("Kind") for c in step.choices()}
+
+    assert kinds["neighbours:abbey"] == "Neighbours"

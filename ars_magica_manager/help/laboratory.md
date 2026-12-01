@@ -275,6 +275,13 @@ side.
 **You type:** which Virtues and Flaws the laboratory has, chosen from the
 catalog.
 
+The list runs A to Z, with **Type**, **Tier**, **Category** and **Book**
+[filters](help:workspace-keys) above it. Type is Virtue or Flaw, and
+Category is the book's Structure, Outfittings or Supernatural (Covenants
+pp. 113-117). It offers what is from books in play and not hidden in this
+saga. **Show everything** (`F3`) lists the rest, marked "(book not in
+play)" or "(hidden in this saga)".
+
 **The app works out:** the points each side comes to and what they add to
 the Characteristics, Specializations and Lab Totals.
 
@@ -622,6 +629,15 @@ What a device's effects give the laboratory itself, a Virtue or
 Specialization and Characteristic points, is set under
 [Magic Items](help:section-lab-magic-items).
 
+**A Shape & Material bonus**, or a talisman's attunement, is picked from
+DE's table under **From DE's table**, or typed. The list runs A to Z, a row
+for each bonus, with a **Book** [filter](help:workspace-keys) above it.
+Typing a bonus's words finds it: "heat" finds the Hearth's +7 to create
+fire and heat. The details under the list give the chosen bonus, such as
+"+6 to changing thoughts", with its book and page. It offers the bonuses
+from books in play and not hidden in this saga. **Show everything** (`F3`)
+lists the rest, marked "(book not in play)" or "(hidden in this saga)".
+
 **Using an effect** shows what it does at the table (DE p. 259).
 
 - It goes off at Initiative Quickness + a stress die, +3 with a Fast
@@ -750,17 +766,25 @@ The laboratory's Lab Texts, as a table with each text's kind, Arts, level,
 author and whether the owner can use it. A Lab Text is added like a book.
 Inventing a spell, instilling an effect and a Longevity Ritual each write
 one here when the season is advanced.
+
+A search box and a row of filters sit over the table. The search looks in
+each text's name, spell and author. The filters narrow it by **Kind**,
+**Technique**, **Form** and a **Level** from and to, and **Readable only**
+keeps the texts the owner can use. **Clear filters** puts them all back,
+and the count says how many texts are listed of those the laboratory has
+(or "The lowest level is above the highest." while Level's from is above
+its to, which lists none). The filters, not the search, are kept on this
+computer and come back the next time the app opens, for every
+laboratory, never in the saga.
 <!-- tui -->
-`/` filters the table by kind, Technique, Form, level, and to texts the
-owner can read.
+`/` moves to the search box.
 
 Perform Ritual in More (`m`) performs a Longevity Ritual again from its
 text at once. It takes vis but no season.
 <!-- /tui -->
 <!-- gui -->
-The bar above the table narrows it by kind, Technique, Form and level, and
-**Readable only** to texts the owner can read. **Texts Read**, beside Add,
-Edit and Delete, sets whose texts the owner reads.
+**Texts Read**, beside Add, Edit and Delete, sets whose texts the owner
+reads.
 
 **Perform Ritual**, a button on the [Planning](help:tab-lab-planning) list
 in the Seasons chapter, performs a Longevity Ritual again from its text at
@@ -1043,7 +1067,9 @@ magnitudes are copied into the design, and you change whatever you like.
 The list opens with "A new spell (a blank design)". Then come the spells
 the magus already knows, under **Known to (name)**, for inventing a variant
 of one of their own, then **Every other spell**. **From** above the list
-shows one group only, and typing searches the names and Arts (e.g. CrIg).
+shows one group only. The spells' own filters follow it, as in Add a
+spell: **Technique**, **Form**, **Level** from and to, **Type** (Ritual or
+Formulaic) and **Book**. Typing searches the names and Arts (e.g. CrIg).
 <!-- tui -->
 F3 also lists the spells of sourcebooks not in play.
 <!-- /tui -->
@@ -1318,7 +1344,12 @@ into the next free season. See [Advancing a season](help:advance-season).
 <!-- help: invent-spell-guideline -->
 
 **Guideline** offers the Hermetic spell guidelines the supplements add,
-listed under their Form. Filter them by Form or Technique.
+listed under their Form. Filter them by **Technique**, **Form** or
+**Book**. A guideline the Definitive Edition prints too is found under
+either book.
+<!-- tui -->
+F2 steps through the Techniques, and back to all of them.
+<!-- /tui -->
 
 - Choosing one sets the Technique, Form and base level, and writes the
   guideline into Base effect. For one that needs a Target, such as Magi of

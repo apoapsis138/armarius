@@ -335,6 +335,11 @@ That total and the Hooks' total share one colour:
 - the success colour when they match
 - the error colour when the Boons cost more than the Hooks provide.
 
+The Add list of Boons, and of Hooks, runs A to Z, with the
+[filters](help:workspace-keys) above it: **Tier** (Minor, Major or Free),
+**Category** (Site, Fortifications, Resources and the rest, in the book's
+order) and **Book**.
+
 Some Boons change figures elsewhere:
 
 - An Aura Boon raises the covenant's Aura. A covenant takes at most seven
@@ -2062,8 +2067,9 @@ covenant is broke when Wealth can't cover it.
 <!-- gui -->
 **Edit**
 <!-- /gui -->
-on it first offers to draw the deficit, or as much as Wealth holds, from
-Wealth.
+on it first asks a question: **Draw from Wealth** draws the deficit, or
+as much as Wealth holds, and **Edit Emergency Savings** opens the row's
+form to type the savings yourself.
 
 **Loyalty and productivity.** At a Prevailing Loyalty of -6 the
 covenfolk's productivity is halved (DE p. 185). The Laborers' and
@@ -2448,8 +2454,9 @@ details list its chapters, oldest first. A story grown into a threat
 names the threat and goes on with the threat's chapters. Its covenant's
 [Connections](help:section-connections) link to the threat. A chapter's
 own details name its story, or the threat it took up. Deleting a story
-that has chapters asks whether to keep them in the Diary or delete them
-too. Deleting a chapter leaves its story.
+that has chapters asks a question: **Delete Both** deletes the chapters
+with it, and **Keep Chapters** keeps them in the Diary. Deleting a
+chapter leaves its story.
 
 A Story Event linked to a Hidden Resources Boon also has **Build Points
 unlocked**, the points of that Boon's 250 that the story opened up. They

@@ -25,11 +25,8 @@ from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import VirtueFlawInstance
 from ars_magica_manager.sections import FAVOURS_SECTION
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import (
-    CovenantBoonHookPickerScreen,
-    FieldsDialog,
-    SelectableList,
-)
+from ars_magica_manager.tui.screens import FieldsDialog, SelectableList
+from ars_magica_manager.tui.screens.steps import ChooseScreen
 from ars_magica_manager.tui.screens.widgets import SplitFooter
 
 
@@ -272,7 +269,7 @@ async def test_description_dialogs_mention_the_emphasis_syntax():
             assert button.region.height > 0 and button.region.bottom <= 45, button.id
 
 
-async def test_picker_lists_boons_in_the_books_type_order_with_the_type_shown():
+async def test_picker_lists_boons_a_to_z_with_the_type_shown():
     storage.save_saga(_saga_with_configured_covenant())
 
     app = ArsMagicaManagerApp()
@@ -289,25 +286,10 @@ async def test_picker_lists_boons_in_the_books_type_order_with_the_type_shown():
         assert "Edifice  [Fortifications, Minor, 1 pt]" in " ".join(labels)
         assert any("Island  [Fortifications, Free]" in label for label in labels)
 
-        # ...and rows follow the book's order: Site first, then Fortifications...
-        order = [
-            "Site",
-            "Fortifications",
-            "Resources",
-            "Residents",
-            "External Relations",
-            "Surroundings",
-        ]
-        seen = [next(c for c in order if f"[{c}," in label) for label in labels]
-        assert seen == sorted(seen, key=order.index)
-        assert seen[0] == "Site" and seen[-1] == "Surroundings"
-        # ...and within a type, Free before Minor before Major.
-        fortifications = [l for l in labels if "[Fortifications," in l]
-        tiers = [
-            next(t for t in ("Free", "Minor", "Major") if f", {t}" in l)
-            for l in fortifications
-        ]
-        assert tiers == sorted(tiers, key=("Free", "Minor", "Major").index)
+        # ...and the rows run A to Z by name, with no headings: the
+        # Category filter finds a type.
+        names = [label.split("  [")[0] for label in labels]
+        assert names == sorted(names, key=str.lower)
 
 
 async def test_picker_search_finds_entries_by_their_type():
@@ -318,10 +300,13 @@ async def test_picker_search_finds_entries_by_their_type():
         await _select_covenant(pilot, app)
         await _open_cov_section(pilot, app, "section-cov-hooks")
         await pilot.press("a")
-        await wait_until(
-            pilot, lambda: isinstance(app.screen, CovenantBoonHookPickerScreen)
+        # The shared catalog picker, over the Boons and Hooks catalog.
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen)), (
+            type(app.screen).__name__
         )
         picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert picker.step.catalog == "boons_hooks"
 
         def shown() -> list[str]:
             return list(picker_labels(picker).values())

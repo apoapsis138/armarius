@@ -13,9 +13,10 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from . import diaries
+from . import diaries, references
 from . import entered_dice as entering
 from .arts import FORMS, TECHNIQUES
+from .catalog_filters import KIND
 from .commands import (
     Act,
     Choice,
@@ -23,6 +24,7 @@ from .commands import (
     Command,
     Confirm,
     Form,
+    PickerKind,
     Refuse,
     SectionOps,
     notes,
@@ -597,12 +599,29 @@ def _every_combatant(fight: Fight) -> list[tuple[int, Combatant]]:
     return [(i, c) for i, side in enumerate(sides(fight)) for c in side.combatants]
 
 
+#: What a combatant picker's Kind filter calls a figure that is no
+#: character of the saga or creature of its Bestiary: typed in, or gone.
+OTHER_FIGURES = "Other figures"
+
+
+def combatant_kind(saga: Saga, combatant: Combatant) -> str:
+    """What a combatant picker's Kind filter calls `combatant`: a
+    character by type (Magi, Grogs...), Creatures, or Other figures."""
+    if combatant.kind == CHARACTER_FIGHTER:
+        character = saga.character(combatant.ref_id)
+        return references.kind_word(character) if character else OTHER_FIGURES
+    if combatant.kind == CREATURE_FIGHTER and saga.creature(combatant.ref_id):
+        return references.KIND_WORDS["creatures"]
+    return OTHER_FIGURES
+
+
 def _combatant_choices(saga: Saga, fight: Fight) -> list[Choice]:
     return [
         Choice(
             escape(rules.Fighter(saga, c).name),
             c.id,
             detail=escape(rules.side_name(fight, i)),
+            facets=((KIND, combatant_kind(saga, c)),),
         )
         for i, c in _every_combatant(fight)
     ]
@@ -684,6 +703,8 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
         lambda: _combatant_choices(saga, fight),
         chosen,
         help_id="fights",
+        kind=PickerKind.RECORD,
+        picker="edit_combatant",
     )
 
 
@@ -727,7 +748,11 @@ def remove_combatant(saga: Saga, fight: Fight | None) -> Command:
         )
 
     return Choose(
-        "Remove which combatant?", lambda: _combatant_choices(saga, fight), chosen
+        "Remove which combatant?",
+        lambda: _combatant_choices(saga, fight),
+        chosen,
+        kind=PickerKind.RECORD,
+        picker="remove_combatant",
     )
 
 
@@ -906,6 +931,8 @@ def break_group(saga: Saga, fight: Fight | None) -> Command:
             for _, g in groups
         ],
         chosen,
+        kind=PickerKind.RECORD,
+        picker="break_up_group",
     )
 
 

@@ -36,7 +36,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QLineEdit,
     QPushButton,
     QTableView,
     QTreeView,
@@ -71,12 +70,13 @@ from .. import enchanted_devices as ed
 from .. import lab_texts as lt
 from .. import laboratories as labs
 from .. import lineage as lineages
+from .. import page_lists as pls
 from .. import saga_overview as ov
 from .. import sheet_text as st
 from .. import spells as spl
 from ..actions import NodeKind
 from ..arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
-from ..commands import Command, Form, SectionOps
+from ..commands import Choice, Command, Form, SectionOps
 from ..forms import agents as agent_forms
 from ..forms import character as cf
 from ..forms import church as church_forms
@@ -154,6 +154,7 @@ from .figures import (
     prose,
     trait_list,
 )
+from .filter_bar import FilterBar, page_list_bar
 from .manage import RecordControls
 from .markup_html import plain, to_html
 from .medallions import Medallion
@@ -192,6 +193,7 @@ from .widgets import (
     pill,
     scrolling_page,
     serif,
+    set_anchor,
     table_view,
     text,
     tier_badge,
@@ -532,15 +534,36 @@ def device_section(
     )
 
 
+class _ShownRows(QSortFilterProxyModel):
+    """A sorting model that shows only the rows whose first column's
+    UserRole is among those a filter bar lets through (all, until told)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._shown: set[int] | None = None
+
+    def show_only(self, shown: set[int]) -> None:
+        self.beginFilterChange()
+        self._shown = shown
+        self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+
+    def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
+        model = self.sourceModel()
+        index = model.index(source_row, 0, source_parent)
+        return (
+            self._shown is None or index.data(Qt.ItemDataRole.UserRole) in self._shown
+        )
+
+
 def _offer_spell_rows(
-    view: QTableView, proxy: QSortFilterProxyModel, character: Character
+    view: QTableView, proxy: QSortFilterProxyModel, character: Character, bar: FilterBar
 ) -> None:
     """Let Find choose a Known Spell's row (offer_rows), through the
-    sorted view to the spell's place in spells_known."""
+    sorted view to the spell's place in spells_known; where `bar`'s
+    search or filters hide it, they are cleared first, so it is chosen."""
 
-    def choose(spell_id: str) -> QWidget | None:
-        index = saga_index.spell_row(character, spell_id)
-        row = next(
+    def row_of(index: int | None) -> int | None:
+        return next(
             (
                 r
                 for r in range(proxy.rowCount())
@@ -549,6 +572,16 @@ def _offer_spell_rows(
             ),
             None,
         )
+
+    def choose(spell_id: str) -> QWidget | None:
+        index = saga_index.spell_row(character, spell_id)
+        if index is None:
+            return None
+        row = row_of(index)
+        if row is None:
+            bar.search.clear()
+            bar.clear_filters()
+            row = row_of(index)
         if row is None:
             return None
         view.selectRow(row)
@@ -1611,16 +1644,48 @@ class CharacterSheet(QWidget):
         )
         return self.casting_view
 
+    def _known_spell_shower(self) -> Callable[[QModelIndex, QModelIndex], None]:
+        """What Known Spells does as its current row changes: the spell in
+        the inspector, or, when the filters hid every spell, nothing."""
+        saga, c = self.saga, self.character
+        #: The title and line the inspector was last given for a spell here.
+        last_shown: tuple[str, str] | None = None
+
+        def show(current: QModelIndex, _previous: QModelIndex) -> None:
+            nonlocal last_shown
+            index = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
+            if index is None:
+                # The spell shown was hidden by the filters with every
+                # other: cleared, unless something else is shown since.
+                inspector = self.codex.inspector
+                if last_shown is not None and inspector.showing(*last_shown):
+                    inspector.clear()
+                return
+            known = c.spells_known[index]
+            spell = catalog.find_spell(saga, known.spell_id)
+            subtitle = (
+                f"{spl.shorthand(spell)}  ·  {spell.range}/{spell.duration}/{spell.target}"
+                if spell
+                else ""
+            )
+            symbol = artwork.art_symbol(spell.form) if spell else None
+            title = spell.name if spell else known.spell_id
+            self.inspect(
+                title, subtitle, cs.known_spell_info_text(saga, c, index), symbol
+            )
+            last_shown = (title, subtitle)
+
+        return show
+
     def _spells(self, chooser: Chooser | None = None) -> QWidget:
-        """Known Spells as a table that sorts by any column and filters by
-        name; choosing a row chooses it for `chooser`."""
+        """Known Spells as a table that sorts by any column, under the
+        filter bar of the spells catalog's filters (page_lists), which come
+        back as last chosen; choosing a row chooses it for `chooser`."""
         p, saga, c = self.p, self.saga, self.character
         rows = cs.spell_table(saga, c)
         model = _spell_model(rows, p)
-        proxy = QSortFilterProxyModel()
+        proxy = _ShownRows()
         proxy.setSourceModel(model)
-        proxy.setFilterKeyColumn(0)
-        proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         view = QTableView()
         view.setModel(proxy)
         view.setSortingEnabled(True)
@@ -1638,48 +1703,27 @@ class CharacterSheet(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         _table_style(view, p)
         _fit_height(view, max(len(rows), 1))
-
-        def show(current: QModelIndex, _previous: QModelIndex) -> None:
-            index = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
-            if index is None:
-                return
-            known = c.spells_known[index]
-            spell = catalog.find_spell(saga, known.spell_id)
-            subtitle = (
-                f"{spl.shorthand(spell)}  ·  {spell.range}/{spell.duration}/{spell.target}"
-                if spell
-                else ""
-            )
-            symbol = artwork.art_symbol(spell.form) if spell else None
-            self.inspect(
-                spell.name if spell else known.spell_id,
-                subtitle,
-                cs.known_spell_info_text(saga, c, index),
-                symbol,
-            )
-
-        view.selectionModel().currentRowChanged.connect(show)
+        view.selectionModel().currentRowChanged.connect(self._known_spell_shower())
         if chooser is not None:
             choose_rows(view, chooser, lambda row: rows[row].index)
 
-        _offer_spell_rows(view, proxy, c)
+        entries = pls.known_spell_entries(saga, c)
+        #: What the table says when the search and filters hide every spell.
+        empty = text(pls.NOTHING_MATCHES, p["dim"], serif(HINT, italic=True))
+        empty.hide()
 
-        search = QLineEdit()
-        search.setPlaceholderText("Filter spells…")
-        search.addAction(
-            pictures.icon("search", p["label"], 16),
-            QLineEdit.ActionPosition.LeadingPosition,
-        )
-        search.setStyleSheet(
-            f"background:{p['surface']}; border:1px solid {p['rule']};"
-            " border-radius:4px; padding:4px;"
-        )
-        search.textChanged.connect(proxy.setFilterFixedString)
-        self.spell_view, self.spell_filter = view, search
+        def show_only(shown: list[Choice]) -> None:
+            proxy.show_only({entry.value for entry in shown})
+            empty.setVisible(bool(entries) and not shown)
+
+        bar = page_list_bar(pls.CHARACTER_SPELLS, lambda: entries, p, show_only)
+        _offer_spell_rows(view, proxy, c, bar)
+        self.spell_view, self.spell_bar, self.spell_empty = view, bar, empty
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(search)
+        column.addWidget(bar)
+        column.addWidget(empty)
         column.addWidget(view)
         return box
 
@@ -1966,9 +2010,16 @@ class CharacterSheet(QWidget):
                     TextBlock(
                         "[dim]What has been Shown to you, in every Session.[/]", p
                     ),
-                    edits={
-                        "Open Handouts": lambda: self.run(player_handouts.mine(saga, c))
-                    },
+                    buttons=[
+                        set_anchor(
+                            edit_button(
+                                "Open Handouts",
+                                p,
+                                lambda: self.run(player_handouts.mine(saga, c)),
+                            ),
+                            player_handouts.MINE,
+                        )
+                    ],
                 )
             ]
             if player_handouts.offered_on(saga, c)

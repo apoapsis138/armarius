@@ -21,17 +21,24 @@ class FinderScreen(SearchablePickerScreen[saga_index.Entry, saga_index.Entry | N
     with the chosen one."""
 
     PICKER_TITLE: ClassVar[str] = "Find"
-    EMPTY_MESSAGE: ClassVar[str] = "(the saga has no records yet)"
-    SEARCH_PLACEHOLDER: ClassVar[str] = "A name, a place or a Tribunal..."
+    EMPTY_MESSAGE: ClassVar[str] = "The saga has no records yet."
+    THINGS: ClassVar[str] = "records"
+    SEARCH_HINT: ClassVar[str] = saga_index.SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "finder-list"
 
     help_id = "find"
 
-    # Wider than a catalog picker's: a match's kind and place follow its name.
-    DEFAULT_CSS = """
-    FinderScreen #picker-dialog {
-        width: 100;
-    }
+    #: Find's width where the terminal has room: wider than a catalog
+    #: picker's, as a match's kind and place follow its name. A narrower
+    #: terminal (80 columns) gets a narrower Find, its rows without the
+    #: place.
+    WIDTH: ClassVar[int] = 100
+
+    DEFAULT_CSS = f"""
+    FinderScreen #picker-dialog {{
+        width: {WIDTH};
+        max-width: 100%;
+    }}
     """
 
     def __init__(self, saga: Saga) -> None:
@@ -69,9 +76,8 @@ class FinderScreen(SearchablePickerScreen[saga_index.Entry, saga_index.Entry | N
 
     def _label_for(self, entry: saga_index.Entry) -> str:
         why = self._why.get(id(entry), "")
-        after = saga_index.SEPARATOR.join(
-            part for part in (entry.kind, entry.place) if part
-        )
+        place = entry.place if self.app.size.width >= self.WIDTH else ""
+        after = saga_index.SEPARATOR.join(part for part in (entry.kind, place) if part)
         label = f"{escape(entry.name)}  [dim]{escape(after)}[/]"
         return f"{label}  [dim]({escape(why)})[/]" if why else label
 

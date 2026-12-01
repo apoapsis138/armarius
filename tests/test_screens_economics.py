@@ -18,7 +18,7 @@ from screen_helpers import (
     _wait_for_screen,
     _wait_until_active,
 )
-from support import build_all_tabs, choose, click_when_shown, menu, quiet, wait_until
+from support import build_all_tabs, click_when_shown, menu, quiet, wait_until
 from textual.widgets import (
     Button,
     Collapsible,
@@ -41,7 +41,6 @@ from ars_magica_manager.tui.screens import (
     SelectableList,
     WorkspaceScreen,
 )
-from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
 def _saga_for_economics() -> Saga:
@@ -733,6 +732,13 @@ async def _edit_emergency_savings(pilot, app) -> None:
     await pilot.pause()
 
 
+async def _draw(pilot, app) -> None:
+    """Answer the emergency draw's question Yes."""
+    await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+    app.screen.query_one("#btn-yes", Button).press()
+    await pilot.pause()
+
+
 async def test_editing_emergency_savings_offers_to_draw_from_wealth():
     storage.save_saga(_saga_with_a_deficit(36, wealth=100))
 
@@ -740,12 +746,19 @@ async def test_editing_emergency_savings_offers_to_draw_from_wealth():
     async with app.run_test(size=(140, 60)) as pilot:
         await _select_covenant(pilot, app)
         await _edit_emergency_savings(pilot, app)
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        assert app.screen.step.title == "Draw from Wealth to cover the deficit?"
-        assert "Deficit: 36    Wealth: 100" in app.screen._all()[0].detail
-        # Editing the row instead opens the ordinary form.
-        await choose(pilot, app, "instead")
-        await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+        assert "Draw from Wealth to cover the deficit?" in app.screen.message
+        assert "Deficit: 36    Wealth: 100" in app.screen.message
+        # Editing the row instead, its other answer, opens the ordinary form.
+        app.screen.query_one("#btn-other-0", Button).press()
+        # The form is on top before its fields are built.
+        assert await wait_until(
+            pilot,
+            lambda: (
+                isinstance(app.screen, FieldsDialog)
+                and bool(app.screen.query("#fld-emergency_savings"))
+            ),
+        )
         assert app.screen.query_one("#fld-emergency_savings", Input).value == "0"
         await pilot.press("escape")
         await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
@@ -755,7 +768,7 @@ async def test_editing_emergency_savings_offers_to_draw_from_wealth():
         )
 
         await _edit_emergency_savings(pilot, app)
-        await choose(pilot, app, "Draw from Wealth")
+        await _draw(pilot, app)
         await wait_until(pilot, lambda: _saved_economics().emergency_savings == 36)
         assert _saved_economics().wealth == 64
         rows = app.screen._covenant_sheet_view.query_one(
@@ -771,11 +784,11 @@ async def test_a_short_draw_empties_wealth_and_the_covenant_is_broke():
     async with app.run_test(size=(140, 60)) as pilot:
         await _select_covenant(pilot, app)
         await _edit_emergency_savings(pilot, app)
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        detail = app.screen._all()[0].detail
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+        detail = app.screen.message
         assert "Wealth only covers 10 of it" in detail
         assert "26 stays uncovered" in detail
-        await choose(pilot, app, "Draw from Wealth")
+        await _draw(pilot, app)
         await wait_until(pilot, lambda: _saved_economics().wealth == 0)
         assert _saved_economics().emergency_savings == 10
         rows = app.screen._covenant_sheet_view.query_one(

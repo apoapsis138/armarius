@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from .. import catalog, seasons, staged_projects, viewing
@@ -24,13 +25,16 @@ from .. import lab_texts as lt
 from .. import spell_parameters as sp
 from .. import spells as spl
 from ..arts import ARTS, FORMS, TECHNIQUES
+from ..catalog_filters import FROM
 from ..commands import (
+    SPELL_SEARCH_HINT,
     Choice,
     Choose,
     Command,
     Confirm,
     Form,
     Picked,
+    PickerKind,
     Refuse,
     SectionOps,
     notes,
@@ -160,8 +164,7 @@ def design_from(spell: Spell) -> SpellDesign:
     )
 
 
-#: The template list's filter, and its value for each kind of spell.
-FROM = "From"
+#: The template list's From for a spell the magus doesn't know.
 OTHER_SPELLS = "Every other spell"
 #: The template list's entry for a blank design.
 BLANK = Choice("A new spell (a blank design)", None, search="new blank")
@@ -172,9 +175,8 @@ def known_heading(magus: Character) -> str:
 
 
 def _with_from(choice: Choice, kind: str) -> Choice:
-    return Choice(
-        choice.label, choice.value, choice.detail, choice.search, ((FROM, kind),)
-    )
+    """A spell's entry with its From (`kind`) before its spell filters."""
+    return replace(choice, facets=((FROM, kind), *choice.facets))
 
 
 def choose_template(
@@ -206,7 +208,11 @@ def choose_template(
             for c in spell_forms.spell_choices(saga, set(), in_play=False)
         ],
         help_id="invent-spell-start",
-        filters=(FROM,),
+        things="spells",
+        search_hint=SPELL_SEARCH_HINT,
+        kind=PickerKind.CATALOG,
+        picker="lab_spell_template",
+        catalog="spell_templates",
     )
 
 

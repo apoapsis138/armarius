@@ -14,7 +14,8 @@ from __future__ import annotations
 from typing import Any
 
 from .. import connections, neighbours, references
-from ..commands import Act, Choice, Choose, Command, Go, Refuse
+from ..catalog_filters import Facet
+from ..commands import Act, Choice, Choose, Command, Go, PickerKind, Refuse
 from ..markup import escape
 from ..models import Creature, Neighbour, Saga
 from ..references import Fact, Ref
@@ -23,6 +24,8 @@ from ..sheets import region as region_sheet
 
 #: A Link's kind as Go To heads it.
 _LINK_HEADING = "Links"
+#: Go To's filter: what the page names each as (its list is A-Z).
+NAMED_AS = "Named as"
 
 
 def _facts(saga: Saga, record: Any) -> list[Fact]:
@@ -88,13 +91,15 @@ def go_to(saga: Saga, record: Any) -> Command:
                 escape(each.name),
                 each,
                 f"[$label]{escape(label)}[/]",
-                facets=(("Named as", label),),
+                facets=((NAMED_AS, label),),
             )
             for label, each in named
         ],
         Go,
-        filters=("Named as",),
+        filters=(Facet(NAMED_AS, any_words="Any name"),),
         help_id="go-to",
+        kind=PickerKind.RECORD,
+        picker="go_to",
     )
 
 

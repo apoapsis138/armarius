@@ -31,7 +31,18 @@ from .. import (
     transfer,
 )
 from .. import spells as spl
-from ..commands import Choice, Choose, ChooseFile, Command, Confirm, Form, Refuse, notes
+from ..commands import (
+    Answer,
+    Choice,
+    Choose,
+    ChooseFile,
+    Command,
+    Confirm,
+    Form,
+    PickerKind,
+    Refuse,
+    notes,
+)
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Book, Covenant, Saga, Spell
@@ -72,6 +83,9 @@ _DETAILS = {
 }
 
 TITLE = "Import Data"
+#: More's Import: the action's key, and the anchor its button is marked
+#: with, which the menu of what to import drops from.
+ACTION = "import_data"
 
 
 def import_data(saga: Saga, covenant: Covenant | None = None) -> Command:
@@ -97,6 +111,8 @@ def import_data(saga: Saga, covenant: Covenant | None = None) -> Command:
         ],
         chosen,
         help_id="import-data",
+        kind=PickerKind.MENU,
+        anchor=ACTION,
     )
 
 
@@ -514,7 +530,7 @@ def _import_spells(saga: Saga, path: Path) -> Command:
     )
 
 
-#: A duplicate's answers: (value, label), Skip first so it is the default.
+#: A duplicate's answers: (value, label), Skip, the safe one, first.
 DUPLICATE_ANSWERS: tuple[tuple[str, str], ...] = (
     ("skip", "Skip"),
     ("skip_all", "Skip All"),
@@ -554,22 +570,35 @@ def _ask_about_duplicates[T: Book | Spell](
             index += 1
         return finish(accepted, state["skipped"])
 
-    def _duplicate_question(item: T, index: int) -> Choose:
+    def _duplicate_question(item: T, index: int) -> Confirm:
+        """A question with four answers, not a menu: a click away from a
+        menu would close it and cancel the whole import."""
         remaining = len(bk.duplicate_names(items[index + 1 :], taken, key))
         more = f" {remaining} more duplicate(s) after this one." if remaining else ""
 
-        def answer(chosen: str) -> Command | list[str]:
-            if chosen.endswith("_all"):
-                chosen = chosen.removesuffix("_all")
-                state["all"] = chosen
-            take(item, chosen)
-            return step(index + 1)
+        def answer(chosen: str) -> Callable[[], Command | list[str]]:
+            def answered() -> Command | list[str]:
+                given = chosen
+                if given.endswith("_all"):
+                    given = given.removesuffix("_all")
+                    state["all"] = given
+                take(item, given)
+                return step(index + 1)
 
-        return Choose(
+            return answered
+
+        (yes, yes_label), *rest = DUPLICATE_ANSWERS
+        return Confirm(
             f"A {noun} named {escape(item.name)} is already in the saga. "
-            f"Add this one as well?{more}",
-            lambda: [Choice(label, value) for value, label in DUPLICATE_ANSWERS],
-            answer,
+            f"Skip it, or add this one as well?{more}",
+            answer(yes),
+            yes_label=yes_label,
+            title=TITLE,
+            others=tuple(Answer(label, answer(value)) for value, label in rest),
+            # Enter skips this one, which changes nothing: Cancel would
+            # drop the whole import.
+            default=yes_label,
+            yes_safe=True,
         )
 
     return step(0)

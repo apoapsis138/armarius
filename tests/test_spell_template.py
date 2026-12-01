@@ -63,6 +63,23 @@ def test_the_template_list_puts_the_known_spells_first():
     assert step.apply(KNOWN) == Picked(KNOWN)
 
 
+def test_the_template_list_filters_like_add_a_spell_after_from():
+    saga, magus, _ = _saga()
+    step = lab_plan_forms.choose_template(saga, magus)
+    choices = step.choices()
+    filters = commands.bar(step, choices)
+    assert [f.name for f in filters] == [
+        "From",
+        "Technique",
+        "Form",
+        "Level",
+        "Type",
+        "Book",
+    ]
+    wanted = {**commands.blank(filters), "Form": "Ignem", "From": "Known to Leandro"}
+    assert [c.value for c in choices if commands.passes(c, wanted, filters)] == [KNOWN]
+
+
 def test_new_spell_offers_the_known_spells_too():
     saga, _, lab = _saga()
     step = lab_plan_forms.new_spell(saga, lab, None)

@@ -28,7 +28,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import armies, battles, diaries, lords
-from .commands import Choice, Choose, Command, Form, Refuse, notes
+from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .dice_text import RolledOrTyped, dice_line, simple, value_of
 from .form_spec import DialogField
 from .markup import escape, plural, problem
@@ -40,6 +40,8 @@ from .rules.scores import ability_level
 
 TITLE = "Muster and Aftermath"
 HELP_ID = "battle-muster"
+#: The anchor of a battle card's Muster and Aftermath and of its menu.
+ANCHOR = "battle_muster"
 SOURCE = "Lords of Men, Chapter Eight: Massed Combat, pp. 102-109"
 
 #: The Allied Troops Table's modifiers (p. 103), by what the form asks.
@@ -579,4 +581,6 @@ def muster(saga: Saga, entry: Battle | None) -> Command:
         lambda: [Choice(label, key) for key, (label, _build) in STEPS.items()],
         lambda key: STEPS[key][1](saga, entry),
         help_id=HELP_ID,
+        kind=PickerKind.MENU,
+        anchor=ANCHOR,
     )

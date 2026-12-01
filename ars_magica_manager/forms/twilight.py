@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import catalog, diaries
+from .. import catalog, diaries, spells
 from ..arts import ARTS
 from ..commands import Form, notes
 from ..form_spec import DialogField
@@ -21,7 +21,6 @@ from ..models import (
     Ability,
     ArtScore,
     Character,
-    KnownSpell,
     Saga,
     VirtueFlawDef,
     VirtueFlawInstance,
@@ -245,8 +244,7 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
         if comprehended:
             spell_id = values.get("spell") or ""
             spell = catalog.load_spell_catalog_by_id().get(spell_id)
-            if not any(k.spell_id == spell_id for k in character.spells_known):
-                character.spells_known.append(KnownSpell(spell_id))
+            spells.learn(character, spell_id)
             told.append(f"{spell.name if spell else spell_id} learned.")
         else:
             lost = values.get("lost_spell") or ""

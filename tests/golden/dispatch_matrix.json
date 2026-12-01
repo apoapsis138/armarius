@@ -781,7 +781,7 @@
         "e": "FieldsDialog: Mastery: Boundless Wealth of the Oceans",
         "d": "ConfirmScreen",
         "m": "MenuScreen: Craft by Magic, Cast in a Lacuna, Certamen",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-research-goals": {
@@ -887,7 +887,7 @@
     "SheetSection#section-inventory": {
       "active": "section-inventory",
       "keys": {
-        "a": "ChooseScreen: Add which kind of item?",
+        "a": "MenuScreen: Weapon, Armor, Item",
         "e": "FieldsDialog: Edit Staff",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Staff",
@@ -1193,7 +1193,7 @@
         "e": "notice: No books here yet.",
         "d": "notice: No books here yet.",
         "m": "(disabled)",
-        "slash": "FieldsDialog: Filter Lab Texts"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-lab-books": {
@@ -1489,7 +1489,7 @@
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
-        "slash": "FieldsDialog: Narrow the Handouts"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-players": {
@@ -1557,7 +1557,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -1759,7 +1759,7 @@
     "SheetSection#section-trib-treasury": {
       "active": "section-trib-treasury",
       "keys": {
-        "a": "ChooseScreen: Add to the Treasury",
+        "a": "MenuScreen: Vis, Silver, A loan, A fine",
         "e": "FieldsDialog: Edit Silver",
         "d": "ConfirmScreen",
         "m": "(disabled)",
@@ -2019,7 +2019,7 @@
         "e": "FieldsDialog: Edit Gottfried of Arnsberg",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-church": {
@@ -2029,7 +2029,7 @@
         "e": "FieldsDialog: Edit Archbishop of Cologne",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-universities": {
@@ -2039,7 +2039,7 @@
         "e": "FieldsDialog: Edit The Studium of Cologne",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-factions": {
@@ -2049,7 +2049,7 @@
         "e": "FieldsDialog: Edit The Black Pool Coven",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-threats": {
@@ -2059,7 +2059,7 @@
         "e": "FieldsDialog: Edit The Hollow Crown",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-places": {
@@ -2069,7 +2069,7 @@
         "e": "FieldsDialog: Edit The Siebengebirge",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-customs": {
@@ -2079,7 +2079,7 @@
         "e": "FieldsDialog: Edit The Weavers' Peace",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Hide from the Players",
-        "slash": "FieldsDialog: Filter Neighbours"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-region-stories": {
@@ -2227,7 +2227,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -2399,7 +2399,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2461,7 +2461,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -2533,7 +2533,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2615,7 +2615,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -2697,7 +2697,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "FieldsDialog: Edit a Link",
         "d": "ConfirmScreen",
         "m": "ChooseScreen: Go To",
@@ -2839,7 +2839,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar, Creature",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "ChooseScreen: Go To",
@@ -3065,7 +3065,7 @@
     "SheetSection#section-links": {
       "active": "section-links",
       "keys": {
-        "a": "ChooseScreen: Link to what?",
+        "a": "MenuScreen: Character, Covenant, Book, Possession, Familiar",
         "e": "FieldsDialog: Edit a Link",
         "d": "ConfirmScreen",
         "m": "ChooseScreen: Go To",
@@ -3383,7 +3383,7 @@
     "SheetSection#section-trib-treasury": {
       "active": "section-trib-treasury",
       "keys": {
-        "a": "ChooseScreen: Add to the Treasury",
+        "a": "MenuScreen: Vis, Silver, A loan, A fine",
         "e": "(nothing)",
         "d": "(nothing)",
         "m": "(disabled)",
@@ -3419,7 +3419,7 @@
         "e": "FieldsDialog: Edit Summa",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Summa",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     }
   },
@@ -3431,7 +3431,7 @@
         "e": "FieldsDialog: Edit an Enchanted Device",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Wand",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     }
   }

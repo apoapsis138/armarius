@@ -22,7 +22,17 @@ from typing import Any
 
 from .. import catalog, sourcebooks
 from .. import laboratories as lab_rules
-from ..commands import Choice, Choose, Command, Confirm, Form, Refuse, SectionOps, Then
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Confirm,
+    Form,
+    PickerKind,
+    Refuse,
+    SectionOps,
+    Then,
+)
 from ..form_spec import DialogField, pairs
 from ..markup import add_title, cant_add_title, escape
 from ..models import (
@@ -238,7 +248,14 @@ def choose_grant(
             and not catalog.hidden(entry)
         ]
 
-    return Choose(f"{title}: the Virtue or Flaw it duplicates", offered, chosen)
+    return Choose(
+        f"{title}: the Virtue or Flaw it duplicates",
+        offered,
+        chosen,
+        kind=PickerKind.CATALOG,
+        picker="lab_item_virtue",
+        catalog="lab_virtues_flaws",
+    )
 
 
 # -- the second step: points by level --
@@ -475,6 +492,8 @@ def item_flow(
     )
 
 
+#: The anchor of the worksheet's Install a magic item and of its menu.
+INSTALL = "install_magic_item"
 #: Install's choices.
 NEW_DEVICE = "new"
 KEPT_DEVICE = "kept"
@@ -510,7 +529,13 @@ def install(saga: Saga, lab: Laboratory) -> Command:
             new_device(saga, lab) if which == NEW_DEVICE else item_flow(saga, lab, None)
         )
 
-    return Choose("Install a magic item", offered, chosen)
+    return Choose(
+        "Install a magic item",
+        offered,
+        chosen,
+        kind=PickerKind.MENU,
+        anchor=INSTALL,
+    )
 
 
 def new_device(saga: Saga, lab: Laboratory) -> Form:

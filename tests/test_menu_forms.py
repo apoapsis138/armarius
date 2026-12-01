@@ -439,17 +439,16 @@ def test_importing_books_asks_about_each_duplicate(tmp_path: Path):
     confirm = pick.apply(csv)
     assert isinstance(confirm, commands.Confirm)
     ask = confirm.apply()
-    assert isinstance(ask, commands.Choose)
-    assert ask.title.startswith("A book named On the Theory of Magic is already")
-    assert [c.label for c in ask.choices()] == [
-        "Skip",
-        "Skip All",
-        "Duplicate",
-        "Duplicate All",
-    ]
+    # A question with four answers, the safe one first: not a menu, which
+    # a click away would close.
+    assert isinstance(ask, commands.Confirm)
+    assert ask.question.startswith("A book named On the Theory of Magic is already")
+    assert ask.labels == ("Skip", "Skip All", "Duplicate", "Duplicate All")
+    assert ask.default == "Skip"  # Enter skips; Cancel drops the import
     assert len(saga.books) == 2  # nothing until every question is answered
-    done = ask.apply("skip_all")
-    assert done == [
+    done = commands.drive(ask, lambda q: q.reply("Skip All"))
+    assert isinstance(done, commands.Finished)
+    assert done.end == [
         "Imported 1 book into Test Covenant's library; skipped 2 duplicates."
     ]
     assert [b.name for b in saga.books][-1] == "New Book"

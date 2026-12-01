@@ -1,36 +1,27 @@
-"""What the Region's lists of neighbours are narrowed to: a Tribunal's
-lands, a region (a place that sits inside no other, such as the Black
-Forest) and a kind.
+"""What the Region's lists of neighbours are narrowed to: the filters of
+its page list (page_lists.REGION_NEIGHBOURS: a Tribunal's lands, a region,
+a place that sits inside no other such as the Black Forest, and a kind)
+and the words typed in its search.
 
-Pattern: Specification, as lab_texts.Filter is: one value says whether a
-neighbour matches, whichever front-end's controls built it. The filter
-is kept for each saga while the app runs, here in the core, so the
-lists, their titles and the rows Edit and Delete act on always agree."""
+Pattern: Specification, as the page lists' are (page_lists.matching):
+each neighbour is an entry with its facets, and one test says whether it
+passes, whichever front-end's bar chose the filters. What is chosen is
+kept for each saga while the app runs, in the core (page_lists.chosen),
+so the lists, their titles and the rows Edit and Delete act on always
+agree; it starts on the filters kept from the last launch."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from typing import Any
 
 from . import neighbours, places, viewing
-from .models import Neighbour, Saga, Tribunal
+from . import page_lists as pls
+from .commands import Choice, facet_words
+from .models import Neighbour, Saga
 from .rules import sites
 
-
-@dataclass(frozen=True)
-class Filter:
-    """A region's place id, a kind's key and a Tribunal's id ("": any)."""
-
-    region: str = ""
-    kind: str = ""
-    tribunal: str = ""
-
-    @property
-    def active(self) -> bool:
-        return self != Filter()
-
-
-#: Each saga's filter, by its id, while the app runs.
-_CURRENT: dict[str, Filter] = {}
+#: The Region's page list.
+PAGE = pls.REGION_NEIGHBOURS
 
 
 def regions(saga: Saga) -> list[Neighbour]:
@@ -44,68 +35,108 @@ def regions(saga: Saga) -> list[Neighbour]:
     return [p for p in sites.all_places(saga) if not p.place_id and p.id in held]
 
 
-def tribunals(saga: Saga) -> list[Tribunal]:
-    """The Tribunals some place names as whose lands it is."""
-    named = {p.details.get(places.LANDS) for p in sites.all_places(saga)}
-    return [t for t in saga.tribunals if t.id in named]
+def entries(saga: Saga) -> list[Choice]:
+    """The neighbours shown as the page list's entries, as entered: each
+    its name, its id as its value, its kind's name for the search, and as
+    facets the Tribunal whose lands it lies in, the region it is in (or
+    is) and its kind. A Tribunal and a region are chosen by id and shown
+    by name, told apart by a number from another of that name the filter
+    offers too."""
+    found_regions = regions(saga)
+    ids = {r.id for r in found_regions}
+    shown = [(n, places.lands_of(saga, n)) for n in viewing.shown(saga.neighbours)]
+    offered = {lands.id for _n, lands in shown if lands is not None}
+    tribunals = pls.told_apart(
+        (t.id, t.name, "") for t in saga.tribunals if t.id in offered
+    )
+    named = pls.told_apart((r.id, r.name, "") for r in found_regions)
+    found: list[Choice] = []
+    for neighbour, lands in shown:
+        kind = neighbours.kind_of(neighbour).name
+        facets = [(pls.KIND, kind)]
+        labels = []
+        if lands is not None:
+            facets.append((pls.TRIBUNAL, lands.id))
+            labels.append((pls.TRIBUNAL, lands.id, tribunals.get(lands.id, lands.name)))
+        for place in (neighbour, *places.inside_of(saga, neighbour)):
+            if place.id in ids:
+                facets.append((pls.REGION, place.id))
+                labels.append((pls.REGION, place.id, named[place.id]))
+        found.append(
+            Choice(
+                neighbour.name,
+                neighbour.id,
+                search=kind,
+                facets=tuple(facets),
+                facet_labels=tuple(labels),
+            )
+        )
+    return found
 
 
-def kinds(saga: Saga) -> list[neighbours.NeighbourKind]:
-    """The kinds the saga has neighbours of, in New Neighbour's order."""
-    present = {neighbours.kind_of(n).key for n in viewing.shown(saga.neighbours)}
-    return [k for k in neighbours.KINDS.values() if k.key in present]
+def _chosen(saga: Saga) -> tuple[dict[str, Any], str]:
+    return pls.chosen(PAGE, saga.id, lambda: entries(saga))
 
 
-def current(saga: Saga) -> Filter:
-    """The saga's filter; a region since deleted no longer narrows it."""
-    wanted = _CURRENT.get(saga.id, Filter())
-    if wanted.region and sites.place(saga, wanted.region) is None:
-        wanted = Filter(kind=wanted.kind, tribunal=wanted.tribunal)
-    if wanted.tribunal and saga.tribunal(wanted.tribunal) is None:
-        wanted = Filter(region=wanted.region, kind=wanted.kind)
-    return wanted
+def current(saga: Saga) -> dict[str, Any]:
+    """The filters the saga's lists are narrowed by, by name; a value no
+    neighbour has now (a region since deleted) narrows nothing."""
+    return pls.offered(PAGE, entries(saga), _chosen(saga)[0])
 
 
-def choose(saga: Saga, wanted: Filter) -> None:
-    if wanted.active:
-        _CURRENT[saga.id] = wanted
-    else:
-        _CURRENT.pop(saga.id, None)
+def words(saga: Saga) -> str:
+    """The words typed in the Region's search."""
+    return _chosen(saga)[1]
 
 
-def describe(saga: Saga, wanted: Filter) -> str:
-    """ "Lord, in The Black Forest" ("" when nothing is set)."""
+def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
+    """Narrow the saga's lists to the filters `chosen` and the words
+    `typed`, as either front-end's bar does whenever either changes."""
+    pls.choose(PAGE, saga.id, chosen, typed)
+
+
+def active(saga: Saga) -> bool:
+    """Whether a filter is set or a search typed."""
+    if not pls.narrows(PAGE, *_chosen(saga)):
+        # Nothing chosen: the entries (a walk of every place) aren't built.
+        return False
+    return pls.narrows(PAGE, current(saga), words(saga))
+
+
+def describe(saga: Saga) -> str:
+    """ "Lord, in The Black Forest, in the lands of Rhine, matching "mill""
+    ("" when nothing narrows the lists). The entries (a walk of every
+    place) are built once, and only once something is chosen."""
+    chosen, typed = _chosen(saga)
+    if not pls.narrows(PAGE, chosen, typed):
+        return ""
+    found = entries(saga)
+    wanted = pls.offered(PAGE, found, chosen)
+    if not pls.narrows(PAGE, wanted, typed):
+        return ""
+
+    def named(name: str) -> str:
+        value = str(wanted[name])
+        return facet_words(found, name).get(value, value)
+
     parts = []
-    kind = neighbours.KINDS.get(wanted.kind)
-    if kind is not None:
-        parts.append(kind.name)
-    region = sites.place(saga, wanted.region) if wanted.region else None
-    if region is not None:
-        parts.append(f"in {region.name}")
-    tribunal = saga.tribunal(wanted.tribunal) if wanted.tribunal else None
-    if tribunal is not None:
-        parts.append(f"in the lands of {tribunal.name}")
+    if wanted.get(pls.KIND):
+        parts.append(wanted[pls.KIND])
+    if wanted.get(pls.REGION):
+        parts.append(f"in {named(pls.REGION)}")
+    if wanted.get(pls.TRIBUNAL):
+        parts.append(f"in the lands of {named(pls.TRIBUNAL)}")
+    if words(saga).strip():
+        parts.append(f'matching "{words(saga).strip()}"')
     return ", ".join(parts)
 
 
-def matches(saga: Saga, neighbour: Neighbour, wanted: Filter) -> bool:
-    """Whether `neighbour` is of the kind, in the Tribunal's lands, and in
-    (or is) the region."""
-    if wanted.kind and neighbours.kind_of(neighbour).key != wanted.kind:
-        return False
-    if wanted.tribunal:
-        lands = places.lands_of(saga, neighbour)
-        if lands is None or lands.id != wanted.tribunal:
-            return False
-    if not wanted.region or neighbour.id == wanted.region:
-        return True
-    return any(p.id == wanted.region for p in places.inside_of(saga, neighbour))
-
-
 def shown(saga: Saga, group_key: str) -> list[Neighbour]:
-    """The group's neighbours the saga's filter lets through, as entered."""
-    wanted = current(saga)
+    """The group's neighbours the saga's filters and search let through,
+    as entered."""
     members = neighbours.members(saga, group_key)
-    if not wanted.active:
+    found = pls.let_through(PAGE, saga.id, lambda: entries(saga))
+    if found is None:
         return members
-    return [n for n in members if matches(saga, n, wanted)]
+    let_through = {e.value for e in found}
+    return [n for n in members if n.id in let_through]

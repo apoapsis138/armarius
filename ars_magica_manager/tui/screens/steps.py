@@ -1,23 +1,24 @@
 """Running the core's command steps (commands.py) in the terminal: a Form
 as a FieldsDialog, a Choose as a searchable list (`ChooseScreen`, F3
-listing what isn't offered too), a Confirm as a ConfirmScreen, a ChooseFile as the
+listing what isn't offered too) or, for a menu, a short numbered list
+(MenuScreen), a Confirm as a ConfirmScreen, a ChooseFile as the
 list of files (CsvFilePickerScreen); an Act runs at once and a Refuse is shown as a warning. The desktop runs the same
 steps in its own dialogs (gui/forms.py), so a button whose steps live in
 the core behaves the same in both."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any, ClassVar
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Horizontal
 from textual.screen import Screen
-from textual.widgets import Input, Select, Static
+from textual.widgets import Input, Static
 
 from ... import hosting
+from ...catalog_filters import problem
 from ...commands import (
     RECENT,
     Choice,
@@ -27,21 +28,31 @@ from ...commands import (
     Finished,
     Form,
     Go,
+    Other,
     Outcome,
+    PickerKind,
+    PickerMemory,
     Question,
     Refuse,
     Then,
-    filter_values,
+    Waiting,
+    bar,
+    counted,
     heading,
+    in_headings,
+    name_first,
     passes,
+    picker_memory,
+    remembered,
+    restored,
     steps,
 )
-from ...markup import escape
 from ..heraldry import beside
 from .fields import FieldsDialog
+from .filter_row import FilterRow
 from .handout_reading import HandoutReading
 from .pickers import CsvFilePickerScreen, SearchablePickerScreen
-from .prompts import ConfirmScreen, terminal_fields
+from .prompts import ConfirmScreen, MenuScreen, terminal_fields
 
 
 class ChooseScreen(SearchablePickerScreen[int, int | None]):
@@ -58,7 +69,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     DETAILS_HEIGHT: ClassVar[int] = 10
 
     BINDINGS: ClassVar[list[BindingType]] = [
-        Binding("f2", "next_filter_value", "Next type", show=False),
+        Binding("f2", "next_filter_value", "Next filter value", show=False),
         # Named in the preview of an entry that has a page to read (a
         # picker has no Footer), so moving the highlight rebuilds no keys.
         Binding("f4", "read_in_full", "Read in full", show=False),
@@ -67,28 +78,59 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     #: The line a readable entry's preview ends with.
     READ_HINT: ClassVar[str] = "[dim]F4: Read in full shows all of it.[/]"
 
-    DEFAULT_CSS = """
-    ChooseScreen #choose-filters {
-        width: 1fr;
-        height: 1;
-        margin: 0 0 1 0;
-    }
-
-    ChooseScreen #choose-filters Select {
-        width: 36;
-        margin-right: 2;
-    }
-    """
-
-    def __init__(self, step: Choose, choices: list[Choice]) -> None:
-        super().__init__(step.title, empty_message=step.empty)
+    def __init__(
+        self,
+        step: Choose,
+        choices: list[Choice],
+        *,
+        memory: PickerMemory | None = None,
+    ) -> None:
+        super().__init__(
+            step.title,
+            empty_message=step.empty,
+            things=step.things,
+            search_hint=step.search_hint,
+        )
         self.step = step
         self.choices = choices
         self.others = step.others() if step.others is not None else []
         self.recent = step.recent() if step.recent is not None else []
         self._narrowed = bool(self.others)
-        #: Each filter's chosen value (None: any).
-        self.chosen: dict[str, str | None] = dict.fromkeys(step.filters)
+        #: The filters offered, from the step's declaration (commands.bar).
+        self.filters = bar(step, choices, self.others)
+        #: The app's memory of each picker's filters, which this one opens
+        #: with and keeps its own in under its id (commands.PickerMemory);
+        #: none for a picker that declares no id.
+        self.memory = memory if step.picker else None
+        kept = self.memory.get(step.picker) if self.memory is not None else None
+        had = restored(self.filters, kept, choices, self.others)
+        #: The values remembered that only F3's entries offer, chosen once
+        #: F3 lists them (commands.Waiting).
+        self._waits = Waiting(self.filters)
+        #: The filter row over the list (filter_row), when it has filters.
+        self.row = FilterRow(
+            self.filters,
+            choices,
+            prefix="choose",
+            chosen=self._waits.open(had, choices),
+        )
+
+    def _remember(self, forgotten: Collection[str] = ()) -> None:
+        """Keep the filters chosen in the app's memory, for the next time
+        this picker opens; one left off the row, or waiting for F3, keeps
+        what it had (commands.remembered), unless `forgotten` (a value
+        waiting for F3 that Clear filters let go)."""
+        kept = self._waits.kept(self.chosen, self.row.shown())
+        if self.memory is not None and self.filters:
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), self.chosen, kept | set(forgotten)
+            )
+
+    @property
+    def chosen(self) -> dict[str, Any]:
+        """What each filter wants, by name (its blank: any)."""
+        return self.row.chosen
 
     def _all(self) -> list[Choice]:
         return [*self.choices, *self.others, *self.recent]
@@ -103,60 +145,92 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         # The others are marked already (commands.not_offered).
         return True
 
+    def _adds_more(self) -> bool:
+        return bool(self.others)
+
+    def _filtering(self) -> bool:
+        return self.row.narrowed()
+
+    def _listed(self) -> list[Choice]:
+        """The entries listed: the offered, and with F3 the others too."""
+        return [*self.choices, *(self.others if self._show_other_books else [])]
+
     def _candidates(self) -> list[int]:
         self._other_books = len(self.others)
-        listed = len(self.choices) + (len(self.others) if self._show_other_books else 0)
+        listed = self._listed()
         found = [
-            entry for entry in range(listed) if passes(self._all()[entry], self.chosen)
+            entry
+            for entry in in_headings(
+                self.step, listed, len(self.choices), filters=self.filters
+            )
+            if passes(listed[entry], self.chosen, self.filters)
         ]
-        if any(value is not None for value in self.chosen.values()):
+        if self._filtering():
             return found
         return [entry for entry in self._entries if self._is_recent(entry)] + found
 
     def _match(self, entries: list[int], needle: str) -> list[int]:
-        return super()._match(
-            [entry for entry in entries if not self._is_recent(entry)], needle
+        """Those the search matches, and the action entries whatever is
+        typed; the ones whose name has each word first under each heading
+        (name_first, as the desktop ranks)."""
+        every = self._all()
+        kept = [entry for entry in entries if not self._is_recent(entry)]
+        typed = set(super()._match(kept, needle))
+        found = [entry for entry in kept if entry in typed or every[entry].action]
+        offered = len(self.choices)
+        order = name_first(
+            [every[e] for e in found],
+            needle.split(),
+            [heading(self.step, every[e], e < offered) for e in found],
         )
+        return [found[i] for i in order]
+
+    def _filled(self, shown: list[int]) -> None:
+        if self.filters:
+            every = self._all()
+            self.row.show_count(
+                counted([every[e] for e in shown if not self._is_recent(e)]),
+                counted(self._listed()),
+            )
+
+    def action_toggle_other_books(self) -> None:
+        super().action_toggle_other_books()
+        # Before the row lets go of a value its entries no longer offer.
+        listed = self._listed()
+        wanted = self._waits.show_everything(
+            self._show_other_books, dict(self.chosen), listed
+        )
+        if self.filters and self.row.offer(listed):
+            self._remember()
+            self.run_worker(self._refilter(), exclusive=True, group="picker-books")
+        if wanted:
+            self.row.choose(wanted)
 
     def _heading(self, entry: int) -> str:
-        return (
-            RECENT if self._is_recent(entry) else heading(self.step, self._all()[entry])
-        )
+        if self._is_recent(entry):
+            return RECENT
+        return heading(self.step, self._all()[entry], entry < len(self.choices))
 
     def _compose_filters(self) -> ComposeResult:
-        if not self.step.filters:
-            return
-        with Horizontal(id="choose-filters"):
-            for index, name in enumerate(self.step.filters):
-                yield Select(
-                    [
-                        (escape(f"{name}: {v}"), v)
-                        for v in filter_values(self.choices, name)
-                    ],
-                    prompt=f"{name}: any",
-                    id=f"choose-filter-{index}",
-                    compact=True,
-                )
+        if self.filters:
+            yield self.row
+
+    def _filter_problem(self) -> str:
+        return problem(self.filters, self.chosen)
+
+    async def _refilter(self) -> None:
+        await self._render_list(self.query_one("#picker-search", Input).value)
 
     def action_next_filter_value(self) -> None:
         """The first filter's next value, after the last back to any."""
-        if not self.step.filters:
-            return
-        name = self.step.filters[0]
-        values: list[str | None] = [None, *filter_values(self.choices, name)]
-        following = values[(values.index(self.chosen[name]) + 1) % len(values)]
-        select = self.query_one("#choose-filter-0", Select)
-        if following is None:
-            select.clear()
-        else:
-            select.value = following
+        if self.filters:
+            self.row.next_value()
 
-    async def on_select_changed(self, event: Select.Changed) -> None:
+    async def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
-        index = int((event.select.id or "").removeprefix("choose-filter-"))
-        value = event.value if isinstance(event.value, str) else None
-        self.chosen[self.step.filters[index]] = value
-        await self._render_list(self.query_one("#picker-search", Input).value)
+        # Clear filters lets go of a value waiting for F3 too.
+        self._remember(self._waits.let_go() if event.cleared else ())
+        await self._refilter()
 
     def _update_books_note(self) -> None:
         if not self._narrowed:
@@ -172,7 +246,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         return f"{choice.label} {choice.search}"
 
     def _label_for(self, entry: int) -> str:
-        return self._all()[entry].label
+        choice = self._all()[entry]
+        return f"[i]{choice.label}[/]" if choice.action else choice.label
+
+    def _is_action(self, entry: int) -> bool:
+        return self._all()[entry].action
 
     def _item_id(self, entry: int) -> str:
         return f"choice-{entry}"
@@ -277,9 +355,11 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
         )
         dialog.help_id = form.help_id or None
         app.push_screen(dialog, handle_values)
+    elif isinstance(step, Choose) and step.kind is PickerKind.MENU:
+        _show_menu(app, step, answer)
     elif isinstance(step, Choose):
         choose = step
-        screen = ChooseScreen(choose, choose.choices())
+        screen = ChooseScreen(choose, choose.choices(), memory=picker_memory(app))
         screen.help_id = choose.help_id or None
 
         def handle_index(index: int | None) -> None:
@@ -304,16 +384,51 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
             handle_path,
         )
     else:
+        deletes = step.yes_label.startswith(("Delete", "Remove"))
+        question = ConfirmScreen(
+            step.question,
+            yes_label=step.yes_label,
+            yes_variant="error" if deletes else "primary",
+            other_labels=step.labels[1:],
+            default_index=step.default_index,
+        )
 
         def handle_confirmed(confirmed: bool | None) -> None:
             if confirmed:
-                answer(True)
+                other = question.chosen_other
+                answer(True if other is None else Other(other))
 
-        variant = "error" if step.yes_label in ("Delete", "Remove") else "primary"
-        app.push_screen(
-            ConfirmScreen(step.question, yes_label=step.yes_label, yes_variant=variant),
-            handle_confirmed,
-        )
+        app.push_screen(question, handle_confirmed)
+
+
+#: What picks each entry of a menu, in order.
+MENU_LETTERS = "123456789abcdefghijklmnopqrstuvwxyz"
+
+
+def _show_menu(app: App[Any], step: Choose, answer: Callable[[object], None]) -> None:
+    """A menu (commands.PickerKind.MENU) as a short list, each entry
+    picked by its number or letter, the highlighted one's detail under
+    it. A menu is a short fixed set: a list that can grow long is a
+    record picker instead."""
+    choices = step.choices()
+    if len(choices) > len(MENU_LETTERS):
+        raise ValueError(f"{step.title!r}: too long for a menu; ask a record picker")
+    # The title, labels and details are markup already, as a list's are.
+    menu = MenuScreen(
+        step.title,
+        [
+            (letter, str(index), choice.label)
+            for index, (letter, choice) in enumerate(zip(MENU_LETTERS, choices))
+        ],
+        {str(index): choice.detail for index, choice in enumerate(choices)},
+    )
+    menu.help_id = step.help_id or None
+
+    def handle_entry(key: str | None) -> None:
+        if key is not None:
+            answer(choices[int(key)].value)
+
+    app.push_screen(menu, handle_entry)
 
 
 def _reading(form: Form) -> Callable[[dict[str, Any]], Screen[None]] | None:
