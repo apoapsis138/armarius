@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any
 
 from .. import catalog, entry_reading, sourcebooks
+from .. import catalog_filters as cf
 from .. import sheet_text as st
 from ..commands import Choice, Choose, Command, Form, PickerKind, SectionOps, delete
 from ..form_spec import DialogField, attr
@@ -109,7 +110,18 @@ def ability_choice(entry: AbilityDef) -> Choice:
         entry,
         st.ability_entry_text(entry),
         entry.category,
+        ability_facets(entry),
         read=ability_read(entry),
+    )
+
+
+def ability_facets(entry: AbilityDef) -> tuple[tuple[str, str], ...]:
+    """A catalog Ability's value for each of the Abilities catalog's
+    filters (catalog_filters.CATALOGS): its category and each book it
+    cites, by title."""
+    return (
+        (cf.CATEGORY, entry.category),
+        *((cf.BOOK, book) for book in sourcebooks.books_in_order(entry.source)),
     )
 
 

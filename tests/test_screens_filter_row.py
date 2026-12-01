@@ -15,10 +15,13 @@ from textual.widgets import Button, Input, OptionList, Select, Static
 from ars_magica_manager import arts, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose
+from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import Character
+from ars_magica_manager.tui.screens.fields import FieldsDialog
+from ars_magica_manager.tui.screens.prompts import terminal_fields
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -197,6 +200,34 @@ async def test_the_terminal_virtue_picker_searches_its_side_and_f3_shows_everyth
         assert picker.query_one("#picker-search", Input).placeholder == prompt
         f3 = picker.active_bindings.get("f3")
         assert f3 is not None and f3.binding.description == "Show everything"
+
+
+async def test_a_devices_shape_and_material_field_opens_the_filtered_picker() -> None:
+    form = FieldsDialog(
+        "Add a Shape & Material bonus",
+        terminal_fields(
+            device_forms.bonus_fields(
+                None, attunement=False, year=1220, season="Spring"
+            )
+        ),
+    )
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        app.push_screen(form)
+        await pilot.pause()
+        form.query_one("#fld-catalog", Button).press()
+        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        picker = app.screen
+        assert isinstance(picker, ChooseScreen)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert picker.query_one("#picker-search", Input).placeholder == (
+            "Search shapes and materials…"
+        )
+        total = _count(picker)[1]
+        book = picker.query_one("#choose-filter-0", Select)
+        assert str(book.prompt) == "Any Book"
+        book.value = "Houses of Hermes: Mystery Cults"
+        assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < total)
 
 
 async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:

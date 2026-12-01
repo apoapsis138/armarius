@@ -2435,6 +2435,8 @@ foot of its details; in the Add list, press `F4`.
 Click **Read in full** under its summary in the inspector, or under the
 preview in the Add list.
 <!-- /gui -->
+The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Category** (General, Academic, Arcane, Martial, Supernatural or Hedge Art, in the book's order) and **Book**. A familiar's Add list, and the one that chooses a specialist's Ability for a new covenant, have the same two.
+
 **Divination** (Supernatural) is given at 1 by Divination & Augury or Hermetic Dream Interpreter. A magus with either may buy it at creation (The Mysteries Revised Edition pp. 59, 62).
 
 Abilities from supplements are listed only while their book is in play, such as the Divine's Holy Powers and Methods, Mythic Herbalism or Mechanica of Heron. **Hedge Art** is the category for a hedge tradition's Arts, such as the learned elementalists' Elementalist Fire. Like a Supernatural Ability, one is learned through the Virtue that grants it.
