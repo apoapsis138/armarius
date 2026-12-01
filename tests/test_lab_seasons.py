@@ -355,7 +355,7 @@ async def test_e_on_the_lab_planning_tab_invents_a_spell_started_from_one():
         screen.set_activity(lab_seasons.INVENT)
         await pilot.pause()
         header = _text(screen, "#inv-header")
-        assert header == "Invent a spell -- Tiberius in Tower, Spring 1220"
+        assert header == "Invent a spell — Tiberius in Tower, Spring 1220"
         screen._start_from("ward")
         await pilot.pause()
         assert screen.query_one("#inv-name", Input).value == "Hot Ward"
