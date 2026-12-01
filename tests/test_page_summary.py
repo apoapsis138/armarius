@@ -243,8 +243,21 @@ def test_a_worksheet_whose_checks_all_pass_says_it_can_move_to_play(
 ) -> None:
     saga = everything_saga()
     record = saga.characters[0]
+    record.in_creation = True
     monkeypatch.setattr(ws, "next_step", lambda *_: None)
     assert ps.worksheet(saga, record).facts == (Fact("Next step", "Move to In Play"),)
+
+
+def test_an_in_play_worksheet_whose_checks_all_pass_has_no_move_to_make(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = everything_saga()
+    record = saga.characters[0]
+    record.in_creation = False
+    monkeypatch.setattr(ws, "next_step", lambda *_: None)
+    assert ps.worksheet(saga, record).facts == (
+        Fact("Next step", "None: every check passes"),
+    )
 
 
 def test_every_kind_has_a_summary_with_facts() -> None:
