@@ -138,7 +138,7 @@ def test_add_a_virtues_type_and_tier_chips_and_category_drop_down() -> None:
 
     category = dialog.bar.controls[cf.CATEGORY]
     assert isinstance(category, QComboBox)
-    assert category.currentText() == "Any Category"
+    assert category.currentText() == "Any category"
     category.setCurrentIndex(category.findData("Hermetic"))
     shown = dialog.shown()
     assert 0 < _count(dialog)[0] == len(shown) < major_flaws
@@ -170,7 +170,7 @@ def test_add_an_abilitys_category_drop_down_narrows_the_list() -> None:
     total = _count(dialog)[1]
     category = dialog.bar.controls[cf.CATEGORY]
     assert isinstance(category, QComboBox)
-    assert category.currentText() == "Any Category"
+    assert category.currentText() == "Any category"
     category.setCurrentIndex(category.findData("Martial"))
     shown = dialog.shown()
     assert 0 < _count(dialog)[0] == len(shown) < total
@@ -439,7 +439,7 @@ def test_the_activities_type_filter_narrows_them_to_one_heading() -> None:
     assert isinstance(dialog, ChooseDialog)
     assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
     kind = dialog.bar.controls[cf.TYPE]
-    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Type"
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any type"
     # Chosen as a player would: the drop-down clicked, then the arrow keys.
     QTest.mouseClick(kind, Qt.MouseButton.LeftButton)
     QTest.keyClick(kind, Qt.Key.Key_Escape)

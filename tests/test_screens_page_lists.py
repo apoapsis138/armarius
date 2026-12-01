@@ -388,7 +388,7 @@ async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
         shown, total = _count(view, "region")
         assert shown == total > 1
         kind = view.query_one(f"#region-filter-{KIND}", Select)
-        assert str(kind.prompt) == "Any Kind"
+        assert str(kind.prompt) == "Any kind"
         # The saga's one region offers no choice (Facet.shows): hidden.
         assert not view.query_one(f"#region-filter-{REGION}", Select).display
         kind.value = "Town"

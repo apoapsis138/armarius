@@ -71,7 +71,7 @@ async def test_add_a_spells_filter_row_narrows_the_list_and_clears() -> None:
 
         # Ritual or Formulaic, either alone, as the desktop's two chips.
         kind = picker.query_one("#choose-filter-3", Select)
-        assert str(kind.prompt) == "Any Type"
+        assert str(kind.prompt) == "Any type"
         kind.value = "Ritual"
         assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < ignem)
         rituals = _count(picker)[0]
@@ -151,7 +151,7 @@ async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
         assert await wait_until(pilot, lambda: _listed(picker))
         total = _count(picker)[1]
         kind = picker.query_one("#choose-filter-0", Select)
-        assert str(kind.prompt) == "Any Kind"
+        assert str(kind.prompt) == "Any kind"
         kind.value = "Grog"
         assert await wait_until(pilot, lambda: _count(picker) == (grogs, total))
         assert len(picker.shown_ids()) == grogs
@@ -212,7 +212,7 @@ async def test_add_a_virtues_type_tier_and_show_everything_in_the_terminal() -> 
         assert await wait_until(pilot, lambda: _listed(picker))
         total = _count(picker)[1]
         kind = picker.query_one("#choose-filter-0", Select)
-        assert str(kind.prompt) == "Any Type"
+        assert str(kind.prompt) == "Any type"
         kind.value = "Flaw"
         assert await wait_until(pilot, lambda: 0 < _count(picker)[0] < total)
         flaws = _count(picker)[0]

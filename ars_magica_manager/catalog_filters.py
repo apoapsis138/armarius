@@ -287,9 +287,21 @@ def as_chips(values: list[str]) -> bool:
     return 2 <= len(values) <= CHIPS_AT_MOST
 
 
+#: The game's terms a filter may be named for, which keep their capital
+#: in the bar's words ("Any Form", "Any Tribunal", "Any Book"); every
+#: other word a filter is named for is lower case there ("Any region",
+#: "Any type").
+GAME_TERMS: frozenset[str] = frozenset(
+    {"Technique", "Form", "Art", "Tribunal", "House", "Book"}
+)
+_GAME_TERMS_BY_LOWER = {term.lower(): term for term in GAME_TERMS}
+
+
 def any_label(name: str) -> str:
-    """A filter's words with nothing chosen: "Any Form"."""
-    return f"Any {name}"
+    """A filter's words with nothing chosen, capitalising only a game
+    term (GAME_TERMS): "Any Form", "Any Tribunal", but "Any region"."""
+    words = (_GAME_TERMS_BY_LOWER.get(w.lower(), w.lower()) for w in name.split())
+    return " ".join(("Any", *words))
 
 
 def count(shown: int, total: int) -> str:
