@@ -19,6 +19,8 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
+    QFontMetricsF,
+    QResizeEvent,
     QTextCharFormat,
     QTextCursor,
     QTextDocument,
@@ -39,13 +41,35 @@ from PySide6.QtWidgets import (
 from .. import help_text as ht
 from . import pictures
 from .pages import page_header
-from .style.tokens import L, M, S
+from .style.pieces import data_font, serif
+from .style.tokens import DATA, VALUE, L, M, S
 from .themes import Palette
 
 #: The list's group headings, as the terminal's Help names them.
 _HERE_HEADING = "THIS SCREEN"
 #: An entry's topic id, on its list item.
 _TOPIC = Qt.ItemDataRole.UserRole
+#: The page's measure: about this many characters to a line, as a book's.
+MEASURE = 75
+
+
+class MeasuredPage(QTextBrowser):
+    """Help's page: the body in the book face at the value size, set to
+    about MEASURE characters a line in a column centred in the space."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setFont(serif(VALUE))
+        self.document().setDefaultFont(serif(VALUE))
+
+    def measure(self) -> int:
+        """The column's width, in pixels."""
+        return round(QFontMetricsF(serif(VALUE)).averageCharWidth() * MEASURE)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        side = max(0, (self.width() - self.measure()) // 2)
+        self.setViewportMargins(side, 0, side, 0)
+        super().resizeEvent(event)
 
 
 class HelpPage(QWidget):
@@ -98,7 +122,7 @@ class HelpPage(QWidget):
         self.note.setStyleSheet(f"color:{p['text-warning']};")
         self.note.hide()
         column.addWidget(self.note)
-        self.page = QTextBrowser()
+        self.page = MeasuredPage()
         self.page.setOpenLinks(False)
         self.page.anchorClicked.connect(self._link)
         self.page.setStyleSheet(
@@ -200,12 +224,16 @@ class HelpPage(QWidget):
 
     def _rubricate(self) -> None:
         """Set the page's headings in the serif, in the heading colour,
-        as the rest of the app's are."""
+        as the rest of the app's are, and its code and key names in the
+        data face."""
         heading = QTextCharFormat()
         heading.setForeground(QColor(self.p["heading"]))
         heading.setFontFamilies([pictures.SERIF])
         link = QTextCharFormat()
         link.setForeground(QColor(self.p["primary"]))
+        code = QTextCharFormat()
+        code.setFont(data_font(DATA))
+        code.setFontFixedPitch(False)
         block = self.page.document().begin()
         while block.isValid():
             if block.blockFormat().headingLevel():
@@ -215,14 +243,15 @@ class HelpPage(QWidget):
             fragments = block.begin()
             while not fragments.atEnd():
                 fragment = fragments.fragment()
-                if fragment.isValid() and fragment.charFormat().isAnchor():
+                found = fragment.charFormat() if fragment.isValid() else None
+                if found is not None and (found.isAnchor() or found.fontFixedPitch()):
                     cursor = QTextCursor(self.page.document())
                     cursor.setPosition(fragment.position())
                     cursor.setPosition(
                         fragment.position() + fragment.length(),
                         QTextCursor.MoveMode.KeepAnchor,
                     )
-                    cursor.mergeCharFormat(link)
+                    cursor.mergeCharFormat(link if found.isAnchor() else code)
                 fragments += 1
             block = block.next()
 
