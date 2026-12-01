@@ -66,6 +66,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QVBoxLayout,
     QWidget,
+    QWidgetItem,
 )
 
 from .. import artwork, seat, viewing
@@ -220,6 +221,15 @@ class FlowLayout(QLayout):
 
     def takeAt(self, index: int) -> QLayoutItem | None:
         return self._items.pop(index) if 0 <= index < len(self._items) else None
+
+    def replace(self, old: QWidget, new: QWidget) -> None:
+        """Put `new` where `old` was in the row, and let `old` go."""
+        at = next(i for i, item in enumerate(self._items) if item.widget() is old)
+        self.addChildWidget(new)
+        self._items[at] = QWidgetItem(new)
+        old.hide()
+        old.deleteLater()
+        self.invalidate()
 
     def expandingDirections(self) -> Qt.Orientation:
         return Qt.Orientation(0)

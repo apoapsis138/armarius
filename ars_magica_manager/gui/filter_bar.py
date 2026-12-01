@@ -7,7 +7,8 @@ don't fit.
 Each kind of filter draws its own way (Builder over the declaration): a
 facet of 2 to 4 values as chips, filled when chosen; a facet of more, or
 one declared never chips (Book), as a drop-down; a level range as From
-and To; a tick as a check box.
+and To; a tick as a check box. A facet whose values change in number (Show
+everything) is drawn again by the same rule.
 """
 
 from __future__ import annotations
@@ -106,27 +107,7 @@ class FilterBar(QWidget):
     def _add(self, each: Filter, found: list[str]) -> None:
         if isinstance(each, Facet):
             values = each.values(found)
-            if each.draws_as_chips(values):
-                holder = QWidget()
-                QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
-                self.controls[each.name] = holder
-                self._chips[each] = values
-                self._draw_chips(each, values)
-                self.row.addWidget(holder)
-                self._show_facet(each, values)
-                return
-            combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
-            # As wide as "Any Technique", not as its longest value (a
-            # book's whole title), so the row fits the picker's width.
-            combo.setSizeAdjustPolicy(
-                QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
-            )
-            combo.setMinimumContentsLength(len(cf.any_label(each.name)))
-            combo.currentIndexChanged.connect(
-                lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
-            )
-            self.controls[each.name] = combo
-            self.row.addWidget(combo)
+            self.row.addWidget(self._facet_control(each, values))
             self._show_facet(each, values)
         elif isinstance(each, LevelRange):
             low, high = level_box(f"{each.name} from"), level_box("to")
@@ -149,6 +130,30 @@ class FilterBar(QWidget):
             tick.toggled.connect(lambda on, name=each.name: self._set(name, on))
             self.controls[each.name] = tick
             self.row.addWidget(tick)
+
+    def _facet_control(self, each: Facet, values: list[str]) -> QWidget:
+        """`each`'s control for `values`, chips or a drop-down as their
+        number says, kept in `controls` by its name."""
+        if each.draws_as_chips(values):
+            holder = QWidget()
+            QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
+            self.controls[each.name] = holder
+            self._chips[each] = values
+            self._draw_chips(each, values)
+            return holder
+        self._chips.pop(each, None)
+        combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
+        # As wide as "Any Technique", not as its longest value (a book's
+        # whole title), so the row fits the picker's width.
+        combo.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        combo.setMinimumContentsLength(len(cf.any_label(each.name)))
+        combo.currentIndexChanged.connect(
+            lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
+        )
+        self.controls[each.name] = combo
+        return combo
 
     def _show_facet(self, each: Facet, values: list[str]) -> None:
         """Show `each` only while it offers a choice (Facet.shows); hidden,
@@ -218,6 +223,11 @@ class FilterBar(QWidget):
             if not isinstance(each, Facet):
                 continue
             values = each.values(filter_values(choices, each.name))
+            if each.draws_as_chips(values) != (each in self._chips):
+                # Chips or a drop-down as the values now number, as if
+                # the bar were built with them.
+                old = self.controls[each.name]
+                self.row.replace(old, self._facet_control(each, values))
             control = self.controls[each.name]
             self._show_facet(each, values)
             if each in self._chips:

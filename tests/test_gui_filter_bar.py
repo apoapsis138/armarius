@@ -302,6 +302,29 @@ def test_a_filter_of_one_value_is_hidden_until_show_everything_adds_more() -> No
 
 
 @pytest.mark.usefixtures("app")
+def test_a_filter_show_everything_brings_back_follows_the_chips_rule() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
+    assert add is not None
+    dialog = _dialog(add())
+    dialog.show()
+    # Show everything adds the animal Qualities: Type has two values, so
+    # it comes back as chips, as it would have been with them from the start.
+    dialog.everything.setChecked(True)
+    kind = dialog.bar.controls[cf.TYPE]
+    assert not isinstance(kind, QComboBox)
+    assert kind.isVisibleTo(dialog)
+    everything = _count(dialog)[0]
+    quality = next(b for b in kind.findChildren(QPushButton) if b.text() == "Quality")
+    quality.click()
+    assert 0 < _count(dialog)[0] < everything
+    dialog.everything.setChecked(False)
+    assert not dialog.bar.controls[cf.TYPE].isVisibleTo(dialog)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_nothing_matching_says_what_to_do() -> None:
     dialog = _add_a_spell()
     dialog.search.setText("no spell is called this")
