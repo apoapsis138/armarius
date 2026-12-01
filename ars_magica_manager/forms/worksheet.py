@@ -466,12 +466,9 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
     books in play, not hidden), replacing any other; Show everything lists
     the rest, each with why."""
     books = sourcebooks.saga_books(saga)
+    ids = cc.mythic_status_ids()
     statuses = sorted(
-        (
-            entry
-            for entry in catalog.load_virtue_flaw_catalog()
-            if entry.id in cc.mythic_status_ids()
-        ),
+        (entry for entry in catalog.load_virtue_flaw_catalog() if entry.id in ids),
         key=lambda entry: entry.name,
     )
 

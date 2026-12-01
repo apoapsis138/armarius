@@ -168,6 +168,22 @@ def test_show_everything_keeps_each_form_under_one_heading():
     }
 
 
+def test_an_extra_entry_with_no_heading_value_goes_under_not_offered():
+    # Headed by Kind, Show everything's entry with no Kind doesn't slip in
+    # unmarked after the last Kind's entries.
+    step = Choose(
+        "Pick",
+        list,
+        lambda _v: None,
+        headings="Kind",
+        filters=("Kind",),
+        kind=commands.PickerKind.RECORD,
+    )
+    kindless = Choice("Stray", 9)
+    assert commands.heading(step, kindless, offered=False) == commands.NOT_OFFERED
+    assert commands.heading(step, kindless) == ""
+
+
 def test_a_search_lists_the_entries_it_names_first_under_each_heading():
     entries = [
         Choice("Arcane Lore  [dim]fire[/]", 0, search="fire"),
@@ -323,6 +339,23 @@ def test_mythic_status_shows_everything_with_why_each_is_not_offered():
     assert "(hidden in this saga)" in why["vf_nephilim"].label
     assert "Not offered: hidden in this saga" in why["vf_nephilim"].detail
     assert "vf_faerie_doctor" not in why
+
+
+def test_mythic_status_reads_the_status_virtues_once(monkeypatch):
+    # Not once per catalog entry: that walk of the catalog per entry is a
+    # pause on every click.
+    saga, _, _ = _add_a_virtue()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    calls = []
+    every = worksheet_forms.cc.mythic_status_ids
+
+    def counted() -> set[str]:
+        calls.append(1)
+        return every()
+
+    monkeypatch.setattr(worksheet_forms.cc, "mythic_status_ids", counted)
+    worksheet_forms.mythic_status(saga, magus)
+    assert len(calls) == 1
 
 
 def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():

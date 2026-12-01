@@ -466,13 +466,13 @@ def passes(
 def heading(step: Choose, choice: Choice, offered: bool = True) -> str:
     """The heading `choice` is listed under: its value of the step's
     headings filter, or its catalog's; "" for a list declaring none (a
-    filter alone heads nothing). In a list with none, an entry only Show
-    everything lists (not `offered`) goes under NOT_OFFERED."""
+    filter alone heads nothing). An entry only Show everything lists (not
+    `offered`) with no heading of its own goes under NOT_OFFERED, so it
+    never reads as one of the last heading's."""
     declared = _declared(step)
     by = step.headings or (declared.headings if declared is not None else "")
-    if by:
-        return facet(choice, by)
-    return "" if offered else NOT_OFFERED
+    under = facet(choice, by) if by else ""
+    return under or ("" if offered else NOT_OFFERED)
 
 
 def a_to_z(
