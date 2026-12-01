@@ -83,6 +83,7 @@ from .widgets import (
     Codex,
     chip_row,
     clear_layout,
+    discard,
     serif,
     text,
 )
@@ -607,11 +608,7 @@ class HeaderGrid(QLayout):
         assert where in self.PLACES
         old = self._items.pop(where, None)
         if old is not None and (gone := old.widget()) is not None:
-            # Hidden first: a widget placed since events were last handled
-            # is still to be shown, and would open as a window of its own.
-            gone.hide()
-            gone.setParent(None)
-            gone.deleteLater()
+            discard(gone)
         self.addChildWidget(widget)
         self._items[where] = QWidgetItem(widget)
         self.invalidate()

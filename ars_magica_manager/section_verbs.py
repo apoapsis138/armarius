@@ -432,8 +432,8 @@ _PLAIN_WORDS = frozenset({"Save", "Add", "Confirm"})
 
 def worded(step: Any, word: str) -> Any:
     """`step` with `word` on the main button of each form it leads to
-    (through a choice, a question, a step done at once or a Next), where that button says no
-    action of its own (_PLAIN_WORDS)."""
+    (through a choice, a question, a step done at once or a Next), where
+    that button says no action of its own (_PLAIN_WORDS)."""
     if isinstance(step, Form):
         on_values = step.apply
         return replace(

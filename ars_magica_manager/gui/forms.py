@@ -366,7 +366,10 @@ class FieldsDialog(FormWindow):
         #: was marked.
         self._tied: list[tuple[QLabel, str]] = []
         for key, (label, _shown) in self.rows.items():
-            if key in self.inputs and (target := _takes_focus(self.inputs[key])):
+            if (
+                key in self.inputs
+                and (target := _takes_focus(self.inputs[key])) is not None
+            ):
                 label.setBuddy(target)
                 self._tied.append((label, label.text()))
         self._mark_letters()

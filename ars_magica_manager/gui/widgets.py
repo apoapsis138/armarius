@@ -171,14 +171,22 @@ def chip_row(
     return row
 
 
+def discard(widget: QWidget) -> None:
+    """Take `widget` off the page and delete it once events are handled.
+    Hidden first: one placed since events were last handled is still to be
+    shown, and unparented would open as a window of its own."""
+    widget.hide()
+    widget.setParent(None)
+    widget.deleteLater()
+
+
 def clear_layout(holder: QLayout) -> None:
     """Take every widget out of `holder`, to be drawn again."""
     while holder.count():
         item = holder.takeAt(0)
         old = item.widget() if item is not None else None
         if old is not None:
-            old.setParent(None)
-            old.deleteLater()
+            discard(old)
 
 
 class FlowLayout(QLayout):
@@ -796,11 +804,7 @@ class Inspector(QFrame):
         and `extra` under the words (pictures of the choices)."""
         self._ink_in()
         if self.extra is not None:
-            # Hidden first: one put here since events were last handled is
-            # still to be shown, and would open as a window of its own.
-            self.extra.hide()
-            self.extra.setParent(None)
-            self.extra.deleteLater()
+            discard(self.extra)
         self.extra = extra
         if extra is not None:
             self.under.insertWidget(1, extra)
