@@ -442,3 +442,18 @@ def test_opening_a_magus_who_lacks_the_kept_book_keeps_it_for_the_rest() -> None
     sheet = _sheet(_magus_saga())
     sheet.spell_bar.search.setText("pilum")
     assert settings.load_settings()["page_filters"] == kept
+
+
+@pytest.mark.usefixtures("app")
+def test_opening_a_magus_whose_spells_are_all_of_the_kept_book_keeps_it() -> None:
+    # Every spell of this magus is the core book's, so Book narrows nothing
+    # and is left off the bar; opening them still writes nothing.
+    kept = {pls.CHARACTER_SPELLS.key: {cf.BOOK: "Ars Magica Definitive Edition"}}
+    settings.update_settings(page_filters=kept)
+    saga = _magus_saga()
+    magus = saga.characters[0]
+    magus.spells_known = [k for k in magus.spells_known if k.spell_id != "spell1"]
+    sheet = _sheet(saga)
+    assert not sheet.spell_bar.controls[cf.BOOK].isVisibleTo(sheet.spell_bar)
+    assert _count(sheet.spell_bar) == (2, 2)
+    assert settings.load_settings()["page_filters"] == kept

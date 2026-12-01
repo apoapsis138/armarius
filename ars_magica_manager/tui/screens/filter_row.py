@@ -94,8 +94,13 @@ class FilterRow(Vertical):
         self.filters = tuple(filters)
         self.prefix = prefix
         self._choices = list(choices)
-        #: What each filter wants, by name (its blank: any).
+        #: What each filter wants, by name (its blank: any); a hidden
+        #: facet's (Facet.shows) is any from the start, as a page list
+        #: fills its list before the row is drawn.
         self.chosen: dict[str, Any] = blank(self.filters) | (chosen or {})
+        for each in self.filters:
+            if isinstance(each, Facet) and not self._shows(each):
+                self.chosen[each.name] = None
 
     def compose(self) -> ComposeResult:
         with Horizontal(id=f"{self.prefix}-filters", classes="filter-controls"):
@@ -119,9 +124,9 @@ class FilterRow(Vertical):
                         compact=True,
                         **kept,
                     )
-                    # A facet nothing listed has (a Tribunal's lands before
-                    # any place names one) offers nothing to choose.
-                    select.display = bool(values)
+                    # One value or none narrows nothing (Facet.shows):
+                    # hidden.
+                    select.display = each.shows([v for _words, v in values])
                     yield select
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
@@ -138,8 +143,21 @@ class FilterRow(Vertical):
         # Clear filters and the count share the line under the row, which
         # a spell picker's five filters fill at 120 columns.
         with Horizontal(id=f"{self.prefix}-count-row", classes="filter-count-row"):
-            yield Button("Clear filters", id=f"{self.prefix}-clear", compact=True)
+            clear = Button("Clear filters", id=f"{self.prefix}-clear", compact=True)
+            clear.display = self._any_shown()
+            yield clear
             yield Static(id=f"{self.prefix}-count", classes="filter-count")
+
+    def _any_shown(self) -> bool:
+        """Whether some filter is on show: a range, a tick, or a facet
+        offering a choice."""
+        return any(
+            not isinstance(each, Facet) or self._shows(each) for each in self.filters
+        )
+
+    def _shows(self, each: Facet) -> bool:
+        """Whether `each` is on show over the entries now (Facet.shows)."""
+        return each.shows(_values(each, self._choices))
 
     def narrowed(self) -> bool:
         """Whether any filter is set."""
@@ -150,8 +168,9 @@ class FilterRow(Vertical):
 
     def offer(self, choices: Sequence[Choice]) -> bool:
         """Offer each facet's drop-down the values `choices` have (a
-        picker's F3 adding books out of play), keeping what is chosen;
-        whether a value chosen is no longer offered (and so let go)."""
+        picker's F3 adding books out of play), keeping what is chosen; a
+        facet left with one value is hidden, and one given more shown.
+        Whether a value chosen is no longer offered (and so let go)."""
         self._choices = list(choices)
         dropped = False
         with self.prevent(Select.Changed):
@@ -160,14 +179,16 @@ class FilterRow(Vertical):
                     continue
                 values = facet_options(each, choices)
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
+                offered = [v for _words, v in values]
+                select.display = shown = each.shows(offered)
                 kept = self.chosen[each.name]
                 select.set_options([(escape(words), v) for words, v in values])
-                select.display = bool(values)
-                if kept in (v for _words, v in values):
+                if shown and kept in offered:
                     select.value = kept
                 elif kept is not None:
                     self.chosen[each.name] = None
                     dropped = True
+        self.query_one(f"#{self.prefix}-clear", Button).display = self._any_shown()
         return dropped
 
     def next_value(self) -> None:
@@ -176,10 +197,10 @@ class FilterRow(Vertical):
         first = self.filters[0] if self.filters else None
         if not isinstance(first, Facet):
             return
-        values: list[str | None] = [
-            None,
-            *(v for _words, v in facet_options(first, self._choices)),
-        ]
+        offered = _values(first, self._choices)
+        if not first.shows(offered):
+            return
+        values: list[str | None] = [None, *offered]
         now = self.chosen[first.name]
         at = values.index(now) if now in values else 0
         following = values[(at + 1) % len(values)]
@@ -243,6 +264,11 @@ class FilterRow(Vertical):
         if event.button.id == f"{self.prefix}-clear":
             event.stop()
             self.clear()
+
+
+def _values(each: Facet, choices: Sequence[Choice]) -> list[str]:
+    """The values the facet `each` offers over `choices`, in its order."""
+    return [value for _words, value in facet_options(each, choices)]
 
 
 class PageListBar(Vertical):

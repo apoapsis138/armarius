@@ -1,0 +1,1 @@
+**Filter guidelines, activities and spell templates like the rest.** Choosing a spell guideline offers Technique, Form and Book, still headed by Form; one the Definitive Edition prints too is found under either book. The activity list keeps Type, Book and Recent, Book now a drop-down. Start from, when inventing a spell, adds Add a spell's filters after From.

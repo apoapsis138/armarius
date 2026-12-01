@@ -10,7 +10,7 @@ Show everything, the fourth, is the picker's own (commands.Choose.others).
 
 `CATALOGS` is the registry: a catalog picker (commands.Choose of kind
 CATALOG) takes its filters, in bar order, and its headings from its
-catalog's entry here.
+catalog's entry here, and never names its own (Choose refuses them).
 """
 
 from __future__ import annotations
@@ -39,6 +39,8 @@ def nothing_matches(can_show_more: bool) -> str:
 
 #: Why Show everything marks an entry: its book isn't in play.
 OUT_OF_PLAY = "book not in play"
+#: Why Show everything marks an entry: the saga hides it.
+HIDDEN_HERE = "hidden in this saga"
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,13 @@ class Facet:
 
     def passes(self, value: str, wanted: str | None) -> bool:
         return wanted is None or value == wanted
+
+    def shows(self, values: list[str]) -> bool:
+        """Whether this facet, offering `values`, is drawn at all: one of
+        a single value (every Virtue on Add a Virtue) is hidden, and wants
+        any. Choosing it would narrow nothing where every entry has a value
+        for it; it would only leave out an entry that has none."""
+        return len(values) > 1
 
     def draws_as_chips(self, values: list[str]) -> bool:
         """Whether this facet, offering `values`, is drawn as chips
@@ -212,9 +221,25 @@ BOON_HOOK_CATEGORIES: tuple[str, ...] = (
 #: drop-down, as a title is too long for a chip.
 BOOK_FACET = Facet(BOOK, alphabetical=True, chips=False)
 
+#: The spells' filters, in bar order: a spell picker's, and a spell
+#: template picker's after From.
+SPELL_FILTERS: tuple[Filter, ...] = (
+    Facet(TECHNIQUE, TECHNIQUES),
+    Facet(FORM, FORMS),
+    LevelRange(LEVEL),
+    Facet(TYPE, (RITUAL, FORMULAIC)),
+    BOOK_FACET,
+)
+
+#: A spell template picker's own filter, which heads it: whether the
+#: magus knows the spell already or it is any other.
+FROM = "From"
+
 #: Each catalog's filters and headings, by the catalog a picker names
-#: (commands.Choose.catalog).
+#: (commands.Choose.catalog): every catalog a picker names has an entry,
+#: one with no filters too (a guard test checks).
 CATALOGS: dict[str, CatalogFilters] = {
+    "activities": CatalogFilters((Facet(TYPE), BOOK_FACET), headings=TYPE),
     "abilities": CatalogFilters(
         (Facet(CATEGORY, ABILITY_CATEGORIES, alphabetical=True), BOOK_FACET)
     ),
@@ -234,14 +259,23 @@ CATALOGS: dict[str, CatalogFilters] = {
             BOOK_FACET,
         ),
     ),
-    "spells": CatalogFilters(
-        (
-            Facet(TECHNIQUE, TECHNIQUES),
-            Facet(FORM, FORMS),
-            LevelRange(LEVEL),
-            Facet(TYPE, (RITUAL, FORMULAIC)),
-            BOOK_FACET,
-        ),
+    # Catalogs with no filters: A-Z, search alone.
+    **{
+        name: CatalogFilters(())
+        for name in (
+            "childhoods",
+            "covenant_situations",
+            "goods",
+            "lab_virtues_flaws",
+            "neighbour_kinds",
+            "traditions",
+            "training_packages",
+        )
+    },
+    "spells": CatalogFilters(SPELL_FILTERS, headings=FORM),
+    "spell_templates": CatalogFilters((Facet(FROM), *SPELL_FILTERS), headings=FROM),
+    "spell_guidelines": CatalogFilters(
+        (Facet(TECHNIQUE, TECHNIQUES), Facet(FORM, FORMS), BOOK_FACET),
         headings=FORM,
     ),
 }

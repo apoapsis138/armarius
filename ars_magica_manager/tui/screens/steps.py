@@ -36,6 +36,7 @@ from ...commands import (
     bar,
     heading,
     in_headings,
+    name_first,
     passes,
     steps,
 )
@@ -117,7 +118,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         listed = self._listed()
         found = [
             entry
-            for entry in in_headings(self.step, listed)
+            for entry in in_headings(self.step, listed, len(self.choices))
             if passes(listed[entry], self.chosen, self.filters)
         ]
         if self._filtering():
@@ -125,9 +126,16 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         return [entry for entry in self._entries if self._is_recent(entry)] + found
 
     def _match(self, entries: list[int], needle: str) -> list[int]:
-        return super()._match(
+        """Those the search matches, the ones it names first under each
+        heading (name_first)."""
+        found = super()._match(
             [entry for entry in entries if not self._is_recent(entry)], needle
         )
+        every = self._all()
+        order = name_first(
+            [every[e] for e in found], [needle], [self._heading(e) for e in found]
+        )
+        return [found[i] for i in order]
 
     def _filled(self, shown: list[int]) -> None:
         if self.filters:
@@ -141,9 +149,9 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
             self.run_worker(self._refilter(), exclusive=True, group="picker-books")
 
     def _heading(self, entry: int) -> str:
-        return (
-            RECENT if self._is_recent(entry) else heading(self.step, self._all()[entry])
-        )
+        if self._is_recent(entry):
+            return RECENT
+        return heading(self.step, self._all()[entry], entry < len(self.choices))
 
     def _compose_filters(self) -> ComposeResult:
         if self.filters:

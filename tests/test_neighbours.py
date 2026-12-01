@@ -236,9 +236,7 @@ def test_the_region_s_lists_narrow_to_a_region_a_kind_and_a_search():
         saga, blank(page.filters) | {"Region": "siebengebirge", "Kind": "Lord"}
     )
     assert region_sheet.group_grid(saga, "lords").rows == []
-    assert region_sheet.group_grid(saga, "lords").empty == (
-        "Nothing matches: clear the filters."
-    )
+    assert region_sheet.group_grid(saga, "lords").empty == pls.NOTHING_MATCHES
     assert neighbour_filter.describe(saga) == "Lord, in The Siebengebirge"
     # The search narrows the lists too, and Edit counts the rows it leaves.
     neighbour_filter.choose(saga, blank(page.filters), "gott")
@@ -291,6 +289,8 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     assert bar.count.text() == f"{total} of {total}"
     # No place names a Tribunal's lands: that filter offers nothing.
     assert bar.controls["Tribunal"].isHidden()
+    # The saga's one region offers no choice either (Facet.shows).
+    assert bar.controls["Region"].isHidden()
     kind = bar.controls["Kind"]
     assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Kind"
     # Chosen as a player would: the drop-down clicked, then the arrow keys.

@@ -23,6 +23,8 @@ from ..sheets import region as region_sheet
 
 #: A Link's kind as Go To heads it.
 _LINK_HEADING = "Links"
+#: Go To's filter, which heads its list: what the page names each as.
+NAMED_AS = "Named as"
 
 
 def _facts(saga: Saga, record: Any) -> list[Fact]:
@@ -88,12 +90,13 @@ def go_to(saga: Saga, record: Any) -> Command:
                 escape(each.name),
                 each,
                 f"[$label]{escape(label)}[/]",
-                facets=(("Named as", label),),
+                facets=((NAMED_AS, label),),
             )
             for label, each in named
         ],
         Go,
-        filters=("Named as",),
+        filters=(NAMED_AS,),
+        headings=NAMED_AS,
         help_id="go-to",
         kind=PickerKind.RECORD,
     )
