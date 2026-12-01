@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from .. import (
     artwork,
+    battle_muster,
     battles,
     conflicts,
     creatures,
@@ -91,6 +92,7 @@ from .widgets import (
     edit_button,
     scrolling_page,
     serif,
+    set_anchor,
     text,
 )
 
@@ -867,11 +869,14 @@ def battle_card(
                 lambda: run(conflicts.command(saga, "conflict_battle_event", index)),
                 "combat",
             ),
-            edit_button(
-                "Muster and Aftermath",
-                p,
-                lambda: run(conflicts.command(saga, "battle_muster", index)),
-                "players",
+            set_anchor(
+                edit_button(
+                    battle_muster.TITLE,
+                    p,
+                    lambda: run(conflicts.command(saga, "battle_muster", index)),
+                    "players",
+                ),
+                battle_muster.ANCHOR,
             ),
         ]
     )

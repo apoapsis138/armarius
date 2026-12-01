@@ -1282,6 +1282,9 @@ def research_goal_ops(character: Character) -> SectionOps:
 
 # -- Personal Gear --
 
+#: The anchor of the inventory's Add and of the menu it asks.
+INVENTORY_ADD = "inventory_add"
+
 #: The kinds of item a character carries, as Add's first question offers
 #: them.
 INVENTORY_KINDS: list[tuple[str, str]] = [
@@ -1332,7 +1335,7 @@ def inventory_ops(
             lambda: [Choice(label, kind) for label, kind in INVENTORY_KINDS],
             lambda kind: form(kind, None),
             kind=PickerKind.MENU,
-            anchor="Add",
+            anchor=INVENTORY_ADD,
         ),
         edit=lambda index: form(inventory[index].kind, index),
         remove=lambda index: delete(
@@ -1341,4 +1344,5 @@ def inventory_ops(
         rows=lambda: [
             pos.row_label(pos.PossessionEntry(item.kind, item)) for item in inventory
         ],
+        anchor=INVENTORY_ADD,
     )

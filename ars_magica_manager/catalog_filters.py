@@ -27,6 +27,15 @@ CHIPS_AT_MOST = 4
 
 #: What a list says when its search and filters leave nothing.
 NOTHING_MATCHES = "Nothing matches: clear the filters or tick Show everything."
+#: What a list with no Show everything says when nothing is left.
+NOTHING_MATCHES_ALL_SHOWN = "Nothing matches: clear the filters."
+
+
+def nothing_matches(can_show_more: bool) -> str:
+    """What a list says when nothing is left, naming Show everything only
+    where it would list more (the list has it, not yet ticked)."""
+    return NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
+
 
 #: Why Show everything marks an entry: its book isn't in play.
 OUT_OF_PLAY = "book not in play"
@@ -36,11 +45,14 @@ OUT_OF_PLAY = "book not in play"
 class Facet:
     """A filter with one value per entry, chosen from the values the
     entries have: `order` first, in its order, then the others A-Z if
-    `alphabetical`, else in the order the entries first have them."""
+    `alphabetical`, else in the order the entries first have them.
+    `chips` False: always a drop-down, its values too long for chips (a
+    book's whole title)."""
 
     name: str
     order: tuple[str, ...] = ()
     alphabetical: bool = False
+    chips: bool = True
 
     #: Nothing chosen: every entry passes.
     blank: ClassVar[Any] = None
@@ -56,6 +68,12 @@ class Facet:
 
     def passes(self, value: str, wanted: str | None) -> bool:
         return wanted is None or value == wanted
+
+    def draws_as_chips(self, values: list[str]) -> bool:
+        """Whether this facet, offering `values`, is drawn as chips
+        rather than a drop-down: never if declared so, else by their
+        number (as_chips)."""
+        return self.chips and as_chips(values)
 
     def restore(self, saved: object, offered: list[str]) -> str | None:
         """What was wanted, read back from the settings file: a value no
@@ -129,8 +147,9 @@ class CatalogFilters:
     headings: str = ""
 
 
-#: The spells catalog's filters (the names its entries' facets use).
-TECHNIQUE, FORM, LEVEL, RITUAL, BOOK = "Technique", "Form", "Level", "Ritual", "Book"
+#: The spells catalog's filters (the names its entries' facets use; Type
+#: as the Virtues & Flaws').
+TECHNIQUE, FORM, LEVEL, BOOK = "Technique", "Form", "Level", "Book"
 
 #: The filter a record picker offers when its entries mix kinds (a
 #: magus, a companion and a grog), from each entry's value for it.
@@ -139,6 +158,10 @@ KIND = "Kind"
 #: The Virtues & Flaws catalog's filters (the names its entries' facets
 #: use; Book as the spells').
 TYPE, TIER, CATEGORY = "Type", "Tier", "Category"
+
+#: A spell's type: Ritual or Formulaic, "either type of spell" (ArM5 DE
+#: p. 213; Errata p. 10), each its own chip so either can be listed alone.
+RITUAL, FORMULAIC = "Ritual", "Formulaic"
 
 #: The core book's Virtue and Flaw categories, in its order (DE Chapter
 #: 4), offered before the supplements' own, A-Z.
@@ -152,15 +175,51 @@ CORE_CATEGORIES: tuple[str, ...] = (
     "Tainted",
 )
 
+#: The Ability categories in the book's order (DE p. 158), then Hedge
+#: Magic's Hedge Arts.
+ABILITY_CATEGORIES: tuple[str, ...] = (
+    "General",
+    "Academic",
+    "Arcane",
+    "Martial",
+    "Supernatural",
+    "Hedge Art",
+)
+
+#: The Boon and Hook categories in the book's order (Covenants p. 6).
+BOON_HOOK_CATEGORIES: tuple[str, ...] = (
+    "Site",
+    "Fortifications",
+    "Resources",
+    "Residents",
+    "External Relations",
+    "Surroundings",
+)
+
+#: Every catalog's Book filter: the books by title, A-Z, always a
+#: drop-down, as a title is too long for a chip.
+BOOK_FACET = Facet(BOOK, alphabetical=True, chips=False)
+
 #: Each catalog's filters and headings, by the catalog a picker names
 #: (commands.Choose.catalog).
 CATALOGS: dict[str, CatalogFilters] = {
+    "abilities": CatalogFilters(
+        (Facet(CATEGORY, ABILITY_CATEGORIES, alphabetical=True), BOOK_FACET)
+    ),
+    "boons_hooks": CatalogFilters(
+        (
+            Facet(TIER, ("Minor", "Major", "Free")),
+            Facet(CATEGORY, BOON_HOOK_CATEGORIES, alphabetical=True),
+            BOOK_FACET,
+        ),
+    ),
+    "shapes_materials": CatalogFilters((BOOK_FACET,)),
     "virtues_flaws": CatalogFilters(
         (
             Facet(TYPE, ("Virtue", "Flaw", "Quality", "Inferiority")),
             Facet(TIER, ("Minor", "Major", "Free")),
             Facet(CATEGORY, CORE_CATEGORIES, alphabetical=True),
-            Facet(BOOK, alphabetical=True),
+            BOOK_FACET,
         ),
     ),
     "spells": CatalogFilters(
@@ -168,8 +227,8 @@ CATALOGS: dict[str, CatalogFilters] = {
             Facet(TECHNIQUE, TECHNIQUES),
             Facet(FORM, FORMS),
             LevelRange(LEVEL),
-            Tick(RITUAL),
-            Facet(BOOK, alphabetical=True),
+            Facet(TYPE, (RITUAL, FORMULAIC)),
+            BOOK_FACET,
         ),
         headings=FORM,
     ),

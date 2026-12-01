@@ -71,7 +71,12 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     READ_HINT: ClassVar[str] = "[dim]F4: Read in full shows all of it.[/]"
 
     def __init__(self, step: Choose, choices: list[Choice]) -> None:
-        super().__init__(step.title, empty_message=step.empty, things=step.things)
+        super().__init__(
+            step.title,
+            empty_message=step.empty,
+            things=step.things,
+            search_hint=step.search_hint,
+        )
         self.step = step
         self.choices = choices
         self.others = step.others() if step.others is not None else []
@@ -310,6 +315,7 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
             yes_label=step.yes_label,
             yes_variant="error" if deletes else "primary",
             other_labels=step.labels[1:],
+            default_label=step.default,
         )
 
         def handle_confirmed(confirmed: bool | None) -> None:

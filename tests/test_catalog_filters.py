@@ -6,13 +6,17 @@ from __future__ import annotations
 
 from screen_helpers import _sample_saga_with_covenant
 
-from ars_magica_manager import arts, catalog, commands, sourcebooks
+from ars_magica_manager import arts, catalog, commands, models, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choose, Refuse
+from ars_magica_manager.commands import Choice, Choose
+from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import covenant as covenant_forms
+from ars_magica_manager.forms import device as device_forms
+from ars_magica_manager.forms import familiar as familiar_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
-from ars_magica_manager.models import Character, Saga, Spell
+from ars_magica_manager.models import Character, Familiar, Saga, Spell
 
 
 def _add_a_spell() -> tuple[Saga, Character, Choose]:
@@ -31,7 +35,7 @@ def test_add_a_spell_has_the_spells_catalogs_five_filters_headed_by_form():
         "Technique",
         "Form",
         "Level",
-        "Ritual",
+        "Type",
         "Book",
     ]
     headings = list(dict.fromkeys(commands.heading(step, c) for c in step.choices()))
@@ -54,7 +58,7 @@ def _listed(saga: Saga, step: Choose, **wanted: object) -> list[Spell]:
     return [s for s in found if s is not None]
 
 
-def test_a_facet_a_level_range_and_a_tick_each_narrow_add_a_spell():
+def test_facets_and_a_level_range_each_narrow_add_a_spell():
     saga, _, step = _add_a_spell()
 
     def _passing(**wanted: object) -> list[Spell]:
@@ -71,32 +75,35 @@ def test_a_facet_a_level_range_and_a_tick_each_narrow_add_a_spell():
     assert {s.level for s in ten_to_twenty} == {10, 15, 20}
     up_to_five = _passing(Level=(None, 5))
     assert up_to_five and all(s.level is not None and s.level <= 5 for s in up_to_five)
-    rituals = _passing(Ritual=True)
+    # A spell is Formulaic or Ritual, "either type of spell" (ArM5 DE p. 213;
+    # Errata p. 10); either can be listed alone.
+    rituals = _passing(Type="Ritual")
     assert rituals and all(s.ritual for s in rituals)
-    assert len(rituals) < len(every)
-    combined = _passing(Form="Vim", Ritual=True, Level=(20, 40))
+    formulaic = _passing(Type="Formulaic")
+    assert formulaic and not any(s.ritual for s in formulaic)
+    assert len(rituals) + len(formulaic) == len(every)
+    combined = _passing(Form="Vim", Type="Ritual", Level=(20, 40))
     assert combined and all(
         s.form == "Vim" and s.ritual and s.level is not None and 20 <= s.level <= 40
         for s in combined
     )
 
 
-def test_show_everything_lists_spells_out_of_play_and_already_known_with_why():
+def test_show_everything_lists_spells_out_of_play_with_why_but_not_those_known():
     saga, magus, step = _add_a_spell()
-    known = magus.spells_known[0].spell_id
+    known = {k.spell_id for k in magus.spells_known}
     saga.books_in_play = [sourcebooks.CORE]
     out_of_play = next(
-        s.id for s in catalog.load_spell_catalog() if s.source != sourcebooks.CORE
+        s.id
+        for s in catalog.load_spell_catalog()
+        if s.source != sourcebooks.CORE and s.id not in known
     )
     assert step.others is not None
     why = {c.value: c.label for c in step.others()}
     assert "(book not in play)" in why[out_of_play]
-    assert "(already known)" in why[known]
-    assert known not in {c.value for c in step.choices()}
-    # Choosing a spell the magus knows already changes nothing.
-    before = list(magus.spells_known)
-    assert isinstance(step.apply(known), Refuse)
-    assert magus.spells_known == before
+    # A spell the magus knows already is neither offered nor listed.
+    assert not known & why.keys()
+    assert not known & {c.value for c in step.choices()}
 
 
 def test_show_everything_keeps_each_form_under_one_heading():
@@ -219,11 +226,126 @@ def test_every_virtue_picker_offers_the_catalogs_filters():
         assert choices and all(commands.facet(c, "Tier") for c in choices), step.title
 
 
+def _passing(step: Choose, **wanted: object) -> list[Choice]:
+    """The entries `step` lists with `wanted` chosen in its bar."""
+    entries = step.choices()
+    filters = commands.bar(step, entries)
+    chosen = {**commands.blank(filters), **wanted}
+    return [c for c in entries if commands.passes(c, chosen, filters)]
+
+
+def _ability_pickers() -> list[Choose]:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    pickers = [
+        ability_forms.ability_ops(magus.abilities).add,
+        familiar_forms.ability_ops(saga, Familiar(id="f", character_id=magus.id)).add,
+        lambda: worksheet_forms.choose_ability(saga),
+    ]
+    steps = [make() for make in pickers if make is not None]
+    assert all(isinstance(step, Choose) for step in steps)
+    return [step for step in steps if isinstance(step, Choose)]
+
+
+def test_every_ability_picker_has_category_and_book_listed_a_to_z():
+    for step in _ability_pickers():
+        offered = step.choices()
+        assert [f.name for f in commands.bar(step, offered)] == ["Category", "Book"]
+        assert {commands.heading(step, c) for c in offered} == {""}, step.title
+        names = [c.value.name for c in offered]
+        assert names == sorted(names, key=str.lower), step.title
+        martial = [c.value for c in _passing(step, Category="Martial")]
+        assert martial and all(e.category == "Martial" for e in martial)
+        core = [c.value for c in _passing(step, Book="Ars Magica Definitive Edition")]
+        assert core and all(
+            sourcebooks.CORE in sourcebooks.books_of(e.source) for e in core
+        )
+
+
+def test_add_a_boon_or_hook_has_tier_category_and_book_listed_a_to_z():
+    saga = _sample_saga_with_covenant()
+    covenant = saga.covenants[0]
+    for kind in ("Boon", "Hook"):
+        step = covenant_forms.add_boon_hook(saga, covenant, kind)
+        offered = step.choices()
+        assert [f.name for f in commands.bar(step, offered)] == [
+            "Tier",
+            "Category",
+            "Book",
+        ]
+        assert {commands.heading(step, c) for c in offered} == {""}
+        names = [c.value.name for c in offered]
+        assert names == sorted(names, key=str.lower), kind
+        major_site = [c.value for c in _passing(step, Tier="Major", Category="Site")]
+        assert major_site and all(
+            e.tier == "Major" and e.category == "Site" and e.type == kind
+            for e in major_site
+        )
+        covenants = [c.value for c in _passing(step, Book="Covenants")]
+        assert covenants and all("Covenants" in e.source for e in covenants)
+
+
+def _categories(step: Choose) -> list[str]:
+    offered = step.choices()
+    (category,) = [f for f in commands.bar(step, offered) if f.name == "Category"]
+    assert isinstance(category, cf.Facet)
+    return category.values(commands.filter_values(offered, "Category"))
+
+
+def test_ability_categories_come_in_the_books_order():
+    # DE p. 158 (General, Academic, Arcane, Martial, Supernatural), then
+    # Hedge Magic RE's Hedge Arts.
+    book = ["General", "Academic", "Arcane", "Martial", "Supernatural", "Hedge Art"]
+    assert set(cf.ABILITY_CATEGORIES) == set(models.ABILITY_CATEGORIES)
+    for step in _ability_pickers():
+        offered = _categories(step)
+        assert offered == [c for c in book if c in offered], step.title
+
+
+def test_boon_and_hook_categories_come_in_the_books_order():
+    # Covenants p. 6 (its contents, p. 3).
+    book = [
+        "Site",
+        "Fortifications",
+        "Resources",
+        "Residents",
+        "External Relations",
+        "Surroundings",
+    ]
+    assert set(cf.BOON_HOOK_CATEGORIES) == set(models.COVENANT_BOON_HOOK_CATEGORIES)
+    saga = _sample_saga_with_covenant()
+    for kind in ("Boon", "Hook"):
+        step = covenant_forms.add_boon_hook(saga, saga.covenants[0], kind)
+        assert _categories(step) == book, kind
+
+
+def test_shape_and_material_has_book_listed_a_to_z():
+    step = device_forms.choose_shape_material()
+    offered = step.choices()
+    assert [f.name for f in commands.bar(step, offered)] == ["Book"]
+    assert {commands.heading(step, c) for c in offered} == {""}
+    shapes = [c.value.shape for c in offered]
+    assert shapes == sorted(shapes, key=str.lower)
+    houses = [c.value for c in _passing(step, Book="Houses of Hermes: Mystery Cults")]
+    assert houses and len(houses) < len(offered)
+
+
+def test_a_shape_or_materials_bonus_words_find_it():
+    offered = device_forms.choose_shape_material().choices()
+    found = [c.value for c in offered if "heat" in c.search.lower()]
+    # DE's Hearth: +7 create fire and heat.
+    assert any(b.shape == "Hearth" and b.bonus == 7 for b in found)
+    assert all("heat" in b.applies_to.lower() for b in found)
+
+
 def test_the_bars_words():
     assert cf.any_label("Form") == "Any Form"
     assert cf.count(312, 1319) == "312 of 1,319"
-    assert cf.NOTHING_MATCHES == (
+    assert cf.nothing_matches(can_show_more=True) == (
         "Nothing matches: clear the filters or tick Show everything."
+    )
+    assert cf.nothing_matches(can_show_more=False) == (
+        "Nothing matches: clear the filters."
     )
     assert not cf.as_chips(["Ritual"])
     assert cf.as_chips(["Virtue", "Flaw", "Quality", "Inferiority"])

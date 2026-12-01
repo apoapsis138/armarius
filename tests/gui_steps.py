@@ -112,6 +112,22 @@ def answer_with(question: ConfirmDialog, label: str) -> int:
     return question.result()
 
 
+def press_enter(question: QDialog) -> int:
+    """Press Enter in the question, shown, as the user does, on whatever
+    has the focus; the question's result."""
+    question.show()
+    QTest.keyClick(question.focusWidget() or question, Qt.Key.Key_Return)
+    question.hide()
+    return question.result()
+
+
+def answer_row(question: ConfirmDialog) -> list[str]:
+    """The question's buttons' words, left to right, as drawn."""
+    row = question.buttons_row
+    found = (row.itemAt(i).widget() for i in range(row.count()))
+    return [b.text() for b in found if isinstance(b, QPushButton) and not b.isHidden()]
+
+
 def everything(label: str):
     """Tick a list's Show everything, then choose `label`."""
 

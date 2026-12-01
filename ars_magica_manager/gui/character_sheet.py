@@ -190,6 +190,7 @@ from .widgets import (
     offer_rows,
     scrolling_page,
     serif,
+    set_anchor,
     table_view,
     text,
     tier_badge,
@@ -2068,9 +2069,16 @@ class CharacterSheet(QWidget):
                     TextBlock(
                         "[dim]What has been Shown to you, in every Session.[/]", p
                     ),
-                    edits={
-                        "Open Handouts": lambda: self.run(player_handouts.mine(saga, c))
-                    },
+                    buttons=[
+                        set_anchor(
+                            edit_button(
+                                "Open Handouts",
+                                p,
+                                lambda: self.run(player_handouts.mine(saga, c)),
+                            ),
+                            player_handouts.MINE,
+                        )
+                    ],
                 )
             ]
             if player_handouts.offered_on(saga, c)

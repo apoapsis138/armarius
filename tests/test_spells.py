@@ -196,8 +196,10 @@ def test_the_spells_lists_search_and_filters_narrow_it_and_combine():
     assert "Pilum of Fire" in names("FIRE pilum")
     assert "Ball of Abysmal Flame" not in names("FIRE pilum")
     assert names(Book="Saga") == ["Candle of Truth"]
-    rituals = names(Ritual=True)
+    rituals = names(Type="Ritual")
     assert rituals and all(s.ritual for s in everything if s.name in rituals)
+    formulaic = names(Type="Formulaic")
+    assert len(rituals) + len(formulaic) == len(entries)
     # A Form is the spell's own: Eyes of the Cat is MuCo(An).
     assert "Eyes of the Cat" in names(Form="Corpus")
     assert "Eyes of the Cat" not in names(Form="Animal")

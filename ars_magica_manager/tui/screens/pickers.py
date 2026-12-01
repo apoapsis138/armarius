@@ -32,8 +32,8 @@ from ... import saga_content as sc
 from ... import sheet_text as st
 from ... import spells as spl
 from ...boon_hook_text import boon_hook_entry_text, boon_hook_names
-from ...catalog_filters import NOTHING_MATCHES
-from ...commands import search_prompt
+from ...catalog_filters import nothing_matches
+from ...commands import SPELL_SEARCH_HINT, search_prompt
 from ...forms import covenant as covenant_forms
 from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
@@ -46,8 +46,6 @@ from ...models import (
     LabVirtueFlawDef,
     Saga,
     SagaSource,
-    ShapeMaterialBonus,
-    ShapeMaterialDef,
     Spell,
     VirtueFlawInstance,
 )
@@ -115,6 +113,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     PICKER_TITLE: ClassVar[str] = "Pick"
     EMPTY_MESSAGE: ClassVar[str] = "(nothing available)"
     THINGS: ClassVar[str] = ""
+    #: What a search matches besides the name, for the search prompt.
+    SEARCH_HINT: ClassVar[str] = ""
     LIST_VIEW_ID: ClassVar[str] = "picker-list"
     #: The details panel's height in rows; 0: no panel.
     DETAILS_HEIGHT: ClassVar[int] = 0
@@ -137,7 +137,11 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
 
     SearchablePickerScreen #picker-dialog > OptionList {
         height: 1fr;
-        /* A row too long for the list ends in "…", one line per entry. */
+    }
+
+    /* With no details pane to read the rest in, a long row wraps; beside
+       one it ends in "…", one line per entry. */
+    SearchablePickerScreen.-with-details #picker-dialog > OptionList {
         text-wrap: nowrap;
         text-overflow: ellipsis;
     }
@@ -162,6 +166,7 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         *,
         empty_message: str = "",
         things: str = "",
+        search_hint: str = "",
         books: frozenset[str] | None = None,
     ) -> None:
         super().__init__()
@@ -177,7 +182,9 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._show_other_books = False
         self._other_books = 0
         self.empty_message = empty_message or self.EMPTY_MESSAGE
-        self.search_placeholder = search_prompt(things or self.THINGS)
+        self.search_placeholder = search_prompt(
+            things or self.THINGS, search_hint or self.SEARCH_HINT
+        )
         self._entries: list[EntryT] = []
         self._by_item_id: dict[str, EntryT] = {}
         #: One refill at a time; a refill a newer query has superseded is
@@ -362,7 +369,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._filled(matches)
         self._show_details(matches[0] if matches else None)
         if not matches:
-            option_list.add_option(Option(escape(NOTHING_MATCHES), disabled=True))
+            more = self._narrowed and not self._show_other_books
+            option_list.add_option(Option(escape(nothing_matches(more)), disabled=True))
             return
 
         options = []
@@ -703,6 +711,7 @@ class CatalogEntryPickerScreen(SearchablePickerScreen[Any, str | None]):
     PICKER_TITLE: ClassVar[str] = "Hide an Entry"
     EMPTY_MESSAGE: ClassVar[str] = "(every entry is hidden already)"
     THINGS: ClassVar[str] = "entries"
+    SEARCH_HINT: ClassVar[str] = "by name or book"
     LIST_VIEW_ID: ClassVar[str] = "catalog-entry-picker-list"
 
     def __init__(self, saga: Saga, key: str) -> None:
@@ -747,6 +756,7 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
     PICKER_TITLE: ClassVar[str] = "Choose the spell"
     EMPTY_MESSAGE: ClassVar[str] = "(no spells)"
     THINGS: ClassVar[str] = "spells"
+    SEARCH_HINT: ClassVar[str] = SPELL_SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "spell-chooser-list"
     DETAILS_HEIGHT: ClassVar[int] = 12
 
@@ -800,57 +810,6 @@ class SpellChooserScreen(SearchablePickerScreen[Spell, str | None]):
 
     def _on_entry_selected(self, entry: Spell) -> None:
         self.dismiss(entry.id)
-
-
-class ShapeMaterialPickerScreen(
-    SearchablePickerScreen[
-        tuple[ShapeMaterialDef, int | None], ShapeMaterialBonus | None
-    ]
-):
-    """Pick one bonus from DE's Shape and Material Bonuses Table:
-    a row per (shape or material, bonus), searchable by either. Dismisses
-    with the bonus as a ShapeMaterialBonus (a row with no bonus, e.g. Living
-    Tree, gives its note and +0)."""
-
-    PICKER_TITLE: ClassVar[str] = "Choose a Shape & Material bonus"
-    EMPTY_MESSAGE: ClassVar[str] = "(no bonuses)"
-    THINGS: ClassVar[str] = "shapes and materials"
-    LIST_VIEW_ID: ClassVar[str] = "shape-material-list"
-
-    def _load_entries(self) -> list[tuple[ShapeMaterialDef, int | None]]:
-        entries: list[tuple[ShapeMaterialDef, int | None]] = []
-        for row in catalog.load_shape_material_catalog():
-            if not row.bonuses:
-                entries.append((row, None))
-            entries += [(row, index) for index in range(len(row.bonuses))]
-        return entries
-
-    @staticmethod
-    def _bonus(entry: tuple[ShapeMaterialDef, int | None]) -> ShapeMaterialBonus:
-        row, index = entry
-        if index is None:
-            return ShapeMaterialBonus(0, row.note, row.name)
-        bonus, effect = row.bonuses[index]
-        return ShapeMaterialBonus(bonus, effect, row.name)
-
-    def _search_text(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        bonus = self._bonus(entry)
-        return f"{bonus.shape} {bonus.applies_to}"
-
-    def _label_for(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        bonus = self._bonus(entry)
-        figure = f"{bonus.bonus:+d} " if entry[1] is not None else ""
-        return f"{escape(bonus.shape)}  [dim]{figure}{escape(bonus.applies_to)}[/]"
-
-    def _item_id(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        row, index = entry
-        return f"smpick-{row.id}-{'note' if index is None else index}"
-
-    def _source(self, entry: tuple[ShapeMaterialDef, int | None]) -> str:
-        return entry[0].source
-
-    def _on_entry_selected(self, entry: tuple[ShapeMaterialDef, int | None]) -> None:
-        self.dismiss(self._bonus(entry))
 
 
 class RemovalPickerScreen(ModalDialog[int | None]):

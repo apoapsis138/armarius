@@ -135,6 +135,19 @@ def edit_button(
     return button
 
 
+#: The property a button that asks a menu carries: the menu's anchor
+#: (commands.Choose.anchor), which forms.anchor_button finds it by.
+ANCHOR = "menu-anchor"
+
+
+def set_anchor[ButtonT: QAbstractButton](button: ButtonT, anchor: str) -> ButtonT:
+    """Mark `button` as the one the menu with this `anchor` drops from
+    ("": none); the button."""
+    if anchor:
+        button.setProperty(ANCHOR, anchor)
+    return button
+
+
 def changing_button(
     words: str, p: Palette, on_click: Callable[[], None], concept: str = "edit"
 ) -> QPushButton:

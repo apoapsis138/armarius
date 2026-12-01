@@ -118,6 +118,10 @@ def _copies(reads: Reads, kept: handout_list.Kept) -> Command:
     )
 
 
+#: More's Handouts on a character the reader plays: the action's key, and
+#: the anchor of each button that opens the reader's own list (it and the
+#: sheet's Open Handouts), which a Handout's menu drops from.
+MINE = "my_handouts"
 #: What a player's own list filters by (Choice.facets).
 FILTERS = ("Folder", "Session", "Kind", "Story")
 #: What to do with one of the player's own Handouts.
@@ -259,8 +263,9 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
         lambda step: steps[step](),
         help_id=HELP_ID,
         kind=PickerKind.MENU,
-        # Asked after the list the character sheet's button opens.
-        anchor="Open Handouts",
+        # Asked after the list of the reader's own, which More's Handouts
+        # and the character sheet's Open Handouts both open.
+        anchor=MINE,
     )
 
 

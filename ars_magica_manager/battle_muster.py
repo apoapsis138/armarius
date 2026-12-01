@@ -40,6 +40,8 @@ from .rules.scores import ability_level
 
 TITLE = "Muster and Aftermath"
 HELP_ID = "battle-muster"
+#: The anchor of a battle card's Muster and Aftermath and of its menu.
+ANCHOR = "battle_muster"
 SOURCE = "Lords of Men, Chapter Eight: Massed Combat, pp. 102-109"
 
 #: The Allied Troops Table's modifiers (p. 103), by what the form asks.
@@ -580,5 +582,5 @@ def muster(saga: Saga, entry: Battle | None) -> Command:
         lambda key: STEPS[key][1](saga, entry),
         help_id=HELP_ID,
         kind=PickerKind.MENU,
-        anchor=TITLE,
+        anchor=ANCHOR,
     )

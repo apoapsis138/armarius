@@ -30,7 +30,7 @@ from ..commands import Act, Command, Go, SectionOps
 from ..models import Saga
 from ..references import Ref
 from .themes import Palette
-from .widgets import ClickableCard, edit_button
+from .widgets import ClickableCard, edit_button, set_anchor
 
 Run = Callable[[Command], None]
 
@@ -143,7 +143,9 @@ def verb_buttons(
         return buttons
     if ops.add is not None:
         start = ops.add
-        buttons.append(edit_button(add, p, lambda: run(start()), "add"))
+        buttons.append(
+            set_anchor(edit_button(add, p, lambda: run(start()), "add"), ops.anchor)
+        )
     per_row: list[tuple[QPushButton, Callable[[int], bool | str]]] = []
     verbs: list[RowVerb] = [
         (words, concept, step, lambda _row: True)

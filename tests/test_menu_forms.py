@@ -444,6 +444,7 @@ def test_importing_books_asks_about_each_duplicate(tmp_path: Path):
     assert isinstance(ask, commands.Confirm)
     assert ask.question.startswith("A book named On the Theory of Magic is already")
     assert ask.labels == ("Skip", "Skip All", "Duplicate", "Duplicate All")
+    assert ask.default == "Skip"  # Enter skips; Cancel drops the import
     assert len(saga.books) == 2  # nothing until every question is answered
     done = commands.drive(ask, lambda q: q.reply("Skip All"))
     assert isinstance(done, commands.Finished)

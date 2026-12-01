@@ -4,8 +4,9 @@ box with the count, Show everything and Clear filters at its right, then
 the filters on one row under it.
 
 Each kind of filter draws its own way (Builder over the declaration): a
-facet of 2 to 4 values as chips, filled when chosen; a facet of more as
-a drop-down; a level range as From and To; a tick as a check box.
+facet of 2 to 4 values as chips, filled when chosen; a facet of more, or
+one declared never chips (Book), as a drop-down; a level range as From
+and To; a tick as a check box.
 """
 
 from __future__ import annotations
@@ -117,7 +118,7 @@ class FilterBar(QWidget):
     def _add(self, each: Filter, found: list[str]) -> None:
         if isinstance(each, Facet):
             values = each.values(found)
-            if cf.as_chips(values):
+            if each.draws_as_chips(values):
                 holder = QWidget()
                 QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
                 self.controls[each.name] = holder

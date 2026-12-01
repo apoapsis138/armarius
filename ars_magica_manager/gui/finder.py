@@ -258,7 +258,7 @@ class FinderPanel(QFrame):
         layout.setContentsMargins(10, 10 + TOP_RULE, 10, 8)
         layout.setSpacing(6)
         self.field = QLineEdit()
-        self.field.setPlaceholderText(search_prompt("records"))
+        self.field.setPlaceholderText(search_prompt("records", saga_index.SEARCH_HINT))
         self.field.setAccessibleName("Find")
         self.field.setClearButtonEnabled(True)
         self.field.addAction(

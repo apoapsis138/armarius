@@ -14,7 +14,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
-from .. import catalog, storage, viewing
+from .. import catalog, sourcebooks, storage, viewing
+from .. import catalog_filters as cf
 from .. import enchanted_devices as ed
 from ..arts import FORMS, TECHNIQUES
 from ..commands import (
@@ -62,9 +63,6 @@ OTHER_MAKER = "_other"
 #: The Holder select's choice for a device nobody holds (as a book's
 #: Owner select has).
 NO_HOLDER = "(none - unassigned)"
-
-#: A front-end's own chooser for a "picker" field (see form_spec).
-Picker = Callable[[Any], Any]
 
 
 # -- a component --
@@ -140,11 +138,14 @@ def shape_material_bonus(
 
 def shape_material_choices() -> list[Choice]:
     """Every bonus of DE's table: a row per (shape or material, bonus),
-    searchable by either."""
+    searchable by either (the bonus's words are its search text), A to Z,
+    each with its book for the Shape & Material catalog's filter
+    (catalog_filters.CATALOGS)."""
     found: list[Choice] = []
     for entry in catalog.load_shape_material_catalog():
         indices: list[int | None] = [None] if not entry.bonuses else []
         indices += list(range(len(entry.bonuses)))
+        books = tuple((cf.BOOK, b) for b in sourcebooks.books_in_order(entry.source))
         for index in indices:
             bonus = shape_material_bonus(entry, index)
             figure = f"{bonus.bonus:+d} " if index is not None else ""
@@ -154,9 +155,10 @@ def shape_material_choices() -> list[Choice]:
                     bonus,
                     f"[dim]{escape('Source: ' + entry.source)}[/]",
                     bonus.applies_to,
+                    books,
                 )
             )
-    return found
+    return sorted(found, key=lambda choice: choice.value.shape.lower())
 
 
 def choose_shape_material(_current: Any = None) -> Choose:
@@ -165,6 +167,7 @@ def choose_shape_material(_current: Any = None) -> Choose:
         shape_material_choices,
         Picked,
         empty="(no bonuses)",
+        things="shapes and materials",
         kind=PickerKind.CATALOG,
         catalog="shapes_materials",
     )
@@ -181,7 +184,6 @@ def bonus_fields(
     attunement: bool,
     year: int,
     season: str,
-    shape_picker: Picker | None = None,
 ) -> list[DialogField]:
     """A Shape & Material bonus, picked from DE's table or typed; for an
     attunement, also the season and year it was gained."""
@@ -192,7 +194,6 @@ def bonus_fields(
             "picker",
             None,
             placeholder="(choose a shape or material...)",
-            picker=shape_picker,
             choose=choose_shape_material,
             display=lambda b: f"{b.shape}: {b.bonus:+d} {b.applies_to}",
             fills=lambda values: (
@@ -252,17 +253,10 @@ def bonus_form(
     attunement: bool = False,
     year: int = 1220,
     season: str = "Spring",
-    shape_picker: Picker | None = None,
 ) -> Form:
     return Form(
         bonus_title(bonus, attunement=attunement),
-        lambda: bonus_fields(
-            bonus,
-            attunement=attunement,
-            year=year,
-            season=season,
-            shape_picker=shape_picker,
-        ),
+        lambda: bonus_fields(bonus, attunement=attunement, year=year, season=season),
         picked(lambda values: bonus_from(values, attunement=attunement)),
         save_label="Add" if bonus is None else "Save",
     )
@@ -549,9 +543,7 @@ def _device_opening_fields(base: EnchantedDevice) -> list[DialogField]:
     ]
 
 
-def _device_bonus_fields(
-    saga: Saga, base: EnchantedDevice, shape_picker: Picker | None
-) -> list[DialogField]:
+def _device_bonus_fields(saga: Saga, base: EnchantedDevice) -> list[DialogField]:
     """The device's Shape & Material bonuses, and a talisman's attunements."""
     return [
         _list_field(
@@ -560,7 +552,7 @@ def _device_bonus_fields(
             base.bonuses,
             "Shape & Material bonuses",
             ed.bonus_text,
-            lambda b: bonus_form(b, shape_picker=shape_picker),
+            bonus_form,
             hint=ed.BONUS_HINT,
         ),
         _list_field(
@@ -574,7 +566,6 @@ def _device_bonus_fields(
                 attunement=True,
                 year=saga.current_year,
                 season=saga.current_season,
-                shape_picker=shape_picker,
             ),
             show_if=lambda values: (
                 values.get("type") == INVESTED and bool(values.get("talisman"))
@@ -726,7 +717,6 @@ def device_fields(
     device: EnchantedDevice | None,
     *,
     holder: str | None = None,
-    shape_picker: Picker | None = None,
 ) -> list[DialogField]:
     """Add or edit an enchanted device (DE ch. 8): its type decides which
     fields show. Components, Shape & Material bonuses and a talisman's
@@ -737,7 +727,7 @@ def device_fields(
         *_device_identity_fields(base),
         *_device_holder_fields(saga, device, holder),
         *_device_opening_fields(base),
-        *_device_bonus_fields(saga, base, shape_picker),
+        *_device_bonus_fields(saga, base),
         *_charged_fields(base),
         description_field(base.description),
     ]
