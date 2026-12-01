@@ -2,6 +2,8 @@
 details (the catalog filter row is test_screens_filter_row.py's)."""
 
 import asyncio
+from collections.abc import Callable
+from typing import Any
 
 import pytest
 from screen_helpers import (
@@ -19,15 +21,15 @@ from textual.widgets import Button, Input, Select, Static
 
 from ars_magica_manager import storage
 from ars_magica_manager.commands import Answer, Choice, Choose, Confirm, PickerKind
+from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import covenant as covenant_forms
+from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.markup import escape
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import Covenant, Laboratory, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import (
-    AbilityPickerScreen,
     ConfirmScreen,
-    CovenantBoonHookPickerScreen,
     FieldsDialog,
-    LabVirtueFlawPickerScreen,
     SpellChooserScreen,
     WorkspaceScreen,
 )
@@ -35,12 +37,37 @@ from ars_magica_manager.tui.screens.prompts import MenuScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen, run_steps
 
 
+def _add_ability() -> Choose:
+    step = ability_forms.ability_ops([]).add()
+    assert isinstance(step, Choose)
+    return step
+
+
+def _add_boon() -> Choose:
+    saga = Saga(id="s", name="S")
+    return covenant_forms.add_boon_hook(saga, Covenant("c", "s", "C"), "Boon")
+
+
+def _add_lab_virtue_flaw() -> Choose:
+    saga = Saga(id="s", name="S")
+    lab = Laboratory("l", None, "L")
+    step = virtue_forms.virtue_flaw_ops(saga, lab).add()
+    assert isinstance(step, Choose)
+    return step
+
+
+def _entry(picker: ChooseScreen, item_id: str) -> Any:
+    """The catalog entry behind a shown row (its id is choice-<index>)."""
+    return picker._all()[int(item_id.removeprefix("choice-"))].value
+
+
 async def test_overlapping_picker_refills_leave_only_the_newest():
     # Two refills in flight at once (the first fill, and a search typed
     # before it finished) interleaved their rows into one mixed list.
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(140, 50)) as pilot:
-        picker = AbilityPickerScreen()
+        step = _add_ability()
+        picker = ChooseScreen(step, step.choices())
         app.push_screen(picker)
         await _wait_for_picker_ready(pilot, app)
         await asyncio.gather(picker._render_list(""), picker._render_list("lore"))
@@ -71,24 +98,20 @@ async def test_spell_picker_details_follow_the_highlight():
 
 
 @pytest.mark.parametrize(
-    "make_picker, describe",
-    [
-        (
-            lambda: CovenantBoonHookPickerScreen("Boon"),
-            lambda e: e.description,
-        ),
-        (LabVirtueFlawPickerScreen, lambda e: e.description),
-        (AbilityPickerScreen, lambda e: e.description),
-    ],
+    "make_step",
+    [_add_boon, _add_lab_virtue_flaw, _add_ability],
     ids=["boons-hooks", "lab-virtues-flaws", "abilities"],
 )
-async def test_catalog_picker_details_follow_the_highlight(make_picker, describe):
+async def test_catalog_picker_details_follow_the_highlight(
+    make_step: Callable[[], Choose],
+):
     # The Boon/Hook, lab Virtue/Flaw and Ability pickers show the
     # highlighted entry's rules text and book under the list, as the spell
     # picker does; a search with no match empties the panel.
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
-        picker = make_picker()
+        step = make_step()
+        picker = ChooseScreen(step, step.choices())
         app.push_screen(picker)
         await _wait_for_picker_ready(pilot, app)
         details = picker.query_one("#picker-details-text", Static)
@@ -96,13 +119,14 @@ async def test_catalog_picker_details_follow_the_highlight(make_picker, describe
         def shown() -> str:
             return " ".join(str(details.render()).split())
 
-        first, second = (picker._by_item_id[i] for i in picker.shown_ids()[:2])
-        assert " ".join(describe(first).split())[:40] in shown()
+        def described(entry: Any) -> str:
+            return " ".join(entry.description.split())[:40]
+
+        first, second = (_entry(picker, i) for i in picker.shown_ids()[:2])
+        assert described(first) in shown()
         assert "Source: " in shown()
         await pilot.press("down")
-        assert await wait_until(
-            pilot, lambda: " ".join(describe(second).split())[:40] in shown()
-        )
+        assert await wait_until(pilot, lambda: described(second) in shown())
         picker.query_one("#picker-search", Input).value = "zzzz no such entry"
         assert await wait_until(pilot, lambda: shown() == "")
 

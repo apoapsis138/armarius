@@ -4,8 +4,7 @@ Remove/Edit/Restore, and the CSV file picker."""
 from __future__ import annotations
 
 import asyncio
-from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -29,19 +28,13 @@ from textual.widgets.option_list import Option
 from ... import catalog, sourcebooks
 from ... import laboratories as labs
 from ... import saga_content as sc
-from ... import sheet_text as st
 from ... import spells as spl
-from ...boon_hook_text import boon_hook_entry_text, boon_hook_names
 from ...catalog_filters import nothing_matches
 from ...commands import SPELL_SEARCH_HINT, search_prompt
-from ...forms import covenant as covenant_forms
 from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
 from ...markup import escape
 from ...models import (
-    Ability,
-    AbilityDef,
-    CovenantBoonHookDef,
     Laboratory,
     LabVirtueFlawDef,
     Saga,
@@ -49,26 +42,16 @@ from ...models import (
     Spell,
     VirtueFlawInstance,
 )
-from ...rules import creation_access as access
 from .closing import while_open
-from .fields import FieldsDialog, ModalDialog
+from .fields import ModalDialog
 from .prompts import (
-    _ability_dialog,
-    _ability_from,
     _lab_choice_dialog,
-    _param_dialog,
 )
 
 _LAB_VIRTUE_FLAW_ITEM_ID_PREFIX = "labvf-"
 
 
-_ABILITY_ITEM_ID_PREFIX = "ability-"
-
-
 _REMOVAL_ITEM_ID_PREFIX = "remove-"
-
-
-_COVENANT_BOON_HOOK_ITEM_ID_PREFIX = "covbhpick-"
 
 
 class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
@@ -532,189 +515,6 @@ class LabVirtueFlawPickerScreen(
 
         self.app.push_screen(
             _lab_choice_dialog(entry, self._saga, self._lab), handle_choice
-        )
-
-
-class CovenantBoonHookPickerScreen(
-    SearchablePickerScreen[CovenantBoonHookDef, VirtueFlawInstance | None]
-):
-    """Pick a covenant Boon or Hook (ArM5 Chapter 6) from the catalog, then
-    optionally name what it applies to (which Edifice, which contested
-    resource...). Dismisses with the new VirtueFlawInstance, or None if
-    cancelled.
-
-    One picker for either kind: `kind` is "Boon" or "Hook". Nothing is
-    hidden or blocked: entries already attached are marked "(taken)" but
-    can be taken again (a covenant may well have two Edifices), and
-    prerequisites and exclusions are shown as notes only.
-    """
-
-    LIST_VIEW_ID: ClassVar[str] = "covbh-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 10
-
-    def __init__(
-        self,
-        kind: str,
-        attached_ids: list[str] | None = None,
-        *,
-        books: frozenset[str] | None = None,
-    ) -> None:
-        super().__init__(
-            f"Add a {kind}",
-            empty_message=f"(no more {kind}s available)",
-            things=f"{kind}s",
-            books=books,
-        )
-        self.kind = kind
-        self._taken = Counter(attached_ids or [])
-        self._by_id = catalog.load_covenant_boon_hook_catalog_by_id()
-
-    def _load_entries(self) -> list[CovenantBoonHookDef]:
-        return sorted(
-            (entry for entry in self._by_id.values() if entry.type == self.kind),
-            key=catalog.boon_hook_sort_key,
-        )
-
-    def _search_text(self, entry: CovenantBoonHookDef) -> str:
-        return f"{entry.name} {entry.category} {entry.tier} {entry.description}"
-
-    def _names(self, ids: list[str]) -> str:
-        return boon_hook_names(ids, self._by_id)
-
-    def _label_for(self, entry: CovenantBoonHookDef) -> str:
-        facts = [entry.category] if entry.category else []
-        facts.append(entry.tier)
-        if entry.cost:
-            facts.append(f"{abs(entry.cost):g} pt")
-        label = f"{entry.name}  [{', '.join(facts)}]"
-        if entry.requires:
-            label += f"  (requires: {self._names(entry.requires)})"
-        if entry.requires_any:
-            label += f"  (requires one of: {self._names(entry.requires_any)})"
-        if entry.excludes:
-            label += f"  (not with: {self._names(entry.excludes)})"
-        if entry.unknown:
-            label += "  (may be Unknown)"
-        if self._taken[entry.id]:
-            label += f"  (taken x{self._taken[entry.id]})"
-        return label
-
-    def _item_id(self, entry: CovenantBoonHookDef) -> str:
-        return f"{_COVENANT_BOON_HOOK_ITEM_ID_PREFIX}{entry.id}"
-
-    def _source(self, entry: CovenantBoonHookDef) -> str:
-        return entry.source
-
-    def _details(self, entry: CovenantBoonHookDef) -> str:
-        return boon_hook_entry_text(entry, self._by_id)
-
-    def _on_entry_selected(self, entry: CovenantBoonHookDef) -> None:
-        def handle_detail(result: dict[str, Any] | None) -> None:
-            if result is None:
-                return  # cancelled: back to the picker
-            params = covenant_forms.boon_hook_entry_params(entry, result)
-            self.dismiss(VirtueFlawInstance(vf_id=entry.id, params=params))
-
-        self.app.push_screen(
-            FieldsDialog(
-                f"{self.kind}: {escape(entry.name)}",
-                covenant_forms.boon_hook_entry_fields(entry),
-            ),
-            handle_detail,
-        )
-
-
-class AbilityPickerScreen(SearchablePickerScreen[AbilityDef, Ability | None]):
-    """Pick an Ability from the catalog, resolve any parameter, set score/specialty.
-
-    Non-templated entries already held are excluded (no point in a second
-    "Athletics" row); templated entries ("Craft: {craft}") stay available
-    since a character can hold several distinct instances of the same
-    family. Dismisses with the new Ability, or None if cancelled.
-    """
-
-    PICKER_TITLE: ClassVar[str] = "Add an Ability"
-    EMPTY_MESSAGE: ClassVar[str] = "(no more Abilities available)"
-    THINGS: ClassVar[str] = "Abilities"
-    LIST_VIEW_ID: ClassVar[str] = "ability-picker-list"
-    DETAILS_HEIGHT: ClassVar[int] = 10
-
-    def __init__(
-        self,
-        exclude_names: set[str] | None = None,
-        *,
-        books: frozenset[str] | None = None,
-        virtues_flaws: Sequence[VirtueFlawInstance] = (),
-        ask_details: bool = True,
-        only: Collection[str] | None = None,
-    ) -> None:
-        """`ask_details`: False dismisses with the chosen Ability at once,
-        with no xp or Specialty asked (a form that only needs which one).
-        `only`: offer just the Abilities of these catalog names (a
-        tradition's own)."""
-        super().__init__(books=books)
-        self._exclude_names = exclude_names or set()
-        self._only = None if only is None else set(only)
-        # the owner's, for Puissant and Affinity in the xp's live score
-        self._virtues_flaws = virtues_flaws
-        self._ask_details = ask_details
-
-    def _load_entries(self) -> list[AbilityDef]:
-        entries = catalog.abilities_to_offer(self._exclude_names)
-        if self._only is None:
-            return entries
-        return [e for e in entries if e.name in self._only]
-
-    def _search_text(self, entry: AbilityDef) -> str:
-        return f"{entry.name} {entry.category}"
-
-    def _label_for(self, entry: AbilityDef) -> str:
-        needs = catalog.needs_note(entry.name, entry.parameters)
-        return f"{entry.name}  [{entry.category}]{needs}"
-
-    def _item_id(self, entry: AbilityDef) -> str:
-        return f"{_ABILITY_ITEM_ID_PREFIX}{entry.id}"
-
-    def _source(self, entry: AbilityDef) -> str:
-        return entry.source
-
-    def _details(self, entry: AbilityDef) -> str:
-        return st.ability_entry_text(entry)
-
-    def _on_entry_selected(self, entry: AbilityDef) -> None:
-        if entry.parameters:
-
-            def handle_params(params: dict[str, str] | None) -> None:
-                if params is not None:
-                    self._prompt_details(
-                        catalog.resolve_ability_name(entry, params), entry.category
-                    )
-
-            self.app.push_screen(
-                _param_dialog(catalog.blank_name(entry.name), entry.parameters),
-                handle_params,
-            )
-        else:
-            self._prompt_details(entry.name, entry.category)
-
-    def _prompt_details(self, name: str, category: str) -> None:
-        if not self._ask_details:
-            self.dismiss(
-                Ability(
-                    name=name,
-                    category=category,
-                    xp_table=access.ability_xp_table(name),
-                )
-            )
-            return
-
-        def handle_ability(result: dict[str, Any] | None) -> None:
-            if result is not None:
-                self.dismiss(_ability_from(name, category, result))
-
-        self.app.push_screen(
-            _ability_dialog(name, None, self._virtues_flaws, save_label="Confirm"),
-            handle_ability,
         )
 
 
