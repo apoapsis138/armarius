@@ -892,14 +892,19 @@ async def test_the_handouts_bar_narrows_to_one_story_and_e_follows_it():
         lambda s: s.handouts,
     )
     saga = _saga()
-    saga.covenants[0].diary.append(
+    # Two Stories, so the Story filter is on show (one alone is hidden).
+    saga.covenants[0].diary += [
         CovenantDiaryEntry(
             1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st1"
-        )
-    )
+        ),
+        CovenantDiaryEntry(
+            1221, name="The Red Mill", category=STORY_EVENT, status="Open", id="st2"
+        ),
+    ]
     saga.handouts = [
         Handout("h1", title="Of nothing"),
         Handout("h2", title="Of the tower", story_id="st1"),
+        Handout("h3", title="Of the mill", story_id="st2"),
     ]
     storage.save_saga(saga)
     app = ArsMagicaManagerApp()
@@ -912,9 +917,10 @@ async def test_the_handouts_bar_narrows_to_one_story_and_e_follows_it():
         )
         story = view.query_one("#handout-filter-0", Select)
         assert str(story.prompt) == "Any story"
+        assert story.display
         story.value = "st1"
         count = view.query_one("#handout-count", Static)
-        assert await wait_until(pilot, lambda: str(count.render()) == "1 of 2")
+        assert await wait_until(pilot, lambda: str(count.render()) == "1 of 3")
         assert app.screen is workspace
         # Row 0 is now the tower's: e opens it, not the first written.
         await _choose_row(pilot, view, case, 0)
