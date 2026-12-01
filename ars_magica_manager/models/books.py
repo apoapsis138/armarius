@@ -50,6 +50,15 @@ BOOK_TYPES: tuple[str, ...] = (
     "Casting Tablet",
     "Other",
 )
+#: Each kind of book in the plural, as a picker's Kind filter names it.
+BOOK_TYPE_PLURALS: dict[str, str] = {
+    "Art Summa": "Art Summae",
+    "Ability Summa": "Ability Summae",
+    "Tractatus": "Tractatus",
+    "Lab Text": "Lab Texts",
+    "Casting Tablet": "Casting Tablets",
+    "Other": "Other books",
+}
 #: What a Lab Text records (`Book.text_kind`): a spell, an
 #: enchanted device's effect, a Longevity Ritual, or anything else (a tamed
 #: creature, a Discovery, a familiar's bond power).

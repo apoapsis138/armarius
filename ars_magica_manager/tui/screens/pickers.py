@@ -329,6 +329,15 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
     def _filled(self, shown: list[EntryT]) -> None:
         """Called with the entries listed after each refill."""
 
+    def _filtering(self) -> bool:
+        """Whether a filter narrows the list now."""
+        return False
+
+    def _is_action(self, entry: EntryT) -> bool:
+        """Whether `entry` does something rather than name a record: the
+        highlight starts on the first entry that isn't one."""
+        return False
+
     def _heading(self, entry: EntryT) -> str:
         """The heading `entry` is listed under ("": none); a heading is
         shown above the first entry of each run that shares it."""
@@ -387,12 +396,15 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._update_books_note()
         matches = self._match(candidates, needle) if needle else candidates
         self._filled(matches)
-        self._show_details(matches[0] if matches else None)
+        more = self._narrowed and not self._show_other_books
+        said = nothing_matches(more, filtered=self._has_filters())
+        nothing = Option(escape(said), disabled=True)
         if not matches:
-            more = self._narrowed and not self._show_other_books
-            said = nothing_matches(more, filtered=self._has_filters())
-            option_list.add_option(Option(escape(said), disabled=True))
+            self._show_details(None)
+            option_list.add_option(nothing)
             return
+        first = next((e for e in matches if not self._is_action(e)), None)
+        self._show_details(first if first is not None else matches[0])
 
         options = []
         heading = ""
@@ -406,10 +418,12 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             if not self._in_play(entry):
                 label += f"  [dim]({self._out_of_play_note(entry)})[/]"
             options.append(Option(label, id=item_id))
+        if first is None and (needle or self._filtering()):
+            # Only actions are left: the list still says nothing matches.
+            options.append(nothing)
         option_list.add_options(options)
-        option_list.highlighted = next(
-            index for index, option in enumerate(options) if not option.disabled
-        )
+        lead = first if first is not None else matches[0]
+        option_list.highlighted = option_list.get_option_index(self._item_id(lead))
 
     async def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "picker-search":

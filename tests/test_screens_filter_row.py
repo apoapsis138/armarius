@@ -7,12 +7,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from screen_helpers import _saga_with_people, _sample_saga_with_covenant
+from screen_helpers import _fray, _saga_with_people, _sample_saga_with_covenant
 from support import wait_until
 from textual.app import App
 from textual.widgets import Button, Input, OptionList, Select, Static
 
-from ars_magica_manager import arts, commands, sourcebooks
+from ars_magica_manager import arts, commands, fights, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose, PickerMemory
 from ars_magica_manager.forms import device as device_forms
@@ -254,9 +254,77 @@ async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
         total = _count(picker)[1]
         kind = picker.query_one("#choose-filter-0", Select)
         assert str(kind.prompt) == "Any kind"
-        kind.value = "Grog"
+        kind.value = "Grogs"
         assert await wait_until(pilot, lambda: _count(picker) == (grogs, total))
         assert len(picker.shown_ids()) == grogs
+
+
+async def test_a_combatant_picker_filters_the_fight_by_kind() -> None:
+    saga = _saga_with_people()
+    step = fights.edit_combatant(saga, _fray(saga))
+    assert isinstance(step, Choose)
+    app: App[Any] = App()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert _labels(picker) == ["Bandit", "Black Dog", "Corvinus", "Old Thomae"]
+        picker.query_one("#choose-filter-0", Select).value = "Creatures"
+        assert await wait_until(pilot, lambda: _count(picker) == (1, 4))
+        assert _labels(picker) == ["Black Dog"]
+
+
+def _ruler_like() -> Choose:
+    """A record picker of mixed kinds with an action entry, last."""
+    return Choose(
+        "Ruler or Leader",
+        lambda: [
+            commands.Choice("Wulfric", 1, facets=((cf.KIND, "Grogs"),)),
+            commands.Choice("Aelfgifu", 2, facets=((cf.KIND, "Magi"),)),
+            commands.Choice("Matthias", 3, facets=((cf.KIND, "Magi"),)),
+            commands.Choice("Type a name...", None, action=True),
+        ],
+        commands.Picked,
+        kind=commands.PickerKind.RECORD,
+    )
+
+
+def _labels(picker: ChooseScreen) -> list[str]:
+    options = picker.query_one("#choose-list", OptionList)
+    return [str(options.get_option(item_id).prompt) for item_id in picker.shown_ids()]
+
+
+async def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
+    step = _ruler_like()
+    app: App[Any] = App()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert _labels(picker) == [
+            "[i]Type a name...[/]",
+            "Aelfgifu",
+            "Matthias",
+            "Wulfric",
+        ]
+        assert _count(picker) == (3, 3)
+        picker.query_one("#choose-filter-0", Select).value = "Magi"
+        assert await wait_until(pilot, lambda: _count(picker) == (2, 3))
+        assert _labels(picker)[0] == "[i]Type a name...[/]"
+        picker.query_one("#picker-search", Input).value = "matt"
+        assert await wait_until(pilot, lambda: _count(picker) == (1, 3))
+        assert _labels(picker) == ["[i]Type a name...[/]", "Matthias"]
+        # The highlight starts on the first record, so Enter takes it.
+        options = picker.query_one("#choose-list", OptionList)
+        highlighted = options.highlighted_option
+        assert highlighted is not None
+        assert str(highlighted.prompt) == "Matthias"
+        # Only the action is left: the list still says nothing matches.
+        picker.query_one("#picker-search", Input).value = "wulf"
+        assert await wait_until(pilot, lambda: _count(picker) == (0, 3))
+        assert _labels(picker) == ["[i]Type a name...[/]"]
+        last = options.get_option_at_index(options.option_count - 1)
+        assert last.disabled and "Nothing matches" in str(last.prompt)
 
 
 async def test_the_guidelines_f2_steps_their_technique_under_their_forms() -> None:

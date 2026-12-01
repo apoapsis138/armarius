@@ -29,7 +29,8 @@ from .references import Fact
 from .rules import sites
 from .sections import MEMBERS_SECTION
 
-#: The kinds of record a faction's member can be, as a chooser heads them.
+#: The kinds of record a faction's member can be, as the Members list
+#: and the picker's details name one.
 MEMBER_KINDS: tuple[tuple[str, str], ...] = (
     ("characters", "Character"),
     ("covenants", "Covenant"),
@@ -146,7 +147,7 @@ def choose_member(saga: Saga, faction: Neighbour) -> Choose:
                         escape(record.name),
                         f"{kind}:{record.id}",
                         escape(heading),
-                        facets=((KIND, heading),),
+                        facets=((KIND, references.kind_word(record)),),
                     )
                 )
         return found
@@ -156,7 +157,6 @@ def choose_member(saga: Saga, faction: Neighbour) -> Choose:
         choices,
         Picked,
         empty="No characters, creatures or other neighbours yet.",
-        headings=KIND,
         help_id="section-nb-members",
         kind=PickerKind.RECORD,
         picker="member",

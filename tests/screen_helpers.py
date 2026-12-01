@@ -22,8 +22,12 @@ from ars_magica_manager.models import (
     Book,
     Character,
     Characteristics,
+    Combatant,
     Covenant,
+    Creature,
     Familiar,
+    Fight,
+    FightSide,
     HermeticBackground,
     KnownSpell,
     LabCharacteristics,
@@ -720,3 +724,30 @@ async def _pick_csv(pilot, app, path: str) -> None:
     box.focus()
     await pilot.press("enter")
     await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+
+
+def _fray(saga: Saga) -> Fight:
+    """A fight of _saga_with_people's magus and a grog against a Bestiary
+    creature and a figure typed in, the creature added to the saga."""
+    saga.creatures.append(Creature(id="dog", name="Black Dog"))
+    fight = Fight(
+        "Fray at the ford",
+        sides=[
+            FightSide(
+                "Ours",
+                combatants=[
+                    Combatant("Corvinus", "character", "mag1"),
+                    Combatant("Old Thomae", "character", "grog1"),
+                ],
+            ),
+            FightSide(
+                "Theirs",
+                combatants=[
+                    Combatant("Black Dog", "creature", "dog"),
+                    Combatant("Bandit"),
+                ],
+            ),
+        ],
+    )
+    saga.fights.append(fight)
+    return fight

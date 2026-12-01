@@ -357,9 +357,9 @@ the chosen link points at.
 
 Click a name with the mouse to open its record. It's chosen in the tree
 and its sheet shown. From the keyboard, **Go To** in More (`m`) lists
-every record the page names, its links' too. Each is listed under what
-it's named as, such as Ruler or leader, Answers to or Links. Choose one
-to open it.
+every record the page names, its links' too, A to Z. Its **Named as**
+filter narrows them to what each is named as, such as Ruler or leader,
+Answers to or Links. Choose one to open it.
 <!-- /tui -->
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
@@ -367,23 +367,27 @@ to open it.
 ### Go To
 <!-- help: go-to; tui -->
 
-The records the page on show names, each under what it's named as.
-Choose one to open its sheet. The filter at the top narrows the list to
-one kind of name. See [Following a record's links](help:record-links).
+The records the page on show names, A to Z. Choose one to open its
+sheet. The Named as filter at the top narrows the list to what each is
+named as, such as Ruler or leader. See [Following a record's links](help:record-links).
 
 ### Ruler or Leader
 <!-- help: neighbour-ruler -->
 
-Who rules or leads the neighbour, chosen from the saga's records:
+Who rules or leads the neighbour, chosen from the saga's records, listed
+A to Z. The Kind filter narrows them to one kind:
 
-- **Characters**: a lord, an abbess, a hedge wizard, at any detail.
+- **Magi**, **Companions** or **Grogs**: a lord, an abbess, a hedge
+  wizard, at any detail.
 - **Neighbours**: another neighbour, such as the faction a puppet lord
   really serves.
-- **Bestiary**: a creature, such as the faerie who rules a court.
-- **Type a name...**: a name only, for a ruler the saga has no record
-  of yet. It opens the record of that name if exactly one character,
-  neighbour or creature has it. So a pack's rulers link as soon as
-  their records are there.
+- **Creatures**: one of the Bestiary, such as the faerie who rules a
+  court.
+
+**Type a name...**, at the top, is a name only, for a ruler the saga has
+no record of yet. It opens the record of that name if exactly one
+character, neighbour or creature has it. So a pack's rulers link as soon
+as their records are there.
 
 The ruler shows on the neighbour's page as a link to their record. A
 ruling creature's or neighbour's page lists what it rules under

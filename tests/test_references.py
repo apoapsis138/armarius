@@ -157,8 +157,11 @@ def test_go_to_lists_what_the_page_names_and_ends_with_go():
     assert isinstance(step, Choose)
     choices = step.choices()
     assert [c.value for c in choices] == [r for _label, r in named]
-    # Each listed under what the page names it as.
-    assert [heading(step, c) for c in choices] == [label for label, _r in named]
+    # Each filtered by what the page names it as (Named as), no headings.
+    assert [dict(c.facets)[go_to_forms.NAMED_AS] for c in choices] == [
+        label for label, _r in named
+    ]
+    assert {heading(step, c) for c in choices} == {""}
     assert step.apply(choices[0].value) == Go(Ref("creatures", "aeolus", "Aeolus"))
     # A page that names nothing has nothing to go to.
     studium = saga.neighbour("studium")
@@ -200,8 +203,10 @@ def test_the_ruler_is_chosen_from_the_records_or_typed():
     assert field.kind == "picker" and field.choose is not None
     step = field.choose(None)
     assert isinstance(step, Choose)
-    heads = {c.facets[0][1] for c in step.choices()}
-    assert heads == {"A name", "Characters", "Neighbours", "Bestiary"}
+    (typed_in,) = [c for c in step.choices() if c.action]
+    assert typed_in.value == neighbour_forms.TYPE_A_NAME
+    kinds = {c.facets[0][1] for c in step.choices() if not c.action}
+    assert kinds == {"Magi", "Companions", "Neighbours", "Creatures"}
     # It can't rule itself.
     assert all(c.value != "coven" for c in step.choices())
     assert step.apply("aeolus") == Picked("aeolus")

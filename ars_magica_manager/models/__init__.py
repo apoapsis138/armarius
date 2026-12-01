@@ -16,6 +16,7 @@ from .artwork import ArtworkPlan as ArtworkPlan
 from .atlas import AtlasMap as AtlasMap
 from .atlas import Pin as Pin
 from .books import BOOK_OWNER_KINDS as BOOK_OWNER_KINDS
+from .books import BOOK_TYPE_PLURALS as BOOK_TYPE_PLURALS
 from .books import BOOK_TYPES as BOOK_TYPES
 from .books import LAB_TEXT_KINDS as LAB_TEXT_KINDS
 from .books import SPELL_DURATIONS as SPELL_DURATIONS

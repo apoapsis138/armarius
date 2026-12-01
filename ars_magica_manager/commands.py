@@ -21,6 +21,7 @@ index in the section's list).
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import (
     Callable,
     Collection,
@@ -123,6 +124,10 @@ class Choice:
     #: tells records apart, the words are what the user reads. A value
     #: with none is its own words ("Creo").
     facet_labels: tuple[tuple[str, str, str], ...] = ()
+    #: An entry that does something rather than name a record ("A new
+    #: picture file...", "Type a name..."): listed first, in italic,
+    #: whatever is typed or chosen, and never counted.
+    action: bool = False
 
 
 class PickerKind(Enum):
@@ -352,7 +357,9 @@ def passes(
     a test an entry passes or not, its kind (`filters`, by name; a facet
     by default) saying how, and the list shows those passing them all
     (Specification). An entry with two values for a filter passes it by
-    either."""
+    either; an action entry (Choice.action) passes every one."""
+    if choice.action:
+        return True
     kinds = {f.name: f for f in filters}
     return all(
         any(
@@ -375,20 +382,59 @@ def heading(step: Choose, choice: Choice, offered: bool = True) -> str:
     return "" if offered else NOT_OFFERED
 
 
+def a_to_z(
+    step: Choose,
+    choices: Sequence[Choice],
+    filters: Sequence[Filter] | None = None,
+) -> bool:
+    """Whether `step` lists its entries A-Z by name: a record picker with
+    a filter (Kind, Go To's Named as) and no headings of its own. A
+    front-end that has built its filters already passes them, so the
+    step's others aren't asked for again."""
+    offered = filters if filters is not None else bar(step, choices)
+    return step.kind is PickerKind.RECORD and not step.headings and bool(offered)
+
+
+def _name(choice: Choice) -> str:
+    """`choice`'s name, as A-Z sorts it: its label, plain, any case, an
+    accented letter beside its plain one."""
+    folded = unicodedata.normalize("NFKD", plain(choice.label))
+    return "".join(c for c in folded if not unicodedata.combining(c)).casefold()
+
+
 def in_headings(
-    step: Choose, choices: Sequence[Choice], offered: int | None = None
+    step: Choose,
+    choices: Sequence[Choice],
+    offered: int | None = None,
+    *,
+    filters: Sequence[Filter] | None = None,
 ) -> list[int]:
     """The positions of `choices` gathered under their headings, each
     heading once, in the order the headings first come (Show everything's
     entries joining the offered ones under the same Form, or after them
-    all under NOT_OFFERED); in their own order within one. The first
-    `offered` are offered (all by default), the rest Show everything's."""
+    all under NOT_OFFERED); within one, A-Z where the step lists so
+    (a_to_z), else in their own order. The first `offered` are offered
+    (all by default), the rest Show everything's."""
     first_other = len(choices) if offered is None else offered
     under = [heading(step, choice, i < first_other) for i, choice in enumerate(choices)]
     first: dict[str, int] = {}
     for each in under:
         first.setdefault(each, len(first))
-    return sorted(range(len(choices)), key=lambda i: first[under[i]])
+    by_name = a_to_z(step, choices, filters)
+    return sorted(
+        range(len(choices)),
+        key=lambda i: (
+            not choices[i].action,
+            first[under[i]],
+            _name(choices[i]) if by_name else "",
+        ),
+    )
+
+
+def counted(choices: Sequence[Choice]) -> int:
+    """How many of `choices` a list's count counts: its records, not its
+    action entries (Choice.action)."""
+    return sum(not choice.action for choice in choices)
 
 
 def name_first(
@@ -410,7 +456,10 @@ def name_first(
     for i in range(1, len(under)):
         run += under[i] != under[i - 1]
         runs[i] = run
-    return sorted(range(len(choices)), key=lambda i: (runs[i], not named(choices[i])))
+    return sorted(
+        range(len(choices)),
+        key=lambda i: (not choices[i].action, runs[i], not named(choices[i])),
+    )
 
 
 def not_offered(choice: Choice, why: str) -> Choice:
@@ -424,6 +473,7 @@ def not_offered(choice: Choice, why: str) -> Choice:
         choice.facets,
         choice.read,
         choice.facet_labels,
+        choice.action,
     )
 
 
