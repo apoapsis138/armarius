@@ -221,8 +221,31 @@ def test_each_of_a_questions_answers_has_words_of_its_own(label: str):
 def test_a_questions_default_is_one_of_its_answers():
     with pytest.raises(ValueError, match="not one of its answers"):
         Confirm("Delete the story?", print, default="Keep")
-    kept = Confirm("Delete the story?", print, others=(Answer("Keep", print),))
+    kept = Confirm(
+        "Delete the story?", print, others=(Answer("Keep", print, safe=True),)
+    )
     assert replace(kept, default="Keep").default == "Keep"
+
+
+def test_any_answer_marked_safe_where_it_is_declared_can_be_the_default():
+    # Safe is said of the answer itself, not read from its words: "Leave
+    # it" is as safe as "Keep" when it is marked so.
+    left = Confirm(
+        "Overwrite the map?",
+        print,
+        yes_label="Overwrite",
+        others=(Answer("Leave it", print, safe=True),),
+        default="Leave it",
+    )
+    assert left.default_index == 1
+    with pytest.raises(ValueError, match="changes nothing"):
+        Confirm(
+            "Overwrite the map?",
+            print,
+            yes_label="Overwrite",
+            others=(Answer("Keep", print),),
+            default="Keep",
+        )
 
 
 def test_a_questions_default_is_its_place_among_its_answers():
@@ -234,7 +257,7 @@ def test_a_questions_default_is_its_place_among_its_answers():
         "Delete the story?",
         print,
         yes_label="Delete Both",
-        others=(Answer("Delete Story", print), Answer("Keep", print)),
+        others=(Answer("Delete Story", print), Answer("Keep", print, safe=True)),
         default="Keep",
     )
     assert kept.default_index == 2
@@ -242,6 +265,7 @@ def test_a_questions_default_is_its_place_among_its_answers():
         "A book named On Flame is already in the saga.",
         print,
         yes_label="Skip",
+        yes_safe=True,
         others=(Answer("Duplicate", print),),
         default="Skip",
     )
@@ -250,16 +274,50 @@ def test_a_questions_default_is_its_place_among_its_answers():
 
 @pytest.mark.parametrize("main", ["Delete", "Overwrite", "Replace", "Delete Both"])
 def test_a_question_that_deletes_or_overwrites_never_defaults_to_it(main: str):
-    # Enter takes the answer that changes nothing (Cancel, Skip or Keep),
-    # never the one that deletes or overwrites.
+    # Enter takes an answer marked safe where it is declared (one that
+    # changes nothing), never the one that deletes or overwrites.
     with pytest.raises(ValueError, match="changes nothing"):
         Confirm(
             "Delete the story?",
             print,
             yes_label=main,
-            others=(Answer("Keep", print),),
+            others=(Answer("Keep", print, safe=True),),
             default=main,
         )
+
+
+def _confirm_defaults() -> list[tuple[str, ast.Call]]:
+    """Every Confirm(...) written with a default=, where it is written."""
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "Confirm"
+                and "default" in _keywords(node)
+            ):
+                found.append((f"{where}:{node.lineno}", node))
+    return found
+
+
+def test_every_question_with_a_default_marks_an_answer_safe_where_it_is_written():
+    # A deleting or overwriting question that sets a default names an
+    # answer marked safe in the same declaration: yes_safe for the main
+    # answer, safe=True on one of its others.
+    unmarked = [
+        where
+        for where, call in _confirm_defaults()
+        if not (
+            "yes_safe" in _keywords(call)
+            or "safe=True" in ast.unparse(_keywords(call).get("others", call))
+        )
+    ]
+    assert _confirm_defaults(), "the scan finds the questions with a default"
+    assert not unmarked, "a question's default is marked safe nowhere: " + "; ".join(
+        unmarked
+    )
 
 
 def test_a_plain_question_answered_the_other_way_runs_nothing():

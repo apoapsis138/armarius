@@ -491,15 +491,12 @@ def not_offered(choice: Choice, why: str) -> Choice:
 @dataclass(frozen=True)
 class Answer:
     """One of a question's answers besides Yes (Confirm.others): its
-    button's words, and what taking it runs."""
+    button's words, and what taking it runs. `safe` marks one that changes
+    nothing (Skip, Keep), which alone may be the question's default."""
 
     label: str
     apply: Callable[[], Any]
-
-
-#: The answers a question may make its default besides Cancel: each
-#: changes nothing, so a stray Enter never deletes or overwrites.
-SAFE_DEFAULTS = frozenset({"Skip", "Keep"})
+    safe: bool = False
 
 
 @dataclass(frozen=True)
@@ -511,10 +508,10 @@ class Confirm:
     text as the roll's result (table_rolls.result_lines). With `others`,
     a question with more answers than Yes, each on a button of its own:
     taking one (Other(i)) runs its own apply instead, and No still
-    changes nothing. `default` names the safe answer, the one Enter takes
-    (one of `labels`, and one that changes nothing: SAFE_DEFAULTS); ""
-    leaves it No, so a stray Enter changes nothing. Escape is always
-    No."""
+    changes nothing. `default` names the answer Enter takes (one of
+    `labels`), which must be marked safe where it is declared: `yes_safe`
+    for the main answer, Answer.safe for another; "" leaves it No, so a
+    stray Enter changes nothing. Escape is always No."""
 
     question: str
     apply: Callable[[], Any]
@@ -523,6 +520,9 @@ class Confirm:
     roll_result: bool = False
     others: tuple[Answer, ...] = ()
     default: str = ""
+    #: Whether the main answer changes nothing (an import's Skip), so it
+    #: may be the default.
+    yes_safe: bool = False
 
     def __post_init__(self) -> None:
         if len(set(self.labels)) != len(self.labels) or not all(self.labels):
@@ -534,16 +534,21 @@ class Confirm:
                 f"{self.question!r}: the default {self.default!r} is not one of "
                 f"its answers {self.labels}"
             )
-        if self.default and self.default not in SAFE_DEFAULTS:
+        if self.default and not self.safe[self.labels.index(self.default)]:
             raise ValueError(
-                f"{self.question!r}: Enter takes the answer that changes nothing "
-                f"(Cancel, or one of {sorted(SAFE_DEFAULTS)}), not {self.default!r}"
+                f"{self.question!r}: Enter takes an answer that changes nothing "
+                f"(Cancel, or one marked safe), not {self.default!r}"
             )
 
     @property
     def labels(self) -> tuple[str, ...]:
         """Every answer's words, in order: Yes's, then the others'."""
         return (self.yes_label, *(answer.label for answer in self.others))
+
+    @property
+    def safe(self) -> tuple[bool, ...]:
+        """Whether each answer, in `labels` order, is marked safe."""
+        return (self.yes_safe, *(answer.safe for answer in self.others))
 
     @property
     def default_index(self) -> int | None:
