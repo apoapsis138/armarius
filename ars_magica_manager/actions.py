@@ -17,6 +17,8 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 from . import (
     giving,
+    inhabitants,
+    possessions,
     seasons,
     traditions,
 )
@@ -37,13 +39,16 @@ from .rules import (
     covenfolk,
 )
 from .sections import (
+    ARMARIUM_SECTION,
     BOOK_SECTIONS,
     BOOKS_SECTION,
     CATALOGS_SECTION,
     CHAR_AHEAD_SECTION,
     CORE_SECTIONS,
     CREATURE_INFO_SECTION,
+    CUSTODIA_SECTION,
     DEVICE_SECTIONS,
+    GOODS_SECTION,
     HANDOUTS_SECTION,
     HIDDEN_SECTION,
     HOUSE_RULES_SECTION,
@@ -214,6 +219,161 @@ def _section_verbs() -> dict[str, frozenset[str]]:
 #: front-end offers a verb in a section only if it is listed here, and must
 #: have a handler for every verb listed.
 SECTION_VERBS: dict[str, frozenset[str]] = _section_verbs()
+
+
+class SectionWords(NamedTuple):
+    """How the dialogs name a section's rows: `kind` is one of them
+    ("Clause"), which titles its Add's form (markup.add_title: "Add a
+    Clause") and a refused Add ("Can't add a Clause")."""
+
+    kind: str
+
+
+def _section_words() -> dict[str, SectionWords]:
+    kinds: dict[str, str] = {
+        # Character sheet
+        "tab-abilities": "Ability",
+        "section-known-spells": "Spell",
+        "section-research-goals": "Research Goal",
+        "section-inventory": "Item",
+        "tab-diary": "Diary Entry",
+        "section-raw-vis-hermetic": "Raw Vis",
+        "section-raw-vis-inventory": "Raw Vis",
+        "section-personality-traits": "Personality Trait",
+        "section-reputations": "Reputation",
+        "section-vf-virtues": "Virtue",
+        "section-vf-flaws": "Flaw",
+        "section-char-notes": "Goal",
+        "section-char-constant-effects": "Constant Effect",
+        "section-char-covers": "Cover",
+        "section-char-powers": "Power",
+        "section-char-agents": "Agent",
+        "section-char-ordinations": "Ordination",
+        "section-char-canon": "Canon Case",
+        "section-char-stigmata": "Stigma",
+        # Familiar sheet
+        "section-fam-personality-traits": "Personality Trait",
+        "section-fam-reputations": "Reputation",
+        "section-fam-natural-weapons": "Natural Weapon",
+        "tab-fam-abilities": "Ability",
+        "tab-fam-powers": "Bond Power",
+        "section-fam-vf-virtues": "Virtue",
+        "section-fam-vf-flaws": "Flaw",
+        # Laboratory sheet
+        "section-lab-specialties": "Specialization Source",
+        "section-lab-features": "Feature",
+        "section-lab-raw-vis": "Raw Vis",
+        "tab-lab-diary": "Diary Entry",
+        "section-lab-connections": "Arcane Connection",
+        "section-lab-personality-traits": "Personality Trait",
+        "section-lab-magic-items": "Magic Item",
+        "section-lab-rooms": "Room",
+        "section-lab-items": "Equipment & Stores Entry",
+        "section-lab-vf-virtues": "Laboratory Virtue",
+        "section-lab-vf-flaws": "Laboratory Flaw",
+        # Covenant sheet
+        "section-cov-magi": "Magus",
+        "section-cov-ahead": "Calendar Entry",
+        "section-cov-charter-lords": "Charter Lord",
+        "section-cov-history": "Diary Entry",
+        "section-cov-eras": "Era",
+        "section-cov-clauses": "Clause",
+        "section-cov-whereabouts": "Stop",
+        "section-cov-projects": "Project",
+        "section-cov-tower-works": "Work",
+        "section-cov-tower-devices": "Device",
+        "section-cov-boons": "Boon",
+        "section-cov-hooks": "Hook",
+        "section-cov-reputations": "Reputation",
+        "section-eco-income": "Source of Income",
+        "tab-cov-diary": "Diary Entry",
+        # Any record's sheet
+        "section-attitudes": "Reason",
+        "section-favours": "Favour",
+        "section-links": "Link",
+        "section-secrets": "Secret",
+        "section-manors": "Manor",
+        "section-establishments": "Establishment",
+        # Tribunal sheet
+        "section-trib-cases": "Case",
+        "section-trib-code": "Ruling",
+        "section-trib-treasury": "Treasury Entry",
+        "section-trib-diary": "Diary Entry",
+        "section-trib-gilds": "Gild",
+        "section-trib-tokens": "Magus's Tokens",
+        "section-trib-archai": "Office",
+        "section-trib-tenure": "Vis Tenure",
+        "section-trib-tourney": "Tourney Result",
+        "section-trib-privileges": "Magus's Privilege",
+        "section-trib-ostracism": "Ostracism",
+        "section-trib-ambassadors": "Ambassador",
+        "section-trib-treaties": "Treaty",
+        # Neighbour sheet
+        "section-nb-castles": "Castle",
+        "section-nb-gratitude": "Debt of Gratitude",
+        "section-nb-battles": "Battle",
+        "section-nb-sieges": "Siege",
+        "section-nb-tables": "Roll Table",
+        "section-nb-place-diary": "Diary Entry",
+        "section-nb-relics": "Relic",
+        "section-nb-members": "Member",
+        "section-nb-stages": "Stage",
+        "section-nb-faculties": "Faculty",
+        "section-nb-masters": "Master",
+        "section-nb-fairs": "Fair or Market",
+        "section-nb-charter-lords": "Charter Lord",
+        "section-nb-citizens": "Citizen",
+        "section-nb-guilds": "Guild",
+        "section-nb-guild-members": "Member",
+        "section-nb-court-cases": "Case",
+        "section-nb-levels": "Regio Level",
+        "section-nb-effects": "Effect",
+        "section-nb-vis-sites": "Vis Source",
+        "section-nb-triggers": "Trigger",
+        "section-nb-tomb-curses": "Curse",
+        "section-nb-tomb-wards": "Talisman or Ward",
+        "section-nb-tomb-traps": "Trap",
+        # Creature sheet
+        "section-cr-virtues-flaws": "Virtue or Flaw",
+        "section-cr-personality-traits": "Personality Trait",
+        "section-cr-reputations": "Reputation",
+        "section-cr-attacks": "Attack",
+        "section-cr-abilities": "Ability",
+        "section-cr-powers": "Power",
+        "section-cr-vis": "Vis",
+        # The saga's sheets
+        "section-ahead": "Calendar Entry",
+        "section-conflict-battles": "Battle",
+        "section-fights": "Fight",
+        "section-sieges": "Siege",
+        GOODS_SECTION: "Good",
+        SOURCES_SECTION: "Saga Source",
+        HOUSE_RULES_SECTION: "House Rule",
+        PLAYERS_SECTION: "Player",
+        SESSIONS_SECTION: "Session",
+        SCENES_SECTION: "Scene",
+        HANDOUTS_SECTION: "Handout",
+        ARMARIUM_SECTION: "Book",
+        CUSTODIA_SECTION: "Enchanted Device",
+        **dict.fromkeys(DEVICE_SECTIONS, "Enchanted Device"),
+    }
+    for kind, singular in inhabitants.KIND_SINGULAR.items():
+        kinds[f"section-inh-{kind}"] = singular
+    for kind, singular in possessions.KIND_SINGULAR.items():
+        kinds[f"section-pos-{kind}"] = singular
+    for tradition in traditions.all_traditions():
+        kinds[traditions.tradition_section(tradition.id)] = "Ability"
+        kinds[traditions.effects_section(tradition.id)] = "Effect or Item"
+        kinds[traditions.bonds_section(tradition.id)] = "Bound Being"
+    return {section: SectionWords(kind) for section, kind in kinds.items()}
+
+
+#: The words of each section whose Add makes a new row of a kind, by
+#: section id. A section whose Add is an action (Plan, Petition, a roll) or
+#: creates a whole record as the New menu does is not here: its forms keep
+#: their own words. Only these sections' Add forms say Add
+#: (section_verbs.ops_of).
+SECTION_WORDS: dict[str, SectionWords] = _section_words()
 
 
 # -- the More and New menus --

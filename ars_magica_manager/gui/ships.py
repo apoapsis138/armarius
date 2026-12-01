@@ -24,7 +24,7 @@ from ..rules import ships as rules
 from .character_sheet import TextBlock, section
 from .editing import Chooser, RowVerb, Run, verb_buttons
 from .ruled_entry import RuledEntry
-from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
+from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
 from .widgets import badge, edit_button, serif, text
 
@@ -70,7 +70,7 @@ class ShipEntry(RuledEntry):
             column.addWidget(away)
         if shown.note:
             note = _quiet(TextBlock(f"[i]{shown.note}[/]", p))
-            note.setFont(serif(LABEL, italic=True))
+            note.setFont(serif(VALUE, italic=True))
             column.addWidget(note)
         row.addLayout(column, 1)
 

@@ -20,7 +20,7 @@ from ..commands import (
     confirm_delete,
 )
 from ..form_spec import EMPHASIS_HINT, DialogField, attr, pairs
-from ..markup import escape
+from ..markup import cant_add_title, escape
 from ..models import (
     ATTITUDE_RANGE,
     FULL,
@@ -215,7 +215,7 @@ def attitude_ops(saga: Saga, record: Any) -> SectionOps:
     def add(covenant_id: str | None = None) -> Command:
         if not attitude_targets(saga, record):
             return Refuse(
-                "Add a Reason",
+                cant_add_title("Reason"),
                 "There is no player covenant for it to have an attitude toward.",
             )
 
@@ -439,7 +439,9 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
     def add() -> Command:
         kinds = [k for k in LINK_KINDS if link_candidates(saga, record, k)]
         if not kinds:
-            return Refuse("Add a Link", "There is nothing in the saga to link to yet.")
+            return Refuse(
+                cant_add_title("Link"), "There is nothing in the saga to link to yet."
+            )
         return Choose(
             "Link to what?",
             lambda: [Choice(LINK_NOUNS.get(k, k), k) for k in kinds],

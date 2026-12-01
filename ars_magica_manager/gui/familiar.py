@@ -393,7 +393,7 @@ class FamiliarPage(QWidget):
                 text(
                     "Shares its magus's Language scores.",
                     p["label"],
-                    serif(LABEL, italic=True),
+                    serif(VALUE, italic=True),
                 ),
                 self.ability_table,
                 buttons=verb_buttons(

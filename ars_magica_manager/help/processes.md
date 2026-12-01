@@ -298,7 +298,7 @@ The rules are those of Ars Magica Definitive Edition, Chapter 10: Long-Term Even
 
 **Secondary Insight** (Read a book, Be taught, Study from vis) is for a character with the Virtue. Choose the Book or **Experience in** first, then open it to tick the Arts that gain 1 xp, each shown with its score. That's up to 4 Forms when the season studies a Technique, or up to 2 Techniques when it studies a Form. With none ticked, or after Clear, the lowest-scored are chosen. See [Virtues and Flaws the app applies](help:guide-advancement-virtues).
 
-**Stress die (blank: rolled)**: for activities that roll, leave it blank and the app rolls the die when the season is applied. Or type a roll made at the table.
+**Stress die**: for activities that roll, leave it blank and the app rolls the die when the season is applied. Or type a roll made at the table.
 
 **Months lost (0-3)**: each full month lost to distractions cuts the total by a third.
 

@@ -45,7 +45,7 @@ from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
 from .style.pieces import serif, text
-from .style.tokens import HEADING, HINT, LABEL, MEDIUM, VALUE
+from .style.tokens import HEADING, HINT, MEDIUM, VALUE
 from .themes import Palette
 
 TITLE = "Settings"
@@ -251,7 +251,7 @@ class SettingsWindow(FormWindow):
                 "The look the app is drawn in. Choose one to see it at once; "
                 "with the box chosen, the arrow keys step from theme to theme.",
                 p["label"],
-                serif(LABEL, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )

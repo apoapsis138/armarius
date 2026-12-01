@@ -20,7 +20,7 @@ from .. import sourcebooks, table_rolls, viewing
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField, attr, pairs
 from ..grids import Grid
-from ..markup import escape
+from ..markup import add_title, cant_add_title, escape
 from ..models import (
     CASE_OPEN,
     SEASONS,
@@ -622,7 +622,7 @@ def argument_form(saga: Saga, tribunal: Tribunal, argument: Argument | None) -> 
             _set_argument(argument, values)
 
     return Form(
-        "Add Argument" if argument is None else "Edit Argument",
+        add_title("Argument") if argument is None else "Edit Argument",
         lambda: argument_fields(saga, tribunal, argument),
         apply,
         validate=lambda values: argument_problem(tribunal, argument, values),
@@ -853,7 +853,7 @@ def text_form(
         return escape(pl.on_written(saga, tribunal, argument, found)) or None
 
     return Form(
-        "Add Text" if text is None else "Edit Text",
+        add_title("Text") if text is None else "Edit Text",
         lambda: text_fields(saga, argument, text),
         apply,
         validate=lambda values: text_problem(saga, argument, text, values),
@@ -872,10 +872,10 @@ def texts_ops(saga: Saga, tribunal: Tribunal, chosen: Chosen) -> SectionOps:
     def add() -> Command:
         argument = chosen_argument(tribunal, chosen)
         if argument is None:
-            return Refuse("Add Text", "Add an argument first.")
+            return Refuse(cant_add_title("Text"), "Add an argument first.")
         if not pl.text_books(saga):
             return Refuse(
-                "Add Text",
+                cant_add_title("Text"),
                 "The library has no summa or tractatus on an Ability: add the "
                 "book first, then its text here.",
             )

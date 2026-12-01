@@ -9,7 +9,7 @@ from typing import Any
 
 from ..commands import Form, SectionOps, delete
 from ..form_spec import DialogField
-from ..markup import escape
+from ..markup import add_title, escape
 from ..models import (
     TRADITION_EFFECT_KINDS,
     TRADITION_ITEM_KINDS,
@@ -256,7 +256,7 @@ def effect_ops(character: Character, tradition: TraditionDef) -> SectionOps:
                 effects[index] = made
 
         return Form(
-            "Add Effect or Item" if index is None else "Edit Effect or Item",
+            add_title("Effect or Item") if index is None else "Edit Effect or Item",
             lambda: effect_fields(tradition, existing),
             apply,
             validate=lambda values: design_problem(tradition, values),
@@ -403,7 +403,7 @@ def bond_ops(saga: Saga, character: Character, tradition: TraditionDef) -> Secti
                 beings[index] = made
 
         return Form(
-            "Add Bound Being" if index is None else "Edit Bound Being",
+            add_title("Bound Being") if index is None else "Edit Bound Being",
             lambda: bond_fields(saga, tradition, existing),
             apply,
             validate=bond_problem,

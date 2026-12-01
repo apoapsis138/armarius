@@ -106,11 +106,11 @@ A familiar bound before play starts can skip the lab work. In the Identity & Cor
 Bond powers are instilled much like an effect in an enchanted device, and can take several seasons.
 
 <!-- tui -->
-1. **Add the power.** On the familiar's [Bond Powers tab](help:tab-fam-powers) (`5`), press `a`. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling (blank = finished)** to 0. [Go there](go:tab-fam-powers)
+1. **Add the power.** On the familiar's [Bond Powers tab](help:tab-fam-powers) (`5`), press `a`. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling** to 0. [Go there](go:tab-fam-powers)
 2. **Plan the season.** In the laboratory's Planning tab, choose a season and press `e`.
 <!-- /tui -->
 <!-- gui -->
-1. **Add the power.** In the familiar's [Bond Powers chapter](help:tab-fam-powers), click **Add**. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling (blank = finished)** to 0. [Go there](go:tab-fam-powers)
+1. **Add the power.** In the familiar's [Bond Powers chapter](help:tab-fam-powers), click **Add**. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling** to 0. [Go there](go:tab-fam-powers)
 2. **Plan the season.** In the laboratory's Seasons chapter, click a season in Planning, then **Plan**.
 <!-- /gui -->
 3. **Choose the power.** In **Lab work**, choose **Empower the familiar's bond**, then the power in **Bond power** and the vis Art.

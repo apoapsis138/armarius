@@ -33,6 +33,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         padding: 3px 7px;
         font-family: "{serif}";
         font-size: {HINT.size}pt;
+        font-style: italic;
     }}
     QComboBox QAbstractItemView {{
         background: {p["surface"]};

@@ -578,9 +578,10 @@ def _device_opening_fields(base: EnchantedDevice) -> list[DialogField]:
         ),
         DialogField(
             "capacity_override",
-            "Capacity (blank = worked out)",
+            "Capacity",
             "optint",
             base.capacity_override,
+            placeholder="Worked out",
             show_if=_is_type(INVESTED, LESSER),
         ),
         DialogField(
@@ -742,16 +743,18 @@ def _charged_fields(base: EnchantedDevice) -> list[DialogField]:
         ),
         DialogField(
             "charges_made",
-            "Charges made (blank = most)",
+            "Charges made",
             "optint",
             base.charges_made,
+            placeholder="Most",
             show_if=_is_type(CHARGED),
         ),
         DialogField(
             "charges_left",
-            "Charges left (blank = all)",
+            "Charges left",
             "optint",
             base.charges_left,
+            placeholder="All",
             show_if=_is_type(CHARGED),
         ),
         DialogField(
@@ -1059,26 +1062,29 @@ def _effect_state_fields(
         fields.append(
             DialogField(
                 "instilling_progress",
-                "Instilling (blank = finished)",
+                "Instilling",
                 "optint",
                 base.instilling_progress,
+                placeholder="Finished",
             )
         )
     fields.append(
         DialogField(
             "modified_level_override",
-            "Modified level (blank = auto)",
+            "Modified level",
             "optint",
             base.modified_level_override,
+            placeholder="Auto",
         )
     )
     if device.type != CHARGED:
         fields.append(
             DialogField(
                 "vis_override",
-                "Vis (blank = worked out)",
+                "Vis",
                 "optint",
                 base.vis_override,
+                placeholder="Worked out",
             )
         )
     return fields

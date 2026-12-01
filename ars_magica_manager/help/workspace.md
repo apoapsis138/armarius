@@ -943,6 +943,10 @@ Edit (`e`) opens the record it's dealt with on.
 
 What's coming in the seasons ahead, from this one to the end of the span, a season at a time. Nothing here is kept as a list. Each part of the saga is asked what it has coming.
 
+<!-- gui -->
+It's laid out as a calendar, a year to a row and a season to a column. A season with nothing in it at either end is left out, so the cards spread across the page.
+<!-- /gui -->
+
 - **Tribunal**: each Tribunal's next meeting, and the season notice of its open cases is due.
 - **Neighbours** and **Income**: each town's fairs and markets. A fair a covenant trades at is its income roll.
 - **Places**: each place's dated triggers.

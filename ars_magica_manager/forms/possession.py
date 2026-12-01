@@ -325,18 +325,20 @@ def _quantity_possession_fields(
             DialogField("weapon_init", "Init", "int", attr(entry, "weapon_init", 0)),
             DialogField(
                 "weapon_attack",
-                "Attack (blank = n/a)",
+                "Attack",
                 "optint",
                 attr(entry, "weapon_attack", 0),
+                placeholder="n/a",
             ),
             DialogField(
                 "weapon_defense", "Defense", "int", attr(entry, "weapon_defense", 0)
             ),
             DialogField(
                 "weapon_damage",
-                "Damage (blank = n/a)",
+                "Damage",
                 "optint",
                 attr(entry, "weapon_damage", 0),
+                placeholder="n/a",
             ),
         ]
     elif kind == "armor":

@@ -144,7 +144,7 @@ def seal_row(saga: Saga, covenant: Covenant, p: Palette) -> QWidget:
         row = QHBoxLayout(box)
         row.setContentsMargins(0, XS, 0, 0)
         row.addWidget(
-            text("No magi yet to seal it.", p["dim"], serif(LABEL, italic=True))
+            text("No magi yet to seal it.", p["dim"], serif(VALUE, italic=True))
         )
         return box
     rows = FlowLayout(box, spacing=4)
@@ -209,7 +209,7 @@ class ClauseEntry(RuledEntry):
         for extra in (cc.note_line(clause), cc.censure_line(saga, clause)):
             if extra:
                 note = _quiet(TextBlock(extra, p))
-                note.setFont(serif(LABEL))
+                note.setFont(serif(VALUE))
                 column.addWidget(note)
         row.addLayout(column, 1)
 
@@ -299,7 +299,7 @@ def law_note(saga: Saga, covenant: Covenant, p: Palette) -> TextBlock:
             "End Membership removes them.[/]"
         )
     block = TextBlock("\n".join(lines), p)
-    block.setFont(serif(LABEL))
+    block.setFont(serif(VALUE))
     return block
 
 

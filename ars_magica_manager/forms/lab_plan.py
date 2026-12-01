@@ -983,9 +983,10 @@ class LabPlanForm:
         return [
             DialogField(
                 "die",
-                "Die (blank: rolled)",
+                "Die",
                 "optint",
                 plan.die if plan else None,
+                placeholder="Rolled",
                 show_if=_doing(es.INVESTIGATE, *ls.ROLLED),
                 hint="Blank: rolled when the season is played; a die entered "
                 "is used for one roll.",
@@ -1593,9 +1594,10 @@ class LabPlanForm:
                 ),
                 DialogField(
                     "horoscope_die",
-                    "Horoscope die (blank: rolled)",
+                    "Horoscope die",
                     "optint",
                     plan.horoscope_die if plan else None,
+                    placeholder="Rolled",
                     show_if=lambda v: _chosen(v) and bool(v.get("horoscope")),
                 ),
             ]

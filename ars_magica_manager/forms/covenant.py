@@ -567,9 +567,10 @@ def income_fields(source: IncomeSource | None) -> list[DialogField]:
         ),
         DialogField(
             "income",
-            "Current Income (blank = usual)",
+            "Current Income",
             "optint",
             source.income if source else None,
+            placeholder="Usual",
             hint=f"Usual per year: {usual}.",
         ),
         description_field(source.description if source else ""),

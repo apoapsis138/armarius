@@ -212,12 +212,21 @@ def clear_layout(holder: QLayout) -> None:
 class FlowLayout(QLayout):
     """Items left to right, starting a new row when the next one won't
     fit the width: a row of seals that wraps instead of widening the page.
-    Its height follows its width, so the page around it grows downward."""
+    Its height follows its width, so the page around it grows downward.
+    `row_spacing` is the gap between rows (`spacing` when not given). An
+    item wider than the whole width is given the width and the height it
+    then needs (a long fact on a card, wrapping)."""
 
-    def __init__(self, parent: QWidget | None = None, spacing: int = 4) -> None:
+    def __init__(
+        self,
+        parent: QWidget | None = None,
+        spacing: int = 4,
+        row_spacing: int | None = None,
+    ) -> None:
         super().__init__(parent)
         self._items: list[QLayoutItem] = []
         self.setSpacing(spacing)
+        self._row_spacing = spacing if row_spacing is None else row_spacing
 
     def addItem(self, item: QLayoutItem) -> None:
         self._items.append(item)
@@ -271,28 +280,29 @@ class FlowLayout(QLayout):
         area = rect.marginsRemoved(self.contentsMargins())
         gap = self.spacing()
         # The items in lines, each item where it starts along its line.
-        lines: list[list[tuple[int, QLayoutItem]]] = [[]]
+        lines: list[list[tuple[int, QLayoutItem, QSize]]] = [[]]
         x = area.x()
         for item in self._items:
             if item.isEmpty():  # a hidden widget takes no room
                 continue
-            width = item.sizeHint().width()
-            if x > area.x() and x + width > area.right() + 1:
+            hint = item.sizeHint()
+            if hint.width() > area.width() > 0 and item.hasHeightForWidth():
+                hint = QSize(area.width(), item.heightForWidth(area.width()))
+            if x > area.x() and x + hint.width() > area.right() + 1:
                 lines.append([])
                 x = area.x()
-            lines[-1].append((x, item))
-            x += width + gap
+            lines[-1].append((x, item, hint))
+            x += hint.width() + gap
         y = area.y()
         for line in lines:
-            tall = max((item.sizeHint().height() for _, item in line), default=0)
+            tall = max((hint.height() for _, _, hint in line), default=0)
             if move:
                 # Each item centred on its line: a chip beside a drop-down.
-                for start, item in line:
-                    hint = item.sizeHint()
+                for start, item, hint in line:
                     top = y + (tall - hint.height()) // 2
                     item.setGeometry(QRect(QPoint(start, top), hint))
-            y += tall + gap
-        return y - gap - rect.y() + self.contentsMargins().bottom()
+            y += tall + self._row_spacing
+        return y - self._row_spacing - rect.y() + self.contentsMargins().bottom()
 
 
 class ToggleSwitch(QAbstractButton):

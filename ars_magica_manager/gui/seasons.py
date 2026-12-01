@@ -32,7 +32,7 @@ from .character_sheet import TextBlock, table_section
 from .editing import Run
 from .medallions import Medallion, beside
 from .pages import page_header
-from .style.tokens import HEADING, LABEL, L, M, S
+from .style.tokens import HEADING, VALUE, L, M, S
 from .themes import Palette
 from .widgets import Codex, scrolling_page, serif, table_view, text
 
@@ -101,7 +101,7 @@ class SeasonsPage(QWidget):
                     else "Season records are off (the saga's settings): new seasons "
                     "aren't kept here.",
                     p["dim"],
-                    serif(LABEL, italic=True),
+                    serif(VALUE, italic=True),
                     wrap=True,
                 )
             )

@@ -658,7 +658,7 @@ class CovenantPage(QWidget):
                 "It plays no seasons, and the yearly step leaves it alone, until "
                 "it is promoted.",
                 p["dim"],
-                serif(LABEL, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )
@@ -1242,7 +1242,7 @@ class CovenantPage(QWidget):
                 "These go onto Sundry. When the year closes each purchase is written "
                 "in the Diary under Purchases & Sales, and the list starts again.",
                 p["label"],
-                serif(LABEL, italic=True),
+                serif(VALUE, italic=True),
                 wrap=True,
             )
         )

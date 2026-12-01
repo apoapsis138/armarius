@@ -29,7 +29,7 @@ from ..commands import (
     SectionOps,
 )
 from ..form_spec import DialogField, attr, pairs
-from ..markup import escape, fit
+from ..markup import add_title, cant_add_title, escape, fit
 from ..models import (
     ATTITUDE_RANGE,
     TRADITION_REALMS,
@@ -643,7 +643,9 @@ def _apply_cult(
 
 def cult_form(saga: Saga, existing: MysteryCult | None) -> Form:
     return Form(
-        "Add Mystery Cult" if existing is None else f"Edit {escape(existing.name)}",
+        add_title("Mystery Cult")
+        if existing is None
+        else f"Edit {escape(existing.name)}",
         lambda: _cult_fields(saga, existing),
         lambda values: _apply_cult(saga, existing, values),
         validate=lambda values: cult_problem(saga, existing, values),
@@ -772,7 +774,9 @@ def degree_form(saga: Saga, cult: MysteryCult, existing: CultDegree | None) -> F
         mc.changed(saga)
 
     return Form(
-        "Add Degree" if existing is None else f"Edit Degree: {escape(existing.name)}",
+        add_title("Degree")
+        if existing is None
+        else f"Edit Degree: {escape(existing.name)}",
         lambda: _degree_fields(existing),
         apply,
         validate=lambda values: degree_problem(cult, existing, values),
@@ -787,7 +791,7 @@ def degree_ops(saga: Saga, cult: Chosen) -> SectionOps:
     def add() -> Form | Refuse:
         found = chosen_cult(saga, cult)
         if found is None:
-            return Refuse("Add Degree", "Add a cult first.")
+            return Refuse(cant_add_title("Degree"), "Add a cult first.")
         return degree_form(saga, found, None)
 
     def edit(index: int) -> Form | Refuse:
@@ -1077,7 +1081,9 @@ def script_form(
         mc.changed(saga)
 
     title = (
-        "Add Script" if existing is None else f"Edit Script: {escape(existing.name)}"
+        add_title("Script")
+        if existing is None
+        else f"Edit Script: {escape(existing.name)}"
     )
     return Form(
         title,
@@ -1141,7 +1147,7 @@ def component_form(saga: Saga, script: CultScript) -> Form:
         mc.changed(saga)
 
     return Form(
-        f"Add Component: {escape(script.name)}",
+        f"{add_title('Component')}: {escape(script.name)}",
         _component_fields,
         apply,
         validate=problem,
@@ -1158,7 +1164,10 @@ def script_ops(saga: Saga, cult: Chosen, degree: Chosen) -> SectionOps:
     def add() -> Form | Refuse:
         found = chosen_degree(saga, cult, degree)
         if found is None:
-            return Refuse("Add", "Add a degree first: a Script Initiates its Virtue.")
+            return Refuse(
+                cant_add_title("Script"),
+                "Add a degree first: a Script Initiates its Virtue.",
+            )
         chosen_cult_, chosen = found
         if chosen.script is None:
             return script_form(saga, chosen_cult_, chosen, None)

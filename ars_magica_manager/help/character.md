@@ -5051,7 +5051,7 @@ if it isn't made in the same season (p. 48).
 
 Untick **Made now** to keep a petition planned, with no total yet.
 
-## Add Canon Case
+## Add a Canon Case
 <!-- help: canon-case -->
 
 The storyguide's record of a case:
