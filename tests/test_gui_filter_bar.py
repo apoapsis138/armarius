@@ -35,6 +35,7 @@ from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import spell_guideline as guideline_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
 from ars_magica_manager.gui.style.tokens import PICKER_WIDTH
@@ -330,12 +331,32 @@ def test_a_filter_show_everything_brings_back_follows_the_chips_rule() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_nothing_matching_says_what_to_do() -> None:
-    dialog = _add_a_spell()
+    # With books out of play, so Show everything has spells to show.
+    dialog = _add_a_spell(core_only=True)
     dialog.search.setText("no spell is called this")
     assert dialog.shown() == []
     assert dialog.empty.text() == cf.NOTHING_MATCHES
     assert _count(dialog)[0] == 0
     dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_show_everything_is_left_off_a_picker_it_would_add_nothing_to() -> None:
+    # Flambeau's Puissant Perdo or Ignem, both in play: nothing to add.
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    magus.hermetic.house = "house_flambeau"
+    step = worksheet_forms.add_house_virtue(saga, magus)
+    assert isinstance(step, Choose) and step.others is not None
+    dialog = _dialog(step)
+    assert not dialog.everything.isVisibleTo(dialog)
+    dialog.search.setText("no virtue is called this")
+    assert dialog.empty.text() == cf.NOTHING_MATCHES_ALL_SHOWN
+    dialog.close()
+    # A picker with more to show keeps it: spells of books out of play.
+    spells = _add_a_spell(core_only=True)
+    assert spells.everything.isVisibleTo(spells)
+    spells.close()
 
 
 @pytest.mark.usefixtures("app")

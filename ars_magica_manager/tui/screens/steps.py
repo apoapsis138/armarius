@@ -106,6 +106,9 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         # The others are marked already (commands.not_offered).
         return True
 
+    def _adds_more(self) -> bool:
+        return bool(self.others)
+
     def _filtering(self) -> bool:
         return self.row.narrowed()
 
@@ -126,14 +129,14 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         return [entry for entry in self._entries if self._is_recent(entry)] + found
 
     def _match(self, entries: list[int], needle: str) -> list[int]:
-        """Those the search matches, the ones it names first under each
-        heading (name_first)."""
+        """Those the search matches, the ones whose name has each word
+        first under each heading (name_first, as the desktop ranks)."""
         found = super()._match(
             [entry for entry in entries if not self._is_recent(entry)], needle
         )
         every = self._all()
         order = name_first(
-            [every[e] for e in found], [needle], [self._heading(e) for e in found]
+            [every[e] for e in found], needle.split(), [self._heading(e) for e in found]
         )
         return [found[i] for i in order]
 
