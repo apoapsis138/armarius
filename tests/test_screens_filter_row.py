@@ -4,6 +4,7 @@ Type (Ritual or Formulaic) and Book, the count and Clear filters."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -307,6 +308,9 @@ async def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
             "Matthias",
             "Wulfric",
         ]
+        # It opens on the first record, not on the action above it.
+        opening = picker.query_one("#choose-list", OptionList).highlighted_option
+        assert opening is not None and str(opening.prompt) == "Aelfgifu"
         assert _count(picker) == (3, 3)
         picker.query_one("#choose-filter-0", Select).value = "Magi"
         assert await wait_until(pilot, lambda: _count(picker) == (2, 3))
@@ -325,6 +329,54 @@ async def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
         assert _labels(picker) == ["[i]Type a name...[/]"]
         last = options.get_option_at_index(options.option_count - 1)
         assert last.disabled and "Nothing matches" in str(last.prompt)
+
+
+async def test_recent_entries_sit_above_the_actions_with_a_rule_after_them() -> None:
+    step = replace(
+        _ruler_like(),
+        recent=lambda: [commands.Choice("Matthias", 3, facets=((cf.KIND, "Magi"),))],
+    )
+    app: App[Any] = App()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert _labels(picker) == [
+            "Matthias",
+            "[i]Type a name...[/]",
+            "Aelfgifu",
+            "Matthias",
+            "Wulfric",
+        ]
+        options = picker.query_one("#choose-list", OptionList)
+        prompts = [
+            str(options.get_option_at_index(i).prompt)
+            for i in range(options.option_count)
+        ]
+        assert prompts[:3] == [
+            f"[b]{commands.RECENT}[/]",
+            "Matthias",
+            "[i]Type a name...[/]",
+        ]
+        # A rule under the last recent entry, and nowhere else.
+        assert _ruled(options) == [1]
+        picker.query_one("#picker-search", Input).value = "matt"
+        assert await wait_until(
+            pilot, lambda: _labels(picker) == ["[i]Type a name...[/]", "Matthias"]
+        )
+        assert _ruled(options) == []
+
+
+def _ruled(options: OptionList) -> list[int]:
+    """The options a rule is drawn under (Textual keeps a separator as a
+    mark on the option before it). `_divider` is Textual's own (8.2): the
+    one place this test reads it, so an upgrade that renames it fails
+    here alone."""
+    return [
+        i
+        for i in range(options.option_count)
+        if options.get_option_at_index(i)._divider
+    ]
 
 
 async def test_the_guidelines_f2_steps_their_technique_under_their_forms() -> None:

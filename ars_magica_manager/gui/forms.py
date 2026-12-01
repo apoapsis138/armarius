@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QEvent, QObject, QSize, Qt
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -50,7 +50,6 @@ from PySide6.QtWidgets import (
 )
 
 from .. import form_spec
-from ..catalog_filters import nothing_matches
 from ..commands import (
     CANCELLED,
     RECENT,
@@ -72,6 +71,7 @@ from ..commands import (
     bar,
     counted,
     drive,
+    empty_sentence,
     has_words,
     heading,
     in_headings,
@@ -119,6 +119,7 @@ from .widgets import (
     ToggleSwitch,
     card_grid,
     edit_button,
+    rule,
     serif,
     table_style,
     text,
@@ -1012,6 +1013,8 @@ class ChooseDialog(FormWindow):
             listed = [listed[i] for i in order]
         heading_now = ""
         for under, choice, index in listed:
+            if heading_now == RECENT and under != RECENT:
+                self._add_rule()
             if under and under != heading_now:
                 head = QListWidgetItem(under)
                 head.setFlags(Qt.ItemFlag.NoItemFlags)
@@ -1031,17 +1034,35 @@ class ChooseDialog(FormWindow):
             counted([choice for _, choice, index in listed if index >= 0]),
             counted(self.choices),
         )
-        self.empty.setText(
-            nothing_matches(
-                self.has_others and not self.everything.isChecked(),
-                filtered=bool(self.bar.shown()),
-            )
-            if narrowed
-            else self.empty_words
+        said = empty_sentence(
+            self.empty_words,
+            entries=bool(self.choices or self.not_offered or self.recent),
+            listed=len(listed),
+            records=counted([choice for _, choice, _ in listed]),
+            narrowed=narrowed,
+            can_show_more=self.has_others and not self.everything.isChecked(),
+            filtered=bool(self.bar.shown()),
         )
-        self.empty.setVisible(not counted([choice for _, choice, _ in listed]))
+        self.empty.setText(said)
+        self.empty.setVisible(bool(said))
         if listed:
             self.list.setCurrentRow(self._first_entry())
+
+    def _add_rule(self) -> None:
+        """A thin line across the list, which nothing can choose: after
+        the recent entries, so what follows (an action, a list with no
+        headings) doesn't read as recent too."""
+        item = QListWidgetItem()
+        item.setFlags(Qt.ItemFlag.NoItemFlags)
+        item.setSizeHint(QSize(0, 2 * XS + 1))
+        self.list.addItem(item)
+        holder = QWidget()
+        around = QVBoxLayout(holder)
+        # No margin above or below: the style sheet's row padding already
+        # takes most of the row, and the line is centred in what is left.
+        around.setContentsMargins(XS, 0, XS, 0)
+        around.addWidget(rule(self.p), 0, Qt.AlignmentFlag.AlignVCenter)
+        self.list.setItemWidget(item, holder)
 
     def _first_entry(self) -> int:
         """The row of the first record listed (not a heading), or of the
