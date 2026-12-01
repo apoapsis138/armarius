@@ -34,6 +34,7 @@ from . import print_sheet
 from .character_sheet import section
 from .editing import Chooser, RowVerb, Run, choose_rows, verb_buttons
 from .menus import ICONS
+from .style.tokens import VALUE
 from .themes import Palette
 from .widgets import cells_table, edit_button, serif, text
 
@@ -97,7 +98,7 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
     return section(
         f"Sessions ({len(saga.sessions)})",
         p,
-        rows if shown else text("None yet.", p["dim"], serif(12.5, italic=True)),
+        rows if shown else text("None yet.", p["dim"], serif(VALUE, italic=True)),
         buttons=buttons,
     )
 

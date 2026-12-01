@@ -16,6 +16,7 @@ from ..sections import SCENES_SECTION, SESSION_SCENES_SECTION
 from .character_sheet import section
 from .editing import Chooser, Run, choose_rows, verb_buttons
 from .sessions_section import sessions_section
+from .style.tokens import VALUE, M
 from .themes import Palette
 from .widgets import cells_table, serif, text
 
@@ -47,7 +48,7 @@ def scenes_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWidge
         else text(
             "None yet: Add builds one to load into Sessions.",
             p["dim"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
         ),
         buttons=buttons,
         part=SCENES_SECTION,
@@ -59,7 +60,7 @@ def sessions_and_scenes(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> Q
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(12)
+    column.setSpacing(M)
     column.addWidget(sessions_section(saga, p, run, inspect))
     column.addWidget(scenes_section(saga, p, run, inspect))
     return box
@@ -94,7 +95,7 @@ def session_scenes_section(
         else text(
             "None yet: Load a Scene brings one from the library, or makes one.",
             p["dim"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
         ),
         buttons=buttons,
         part=SESSION_SCENES_SECTION,

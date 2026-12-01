@@ -55,19 +55,8 @@ ART: dict[str, str] = {
 }
 
 #: The raw numbers each desktop file still has, to move onto the tokens.
-#: Only ever lowered.
-RAW: dict[str, int] = {
-    "ahead.py": 7,
-    "chronicle_pane.py": 50,
-    "laboratory.py": 31,
-    "research.py": 4,
-    "scenes_section.py": 3,
-    "season_panel.py": 3,
-    "seasons.py": 4,
-    "session_page.py": 5,
-    "sessions_section.py": 1,
-    "timeline.py": 9,
-}
+#: Only ever lowered; now empty, so any raw number fails the scan.
+RAW: dict[str, int] = {}
 
 
 def _raw_lines(text: str) -> list[int]:
