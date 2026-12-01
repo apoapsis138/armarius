@@ -384,9 +384,9 @@ class Waiting:
         self.values = waiting(self.filters, chosen, listed)
         return chosen | dict.fromkeys(self.values)
 
-    def chosen(self, chosen: dict[str, Any]) -> None:
-        """The filters now want `chosen`: a waiting value goes once
-        something else is chosen for its filter."""
+    def forget_replaced(self, chosen: dict[str, Any]) -> None:
+        """The filters now want `chosen`: forget each waiting value whose
+        filter has something else chosen."""
         self.values = {n: v for n, v in self.values.items() if chosen.get(n) is None}
 
     def kept(self, shown: Collection[str]) -> set[str]:

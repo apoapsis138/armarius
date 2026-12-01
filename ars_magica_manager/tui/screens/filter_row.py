@@ -515,7 +515,7 @@ class PageListBar(Vertical):
         """Keep the filters chosen for the next launch (page_lists.keep);
         one waiting for Show everything keeps what it had, unless
         `forgotten` (Clear filters let it go)."""
-        self.waits.chosen(self.row.chosen)
+        self.waits.forget_replaced(self.row.chosen)
         pls.keep(
             self.page,
             self.row.chosen,

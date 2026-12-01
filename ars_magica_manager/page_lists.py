@@ -423,8 +423,8 @@ def keep(
     in the settings file, keeping every other setting; nothing is written
     when they are as saved, so opening a page writes nothing. A filter
     left off the bar's row (not in `shown`, by name: a facet with one
-    value) keeps what was saved for it, as a picker's memory does. A copy hosted for a player keeps nothing, and
-    a file that can't be written (held by another program) leaves them
+    value) keeps what was saved for it, as a picker's memory does. A copy
+    hosted for a player keeps nothing, and a file that can't be written (held by another program) leaves them
     unkept: they are conveniences."""
     if hosting.is_hosted_copy():
         return

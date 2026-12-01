@@ -74,7 +74,7 @@ class FilterBar(QWidget):
         top = QHBoxLayout()
         top.setSpacing(S)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search…")
+        self.search.setPlaceholderText(search_prompt())
         self.search.textChanged.connect(lambda _words: changed())
         top.addWidget(self.search, 1)
         #: "312 of 1,319": the entries listed of those there are.
@@ -358,7 +358,7 @@ def page_list_bar(
 
     def changed() -> None:
         now = bar.wanted()
-        bar.waits.chosen(now)
+        bar.waits.forget_replaced(now)
         if had[0] is not None and now != had[0]:
             pls.keep(page, now, bar.waits.kept(bar.shown()))
         had[0] = now

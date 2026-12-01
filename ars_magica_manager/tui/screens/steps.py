@@ -120,7 +120,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         this picker opens; one left off the row, or waiting for F3, keeps
         what it had (commands.remembered), unless `forgotten` (a value
         waiting for F3 that Clear filters let go)."""
-        self._waits.chosen(self.chosen)
+        self._waits.forget_replaced(self.chosen)
         if self.memory is not None and self.filters:
             picker = self.step.picker
             self.memory[picker] = remembered(

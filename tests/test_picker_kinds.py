@@ -6,6 +6,7 @@ Confirm: no Choose offers just two fixed answers."""
 from __future__ import annotations
 
 import ast
+import re
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -256,6 +257,59 @@ def _empty_sentences() -> list[tuple[str, str]]:
                 for said in _written_sentences(value)
             ]
     return found
+
+
+#: "Any …" written out where it is not a filter's no-choice words: a
+#: story award open to any merchant, a label of its own.
+NOT_A_FILTERS_ANY = {"rules/merchants.py"}
+
+
+def _written_prompts_and_anys() -> list[str]:
+    """Every search prompt written by hand (a "Search…" placeholder, not
+    commands.search_prompt) and every short "Any …" written outside a
+    Facet's any_words, where."""
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        if where.startswith(("book_packs/", "tribunal_packages/")):
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        any_words = {
+            id(k.value)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            for k in node.keywords
+            if k.arg == "any_words"
+        }
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            prompts = [k.value for k in node.keywords if k.arg == "placeholder"]
+            if _called(node) == "setPlaceholderText":
+                prompts += node.args
+            found += [
+                f"{where}:{node.lineno}"
+                for value in prompts
+                if isinstance(value, ast.Constant)
+                and str(value.value).startswith("Search")
+            ]
+        if where not in NOT_A_FILTERS_ANY:
+            found += [
+                f"{where}:{node.lineno}"
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and re.fullmatch(r"Any [a-z]+", node.value)
+                and id(node) not in any_words
+            ]
+    return found
+
+
+def test_every_search_prompt_and_any_label_comes_from_the_helpers():
+    """A picker's search prompt is commands.search_prompt's and a filter's
+    no-choice words catalog_filters.any_label's (or a Facet's own
+    any_words), so the words agree in every picker."""
+    assert _written_prompts_and_anys() == []
 
 
 def test_every_pickers_own_empty_sentence_is_a_sentence_naming_what_is_missing():
@@ -669,7 +723,7 @@ def test_a_value_waiting_for_show_everything_is_kept_track_of_once() -> None:
     assert waits.show_everything(True, {KIND: None}, listed) == {KIND: "Companion"}
     # Something else chosen meanwhile: the waiting value goes.
     waits.show_everything(False, {KIND: "Companion"}, listed)
-    waits.chosen({KIND: "Grog"})
+    waits.forget_replaced({KIND: "Grog"})
     assert waits.show_everything(True, {KIND: "Grog"}, listed) == {}
     # Clear filters lets go of it, naming it.
     waits.show_everything(False, {KIND: "Companion"}, listed)
