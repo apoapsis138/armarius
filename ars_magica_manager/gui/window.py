@@ -470,7 +470,8 @@ class MainWindow(QMainWindow):
         #: (for this sitting only).
         self._chapters: dict[Place, str] = {}
         #: The filters each picker had last, to open it with them again
-        #: (for this sitting only; commands.PickerMemory).
+        #: (for this sitting only; commands.PickerMemory), handed down to
+        #: each step the window runs (forms.run_steps, ask_question).
         self.picker_filters: PickerMemory = {}
         #: The row Find asked for on the page opening next: its chapter
         #: and where in it.
@@ -799,7 +800,9 @@ class MainWindow(QMainWindow):
         save what they change. Whether every step was answered, and what
         they ended with; a refusal is said and counts as unanswered."""
         self._place = None
-        answered, end = run_steps(command, self.palette_, self, self.ask)
+        answered, end = run_steps(
+            command, self.palette_, self, self.ask, memory=self.picker_filters
+        )
         if isinstance(end, Refuse):
             sounds.play("tock")
             self.tell(end.title, end.why)
@@ -1677,6 +1680,7 @@ class MainWindow(QMainWindow):
             self,
             ask=lambda dialog: self.ask(dialog),
             changed=self.redraw,
+            memory=self.picker_filters,
         )
         shown.show()
         shown.raise_()
@@ -1881,7 +1885,11 @@ class MainWindow(QMainWindow):
     def _answer(self, question: Question) -> object:
         """Show one step as a window: its answer, or CANCELLED."""
         return ask_question(
-            question, self.palette_, self, lambda shown: self.ask(shown)
+            question,
+            self.palette_,
+            self,
+            lambda shown: self.ask(shown),
+            memory=self.picker_filters,
         )
 
     def tell(self, title: str, words: str) -> None:
