@@ -773,8 +773,9 @@ each text's name, spell and author. The filters narrow it by **Kind**,
 keeps the texts the owner can use. **Clear filters** puts them all back,
 and the count says how many texts are listed of those the laboratory has
 (or "The lowest level is above the highest." while Level's from is above
-its to, which lists none). The filters, not the search, are kept on this computer and come back the
-next time the app opens, for every laboratory, never in the saga.
+its to, which lists none). The filters, not the search, are kept on this
+computer and come back the next time the app opens, for every
+laboratory, never in the saga.
 <!-- tui -->
 `/` moves to the search box.
 

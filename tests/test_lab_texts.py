@@ -344,11 +344,15 @@ async def test_level_lines_up_with_the_search_when_it_leads_the_row():
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
         _workspace, view = await _open(pilot, app, CASE)
-        await pilot.pause()
-        assert not any(s.display for s in view.query("#lab-text-filters Select"))
         search = view.query_one("#lab-text-search", Input)
         level = view.query_one("#lab-text-filters Label", Label)
-        assert level.content_region.x == search.content_region.x
+        assert await wait_until(
+            pilot,
+            lambda: (
+                not any(s.display for s in view.query("#lab-text-filters Select"))
+                and level.content_region.x == search.content_region.x
+            ),
+        )
 
 
 async def test_the_lab_sheet_lists_lab_texts_and_filters_them():

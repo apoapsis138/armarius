@@ -29,6 +29,7 @@ from textual.widgets import (
 )
 
 from ars_magica_manager import catalog, hosting, saga_index, storage
+from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
     STORY_EVENT,
@@ -217,7 +218,7 @@ async def test_a_reversed_level_range_says_so_where_the_count_goes() -> None:
         view.query_one("#known-spell-filter-2-to", Input).value = "10"
         assert await wait_until(
             pilot,
-            lambda: str(count.render()) == "The lowest level is above the highest.",
+            lambda: str(count.render()) == cf.REVERSED_RANGE,
         )
         assert _rows(view) == 0
         view.query_one("#known-spell-filter-2-to", Input).value = "100"

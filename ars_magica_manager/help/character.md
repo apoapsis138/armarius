@@ -3385,10 +3385,9 @@ the [filters](help:workspace-keys) above them: **Technique**, **Form**, a
 Formulaic, and **Book**. A General spell, which can be learnt at any
 level, stays listed here whatever Level is set, unless from is above to:
 then nothing is listed, and the count says "The lowest level is above the
-highest." In the list above, a
-General spell the magus knows is known at one level (DE p. 314), so Level
-filters it by that level; one known at no recorded level is listed only
-while Level is open.
+highest." In the list above, a General spell the magus knows is known at
+one level (DE p. 314), so Level filters it by that level; one known at no
+recorded level is listed only while Level is open.
 It offers only spells from books in play that the magus doesn't know
 yet, and a spell is never learnt twice.
 <!-- tui -->
