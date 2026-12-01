@@ -369,7 +369,9 @@ async def test_recent_entries_sit_above_the_actions_with_a_rule_after_them() -> 
 
 def _ruled(options: OptionList) -> list[int]:
     """The options a rule is drawn under (Textual keeps a separator as a
-    mark on the option before it)."""
+    mark on the option before it). `_divider` is Textual's own (8.2): the
+    one place this test reads it, so an upgrade that renames it fails
+    here alone."""
     return [
         i
         for i in range(options.option_count)

@@ -459,15 +459,18 @@ def empty_sentence(
 ) -> str:
     """What a picker says under its list ("" for nothing), the same in
     both front-ends: its own `empty` sentence when it has no `entries` at
-    all (offered, Show everything's or recent); nothing_matches when
-    nothing is `listed`, or only actions are (no `records`) because a
-    search or filter `narrowed` the list; else nothing, a list of actions
-    alone needing no sentence."""
+    all (offered, Show everything's or recent); nothing when a record is
+    listed. With no record listed, nothing_matches when nothing is
+    `listed`, a search or filter `narrowed` the list, or Show everything
+    would list more; else (only actions, all shown) its own sentence, so
+    "Type a name..." alone still says why there are no records."""
     if not entries:
         return empty
-    if not listed or (not records and narrowed):
+    if records:
+        return ""
+    if not listed or narrowed or can_show_more:
         return nothing_matches(can_show_more, filtered=filtered)
-    return ""
+    return empty
 
 
 def has_words(text: str, typed: str) -> bool:

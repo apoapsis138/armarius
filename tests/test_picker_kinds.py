@@ -690,6 +690,10 @@ def test_what_an_empty_picker_says_is_decided_once_for_both_front_ends() -> None
     assert said(listed=0, records=0, filtered=False) == NOTHING_MATCHES_UNFILTERED
     # Only an action left by a search or filter: still nothing matches.
     assert said(listed=1, records=0, narrowed=True) == NOTHING_MATCHES_ALL_SHOWN
-    # Only an action, with nothing narrowing the list: no sentence.
-    assert said(listed=1, records=0) == ""
+    # Only an action, with nothing narrowing the list: the picker's own
+    # sentence says why there are no records, or Show everything would
+    # list some.
+    assert said(listed=1, records=0) == "No books to buy."
+    assert said(listed=1, records=0, can_show_more=True) == NOTHING_MATCHES
+    # A record listed: no sentence.
     assert said() == ""

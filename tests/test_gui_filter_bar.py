@@ -850,7 +850,9 @@ def test_an_empty_picker_says_what_the_terminal_says() -> None:
     )
     dialog = step_dialog(only_an_action, SCRIPTORUM, None)
     assert isinstance(dialog, ChooseDialog)
-    assert dialog.empty.isHidden()
+    # An action alone still says why there are no records.
+    assert not dialog.empty.isHidden()
+    assert dialog.empty.text() == only_an_action.empty
     dialog.close()
 
 

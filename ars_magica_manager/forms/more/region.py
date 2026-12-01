@@ -1,4 +1,4 @@
-"""More in the Region: Tribunals, neighbours and places, threats, manors and creatures."""
+"""More in the Region: Tribunals, neighbours (places among them), threats, manors and creatures."""
 
 from __future__ import annotations
 
