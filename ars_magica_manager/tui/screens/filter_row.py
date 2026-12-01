@@ -22,7 +22,7 @@ from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 
 from ... import page_lists as pls
 from ...catalog_filters import Facet, Filter, LevelRange, Tick, any_label, count
-from ...commands import Choice, blank, filter_values, search_prompt
+from ...commands import Choice, blank, facet_options, search_prompt
 from ...markup import escape
 from ...page_lists import PageList
 from .widgets import FILTER_BAR_CLASS
@@ -103,13 +103,17 @@ class FilterRow(Vertical):
                 key = f"{self.prefix}-filter-{index}"
                 wanted = self.chosen[each.name]
                 if isinstance(each, Facet):
-                    values = each.values(filter_values(self._choices, each.name))
+                    values = facet_options(each, self._choices)
                     # The value is given here, not set afterwards: set
                     # before the Select is drawn, it shows "Any Form".
                     # A blank isn't a value it takes, so it is left out.
-                    kept = {"value": wanted} if wanted in values else {}
+                    kept = (
+                        {"value": wanted}
+                        if wanted in (v for _words, v in values)
+                        else {}
+                    )
                     select: Select[str] = Select(
-                        [(escape(v), v) for v in values],
+                        [(escape(words), v) for words, v in values],
                         prompt=any_label(each.name),
                         id=key,
                         compact=True,
@@ -154,12 +158,12 @@ class FilterRow(Vertical):
             for index, each in enumerate(self.filters):
                 if not isinstance(each, Facet):
                     continue
-                values = each.values(filter_values(choices, each.name))
+                values = facet_options(each, choices)
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
                 kept = self.chosen[each.name]
-                select.set_options([(escape(v), v) for v in values])
+                select.set_options([(escape(words), v) for words, v in values])
                 select.display = bool(values)
-                if kept in values:
+                if kept in (v for _words, v in values):
                     select.value = kept
                 elif kept is not None:
                     self.chosen[each.name] = None
@@ -174,7 +178,7 @@ class FilterRow(Vertical):
             return
         values: list[str | None] = [
             None,
-            *first.values(filter_values(self._choices, first.name)),
+            *(v for _words, v in facet_options(first, self._choices)),
         ]
         now = self.chosen[first.name]
         at = values.index(now) if now in values else 0

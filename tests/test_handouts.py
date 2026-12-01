@@ -18,7 +18,7 @@ from ars_magica_manager import (
     viewing,
 )
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.commands import filter_values
+from ars_magica_manager.commands import facet_options
 from ars_magica_manager.models import (
     PROCLAMATION,
     STATIONERY,
@@ -281,30 +281,64 @@ def test_rows_name_each_handout_and_its_stationery():
     assert _ops(saga).rows() == ["A letter (sealed letter)"]
 
 
-def _two_stories(saga: Saga) -> None:
-    """Of nothing, then Of the tower (The Black Tower's)."""
+def _two_stories(saga: Saga) -> str:
+    """Of nothing, then Of the tower (The Black Tower's); The Black
+    Tower's id."""
     story = _fields(_ops(saga).add())["story"].options[0][1]  # type: ignore[misc]
     _add(saga, title="Of nothing")
-    _add(saga, title="Of the tower", story=story)
+    return _add(saga, title="Of the tower", story=story).story_id
 
 
 def test_each_handout_is_an_entry_with_its_story():
     saga = _saga()
-    _two_stories(saga)
+    story = _two_stories(saga)
     entries = handouts.entries(saga)
     assert [(e.label, e.value) for e in entries] == [
         ("Of nothing", 0),
         ("Of the tower", 1),
     ]
-    assert filter_values(entries, pls.STORY) == ["The Black Tower"]
+    # The Story's id is chosen, its name shown.
+    assert facet_options(pls.HANDOUTS.filters[0], entries) == [
+        ("The Black Tower", story)
+    ]
     assert [f.name for f in pls.HANDOUTS.filters] == [pls.STORY]
+
+
+def _two_black_towers(saga: Saga) -> None:
+    """A second covenant, Crintera, with its own Story The Black Tower,
+    and a Handout of each covenant's."""
+    saga.covenants.append(Covenant(id="crintera", saga_id="s", name="Crintera"))
+    saga.covenants[1].diary = [
+        CovenantDiaryEntry(
+            1220, id="t2", name="The Black Tower", category=STORY_EVENT, status="Open"
+        )
+    ]
+    saga.covenants[0].diary[0].id = "t1"
+    saga.handouts = [
+        Handout(id="h1", title="Of Fengheld's tower", story_id="t1"),
+        Handout(id="h2", title="Of Crintera's tower", story_id="t2"),
+    ]
+
+
+def test_two_same_named_stories_are_two_choices_each_keeping_its_own():
+    saga = _saga()
+    _two_black_towers(saga)
+    options = facet_options(pls.HANDOUTS.filters[0], handouts.entries(saga))
+    # Each is told apart by the covenant whose Story it is.
+    assert options == [
+        ("The Black Tower (Crintera)", "t2"),
+        ("The Black Tower (Fengheld)", "t1"),
+    ]
+    for story, title in (("t1", "Of Fengheld's tower"), ("t2", "Of Crintera's tower")):
+        handouts.choose(saga, {pls.STORY: story})
+        assert [h.title for h in handouts.shown(saga)] == [title]
 
 
 def test_the_list_its_title_and_its_verbs_follow_the_chosen_story():
     saga = _saga()
-    _two_stories(saga)
+    story = _two_stories(saga)
     assert handouts.title(saga) == "Handouts (2)"
-    handouts.choose(saga, {pls.STORY: "The Black Tower"})
+    handouts.choose(saga, {pls.STORY: story})
     assert [h.title for h in handouts.shown(saga)] == ["Of the tower"]
     assert handouts.title(saga) == "Handouts (1 of 2)"
     ops = _ops(saga)
@@ -326,13 +360,21 @@ def test_the_search_narrows_the_list_by_title():
 
 def test_a_story_since_gone_no_longer_narrows_the_list():
     saga = _saga()
-    _two_stories(saga)
-    handouts.choose(saga, {pls.STORY: "The Black Tower"})
+    story = _two_stories(saga)
+    handouts.choose(saga, {pls.STORY: story})
     saga.covenants[0].diary = []
     assert len(handouts.shown(saga)) == 2
 
 
 def test_the_list_starts_on_the_story_kept_from_last_time():
+    saga = _saga()
+    story = _two_stories(saga)
+    pls.keep(pls.HANDOUTS, {pls.STORY: story})
+    assert [h.title for h in handouts.shown(saga)] == ["Of the tower"]
+
+
+def test_a_story_saved_by_its_name_finds_its_lone_story():
+    # Before facets kept ids, the Story filter saved the Story's name.
     saga = _saga()
     _two_stories(saga)
     pls.keep(pls.HANDOUTS, {pls.STORY: "The Black Tower"})

@@ -20,10 +20,12 @@ from textual.pilot import Pilot
 from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Collapsible, Input, Select, Static
 
-from ars_magica_manager import catalog, handouts, neighbour_filter, storage
+from ars_magica_manager import catalog, storage
+from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
     STORY_EVENT,
     Book,
+    Covenant,
     CovenantDiaryEntry,
     EnchantedDevice,
     Handout,
@@ -251,6 +253,44 @@ async def test_the_armarium_search_filter_count_and_clear() -> None:
         assert holder.is_blank()
 
 
+def _offered(select: Select[str]) -> list[tuple[str, str]]:
+    """A drop-down's choices as (words, value), its blank left out."""
+    return [
+        (str(words), value)
+        for words, value in select._options  # pyright: ignore[reportPrivateUsage]
+        if isinstance(value, str)
+    ]
+
+
+async def test_two_same_named_holders_are_two_choices_each_keeping_its_own() -> None:
+    saga = _store_saga()
+    first = saga.covenants[0]
+    twin = Covenant(id="twin", saga_id=saga.id, name=first.name)
+    saga.covenants.append(twin)
+    saga.books.append(
+        Book(
+            id="b-twin",
+            name="Quires of the Twin",
+            type="Tractatus",
+            owner_kind="covenant",
+            owner_id=twin.id,
+        )
+    )
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, app)
+        holder = view.query_one(f"#store-filter-{STORE_HOLDER}", Select)
+        same = [o for o in _offered(holder) if first.name in o[0]]
+        assert same == [
+            (f"Covenant: {first.name} (1)", f"covenant:{first.id}"),
+            (f"Covenant: {first.name} (2)", "covenant:twin"),
+        ]
+        holder.value = "covenant:twin"
+        assert await wait_until(pilot, lambda: _count(view, "store")[0] == 1)
+        assert [b.name for b in view.shown] == ["Quires of the Twin"]  # pyright: ignore[reportAttributeAccessIssue]
+
+
 async def test_the_custodia_type_filter_picks_talismans_by_the_columns_word() -> None:
     saga = _store_saga()
     saga.enchanted_devices += [
@@ -368,7 +408,7 @@ async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
         assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
 
     # A fresh launch: the Kind chosen comes back from the settings file.
-    monkeypatch.setattr(neighbour_filter, "_CURRENT", {})
+    monkeypatch.setattr(pls, "_CHOSEN", {})
     again = ArsMagicaManagerApp()
     async with again.run_test(size=(140, 60)) as pilot:
         view = await _open_region(pilot, again)
@@ -440,14 +480,14 @@ async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
             "Of nothing" in line for line in _lines(view, "content-handouts-list")
         )
         view.query_one("#handout-search", Input).value = ""
-        view.query_one("#handout-filter-0", Select).value = "The Black Tower"
+        view.query_one("#handout-filter-0", Select).value = "st1"
         assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
         view.query_one("#handout-clear", Button).press()
         assert await wait_until(pilot, lambda: _count(view, "handout") == (2, 2))
-        view.query_one("#handout-filter-0", Select).value = "The Black Tower"
+        view.query_one("#handout-filter-0", Select).value = "st1"
         assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
 
-    monkeypatch.setattr(handouts, "_CHOSEN", {})
+    monkeypatch.setattr(pls, "_CHOSEN", {})
     again = ArsMagicaManagerApp()
     async with again.run_test(size=(140, 50)) as pilot:
         await _open_workspace(pilot)
@@ -455,11 +495,49 @@ async def test_the_handouts_bar_searches_clears_and_its_story_comes_back(
         assert await wait_until(pilot, lambda: _view(again, "_saga_content_view"))
         view = _view(again, "_saga_content_view")
         await _show_tab(pilot, again, "tab-content-handouts")
-        assert view.query_one("#handout-filter-0", Select).value == "The Black Tower"
+        assert view.query_one("#handout-filter-0", Select).value == "st1"
         assert _count(view, "handout") == (1, 2)
         lines = _lines(view, "content-handouts-list")
         assert any("Of the tower" in line for line in lines)
         assert not any("Of nothing" in line for line in lines)
+
+
+async def test_two_same_named_stories_are_two_choices_each_keeping_its_own() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.covenants[0].diary.append(
+        CovenantDiaryEntry(
+            1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st1"
+        )
+    )
+    saga.covenants.append(Covenant(id="crintera", saga_id=saga.id, name="Crintera"))
+    saga.covenants[1].diary.append(
+        CovenantDiaryEntry(
+            1220, name="The Black Tower", category=STORY_EVENT, status="Open", id="st2"
+        )
+    )
+    saga.handouts = [
+        Handout("h1", title="Of the first tower", story_id="st1"),
+        Handout("h2", title="Of Crintera's tower", story_id="st2"),
+    ]
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _open_workspace(pilot)
+        await _select(pilot, app, ("saga_content",))
+        assert await wait_until(pilot, lambda: _view(app, "_saga_content_view"))
+        view = _view(app, "_saga_content_view")
+        await _show_tab(pilot, app, "tab-content-handouts")
+        story = view.query_one("#handout-filter-0", Select)
+        assert _offered(story) == [
+            ("The Black Tower (Crintera)", "st2"),
+            (f"The Black Tower ({saga.covenants[0].name})", "st1"),
+        ]
+        story.value = "st2"
+        assert await wait_until(pilot, lambda: _count(view, "handout") == (1, 2))
+        assert any(
+            "Of Crintera's tower" in line
+            for line in _lines(view, "content-handouts-list")
+        )
 
 
 async def test_the_first_handout_written_brings_its_bar_and_slash_finds_it() -> None:

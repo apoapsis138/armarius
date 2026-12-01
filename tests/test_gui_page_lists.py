@@ -33,7 +33,13 @@ from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.stores import StorePage
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Book, EnchantedDevice, KnownSpell, Saga
+from ars_magica_manager.models import (
+    Book,
+    Covenant,
+    EnchantedDevice,
+    KnownSpell,
+    Saga,
+)
 from ars_magica_manager.models.devices import INVESTED
 
 
@@ -337,6 +343,50 @@ def test_the_custodia_search_filters_count_and_clear() -> None:
     assert _names(page) == ["Quillwand"]
     bar.clear.click()
     assert len(page.shown) == every
+
+
+@pytest.mark.usefixtures("app")
+def test_two_same_named_holders_are_two_choices_each_keeping_its_own() -> None:
+    saga = _store_saga()
+    first = saga.covenants[0]
+    saga.covenants.append(Covenant(id="twin", saga_id=saga.id, name=first.name))
+    saga.books.append(
+        Book(
+            id="b-twin",
+            name="Quires of the Twin",
+            type="Tractatus",
+            owner_kind="covenant",
+            owner_id="twin",
+        )
+    )
+    page = StorePage(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    holder = page.bar.controls[pls.HOLDER]
+    assert isinstance(holder, QComboBox)
+    same = [
+        (holder.itemText(i), holder.itemData(i))
+        for i in range(1, holder.count())
+        if first.name in holder.itemText(i)
+    ]
+    assert same == [
+        (f"Covenant: {first.name} (1)", f"covenant:{first.id}"),
+        (f"Covenant: {first.name} (2)", "covenant:twin"),
+    ]
+    # The drop-down is narrow, but its list shows each whole name (the
+    # number is what tells the two apart), and the chosen one's tooltip
+    # gives its words in full.
+    holder.view().setMinimumWidth(0)
+    holder.showPopup()
+    view = holder.view()
+    assert view.minimumWidth() >= view.sizeHintForColumn(0)
+    holder.hidePopup()
+    _pick(page.bar, pls.HOLDER, "covenant:twin")
+    assert _names(page) == ["Quires of the Twin"]
+    assert holder.toolTip() == f"Covenant: {first.name} (2)"
+
+    # The twin is kept, not the first of that name.
+    again = StorePage(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    assert again.bar.wanted()[pls.HOLDER] == "covenant:twin"
+    assert _names(again) == ["Quires of the Twin"]
 
 
 @pytest.mark.usefixtures("app")

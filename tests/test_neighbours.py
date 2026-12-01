@@ -31,6 +31,7 @@ from ars_magica_manager.commands import (
     Form,
     Refuse,
     blank,
+    facet_options,
     filter_values,
 )
 from ars_magica_manager.forms import neighbour as neighbour_forms
@@ -210,11 +211,14 @@ def test_the_region_s_lists_narrow_to_a_region_a_kind_and_a_search():
     page = pls.REGION_NEIGHBOURS
     entries = neighbour_filter.entries(saga)
     assert [f.name for f in page.filters] == ["Tribunal", "Region", "Kind"]
-    assert filter_values(entries, "Region") == ["The Siebengebirge"]
+    regions = page.filters[1]
+    assert isinstance(regions, Facet)
+    # A region is chosen by its id and shown by its name.
+    assert facet_options(regions, entries) == [("The Siebengebirge", "siebengebirge")]
     kinds = page.filters[2]
     assert isinstance(kinds, Facet)
     assert kinds.values(filter_values(entries, "Kind"))[:2] == ["Lord", "Town"]
-    neighbour_filter.choose(saga, blank(page.filters) | {"Region": "The Siebengebirge"})
+    neighbour_filter.choose(saga, blank(page.filters) | {"Region": "siebengebirge"})
     assert region_sheet.group_title(saga, "lords") == "Lords and Towns (1 of 2)"
     assert [row[0] for row in region_sheet.group_grid(saga, "lords").rows] == ["Soest"]
     # The region itself shows among the places, beside what it holds.
@@ -229,11 +233,11 @@ def test_the_region_s_lists_narrow_to_a_region_a_kind_and_a_search():
     assert facts["Showing"] == "in The Siebengebirge"
     assert "Showing" not in {f.label for f in region_sheet.facts(saga, False)}
     neighbour_filter.choose(
-        saga, blank(page.filters) | {"Region": "The Siebengebirge", "Kind": "Lord"}
+        saga, blank(page.filters) | {"Region": "siebengebirge", "Kind": "Lord"}
     )
     assert region_sheet.group_grid(saga, "lords").rows == []
     assert region_sheet.group_grid(saga, "lords").empty == (
-        "Nothing matches: clear the search or the filters."
+        "Nothing matches: clear the filters."
     )
     assert neighbour_filter.describe(saga) == "Lord, in The Siebengebirge"
     # The search narrows the lists too, and Edit counts the rows it leaves.
@@ -312,7 +316,7 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     # The filters (not the search) come back after the settings are read
     # again, as after a restart.
     kind.setCurrentIndex(kind.findData("Town"))
-    monkeypatch.setattr(neighbour_filter, "_CURRENT", {})
+    monkeypatch.setattr(pls, "_CHOSEN", {})
     page, bar = region()
     again = bar.controls["Kind"]
     assert isinstance(again, QComboBox) and again.currentText() == "Town"

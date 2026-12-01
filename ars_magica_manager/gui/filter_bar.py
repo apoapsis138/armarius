@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 from .. import catalog_filters as cf
 from .. import page_lists as pls
 from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, blank, filter_values, search_prompt
+from ..commands import Choice, blank, facet_options, search_prompt
 from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
@@ -87,14 +87,14 @@ class FilterBar(QWidget):
         column.addLayout(top)
         #: Each filter's control, by its name.
         self.controls: dict[str, Any] = {}
-        #: The facets drawn as chips, with the values they offer.
-        self._chips: dict[Facet, list[str]] = {}
+        #: The facets drawn as chips, with what they offer: (words, value).
+        self._chips: dict[Facet, list[tuple[str, str]]] = {}
         #: The filters, in the declaration's order.
         self.row = QHBoxLayout()
         # Tight, as one group: a spell picker's five fit its width.
         self.row.setSpacing(XS)
         for each in self.filters:
-            self._add(each, filter_values(choices, each.name))
+            self._add(each, choices)
         # Each drop-down and range takes its full width where there's room
         # and gives some up where there isn't (a large font, a narrow
         # picker), so the row widens the picker only for its chips and
@@ -115,10 +115,10 @@ class FilterBar(QWidget):
         self.row.addStretch(1)
         column.addLayout(self.row)
 
-    def _add(self, each: Filter, found: list[str]) -> None:
+    def _add(self, each: Filter, choices: Sequence[Choice]) -> None:
         if isinstance(each, Facet):
-            values = each.values(found)
-            if each.draws_as_chips(values):
+            values = facet_options(each, choices)
+            if each.draws_as_chips([value for _words, value in values]):
                 holder = QWidget()
                 QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
                 self.controls[each.name] = holder
@@ -126,7 +126,7 @@ class FilterBar(QWidget):
                 self._draw_chips(each, values)
                 self.row.addWidget(holder)
                 return
-            combo = filter_choice(cf.any_label(each.name), [(v, v) for v in values])
+            combo = filter_choice(cf.any_label(each.name), values)
             # As wide as "Any Technique", not as its longest value (a
             # book's whole title), so the row fits the picker's width.
             combo.setSizeAdjustPolicy(
@@ -135,6 +135,9 @@ class FilterBar(QWidget):
             combo.setMinimumContentsLength(len(cf.any_label(each.name)))
             combo.currentIndexChanged.connect(
                 lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
+            )
+            combo.currentIndexChanged.connect(
+                lambda _i, box=combo: box.setToolTip(box.currentText())
             )
             self.controls[each.name] = combo
             # A facet nothing listed has (a Tribunal's lands before any
@@ -158,7 +161,7 @@ class FilterBar(QWidget):
             self.controls[each.name] = tick
             self.row.addWidget(tick)
 
-    def _draw_chips(self, each: Facet, values: list[str]) -> None:
+    def _draw_chips(self, each: Facet, values: list[tuple[str, str]]) -> None:
         holder: QWidget = self.controls[each.name]
         layout = holder.layout()
         assert layout is not None
@@ -169,18 +172,20 @@ class FilterBar(QWidget):
                 f"{each.name}:",
                 [
                     (
-                        v,
+                        words,
                         v == chosen,
                         lambda v=v: self._pick_chip(each, values, v),
                     )
-                    for v in values
+                    for words, v in values
                 ],
                 self.p,
                 fill=True,
             )
         )
 
-    def _pick_chip(self, each: Facet, values: list[str], value: str) -> None:
+    def _pick_chip(
+        self, each: Facet, values: list[tuple[str, str]], value: str
+    ) -> None:
         """Choose `value`, or, chosen already, go back to any."""
         self._chosen[each.name] = None if self._chosen[each.name] == value else value
         self._draw_chips(each, values)
@@ -209,10 +214,10 @@ class FilterBar(QWidget):
         for each in self.filters:
             if not isinstance(each, Facet):
                 continue
-            values = each.values(filter_values(choices, each.name))
+            values = facet_options(each, choices)
             control = self.controls[each.name]
             if each in self._chips:
-                if self._chosen[each.name] not in values:
+                if self._chosen[each.name] not in (v for _words, v in values):
                     self._chosen[each.name] = None
                 self._chips[each] = values
                 self._draw_chips(each, values)
@@ -221,9 +226,10 @@ class FilterBar(QWidget):
             control.blockSignals(True)
             while control.count() > 1:
                 control.removeItem(1)
-            for value in values:
-                control.addItem(value, value)
+            for words, value in values:
+                control.addItem(words, value)
             control.setCurrentIndex(max(0, control.findData(self._chosen[each.name])))
+            control.setToolTip(control.currentText())
             control.setVisible(bool(values))
             control.blockSignals(False)
             self._chosen[each.name] = control.currentData()

@@ -112,6 +112,11 @@ class Choice:
     #: builds its reading page (a long catalog entry), which each
     #: front-end's picker opens its own way. Built only when asked for.
     read: Callable[[], Reading] | None = None
+    #: The words a filter shows for a facet value that is a record's id
+    #: (a holder, a Story), as (filter, value, words) triples: the value
+    #: tells records apart, the words are what the user reads. A value
+    #: with none is its own words ("Creo").
+    facet_labels: tuple[tuple[str, str, str], ...] = ()
 
 
 class PickerKind(Enum):
@@ -223,6 +228,28 @@ def filter_values(choices: Sequence[Choice], name: str) -> list[str]:
     return list(dict.fromkeys(v for c in choices for v in facet_values(c, name)))
 
 
+def facet_words(choices: Sequence[Choice], name: str) -> dict[str, str]:
+    """The words the filter `name` shows for each of its values that is an
+    id (Choice.facet_labels), by value; a value missing is its own words."""
+    return {
+        value: words
+        for choice in choices
+        for key, value, words in choice.facet_labels
+        if key == name
+    }
+
+
+def facet_options(each: Facet, choices: Sequence[Choice]) -> list[tuple[str, str]]:
+    """What the facet `each` offers over `choices`, as (words, value) in
+    its order: what both front-ends' bars draw, the words shown and the
+    value chosen."""
+    words = facet_words(choices, each.name)
+    return [
+        (words.get(value, value), value)
+        for value in each.values(filter_values(choices, each.name), words)
+    ]
+
+
 def _declared(step: Choose) -> CatalogFilters | None:
     """The registry's filters and headings for `step`: a catalog picker
     that gives no filters of its own."""
@@ -303,6 +330,7 @@ def not_offered(choice: Choice, why: str) -> Choice:
         f"{choice.search} {why}",
         choice.facets,
         choice.read,
+        choice.facet_labels,
     )
 
 

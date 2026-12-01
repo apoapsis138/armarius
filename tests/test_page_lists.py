@@ -14,12 +14,20 @@ from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import hosting, settings, stores
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import spells as spl
-from ars_magica_manager.commands import Choice, blank, filter_values, search_prompt
+from ars_magica_manager.commands import (
+    Choice,
+    blank,
+    facet_options,
+    filter_values,
+    search_prompt,
+)
 from ars_magica_manager.models import (
     Book,
     Character,
+    Covenant,
     EnchantedDevice,
     KnownSpell,
+    Laboratory,
     Saga,
 )
 from ars_magica_manager.models.books import TEXT_OTHER
@@ -138,10 +146,14 @@ def test_a_store_entry_has_its_holder_and_type() -> None:
     assert dict(lost.facets) == {"holder": "Unassigned", "type": "Art Summa"}
     holders = page.filters[0]
     assert isinstance(holders, cf.Facet)
-    offered = holders.values(filter_values(entries, "holder"))
-    # Unassigned first, then each holder A-Z.
+    offered = [words for words, _value in facet_options(holders, entries)]
+    # Unassigned first, then each holder A-Z by its words.
     assert offered[0] == "Unassigned"
-    assert offered[1:] == sorted(offered[1:], key=str.lower)
+    assert offered[1:] == [
+        "Covenant: Keep",
+        "Laboratory: Tower",
+        "Leandro (magus)",
+    ]
     unassigned = blank(page.filters) | {"holder": "Unassigned"}
     assert [e.label for e in pls.matching(page, entries, "", unassigned)] == [
         "Loose",
@@ -149,6 +161,93 @@ def test_a_store_entry_has_its_holder_and_type() -> None:
     ]
     # The search finds a word of any column: here the type.
     assert lost in pls.matching(page, entries, "art summa", blank(page.filters))
+
+
+def _two_fenghelds() -> Saga:
+    """Two covenants named Fengheld, each holding a book of its own."""
+    saga = Saga(id="s", name="S")
+    saga.covenants += [
+        Covenant(id="north", saga_id="s", name="Fengheld"),
+        Covenant(id="south", saga_id="s", name="Fengheld"),
+    ]
+    saga.books += [
+        Book(
+            id=f"{at}-book",
+            name=f"{at.title()} book",
+            type="Art Summa",
+            owner_kind="covenant",
+            owner_id=at,
+        )
+        for at in ("north", "south")
+    ]
+    return saga
+
+
+def test_two_same_named_holders_are_two_choices_each_keeping_its_own_items() -> None:
+    saga = _two_fenghelds()
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    entries = pls.store_entries(saga, stores.STORES[stores.ARMARIUM])
+    holders = page.filters[0]
+    assert isinstance(holders, cf.Facet)
+    options = facet_options(holders, entries)
+    # A covenant has nothing else to tell them apart by: a number does.
+    assert [words for words, _value in options] == [
+        "Covenant: Fengheld (1)",
+        "Covenant: Fengheld (2)",
+    ]
+    for (_words, value), only in zip(
+        options, ("North book", "South book"), strict=True
+    ):
+        chosen = blank(page.filters) | {pls.HOLDER: value}
+        assert [e.label for e in pls.matching(page, entries, "", chosen)] == [only]
+
+
+def test_same_named_holders_at_two_covenants_are_told_apart_by_covenant() -> None:
+    saga = _two_fenghelds()
+    saga.covenants[1].name = "Crintera"
+    saga.laboratories += [
+        Laboratory(id=f"{at}-lab", covenant_id=at, name="Tower")
+        for at in ("north", "south")
+    ]
+    for book, at in zip(saga.books, ("north", "south"), strict=True):
+        book.owner_kind, book.owner_id = "laboratory", f"{at}-lab"
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    entries = pls.store_entries(saga, stores.STORES[stores.ARMARIUM])
+    holders = page.filters[0]
+    assert isinstance(holders, cf.Facet)
+    assert [words for words, _value in facet_options(holders, entries)] == [
+        "Laboratory: Tower (Crintera)",
+        "Laboratory: Tower (Fengheld)",
+    ]
+
+
+def test_a_name_is_told_apart_only_when_it_clashes() -> None:
+    saga = _two_fenghelds()
+    saga.covenants[1].name = "Crintera"
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    entries = pls.store_entries(saga, stores.STORES[stores.ARMARIUM])
+    holders = page.filters[0]
+    assert isinstance(holders, cf.Facet)
+    assert [words for words, _value in facet_options(holders, entries)] == [
+        "Covenant: Crintera",
+        "Covenant: Fengheld",
+    ]
+
+
+def test_an_old_saved_holder_name_finds_its_lone_holder_or_is_ignored() -> None:
+    # Before facets kept ids, the holder filter saved the holder's words.
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    store = stores.STORES[stores.ARMARIUM]
+    settings.update_settings(
+        page_filters={page.key: {pls.HOLDER: "Covenant: Fengheld"}}
+    )
+    saga = _two_fenghelds()
+    # Two Fenghelds: the old words can't say which, so they choose nothing.
+    assert pls.kept(page, pls.store_entries(saga, store)) == blank(page.filters)
+    saga.covenants[1].name = "Crintera"
+    entries = pls.store_entries(saga, store)
+    north = pls.kept(page, entries)
+    assert [e.label for e in pls.matching(page, entries, "", north)] == ["North book"]
 
 
 def _device_saga() -> Saga:
