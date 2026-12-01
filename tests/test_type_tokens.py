@@ -58,15 +58,11 @@ ART: dict[str, str] = {
 #: Only ever lowered.
 RAW: dict[str, int] = {
     "ahead.py": 7,
-    "bestiary.py": 6,
-    "character_sheet.py": 33,
     "charter.py": 18,
     "chronicle_pane.py": 50,
     "church.py": 7,
     "conflicts.py": 5,
     "covenant.py": 29,
-    "familiar.py": 11,
-    "figures.py": 23,
     "heraldry.py": 10,
     "laboratory.py": 31,
     "ledger_rows.py": 8,
@@ -84,12 +80,10 @@ RAW: dict[str, int] = {
     "seasons.py": 4,
     "session_page.py": 5,
     "sessions_section.py": 1,
-    "sheet_header.py": 1,
     "ships.py": 10,
     "stores.py": 3,
     "timeline.py": 9,
     "tribunal.py": 6,
-    "worksheet.py": 6,
 }
 
 
