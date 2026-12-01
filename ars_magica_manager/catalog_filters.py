@@ -267,13 +267,13 @@ CATALOGS: dict[str, CatalogFilters] = {
             BOOK_FACET,
         ),
     ),
-    # A laboratory's are Virtues or Flaws (Covenants p. 113), Major, Minor
-    # or Free as a character's (p. 109).
+    # A laboratory's are Virtues or Flaws (Covenants p. 113), Minor, Major
+    # or Free as a character's (p. 109); its categories in the book's order.
     "lab_virtues_flaws": CatalogFilters(
         (
             Facet(TYPE, ("Virtue", "Flaw")),
             Facet(TIER, ("Minor", "Major", "Free")),
-            Facet(CATEGORY, LAB_CATEGORIES, alphabetical=True),
+            Facet(CATEGORY, LAB_CATEGORIES),
             BOOK_FACET,
         ),
     ),

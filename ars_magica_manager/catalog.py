@@ -13,7 +13,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from . import DATA_DIR
+from . import DATA_DIR, sourcebooks
+from .catalog_filters import HIDDEN_HERE, OUT_OF_PLAY
 from .models import (
     BOON_HOOK_DETAIL,
     AbilityDef,
@@ -233,6 +234,15 @@ def hidden(entry: Any) -> bool:
     whole, ids = found
     entry_id = getattr(entry, "id", "")
     return entry_id in ids or (whole and entry_id not in _OWN_IDS)
+
+
+def why_not_offered(entry: Any, books: Collection[str] | None) -> str:
+    """Why a picker leaves `entry` out with `books` in play (None: every
+    book): its book is out of play, or the saga in use hides it. Empty when
+    it is offered."""
+    if not sourcebooks.in_play(getattr(entry, "source", ""), books):
+        return OUT_OF_PLAY
+    return HIDDEN_HERE if hidden(entry) else ""
 
 
 def _with_saga_entries(kind: str, entries: tuple[Any, ...]) -> list[Any]:

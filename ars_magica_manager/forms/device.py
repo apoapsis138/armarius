@@ -157,12 +157,10 @@ def _shape_material_rows(entry: ShapeMaterialDef) -> list[Choice]:
     found = []
     for index in indices:
         bonus = shape_material_bonus(entry, index)
-        figure = f"{bonus.bonus:+d} " if index is not None else ""
-        what = (
-            f"{bonus.bonus:+d} to {bonus.applies_to}"
-            if index is not None
-            else (bonus.applies_to)
-        )
+        figure, what = "", bonus.applies_to
+        if index is not None:
+            figure = f"{bonus.bonus:+d} "
+            what = f"{bonus.bonus:+d} to {bonus.applies_to}"
         found.append(
             Choice(
                 f"{escape(bonus.shape)}  [dim]{figure}{escape(bonus.applies_to)}[/]",
@@ -175,22 +173,13 @@ def _shape_material_rows(entry: ShapeMaterialDef) -> list[Choice]:
     return found
 
 
-def _shape_material_why_not(
-    entry: ShapeMaterialDef, books: frozenset[str] | None
-) -> str:
-    """Why the picker doesn't offer `entry` ("" if it does)."""
-    if not sourcebooks.in_play(entry.source, books):
-        return cf.OUT_OF_PLAY
-    return cf.HIDDEN_HERE if catalog.hidden(entry) else ""
-
-
 def shape_material_choices(books: frozenset[str] | None = None) -> list[Choice]:
     """Every bonus of the table from a book in play (`books`; None: every
     book) and not hidden: a row per (shape or material, bonus), A to Z."""
     found = [
         row
         for entry in catalog.load_shape_material_catalog()
-        if not _shape_material_why_not(entry, books)
+        if not catalog.why_not_offered(entry, books)
         for row in _shape_material_rows(entry)
     ]
     return sorted(found, key=lambda choice: choice.value.shape.lower())
@@ -202,7 +191,7 @@ def shape_material_others(books: frozenset[str] | None = None) -> list[Choice]:
     found = [
         not_offered(row, why)
         for entry in catalog.load_shape_material_catalog()
-        if (why := _shape_material_why_not(entry, books))
+        if (why := catalog.why_not_offered(entry, books))
         for row in _shape_material_rows(entry)
     ]
     return sorted(found, key=lambda choice: choice.value.shape.lower())

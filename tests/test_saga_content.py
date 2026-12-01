@@ -115,6 +115,20 @@ def test_a_hidden_entry_leaves_the_pickers_and_comes_back():
     assert not catalog.hidden(athletics)
 
 
+def test_why_a_picker_leaves_an_entry_out():
+    saga = Saga(id="s", name="S", books_in_play=["Covenants"])
+    entries = catalog.load_shape_material_catalog()
+    hearth, book, platinum = (
+        next(e for e in entries if e.name == name)
+        for name in ("Hearth", "Book", "Platinum")
+    )
+    sc.hide_entry(saga, "shapes_materials", hearth.id)
+    books = sourcebooks.saga_books(saga)
+    assert catalog.why_not_offered(book, books) == ""
+    assert catalog.why_not_offered(hearth, books) == "hidden in this saga"
+    assert catalog.why_not_offered(platinum, books) == "book not in play"
+
+
 def test_a_hidden_catalog_keeps_the_sagas_own_entries():
     saga = Saga(id="s", name="S")
     own = _house_rule(saga, "Storm-Touched")

@@ -781,12 +781,6 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
             save_label="Confirm",
         )
 
-    def why_not(entry: LabVirtueFlawDef) -> str:
-        """Why `entry` isn't offered ("" if it is)."""
-        if not sourcebooks.in_play(entry.source, books):
-            return cf.OUT_OF_PLAY
-        return cf.HIDDEN_HERE if catalog.hidden(entry) else ""
-
     def takeable() -> list[LabVirtueFlawDef]:
         """The side's entries the lab doesn't hold (or may hold again), A
         to Z."""
@@ -801,14 +795,18 @@ def _lab_add(saga: Saga, lab: Laboratory, side: str | None) -> Choose:
         )
 
     def offered() -> list[Choice]:
-        return [lab_virtue_flaw_choice(e) for e in takeable() if not why_not(e)]
+        return [
+            lab_virtue_flaw_choice(e)
+            for e in takeable()
+            if not catalog.why_not_offered(e, books)
+        ]
 
     def others() -> list[Choice]:
         """Those not offered, each marked with why, for Show everything."""
         return [
             not_offered(lab_virtue_flaw_choice(e), why)
             for e in takeable()
-            if (why := why_not(e))
+            if (why := catalog.why_not_offered(e, books))
         ]
 
     title = {

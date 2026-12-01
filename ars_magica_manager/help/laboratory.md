@@ -635,9 +635,8 @@ for each bonus, with a **Book** [filter](help:workspace-keys) above it.
 Typing a bonus's words finds it: "heat" finds the Hearth's +7 to create
 fire and heat. The details under the list give the chosen bonus, such as
 "+6 to changing thoughts", with its book and page. It offers the bonuses
-from books in play and not hidden in
-this saga. **Show everything** (`F3`) lists the rest, marked "(book not in
-play)" or "(hidden in this saga)".
+from books in play and not hidden in this saga. **Show everything** (`F3`)
+lists the rest, marked "(book not in play)" or "(hidden in this saga)".
 
 **Using an effect** shows what it does at the table (DE p. 259).
 
