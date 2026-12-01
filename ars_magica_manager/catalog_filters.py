@@ -47,8 +47,9 @@ def _show_more(sentence: str, key: str) -> str:
 def nothing_matches(can_show_more: bool, filtered: bool = True, key: str = "") -> str:
     """What a list says when nothing is left, naming Show everything only
     where it would list more (the list has it, not yet ticked; by its
-    `key` where it has one), and the filters only where it has some
-    (`filtered`; Find has none)."""
+    `key` where it has one), and the filters only where one is chosen
+    (`filtered`: not with every filter at any, nor on Find, which has
+    none)."""
     if not filtered:
         said = (
             NOTHING_MATCHES_SHOW_MORE if can_show_more else NOTHING_MATCHES_UNFILTERED
@@ -67,17 +68,23 @@ def nothing_listed(
     listed: int = 0,
     records: int = 0,
     key: str = "",
+    problem: str = "",
 ) -> str:
     """What a picker says under its list ("" for nothing), the same in
-    both front-ends. Nothing while a record is listed (`records`). Else,
-    with words typed or a filter chosen (`narrowed`), nothing_matches;
-    else, where Show everything would list more, to tick it (the terminal
-    passes its `key`, F3); else the list's `own` sentence naming what's
-    missing ("Every entry is hidden already."). A list showing only
-    actions (`listed`, no records) says its own sentence or nothing; an
-    empty one without a sentence says NOTHING_MATCHES_UNFILTERED."""
+    both front-ends. Nothing while a record is listed (`records`). Else
+    the filters' `problem` where they have one (a level range from above
+    its end: no filter cleared or Show everything ticked would mend it);
+    with words typed or a filter chosen (`narrowed`), nothing_matches,
+    naming the filters where one is chosen (`filtered`); else, where Show
+    everything would list more, to tick it (the terminal passes its
+    `key`, F3); else the list's `own` sentence naming what's missing
+    ("Every entry is hidden already."). A list showing only actions
+    (`listed`, no records) says its own sentence or nothing; an empty one
+    without a sentence says NOTHING_MATCHES_UNFILTERED."""
     if records:
         return ""
+    if problem:
+        return problem
     if narrowed:
         return nothing_matches(can_show_more, filtered, key)
     if can_show_more:

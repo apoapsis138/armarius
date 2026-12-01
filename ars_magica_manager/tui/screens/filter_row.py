@@ -11,7 +11,7 @@ Its widgets' ids start with the `prefix` it is given ("choose": the row
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import Any
 
 from rich.console import Console, ConsoleOptions, RenderResult
@@ -34,7 +34,7 @@ from ...catalog_filters import (
     cut_label,
     problem,
 )
-from ...commands import Choice, blank, facet_options, search_prompt
+from ...commands import Choice, Waiting, blank, facet_options, search_prompt
 from ...markup import escape
 from ...page_lists import PageList
 from .widgets import FILTER_BAR_CLASS
@@ -414,6 +414,7 @@ class PageListBar(Vertical):
         prefix: str,
         beside: Sequence[Any] = (),
         saga_id: str | None = None,
+        everything: Callable[[], Sequence[Choice]] | None = None,
     ) -> None:
         super().__init__(classes=FILTER_BAR_CLASS)
         self.page = page
@@ -425,8 +426,17 @@ class PageListBar(Vertical):
         #: The search and the filters the list was last shown for.
         self._drawn: tuple[str, dict[str, Any]] | None = None
         entries = listed()
-        chosen, self._typed = pls.starting(page, saga_id, lambda: entries)
-        self.row = FilterRow(page.filters, entries, prefix=prefix, chosen=chosen)
+        chosen, self._typed = pls.starting(
+            page, saga_id, everything or (lambda: entries)
+        )
+        #: The values kept for Show everything (commands.Waiting).
+        self.waits = Waiting(page.filters)
+        self.row = FilterRow(
+            page.filters,
+            entries,
+            prefix=prefix,
+            chosen=self.waits.open(chosen, entries),
+        )
 
     def compose(self) -> ComposeResult:
         with Horizontal(classes="page-list-search-row"):
@@ -483,6 +493,16 @@ class PageListBar(Vertical):
             self._keep()
         self.refilter()
 
+    def show_everything(self, on: bool) -> None:
+        """Show everything ticked (`on`) or cleared: offer the entries
+        listed now (offer), then choose the values that waited for it,
+        or, cleared, keep waiting each value only its entries offered
+        (commands.Waiting)."""
+        wanted = self.waits.show_everything(on, dict(self.row.chosen), self.listed())
+        self.offer()
+        if wanted:
+            self.row.choose(wanted)
+
     def show_all(self) -> None:
         """Empty the search and set every filter to any, kept so, and show
         every entry (Find landing on a row they hide)."""
@@ -491,9 +511,16 @@ class PageListBar(Vertical):
         self._keep()
         self.refilter()
 
-    def _keep(self) -> None:
-        """Keep the filters chosen for the next launch (page_lists.keep)."""
-        pls.keep(self.page, self.row.chosen, self.row.shown())
+    def _keep(self, forgotten: Collection[str] = ()) -> None:
+        """Keep the filters chosen for the next launch (page_lists.keep);
+        one waiting for Show everything keeps what it had, unless
+        `forgotten` (Clear filters let it go)."""
+        self.waits.chosen(self.row.chosen)
+        pls.keep(
+            self.page,
+            self.row.chosen,
+            self.waits.kept(self.row.shown()) | set(forgotten),
+        )
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == f"{self.prefix}-search":
@@ -502,5 +529,6 @@ class PageListBar(Vertical):
 
     def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
-        self._keep()
+        # Clear filters lets go of a value waiting for Show everything too.
+        self._keep(self.waits.let_go() if event.cleared else ())
         self._changed()

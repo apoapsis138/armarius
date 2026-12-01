@@ -22,6 +22,7 @@ from ars_magica_manager.catalog_filters import (
     NOTHING_MATCHES_ALL_SHOWN,
     NOTHING_MATCHES_SHOW_MORE,
     NOTHING_MATCHES_UNFILTERED,
+    REVERSED_RANGE,
     Facet,
     nothing_listed,
 )
@@ -33,6 +34,7 @@ from ars_magica_manager.commands import (
     Confirm,
     Finished,
     PickerKind,
+    Waiting,
     bar,
     counted,
     drive,
@@ -409,20 +411,38 @@ def test_a_question_that_deletes_or_overwrites_never_defaults_to_it(main: str):
         )
 
 
+def _question_defaults(source: str) -> list[ast.Call]:
+    """Every question in `source` given a default=: a Confirm(...) by its
+    own name or a module's (c.Confirm), or one copied with replace(...)."""
+    return [
+        node
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and _called(node) in {"Confirm", "replace"}
+        and "default" in _keywords(node)
+    ]
+
+
 def _confirm_defaults() -> list[tuple[str, ast.Call]]:
-    """Every Confirm(...) written with a default=, where it is written."""
+    """Every question written with a default= (_question_defaults), where
+    it is written."""
     found = []
     for path in sorted(ROOT.rglob("*.py")):
         where = path.relative_to(ROOT).as_posix()
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
-                and node.func.id == "Confirm"
-                and "default" in _keywords(node)
-            ):
-                found.append((f"{where}:{node.lineno}", node))
+        for node in _question_defaults(path.read_text(encoding="utf-8")):
+            found.append((f"{where}:{node.lineno}", node))
     return found
+
+
+def test_the_scan_finds_a_default_set_by_every_way_a_question_is_written():
+    source = """Confirm("Delete?", go, default="Keep")
+c.Confirm("Delete?", go, default="Keep")
+replace(asked, default="Keep")
+dataclasses.replace(asked, default="Keep")
+Confirm("Delete?", go)
+words.replace("a", "b")
+"""
+    assert [call.lineno for call in _question_defaults(source)] == [1, 2, 3, 4]
 
 
 def test_every_question_with_a_default_marks_an_answer_safe_where_it_is_written():
@@ -629,6 +649,32 @@ def test_a_remembered_value_only_show_everything_offers_comes_back():
     assert waiting(filters, {KIND: None}, listed) == {}
     # A value no entry has at all is still let go.
     assert restored(filters, {KIND: "Grogling"}, listed, extra) == {KIND: None}
+
+
+def test_a_value_waiting_for_show_everything_is_kept_track_of_once() -> None:
+    listed = _people("Magus", "Grog")
+    extra = [Choice("Brother Kaspar", 9, facets=((KIND, "Companion"),))]
+    filters = (Facet(KIND),)
+    waits = Waiting(filters)
+    # Opened at any, the kept value waiting and not written over.
+    opened = waits.open({KIND: "Companion"}, listed)
+    assert opened == {KIND: None}
+    assert waits.kept({KIND}) == set()
+    # Show everything ticked: chosen, nothing waiting.
+    assert waits.show_everything(True, opened, [*listed, *extra]) == {KIND: "Companion"}
+    assert waits.kept({KIND}) == {KIND}
+    # Cleared: the value only its entries offer waits again.
+    assert waits.show_everything(False, {KIND: "Companion"}, listed) == {}
+    assert waits.kept({KIND}) == set()
+    assert waits.show_everything(True, {KIND: None}, listed) == {KIND: "Companion"}
+    # Something else chosen meanwhile: the waiting value goes.
+    waits.show_everything(False, {KIND: "Companion"}, listed)
+    waits.chosen({KIND: "Grog"})
+    assert waits.show_everything(True, {KIND: "Grog"}, listed) == {}
+    # Clear filters lets go of it, naming it.
+    waits.show_everything(False, {KIND: "Companion"}, listed)
+    assert waits.let_go() == {KIND}
+    assert waits.show_everything(True, {KIND: None}, listed) == {}
 
 
 def _people(*kinds: str) -> list[Choice]:
@@ -908,6 +954,10 @@ def test_what_an_empty_picker_says_is_decided_once_for_both_front_ends() -> None
     assert said(listed=0, records=0, narrowed=True, filtered=False) == (
         NOTHING_MATCHES_UNFILTERED
     )
+    # A level range from above its end: that problem, not Show everything.
+    assert said(
+        listed=0, records=0, narrowed=True, can_show_more=True, problem=REVERSED_RANGE
+    ) == (REVERSED_RANGE)
     # Only an action left by a search or filter: still nothing matches.
     assert said(listed=1, records=0, narrowed=True) == NOTHING_MATCHES_ALL_SHOWN
     # Only an action, with nothing narrowing the list: the picker's own

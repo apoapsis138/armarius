@@ -269,6 +269,23 @@ async def test_a_kept_value_only_f3_offers_comes_back_when_it_is_pressed() -> No
         assert app.picker_filters["add_spell"][cf.BOOK] == "Covenants"
 
 
+async def test_a_kept_value_waits_again_when_f3_hides_its_entries() -> None:
+    step = _add_a_spell(core_only=True)
+    app = _Seat()
+    app.picker_filters["add_spell"] = {cf.BOOK: "Covenants"}
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = await _opened(pilot, app, step)
+        row = picker.query_one(FilterRow)
+        picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] == "Covenants")
+        picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] is None)
+        await pilot.pause()
+        assert app.picker_filters["add_spell"][cf.BOOK] == "Covenants"
+        picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] == "Covenants")
+
+
 async def test_clear_filters_lets_go_of_a_value_waiting_for_f3() -> None:
     step = _add_a_spell(core_only=True)
     app = _Seat()
@@ -762,20 +779,40 @@ async def test_nothing_matching_says_what_to_do_in_the_terminal() -> None:
         assert await wait_until(pilot, lambda: _listed(picker))
         picker.query_one("#picker-search", Input).value = "no spell is called this"
         options = picker.query_one("#choose-list", OptionList)
+
+        def said() -> str:
+            return str(options.get_option_at_index(0).prompt)
+
+        # Every filter at any: none to clear.
+        assert await wait_until(
+            pilot, lambda: said() == "Nothing matches: press F3 for Show everything."
+        )
+        assert _count(picker)[0] == 0
+        picker.query_one("#choose-filter-1", Select).value = "Ignem"
         assert await wait_until(
             pilot,
             lambda: (
-                str(options.get_option_at_index(0).prompt)
+                said()
                 == "Nothing matches: clear the filters or press F3 for Show everything."
             ),
         )
-        assert _count(picker)[0] == 0
         # With everything shown, only the filters are left to clear.
         picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: said() == cf.NOTHING_MATCHES_ALL_SHOWN)
+
+
+async def test_a_reversed_level_range_is_what_an_empty_picker_says() -> None:
+    # With books out of play: F3 would mend nothing.
+    step = _add_a_spell(core_only=True)
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        picker.query_one("#choose-filter-2-from", Input).value = "20"
+        picker.query_one("#choose-filter-2-to", Input).value = "10"
+        options = picker.query_one("#choose-list", OptionList)
         assert await wait_until(
             pilot,
-            lambda: (
-                str(options.get_option_at_index(0).prompt)
-                == cf.NOTHING_MATCHES_ALL_SHOWN
-            ),
+            lambda: str(options.get_option_at_index(0).prompt) == cf.REVERSED_RANGE,
         )

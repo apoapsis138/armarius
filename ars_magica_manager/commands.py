@@ -364,6 +364,57 @@ def waiting(
     }
 
 
+@dataclass
+class Waiting:
+    """The values a list's filters keep for Show everything, by filter
+    name: values only Show everything's entries offer (waiting), which the
+    list opens without and goes on remembering. Ticking Show everything
+    chooses them; clearing it puts each value chosen that only its entries
+    offer back to waiting. Choosing another value for a filter, or Clear
+    filters, lets its waiting value go. Both front-ends' pickers and page
+    lists keep this one account."""
+
+    filters: Sequence[Filter]
+    values: dict[str, Any] = field(default_factory=dict)
+
+    def open(self, chosen: dict[str, Any], listed: Sequence[Choice]) -> dict[str, Any]:
+        """`chosen` (read back over every entry) as the list opens on
+        `listed`: each value only Show everything offers at any, and
+        waiting."""
+        self.values = waiting(self.filters, chosen, listed)
+        return chosen | dict.fromkeys(self.values)
+
+    def chosen(self, chosen: dict[str, Any]) -> None:
+        """The filters now want `chosen`: a waiting value goes once
+        something else is chosen for its filter."""
+        self.values = {n: v for n, v in self.values.items() if chosen.get(n) is None}
+
+    def kept(self, shown: Collection[str]) -> set[str]:
+        """The filters of those `shown` (by name) whose value is kept as
+        chosen now: not one waiting, which keeps what it had."""
+        return set(shown) - set(self.values)
+
+    def show_everything(
+        self, on: bool, chosen: dict[str, Any], listed: Sequence[Choice]
+    ) -> dict[str, Any]:
+        """Show everything ticked (`on`) or cleared, the filters wanting
+        `chosen` just before and `listed` the entries listed now. Ticked:
+        the waiting values, to choose, none left waiting. Cleared: each
+        value chosen that `listed` doesn't offer waits again; nothing to
+        choose."""
+        if on:
+            wanted, self.values = self.values, {}
+            return wanted
+        self.values = {**self.values, **waiting(self.filters, chosen, listed)}
+        return {}
+
+    def let_go(self) -> set[str]:
+        """Forget every waiting value (Clear filters): the filters that
+        had one, by name."""
+        names, self.values = set(self.values), {}
+        return names
+
+
 #: The filters each picker had last, while the app is open: what was
 #: chosen, by filter name, under the picker's declared id
 #: (Choose.picker). Each front-end's app object holds its own (a seat its

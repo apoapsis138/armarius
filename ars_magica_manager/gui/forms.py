@@ -51,6 +51,7 @@ from PySide6.QtWidgets import (
 
 from .. import form_spec
 from ..catalog_filters import nothing_listed
+from ..catalog_filters import problem as filter_problem
 from ..commands import (
     CANCELLED,
     RECENT,
@@ -80,7 +81,6 @@ from ..commands import (
     remembered,
     restored,
     search_prompt,
-    waiting,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
@@ -798,9 +798,6 @@ class ChooseDialog(FormWindow):
         super().__init__(title, p, "Choose", parent)
         #: The entries Show everything adds, worked out once.
         self.not_offered = others() if others is not None else []
-        #: The values remembered that only Show everything offers
-        #: (commands.waiting), chosen once it is ticked.
-        self._waiting: dict[str, Any] = {}
         self.filters = bar(step, choices, self.not_offered) if step is not None else ()
         if step is not None:
             # In the step's order: under its headings, or A-Z (in_headings).
@@ -874,8 +871,9 @@ class ChooseDialog(FormWindow):
         if step is not None and self.memory is not None:
             kept = self.memory.get(step.picker)
             had = restored(self.filters, kept, choices, self.not_offered)
-            self._waiting = waiting(self.filters, had, choices)
-            self._had = had | dict.fromkeys(self._waiting)
+            # A value only Show everything offers waits for it
+            # (commands.Waiting).
+            self._had = self.bar.waits.open(had, choices)
             # Choosing them lists the entries (refilter).
             self.bar.choose(self._had)
         else:
@@ -899,7 +897,7 @@ class ChooseDialog(FormWindow):
     def _let_go_of_waiting(self) -> None:
         """Forget the values waiting for Show everything, here and in the
         window's memory (Clear filters)."""
-        names, self._waiting = set(self._waiting), {}
+        names = self.bar.waits.let_go()
         if names and self.memory is not None and self.step is not None:
             picker = self.step.picker
             self.memory[picker] = remembered(
@@ -990,13 +988,7 @@ class ChooseDialog(FormWindow):
             )
             self.choices = [every[i] for i in order]
             self._extra = {at for at, i in enumerate(order) if i >= len(self.offered)}
-        self.bar.offer(self.choices)
-        if on and self._waiting:
-            # The values remembered that only these entries offer.
-            wanted, self._waiting = self._waiting, {}
-            self.bar.choose(self.bar.wanted() | wanted)
-            return
-        self.refilter(self.search.text())
+        self.bar.show_everything(on, self.choices)
 
     def refilter(self, words: str) -> None:
         """List the choices whose label or search words have every word
@@ -1005,13 +997,12 @@ class ChooseDialog(FormWindow):
         typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
-        # A value waiting for Show everything goes once another is chosen.
-        self._waiting = {n: v for n, v in self._waiting.items() if chosen[n] is None}
+        self.bar.waits.chosen(chosen)
         if self.memory is not None and self.step is not None and chosen != self._had:
             self._had = chosen
             picker = self.step.picker
             self.memory[picker] = remembered(
-                self.memory.get(picker), chosen, self.bar.shown() - set(self._waiting)
+                self.memory.get(picker), chosen, self.bar.waits.kept(self.bar.shown())
             )
         narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
@@ -1067,8 +1058,9 @@ class ChooseDialog(FormWindow):
             records=counted([choice for _, choice, _ in listed]),
             narrowed=narrowed and entries,
             can_show_more=self.has_others and not self.everything.isChecked(),
-            filtered=bool(self.bar.shown()),
+            filtered=self.bar.narrowed(),
             own=self.empty_words,
+            problem=filter_problem(self.filters, chosen),
         )
         self.empty.setText(said)
         self.empty.setVisible(bool(said))

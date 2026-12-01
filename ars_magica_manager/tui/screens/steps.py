@@ -18,6 +18,7 @@ from textual.screen import Screen
 from textual.widgets import Input, Static
 
 from ... import hosting
+from ...catalog_filters import problem
 from ...commands import (
     RECENT,
     Choice,
@@ -34,6 +35,7 @@ from ...commands import (
     Question,
     Refuse,
     Then,
+    Waiting,
     bar,
     counted,
     heading,
@@ -44,7 +46,6 @@ from ...commands import (
     remembered,
     restored,
     steps,
-    waiting,
 )
 from ..heraldry import beside
 from .fields import FieldsDialog
@@ -103,15 +104,15 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         self.memory = memory if step.picker else None
         kept = self.memory.get(step.picker) if self.memory is not None else None
         had = restored(self.filters, kept, choices, self.others)
-        #: The values remembered that only F3's entries offer
-        #: (commands.waiting), chosen once F3 lists them.
-        self._waiting = waiting(self.filters, had, choices)
+        #: The values remembered that only F3's entries offer, chosen once
+        #: F3 lists them (commands.Waiting).
+        self._waits = Waiting(self.filters)
         #: The filter row over the list (filter_row), when it has filters.
         self.row = FilterRow(
             self.filters,
             choices,
             prefix="choose",
-            chosen=had | dict.fromkeys(self._waiting),
+            chosen=self._waits.open(had, choices),
         )
 
     def _remember(self, forgotten: Collection[str] = ()) -> None:
@@ -119,16 +120,13 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         this picker opens; one left off the row, or waiting for F3, keeps
         what it had (commands.remembered), unless `forgotten` (a value
         waiting for F3 that Clear filters let go)."""
-        # A value waiting for F3 goes once another is chosen.
-        self._waiting = {
-            n: v for n, v in self._waiting.items() if self.chosen[n] is None
-        }
+        self._waits.chosen(self.chosen)
         if self.memory is not None and self.filters:
             picker = self.step.picker
             self.memory[picker] = remembered(
                 self.memory.get(picker),
                 self.chosen,
-                (self.row.shown() - set(self._waiting)) | set(forgotten),
+                self._waits.kept(self.row.shown()) | set(forgotten),
             )
 
     @property
@@ -199,12 +197,14 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     def action_toggle_other_books(self) -> None:
         super().action_toggle_other_books()
+        # Before the row lets go of a value its entries no longer offer.
+        wanted = self._waits.show_everything(
+            self._show_other_books, dict(self.chosen), self._listed()
+        )
         if self.filters and self.row.offer(self._listed()):
             self._remember()
             self.run_worker(self._refilter(), exclusive=True, group="picker-books")
-        if self._show_other_books and self._waiting:
-            # The values remembered that only these entries offer.
-            wanted, self._waiting = self._waiting, {}
+        if wanted:
             self.row.choose(wanted)
 
     def _heading(self, entry: int) -> str:
@@ -216,8 +216,8 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         if self.filters:
             yield self.row
 
-    def _has_filters(self) -> bool:
-        return bool(self.filters and self.row.shown())
+    def _filter_problem(self) -> str:
+        return problem(self.filters, self.chosen)
 
     async def _refilter(self) -> None:
         await self._render_list(self.query_one("#picker-search", Input).value)
@@ -230,10 +230,7 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
     async def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
         # Clear filters lets go of a value waiting for F3 too.
-        forgotten = set(self._waiting) if event.cleared else set()
-        if event.cleared:
-            self._waiting = {}
-        self._remember(forgotten)
+        self._remember(self._waits.let_go() if event.cleared else ())
         await self._refilter()
 
     def _update_books_note(self) -> None:

@@ -718,6 +718,7 @@ class SpellListView(Vertical):
             self._list,
             prefix="spell",
             beside=[self._everything],
+            everything=lambda: self._entries,
         )
         self._match()
 
@@ -793,7 +794,7 @@ class SpellListView(Vertical):
     def on_checkbox_changed(self, event: Checkbox.Changed) -> None:
         if event.checkbox is self._everything:
             event.stop()
-            self.bar.offer()
+            self.bar.show_everything(event.value)
 
     def on_selectable_list_chosen(self, event: SelectableList.Chosen) -> None:
         event.stop()

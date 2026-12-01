@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 from .. import catalog_filters as cf
 from .. import page_lists as pls
 from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, blank, facet_options, search_prompt
+from ..commands import Choice, Waiting, blank, facet_options, search_prompt
 from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
@@ -66,6 +66,8 @@ class FilterBar(QWidget):
         self.filters = tuple(filters)
         self._changed = changed
         self._chosen: dict[str, Any] = blank(self.filters)
+        #: The values kept for Show everything (commands.Waiting).
+        self.waits = Waiting(self.filters)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(XS)
@@ -288,6 +290,18 @@ class FilterBar(QWidget):
         entries listed changed)."""
         self._changed()
 
+    def show_everything(self, on: bool, listed: Sequence[Choice]) -> None:
+        """Show everything ticked (`on`) or cleared, `listed` the entries
+        it lists now: offer them, then choose the values that waited for
+        it, or, cleared, keep waiting each value only its entries offered
+        (commands.Waiting), and list again."""
+        wanted = self.waits.show_everything(on, self.wanted(), listed)
+        self.offer(listed)
+        if wanted:
+            self.choose(self.wanted() | wanted)
+        else:
+            self.refresh()
+
     def show_count(self, shown: int, total: int) -> None:
         """Say how many are listed, or, while the filters chosen have a
         problem (a level range from above its end), the problem."""
@@ -319,6 +333,7 @@ def page_list_bar(
     show: Callable[[list[Choice]], None],
     beside: Sequence[QWidget] = (),
     saga_id: str | None = None,
+    everything: Callable[[], Sequence[Choice]] | None = None,
 ) -> FilterBar:
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
@@ -327,13 +342,15 @@ def page_list_bar(
     the page opens. It starts on the filters last kept, and writes only
     when they change from there: opening it, or typing a search, writes
     nothing. `beside` goes on the search row (Saga Content's Show
-    everything); when it changes what is listed, `offer` the bar the
-    entries, then `refresh` it. `saga_id`, for a list the core narrows
+    everything, whose entries, with those listed, are `everything`: the
+    filters kept are read back over them, and a value only they offer
+    waits for it); when it changes what is listed, call the bar's
+    `show_everything`. `saga_id`, for a list the core narrows
     (the Region's, whose Edit and Delete act on the rows shown): the bar
     starts from the filters and words chosen there (page_lists.chosen), so
     the page drawn again after a save keeps them, and tells the core of
     each change first (page_lists.choose)."""
-    start, typed = pls.starting(page, saga_id, listed)
+    start, typed = pls.starting(page, saga_id, everything or listed)
     # What the bar wanted last; None until `choose(start)` sets it, which
     # writes nothing even where the bar can't take what was kept (a
     # hidden facet's value).
@@ -341,8 +358,9 @@ def page_list_bar(
 
     def changed() -> None:
         now = bar.wanted()
+        bar.waits.chosen(now)
         if had[0] is not None and now != had[0]:
-            pls.keep(page, now, bar.shown())
+            pls.keep(page, now, bar.waits.kept(bar.shown()))
         had[0] = now
         if saga_id is not None:
             pls.choose(page, saga_id, now, bar.search.text())
@@ -351,11 +369,20 @@ def page_list_bar(
         show(shown)
         bar.show_count(len(shown), len(entries))
 
-    bar = FilterBar(page.filters, listed(), p, changed)
+    def let_go() -> None:
+        # Pressed comes before the filters clear: a value waiting for
+        # Show everything is let go of too.
+        names = bar.waits.let_go()
+        if names:
+            pls.keep(page, bar.wanted() | dict.fromkeys(names), bar.shown() | names)
+
+    entries = listed()
+    bar = FilterBar(page.filters, entries, p, changed)
     bar.search.setPlaceholderText(search_prompt(page.things))
+    bar.clear.pressed.connect(let_go)
     for widget in beside:
         bar.add_to_row(widget)
-    bar.choose(start)
+    bar.choose(bar.waits.open(start, entries))
     # After the filters, which tell the core of no words while it is empty.
     bar.search.setText(typed)
     return bar

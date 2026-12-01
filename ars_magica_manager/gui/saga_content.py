@@ -726,6 +726,7 @@ class SagaContentPage(QWidget):
             p,
             self._show_spells,
             beside=[self.spell_everything],
+            everything=lambda: self.spell_entries,
         )
         self.spell_everything.toggled.connect(self._spells_everything)
         column.addWidget(self.spell_bar)
@@ -740,9 +741,8 @@ class SagaContentPage(QWidget):
             self.spell_entries, self.spell_left_out, self.spell_everything.isChecked()
         )
 
-    def _spells_everything(self, _on: bool) -> None:
-        self.spell_bar.offer(self._listed_spells())
-        self.refilter()
+    def _spells_everything(self, on: bool) -> None:
+        self.spell_bar.show_everything(on, self._listed_spells())
 
     def refilter(self) -> None:
         """Show the spells listed whose name or description has every word

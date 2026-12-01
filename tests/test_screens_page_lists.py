@@ -28,7 +28,7 @@ from textual.widgets import (
     Static,
 )
 
-from ars_magica_manager import catalog, hosting, saga_index, storage
+from ars_magica_manager import catalog, hosting, saga_index, settings, storage
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
@@ -107,6 +107,55 @@ async def test_show_everything_lists_the_spells_the_saga_leaves_out() -> None:
         total = _count(view, "spell")[1]
         view.query_one("#spell-everything", Checkbox).value = True
         assert await wait_until(pilot, lambda: _count(view, "spell")[1] > total)
+
+
+def _saved_spell_filters() -> dict[str, object]:
+    return settings.load_settings()["page_filters"][pls.SAGA_CONTENT_SPELLS.key]
+
+
+async def test_a_kept_book_only_show_everything_lists_waits_for_it() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = []
+    storage.save_saga(saga)
+    settings.update_settings(
+        page_filters={pls.SAGA_CONTENT_SPELLS.key: {cf.BOOK: "Covenants"}}
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_spells(pilot, app)
+        row = view.bar.row
+        assert row.chosen[cf.BOOK] is None
+        # Another filter changed meanwhile: the kept book is not let go.
+        view.query_one(f"#spell-filter-{FORM}", Select).value = "Ignem"
+        assert await wait_until(pilot, lambda: cf.FORM in _saved_spell_filters())
+        assert _saved_spell_filters()[cf.BOOK] == "Covenants"
+        everything = view.query_one("#spell-everything", Checkbox)
+        everything.value = True
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] == "Covenants")
+        # Cleared, the book waits again, still kept.
+        everything.value = False
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] is None)
+        await pilot.pause()
+        assert _saved_spell_filters()[cf.BOOK] == "Covenants"
+        everything.value = True
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] == "Covenants")
+
+
+async def test_clear_filters_lets_go_of_a_book_waiting_for_show_everything() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = []
+    storage.save_saga(saga)
+    settings.update_settings(
+        page_filters={pls.SAGA_CONTENT_SPELLS.key: {cf.BOOK: "Covenants"}}
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_spells(pilot, app)
+        view.query_one("#spell-clear", Button).press()
+        assert await wait_until(pilot, lambda: cf.BOOK not in _saved_spell_filters())
+        view.query_one("#spell-everything", Checkbox).value = True
+        await pilot.pause()
+        assert view.bar.row.chosen[cf.BOOK] is None
 
 
 async def test_saga_contents_spell_filters_come_back_but_not_the_search() -> None:

@@ -125,6 +125,45 @@ def test_saga_contents_show_everything_lists_the_spells_left_out() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_kept_book_only_show_everything_lists_waits_for_it() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = []
+    kept = {pls.SAGA_CONTENT_SPELLS.key: {cf.BOOK: "Covenants"}}
+    settings.update_settings(page_filters=kept)
+    page = SagaContentPage(saga, SCRIPTORUM)
+    bar = page.spell_bar
+    assert bar.wanted()[cf.BOOK] is None
+    # Another filter changed meanwhile: the kept book is not let go.
+    _form(bar).setCurrentIndex(_form(bar).findData("Ignem"))
+    saved = settings.load_settings()["page_filters"][pls.SAGA_CONTENT_SPELLS.key]
+    assert saved == {cf.BOOK: "Covenants", cf.FORM: "Ignem"}
+    page.spell_everything.setChecked(True)
+    assert bar.wanted()[cf.BOOK] == "Covenants"
+    assert page.shown_spells
+    # Cleared, the book waits again, still kept.
+    page.spell_everything.setChecked(False)
+    assert bar.wanted()[cf.BOOK] is None
+    saved = settings.load_settings()["page_filters"][pls.SAGA_CONTENT_SPELLS.key]
+    assert saved[cf.BOOK] == "Covenants"
+    page.spell_everything.setChecked(True)
+    assert bar.wanted()[cf.BOOK] == "Covenants"
+
+
+@pytest.mark.usefixtures("app")
+def test_clear_filters_lets_go_of_a_book_waiting_for_show_everything() -> None:
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = []
+    kept = {pls.SAGA_CONTENT_SPELLS.key: {cf.BOOK: "Covenants"}}
+    settings.update_settings(page_filters=kept)
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.spell_bar.clear.click()
+    saved = settings.load_settings()["page_filters"][pls.SAGA_CONTENT_SPELLS.key]
+    assert cf.BOOK not in saved
+    page.spell_everything.setChecked(True)
+    assert page.spell_bar.wanted()[cf.BOOK] is None
+
+
+@pytest.mark.usefixtures("app")
 def test_saga_contents_spell_filters_come_back_but_not_the_search() -> None:
     saga = _sample_saga_with_covenant()
     page = SagaContentPage(saga, SCRIPTORUM)

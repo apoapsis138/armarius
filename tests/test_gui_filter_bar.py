@@ -329,6 +329,20 @@ def test_a_kept_value_only_show_everything_offers_comes_back_when_ticked() -> No
 
 
 @pytest.mark.usefixtures("app")
+def test_a_kept_value_waits_again_when_show_everything_is_cleared() -> None:
+    kept: PickerMemory = {"add_spell": {cf.BOOK: "Covenants"}}
+    narrower = _add_a_spell(core_only=True, memory=kept)
+    narrower.everything.setChecked(True)
+    assert narrower.bar.wanted()[cf.BOOK] == "Covenants"
+    narrower.everything.setChecked(False)
+    assert narrower.bar.wanted()[cf.BOOK] is None
+    assert kept["add_spell"][cf.BOOK] == "Covenants"
+    narrower.everything.setChecked(True)
+    assert narrower.bar.wanted()[cf.BOOK] == "Covenants"
+    narrower.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_clear_filters_lets_go_of_a_value_waiting_for_show_everything() -> None:
     kept: PickerMemory = {"add_spell": {cf.BOOK: "Covenants"}}
     narrower = _add_a_spell(core_only=True, memory=kept)
@@ -579,19 +593,26 @@ def test_nothing_matching_says_what_to_do() -> None:
     dialog = _add_a_spell(core_only=True)
     dialog.search.setText("no spell is called this")
     assert dialog.shown() == []
-    assert dialog.empty.text() == cf.NOTHING_MATCHES
+    # Every filter at any: none to clear.
+    assert dialog.empty.text() == cf.NOTHING_MATCHES_SHOW_MORE
     assert _count(dialog)[0] == 0
+    form = dialog.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    form.setCurrentIndex(form.findData("Ignem"))
+    assert dialog.empty.text() == cf.NOTHING_MATCHES
     dialog.close()
 
 
 @pytest.mark.usefixtures("app")
 def test_a_pickers_reversed_level_range_says_so_where_the_count_goes() -> None:
-    dialog = _add_a_spell()
+    # With books out of play: Show everything would mend nothing.
+    dialog = _add_a_spell(core_only=True)
     low, high = dialog.bar.controls[cf.LEVEL]
     low.setValue(20)
     high.setValue(10)
     assert dialog.bar.count.text() == cf.REVERSED_RANGE
     assert dialog.shown() == []
+    assert dialog.empty.text() == cf.REVERSED_RANGE
     low.setValue(5)
     assert _count(dialog)[0] > 0
     dialog.close()
@@ -604,8 +625,12 @@ def test_hide_an_entry_offers_its_catalogs_filters_and_no_show_everything() -> N
     dialog = _dialog(step)
     dialog.search.setText("no spell is called this")
     assert dialog.shown() == []
-    assert dialog.empty.text() == "Nothing matches: clear the filters."
+    assert dialog.empty.text() == cf.NOTHING_MATCHES_UNFILTERED
     assert not dialog.everything.isVisibleTo(dialog)
+    form = dialog.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    form.setCurrentIndex(form.findData("Ignem"))
+    assert dialog.empty.text() == "Nothing matches: clear the filters."
     dialog.close()
 
 

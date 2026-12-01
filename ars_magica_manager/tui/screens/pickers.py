@@ -234,10 +234,10 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         """Widgets between the list and the Cancel button."""
         yield from ()
 
-    def _has_filters(self) -> bool:
-        """Whether a filter is on show to clear, for the words a list
-        that matches nothing says (Find has none)."""
-        return False
+    def _filter_problem(self) -> str:
+        """What is wrong with the filters chosen (catalog_filters.problem),
+        which a list that matches nothing says: "" for none."""
+        return ""
 
     def _candidates(self) -> list[EntryT]:
         """The entries the filters let through, before the search text:
@@ -385,7 +385,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
             records=sum(not self._is_action(e) for e in matches),
             narrowed=bool(needle) or self._filtering(),
             can_show_more=self._narrowed and not self._show_other_books,
-            filtered=self._has_filters(),
+            filtered=self._filtering(),
+            problem=self._filter_problem(),
             own=self.empty_message,
             key="F3",
         )
