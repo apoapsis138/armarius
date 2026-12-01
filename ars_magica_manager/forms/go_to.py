@@ -24,7 +24,7 @@ from ..sheets import region as region_sheet
 
 #: A Link's kind as Go To heads it.
 _LINK_HEADING = "Links"
-#: Go To's filter, which heads its list: what the page names each as.
+#: Go To's filter: what the page names each as (its list is A-Z).
 NAMED_AS = "Named as"
 
 
@@ -97,7 +97,6 @@ def go_to(saga: Saga, record: Any) -> Command:
         ],
         Go,
         filters=(Facet(NAMED_AS, any_words="Any name"),),
-        headings=NAMED_AS,
         help_id="go-to",
         kind=PickerKind.RECORD,
         picker="go_to",

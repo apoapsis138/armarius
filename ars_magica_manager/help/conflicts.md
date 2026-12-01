@@ -113,6 +113,7 @@ leaves.
   - **Invisible**, with how clear the signs that betray it are. See **Invisible fighters** below.
 
   The panel at the foot of the form, **The Fighter**, shows the fighter as the fight will see it.
+- **Edit Combatant** and **Remove Combatant** list the fight's combatants, each with its side under it. When they are of more than one kind, the list is A to Z and its **Kind** filter narrows it to the Magi, Companions, Grogs, Creatures or Other figures (those typed in).
 - **Edit Fight** also sets the **Range increments** between the sides (0
   is hand to hand) and the **Magic aura** where they fight. At range only
   missiles strike, at -3 for each increment past the first (DE p. 395).

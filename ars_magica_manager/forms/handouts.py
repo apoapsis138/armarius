@@ -63,7 +63,7 @@ def _choose_picture(saga: Saga) -> Command:
     return Choose(
         "Choose a Picture",
         lambda: [
-            Choice("A new picture file...", _NEW),
+            Choice("A new picture file...", _NEW, action=True),
             *(
                 Choice(escape(label), ref, facets=((KIND, kind),))
                 for kind, label, ref in handouts.picture_choices(saga)

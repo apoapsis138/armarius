@@ -20,7 +20,7 @@ from .. import covenants as cov_rules
 from .. import inhabitants as inh
 from .. import sheet_text as st
 from ..arts import ART_DESCRIPTIONS, ARTS
-from ..catalog_filters import HIDDEN_HERE, KIND, OUT_OF_PLAY
+from ..catalog_filters import KIND
 from ..commands import (
     SPELL_SEARCH_HINT,
     Act,
@@ -38,6 +38,7 @@ from ..commands import (
 from ..form_spec import DialogField, pairs
 from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape
 from ..models import (
+    BOOK_TYPE_PLURALS,
     CRAFT_FIELDS,
     INCOME_TYPE_DEFAULTS,
     Ability,
@@ -460,14 +461,6 @@ def add_type_virtues(character: Character) -> Act:
     return Act(apply)
 
 
-def _not_here(entry: VirtueFlawDef, books: frozenset[str] | None) -> str:
-    """Why a Virtue isn't offered in this saga, for Show everything: its
-    book is out of play, or the saga hides it ("" if neither)."""
-    if not sourcebooks.in_play(entry.source, books):
-        return OUT_OF_PLAY
-    return HIDDEN_HERE if catalog.hidden(entry) else ""
-
-
 def mythic_status(saga: Saga, character: Character) -> Choose:
     """Pick the character's one Mythic Companion status Virtue (from the
     books in play, not hidden), replacing any other; Show everything lists
@@ -491,13 +484,13 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
         )
 
     def offered() -> list[Choice]:
-        return [choice(e) for e in statuses if not _not_here(e, books)]
+        return [choice(e) for e in statuses if not catalog.why_not_offered(e, books)]
 
     def others() -> list[Choice]:
         return [
             not_offered(choice(e), why)
             for e in statuses
-            if (why := _not_here(e, books))
+            if (why := catalog.why_not_offered(e, books))
         ]
 
     def chosen(vf_id: str) -> None:
@@ -599,7 +592,7 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
 
     def why(option: dict) -> str:
         entry = by_id.get(option["vf_id"])
-        return _not_here(entry, books) if entry else ""
+        return catalog.why_not_offered(entry, books) if entry else ""
 
     def offered() -> list[Choice]:
         return [choice(o) for o in house.virtues if not why(o)]
@@ -1190,7 +1183,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
             book,
             bk.detail_text(saga, book),
             f"{book.type} {library.subject(book, saga)} {book.author} {book.language}",
-            facets=((KIND, book.type),),
+            facets=((KIND, BOOK_TYPE_PLURALS.get(book.type, book.type)),),
         )
 
     def books(over: bool) -> list[Choice]:

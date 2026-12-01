@@ -7,13 +7,13 @@ from __future__ import annotations
 import pytest
 
 from ars_magica_manager import sheet_text as st
+from ars_magica_manager.forms.ability import ability_form
 from ars_magica_manager.forms.character import arts_form
 from ars_magica_manager.models import Character, VirtueFlawInstance
 from ars_magica_manager.rules import creation_access
 from ars_magica_manager.rules import xp as xp_rules
 from ars_magica_manager.rules.rounding import round_up
 from ars_magica_manager.tui.screens.forms import EditArtsScreen
-from ars_magica_manager.tui.screens.prompts import _ability_dialog
 
 
 @pytest.mark.parametrize(
@@ -46,14 +46,14 @@ def test_live_score_for_xp_not_yet_typed(xp):
     assert st.live_score(xp, xp_rules.ABILITY_FACTOR) == "Score ?"
 
 
-def test_ability_dialog_live_line_names_the_ability_and_uses_puissant():
+def test_ability_form_live_line_names_the_ability_and_uses_puissant():
     virtues = [VirtueFlawInstance("vf_puissant_ability", params={"ability": "brawl"})]
-    dialog = _ability_dialog("Brawl", None, virtues)
-    assert dialog.live is not None
-    assert dialog.live({"xp": 15, "specialty": ""}) == (
+    form = ability_form("Brawl", None, lambda _values: None, virtues)
+    assert form.live is not None
+    assert form.live({"xp": 15, "specialty": ""}) == (
         "Brawl: Score 2 (4) · Score 3 at 30 xp"
     )
-    plain = _ability_dialog("Athletics", None, virtues)
+    plain = ability_form("Athletics", None, lambda _values: None, virtues)
     assert plain.live is not None
     assert plain.live({"xp": 15, "specialty": ""}) == (
         "Athletics: Score 2 · Score 3 at 30 xp"

@@ -13,7 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -23,9 +23,9 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QWidget,
 )
-from screen_helpers import _saga_with_people, _sample_saga_with_covenant
+from screen_helpers import _fray, _saga_with_people, _sample_saga_with_covenant
 
-from ars_magica_manager import arts, commands, sourcebooks
+from ars_magica_manager import arts, commands, fights, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose, PickerKind, PickerMemory
 from ars_magica_manager.forms import ability as ability_forms
@@ -418,6 +418,23 @@ def test_shape_and_materials_book_drop_down_narrows_the_list() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_shape_and_materials_details_show_the_bonus_its_book_and_page() -> None:
+    # Covenants p. 88: a Book, +6 to changing thoughts.
+    dialog = _dialog(device_forms.choose_shape_material())
+    dialog.bar.search.setText("changing thoughts")
+    rows = dialog.shown()
+    dialog.list.setCurrentRow(next(i for i, r in enumerate(rows) if "Book" in r))
+    shown = QTextDocument()
+    shown.setHtml(dialog.details.text())
+    lines = [" ".join(line.split()) for line in shown.toPlainText().splitlines()]
+    assert "+6 to changing thoughts" in lines
+    assert lines.index("Source: Covenants, p. 88") > lines.index(
+        "+6 to changing thoughts"
+    )
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_add_a_virtues_chips_keep_their_whole_words() -> None:
     saga = _sample_saga_with_covenant()
     magus = next(c for c in saga.characters if c.type == "magus")
@@ -723,12 +740,31 @@ def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
     dialog = step_dialog(travel.choose_traveller(saga)(None), SCRIPTORUM, None)
     assert isinstance(dialog, ChooseDialog)
     total = _count(dialog)[1]
-    grog = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Grog")
+    grog = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Grogs")
     grog.click()
     assert _count(dialog) == (grogs, total)
     assert len(dialog.shown()) == grogs
     grog.click()
     assert _count(dialog) == (total, total)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_combatant_picker_filters_the_fight_by_kind() -> None:
+    saga = _saga_with_people()
+    fight = _fray(saga)
+    step = fights.edit_combatant(saga, fight)
+    assert isinstance(step, Choose)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.shown() == ["Bandit", "Black Dog", "Corvinus", "Old Thomae"]
+    chips = {b.text(): b for b in dialog.bar.findChildren(QPushButton)}
+    chips["Grogs"].click()
+    assert dialog.shown() == ["Old Thomae"]
+    chips["Grogs"].click()
+    chips["Other figures"].click()
+    assert dialog.shown() == ["Bandit"]
+    assert _count(dialog) == (1, 4)
     dialog.close()
 
 
@@ -741,6 +777,47 @@ def test_a_record_picker_of_one_kind_has_no_filter_row() -> None:
     assert isinstance(dialog, ChooseDialog)
     assert dialog.bar.controls == {}
     assert not dialog.bar.clear.isVisibleTo(dialog)
+    dialog.close()
+
+
+def _ruler_like() -> Choose:
+    """A record picker of mixed kinds with an action entry, last."""
+    return Choose(
+        "Ruler or Leader",
+        lambda: [
+            Choice("Wulfric", 1, facets=((cf.KIND, "Grogs"),)),
+            Choice("Aelfgifu", 2, facets=((cf.KIND, "Magi"),)),
+            Choice("Matthias", 3, facets=((cf.KIND, "Magi"),)),
+            Choice("Type a name...", None, action=True),
+        ],
+        commands.Picked,
+        kind=PickerKind.RECORD,
+    )
+
+
+@pytest.mark.usefixtures("app")
+def test_an_action_entry_stays_on_top_in_italic_and_uncounted() -> None:
+    dialog = step_dialog(_ruler_like(), SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    assert dialog.shown() == ["Type a name...", "Aelfgifu", "Matthias", "Wulfric"]
+    action, record = dialog.list.item(0).font(), dialog.list.item(1).font()
+    assert action.italic() and not record.italic()
+    assert action.family() == dialog.list.font().family()
+    assert action.pointSizeF() == dialog.list.font().pointSizeF()
+    assert _count(dialog) == (3, 3)
+    magi = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Magi")
+    magi.click()
+    assert dialog.shown() == ["Type a name...", "Aelfgifu", "Matthias"]
+    assert _count(dialog) == (2, 3)
+    QTest.keyClicks(dialog.search, "wulf")
+    assert dialog.shown() == ["Type a name..."]
+    # Only the action is left: the list still says nothing matches.
+    assert not dialog.empty.isHidden()
+    magi.click()
+    assert dialog.empty.isHidden()
+    # The highlight starts on the first record, so Enter takes it.
+    assert dialog.shown() == ["Type a name...", "Wulfric"]
+    assert dialog.list.currentItem().text() == "Wulfric"
     dialog.close()
 
 

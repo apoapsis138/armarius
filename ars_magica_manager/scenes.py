@@ -292,35 +292,36 @@ def keep_names(saga: Saga, use: SceneUse) -> None:
 def actor_choices(saga: Saga) -> list[tuple[str, str, str]]:
     """Every actor a Scene may hold, as (kind, name, "kind:id"): the
     saga's characters, then its creatures, then its neighbours who are
-    people, each kind named as its chooser filters it ("Neighbours")."""
-    found = [
-        (CHARACTERS.title(), c.name, ref_of(CHARACTERS, c.id)) for c in saga.characters
-    ]
+    people, each kind named as its picker filters it ("Magi",
+    "Neighbours": references.kind_word)."""
+    word = references.kind_word
+    found = [(word(c), c.name, ref_of(CHARACTERS, c.id)) for c in saga.characters]
+    found += [(word(c), c.name, ref_of(CREATURES, c.id)) for c in saga.creatures]
     found += [
-        (CREATURES.title(), c.name, ref_of(CREATURES, c.id)) for c in saga.creatures
-    ]
-    found += [
-        (NEIGHBOURS.title(), n.name, ref_of(NEIGHBOURS, n.id))
+        (word(n), n.name, ref_of(NEIGHBOURS, n.id))
         for n in saga.neighbours
         if n.kind in ACTOR_NEIGHBOURS
     ]
     return found
 
 
-#: How a kind of record a Scene may show is headed in its chooser (any
-#: other: its kind's name).
+#: What a kind of record a Scene may show is called in its picker's
+#: Kind filter (a character: by type, references.kind_word; any other:
+#: its kind's name).
 SHOWABLE_HEADINGS: dict[str, str] = {
     MAPS_KIND: "Maps",
     NEIGHBOURS: "Neighbours and Places",
 }
 
 
-def showable_heading(kind: str) -> str:
+def showable_heading(kind: str, record: object = None) -> str:
+    if kind == CHARACTERS and record is not None:
+        return references.kind_word(record)
     return SHOWABLE_HEADINGS.get(kind, kind.title())
 
 
 def showable_choices(saga: Saga) -> list[tuple[str, str, str]]:
-    """Everything a Scene may show, as (heading, name, "kind:id"): its
+    """Everything a Scene may show, as (kind, name, "kind:id"): its
     maps first, then each kind of record with a page."""
     found = [
         (showable_heading(MAPS_KIND), m.name, ref_of(MAPS_KIND, m.id))
@@ -330,7 +331,7 @@ def showable_choices(saga: Saga) -> list[tuple[str, str, str]]:
         if kind == MAPS_KIND:
             continue
         found += [
-            (showable_heading(kind), r.name, ref_of(kind, r.id))
+            (showable_heading(kind, r), r.name, ref_of(kind, r.id))
             for r in getattr(saga, kind)
         ]
     return found

@@ -2997,8 +2997,6 @@ async def reopen_dialog(
 _ON_THE_WAY = (
     ListFieldScreen,
     scr.RemovalPickerScreen,
-    scr.AbilityPickerScreen,
-    scr.CovenantBoonHookPickerScreen,
 )
 
 

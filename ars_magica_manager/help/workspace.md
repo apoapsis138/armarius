@@ -176,7 +176,9 @@ A picker with filters has a row of them under its search box, the same in every 
 
 A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own.
 
-A record picker whose entries are of more than one kind has a **Kind** filter on the same row: Who Goes, listing a magus, a companion and a grog, can be narrowed to the grogs; Choose a Picture to the maps, portraits or handout pictures; Buy one of the saga's books to one type of book, such as its lab texts. A record picker whose entries are all of one kind has no Kind filter, only its search.
+A record picker whose entries are of more than one kind has a **Kind** filter on the same row, and lists them A to Z with no headings. Its kinds are named in the plural: Who Goes, listing a magus, a companion and a grog, can be narrowed to the Grogs; Choose a Picture to the Maps, Portraits or Handouts; Buy one of the saga's books to one type of book, such as its Lab Texts. A record picker whose entries are all of one kind has no Kind filter, only its search.
+
+An entry that does something rather than name a record, such as **A new picture file...** or a ruler's **Type a name...**, is in italic at the top of the list. It stays there whatever you type or choose, and the count leaves it out. The highlight starts on the first record under it, so Enter after typing a name picks that record.
 
 - **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
 - **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.

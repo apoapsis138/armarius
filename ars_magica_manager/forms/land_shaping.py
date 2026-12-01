@@ -494,7 +494,7 @@ def settle_form(saga: Saga, covenant: Covenant, project: LandProject) -> Form:
 
 
 def _choices(saga: Saga, covenant: Covenant) -> list[Choice]:
-    found = [Choice("A new land project", (NEW, None))]
+    found = [Choice("A new land project", (NEW, None), action=True)]
     for project in covenant.land_projects:
         works = ls.works(project)
         cast = ls.cast_count(saga, project)

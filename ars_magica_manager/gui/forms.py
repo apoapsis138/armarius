@@ -23,7 +23,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtGui import QColor, QCursor, QFontMetrics, QKeyEvent
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -70,6 +70,7 @@ from ..commands import (
     Question,
     Refuse,
     bar,
+    counted,
     drive,
     has_words,
     heading,
@@ -719,6 +720,11 @@ class ChooseDialog(FormWindow):
         memory: PickerMemory | None = None,
     ) -> None:
         super().__init__(title, p, "Choose", parent)
+        self.filters = bar(step, choices) if step is not None else ()
+        if step is not None:
+            # In the step's order: under its headings, or A-Z (in_headings).
+            order = in_headings(step, choices, filters=self.filters)
+            choices = [choices[i] for i in order]
         self.offered = choices
         self.choices = choices
         #: The positions in `choices` of Show everything's entries.
@@ -729,7 +735,6 @@ class ChooseDialog(FormWindow):
         self.recent = step.recent() if step is not None and step.recent else []
         #: The step's empty sentence, for a list with nothing to offer.
         self.empty_words = plain(empty)
-        self.filters = bar(step, choices) if step is not None else ()
         #: Search, the count, the step's filters and Clear filters.
         self.bar = self._make_bar(step, choices)
         self.search = self.bar.search
@@ -886,7 +891,9 @@ class ChooseDialog(FormWindow):
         self._extra = set()
         if self.step is not None:
             every = self.choices
-            order = in_headings(self.step, every, len(self.offered))
+            order = in_headings(
+                self.step, every, len(self.offered), filters=self.filters
+            )
             self.choices = [every[i] for i in order]
             self._extra = {at for at, i in enumerate(order) if i >= len(self.offered)}
         self.bar.offer(self.choices)
@@ -913,7 +920,8 @@ class ChooseDialog(FormWindow):
             listed += [(RECENT, choice, -1 - i) for i, choice in enumerate(self.recent)]
         for index, choice in enumerate(self.choices):
             haystack = f"{plain(choice.label)} {choice.search}"
-            if has_words(haystack, words) and passes(choice, chosen, self.filters):
+            typed = choice.action or has_words(haystack, words)
+            if typed and passes(choice, chosen, self.filters):
                 under = (
                     heading(self.step, choice, index not in self._extra)
                     if self.step is not None
@@ -939,10 +947,15 @@ class ChooseDialog(FormWindow):
             heading_now = under
             item = QListWidgetItem(plain(choice.label))
             item.setData(Qt.ItemDataRole.UserRole, index)
+            if choice.action:
+                font = QFont(self.list.font())
+                font.setItalic(True)
+                item.setFont(font)
             self.list.addItem(item)
         self._tip_long_rows()
         self.bar.show_count(
-            sum(1 for _, _, index in listed if index >= 0), len(self.choices)
+            counted([choice for _, choice, index in listed if index >= 0]),
+            counted(self.choices),
         )
         self.empty.setText(
             nothing_matches(
@@ -952,17 +965,24 @@ class ChooseDialog(FormWindow):
             if narrowed
             else self.empty_words
         )
-        self.empty.setVisible(not listed)
+        self.empty.setVisible(not counted([choice for _, choice, _ in listed]))
         if listed:
             self.list.setCurrentRow(self._first_entry())
 
     def _first_entry(self) -> int:
-        """The row of the first entry listed (not a heading)."""
-        return next(
+        """The row of the first record listed (not a heading), or of the
+        first action when no record is."""
+        rows = [
             row
             for row in range(self.list.count())
             if self.list.item(row).data(Qt.ItemDataRole.UserRole) is not None
-        )
+        ]
+        records = [
+            row
+            for row in rows
+            if not (choice := self._choice_at(self.list.item(row))) or not choice.action
+        ]
+        return (records or rows)[0]
 
     def _choice_at(self, item: QListWidgetItem) -> Choice | None:
         index = item.data(Qt.ItemDataRole.UserRole)

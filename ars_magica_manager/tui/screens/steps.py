@@ -35,6 +35,7 @@ from ...commands import (
     Refuse,
     Then,
     bar,
+    counted,
     heading,
     in_headings,
     name_first,
@@ -151,7 +152,9 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         listed = self._listed()
         found = [
             entry
-            for entry in in_headings(self.step, listed, len(self.choices))
+            for entry in in_headings(
+                self.step, listed, len(self.choices), filters=self.filters
+            )
             if passes(listed[entry], self.chosen, self.filters)
         ]
         if self._filtering():
@@ -159,12 +162,13 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         return [entry for entry in self._entries if self._is_recent(entry)] + found
 
     def _match(self, entries: list[int], needle: str) -> list[int]:
-        """Those the search matches, the ones whose name has each word
-        first under each heading (name_first, as the desktop ranks)."""
-        found = super()._match(
-            [entry for entry in entries if not self._is_recent(entry)], needle
-        )
+        """Those the search matches, and the action entries whatever is
+        typed; the ones whose name has each word first under each heading
+        (name_first, as the desktop ranks)."""
         every = self._all()
+        kept = [entry for entry in entries if not self._is_recent(entry)]
+        typed = set(super()._match(kept, needle))
+        found = [entry for entry in kept if entry in typed or every[entry].action]
         order = name_first(
             [every[e] for e in found], needle.split(), [self._heading(e) for e in found]
         )
@@ -172,8 +176,10 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     def _filled(self, shown: list[int]) -> None:
         if self.filters:
+            every = self._all()
             self.row.show_count(
-                sum(1 for e in shown if not self._is_recent(e)), len(self._listed())
+                counted([every[e] for e in shown if not self._is_recent(e)]),
+                counted(self._listed()),
             )
 
     def action_toggle_other_books(self) -> None:
@@ -221,7 +227,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         return f"{choice.label} {choice.search}"
 
     def _label_for(self, entry: int) -> str:
-        return self._all()[entry].label
+        choice = self._all()[entry]
+        return f"[i]{choice.label}[/]" if choice.action else choice.label
+
+    def _is_action(self, entry: int) -> bool:
+        return self._all()[entry].action
 
     def _item_id(self, entry: int) -> str:
         return f"choice-{entry}"
