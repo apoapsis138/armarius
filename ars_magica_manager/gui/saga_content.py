@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from .. import (
     artwork,
     handouts,
+    seat,
     section_verbs,
     traditions,
     viewing,
@@ -68,18 +69,19 @@ from .style.pieces import heading as heading_font
 from .themes import Palette
 from .widgets import (
     ANY_LEVEL,
+    FILTER,
     ROW_HEIGHT,
+    STATUS,
     ClickableCard,
     Codex,
     Symbol,
     ToggleSwitch,
     badge,
     cells_table,
-    chip,
-    chip_button,
     edit_button,
     filter_choice,
     level_box,
+    pill,
     scrolling_page,
     serif,
     table_style,
@@ -249,12 +251,21 @@ class SagaContentPage(QWidget):
         top = QHBoxLayout()
         top.addWidget(badge(book.book, tone, p))
         top.addStretch(1)
+        state: QWidget
         if book.state == scs.ALWAYS:
-            state = chip(book.state, tone)
+            state = pill(STATUS, book.state, tone, p)
             state.setToolTip("The core book is always in play.")
+        elif seat.read_only():
+            # Whoever sits here can't change the saga: a status, not a chip.
+            state = pill(STATUS, book.state, tone, p)
         else:
-            state = chip_button(
-                book.state, tone, lambda: self.run(scf.toggle_book(saga, book.book))
+            state = pill(
+                FILTER,
+                book.state,
+                tone,
+                p,
+                on_click=lambda: self.run(scf.toggle_book(saga, book.book)),
+                chosen=book.state == scs.IN_PLAY,
             )
             state.setToolTip(
                 "Click to take it out of play."

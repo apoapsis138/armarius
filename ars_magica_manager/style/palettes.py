@@ -137,15 +137,44 @@ def _ink_on(fill: str, inks: tuple[str, ...], ratio: float) -> str:
     return retuned(best, fill, ratio)
 
 
+#: The contrast a disabled button's words keep against the page: faint
+#: beside an enabled label, still legible on the paper's darker patches.
+FAINT = 2.6
+#: The least it keeps on any ground a button sits on: page, card or panel.
+FAINTEST = 2.0
+
+
+def _faint_ink(ink: str, ground: str, ratio: float, others: tuple[str, ...]) -> str:
+    """`ink` laid towards `ground` until it stands no more than `ratio`
+    against it, or until one more step would leave it under `FAINTEST` on
+    one of the `others`."""
+    faded = ink
+    for step in range(101):
+        nearer = mixed(ink, ground, step / 100)
+        if any(contrast(nearer, other) < FAINTEST for other in others):
+            return faded
+        faded = nearer
+        if contrast(faded, ground) <= ratio:
+            return faded
+    return faded
+
+
 def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
     """The colours drawn where contrast matters, from a palette's own:
     `rule-strong`, the rule that divides a page (the faint `rule` stays for
-    flourishes); `track`, a gauge's empty track; and `on-season-*`, the
-    words on each season's fill."""
+    flourishes); `track`, a gauge's empty track; `disabled`, a button's
+    words while it can't be clicked; and `on-season-*`, the words on each
+    season's fill."""
     page = (colours["background"], colours["surface"])
     inks = (colours["foreground"], colours["background"])
     return {
         "rule-strong": _standing(colours["rule"], page, VISIBLE_HEADROOM),
+        "disabled": _faint_ink(
+            colours["label"],
+            colours["background"],
+            FAINT,
+            (colours["surface"], colours["panel"]),
+        ),
         # Greyed, so an empty track never passes for a gauge's own colour.
         "track": _standing(_greyed(colours["panel"]), page, VISIBLE_HEADROOM),
         **{

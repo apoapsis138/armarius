@@ -5,8 +5,9 @@ titles, a name with a gilt initial, cards and pills.
 from __future__ import annotations
 
 import html
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from math import ceil
+from typing import Final, Literal, overload
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPaintEvent
@@ -15,17 +16,19 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from ...style import fonts
+from ...style import palettes as pal
 from ...style.palettes import Palette
 from . import families, gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
-from .tokens import HEADING, XS, L, M, Role, S
+from .tokens import DATA, HEADING, XS, L, M, Role, S
 
 
 def _points(size: float | Role) -> float:
@@ -285,35 +288,149 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
 
 
 #: Every tier pill's size, wide enough for Minor and Major.
-TIER_BADGE = QSize(52, 18)
+TIER_BADGE = QSize(64, 20)
+
+#: The three kinds of pill (`pill`): a status, read and never clicked; a
+#: filter chip, outlined and filled when chosen; a setting's value, drawn
+#: as a form's dropdown.
+STATUS: Final = "status"
+FILTER: Final = "filter"
+SETTING: Final = "setting"
+#: How far a status pill's tint goes from the page towards its colour.
+TINT = 0.15
+#: A pill's type: small, in the data face, so it reads as a mark, not prose.
+_PILL_TYPE = f"font-family:'{DATA.face}'; font-size:{DATA.size}pt"
+
+
+def status_tint(colour: str, p: Palette) -> tuple[str, str]:
+    """A soft status pill's (ground, ink): `colour` laid faintly on the
+    page, and `colour` made as dark or light as it must be to read there."""
+    ground = pal.mixed(p["background"], colour, TINT)
+    return ground, pal.retuned(colour, ground, pal.READABLE)
+
+
+class SettingValue(QPushButton):
+    """A setting's value, as a form's dropdown draws it: the value on the
+    field's ground in a ruled box, with a caret at the right."""
+
+    CARET = 4.0
+
+    def __init__(self, words: str, colour: str) -> None:
+        super().__init__(words)
+        self.colour = colour
+        self.setObjectName("picker")
+        self.setStyleSheet(
+            f"color:{colour}; text-align:left; padding:3px {L + XS}px 3px {S}px"
+        )
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(self.colour))
+        x, y, c = self.width() - S - self.CARET, self.height() / 2, self.CARET
+        painter.drawPolygon(
+            [
+                QPointF(x - c, y - c / 2),
+                QPointF(x + c, y - c / 2),
+                QPointF(x, y + c / 2),
+            ]
+        )
+        painter.end()
+
+
+@overload
+def pill(
+    kind: Literal["status"], words: str, colour: str, p: Palette, *, solid: bool = ...
+) -> QLabel: ...
+@overload
+def pill(
+    kind: Literal["filter"],
+    words: str,
+    colour: str,
+    p: Palette,
+    *,
+    on_click: Callable[[], None],
+    chosen: bool = ...,
+) -> QPushButton: ...
+@overload
+def pill(
+    kind: Literal["setting"],
+    words: str,
+    colour: str,
+    p: Palette,
+    *,
+    on_click: Callable[[], None],
+) -> QPushButton: ...
+def pill(
+    kind: str,
+    words: str,
+    colour: str,
+    p: Palette,
+    *,
+    solid: bool = False,
+    on_click: Callable[[], None] | None = None,
+    chosen: bool = False,
+) -> QLabel | QPushButton:
+    """A pill of one of three kinds, each looking like what it does:
+
+    - STATUS (Fresh, In play, a Virtue's tier): a label, never a button, with
+      the arrow cursor; a soft tint of `colour` with no border, or with
+      `solid` filled with `colour` in the page's ink.
+    - FILTER (Ahead's Show, a history's records): outlined in `colour`,
+      filled in heading ink when `chosen`, with a hand cursor; clicking it
+      runs `on_click`.
+    - SETTING (a saga setting's value): drawn as a form's dropdown, its
+      words in `colour`; clicking it runs `on_click`."""
+    if kind == STATUS:
+        label = QLabel(words)
+        label.setCursor(Qt.CursorShape.ArrowCursor)
+        if solid:
+            ground, ink = colour, p["background"]
+        else:
+            ground, ink = status_tint(colour, p)
+        label.setStyleSheet(
+            f"color:{ink}; background:{ground}; border:none; border-radius:9px;"
+            f" padding:1px {S}px; font-weight:600; {_PILL_TYPE}"
+        )
+        return label
+    if on_click is None:
+        raise TypeError(f"a {kind} pill needs on_click")
+    if kind == SETTING:
+        button: QPushButton = SettingValue(words, colour)
+    else:
+        assert kind == FILTER, kind
+        button = QPushButton(words)
+        button.setObjectName("chip")
+        button.setCheckable(True)
+        button.setChecked(chosen)
+        fill = heading_ink(p) if chosen else "transparent"
+        ink = p["background"] if chosen else colour
+        edge = heading_ink(p) if chosen else colour
+        button.setStyleSheet(
+            f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
+            f" padding:1px {S + XS // 2}px; background:{fill}"
+        )
+        # Qt toggles it on a click; it says what it's drawn as until the page
+        # chooses it and draws it again.
+        button.toggled.connect(lambda _on: button.setChecked(chosen))
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(lambda _checked=False: on_click())
+    return button
 
 
 def badge(words: str, colour: str, p: Palette) -> QLabel:
-    """A filled pill: a Virtue's tier."""
-    label = QLabel(words)
-    label.setStyleSheet(
-        f"color:{p['background']}; background:{colour}; border-radius:8px;"
-        " padding:1px 8px; font-size:8.5pt; font-weight:600"
-    )
-    return label
+    """A solid status pill (`pill`): a book's abbreviation, a power's level."""
+    return pill(STATUS, words, colour, p, solid=True)
 
 
 def tier_badge(tier: str, colour: str, p: Palette) -> QLabel:
-    """A Virtue's, Flaw's, Boon's or Hook's tier, as a pill of one size
-    whatever its word or the card beside it; a Free one is dimmed."""
+    """A Virtue's, Flaw's, Boon's or Hook's tier, as a solid status pill of
+    one size whatever its word or the card beside it; a Free one is dimmed."""
     label = badge(tier, p["dim"] if tier == "Free" else colour, p)
     label.setFixedSize(TIER_BADGE)
     label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    return label
-
-
-def chip(words: str, colour: str) -> QLabel:
-    """An outlined pill: a status such as Fresh or Unhurt."""
-    label = QLabel(words)
-    label.setStyleSheet(
-        f"color:{colour}; border:1px solid {colour}; border-radius:9px;"
-        " padding:1px 10px; background:transparent"
-    )
     return label
 
 

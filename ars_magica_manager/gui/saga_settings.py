@@ -1,7 +1,7 @@
 """The saga page's Saga Settings chapter: every setting as a card under its
-section's heading, each with its switch or its value at the upper right,
-as Books in Play's cards have, and Content in Play's card, which opens
-Saga Content. Clicking a card shows it in full in the
+section's heading, each with its switch at the upper right, as Books in
+Play's cards have, or its value as a dropdown under its title, and Content
+in Play's card, which opens Saga Content. Clicking a card shows it in full in the
 inspector, with a switch of its own. A switch changes the saga at once.
 
 What it says comes from sheets/saga_settings.py and what it does from
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QGraphicsOpacityEffect,
     QHBoxLayout,
@@ -20,7 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import medallions
+from .. import medallions, seat
 from ..forms import saga_settings as ssf
 from ..models import Saga
 from ..sheets import saga_settings as sss
@@ -30,7 +31,15 @@ from .figures import fact_grid
 from .medallions import Medallion
 from .style.pieces import card_grid, chapter_title, scrolling_page, text
 from .themes import Palette
-from .widgets import ClickableCard, Codex, ToggleSwitch, chip_button, serif
+from .widgets import (
+    SETTING,
+    STATUS,
+    ClickableCard,
+    Codex,
+    ToggleSwitch,
+    pill,
+    serif,
+)
 
 #: Cards across a section, as on Books in Play.
 ACROSS = 3
@@ -119,11 +128,19 @@ class SettingsChapter:
         )
 
     def _control(self, card: SettingCard) -> QWidget:
-        """`card`'s switch, or the chip that shows its value and changes it."""
+        """`card`'s switch, or the dropdown that shows its value and
+        changes it."""
         p = self.p
+        if card.choice and seat.read_only():
+            # Whoever sits here can't change the saga: a status, not a dropdown.
+            return pill(STATUS, card.choice, p["text-accent"], p)
         if card.choice:
-            chosen = chip_button(
-                card.choice, p["text-accent"], lambda: self._change(card)
+            chosen = pill(
+                SETTING,
+                card.choice,
+                p["text-accent"],
+                p,
+                on_click=lambda: self._change(card),
             )
             chosen.setToolTip("Click to change it.")
             return chosen
@@ -144,8 +161,13 @@ class SettingsChapter:
         top.addWidget(
             text(card.title, p["foreground"], serif(12.5, bold=True), wrap=True), 1
         )
-        top.addWidget(self._control(card))
         drawn.column.addLayout(top)
+        if card.choice:
+            # A value, as a form's dropdown, has the card's width under the
+            # title rather than squeezing it.
+            drawn.column.addWidget(self._control(card), 0, Qt.AlignmentFlag.AlignLeft)
+        else:
+            top.addWidget(self._control(card))
         drawn.column.addWidget(
             text(card.summary, p["foreground"], serif(11.5), wrap=True)
         )

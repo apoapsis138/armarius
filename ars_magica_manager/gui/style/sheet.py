@@ -165,11 +165,12 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: {p["panel"]};
     }}
     QPushButton:disabled {{
-        color: {p["dim"]};
+        color: {p["disabled"]};
         border-color: transparent;
     }}
     QDialog QPushButton {{ padding: 3px 14px; }}
     QDialog QPushButton:default {{ color: {p["heading"]}; }}
+    QDialog QPushButton:default:disabled {{ color: {p["disabled"]}; }}
     QPushButton#picker {{
         color: {p["foreground"]};
         background: {p["surface"]};
