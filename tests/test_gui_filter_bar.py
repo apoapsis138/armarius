@@ -13,6 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -309,8 +310,15 @@ def test_the_activities_type_filter_narrows_them_to_one_heading() -> None:
     assert isinstance(dialog, ChooseDialog)
     assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
     kind = dialog.bar.controls[cf.TYPE]
-    assert isinstance(kind, QComboBox)
-    kind.setCurrentIndex(kind.findData(groups.STUDY))
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Type"
+    # Chosen as a player would: the drop-down clicked, then the arrow keys.
+    QTest.mouseClick(kind, Qt.MouseButton.LeftButton)
+    QTest.keyClick(kind, Qt.Key.Key_Escape)
+    for _ in range(kind.count()):
+        if kind.currentData() == groups.STUDY:
+            break
+        QTest.keyClick(kind, Qt.Key.Key_Down)
+    assert kind.currentData() == groups.STUDY
     rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
     assert rows[0] == groups.STUDY
     assert not {*groups.GROUPS} - {groups.STUDY} & {*rows}
