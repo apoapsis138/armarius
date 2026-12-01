@@ -959,11 +959,12 @@ class Codex(QSplitter):
     def add(
         self,
         name: str,
-        concept: str,
+        concept: str | QIcon,
         page: QWidget | Callable[[], QWidget],
         part: str = "",
     ) -> None:
-        """Add a chapter, with its icon (artwork.ICON_NAMES); the first
+        """Add a chapter, with its icon (`concept`, artwork.ICON_NAMES, or
+        an icon drawn already, as a worksheet step's state); the first
         one added is shown. A chapter given as a function that builds it
         is built only when first turned to, for one too big to draw
         every time its page opens. `part` is the chapter's id where only
@@ -977,7 +978,12 @@ class Codex(QSplitter):
             self._later[self.pages.count()] = page
             page = QWidget()
         self.pages.addWidget(page)
-        QListWidgetItem(pictures.icon(concept, self.p["label"], 20), name, self.rail)
+        icon = (
+            concept
+            if isinstance(concept, QIcon)
+            else pictures.icon(concept, self.p["label"], 20)
+        )
+        QListWidgetItem(icon, name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
         self.fit_rail()

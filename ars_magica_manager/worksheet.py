@@ -206,6 +206,18 @@ def progress_text(saga: Saga, record: Record, found: Progress | None = None) -> 
     return f"{found.done} of {found.checked} steps pass\n{found.tally}"
 
 
+def next_step(saga: Saga, record: Record) -> rules.Step | None:
+    """The step to work on next: the first, in order, whose checks don't
+    all pass (a warning or advice); None once every check passes."""
+    for step in rules.steps_for(record):
+        if rules.step_status(rules.checks(saga, record, step.key)) in (
+            "warn",
+            "advice",
+        ):
+            return step
+    return None
+
+
 def mode(record: Record) -> str:
     """Whether the record is being made or already in play."""
     return "In Creation" if record.in_creation else "In Play"

@@ -69,12 +69,20 @@ from .familiar import ability_choices, parameter_fields
 
 Record = Character | Covenant | Laboratory
 
-#: How each creation check stands, as a mark (markup).
+#: How each creation check stands: its glyph and the palette colour it is
+#: drawn in, which the desktop's rail draws as a step's one marker.
+MARK_GLYPHS: dict[str, tuple[str, str]] = {
+    "pass": ("✔", "text-success"),
+    "warn": (PROBLEM_GLYPH, "text-error"),
+    "advice": (TODO_GLYPH, "text-warning"),
+    "none": ("○", "dim"),
+}
+
+#: How each creation check stands, as a mark (markup: "dim" is a style of
+#: its own, the rest palette colours).
 MARKS: dict[str, str] = {
-    "pass": "[$text-success]✔[/]",
-    "warn": f"[$text-error]{PROBLEM_GLYPH}[/]",
-    "advice": f"[$text-warning]{TODO_GLYPH}[/]",
-    "none": "[dim]○[/]",
+    status: f"[{colour if colour == 'dim' else '$' + colour}]{glyph}[/]"
+    for status, (glyph, colour) in MARK_GLYPHS.items()
 }
 
 

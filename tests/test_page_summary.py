@@ -10,6 +10,7 @@ from ars_magica_manager import references, stores, viewing
 from ars_magica_manager import worksheet as ws
 from ars_magica_manager.models import SeasonPlan
 from ars_magica_manager.references import Fact
+from ars_magica_manager.rules import creation as rules
 from ars_magica_manager.sheets import creature as crs
 from ars_magica_manager.sheets import familiar as fs
 from ars_magica_manager.sheets import region as region_sheet
@@ -147,13 +148,43 @@ def test_a_neighbour_with_no_card_facts_gives_a_short_summary(
     assert labels and labels <= {"Kind", "Realm", "Place"}
 
 
-def test_the_worksheet_summary_reads_the_counts_not_the_header_words() -> None:
+def test_the_worksheet_summary_gives_only_what_its_header_lacks() -> None:
     saga = everything_saga()
     record = saga.characters[0]
-    summary = ps.worksheet(record, ws.Progress(done=2, checked=5, tally="1 warning"))
-    assert summary.facts == (Fact("Steps", "2 of 5 pass"),)
-    assert summary.note == "1 warning"
-    assert summary.subtitle.endswith(ws.mode(record))
+    record.in_creation = True
+    summary = ps.worksheet(saga, record)
+    # The header gives the mode, the steps that pass and every check's
+    # tally; the summary names the step to work on next.
+    assert summary.title == record.name
+    assert summary.subtitle == ""
+    assert summary.note == ""
+    next_step = ws.next_step(saga, record)
+    assert next_step is not None
+    assert summary.facts == (Fact("Next step", next_step.title),)
+
+
+def test_the_next_step_is_the_first_whose_checks_dont_all_pass() -> None:
+    saga = everything_saga()
+    record = saga.characters[0]
+    record.in_creation = True
+    statuses = {
+        step.key: rules.step_status(rules.checks(saga, record, step.key))
+        for step in rules.steps_for(record)
+    }
+    first = next(
+        key for key, status in statuses.items() if status in ("warn", "advice")
+    )
+    found = ws.next_step(saga, record)
+    assert found is not None and found.key == first
+
+
+def test_a_worksheet_whose_checks_all_pass_says_it_can_move_to_play(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = everything_saga()
+    record = saga.characters[0]
+    monkeypatch.setattr(ws, "next_step", lambda *_: None)
+    assert ps.worksheet(saga, record).facts == (Fact("Next step", "Move to In Play"),)
 
 
 def test_every_kind_has_a_summary_with_facts() -> None:
@@ -171,7 +202,7 @@ def test_every_kind_has_a_summary_with_facts() -> None:
         ps.store(saga, stores.STORES[stores.ARMARIUM]),
         ps.seasons(saga),
         ps.saga_content(saga),
-        ps.worksheet(saga.characters[0], ws.progress(saga, saga.characters[0])),
+        ps.worksheet(saga, saga.characters[0]),
     ]
     for summary in summaries:
         assert summary.title and summary.facts, summary

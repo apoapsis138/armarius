@@ -1,14 +1,16 @@
 """The desktop Creation Worksheet: a covenant, laboratory or character In
 Creation, walked through the book's steps.
 
-It is a Codex: the rail lists the steps, each marked with how its
-creation checks stand; the chapter shows the chosen step (its budget and
-what's spent, its list with Add, Edit and Delete for the row clicked, its
-checks and its buttons); the inspector shows the row clicked. The last
-step ends with Move to In Play. What every step shows and does comes from
-the core (worksheet.py), as the terminal's worksheet does; its buttons
-run the core's commands through the window, which saves the saga and
-draws the page again at the same step.
+It is a Codex, drawn with the sheet's own pieces: the rail lists the
+steps, each marked (its one marker, the row's icon) with how its creation
+checks stand; the chapter shows the chosen step as a sheet section (its
+budget and what's spent as field rows, its list, and its buttons beside
+its heading: Add, Edit and Delete for the row clicked and the step's
+own), then its checks; the inspector shows the row clicked. The last
+step's buttons end with Move to In Play. What every step shows and does
+comes from the core (worksheet.py), as the terminal's worksheet does; its
+buttons run the core's commands through the window, which saves the saga
+and draws the page again at the same step.
 """
 
 from __future__ import annotations
@@ -17,8 +19,8 @@ import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPaintEvent
-from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtGui import QColor, QIcon, QPainter, QPaintEvent, QPixmap
+from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from .. import page_summary
 from .. import worksheet as ws
@@ -27,10 +29,13 @@ from ..commands import Command, SectionOps
 from ..forms import worksheet as wf
 from ..markup import escape
 from ..models import Character, Saga
+from ..references import Fact
 from ..rules import creation as rules
+from ..style import fonts
 from ..tables import Table
-from .character_sheet import TextBlock, is_aligned, label_values, section
-from .editing import Chooser, Run, verb_buttons
+from .character_sheet import TextBlock, aligned_parts, is_aligned
+from .editing import Chooser, Run, hint_line, section, verb_buttons
+from .figures import fact_grid
 from .markup_html import plain
 from .pages import page_header
 from .style.tokens import LABEL, VALUE, XS, L, M, S
@@ -39,6 +44,11 @@ from .widgets import Codex, edit_button, scrolling_page, serif, table_view
 
 #: The record kinds' icons (artwork.ICON_NAMES).
 _ICONS = {"character": "character", "covenant": "covenant", "laboratory": "laboratory"}
+
+#: Where a check's mark (forms.worksheet.MARK_GLYPHS) is drawn from: the
+#: system's plain symbol face, so a mark takes its colour, where the
+#: fallback for a face without it is a coloured emoji (Windows).
+SYMBOL_FACE = "Segoe UI Symbol"
 
 
 class WorksheetPage(QWidget):
@@ -61,23 +71,23 @@ class WorksheetPage(QWidget):
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
         progress = ws.progress(saga, record)
-        outer.addWidget(
-            page_header(
-                record.name,
-                f"Creation Worksheet · {ws.mode(record)} · "
-                + plain(ws.progress_text(saga, record, progress)).replace("\n", " · "),
-                palette,
-                _ICONS.get(ws.record_kind(record)),
-            )
+        # A record's header, so the window draws it compact on a short
+        # screen as it does a record's own page.
+        self.header = page_header(
+            record.name,
+            f"Creation Worksheet · {ws.mode(record)} · "
+            + plain(ws.progress_text(saga, record, progress)).replace("\n", " · "),
+            palette,
+            _ICONS.get(ws.record_kind(record)),
         )
+        outer.addWidget(self.header)
         self.broken = broken_line(saga, record, palette, self.open_step)
         outer.addWidget(self.broken)
-        self.codex = Codex(palette, page_summary.worksheet(record, progress))
+        self.codex = Codex(palette, page_summary.worksheet(saga, record))
         self.steps = rules.steps_for(record)
         for step in self.steps:
-            self.codex.add(
-                plain(ws.step_label(saga, record, step)), "lab_text", self._step(step)
-            )
+            status = rules.step_status(rules.checks(saga, record, step.key))
+            self.codex.add(step.title, step_mark(status, palette), self._step(step))
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:
@@ -88,19 +98,22 @@ class WorksheetPage(QWidget):
         self.codex.rail.setCurrentRow([s.key for s in self.steps].index(key))
 
     def _step(self, step: rules.Step) -> QWidget:
+        """The step as a sheet section, its own buttons beside its
+        heading, then what it has spent so far and its checks."""
         saga, record, p = self.saga, self.record, self.p
         panel = ws.panel_for(record, step.key)
-        parts: list[QWidget] = []
         budget = panel.budget(saga, record)
         shown: list[QWidget] = [
             MeterBar(meter, p) for meter in feedback.meters(saga, record, step.key)
         ]
         if budget:
             shown.append(budget_view(budget, p))
-        if panel.list is not None:
-            parts.append(self._list(step, panel.list, shown))
-        elif shown:
-            parts.append(section(step.title, p, *shown))
+        own = self._own_buttons(step, panel)
+        parts: list[QWidget] = [
+            self._list(step, panel.list, shown, own)
+            if panel.list is not None
+            else section(step.title, p, *shown, buttons=own)
+        ]
         if feedback.shows_ledger(record, step.key):
             assert isinstance(record, Character)
             table = feedback.ledger(record, step.key)
@@ -110,11 +123,17 @@ class WorksheetPage(QWidget):
                     p,
                     table_view(table, p, lambda _row: None)
                     if table.rows
-                    else TextBlock("[dim]No experience spent yet.[/]", p),
+                    else hint_line("No experience spent yet.", p),
                 )
             )
         found = rules.checks(saga, record, step.key)
-        parts.append(section("Creation Checks", p, TextBlock(ws.check_lines(found), p)))
+        parts.append(section("Creation Checks", p, book_text(ws.check_lines(found), p)))
+        return scrolling_page(p, *parts)
+
+    def _own_buttons(self, step: rules.Step, panel: ws.Panel) -> list[QPushButton]:
+        """The step's own buttons (its panel's actions; Move to In Play on
+        the last step), drawn as a section's are."""
+        saga, record, p = self.saga, self.record, self.p
         buttons = [
             edit_button(
                 action.label,
@@ -133,23 +152,18 @@ class WorksheetPage(QWidget):
                     "saga",
                 )
             )
-        if buttons:
-            holder = QWidget()
-            column = QVBoxLayout(holder)
-            column.setContentsMargins(0, 0, 0, 0)
-            column.setSpacing(XS)
-            for button in buttons:
-                column.addWidget(button)
-            column.addStretch(1)
-            parts.append(section("This Step", p, holder))
-        return scrolling_page(p, *parts)
+        return buttons
 
     def _list(
-        self, step: rules.Step, step_list: ws.StepList, above: list[QWidget]
+        self,
+        step: rules.Step,
+        step_list: ws.StepList,
+        above: list[QWidget],
+        own: list[QPushButton],
     ) -> QWidget:
         """The step's list under `above` (its budget), with Add, and Edit
         and Delete for the row clicked (greyed out on a row that can't
-        take them)."""
+        take them), then the step's `own` buttons."""
         saga, record, p = self.saga, self.record, self.p
         rows = step_list.rows(saga, record)
         chooser = Chooser()
@@ -203,30 +217,54 @@ class WorksheetPage(QWidget):
             markup=True,
         )
         body: QWidget = (
-            table_view(table, p, show)
-            if rows
-            else TextBlock(f"[dim]{escape(step_list.hint)}[/]", p)
+            table_view(table, p, show) if rows else hint_line(step_list.hint, p)
         )
-        return section(
-            step.title,
+        verbs = verb_buttons(
+            ops,
+            chooser,
+            self.run,
             p,
-            *above,
-            body,
-            buttons=verb_buttons(
-                ops,
-                chooser,
-                self.run,
-                p,
-                nouns=(step_list.add_label, "", ""),
-                more=more,
-            ),
+            nouns=(step_list.add_label, "", ""),
+            more=more,
         )
+        return section(step.title, p, *above, body, buttons=[*verbs, *own])
+
+
+def step_mark(status: str, p: Palette) -> QIcon:
+    """A step's one marker on the rail: the core's glyph for how its
+    checks stand (forms.worksheet.MARK_GLYPHS), in its colour."""
+    glyph, colour = wf.MARK_GLYPHS[status]
+    side, ratio = 20, 2.0
+    pixmap = QPixmap(round(side * ratio), round(side * ratio))
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    font = serif(VALUE)
+    font.setFamilies([SYMBOL_FACE, fonts.SERIF])
+    painter.setFont(font)
+    painter.setPen(QColor(p[colour]))
+    painter.drawText(QRectF(0, 0, side, side), Qt.AlignmentFlag.AlignCenter, glyph)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def book_text(words: str, p: Palette) -> TextBlock:
+    """Core text (app markup) in the book face at the value size, as a
+    sheet's running text is; a check's mark, which the book face hasn't,
+    from the symbol face."""
+    block = TextBlock(words, p)
+    font = serif(VALUE)
+    font.setFamilies([fonts.SERIF, fonts.RUNIC, SYMBOL_FACE])
+    block.setFont(font)
+    return block
 
 
 def budget_view(words: str, p: Palette) -> QWidget:
-    """A step's budget: its `label: value` lines as a grid, the core's
-    indented columns (a tally) in a fixed-pitch font so they line up, and
-    any other line as text."""
+    """A step's budget: its `label: value` lines as the sheet's field rows
+    (small-caps labels over their values, fact_grid), the core's indented
+    columns (a tally) in a fixed-pitch font so they line up, and any other
+    line as text in the book face."""
     runs: list[tuple[str, list[str]]] = []
     for line in words.splitlines():
         kind = (
@@ -241,9 +279,17 @@ def budget_view(words: str, p: Palette) -> QWidget:
         else:
             runs.append((kind, [line]))
     parts = [
-        label_values("\n".join(lines), p)
+        fact_grid(
+            [
+                Fact(label, plain(value).strip())
+                for label, value in map(aligned_parts, lines)
+            ],
+            p,
+        )
         if kind == "aligned"
-        else TextBlock("\n".join(lines), p, mono=kind == "columns")
+        else TextBlock("\n".join(lines), p, mono=True)
+        if kind == "columns"
+        else book_text("\n".join(lines), p)
         for kind, lines in runs
     ]
     if len(parts) == 1:

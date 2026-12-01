@@ -283,6 +283,14 @@ def is_aligned(line: str) -> bool:
     return _ALIGNED.match(line) is not None
 
 
+def aligned_parts(line: str) -> tuple[str, str]:
+    """One of the core's `label: value` lines (is_aligned) as its label,
+    without the colon, and its value (markup)."""
+    match = _ALIGNED.match(line)
+    assert match is not None, line
+    return match.group(1).strip(), match.group(2)
+
+
 def label_values(words: str, palette: Palette) -> QWidget:
     """The core's `label: value` lines (markup.aligned) as a two-column
     grid, since a proportional font can't line them up with spaces; any
