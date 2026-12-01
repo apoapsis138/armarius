@@ -3,9 +3,12 @@ short summary of the page's record, its name, a line under it and a few
 facts, built from the same sheets the page and its card on the saga page
 use.
 
-Each kind of page gives its own summary to its Codex when it is built;
-NOTHING, the hint alone, stands for a page that gives none, so the
-Inspector never asks whether something is chosen.
+One builder per kind of page, each giving its Codex the summary when the
+page is built (a Codex can't be built without one). It stays until
+something on the page is chosen, and comes back only when the page is
+drawn again. A page with a record header (a character, familiar or
+creature) keeps the record's name but shows only the facts its header
+lacks.
 """
 
 from __future__ import annotations
@@ -29,8 +32,6 @@ from .models import (
     character_age,
 )
 from .references import Fact
-from .sheets import creature as crs
-from .sheets import familiar as fs
 from .sheets import region as region_sheet
 from .sheets import saga_content as scs
 from .sheets import tribunal as tribunal_sheet
@@ -62,10 +63,6 @@ class Summary:
             lines.append("")  # the hint set apart from the record's lines
         lines.append(f"[dim]{HINT}[/]")
         return "\n".join(lines)
-
-
-#: A page that gives no summary of its own.
-NOTHING = Summary("Inspector")
 
 
 def _picked(facts: list[Fact], labels: tuple[str, ...]) -> tuple[Fact, ...]:
@@ -105,21 +102,18 @@ def covenant(saga: Saga, covenant_id: str | None) -> Summary:
 
 
 def character(saga: Saga, character: Character) -> Summary:
-    """A character's sheet: what they are (a magus's House), their age,
-    covenant, and a magus's laboratory or anyone else's profession."""
-    card = ov.person_card(saga, character)
-    facts = []
+    """A character's sheet: only what its header lacks (which gives their
+    House and covenant just above): their age, and a magus's laboratory
+    or anyone else's profession."""
     age = character_age(character.background.year_born, saga.current_year)
-    if age is not None:
-        facts.append(Fact("Age", str(age)))
-    home = saga.covenant(character.covenant_id)
-    facts.append(Fact("Covenant", viewing.name_of(home) if home else "None"))
+    # Always a line, a dash when unknown: a summary is never the hint alone.
+    facts = [Fact("Age", "" if age is None else str(age))]
     lab = saga.laboratory(character.assigned_lab_id)
     if character.type == "magus":
         facts.append(Fact("Laboratory", viewing.name_of(lab) if lab else ""))
     elif character.background.title_profession:
         facts.append(Fact("Profession", character.background.title_profession))
-    return Summary(card.name, card.subtitle, tuple(facts))
+    return Summary(character.name or "(unnamed)", facts=tuple(facts))
 
 
 def laboratory(saga: Saga, lab: Laboratory) -> Summary:
@@ -128,15 +122,14 @@ def laboratory(saga: Saga, lab: Laboratory) -> Summary:
     return Summary(card.name, card.subtitle, card.facts)
 
 
-def familiar(saga: Saga, familiar: Familiar) -> Summary:
-    """A familiar: whose it is, its Might and its Bond Powers."""
-    card = fs.familiar_card(saga, familiar)
+def familiar(familiar: Familiar) -> Summary:
+    """A familiar: only what its header lacks (which gives whose it is,
+    its Might and its Size): how many Bond Powers and Abilities it has."""
     return Summary(
-        card.name,
-        card.subtitle,
-        (
-            Fact("Magic Might", str(familiar.magic_might)),
+        familiar.name or "(unnamed)",
+        facts=(
             Fact("Bond Powers", str(len(familiar.bond_powers))),
+            Fact("Abilities", str(len(familiar.abilities))),
         ),
     )
 
@@ -148,7 +141,8 @@ def tribunal(saga: Saga, tribunal: Tribunal) -> Summary:
         f"Next meeting: {tribunal_sheet.next_meeting(tribunal)}",
         _picked(
             tribunal_sheet.facts(saga, tribunal),
-            ("Meeting place", "Covenants", "Magi", "Cases", "Your votes"),
+            # Not the meeting place: the line under the name gives it.
+            ("Covenants", "Magi", "Cases", "Your votes"),
         ),
     )
 
@@ -162,13 +156,17 @@ def neighbour(saga: Saga, neighbour: Neighbour) -> Summary:
     return Summary(neighbour.name, region_sheet.card_subtitle(neighbour), facts)
 
 
-def creature(saga: Saga, creature: Creature) -> Summary:
-    """A creature, as its card in the Bestiary: its Might, Size and where
-    it is found."""
+def creature(creature: Creature) -> Summary:
+    """A creature: only what its header lacks (which gives its Might,
+    Size, where it is found and the rest of its facts): how many powers,
+    Abilities and attacks it has."""
     return Summary(
-        creature.name,
-        crs.subtitle(creature),
-        _picked(crs.facts(saga, creature), ("Size", "Found at")),
+        creature.name or "(unnamed)",
+        facts=(
+            Fact("Powers", str(len(creature.powers))),
+            Fact("Abilities", str(len(creature.abilities))),
+            Fact("Attacks", str(len(creature.attacks))),
+        ),
     )
 
 

@@ -116,7 +116,7 @@ class FamiliarPage(QWidget):
             ),
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p, page_summary.familiar(saga, familiar))
+        self.codex = Codex(p, page_summary.familiar(familiar))
         self.inspector = self.codex.inspector
         builders = {
             "Identity & Cords": self._identity,

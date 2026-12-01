@@ -111,7 +111,7 @@ class CreaturePage(QWidget):
             ),
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p, page_summary.creature(saga, creature))
+        self.codex = Codex(p, page_summary.creature(creature))
         builders = {
             "Traits": self._traits,
             "Combat": self._combat,

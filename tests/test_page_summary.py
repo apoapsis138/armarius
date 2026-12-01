@@ -10,6 +10,8 @@ from ars_magica_manager import references, stores, viewing
 from ars_magica_manager import worksheet as ws
 from ars_magica_manager.models import SeasonPlan
 from ars_magica_manager.references import Fact
+from ars_magica_manager.sheets import creature as crs
+from ars_magica_manager.sheets import familiar as fs
 from ars_magica_manager.sheets import region as region_sheet
 
 
@@ -29,21 +31,67 @@ def test_the_markup_is_a_line_per_fact_then_the_note_then_the_hint() -> None:
     ]
 
 
-def test_nothing_is_only_the_hint() -> None:
-    assert ps.NOTHING.markup() == f"[dim]{ps.HINT}[/]"
-
-
-def test_a_character_is_named_with_their_kind_and_age() -> None:
+def test_a_character_summary_leaves_the_header_to_say_house_and_covenant() -> None:
     saga = everything_saga()
     magus = next(c for c in saga.characters if c.type == "magus")
     magus.hermetic.house = "house_bonisagus"
     magus.background.year_born = saga.current_year - 40
     summary = ps.character(saga, magus)
     assert summary.title == magus.name
-    assert summary.subtitle == "Magus of House Bonisagus"
+    assert summary.subtitle == ""
     facts = {f.label: f.value for f in summary.facts}
     assert facts["Age"] == "40"
-    assert "Covenant" in facts
+    assert "Laboratory" in facts
+    assert "Covenant" not in facts
+    assert "Bonisagus" not in summary.markup()
+
+
+def test_a_bare_grog_still_has_a_fact_and_a_name() -> None:
+    saga = everything_saga()
+    grog = saga.characters[0]
+    grog.type = "grog"
+    grog.name = ""
+    grog.background.year_born = None
+    grog.background.title_profession = ""
+    summary = ps.character(saga, grog)
+    assert summary.title == "(unnamed)"
+    assert summary.facts == (Fact("Age", ""),)
+    assert "[$label]Age:[/] —" in summary.markup()
+
+
+def test_a_tribunal_names_its_meeting_place_once() -> None:
+    saga = everything_saga()
+    tribunal = saga.tribunals[0]
+    tribunal.next_year, tribunal.next_season = saga.current_year + 1, "Summer"
+    tribunal.meeting_place = "Durenmar"
+    summary = ps.tribunal(saga, tribunal)
+    assert (
+        summary.subtitle == f"Next meeting: Summer {saga.current_year + 1}, at Durenmar"
+    )
+    assert "Durenmar" not in summary.markup()
+
+
+def test_a_familiar_summary_leaves_the_header_to_say_whose_and_its_might() -> None:
+    saga = everything_saga()
+    familiar = saga.familiars[0]
+    summary = ps.familiar(familiar)
+    assert summary.title == (familiar.name or "(unnamed)")
+    assert summary.subtitle == ""
+    labels = {f.label for f in summary.facts}
+    assert "Bond Powers" in labels
+    shown = {f.label for f in fs.header_facts(familiar)} | {"Magic Might"}
+    assert not labels & shown
+
+
+def test_a_creature_summary_leaves_the_header_to_say_its_facts() -> None:
+    saga = everything_saga()
+    creature = saga.creatures[0]
+    summary = ps.creature(creature)
+    assert summary.title == creature.name
+    assert summary.subtitle == ""
+    labels = {f.label for f in summary.facts}
+    assert labels
+    assert not labels & {f.label for f in crs.facts(saga, creature)}
 
 
 def test_seasons_say_when_records_are_off() -> None:
@@ -116,14 +164,14 @@ def test_every_kind_has_a_summary_with_facts() -> None:
         ps.covenant(saga, None),
         ps.character(saga, saga.characters[0]),
         ps.laboratory(saga, saga.laboratories[0]),
-        ps.familiar(saga, saga.familiars[0]),
+        ps.familiar(saga.familiars[0]),
         ps.tribunal(saga, saga.tribunals[0]),
         ps.neighbour(saga, saga.neighbours[0]),
-        ps.creature(saga, saga.creatures[0]),
+        ps.creature(saga.creatures[0]),
         ps.store(saga, stores.STORES[stores.ARMARIUM]),
         ps.seasons(saga),
         ps.saga_content(saga),
         ps.worksheet(saga.characters[0], ws.progress(saga, saga.characters[0])),
     ]
     for summary in summaries:
-        assert summary.title and summary.subtitle and summary.facts, summary
+        assert summary.title and summary.facts, summary

@@ -4,7 +4,9 @@ line (page_summary.py)."""
 
 from __future__ import annotations
 
+import inspect
 import os
+import re
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -12,6 +14,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication
 from support import everything_saga
 
@@ -84,6 +87,18 @@ def window(app: QApplication) -> Iterator[MainWindow]:
     QApplication.processEvents()
 
 
+#: The pages whose record header already gives the line under the name:
+#: their summary has no line of its own.
+HEADED = {"character", "familiar", "creature"}
+
+
+def test_every_page_gives_its_codex_a_summary() -> None:
+    """No stand-in summary for a page that gives none."""
+    assert not hasattr(page_summary, "NOTHING")
+    summary = inspect.signature(Codex).parameters["summary"]
+    assert summary.default is inspect.Parameter.empty
+
+
 @pytest.mark.parametrize("kind", list(PAGES))
 def test_the_idle_inspector_summarises_the_page(window: MainWindow, kind: str) -> None:
     open_page, title = PAGES[kind]
@@ -95,10 +110,12 @@ def test_the_idle_inspector_summarises_the_page(window: MainWindow, kind: str) -
     assert codices, f"{kind}: a page with an Inspector"
     inspector = codices[0].inspector
     assert inspector.title.text() == title(window.saga)
-    assert inspector.title.text() != page_summary.NOTHING.title
-    # A summary says something of the record: a line under its name and
-    # at least one fact, before the hint to choose something.
-    assert inspector.subtitle.text()
-    words = inspector.body.text()
-    assert ":</span>" in words, f"{kind}: no facts in {words!r}"
-    assert page_summary.HINT in words
+    # A line under the name, unless the page's header gives it just above.
+    assert bool(inspector.subtitle.text()) == (kind not in HEADED)
+    # At least one fact ("Label: value") as the reader sees it, then the
+    # hint to choose something.
+    document = QTextDocument()
+    document.setHtml(inspector.body.text())
+    lines = [line for line in document.toPlainText().splitlines() if line.strip()]
+    assert lines[-1] == page_summary.HINT, lines
+    assert any(re.fullmatch(r"[^:]+: \S.*", line) for line in lines[:-1]), lines

@@ -69,7 +69,7 @@ from PySide6.QtWidgets import (
 
 from .. import artwork, seat, viewing
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
-from ..page_summary import NOTHING, Summary
+from ..page_summary import Summary
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
@@ -873,7 +873,7 @@ class Codex(QSplitter):
     #: The rail's width, and the chapter's and inspector's when it opens.
     SIZES = (180, 900, 340)
 
-    def __init__(self, p: Palette, summary: Summary = NOTHING) -> None:
+    def __init__(self, p: Palette, summary: Summary) -> None:
         """`summary` is the page's record as the inspector shows it while
         nothing is chosen (page_summary.py)."""
         super().__init__()
