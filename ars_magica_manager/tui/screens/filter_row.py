@@ -413,11 +413,12 @@ class PageListBar(Vertical):
     def offer(self) -> None:
         """Offer the filters the values the entries listed now have (Show
         everything, a spell learnt), then show again; a value no longer
-        offered goes back to any, and that is kept."""
+        offered goes back to any, and that is kept (a facet left off the
+        row keeps what was saved for it)."""
         before = dict(self.row.chosen)
         self.row.offer(self.listed())
         if self.row.chosen != before:
-            pls.keep(self.page, self.row.chosen)
+            self._keep()
         self.refilter()
 
     def show_all(self) -> None:
@@ -425,8 +426,12 @@ class PageListBar(Vertical):
         every entry (Find landing on a row they hide)."""
         self.query_one(f"#{self.prefix}-search", Input).value = ""
         self.row.clear()
-        pls.keep(self.page, self.row.chosen)
+        self._keep()
         self.refilter()
+
+    def _keep(self) -> None:
+        """Keep the filters chosen for the next launch (page_lists.keep)."""
+        pls.keep(self.page, self.row.chosen, self.row.shown())
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == f"{self.prefix}-search":
@@ -435,5 +440,5 @@ class PageListBar(Vertical):
 
     def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
-        pls.keep(self.page, self.row.chosen)
+        self._keep()
         self._changed()

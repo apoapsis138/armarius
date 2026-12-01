@@ -22,7 +22,7 @@ opens.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -405,21 +405,34 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
     return restored(page.filters, _saved().get(page.key), entries)
 
 
-def keep(page: PageList, chosen: dict[str, Any]) -> None:
+def keep(
+    page: PageList, chosen: dict[str, Any], shown: Collection[str] | None = None
+) -> None:
     """Save the filters chosen on `page` (those set: a blank is left out)
     in the settings file, keeping every other setting; nothing is written
-    when they are as saved, so opening a page writes nothing. A copy
-    hosted for a player keeps nothing, and a file that can't be written
-    (held by another program) leaves them unkept: they are conveniences."""
+    when they are as saved, so opening a page writes nothing. A filter
+    left off the bar's row (not in `shown`, by name: a facet with one
+    value) keeps what was saved for it, as a picker's memory does. A copy hosted for a player keeps nothing, and
+    a file that can't be written (held by another program) leaves them
+    unkept: they are conveniences."""
     if hosting.is_hosted_copy():
         return
     every = _saved()
+    before = every.get(page.key)
+    before = before if isinstance(before, dict) else {}
     wanted = {
         each.name: list(value) if isinstance(value, tuple) else value
         for each in page.filters
         if (value := chosen.get(each.name, each.blank)) != each.blank
     }
-    if every.get(page.key, {}) == wanted:
+    if shown is not None:
+        off_row = {
+            each.name: before[each.name]
+            for each in page.filters
+            if each.name not in shown and each.name in before
+        }
+        wanted = {n: v for n, v in wanted.items() if n in shown} | off_row
+    if before == wanted:
         return
     try:
         settings.update_settings(**{SETTING: every | {page.key: wanted}})

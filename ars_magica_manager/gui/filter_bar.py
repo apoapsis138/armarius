@@ -342,7 +342,7 @@ def page_list_bar(
     def changed() -> None:
         now = bar.wanted()
         if had[0] is not None and now != had[0]:
-            pls.keep(page, now)
+            pls.keep(page, now, bar.shown())
         had[0] = now
         if saga_id is not None:
             pls.choose(page, saga_id, now, bar.search.text())
