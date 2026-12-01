@@ -237,7 +237,10 @@ def test_a_filter_that_lets_none_through_says_so_on_every_region_list():
         saga, neighbour_filter.Filter(region="siebengebirge", kind="church")
     )
     emptied = [
-        g for g in neighbours.GROUPS if not region_sheet.group_grid(saga, g.key).rows
+        g
+        for g in neighbours.GROUPS
+        if neighbours.members(saga, g.key)
+        and not region_sheet.group_grid(saga, g.key).rows
     ]
     assert "lords" in [g.key for g in emptied]
     for group in emptied:
@@ -246,6 +249,15 @@ def test_a_filter_that_lets_none_through_says_so_on_every_region_list():
         _, label = lines[0]
         assert "None match the filter." in label, group.key
         assert not isinstance(label, EmptyNote), group.key
+    # A list with nothing in it at all has nothing for the filter to hide:
+    # it stands in for its rows, with the section's add-something sentence.
+    saga.neighbours = [
+        n for n in saga.neighbours if neighbours.kind_of(n).group != "customs"
+    ]
+    assert not neighbours.members(saga, "customs")
+    _, label = region_sheet.group_grid(saga, "customs").lines()[0]
+    assert isinstance(label, EmptyNote)
+    assert "None yet" in label
     # With no filter on, an empty list stands in for its rows as before.
     neighbour_filter.choose(saga, neighbour_filter.Filter())
     saga.neighbours = []

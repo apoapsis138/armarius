@@ -179,19 +179,21 @@ def group_title(saga: Saga, group_key: str) -> str:
     return f"{group.title} ({shown} of {total})"
 
 
-def _empty(saga: Saga, words: str) -> str:
+def _empty(saga: Saga, group_key: str, words: str) -> str:
     """A list's words when it shows nothing: `words`, or that the
     filter lets none through."""
-    if _filtered(saga):
+    if _filtered(saga, group_key):
         return "None match the filter."
     return words
 
 
-def _filtered(saga: Saga) -> bool:
-    """Whether the lists show only what the filter lets through (each
-    grid's `filtered`: its empty line then says so in the terminal, not
-    the section's sentence)."""
-    return neighbour_filter.current(saga).active
+def _filtered(saga: Saga, group_key: str) -> bool:
+    """Whether the filter hides some of the group's list (its grid's
+    `filtered`: an empty line then says so in the terminal, not the
+    section's sentence). A list with nothing in it has nothing to hide."""
+    return neighbour_filter.current(saga).active and bool(
+        neighbours.members(saga, group_key)
+    )
 
 
 def places_grid(saga: Saga) -> Grid:
@@ -212,9 +214,9 @@ def places_grid(saga: Saga) -> Grid:
         ["Name", "Inside", "Aura", "Regio", "Status"],
         rows,
         list(range(len(rows))),
-        _empty(saga, "None yet: add a forest, a ruin or a regio here."),
+        _empty(saga, "places", "None yet: add a forest, a ruin or a regio here."),
         caps=[26, 26, 10, 9, 0],
-        filtered=_filtered(saga),
+        filtered=_filtered(saga, "places"),
     )
 
 
@@ -250,10 +252,10 @@ def threats_grid(saga: Saga) -> Grid:
         ["Name", "Kind", "Clock", "Next", "Attitude"],
         rows,
         list(range(len(rows))),
-        _empty(saga, "None yet: add a threat here."),
+        _empty(saga, "threats", "None yet: add a threat here."),
         styles,
         caps=[24, 8, 14, 26, 0],
-        filtered=_filtered(saga),
+        filtered=_filtered(saga, "threats"),
     )
 
 
@@ -274,9 +276,11 @@ def customs_grid(saga: Saga) -> Grid:
         ["Name", "Where", "Its rules"],
         rows,
         list(range(len(rows))),
-        _empty(saga, "None yet: add a custom, a law or a piece of lore here."),
+        _empty(
+            saga, "customs", "None yet: add a custom, a law or a piece of lore here."
+        ),
         caps=[30, 26, 0],
-        filtered=_filtered(saga),
+        filtered=_filtered(saga, "customs"),
     )
 
 
@@ -310,10 +314,10 @@ def group_grid(saga: Saga, group_key: str) -> Grid:
         ["Name", "Kind", "Ruler or leader", "Attitude", "Detail"],
         rows,
         list(range(len(rows))),
-        _empty(saga, f"None yet: add a {kinds} here."),
+        _empty(saga, group_key, f"None yet: add a {kinds} here."),
         styles,
         caps=[26, 10, 20, 15, 0],
-        filtered=_filtered(saga),
+        filtered=_filtered(saga, group_key),
     )
 
 
