@@ -64,13 +64,25 @@ WIND_MS = 1100
 class Dial(QWidget):
     """A score that rises as points gather. The arc fills with the points
     toward the next score, winding up when first shown, and the notches
-    around it are those points, one each, lit as they are gained."""
+    around it are those points, one each, lit as they are gained.
+    Compact (set_compact, in a compact header), the ring is smaller and
+    the points toward the next score are left to the tooltip."""
+
+    #: The ring, full and compact; the caption is under it. The compact
+    #: ring sits low enough for its notches (REACH) to clear the top.
+    RING = QRectF(22, 14, 60, 60)
+    COMPACT_RING = QRectF(35, 9, 34, 34)
+    #: How far a reached notch runs out from the full ring's centre.
+    REACH = 43
+    #: The dial's height, full and compact; it is always 104 wide.
+    HEIGHTS = (104, 64)
 
     def __init__(self, dial: cs.Dial, caption: str, colour: str, p: Palette) -> None:
         super().__init__()
         self.dial, self.caption, self.colour, self.p = dial, caption, colour, p
         self.shown = 0.0
-        self.setFixedSize(104, 104)
+        self.ring = self.RING
+        self.setFixedSize(104, self.HEIGHTS[0])
         points = (
             f"{dial.points} of {dial.span} points to {caption} {dial.score + 1}"
             if dial.span
@@ -80,6 +92,22 @@ class Dial(QWidget):
         #: How far round the arc winds (0 to 1).
         self.wound_to = dial.fraction if dial.points or not dial.span else 0.0
         self._wound = False
+
+    def set_compact(self, compact: bool) -> None:
+        """The smaller ring with its caption close under it, or full size."""
+        self.ring = self.COMPACT_RING if compact else self.RING
+        self.setFixedHeight(self.HEIGHTS[compact])
+        self.update()
+
+    def scale(self) -> float:
+        """The ring's size against the full ring's: everything drawn round
+        it is in proportion."""
+        return self.ring.width() / self.RING.width()
+
+    def caption_rect(self) -> QRectF:
+        """Where the caption goes: under the ring, closer when compact."""
+        full = self.ring == self.RING
+        return QRectF(0, self.ring.bottom() + (10 if full else 2), 104, 18)
 
     def _turn(self, value: float) -> None:
         self.shown = value
@@ -100,7 +128,8 @@ class Dial(QWidget):
         p, d = self.p, self.dial
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ring = QRectF(22, 14, 60, 60)
+        ring, scale = self.ring, self.scale()
+        full = ring == self.RING
         # A 240-degree arc open at the bottom; angles are in 1/16 degrees,
         # counter-clockwise from three o'clock. The track is a thin line
         # under the fill's band: they sit near one lightness on a light
@@ -121,18 +150,24 @@ class Dial(QWidget):
             colour = self.colour if reached else QColor(p["track"])
             width = 2.5 if d.span <= 20 else 1.5
             painter.setPen(self._pen(colour, width if reached else width * 0.6))
-            painter.drawLine(38, 0, 43 if reached else 41, 0)
+            painter.drawLine(
+                QPointF(38 * scale, 0),
+                QPointF((self.REACH if reached else 41) * scale, 0),
+            )
             painter.restore()
         painter.setPen(QColor(p["foreground"]))
-        painter.setFont(serif(19, bold=True))
+        painter.setFont(serif(round(19 * scale), bold=True))
         painter.drawText(ring, Qt.AlignmentFlag.AlignCenter, str(d.score))
         painter.setPen(QColor(p["label"]))
-        painter.setFont(serif(8.5))
-        points = f"{d.points}/{d.span}" if d.span else "—"
-        painter.drawText(QRectF(22, 58, 60, 14), Qt.AlignmentFlag.AlignCenter, points)
+        if full:
+            painter.setFont(serif(8.5))
+            points = f"{d.points}/{d.span}" if d.span else "—"
+            painter.drawText(
+                QRectF(22, 58, 60, 14), Qt.AlignmentFlag.AlignCenter, points
+            )
         painter.setFont(serif(10, caps=True))
         painter.drawText(
-            QRectF(0, 84, 104, 18), Qt.AlignmentFlag.AlignCenter, self.caption
+            self.caption_rect(), Qt.AlignmentFlag.AlignCenter, self.caption
         )
         painter.end()
 
@@ -828,27 +863,43 @@ class Seal(QWidget):
     Loyalty. A subclass draws another face in the same place by overriding
     `face`, so whatever stands in a row of seals lines up with them."""
 
-    #: Where the seal's disc sits; the caption is under it.
+    #: Where the seal's disc sits, full and compact (set_compact, in a
+    #: compact record header); the caption is under it.
     DISC = QRectF(18, 6, 68, 68)
+    COMPACT_DISC = QRectF(30, 2, 44, 44)
+    #: The seal's height, full and compact; it is always 104 wide.
+    HEIGHTS = (104, 64)
 
     def __init__(
         self, value: str, caption: str, colour: str, tooltip: str, p: Palette
     ) -> None:
         super().__init__()
         self.value, self.caption, self.colour, self.p = value, caption, colour, p
-        self.setFixedSize(104, 104)
+        self.disc = self.DISC
+        self.setFixedSize(104, self.HEIGHTS[0])
         self.setToolTip(tooltip)
         lift(self, p, blur=12, drop=2)
+
+    def set_compact(self, compact: bool) -> None:
+        """The seal smaller, its caption close under it, or full size."""
+        self.disc = self.COMPACT_DISC if compact else self.DISC
+        self.setFixedHeight(self.HEIGHTS[compact])
+        self.update()
+
+    def caption_rect(self) -> QRectF:
+        """Where the caption goes: under the disc, closer when compact."""
+        gap = 4 if self.disc == self.DISC else 2
+        return QRectF(0, self.disc.bottom() + gap, 104, 16)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        self.face(painter, self.DISC)
+        self.face(painter, self.disc)
         painter.setPen(QColor(p["label"]))
         painter.setFont(serif(10, caps=True))
         painter.drawText(
-            QRectF(0, 78, 104, 16), Qt.AlignmentFlag.AlignCenter, self.caption
+            self.caption_rect(), Qt.AlignmentFlag.AlignCenter, self.caption
         )
         painter.end()
 
@@ -863,7 +914,10 @@ class Seal(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawEllipse(seal.adjusted(6, 6, -6, -6))
         painter.setPen(QColor(p["foreground"]))
-        painter.setFont(serif(22, bold=True))
+        # 22 pt in the full disc, smaller with a compact one.
+        painter.setFont(
+            serif(round(22 * seal.height() / self.DISC.height()), bold=True)
+        )
         painter.drawText(seal, Qt.AlignmentFlag.AlignCenter, self.value)
 
 
@@ -919,6 +973,14 @@ class FigureSeal(Seal):
             self.saga.current_year,
             self.p,
         )
+
+
+def compact_figures(header: QWidget, compact: bool) -> None:
+    """Draw every seal and dial in `header` compact or full."""
+    for seal in header.findChildren(Seal):
+        seal.set_compact(compact)
+    for dial in header.findChildren(Dial):
+        dial.set_compact(compact)
 
 
 def aura_seal(saga: Saga, aura: cs_lab.Aura, p: Palette) -> Seal:

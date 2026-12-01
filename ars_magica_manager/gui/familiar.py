@@ -48,6 +48,7 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .style.pieces import NameTitle
 from .style.tokens import HEADING, LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
@@ -58,7 +59,6 @@ from .widgets import (
     badge,
     cells_table,
     changing_button,
-    display_name,
     edit_button,
     mix,
     scrolling_page,
@@ -114,6 +114,7 @@ class FamiliarPage(QWidget):
                 ),
                 edit=saved_on(saga, familiar, lambda: self.header, run),
             ),
+            self.title,
         )
         outer.addWidget(self.header)
         self.codex = Codex(p, page_summary.familiar(familiar))
@@ -185,14 +186,8 @@ class FamiliarPage(QWidget):
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(M)
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(display_name(f.name or "(unnamed)", p))
-        names.addWidget(
-            text(fs.subtitle(self.saga, f), p["label"], serif(VALUE, italic=True))
-        )
-        row.addLayout(names)
-        row.addStretch(1)
+        self.title = NameTitle(f.name or "(unnamed)", fs.subtitle(self.saga, f), p)
+        row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
         row.addWidget(fact_grid(fs.header_facts(f), p, 2))
         row.addSpacing(10)
         pool = fs.might_pool(f)

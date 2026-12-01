@@ -72,7 +72,8 @@ from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
-from .style.pieces import PAGE_MARGIN
+from .figures import compact_figures
+from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle
 from .style.tokens import HEADING, LABEL, S
 from .themes import Palette
 from .widgets import (
@@ -524,7 +525,9 @@ ROW_GAP = S
 class HeaderGrid(QLayout):
     """The header's two tracks (see the module's docstring). Its four
     places are filled once with `place`; `set_rail` gives the width of the
-    left track, and the cards take the rest."""
+    left track, and the cards take the rest. `compact`, the portrait is
+    COMPACT_PICTURE square at the track's top left, not the track's
+    height."""
 
     PLACES = ("portrait", "info", "cards", "side")
 
@@ -534,7 +537,8 @@ class HeaderGrid(QLayout):
         self._items: dict[str, QLayoutItem] = {}
         #: The rail's width, with the rule beside it, as the Codex opens
         #: until it says otherwise (fit).
-        self.rail = Codex.SIZES[0] + 1
+        self.rail = Codex.RAIL_LEAST + 1
+        self.compact = False
 
     def place(self, where: str, widget: QWidget) -> None:
         """Put `widget` in the place `where`, in place of any there."""
@@ -555,6 +559,10 @@ class HeaderGrid(QLayout):
         if left != self.rail:
             self.rail = left
             self.invalidate()
+
+    def set_compact(self, compact: bool) -> None:
+        self.compact = compact
+        self.invalidate()
 
     def addItem(self, item: QLayoutItem) -> None:
         raise TypeError("A header's widgets go in a place: HeaderGrid.place")
@@ -660,8 +668,13 @@ class HeaderGrid(QLayout):
         start = self._info_start(width)
         end = x + width - PAGE_MARGIN
         side = self._size("side", False).width()
+        portrait = (
+            QRect(x, y, COMPACT_PICTURE, COMPACT_PICTURE)
+            if self.compact
+            else QRect(x, y, start - FOOT_GAP, height)
+        )
         placed = {
-            "portrait": QRect(x, y, start - FOOT_GAP, height),
+            "portrait": portrait,
             "info": QRect(x + start + PAGE_MARGIN, y, self._info_width(width), top),
             "cards": QRect(
                 x + left + PAGE_MARGIN,
@@ -700,11 +713,17 @@ class Frame(QWidget):
             p, pictures.pixmap(artwork.icon(concept), p["heading"], cls.SYMBOL, 2.0)
         )
 
+    def set_compact(self, compact: bool) -> None:
+        """COMPACT_PICTURE square in the compact header, else at least LEAST."""
+        least = QSize(COMPACT_PICTURE, COMPACT_PICTURE) if compact else self.LEAST
+        self.setMinimumSize(least)
+        self.updateGeometry()
+
     def sizeHint(self) -> QSize:
-        return self.LEAST
+        return self.minimumSize()
 
     def minimumSizeHint(self) -> QSize:
-        return self.LEAST
+        return self.minimumSize()
 
     def has_picture(self) -> bool:
         return not self.picture.isNull()
@@ -814,25 +833,50 @@ class SheetHeader(QWidget):
     """The header of a sheet with Characteristics (a character's, a
     familiar's, a creature's) on its HeaderGrid (`grid`): the portrait's `frame`, the
     `info` row and the cards' `side` in their places, the cards laid out
-    as chosen (`lay`), following the Codex under it once told to."""
+    as chosen (`lay`), following the Codex under it once told to. The
+    window chooses its form (set_compact): compact, the `title` (the name
+    in `info`) takes one row, the portrait is COMPACT_PICTURE square, any
+    seal (a familiar's Might) is smaller and the cards sit in one row
+    whatever was chosen."""
 
     def __init__(
-        self, frame: QWidget, info: QWidget, side: QWidget, cards: CardsFor
+        self,
+        frame: Frame,
+        info: QWidget,
+        side: QWidget,
+        cards: CardsFor,
+        title: NameTitle | None = None,
     ) -> None:
         super().__init__()
         self.grid = HeaderGrid(self)
         self.codex: Codex | None = None
         self.cards = cards
+        self.frame, self.title = frame, title
+        self.compact = False
         self.grid.place("portrait", frame)
         self.grid.place("info", info)
         self.grid.place("side", side)
         self.lay()
 
+    def set_compact(self, compact: bool) -> None:
+        """Take the compact form (or the full one); nothing to do when it
+        is already in that form."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        if self.title is not None:
+            self.title.set_compact(compact)
+        self.frame.set_compact(compact)
+        compact_figures(self, compact)
+        self.grid.set_compact(compact)
+        self.lay()
+
     def lay(self, layout: str = "") -> None:
-        """Lay the cards out as `layout`, or as last chosen, keeping the
-        chosen card outlined."""
+        """Lay the cards out as `layout`, or as last chosen (in one row
+        while compact), keeping the chosen card outlined."""
         old = self.grid.widget_at("cards")
-        cards = self.cards(layout or characteristics_layout())
+        chosen = layout or characteristics_layout()
+        cards = self.cards(ONE_ROW if self.compact else chosen)
         if isinstance(old, CharacteristicCards):
             cards.chooser.choose(old.chooser.index)
         self.grid.place("cards", cards)
@@ -889,7 +933,10 @@ class SheetHeader(QWidget):
 
     def fit(self, *_moved: int) -> None:
         """Set the left track from the Codex's rail as it is now, with the
-        rule beside it."""
-        if self.codex is None:
+        rule beside it: rail_width, as the Codex may not have laid the rail
+        out at it yet, or none if the rail is dragged shut."""
+        codex = self.codex
+        if codex is None:
             return
-        self.grid.set_rail(self.codex.sizes()[0] + self.codex.handleWidth())
+        rail = codex.rail_width() if codex.sizes()[0] else 0
+        self.grid.set_rail(rail + codex.handleWidth())

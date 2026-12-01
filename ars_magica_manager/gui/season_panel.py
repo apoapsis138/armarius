@@ -29,7 +29,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
 )
-from PySide6.QtWidgets import QAbstractButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractButton, QBoxLayout, QWidget
 
 from ..models import Saga
 from ..models.common import SEASONS
@@ -40,7 +40,7 @@ from .style import gilding
 from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade
 from .style.pieces import serif, text
-from .style.tokens import HINT, VALUE, M, S
+from .style.tokens import HINT, VALUE, XS, M, S
 from .themes import Palette
 
 
@@ -50,40 +50,78 @@ class SeasonPanel(QAbstractButton):
     each corner): its medallion, glowing as the present season does, its
     name and year, and the words Advance Season under them. The whole card
     is the button: a click, Space or Enter advances the season (after
-    asking first); under the mouse its border lights, as a card's does."""
+    asking first); under the mouse its border lights, as a card's does.
 
-    #: The medallion's radius.
+    Compact (set_compact, on a short window, as the page's header is), it
+    is one line: a smaller medallion beside "Spring 1220 · Advance", so
+    the rail above it keeps the room for its chapters."""
+
+    #: The medallion's radius, full and compact.
     RADIUS = 22
+    COMPACT_RADIUS = 9
 
-    def __init__(self, saga: Saga, p: Palette, advance: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        saga: Saga,
+        p: Palette,
+        advance: Callable[[], None],
+        compact: bool = False,
+    ) -> None:
         super().__init__()
         self.p = p
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
-        season, year = saga.current_season, saga.current_year
+        self.season, self.year = saga.current_season, saga.current_year
         self.setAccessibleName("Advance Season")
         self.setToolTip(
-            f"Advance Season: end {season} {year} and move the saga on,"
+            f"Advance Season: end {self.season} {self.year} and move the saga on,"
             " after asking first"
         )
         lift(self, p)
-        column = QVBoxLayout(self)
-        column.setContentsMargins(M, S, M, M)
-        column.setSpacing(0)
-        self.medallion = Medallion(saga, season, year, p, radius=self.RADIUS, now=True)
+        self.box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self.box.setSpacing(0)
+        self.medallion = Medallion(
+            saga, self.season, self.year, p, radius=self.RADIUS, now=True
+        )
         # The card's own tooltip and click, not the medallion's.
         self.medallion.setToolTip("")
-        column.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignHCenter)
-        self.date = text(f"{season} {year}", p["heading"], serif(VALUE, caps=True))
-        self.date.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        column.addWidget(self.date)
+        self.box.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.date = text("", p["heading"], serif(VALUE, caps=True))
+        self.box.addWidget(self.date)
         self.words = text("Advance Season", p["label"], serif(HINT, italic=True))
         self.words.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        column.addWidget(self.words)
+        self.box.addWidget(self.words)
         for part in (self.medallion, self.date, self.words):
             part.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.clicked.connect(advance)
+        self.set_compact(compact)
+
+    def set_compact(self, compact: bool) -> None:
+        """One line (compact) or the card's three: medallion, date, words."""
+        self.compact = compact
+        date = f"{self.season} {self.year}"
+        self.date.setText(f"{date} · Advance" if compact else date)
+        self.date.setFont(serif(HINT if compact else VALUE, caps=True))
+        self.date.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            if compact
+            else Qt.AlignmentFlag.AlignCenter
+        )
+        self.words.setVisible(not compact)
+        self.medallion.set_radius(self.COMPACT_RADIUS if compact else self.RADIUS)
+        self.box.setDirection(
+            QBoxLayout.Direction.LeftToRight
+            if compact
+            else QBoxLayout.Direction.TopToBottom
+        )
+        self.box.setSpacing(XS if compact else 0)
+        self.box.setAlignment(
+            self.medallion,
+            Qt.AlignmentFlag.AlignVCenter if compact else Qt.AlignmentFlag.AlignHCenter,
+        )
+        self.box.setContentsMargins(*((S, XS, S, XS) if compact else (M, S, M, M)))
+        self.updateGeometry()
 
     def sizeHint(self) -> QSize:
         layout = self.layout()

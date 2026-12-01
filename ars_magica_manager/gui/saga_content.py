@@ -138,7 +138,7 @@ class SagaContentPage(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
-        header = page_header(
+        header = self.header = page_header(
             "Saga Content",
             f"What {saga.name}'s pickers offer: books, catalogs, House Rules"
             " and spells",

@@ -225,6 +225,21 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - In a form, Tab goes through its fields from the top, then its buttons, then the title bar's. Hold **Alt** and each label shows a letter underlined: press it to jump to that field. On a tick box it ticks or unticks it, and on a field chosen from a list it opens the list. In a box of several lines, Tab moves on rather than typing a tab.
 - Drag the app's name in the middle of the top bar to move the window, and double-click it to maximise. Resize it from its edges and corners. A form opens inside the screen, shrunk to fit if it must. See [How to fit the window to your screen](help:guide-window-size).
 
+### On a short screen
+<!-- help: workspace-compact; gui -->
+
+When the window is under about 800 pixels tall, such as on a 1366×768 laptop, each page's header gets smaller so more of the chapters on the left fit:
+
+- The name is set smaller, with its line beside it on the same row instead of under it.
+- The portrait, symbol or House is 48 pixels square, and the seals and dials beside it are smaller.
+- The chapters on the left sit closer together.
+- The Characteristic cards sit in one row. On a laboratory, the compass rose and each card's working line are left out. Click a card to see its working in the Inspector.
+- **Advance Season**, at the foot of the chapters, is one line: a small medallion beside "Spring 1220 · Advance".
+
+Make the window taller and the full header comes back, with the cards in one row or two as chosen in **Manage**. The season band across the top doesn't change.
+
+The rail of chapters is as wide as its longest label. A label too long even for the widest rail ends in "…", and pointing at it shows the whole name.
+
 ### What the buttons act on
 <!-- help: workspace-keys; gui -->
 

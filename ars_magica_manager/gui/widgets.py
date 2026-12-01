@@ -98,7 +98,7 @@ from .style.pieces import (
     tier_badge,
 )
 from .style.pieces import heading as heading_font
-from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, M, S
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, M, S
 from .themes import HOVER_WASH, WASH, Palette
 
 #: What the app's other modules take from style through here.
@@ -903,8 +903,16 @@ class Codex(QSplitter):
     #: The Codex was resized, its columns laid out again (with
     #: splitterMoved, what a header lined up with them listens to).
     resized = Signal()
-    #: The rail's width, and the chapter's and inspector's when it opens.
-    SIZES = (180, 900, 340)
+    #: The chapter's and inspector's widths when it opens.
+    SIZES = (900, 340)
+    #: The rail's least and greatest width (rail_width): a label longer
+    #: than the greatest is cut short with "…", whole in its tooltip.
+    RAIL_LEAST, RAIL_MOST = 180, 240
+    #: The chapter's least width: a section's own (about 540) with the
+    #: page's margins, so a narrow window (the compact header lets one be
+    #: narrower than the full header did) never sets a chapter scrolling
+    #: sideways.
+    CHAPTER_LEAST = 560
 
     def __init__(self, p: Palette, summary: Summary) -> None:
         """`summary` is the page's record as the inspector shows it while
@@ -916,21 +924,18 @@ class Codex(QSplitter):
         self.rail = QListWidget()
         self.rail.setObjectName("rail")
         self.rail.setIconSize(QSize(20, 20))
-        self.rail.setFixedWidth(180)
         self.rail.setFont(serif(VALUE))
+        self.rail.setTextElideMode(Qt.TextElideMode.ElideRight)
         # A long chapter name beside the rail's scroll bar (when the season's
         # panel leaves it too short for every chapter) is cut short, never
         # scrolled sideways.
         self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.rail.setStyleSheet(
-            "QListWidget#rail { background:transparent; border:none; }"
-            f" QListWidget#rail::item {{ padding:8px 6px; color:{p['label']};"
-            " border:none; }"
-            " QListWidget#rail::item:selected { background:transparent;"
-            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-        )
+        #: The rows are drawn short, for a short window (set_compact).
+        self.compact = False
+        self._style_rail()
         self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
+        self.pages.setMinimumWidth(self.CHAPTER_LEAST)
         #: Chapters not drawn yet, by row: built when first turned to.
         self._later: dict[int, Callable[[], QWidget]] = {}
         self.rail.currentRowChanged.connect(self._turn_to)
@@ -939,7 +944,6 @@ class Codex(QSplitter):
         #: The rail, with room at its foot for what the window puts there
         #: (the season's panel: set_foot).
         self.side = QWidget()
-        self.side.setFixedWidth(180)
         column = self._side = QVBoxLayout(self.side)
         column.setContentsMargins(0, 0, 0, M)
         column.setSpacing(S)
@@ -949,7 +953,8 @@ class Codex(QSplitter):
         self.addWidget(self.pages)
         self.addWidget(self.inspector)
         self.setStretchFactor(1, 1)
-        self.setSizes(list(self.SIZES))
+        self.fit_rail()
+        self.setSizes([self.rail_width(), *self.SIZES])
 
     def add(
         self,
@@ -975,6 +980,58 @@ class Codex(QSplitter):
         QListWidgetItem(pictures.icon(concept, self.p["label"], 20), name, self.rail)
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
+        self.fit_rail()
+
+    def _label_width(self, row: int) -> int:
+        """The width the rail's row `row` needs to show its whole label:
+        its icon, label and padding, the chosen row's mark and the rule's
+        clearance (FOOT_GAP), which is where the scroll bar goes when the
+        rail scrolls, so a label that fits fits beside it too."""
+        return self.rail.sizeHintForIndex(self.rail.model().index(row, 0)).width() + (
+            FOOT_GAP
+        )
+
+    def rail_width(self) -> int:
+        """The rail's width: its longest label's (or its foot's, the
+        Advance Season panel, if wider), never under RAIL_LEAST nor past
+        RAIL_MOST. The rail, the side under it and a header lined up with
+        the Codex (sheet_header.HeaderGrid) all take this."""
+        widths = [self._label_width(row) for row in range(self.rail.count())]
+        if self.foot is not None:
+            widths.append(self.foot.minimumSizeHint().width() + FOOT_GAP)
+        return max(self.RAIL_LEAST, min(self.RAIL_MOST, max(widths, default=0)))
+
+    def fit_rail(self) -> None:
+        """Set the rail to rail_width, each label cut short past it
+        showing the whole of it as its tooltip; again whenever a label or
+        the foot changes. A header lined up with the rail follows it
+        (resized)."""
+        width = self.rail_width()
+        for row in range(self.rail.count()):
+            item = self.rail.item(row)
+            item.setToolTip(item.text() if self._label_width(row) > width else "")
+        if self.side.minimumWidth() != width:
+            self.side.setFixedWidth(width)
+            self.resized.emit()
+
+    def _style_rail(self) -> None:
+        """The rail's look: its rows' padding, shorter when compact."""
+        p, tall = self.p, XS if self.compact else S
+        self.rail.setStyleSheet(
+            "QListWidget#rail { background:transparent; border:none; }"
+            f" QListWidget#rail::item {{ padding:{tall}px 6px; color:{p['label']};"
+            " border:none; }"
+            " QListWidget#rail::item:selected { background:transparent;"
+            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
+        )
+
+    def set_compact(self, compact: bool) -> None:
+        """Draw the rail's rows short (a short window, so every chapter
+        shows) or at full height."""
+        if compact == self.compact:
+            return
+        self.compact = compact
+        self._style_rail()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -992,6 +1049,7 @@ class Codex(QSplitter):
         row.setContentsMargins(0, 0, FOOT_GAP, 0)
         row.addWidget(widget)
         column.addLayout(row)
+        self.fit_rail()
 
     def chapter(self, row: int) -> QWidget:
         """The chapter at `row`, built if it was not yet."""
