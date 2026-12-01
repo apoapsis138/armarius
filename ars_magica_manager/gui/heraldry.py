@@ -14,6 +14,7 @@ from ..models import Covenant, Neighbour, Saga
 from .character_sheet import TextBlock, section
 from .editing import Run
 from .shields import pixmap
+from .style.tokens import HEADING, HINT, VALUE, XL, XS, L, S
 from .themes import Palette
 from .widgets import serif, text
 
@@ -37,23 +38,25 @@ def arms_section(record: Covenant | Neighbour, p: Palette, run: Run) -> QWidget:
     found = heraldry.arms_of(record)
     body = QWidget()
     row = QHBoxLayout(body)
-    row.setContentsMargins(0, 4, 0, 4)
-    row.setSpacing(18)
+    row.setContentsMargins(0, XS, 0, XS)
+    row.setSpacing(L)
     words = QVBoxLayout()
-    words.setSpacing(6)
+    words.setSpacing(S)
     if found is None:
-        words.addWidget(text("No arms yet.", p["dim"], serif(12.5, italic=True)))
+        words.addWidget(text("No arms yet.", p["dim"], serif(VALUE, italic=True)))
     else:
         row.addWidget(
             shield_label(found, LARGE, p["accent"]), 0, Qt.AlignmentFlag.AlignTop
         )
         if found.motto:
             words.addWidget(
-                text(found.motto, p["foreground"], serif(17, italic=True), wrap=True)
+                text(
+                    found.motto, p["foreground"], serif(HEADING, italic=True), wrap=True
+                )
             )
         words.addWidget(
             text(
-                heraldry.blazon(found), p["label"], serif(12.5, italic=True), wrap=True
+                heraldry.blazon(found), p["label"], serif(VALUE, italic=True), wrap=True
             )
         )
         said = heraldry.warning(found)
@@ -81,17 +84,17 @@ def neighbours_arms(saga: Saga, covenant: Covenant, p: Palette) -> QWidget | Non
         return None
     body = QWidget()
     grid = QGridLayout(body)
-    grid.setContentsMargins(0, 4, 0, 4)
-    grid.setHorizontalSpacing(22)
+    grid.setContentsMargins(0, XS, 0, XS)
+    grid.setHorizontalSpacing(XL)
     for column, (other, found) in enumerate(borne):
         cell = QWidget()
         stack = QVBoxLayout(cell)
         stack.setContentsMargins(0, 0, 0, 0)
-        stack.setSpacing(4)
+        stack.setSpacing(XS)
         shield = shield_label(found, SMALL, p["accent"])
         shield.setToolTip(heraldry.blazon(found))
         stack.addWidget(shield)
-        name = text(other.name, p["label"], serif(11))
+        name = text(other.name, p["label"], serif(HINT))
         name.setAlignment(Qt.AlignmentFlag.AlignCenter)
         stack.addWidget(name)
         grid.addWidget(cell, column // 8, column % 8)
