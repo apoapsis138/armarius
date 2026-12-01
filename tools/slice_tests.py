@@ -84,6 +84,8 @@ DIALOG_CONTRACT_TESTS = (
 )
 
 AREA_TESTS: dict[str, tuple[str, ...]] = {
+    # Every ruled table (RuledRows), across the pages swapped in turn.
+    "ars_magica_manager/gui/widgets.py": ("test_gui_ruled_rows.py",),
     # Where Tab goes in every window: the main window's pages and forms.
     "ars_magica_manager/gui/style/tab_order.py": (
         "test_gui_focus.py",

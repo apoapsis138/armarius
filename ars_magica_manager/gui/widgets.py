@@ -581,7 +581,7 @@ class RuledRows(QStyledItemDelegate):
     the chosen row in a gold wash fading to the right with a leaf in the
     margin before it, and no fill of the platform's own. With a `margin`
     (a table chosen by the row), the first column keeps room for the
-    leaf."""
+    leaf. It belongs to `view`, and goes when the view does."""
 
     #: The first column's margin, which the chosen row's leaf sits in.
     MARGIN = 14
@@ -590,11 +590,17 @@ class RuledRows(QStyledItemDelegate):
         self,
         inner: QStyledItemDelegate,
         p: Palette,
+        view: QAbstractItemView,
         *,
         margin: bool = True,
         spread: Spread | None = None,
     ) -> None:
-        super().__init__()
+        super().__init__(view)
+        if type(inner) is QStyledItemDelegate:
+            # Qt's own default, which the view owns and deletes with
+            # itself: one of ours instead, which goes with this one, so no
+            # wrapper outlives it for a later view to be handed back.
+            inner = QStyledItemDelegate(self)
         self.inner, self.p, self.spread = inner, p, spread
         self.margin = self.MARGIN if margin else 0
 
@@ -1278,7 +1284,7 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
     inner = view.itemDelegate()
     assert isinstance(inner, QStyledItemDelegate)
     spread = Spread(view)
-    view.setItemDelegate(RuledRows(inner, p, margin=margin, spread=spread))
+    view.setItemDelegate(RuledRows(inner, p, view, margin=margin, spread=spread))
     model = view.model()
     # A list has one column, and no delegates of its own to wrap.
     wrapped = model is not None and not isinstance(view, QListView)
@@ -1286,7 +1292,7 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
         own = view.itemDelegateForColumn(column)
         if isinstance(own, QStyledItemDelegate) and not isinstance(own, RuledRows):
             view.setItemDelegateForColumn(
-                column, RuledRows(own, p, margin=margin, spread=spread)
+                column, RuledRows(own, p, view, margin=margin, spread=spread)
             )
 
 
