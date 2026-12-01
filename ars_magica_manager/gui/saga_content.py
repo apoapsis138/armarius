@@ -80,7 +80,6 @@ from .widgets import (
     chip,
     chip_button,
     edit_button,
-    filter_choice,
     scrolling_page,
     serif,
     table_style,
@@ -497,29 +496,28 @@ class SagaContentPage(QWidget):
         )
 
     def _handouts(self) -> QWidget:
-        """The written Handouts as a table, narrowed to one Story by the
-        choice above it (handouts.current_story); choosing one reads it in
-        the inspector. Add, Edit and Delete act on the chosen row."""
+        """The written Handouts as a table under the filter bar (page_lists:
+        a search, and the Story each belongs to), which the core narrows
+        (handouts.shown) so Edit and Delete act on the rows shown; choosing
+        one reads it in the inspector."""
         p, saga = self.p, self.saga
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
         holder = QVBoxLayout()
-        stories = handouts.story_filters(saga)
-        if stories:
-            choice = filter_choice("Every story", stories)
-            choice.setCurrentIndex(
-                max(0, choice.findData(handouts.current_story(saga)))
+        if saga.handouts:
+            column.addWidget(
+                page_list_bar(
+                    pls.HANDOUTS,
+                    lambda: handouts.entries(saga),
+                    p,
+                    lambda _shown: self._fill_handouts(holder),
+                    narrow=lambda chosen, typed: handouts.choose(saga, chosen, typed),
+                )
             )
-
-            def narrow(_index: int) -> None:
-                handouts.choose_story(saga, choice.currentData() or "")
-                self._fill_handouts(holder)
-
-            choice.currentIndexChanged.connect(narrow)
-            column.addWidget(choice)
+        else:
+            self._fill_handouts(holder)
         column.addLayout(holder)
-        self._fill_handouts(holder)
         return scrolling_page(p, box)
 
     def _fill_handouts(self, holder: QVBoxLayout) -> None:
@@ -545,7 +543,7 @@ class SagaContentPage(QWidget):
         )
         choose_rows(rows, chooser)
         empty = (
-            "None of this story."
+            pls.NOTHING_MATCHES
             if saga.handouts
             else "None yet: Add writes one to show the players."
         )

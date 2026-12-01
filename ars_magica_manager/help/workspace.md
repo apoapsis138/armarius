@@ -841,7 +841,7 @@ The Custodia's one list, [Enchanted Devices](help:section-custodia), with its se
 
 Each row is a device: its Name, Type (Invested, Lesser, Charged or Talisman), its first Effect and how many more ("+2 more"), and its Holder, or Unassigned. The details list every effect.
 
-**Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, as in the Armarium; they are kept for the next time the app opens too.
+**Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, in the words the Type column shows (a talisman is under Talisman, not Invested), as in the Armarium; they are kept for the next time the app opens too.
 
 <!-- tui -->
 **You type:** `a` adds a device with no holder, and `e` and `d` edit and delete the chosen one, in the same form as on a holder's sheet. More's **Give** hands the chosen device to a covenant, laboratory or character.
@@ -1920,16 +1920,16 @@ They're in the saga's **Saga Content**, under **Handouts**. Choose one to read i
 
 Each written Handout: its title, its Stationery, who found it and the Story it belongs to. Add writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
 
-To see only one Story's Handouts, narrow the list to it, and the title counts what it shows, as "Handouts (1 of 3)". Edit and Delete act on the list as it's shown. The list stays narrowed until you choose every story again or close the app.
+The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
 
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way.
 
 With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players a copy as the Handout stands then.
 <!-- tui -->
-Press `/` on the list to choose the Story; leave it blank for every story. To Preview or Show the chosen Handout, press `m` for More and choose **Preview** or **Show**. Preview shows its text under its Stationery's name, each picture named where it's placed.
+`/` on the list moves to its search box. To Preview or Show the chosen Handout, press `m` for More and choose **Preview** or **Show**. Preview shows its text under its Stationery's name, each picture named where it's placed.
 <!-- /tui -->
 <!-- gui -->
-Choose the Story above the list, or **Every story**. **Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
+**Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
 <!-- /gui -->
 
 **See also:** [Writing a Handout](help:handouts-written)

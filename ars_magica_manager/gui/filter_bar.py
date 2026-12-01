@@ -137,6 +137,10 @@ class FilterBar(QWidget):
                 lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
             )
             self.controls[each.name] = combo
+            # A facet nothing listed has (a Tribunal's lands before any
+            # place names one) offers nothing to choose.
+            if not values:
+                combo.hide()
             self.row.addWidget(combo)
         elif isinstance(each, LevelRange):
             low, high = level_box(f"{each.name} from"), level_box("to")
@@ -220,6 +224,7 @@ class FilterBar(QWidget):
             for value in values:
                 control.addItem(value, value)
             control.setCurrentIndex(max(0, control.findData(self._chosen[each.name])))
+            control.setVisible(bool(values))
             control.blockSignals(False)
             self._chosen[each.name] = control.currentData()
 
@@ -276,6 +281,7 @@ def page_list_bar(
     p: Palette,
     show: Callable[[list[Choice]], None],
     beside: Sequence[QWidget] = (),
+    narrow: Callable[[dict[str, Any], str], None] | None = None,
 ) -> FilterBar:
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
@@ -285,7 +291,9 @@ def page_list_bar(
     when they change from there: opening it, or typing a search, writes
     nothing. `beside` goes on the search row (Saga Content's Show
     everything); when it changes what is listed, `offer` the bar the
-    entries, then `refresh` it."""
+    entries, then `refresh` it. `narrow`, when given, is told the filters
+    and the search first, for a list the core narrows (the Region's, whose
+    Edit and Delete act on the rows shown)."""
     start = pls.kept(page, listed())
     had = [start]
 
@@ -293,6 +301,8 @@ def page_list_bar(
         if bar.wanted() != had[0]:
             had[0] = bar.wanted()
             pls.keep(page, had[0])
+        if narrow is not None:
+            narrow(bar.wanted(), bar.search.text())
         entries = listed()
         shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
         show(shown)

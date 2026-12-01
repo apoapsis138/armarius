@@ -17,6 +17,11 @@
         Covenant  Tribunal  Votes  Attitude         Detail
       ○ Fengheld  Rhine     3      ◉ −2 Unfriendly  Sketch
 
+    Search neighbours…
+
+    Any Region    ▼   Any Kind      ▼
+    Clear filters                                                                              9 of 9
+
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Lords and Towns (2)
 
@@ -45,7 +50,7 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Threats (1)
 
-        Name              Kind    Clock       Next                        Attitude
+        Name              Kind    Clock       Next                        Attitude                    ▅▅
       ○ The Hollow Crown  Threat  ■□□ 1 of 3  The ford floods, Winter 1…  ◉ 0 Neutral
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
@@ -53,13 +58,8 @@
 
         Name               Inside             Aura     Regio     Status
       ○ The Siebengebirge                     Magic 2
-      ○ The Drachenfels    The Siebengebirge  Magic 5  2 levels  Visited                              ▁▁
+      ○ The Drachenfels    The Siebengebirge  Magic 5  2 levels  Visited
 
-  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
-    ▼ Customs and Lore (1)
-
-        Name                Where  Its rules
-      ○ The Weavers' Peace         A fight on a market day costs the town's favour.
 
   ▌
   ▌  Choose a neighbour to see how it stands.

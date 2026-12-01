@@ -17,6 +17,11 @@
         Covenant  Tribunal  Votes  Attitude         Detail
       ○ Fengheld  Rhine     3      ◉ −2 Unfriendly  Sketch
 
+    Search neighbours…
+
+    Any Region    ▼   Any Kind      ▼
+    Clear filters                                                          9 of 9 ▆▆
+
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Lords and Towns (2)
 
@@ -30,11 +35,6 @@
         Name                   Kind    Ruler or leader  Attitude     Detail
       ○ Archbishop of Cologne  Church                   ◉ 0 Neutral  Line
 
-  ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
-    ▼ Universities (1)
-
-        Name                    Kind        Ruler or leader  Attitude     Detail
-      ○ The Studium of Cologne  University                   ◉ 0 Neutral  Sketch
 
   ▌
   ▌  Choose a neighbour to see how it stands.

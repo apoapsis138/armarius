@@ -46,7 +46,6 @@ def _letter(saga: Saga) -> Handout:
         ],
     )
     saga.handouts = [letter]
-    handouts.choose_story(saga, "")
     return letter
 
 

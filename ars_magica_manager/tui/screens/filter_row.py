@@ -108,13 +108,17 @@ class FilterRow(Vertical):
                     # before the Select is drawn, it shows "Any Form".
                     # A blank isn't a value it takes, so it is left out.
                     kept = {"value": wanted} if wanted in values else {}
-                    yield Select(
+                    select: Select[str] = Select(
                         [(escape(v), v) for v in values],
                         prompt=any_label(each.name),
                         id=key,
                         compact=True,
                         **kept,
                     )
+                    # A facet nothing listed has (a Tribunal's lands before
+                    # any place names one) offers nothing to choose.
+                    select.display = bool(values)
+                    yield select
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
                     for end, typed in zip(("from", "to"), wanted, strict=True):
@@ -154,6 +158,7 @@ class FilterRow(Vertical):
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
                 kept = self.chosen[each.name]
                 select.set_options([(escape(v), v) for v in values])
+                select.display = bool(values)
                 if kept in values:
                     select.value = kept
                 elif kept is not None:
@@ -242,7 +247,10 @@ class PageListBar(Vertical):
     changes, `show` gets the entries of those `listed` that match, the
     count says how many, and the filters (not the search) are kept for the
     next launch. It starts on the filters last kept. `beside` goes at the
-    search box's right (Saga Content's Show everything). In a sheet
+    search box's right (Saga Content's Show everything). `narrow`, when
+    given, is told the filters and the search first, for a list the core
+    narrows (the Region's, whose Edit and Delete act on the rows shown).
+    In a sheet
     section, the section's stop is the list under it, not its search
     (widgets.section_stop).
 
@@ -274,11 +282,13 @@ class PageListBar(Vertical):
         *,
         prefix: str,
         beside: Sequence[Any] = (),
+        narrow: Callable[[dict[str, Any], str], None] | None = None,
     ) -> None:
         super().__init__(classes=FILTER_BAR_CLASS)
         self.page = page
         self.listed = listed
         self._show = show
+        self._narrow = narrow
         self.prefix = prefix
         self._beside = list(beside)
         entries = listed()
@@ -303,16 +313,20 @@ class PageListBar(Vertical):
         """The entries listed (or `entries`) that match the search and the
         filters; before the bar is drawn, only the filters (nothing is
         typed yet)."""
-        try:
-            words = self.query_one(f"#{self.prefix}-search", Input).value
-        except NoMatches:
-            words = ""
         listed = self.listed() if entries is None else entries
-        return pls.matching(self.page, listed, words, self.row.chosen)
+        return pls.matching(self.page, listed, self._words(), self.row.chosen)
+
+    def _words(self) -> str:
+        try:
+            return self.query_one(f"#{self.prefix}-search", Input).value
+        except NoMatches:
+            return ""
 
     def refilter(self) -> None:
         """Show the entries that match again (after the search, a filter or
         the list's entries changed)."""
+        if self._narrow is not None:
+            self._narrow(dict(self.row.chosen), self._words())
         entries = self.listed()
         shown = self.matching(entries)
         self._show(shown)

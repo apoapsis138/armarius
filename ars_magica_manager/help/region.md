@@ -35,7 +35,7 @@ not.
 A group with more than a dozen neighbours shows its first twelve and a
 **Show more** card that draws the rest. A Tribunal book brings hundreds,
 and a card for each would make the saga slow to open, so use the filter
-below to narrow them.
+bar over the groups to narrow them.
 <!-- /gui -->
 
 **See also:** [A neighbour](help:neighbour), [Tribunal sheet](help:tribunal),
@@ -102,28 +102,30 @@ attitude toward each player covenant and how it was reached, the first
 line of its summary and the favours still open. A group is listed when
 it has a neighbour, or when the book one of its kinds needs is in play.
 
-A Tribunal book brings a great many neighbours, so the lists can be
-narrowed:
+A Tribunal book brings a great many neighbours, so the filter bar over
+the lists narrows them all at once. Its search looks in the neighbours'
+names and kinds, and its filters are:
 
+- **Tribunal**, once a place names a Tribunal's lands: whatever lies in
+  them, member of that Tribunal or not. See [A place](help:tab-nb-place).
 - **Region**: a place that sits inside no other, such as the Black
   Forest. It shows the region and everything inside it at any depth.
 - **Kind**: lords, towns, places and so on.
-- **Tribunal's lands**, once a place names one: whatever lies in them,
-  member of that Tribunal or not. See [A place](help:tab-nb-place).
 
-Each list's title then says how many it shows of how many. The filter
-stays while the app is open.
+Each starts on "Any", and **Clear filters** puts them all back. The
+count says how many neighbours are listed of how many, and each list's
+title how many it shows of its own. The filters, not the search, are
+kept on this computer and come back the next time the app opens, never
+in the saga.
 
 <!-- tui -->
-The Region's facts say what the lists are narrowed to ("Showing").
-Press `/` (Filter) on any of the lists and choose a Tribunal's lands, a
-region, a kind, or any of them. Blank them all to show everything again.
+The bar is under Other Covenants. `/` on any of the lists moves to its
+search box. The Region's facts say what the lists are narrowed to
+("Showing").
 <!-- /tui -->
 <!-- gui -->
-Choose them in the quiet drop-downs at the right of the first list's
-heading ("Show: Every Tribunal, Every region, Every kind"). The Tribunal
-one shows once a place names a Tribunal's lands. Set them back to Every
-to show everything again.
+The bar is under the By kind and By place chips. It narrows the cards,
+not the Region by place.
 <!-- /gui -->
 
 ### Other Covenants

@@ -1,9 +1,10 @@
-"""The page lists on the filter bar (Saga Content's Spells, a character's
-Spells, a laboratory's Lab Texts, the Armarium and the Custodia
-Mirabilium), each declared as a picker is: what it lists and the filters
-it offers, a catalog's (catalog_filters.CATALOGS) or its own. Both
-front-ends build the page's bar from the declaration (Builder), and
-narrow its entries (Choices with their facets) with commands.passes.
+"""The page lists on the filter bar (Saga Content's Spells and Handouts, a
+character's Spells, a laboratory's Lab Texts, the Armarium, the Custodia
+Mirabilium and The Region's neighbours), each declared as a picker is:
+what it lists and the filters it offers, a catalog's
+(catalog_filters.CATALOGS) or its own. Both front-ends build the page's
+bar from the declaration (Builder), and narrow its entries (Choices with
+their facets) with commands.passes.
 
 The filters chosen on a page list (never its typed search) are kept in
 the app settings file, under "page_filters" and the page list's key, on
@@ -19,7 +20,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import catalog, hosting, settings, stores
+from . import catalog, hosting, neighbours, settings, stores
 from . import lab_texts as lt
 from . import spells as spl
 from .arts import FORMS, TECHNIQUES
@@ -53,7 +54,7 @@ class PageList:
     """A list on a page with the filter bar over it: its key in the
     settings file, what it holds in the plural (its search prompt), and
     the catalog whose filters it offers, or its `own` filters where it
-    lists no catalog (Lab Texts, the Armarium)."""
+    lists no catalog (Lab Texts, the Armarium, the Region's neighbours)."""
 
     key: str
     things: str
@@ -107,6 +108,25 @@ STORE_LISTS: dict[str, PageList] = {
     key: _store_list(store) for key, store in stores.STORES.items()
 }
 
+#: The Region's and the Handouts' filters (the names their entries'
+#: facets use; Kind as a record picker's).
+TRIBUNAL, REGION, STORY = "Tribunal", "Region", "Story"
+
+#: The Region's neighbours: whose lands, which region (a place inside no
+#: other) and which kind, in New Neighbour's order.
+REGION_NEIGHBOURS = PageList(
+    "region_neighbours",
+    "neighbours",
+    own=(
+        Facet(TRIBUNAL, alphabetical=True),
+        Facet(REGION, alphabetical=True),
+        Facet(KIND, tuple(k.name for k in neighbours.KINDS.values())),
+    ),
+)
+
+#: The written Handouts, by the Story each belongs to.
+HANDOUTS = PageList("handouts", "Handouts", own=(Facet(STORY, alphabetical=True),))
+
 #: Every page list on the filter bar, by its key (Registry).
 PAGE_LISTS: dict[str, PageList] = {
     page.key: page
@@ -115,6 +135,8 @@ PAGE_LISTS: dict[str, PageList] = {
         CHARACTER_SPELLS,
         LAB_TEXTS,
         *STORE_LISTS.values(),
+        REGION_NEIGHBOURS,
+        HANDOUTS,
     )
 }
 
