@@ -7,7 +7,10 @@ It runs from the last played Session (the saga's date when it was marked
 Played) to now; with no played Session, over the last four seasons. Read
 as the Player view (`players`), it leaves out what the players may not
 know: the World Turns' lines (they name neighbours the troupe may not
-know of), unknown threats, and any non-player character's season.
+know of), unknown threats, and any non-player character's season. Whoever
+reads it, a season's line and a chapter's cast name only the records the
+reader may read (viewing.py), so a storyguide among several reads another's
+hidden records as the players do.
 
 Pattern: Ahead's pull registry run backwards: each part of the saga
 answers "what happened between these two dates?", a list of functions
@@ -45,6 +48,12 @@ class Span:
     start: int
     session: Session | None
     players: bool
+
+    @property
+    def reader(self) -> viewing.Viewer:
+        """Who it is read as: the table for the Player view (printed from
+        the storyguide's own window too), else whoever is looking."""
+        return viewing.TABLE_VIEWER if self.players else viewing.current()
 
 
 Source = Callable[[Saga, Span], Part | None]
@@ -85,8 +94,11 @@ def _chapters(saga: Saga, within: Span) -> Part | None:
             )
             dated = _order(entry.season, entry.year) >= within.start
             if at_session or (within.session is None and dated):
+                # A name the reader may not read is left out, not written
+                # "(unknown)", which would say someone was there.
+                cast = [c for i in entry.cast if (c := saga.character(i)) is not None]
                 went = [
-                    c.name for i in entry.cast if (c := saga.character(i)) is not None
+                    c.name for c in cast if viewing.readable(within.reader, c, saga)
                 ]
                 who = f" ({', '.join(went)})" if went else ""
                 lines.append(f"{entry.name}: {entry.details.strip()}{who}")
@@ -96,16 +108,16 @@ def _chapters(saga: Saga, within: Span) -> Part | None:
 @register
 def _seasons(saga: Saga, within: Span) -> Part | None:
     """The seasons played since: each player character's line (every
-    line, read by the storyguide)."""
+    line the reader may read, read by a storyguide)."""
     lines = []
     played = {c.id for c in saga.characters if is_player_character(c)}
-    for record in saga.season_records:
+    for record in viewing.season_records(saga, within.reader):
         if _order(record.season, record.year) < within.start:
             continue
         shown = [
             f"{line.name}: {line.activity or 'nothing planned'}"
             + (f", {line.result}" if line.result else "")
-            for line in record.lines
+            for line in viewing.record_lines(saga, record, within.reader)
             if not within.players or line.character_id in played
         ]
         if shown:
@@ -135,9 +147,7 @@ def _threats(saga: Saga, within: Span) -> Part | None:
     for neighbour in saga.neighbours:
         if not threats.is_threat(neighbour):
             continue
-        if (within.players and not viewing.is_known(neighbour)) or not (
-            viewing.readable(viewing.current(), neighbour, saga)
-        ):
+        if not viewing.readable(within.reader, neighbour, saga):
             continue
         for stage in threats.stages(neighbour):
             order = threats.stage_order(stage)

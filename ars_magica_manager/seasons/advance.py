@@ -665,7 +665,7 @@ def neglected_upkeep(saga: Saga) -> list[SeasonRecordLine]:
             owner = saga.character(lab.owner_id)
             lines.append(
                 SeasonRecordLine(
-                    owner.id if owner is not None else "",
+                    owner.id if owner is not None else lab.id,
                     lab.name,
                     covenant.id,
                     "Upkeep unpaid",

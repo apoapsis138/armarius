@@ -28,7 +28,7 @@ import re
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
-from . import storage, viewing
+from . import chronicle, storage, viewing
 from .merge import merge
 from .models import Saga
 
@@ -149,6 +149,12 @@ def _refuse_others(
     """Refuse a change to another storyguide's record, or one that takes
     a record for anyone but `me` or hands on one not theirs (ADR 0015)."""
     live = viewing.storyguide_ids(saga)
+    # A seat holds only the season lines it may read (seat_view); a change
+    # to that list from it would drop the rest, which have no ids to keep.
+    if "season_records" in places and not viewing.reads_every_season(
+        saga, chronicle.viewer_of(saga, me)
+    ):
+        raise DeltaRefused("The seasons recorded hold another storyguide's lines.")
     for place in places:
         if not _RECORD.match(place):
             _refuse_character_lines(saga, me, place, before, after)

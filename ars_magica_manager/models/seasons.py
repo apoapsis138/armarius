@@ -440,6 +440,8 @@ class SeasonRecordLine:
     it showed, so it still reads right after the character is renamed or
     deleted."""
 
+    #: The record the line is of: a character, or for upkeep, the
+    #: covenant, laboratory or place whose upkeep it was.
     character_id: str
     name: str
     covenant_id: str | None = None

@@ -315,6 +315,9 @@ def test_an_unpaid_season_loses_fifteen_percent_rounded_up():
         "Lost 3 of 16 hounds (LoM p. 59).",
     ]
     assert lines[1].covenant_id == "cov"
+    # Each line is of its holder, so a reader who may not read the lord
+    # isn't shown it (viewing.record_lines).
+    assert [line.character_id for line in lines] == [lord.id, "cov"]
     assert manors.establishments(lord)[0]["animals"] == 5
     assert manors.establishments(lord)[1]["animals"] == 6
 

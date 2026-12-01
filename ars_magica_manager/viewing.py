@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import contextlib
 import re
-from collections.abc import Generator, Iterable, Sequence
+from collections.abc import Callable, Generator, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -791,35 +791,52 @@ def record_lines(
     saga: Saga, record: SeasonRecord, viewer: Viewer | None = None
 ) -> list[SeasonRecordLine]:
     """The lines of a season's record the viewer may read: a line is of
-    the character, covenant or laboratory its id names, and one of a
-    record they may not read is the storyguide's (a record since deleted
-    keeps its line, as a record gone does)."""
-    hidden = _unreadable_ids(saga, viewer or _in_use)
-    return [line for line in record.lines if line.character_id not in hidden]
+    the record its id names (a character, covenant, laboratory, or a place
+    whose upkeep went unpaid), and one of a record they may not read is
+    the storyguide's (a record since deleted keeps its line, as a record
+    gone does)."""
+    hidden = _line_hidden_from(saga, viewer or _in_use)
+    return [line for line in record.lines if not hidden(line)]
 
 
-def _unreadable_ids(saga: Saga, viewer: Viewer) -> set[str]:
-    """The ids of the characters, covenants and laboratories `viewer` may
-    not read: what a season record's line can be of (none for whoever
-    reads the whole saga)."""
+def reads_every_season(saga: Saga, viewer: Viewer) -> bool:
+    """Whether `viewer` may read every line of the seasons recorded."""
+    hidden = _line_hidden_from(saga, viewer)
+    return not any(hidden(line) for r in saga.season_records for line in r.lines)
+
+
+def _line_hidden_from(saga: Saga, viewer: Viewer) -> Callable[[SeasonRecordLine], bool]:
+    """Whether a season record's line is of a record `viewer` may not read
+    (never, for whoever reads the whole saga). A line kept with no id (an
+    older save's upkeep line) is known by its name."""
     if reads_everything(viewer, saga):
-        return set()
-    return {
-        r.id
-        for r in (*saga.characters, *saga.covenants, *saga.laboratories)
+        return lambda _line: False
+    unreadable = [
+        r
+        for r in (
+            *saga.characters,
+            *saga.covenants,
+            *saga.laboratories,
+            *saga.neighbours,
+        )
         if not readable(viewer, r, saga)
-    }
+    ]
+    ids = {r.id for r in unreadable}
+    names = {r.name for r in unreadable}
+    return lambda line: (
+        line.character_id in ids if line.character_id else line.name in names
+    )
 
 
 def season_records(saga: Saga, viewer: Viewer | None = None) -> list[SeasonRecord]:
     """The seasons recorded that the viewer may read, oldest first: each
     with a line they may read, and each in which nobody's season was
     planned (it still passed)."""
-    hidden = _unreadable_ids(saga, viewer or _in_use)
+    hidden = _line_hidden_from(saga, viewer or _in_use)
     return [
         r
         for r in saga.season_records
-        if not r.lines or any(line.character_id not in hidden for line in r.lines)
+        if not r.lines or any(not hidden(line) for line in r.lines)
     ]
 
 

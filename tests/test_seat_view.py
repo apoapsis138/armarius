@@ -18,10 +18,13 @@ from test_sheet_text import _all_tabs, _open_node
 
 from ars_magica_manager import players, storage, transfer, viewing
 from ars_magica_manager.models import (
+    Character,
     CovenantDiaryEntry,
     Link,
     Neighbour,
     Saga,
+    SeasonRecord,
+    SeasonRecordLine,
     Secret,
 )
 from ars_magica_manager.seat_view import seat_view
@@ -37,6 +40,8 @@ LEAKS = {
     "a link to an unknown record": "LEAK-LINK",
     "a threat's stage to come": "LEAK-STAGE",
     "a threat's antagonist": "LEAK-ANTAGONIST",
+    "a season record's line of an unknown character": "LEAK-SEASON",
+    "a season record's line of an unknown place's upkeep": "LEAK-UPKEEP",
 }
 
 
@@ -72,6 +77,20 @@ def hidden_saga() -> Saga:
     crown.details["antagonist"] = "LEAK-ANTAGONIST"
     crown.details["stages"].append(
         {"title": "LEAK-STAGE", "year": 1300, "season": "Winter"}
+    )
+    spy = Character(id="spy", name="The Spy", type="companion", known=False)
+    saga.characters.append(spy)
+    saga.season_records.append(
+        SeasonRecord(
+            1220,
+            "Summer",
+            [
+                SeasonRecordLine(spy.id, "LEAK-SEASON"),
+                SeasonRecordLine(grove.id, "The Grove", result="LEAK-UPKEEP"),
+                # As older saves wrote an upkeep line: no id, the name only.
+                SeasonRecordLine("", grove.name, activity="Upkeep unpaid"),
+            ],
+        )
     )
     players.add(saga, {"name": "Anna", "passcode": "a long enough passcode"})
     return saga

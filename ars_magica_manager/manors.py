@@ -1186,7 +1186,9 @@ def season_losses(saga: Saga) -> list[SeasonRecordLine]:
             entry["animals"] = animals - lost
             lines.append(
                 SeasonRecordLine(
-                    "",
+                    # The record the line is of (a covenant, or a lord),
+                    # so a reader who may not read it isn't shown it.
+                    covenant_id or holder.id,
                     holder.name,
                     covenant_id,
                     "Upkeep unpaid",

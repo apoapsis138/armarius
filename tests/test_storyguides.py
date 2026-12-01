@@ -49,6 +49,7 @@ def _troupe() -> tuple[Saga, Player, Player]:
         saga.neighbour("drachenfels"),
         saga.neighbour("crown"),
         saga.neighbour("grove"),
+        saga.character("spy"),
     ):
         assert record is not None
         record.storyguide_id = bruno.id
@@ -254,6 +255,31 @@ def test_a_save_keeps_what_was_hidden_from_the_storyguide():
     kept = folded.saga.covenants[0]
     assert kept.name == "Renamed"
     assert any(e.name == "LEAK-COVDIARY" for e in kept.diary)
+
+
+def test_a_save_of_the_seasons_recorded_is_refused_from_a_seat_missing_lines():
+    # Anna's seat holds the season records without Bruno's spy's line, so
+    # a change to them would put the shortened list over the host's.
+    saga, anna, _bruno = _troupe()
+
+    def record(now: dict) -> None:
+        now["season_records"].append({"year": 1221, "season": "Spring", "lines": []})
+
+    with pytest.raises(DeltaRefused):
+        fold(saga, *_changed(saga, viewing.viewer_for(anna), record), by=anna.id)
+    assert any(
+        line.name == "LEAK-SEASON" for r in saga.season_records for line in r.lines
+    )
+
+
+def test_a_save_of_the_seasons_recorded_from_someone_unknown_is_refused():
+    saga, anna, _bruno = _troupe()
+
+    def record(now: dict) -> None:
+        now["season_records"].append({"year": 1221, "season": "Spring", "lines": []})
+
+    with pytest.raises(DeltaRefused):
+        fold(saga, *_changed(saga, viewing.viewer_for(anna), record), by="ghost")
 
 
 def test_a_save_takes_a_record_for_its_storyguide_but_never_for_another():
