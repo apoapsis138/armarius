@@ -5,6 +5,8 @@ Handout, a withdrawn Show on no list."""
 
 from __future__ import annotations
 
+import datetime
+
 import pytest
 from test_shows import _begun, _hilda_ref, _show
 
@@ -189,3 +191,15 @@ def test_the_storyguide_reads_every_players_list_and_a_player_only_their_own() -
     assert handout_list.readable(saga, "ben", HOST)
     assert handout_list.readable(saga, "ben", "ben")
     assert not handout_list.readable(saga, "ben", "ana")
+
+
+def test_a_handouts_date_is_the_day_it_was_shown_in_this_computers_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        chronicle, "shown_zone", datetime.timezone(datetime.timedelta(hours=-5))
+    )
+    copy = handout_list.Copy("show1", "Hilda", "2026-11-27T02:10:00+00:00", "s1", 1)
+    kept = handout_list.Kept("hilda", "character", [copy])
+
+    assert player_handouts._label("Hilda", kept) == "Hilda (2026-11-26)"

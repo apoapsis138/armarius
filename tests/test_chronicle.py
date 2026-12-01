@@ -7,6 +7,7 @@ Chapter One, Simple Die, Stress Die and Botch Dice, pp. 7-8."""
 
 from __future__ import annotations
 
+import datetime
 import json
 import random
 
@@ -426,6 +427,35 @@ def test_the_chronicle_as_text_shows_each_face_and_a_void() -> None:
         "Storyguide (The weather): Stress die 0, +3 = 0; 1 botch die 0: botch, 1 zero"
         in shown
     )
+
+
+@pytest.fixture
+def five_hours_west(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Entries shown five hours behind UTC, whatever this computer's zone."""
+    monkeypatch.setattr(
+        chronicle, "shown_zone", datetime.timezone(datetime.timedelta(hours=-5))
+    )
+
+
+@pytest.mark.usefixtures("five_hours_west")
+def test_the_chronicle_shows_each_entrys_time_in_this_computers_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Stamped in UTC, read in the time of the computer showing it.
+    monkeypatch.setattr(chronicle, "clock", lambda: "2026-11-26T23:30:00+00:00")
+    book = _begun()[2]
+
+    assert chronicle.text(book.entries, book).startswith("1. 18:30  ")
+
+
+@pytest.mark.usefixtures("five_hours_west")
+def test_a_stamp_is_read_in_this_computers_time_and_a_bad_one_as_it_came() -> None:
+    assert chronicle.shown_clock("2026-11-27T02:10:00+00:00") == "21:10"
+    assert chronicle.shown_day("2026-11-27T02:10:00+00:00") == "2026-11-26"
+    assert chronicle.in_local_time("late on the 26th") == "late on the 26th"
+    # A time the clock can't move (before the first year, once moved back).
+    first = "0001-01-01T00:00:00+00:00"
+    assert chronicle.in_local_time(first) == first
 
 
 def test_an_entry_of_a_kind_this_version_doesnt_know_asks_to_update() -> None:
