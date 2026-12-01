@@ -71,6 +71,7 @@ from PySide6.QtWidgets import (
 
 from .. import artwork, seat, viewing
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
+from ..catalog_filters import HIGHEST_LEVEL
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
@@ -1344,7 +1345,8 @@ def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBo
 def level_box(prefix: str) -> QSpinBox:
     """A filter's level: ANY_LEVEL (shown "`prefix`: any") for none."""
     spin = QSpinBox()
-    spin.setRange(ANY_LEVEL, 100)
+    # Any (just below LOWEST_LEVEL), then the levels up to HIGHEST_LEVEL.
+    spin.setRange(ANY_LEVEL, HIGHEST_LEVEL)
     spin.setSingleStep(5)
     spin.setValue(ANY_LEVEL)
     spin.setSpecialValueText(f"{prefix}: any")

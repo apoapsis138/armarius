@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
-from ars_magica_manager import catalog, settings, stores
+from ars_magica_manager import catalog, saga_index, settings, stores
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.gui import pictures
@@ -198,6 +198,38 @@ def test_a_characters_spell_filters_come_back_but_not_the_search() -> None:
     assert bar.search.text() == ""
     assert _count(bar) == (1, 3)
     assert again.spell_view.model().rowCount() == 1
+
+
+@pytest.mark.usefixtures("app")
+def test_find_clears_the_known_spells_filters_that_hide_its_spell() -> None:
+    saga = _magus_saga()
+    sheet = _sheet(saga)
+    window: MainWindow = sheet.window_  # pyright: ignore[reportAttributeAccessIssue]
+    _pick(sheet.spell_bar, cf.FORM, "Vim")
+    sheet.spell_bar.search.setText("aegis")
+    pilum = next(
+        e
+        for e in saga_index.entries(saga)
+        if e.name == "Pilum of Fire" and e.kind == "Spell"
+    )
+    window.open_entry(pilum)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    bar = page.spell_bar
+    assert not bar.narrowed() and bar.search.text() == ""
+    chosen = page.spell_view.selectionModel().selectedRows()
+    assert [row.data() for row in chosen] == ["Pilum of Fire"]
+
+
+@pytest.mark.usefixtures("app")
+def test_known_spells_say_nothing_matches_when_the_filters_hide_every_spell() -> None:
+    sheet = _sheet(_magus_saga())
+    sheet.spell_bar.search.setText("no spell is called this")
+    assert sheet.spell_view.model().rowCount() == 0
+    assert sheet.spell_empty.isVisibleTo(sheet.spell_view.parentWidget())
+    assert sheet.spell_empty.text() == pls.NOTHING_MATCHES
+    sheet.spell_bar.search.setText("")
+    assert not sheet.spell_empty.isVisibleTo(sheet.spell_view.parentWidget())
 
 
 def _pick(bar: FilterBar, name: str, value: str) -> None:

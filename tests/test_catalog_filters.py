@@ -70,11 +70,12 @@ def test_facets_and_a_level_range_each_narrow_add_a_spell():
     assert creo_ignem and all(
         (s.technique, s.form) == ("Creo", "Ignem") for s in creo_ignem
     )
-    # From and to are both kept in; a General spell has no level to keep.
+    # From and to are both kept in; a General spell, learnt at any level
+    # (DE p. 313), stays listed.
     ten_to_twenty = _passing(Level=(10, 20))
-    assert {s.level for s in ten_to_twenty} == {10, 15, 20}
+    assert {s.level for s in ten_to_twenty} == {None, 10, 15, 20}
     up_to_five = _passing(Level=(None, 5))
-    assert up_to_five and all(s.level is not None and s.level <= 5 for s in up_to_five)
+    assert up_to_five and all(s.level is None or s.level <= 5 for s in up_to_five)
     # A spell is Formulaic or Ritual, "either type of spell" (ArM5 DE p. 213;
     # Errata p. 10); either can be listed alone.
     rituals = _passing(Type="Ritual")
@@ -84,9 +85,22 @@ def test_facets_and_a_level_range_each_narrow_add_a_spell():
     assert len(rituals) + len(formulaic) == len(every)
     combined = _passing(Form="Vim", Type="Ritual", Level=(20, 40))
     assert combined and all(
-        s.form == "Vim" and s.ritual and s.level is not None and 20 <= s.level <= 40
+        s.form == "Vim" and s.ritual and (s.level is None or 20 <= s.level <= 40)
         for s in combined
     )
+
+
+def test_general_spells_stay_listed_whatever_level_range_is_set():
+    # A General spell "may be learned at any level of difficulty" (ArM5 DE
+    # p. 313), so a level range never hides one: not in Add a spell, not
+    # on a page list.
+    saga, _, step = _add_a_spell()
+    general = {s.id for s in catalog.load_spell_catalog() if s.level is None}
+    offered = {c.value for c in step.choices()}
+    assert general & offered
+    for wanted in ((10, 20), (None, 5), (50, None), (100, 100)):
+        listed = {s.id for s in _listed(saga, step, Level=wanted)}
+        assert general & offered <= listed, wanted
 
 
 def test_show_everything_lists_spells_out_of_play_with_why_but_not_those_known():
