@@ -41,6 +41,7 @@ from .rules import (
 )
 from .sections import (
     ARMARIUM_SECTION,
+    ATTITUDE_SECTION,
     BESTIARY_SECTION,
     BOOK_SECTIONS,
     BOOKS_SECTION,
@@ -389,7 +390,8 @@ class EmptyWords(NamedTuple):
     """What a section with no rows says (empty_sentence): `things`, its
     rows counted in the plural ("Clauses"); `then`, a second sentence, if
     it has one; `button`, the desktop's control that adds the first where
-    it isn't the section's Add (the Bestiary's New Creature card)."""
+    it isn't the section's Add (the Bestiary's New Creature card), "" for
+    none."""
 
     things: str
     then: str = ""
@@ -401,8 +403,46 @@ _THEN: dict[str, str] = {
     "section-char-agents": (
         "An Agent is someone won over through a personal bond (LoM p. 22)."
     ),
+    "section-char-powers": (
+        "A Greater, Lesser, Personal, Ritual or Focus Power Virtue grants them."
+    ),
+    "section-char-stigmata": (
+        "The first usually appears when they answer the Riddle of the Magus."
+    ),
+    "section-lab-personality-traits": (
+        "A laboratory with Warping has traits adding up to it (DE p. 289)."
+    ),
+    "section-cov-eras": (
+        "The history is told before and after the founding; an Era names a "
+        "stretch of years."
+    ),
+    "section-manors": (
+        "A manor is about 600 acres and yields its lord 20 pounds a year (LoM p. 72)."
+    ),
+    "section-establishments": (
+        "Every noble keeps Standard stables as part of their estate; kennels "
+        "and mews must be built (LoM p. 58)."
+    ),
+    "section-trib-code": "The Peripheral Code's rulings go here.",
+    "section-nb-tables": "More's Roll rolls one.",
+    "section-nb-members": "A member is a character, a creature or a neighbour.",
+    "section-nb-charter-lords": "Whoever claims the land grants it (C&G p. 9).",
+    "section-nb-vis-sites": (
+        "One no covenant holds yet goes here, or name this place on a "
+        "covenant's vis source."
+    ),
     SCENES_SECTION: "A Session loads one to play it.",
     HANDOUTS_SECTION: "Each is written to show the players.",
+    ATTITUDE_SECTION: "There is no player covenant to have an attitude toward.",
+}
+
+#: The desktop's adding button where a section names its Add otherwise;
+#: "" where the list is empty only while its Add refuses (Attitude lists
+#: a Started row per player covenant, and has nothing to add toward
+#: without one).
+_BUTTONS: dict[str, str] = {
+    HANDOUTS_SECTION: "Write a Handout",
+    ATTITUDE_SECTION: "",
 }
 
 _NEW_NEIGHBOUR = "New Neighbour"
@@ -431,7 +471,11 @@ _NEW_RECORDS: dict[str, EmptyWords] = {
 
 def _empty_words() -> dict[str, EmptyWords]:
     table = {
-        section: EmptyWords(plural_kind(words.kind), _THEN.get(section, ""))
+        section: EmptyWords(
+            plural_kind(words.kind),
+            _THEN.get(section, ""),
+            _BUTTONS.get(section, "Add"),
+        )
         for section, words in SECTION_WORDS.items()
     }
     return table | _NEW_RECORDS
@@ -448,8 +492,10 @@ def empty_sentence(section: str, adds: str = "") -> str:
     no rows, `adds` naming the control that adds one as the front-end
     shows it (the desktop its button, EmptyWords.button; the terminal its
     key), or "" where nothing on offer adds one ("No Clauses yet."). A
-    second sentence follows, if the section has one."""
+    second sentence follows, if the section has one. A section with no
+    button (EmptyWords.button "") names no control either way."""
     words = EMPTY_WORDS[section]
+    adds = adds if words.button else ""
     first = f"No {words.things} yet" + (f": {adds} adds the first." if adds else ".")
     return f"{first} {words.then}" if words.then else first
 

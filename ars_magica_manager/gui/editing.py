@@ -1,5 +1,7 @@
-"""A section's Add, Edit and Delete buttons on the desktop, and which
-row Edit and Delete act on.
+"""A section on the desktop: its heading (`section`, the one builder of
+every section's), the line it shows while empty (`empty_line`, from
+actions.EMPTY_WORDS), its Add, Edit and Delete buttons, and which row Edit
+and Delete act on.
 
 The buttons run a commands.SectionOps' steps through the window. The row
 is the one last clicked in the section (a `Chooser`); with none clicked
@@ -17,21 +19,25 @@ from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Protocol
 
-from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, SignalInstance
+from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, Qt, SignalInstance
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QHBoxLayout,
+    QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
-from .. import giving, seat, viewing
+from .. import actions, giving, seat, viewing
 from ..commands import Act, Command, Go, SectionOps
 from ..models import Saga
 from ..references import Ref
-from .style.tokens import S
+from .style.ornaments import FleuronRule
+from .style.pieces import serif, text
+from .style.tokens import HINT, XS, S
 from .themes import Palette
-from .widgets import ClickableCard, edit_button
+from .widgets import ClickableCard, chapter_title, edit_button
 
 Run = Callable[[Command], None]
 
@@ -197,6 +203,31 @@ def verb_buttons(
     return buttons
 
 
+def empty_line(
+    ops: SectionOps, p: Palette, *, part: str = "", otherwise: str = "None yet."
+) -> QLabel:
+    """What an empty section shows in place of its rows: what it holds and
+    the button that adds the first ("No Clauses yet: Add adds the
+    first.", actions.empty_sentence), naming no button where none is on
+    offer (no Add, or a page whoever sits here may not change). In the
+    hint role: italic Garamond. `otherwise` for a section the table has
+    no words for (one whose Add is an action, not a row)."""
+    if ops.section not in actions.EMPTY_WORDS:
+        return _hint(otherwise, p)
+    return empty_list(ops.section, ops.add is not None and not seat.read_only(part), p)
+
+
+def empty_list(section_id: str, adds: bool, p: Palette) -> QLabel:
+    """What the empty list `section_id` (in actions.EMPTY_WORDS) shows,
+    naming the button that adds the first when `adds` (one is on offer)."""
+    button = actions.EMPTY_WORDS[section_id].button if adds else ""
+    return _hint(actions.empty_sentence(section_id, button), p)
+
+
+def _hint(words: str, p: Palette) -> QLabel:
+    return text(words, p["label"], serif(HINT, italic=True), wrap=True)
+
+
 def choose_cards(
     cards: Sequence[ClickableCard],
     chooser: Chooser,
@@ -272,8 +303,8 @@ def choose_rows(
 
 
 class Section(QWidget):
-    """A titled part of a chapter (character_sheet.section): its title row,
-    then its body."""
+    """A titled part of a chapter (section): its title row, then its
+    body."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -281,3 +312,99 @@ class Section(QWidget):
         # Room above the title, so it sits apart from the section above.
         self.column.setContentsMargins(0, S, 0, 0)
         self.column.setSpacing(S)
+
+
+#: How many buttons sit beside a section's title, and how wide they and
+#: each row under it may be: a chapter at its narrowest, beside the
+#: inspector in a 1280-wide window, is about 720 pixels.
+SIDE_BUTTONS = 6
+SIDE_WIDTH = 440
+ROW_WIDTH = 680
+
+
+def _button_rows(controls: list[QWidget], shown: set[int]) -> list[list[QWidget]]:
+    """`controls` in rows: the first beside the title (at most SIDE_BUTTONS
+    of those shown, SIDE_WIDTH wide), the rest under it, each ROW_WIDTH
+    wide, so a chapter never scrolls sideways. A hidden control keeps its
+    place and takes no room."""
+    rows: list[list[QWidget]] = [[]]
+    count = width = 0
+    for control in controls:
+        if id(control) in shown:
+            size = control.sizeHint().width()
+            limit = SIDE_WIDTH if len(rows) == 1 else ROW_WIDTH
+            full = len(rows) == 1 and count == SIDE_BUTTONS
+            if count and (full or width + size > limit):
+                rows.append([])
+                count = width = 0
+            count += 1
+            width += size
+        rows[-1].append(control)
+    return rows
+
+
+def section(
+    title: str,
+    p: Palette,
+    *widgets: QWidget,
+    edits: dict[str, Callable[[], None]] | None = None,
+    buttons: Sequence[QWidget] = (),
+    emblem: QWidget | None = None,
+    part: str = "",
+) -> Section:
+    """A titled part of a chapter, the one builder of every section's
+    heading; `edits` (label -> what clicking it
+    does) and `buttons` sit beside the title, and their steps open as
+    windows over the page. Past SIDE_BUTTONS of them, the
+    rest go on a row of their own under the title, so a narrow window
+    never scrolls sideways. `emblem` (a season's medallion) goes before
+    the title, and the buttons then stay level with the title's words."""
+    box = Section()
+    column = box.column
+    if seat.read_only(part):
+        edits, buttons = None, ()
+    controls = [
+        edit_button(words, p, on_click) for words, on_click in (edits or {}).items()
+    ] + list(buttons)
+    if controls:
+        # The buttons sit on the title's own line, above its rule, so they
+        # read as the section's and not the one above.
+        # Count only the buttons on offer (verb_buttons hides those with
+        # nothing to act on).
+        shown = [
+            c
+            for c in controls
+            if not (
+                c.testAttribute(Qt.WidgetAttribute.WA_WState_ExplicitShowHide)
+                and c.isHidden()
+            )
+        ]
+        rows = _button_rows(controls, set(map(id, shown)))
+        beside, under = rows[0], rows[1:]
+        head = QVBoxLayout()
+        head.setSpacing(XS)
+        row = QHBoxLayout()
+        row.setSpacing(XS)
+        row.addWidget(chapter_title(title, p, rule=False, emblem=emblem), 1)
+        level = (
+            Qt.AlignmentFlag.AlignBottom
+            if emblem is None
+            else Qt.AlignmentFlag.AlignVCenter
+        )
+        for control in beside:
+            row.addWidget(control, 0, level)
+        head.addLayout(row)
+        for line in under:
+            more = QHBoxLayout()
+            more.setSpacing(XS)
+            more.addStretch(1)
+            for control in line:
+                more.addWidget(control)
+            head.addLayout(more)
+        head.addWidget(FleuronRule(p))
+        column.addLayout(head)
+    else:
+        column.addWidget(chapter_title(title, p, emblem=emblem))
+    for widget in widgets:
+        column.addWidget(widget)
+    return box

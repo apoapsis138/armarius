@@ -36,7 +36,7 @@
                                            ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
                                              ▼ Links (0)
                                                                                   ▃▃
-                                               No links.
+                                               No Links yet: a adds the first.
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
 
@@ -70,7 +70,7 @@
     ▼ Clauses (0)
 
         Clause       Text                                        Agreed       Status
-      No clauses yet: a to add the first.
+      No Clauses yet: a adds the first.
 
 
 
@@ -98,7 +98,7 @@
    1 Sketch  2 Charter  3 Diary  4 Secrets
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  (none recorded)
+  No Diary Entries yet: a adds the first.
 
 
 
@@ -144,8 +144,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Secrets (0)
 
-      No secrets yet: add what only you should know, one secret at a time.
-      No secrets yet: add what only you should know, one secret at a time.
+      No Secrets yet: a adds the first.
+
 
 
 

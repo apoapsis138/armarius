@@ -53,7 +53,7 @@ from ..tribunal_packages.rhine import gild_tree
 from . import marks, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
-from .editing import Chooser, RowVerb, Run, verb_buttons
+from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
 from .figures import fact_grid, prose
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
@@ -234,9 +234,12 @@ class TribunalPage(QWidget):
                 symbol = marks.gild_pixmap(tree, p["heading"], 96) if tree else None
                 self.codex.inspect(name, title, text, symbol)
 
-        body = (
-            table_view(grid.table(), p, choose) if grid.rows else _none(grid.empty, p)
-        )
+        if grid.rows:
+            body = table_view(grid.table(), p, choose)
+        elif section_id is not None:
+            body = empty_line(self.ops[section_id], p, otherwise=grid.empty)
+        else:
+            body = _none(grid.empty, p)
         buttons = (
             verb_buttons(self.ops[section_id], chooser, self.run, p, more=more)
             if section_id is not None

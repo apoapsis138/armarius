@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork, page_summary, seat, section_verbs
 from .. import familiars as fam
@@ -37,7 +37,14 @@ from .character_sheet import (
     vf_card,
 )
 from .direct_edits import fatigue_ladder, wound_track
-from .editing import Chooser, RunRedrawn, choose_cards, run_nothing, verb_buttons
+from .editing import (
+    Chooser,
+    RunRedrawn,
+    choose_cards,
+    empty_line,
+    run_nothing,
+    verb_buttons,
+)
 from .figures import CordFigure, Seal, fact_grid
 from .manage import RecordControls
 from .pages import card_grid, card_title, symbol_label
@@ -73,10 +80,6 @@ CHAPTERS = (
     ("Abilities", "library"),
     ("Bond Powers", "enchanted_item"),
 )
-
-
-def _none(words: str, p: Palette) -> QLabel:
-    return text(words, p["dim"], serif(VALUE, italic=True))
 
 
 class FamiliarPage(QWidget):
@@ -304,13 +307,14 @@ class FamiliarPage(QWidget):
                 for card in fs.vf_cards(f, side)
             ]
             choose_cards(cards, chooser, self.inspector.shown)
+            ops = table[section_of_side[side]]
             stack.addWidget(
                 section(
                     f"{side}s  ·  {plural(points, 'point')}",
                     p,
-                    *cards,
+                    *(cards or [empty_line(ops, p)]),
                     buttons=verb_buttons(
-                        table[section_of_side[side]],
+                        ops,
                         chooser,
                         self.run,
                         p,
@@ -355,7 +359,11 @@ class FamiliarPage(QWidget):
             section(
                 f"Natural Weapons & Attacks ({len(f.natural_weapons)})",
                 p,
-                self.weapons if f.natural_weapons else _none("None recorded.", p),
+                self.weapons
+                if f.natural_weapons
+                else empty_line(
+                    self._table()[section_verbs.FAMILIAR_WEAPONS_SECTION], p
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.FAMILIAR_WEAPONS_SECTION],
                     chooser,
@@ -451,7 +459,11 @@ class FamiliarPage(QWidget):
             section(
                 f"Bond Powers ({len(cards)})",
                 p,
-                card_grid(cards, 2) if cards else _none("None yet.", p),
+                card_grid(cards, 2)
+                if cards
+                else empty_line(
+                    self._table()[section_verbs.FAMILIAR_POWERS_SECTION], p
+                ),
                 buttons=verb_buttons(
                     self._table()[section_verbs.FAMILIAR_POWERS_SECTION],
                     chooser,

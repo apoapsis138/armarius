@@ -168,7 +168,7 @@ A character's node shows its type, such as "Leandro (magus)". A covenant, labora
 ### What the keys act on
 <!-- help: workspace-keys -->
 
-**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry.
+**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry. An empty section says what it holds and, where you may add, what adds the first, such as "No Favours yet: a adds the first." The desktop names its button instead, such as Add.
 
 - **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
 - **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.

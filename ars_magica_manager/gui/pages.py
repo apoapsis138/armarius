@@ -57,6 +57,7 @@ from ..models import Character, Creature, Neighbour, Saga, Session, Tribunal
 from ..picture_files import PictureSource
 from ..references import Fact, Ref
 from ..sections import (
+    BESTIARY_SECTION,
     CONFLICT_BATTLES_SECTION,
     FIGHTS_SECTION,
     PLAYERS_SECTION,
@@ -70,6 +71,7 @@ from ..sheets import saga_content as scs
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
+from .editing import empty_line, empty_list, section
 from .figures import card_facts, fact_grid
 from .menus import ICONS as menu_icons
 from .menus import Placer
@@ -834,9 +836,8 @@ def bestiary_part(
     return [
         chapter_title("The Bestiary", p),
         fact_grid(crs.bestiary_facts(saga), p, 3),
-        card_grid(listed)
-        if listed
-        else text("None yet.", p["dim"], serif(VALUE, italic=True)),
+        *([card_grid(listed)] if listed else []),
+        *([] if cards else [empty_list(BESTIARY_SECTION, new is not None, p)]),
     ]
 
 
@@ -1013,7 +1014,7 @@ def conflicts_chapter(
         chapter_title(CONFLICTS_CHAPTER, p),
         fact_grid(conflicts.header_facts(saga), p, 5),
     ]
-    for title, section, cards in (
+    for title, section_id, cards in (
         (
             battles.title(saga),
             CONFLICT_BATTLES_SECTION,
@@ -1039,21 +1040,16 @@ def conflicts_chapter(
             ],
         ),
     ):
-        add = ops[section].add
-        head = QWidget()
-        line = QHBoxLayout(head)
-        line.setContentsMargins(0, S, 0, 0)
-        line.addWidget(text(title, p["heading"], serif(HEADING, bold=True)))
-        line.addStretch(1)
-        if add is not None:
-            line.addWidget(
-                edit_button("Add", p, lambda add=add: run(add()), "add"),
-            )
-        parts.append(head)
+        add = ops[section_id].add
         parts.append(
-            card_grid(cards)
-            if cards
-            else text("None yet.", p["dim"], serif(VALUE, italic=True))
+            section(
+                title,
+                p,
+                card_grid(cards) if cards else empty_line(ops[section_id], p),
+                buttons=[]
+                if add is None
+                else [edit_button("Add", p, lambda add=add: run(add()), "add")],
+            )
         )
     return scrolling_page(p, *parts)
 

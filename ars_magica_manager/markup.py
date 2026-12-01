@@ -10,6 +10,15 @@ import re
 from collections.abc import Sequence
 
 
+class EmptyNote(str):
+    """A list row's label that stands in for rows while there are none
+    ("No clauses yet."), as opposed to a heading or a line of data that
+    can't be chosen. The terminal's list shows its section's empty sentence
+    in its place (actions.EMPTY_WORDS), and the note where it has none."""
+
+    __slots__ = ()
+
+
 def fit(text: str, width: int) -> str:
     """`text` on one line, cut to `width` with an ellipsis if it's longer and
     padded to `width` if it's shorter -- one fixed-width table column."""

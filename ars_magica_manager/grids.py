@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .markup import escape, fit
+from .markup import EmptyNote, escape, fit
 from .tables import Table
 
 
@@ -61,7 +61,7 @@ class Grid:
         """The grid as a list's rows (key, markup): a heading of the
         column titles, then each row padded into columns."""
         if not self.rows:
-            return [(None, f"[$label]{escape(self.empty)}[/]")]
+            return [(None, EmptyNote(f"[$label]{escape(self.empty)}[/]"))]
         widths = []
         for column, title in enumerate(self.columns):
             width = max(

@@ -9,7 +9,9 @@ from __future__ import annotations
 from support import everything_saga
 
 from ars_magica_manager import actions, section_verbs
+from ars_magica_manager.commands import Refuse
 from ars_magica_manager.markup import plural_kind
+from ars_magica_manager.sections import ATTITUDE_SECTION
 
 #: Sections whose Add is an action, not a new row: their own words say
 #: what it does (test_dialog_words.ACTION_ADDS has why).
@@ -58,6 +60,22 @@ def test_a_second_sentence_follows_the_first():
     assert actions.empty_sentence("section-bestiary", "a") == (
         f"No Creatures yet: a adds the first. {words.then}"
     )
+
+
+def test_a_list_empty_only_when_its_add_refuses_names_no_control():
+    """Attitude lists a Started row per player covenant, so it is empty
+    only when there is none, and then its Add refuses: the sentence says
+    why instead of naming Add."""
+    assert actions.empty_sentence(ATTITUDE_SECTION, "a") == (
+        "No Reasons yet. There is no player covenant to have an attitude toward."
+    )
+    saga = everything_saga()
+    for covenant in saga.covenants:
+        covenant.played = False
+    record = saga.neighbours[0]
+    assert section_verbs.ops_of(saga, record)[ATTITUDE_SECTION].rows() == []
+    add = section_verbs.ops_of(saga, record)[ATTITUDE_SECTION].add
+    assert add is not None and isinstance(add(), Refuse)
 
 
 def test_every_kind_has_its_empty_sentence():

@@ -653,10 +653,7 @@ class CharacterSheetView(SheetView):
                 ):
                     yield self._list(
                         NOTES_SECTION,
-                        lambda: (
-                            goal_forms.rows(self.saga, self.character)
-                            or [(None, "[$label]No goals yet.[/]")]
-                        ),
+                        lambda: goal_forms.rows(self.saga, self.character),
                         id="char-notes-list",
                     )
                     yield self._static(
