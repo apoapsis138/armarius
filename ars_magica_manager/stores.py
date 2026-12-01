@@ -133,27 +133,18 @@ def effects_text(device: EnchantedDevice) -> str:
     return f"{first} +{more} more" if more else first
 
 
-#: Every device type in its row's words, in the Type filter's order:
-#: Invested, Lesser, Charged, Talisman.
+#: Every device type in its row's words (enchanted_devices.type_words), in
+#: the Type filter's order: Invested, Lesser, Charged, Talisman.
 DEVICE_TYPE_WORDS: tuple[str, ...] = (
     *(ed.TYPE_WORDS[kind] for kind in DEVICE_TYPES),
     ed.TALISMAN_WORDS,
 )
 
 
-def device_type(device: EnchantedDevice) -> str:
-    """A device's type as its row, its inspector and the Type filter show
-    it, one of DEVICE_TYPE_WORDS: Invested, Lesser or Charged, or Talisman
-    for a talisman."""
-    if enchantment.is_talisman(device):
-        return ed.TALISMAN_WORDS
-    return ed.TYPE_WORDS.get(device.type, device.type)
-
-
 def _device_cells(saga: Saga, device: EnchantedDevice) -> list[str]:
     return [
         device.name or "(unnamed)",
-        device_type(device),
+        ed.type_words(device),
         effects_text(device),
         holder_name(_device_holder(saga, device)),
     ]
@@ -207,7 +198,7 @@ STORES: dict[str, Store] = {
         icon="enchanted_item",
         items=_devices,
         holder=_device_holder,
-        kind=device_type,
+        kind=ed.type_words,
         kinds=DEVICE_TYPE_WORDS,
         columns=("Name", "Type", "Effect", "Holder"),
         cells=_device_cells,

@@ -11,6 +11,7 @@ from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import catalog_filters as cf
+from ars_magica_manager import enchanted_devices as ed
 from ars_magica_manager import hosting, settings, stores
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import spells as spl
@@ -291,6 +292,30 @@ def test_the_custodia_type_filter_offers_the_words_its_column_shows() -> None:
     ring, staff, _ = store.items(saga)
     assert stores.subtitle(saga, store, ring) == "Talisman  ·  Unassigned"
     assert stores.subtitle(saga, store, staff) == "Invested  ·  Unassigned"
+
+
+def test_a_holders_device_list_says_the_custodias_type_words() -> None:
+    # One function names a device's type everywhere, so the holder's sheet
+    # and the Custodia can't drift; a type the app doesn't know shows as
+    # saved rather than stopping the sheet.
+    saga = _device_saga()
+    saga.enchanted_devices.append(
+        EnchantedDevice(id="odd", name="Odd", type="Greater Device")
+    )
+    for device in saga.enchanted_devices:
+        device.holder_kind, device.holder_id = "character", "c"
+    table = ed.device_table(saga, "character", "c")
+    custodia = stores.STORES[stores.CUSTODIA]
+    column = custodia.columns.index("Type")
+    by_name = {
+        custodia.cells(saga, item)[0]: custodia.cells(saga, item)[column]
+        for item in custodia.items(saga)
+    }
+    assert {row[0]: row[1] for row in table.rows} == by_name
+    assert by_name["Odd"] == "Greater Device"
+    # The terminal's row fits the word to its column.
+    rows = [label for _i, label in ed.device_rows(saga, "character", "c")]
+    assert any(label.startswith("Odd") and "Greater" in label for label in rows)
 
 
 def test_an_old_saved_raw_device_type_is_ignored() -> None:
