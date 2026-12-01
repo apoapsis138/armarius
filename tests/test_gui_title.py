@@ -10,8 +10,8 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QRectF
-from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtCore import QPointF, QRectF
+from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPainter, QPainterPath
 from PySide6.QtWidgets import QApplication
 from support import everything_saga
 
@@ -27,9 +27,11 @@ from ars_magica_manager.gui.icon import (
     icon_pixmap,
 )
 from ars_magica_manager.gui.pages import SagaPage, SagaShelf
+from ars_magica_manager.gui.style import gilding
 from ars_magica_manager.gui.style.illumination import paint_initial
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.title import GiltTitle, TitleScreen
+from ars_magica_manager.gui.widgets import serif
 from ars_magica_manager.gui.window import MainWindow
 
 
@@ -161,6 +163,50 @@ def test_the_name_and_frame_are_gilt(app):
     page = title.grab().toImage()
     frame = page.pixelColor(28, page.height() // 2)
     assert frame.red() > frame.blue() + 60
+
+
+def test_the_titles_gold_catches_the_light_from_the_left(app):
+    """The title page's name keeps its burnished look: each letter's gold
+    is a hairline bright on its left that fades out across it, not the
+    even edge a name's initial wears elsewhere."""
+    p = PALETTES[0]
+    font = serif(96)
+    image = QImage(160, 140, QImage.Format.Format_ARGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    gilding.hairline_word(painter, "H", font, QPointF(20, 110), p)
+    painter.end()
+    shape = QPainterPath()
+    shape.addText(QPointF(20, 110), font, "H")
+    middle = shape.boundingRect().center().x()
+    gold = [
+        x
+        for x in range(image.width())
+        for y in range(image.height())
+        if (c := image.pixelColor(x, y)).red() > 180
+        and c.green() > 140
+        and c.blue() < 110
+    ]
+    left = sum(x < middle for x in gold)
+    assert left and (len(gold) - left) / left < 0.5
+
+
+def test_the_title_paints_its_name_with_the_hairline(app, monkeypatch):
+    """The name is drawn with the hairline, centred by its letters' own
+    advance (the hairline adds no room either side)."""
+    drawn: list[tuple[str, float]] = []
+    monkeypatch.setattr(
+        gilding,
+        "hairline_word",
+        lambda _p, word, _f, baseline, _pal: drawn.append((word, baseline.x())),
+    )
+    window = _titled([])
+    assert window.title is not None
+    name = window.title.name
+    name.grab()
+    advance = QFontMetricsF(name.font()).horizontalAdvance("Armarius")
+    left = name.contentsRect().left() + (name.contentsRect().width() - advance) / 2
+    assert drawn == [("Armarius", pytest.approx(left))]
 
 
 def test_the_icon_is_the_illuminated_a_at_every_size(app: QApplication) -> None:

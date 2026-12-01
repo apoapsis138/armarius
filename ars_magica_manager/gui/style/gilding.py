@@ -15,6 +15,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontMetricsF,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -273,3 +274,44 @@ def gilt_word(
     Every edge is drawn before any letter, so however close two letters
     are set, neither's gold lies over the other."""
     rubric_letter(painter, word, font, baseline, p)
+
+
+#: The width of hairline_word's gold line.
+_HAIRLINE = 1.7
+
+
+def hairline_word(
+    painter: QPainter, word: str, font: QFont, baseline: QPointF, p: Palette
+) -> None:
+    """Draw `word` in `font` with its baseline starting at `baseline`, each
+    letter in the rubric's colour with a gold hairline along its left edges
+    that fades out across it, as light catches raised gold: the title
+    page's name, set so large that the burnish reads as light, not as a
+    second letter."""
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    metrics = QFontMetricsF(font)
+    for i, letter in enumerate(word):
+        if letter.isspace():
+            continue
+        x = baseline.x() + metrics.horizontalAdvance(word[:i])
+        path = QPainterPath()
+        path.addText(QPointF(x, baseline.y()), font, letter)
+        painter.fillPath(path, QColor(p["heading"]))
+        box = path.boundingRect()
+        # The gold fades out over the letter's left 55%. It shines up to
+        # white gold; on a dark page, where the letter is gold already, it
+        # starts at white to show.
+        edge = QLinearGradient(box.left(), 0, box.left() + box.width() * 0.55, 0)
+        edge.setColorAt(0.0, QColor(PIGMENTS["lead-white" if p.dark else "gold-light"]))
+        edge.setColorAt(0.4, QColor(PIGMENTS["gold-light"]))
+        edge.setColorAt(0.7, QColor(PIGMENTS["gold"]))
+        edge.setColorAt(1.0, shade(PIGMENTS["gold"], 0))
+        painter.strokePath(path, QPen(QBrush(edge), _HAIRLINE))
+    painter.restore()
+
+
+def hairline_advance(word: str, font: QFont) -> float:
+    """How far hairline_word's `word` in `font` reaches along its line: its
+    letters' own advance, the hairline lying on their outline."""
+    return QFontMetricsF(font).horizontalAdvance(word)
