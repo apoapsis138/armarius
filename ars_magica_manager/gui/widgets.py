@@ -908,6 +908,11 @@ class Codex(QSplitter):
     #: The rail's least and greatest width (rail_width): a label longer
     #: than the greatest is cut short with "…", whole in its tooltip.
     RAIL_LEAST, RAIL_MOST = 180, 240
+    #: The chapter's least width: a section's own (about 540) with the
+    #: page's margins, so a narrow window (the compact header lets one be
+    #: narrower than the full header did) never sets a chapter scrolling
+    #: sideways.
+    CHAPTER_LEAST = 560
 
     def __init__(self, p: Palette, summary: Summary) -> None:
         """`summary` is the page's record as the inspector shows it while
@@ -930,6 +935,7 @@ class Codex(QSplitter):
         self._style_rail()
         self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
+        self.pages.setMinimumWidth(self.CHAPTER_LEAST)
         #: Chapters not drawn yet, by row: built when first turned to.
         self._later: dict[int, Callable[[], QWidget]] = {}
         self.rail.currentRowChanged.connect(self._turn_to)
