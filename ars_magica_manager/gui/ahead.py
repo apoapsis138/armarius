@@ -25,6 +25,7 @@ from .character_sheet import section
 from .editing import Chooser, Run, verb_buttons
 from .medallions import Medallion, beside
 from .pages import action_rows
+from .style.tokens import LABEL, VALUE, M, S
 from .themes import Palette
 from .widgets import ClickableCard, chip_row, edit_button, serif, text
 
@@ -74,21 +75,21 @@ def ahead_section(
     body = QWidget()
     column = QVBoxLayout(body)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(8)
+    column.setSpacing(S)
     if covenant is None:
         column.addWidget(_chips(saga, p, run))
     grid_box = QWidget()
     grid = QGridLayout(grid_box)
     grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(14)
-    grid.setVerticalSpacing(12)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(M)
     row_index = 0
     first_year = saga.current_year
     for year, season, entries in ahead.by_season(found):
         cell = QWidget()
         cell_column = QVBoxLayout(cell)
         cell_column.setContentsMargins(0, 0, 0, 0)
-        cell_column.setSpacing(6)
+        cell_column.setSpacing(S)
         now = season_order(season=season, year=year) == ahead.now(saga)
         cell_column.addWidget(
             beside(
@@ -96,7 +97,7 @@ def ahead_section(
                 text(
                     ahead.season_text(saga, year, season),
                     p["heading"] if now else p["label"],
-                    serif(12, bold=now),
+                    serif(LABEL, bold=now),
                 ),
                 gap=4,
             )
@@ -104,7 +105,7 @@ def ahead_section(
         for entry in entries:
             card = ClickableCard(p, pad=8, edge=_edge(p, entry))
             card.column.addWidget(
-                text(entry.title, p["foreground"], serif(12.5), wrap=True)
+                text(entry.title, p["foreground"], serif(VALUE), wrap=True)
             )
             index = row_index
             row_index += 1
@@ -138,7 +139,7 @@ def ahead_section(
             text(
                 "Nothing coming in this span: add your own.",
                 p["dim"],
-                serif(12.5, italic=True),
+                serif(VALUE, italic=True),
             )
         )
     ops = (

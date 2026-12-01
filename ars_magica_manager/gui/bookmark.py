@@ -17,6 +17,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import troupe
+from .style.tokens import S
 from .themes import Palette
 
 #: The ribbon's size, in pixels.
@@ -136,7 +137,7 @@ def with_seal(ribbon: Ribbon, seal: Seal | None) -> QWidget:
     box = QWidget()
     column = QVBoxLayout(box)
     column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(6)
+    column.setSpacing(S)
     column.addWidget(ribbon, 0, Qt.AlignmentFlag.AlignHCenter)
     column.addWidget(seal, 0, Qt.AlignmentFlag.AlignHCenter)
     return box
@@ -150,7 +151,7 @@ def with_bookmark(header: QWidget, ribbon: QWidget | None) -> QWidget:
     box = QWidget()
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
-    row.setSpacing(6)
+    row.setSpacing(S)
     row.addWidget(header, 1)
     row.addWidget(ribbon, 0, Qt.AlignmentFlag.AlignBottom)
     return box

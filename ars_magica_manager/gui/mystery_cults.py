@@ -25,6 +25,7 @@ from .editing import Chooser, Run, verb_buttons
 from .figures import fact_grid, prose
 from .markup_html import plain
 from .ruled_entry import RuledEntry
+from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
 from .widgets import Symbol, badge, scrolling_page, serif, text
 
@@ -55,30 +56,30 @@ class LedgerRow(RuledEntry):
     def __init__(self, entry: cf.EntryText, p: Palette) -> None:
         super().__init__(p)
         row = self.ruled_row()
-        mark = text(entry.rubric, p["heading"], serif(18, bold=True))
+        mark = text(entry.rubric, p["heading"], serif(HEADING, bold=True))
         mark.setFixedWidth(40)
         mark.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(XS)
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(S)
         top.addWidget(
-            text(entry.title, p["heading"], serif(12.5, bold=True, caps=True))
+            text(entry.title, p["heading"], serif(VALUE, bold=True, caps=True))
         )
         if entry.meta:
-            top.addWidget(text(entry.meta, p["label"], serif(11, italic=True)))
+            top.addWidget(text(entry.meta, p["label"], serif(HINT, italic=True)))
         top.addStretch(1)
         if entry.badge:
             top.addWidget(badge(entry.badge, p["text-success"], p))
         column.addLayout(top)
         if entry.body:
             words = TextBlock(entry.body, p)
-            words.setFont(serif(13))
+            words.setFont(serif(VALUE))
             column.addWidget(words)
         if entry.note:
             note = TextBlock(entry.note, p)
-            note.setFont(serif(11.5))
+            note.setFont(serif(HINT))
             column.addWidget(note)
         row.addLayout(column, 1)
 
@@ -103,7 +104,7 @@ def _ledger(
     body = QWidget()
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
-    stack.setSpacing(2)
+    stack.setSpacing(XS)
     rows = [LedgerRow(e, p) for e in entries]
     for index, (row, entry) in enumerate(zip(rows, entries, strict=True)):
 
@@ -124,7 +125,7 @@ def _ledger(
 
 
 def _none(words: str, p: Palette) -> QWidget:
-    return text(words, p["dim"], serif(12.5, italic=True))
+    return text(words, p["dim"], serif(VALUE, italic=True))
 
 
 class CultsChapter(QWidget):
@@ -210,7 +211,7 @@ class CultsChapter(QWidget):
             return _none("Add a cult to see its degrees and Scripts.", p)
         facts = [Fact(label, value) for label, value in cf.cult_facts(saga, found)]
         note = TextBlock(cf.cult_note(saga, found), p)
-        note.setFont(serif(12.5))
+        note.setFont(serif(VALUE))
         return section(
             found.name,
             p,

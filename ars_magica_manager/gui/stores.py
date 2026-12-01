@@ -22,6 +22,7 @@ from .character_sheet import section
 from .editing import Chooser, Run, follower, give_verb, verb_buttons
 from .figures import fact_grid
 from .pages import page_header
+from .style.tokens import VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -65,8 +66,8 @@ class StorePage(QWidget):
         self.chooser = Chooser()
         self.ops = store_forms.store_ops(saga, store, lambda: self.shown)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(page_header(store.title, store.subtitle, p, store.icon))
         self.codex = Codex(p, page_summary.store(saga, store))
         self.codex.add(store.heading, store.icon, self._chapter())
@@ -138,7 +139,7 @@ class StorePage(QWidget):
         self.table = (
             table_view(grid.table(), p, self._inspect)
             if self.shown
-            else text(grid.empty, p["dim"], serif(12.5, italic=True), wrap=True)
+            else text(grid.empty, p["dim"], serif(VALUE, italic=True), wrap=True)
         )
         self.rows.addWidget(self.table)
         if self.title is not None:

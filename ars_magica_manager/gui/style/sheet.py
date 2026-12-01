@@ -4,15 +4,16 @@ from __future__ import annotations
 
 from ...style.palettes import Palette, wash_style
 from . import liveries
-from .tokens import HEADING, HINT, LABEL, PAGE_TITLE, VALUE
+from .tokens import DATA, HEADING, HINT, LABEL, PAGE_TITLE, VALUE
 
 
 def style_sheet(p: Palette, serif: str) -> str:
     """The whole window's Qt style sheet in palette `p`; `serif` is the
     serif family (EB Garamond) of tabs, menus and fields, and the theme's
     own heading type (a House family's) sets section titles and the tabs,
-    its title type a sheet's name. The data font is the application's, not set here:
-    a style sheet's font would override every widget's own (the
+    its title type a sheet's name. The data font is the application's, set
+    here only on spin boxes and drop-downs, whose typed text is data: a
+    style sheet's font on every widget would override each one's own (the
     fixed-pitch lists, the Arts' italic serif names)."""
     look = liveries.look(p)
     heading, title = look.heading_family, look.title_family
@@ -117,19 +118,19 @@ def style_sheet(p: Palette, serif: str) -> str:
     QComboBox {{
         background: transparent;
         border: none;
-        font-family: "{serif}";
-        font-size: {VALUE.size}pt;
-        font-style: italic;
+        font-family: "{DATA.face}";
+        font-size: {DATA.size}pt;
+        font-style: normal;
         padding: 3px 30px 7px 6px;
     }}
     QComboBox::drop-down {{ width: 0; border: none; }}
-    QComboBox#quiet {{ font-size: {LABEL.size}pt; padding: 1px 30px 6px 4px; }}
+    QComboBox#quiet {{ padding: 1px 30px 6px 4px; }}
     QAbstractSpinBox {{
         background: transparent;
         border: none;
-        font-family: "{serif}";
-        font-size: {VALUE.size}pt;
-        font-style: italic;
+        font-family: "{DATA.face}";
+        font-size: {DATA.size}pt;
+        font-style: normal;
         padding: 3px 2px 7px 6px;
     }}
     QAbstractSpinBox QLineEdit {{ background: transparent; border: none; padding: 0; }}
@@ -165,11 +166,12 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: {p["panel"]};
     }}
     QPushButton:disabled {{
-        color: {p["dim"]};
+        color: {p["disabled"]};
         border-color: transparent;
     }}
     QDialog QPushButton {{ padding: 3px 14px; }}
     QDialog QPushButton:default {{ color: {p["heading"]}; }}
+    QDialog QPushButton:default:disabled {{ color: {p["disabled"]}; }}
     QPushButton#picker {{
         color: {p["foreground"]};
         background: {p["surface"]};

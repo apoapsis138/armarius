@@ -17,6 +17,7 @@ from ..sections import PLAYERS_SECTION
 from ..sheets import saga_content as scs
 from .character_sheet import section
 from .editing import Chooser, Run, choose_rows, verb_buttons
+from .style.tokens import VALUE
 from .themes import Palette
 from .widgets import cells_table, edit_button, serif, text
 
@@ -59,6 +60,8 @@ def players_section(
     return section(
         f"Players ({len(saga.players)})",
         p,
-        rows if saga.players else text("None yet.", p["dim"], serif(12.5, italic=True)),
+        rows
+        if saga.players
+        else text("None yet.", p["dim"], serif(VALUE, italic=True)),
         buttons=buttons,
     )

@@ -7,6 +7,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QLabel, QWidget
 
+from .style.tokens import VALUE
 from .themes import Palette
 from .widgets import serif
 
@@ -19,7 +20,7 @@ class NoteStrip(QLabel):
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
-        self.setFont(serif(12.5, italic=True))
+        self.setFont(serif(VALUE, italic=True))
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.hide()

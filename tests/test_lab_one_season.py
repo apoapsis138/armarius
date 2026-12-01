@@ -389,7 +389,7 @@ async def test_the_lab_work_screen_plans_a_longevity_ritual():
         screen.query_one("#inv-vis-from", Select).value = "character"
         await pilot.pause()
         header = strip_markup(str(screen.query_one("#inv-header", Static).content))
-        assert header.startswith("Longevity Ritual -- Tiberius")
+        assert header.startswith("Longevity Ritual — Tiberius")
         assert not screen.query_one("#inv-design").display
         when = strip_markup(str(screen.query_one("#inv-when", Static).content))
         assert "aging rolls -3 for Tiberius" in when

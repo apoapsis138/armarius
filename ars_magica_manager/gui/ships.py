@@ -24,6 +24,7 @@ from ..rules import ships as rules
 from .character_sheet import TextBlock, section
 from .editing import Chooser, RowVerb, Run, verb_buttons
 from .ruled_entry import RuledEntry
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, S
 from .themes import Palette
 from .widgets import badge, edit_button, serif, text
 
@@ -45,31 +46,31 @@ class ShipEntry(RuledEntry):
     def __init__(self, shown: ship_text.Card, p: Palette) -> None:
         super().__init__(p)
         row = self.ruled_row()
-        rubric = text("§", p["heading"], serif(20, bold=True))
+        rubric = text("§", p["heading"], serif(HEADING, bold=True))
         rubric.setFixedWidth(28)
         rubric.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         row.addWidget(rubric, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(XS)
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(S)
         top.addWidget(
-            text(shown.title, p["heading"], serif(12.5, bold=True, caps=True))
+            text(shown.title, p["heading"], serif(VALUE, bold=True, caps=True))
         )
-        top.addWidget(text(shown.meta, p["label"], serif(11, italic=True)))
+        top.addWidget(text(shown.meta, p["label"], serif(HINT, italic=True)))
         top.addStretch(1)
         top.addWidget(badge(shown.badge, p[shown.tone], p))
         column.addLayout(top)
-        body = text(shown.body, p["foreground"], serif(13.5))
+        body = text(shown.body, p["foreground"], serif(VALUE))
         body.setWordWrap(True)
         column.addWidget(body)
         if shown.apart:
-            away = text(shown.apart, p["heading"], serif(12.5, italic=True))
+            away = text(shown.apart, p["heading"], serif(VALUE, italic=True))
             away.setWordWrap(True)
             column.addWidget(away)
         if shown.note:
             note = _quiet(TextBlock(f"[i]{shown.note}[/]", p))
-            note.setFont(serif(12, italic=True))
+            note.setFont(serif(LABEL, italic=True))
             column.addWidget(note)
         row.addLayout(column, 1)
 
@@ -101,7 +102,7 @@ def ships_section(
     body = QWidget()
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
-    stack.setSpacing(2)
+    stack.setSpacing(XS)
     listed: list[Possession] = rules.ships_of(covenant)
     entries: list[ShipEntry] = []
     for record in listed:
@@ -120,7 +121,7 @@ def ships_section(
         stack.addWidget(entry)
     _chooses(entries, chooser)
     if not listed:
-        stack.addWidget(text("None recorded.", p["dim"], serif(12.5, italic=True)))
+        stack.addWidget(text("None recorded.", p["dim"], serif(VALUE, italic=True)))
 
     def whole(row: int) -> bool:
         ships = rules.ships_of(covenant)

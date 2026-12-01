@@ -40,6 +40,7 @@ from .ornaments import FleuronRule
 from .paper import Paper
 from .pieces import text
 from .pieces import title as title_font
+from .tokens import PAGE_TITLE, XL, XS, L, M, S
 
 
 class _Page(Paper):
@@ -86,8 +87,8 @@ class Window(QDialog):
         body.setSpacing(0)
         body.addLayout(self._title_bar())
         self.column = QVBoxLayout()
-        self.column.setSpacing(8)
-        self.column.setContentsMargins(26, 6, 26, 18)
+        self.column.setSpacing(S)
+        self.column.setContentsMargins(XL, S, XL, L)
         body.addLayout(self.column, 1)
 
     def add_heading(self, title: str) -> QLabel:
@@ -97,7 +98,10 @@ class Window(QDialog):
         widens its window."""
         words = title if self.as_written else plain(title)
         heading = text(
-            words, self.p["heading"], title_font(17, self.p), wrap=self.as_written
+            words,
+            self.p["heading"],
+            title_font(PAGE_TITLE, self.p),
+            wrap=self.as_written,
         )
         if self.as_written:
             heading.setTextFormat(Qt.TextFormat.PlainText)
@@ -140,7 +144,7 @@ class Window(QDialog):
         the window's own buttons, as the main window has."""
         maximises = MAXIMISE in self.controls
         bar = QHBoxLayout()
-        bar.setContentsMargins(12, 4, 8, 0)
+        bar.setContentsMargins(M, XS, S, 0)
         self.drag = DragStrip(self, self.p, APP_NAME, maximises)
         bar.addWidget(self.drag, 1)
         self.window_buttons = WindowButtons(self, self.p, kinds=self.controls)

@@ -15,6 +15,7 @@ from ..forms.church import Entry
 from .editing import Chooser
 from .markup_html import plain, to_html
 from .ruled_entry import RuledEntry
+from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
 from .widgets import badge, serif, text
 
@@ -35,19 +36,19 @@ class LedgerEntry(RuledEntry):
     def __init__(self, entry: Entry, p: Palette) -> None:
         super().__init__(p)
         row = self.ruled_row()
-        mark = text(entry.rubric, p["heading"], serif(18, bold=True))
+        mark = text(entry.rubric, p["heading"], serif(HEADING, bold=True))
         mark.setFixedWidth(40)
         mark.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(XS)
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(S)
         top.addWidget(
-            text(entry.title, p["heading"], serif(12.5, bold=True, caps=True))
+            text(entry.title, p["heading"], serif(VALUE, bold=True, caps=True))
         )
         if entry.meta:
-            top.addWidget(text(entry.meta, p["label"], serif(11, italic=True)))
+            top.addWidget(text(entry.meta, p["label"], serif(HINT, italic=True)))
         top.addStretch(1)
         words, tone = entry.badge
         if words:
@@ -71,11 +72,11 @@ def ledger(
     Edit and Delete and shows it in full in the inspector. `empty` (markup)
     stands in for none."""
     if not entries:
-        return text(plain(empty), p["dim"], serif(12.5, italic=True))
+        return text(plain(empty), p["dim"], serif(VALUE, italic=True))
     body = QWidget()
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
-    stack.setSpacing(2)
+    stack.setSpacing(XS)
     rows = [LedgerEntry(entry, p) for entry in entries]
     for index, (row, entry) in enumerate(zip(rows, entries, strict=True)):
         lines = entry.info.split("\n")

@@ -54,6 +54,7 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
+from .style.tokens import LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
@@ -74,7 +75,7 @@ CHAPTERS = (
 
 
 def _none(words: str, p: Palette) -> QWidget:
-    return text(words, p["dim"], serif(12.5, italic=True), wrap=True)
+    return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
 
 
 class CreaturePage(QWidget):
@@ -93,8 +94,8 @@ class CreaturePage(QWidget):
         self.saga, self.creature, self.p, self.run = saga, creature, p, run
         self.ops = section_verbs.ops_of(saga, creature)
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         #: Laid out over the Codex's columns, and kept over them, as a
         #: character's is; the creature's symbol in the portrait's frame.
         self.header = SheetHeader(
@@ -183,7 +184,7 @@ class CreaturePage(QWidget):
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(10)
+        column.setSpacing(S)
         row = QHBoxLayout()
         row.addWidget(page_header(c.name, crs.subtitle(c), p), 1)
         edit = self._edit(CREATURE_INFO_SECTION)
@@ -316,7 +317,7 @@ class CreaturePage(QWidget):
                     if c.can_be_wounded
                     else _none(crs.wounds_text(c).capitalize() + ".", p)
                 ),
-                text("Fatigue", p["heading"], serif(12, italic=True)),
+                text("Fatigue", p["heading"], serif(LABEL, italic=True)),
                 (
                     fatigue_ladder(
                         c, crs.fatigue_track(c), p, self.run, editable=editable
@@ -368,7 +369,7 @@ class CreaturePage(QWidget):
             ("Notes", c.notes),
         ):
             if value.strip():
-                parts.append(text(label, p["heading"], serif(12, italic=True)))
+                parts.append(text(label, p["heading"], serif(LABEL, italic=True)))
                 parts.append(prose(value.strip(), p, initial=False))
         return scrolling_page(
             p,

@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from ...style import fonts
 from ...style.palettes import Palette
 from . import snapping
+from .tokens import HEADING, S
 
 MINIMISE, MAXIMISE, CLOSE = "minimise", "maximise", "close"
 #: The width of a resizing grip along an edge, in pixels.
@@ -222,7 +223,9 @@ class DragStrip(QWidget):
         self.title = title
         self.maximises = maximises
         self.p = p
-        self.setFont(QFont(fonts.DISPLAY, 13))
+        title_font = QFont(fonts.DISPLAY)
+        title_font.setPointSizeF(HEADING.size)
+        self.setFont(title_font)
 
     def set_palette(self, p: Palette) -> None:
         self.p = p
@@ -288,7 +291,7 @@ class TopStrip(QWidget):
     def __init__(self, host: QWidget, window: QWidget, p: Palette) -> None:
         super().__init__(host)
         row = QHBoxLayout(self)
-        row.setContentsMargins(0, 0, 8, 0)
+        row.setContentsMargins(0, 0, S, 0)
         row.setSpacing(0)
         self.drag = DragStrip(window, p)
         # Short enough to stay above the title page's gilt frame.

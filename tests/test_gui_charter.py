@@ -19,11 +19,13 @@ from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 from screen_helpers import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
+from ars_magica_manager.covenant_charter import SealShown
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.charter import ClauseEntry, SealCell
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.markup_html import plain
+from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     CLAUSE_BROKEN,
@@ -110,6 +112,18 @@ def test_the_charter_shows_its_seals_preamble_and_clauses(app):
     # Grouped by section, in the book's order: the Oath before Member Rights.
     assert words.index("Oath of Covenant") < words.index("Member Rights")
     assert "Broken, 1210: Letters to Durenmar." in words
+
+
+def test_a_long_name_under_a_seal_stays_inside_its_cell(app):
+    shown = SealShown(
+        Character(id="h", name="Hieronymus Maximilianus of Tytalus", type="magus"),
+        CharterSeal("h", 1220, "Autumn"),
+    )
+    cell = SealCell(shown, PALETTES[0])
+    picture = cell.grab().toImage()
+    rows = range(2 * SealCell.RADIUS + 12, picture.height())
+    for x in (0, picture.width() - 1):
+        assert len({picture.pixelColor(x, y).name() for y in rows}) == 1, x
 
 
 def test_many_seals_wrap_onto_rows_instead_of_widening_the_page(app):

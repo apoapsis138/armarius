@@ -30,6 +30,7 @@ from .figures import fact_grid
 from .pages import page_header
 from .scenes_section import session_scenes_section
 from .sessions_section import PRINT, print_cast
+from .style.tokens import LABEL, VALUE, L, M, S
 from .themes import Palette
 from .widgets import scrolling_page, serif, text
 
@@ -51,11 +52,13 @@ def evening_section(saga: Saga, session: Session, p: Palette) -> QWidget:
 
     for heading, lines in groups:
         if heading:
-            plain(heading, "evening-scene", p["label"], serif(12.5, italic=True))
+            plain(heading, "evening-scene", p["label"], serif(VALUE, italic=True))
         for line in lines:
-            plain(line, "evening-line", p["foreground"], serif(12))
+            plain(line, "evening-line", p["foreground"], serif(LABEL))
     if not shown:
-        shown.append(text(session_sheet.NO_EVENING, p["dim"], serif(12.5, italic=True)))
+        shown.append(
+            text(session_sheet.NO_EVENING, p["dim"], serif(VALUE, italic=True))
+        )
     return section(session_sheet.EVENING, p, *shown, part=SESSION_EVENING_SECTION)
 
 
@@ -66,8 +69,8 @@ class SessionPage(QWidget):
         super().__init__()
         self.saga, self.session, self.run = saga, session, run
         column = QVBoxLayout(self)
-        column.setContentsMargins(18, 12, 12, 8)
-        column.setSpacing(8)
+        column.setContentsMargins(L, M, M, S)
+        column.setSpacing(S)
         header = page_header(
             session_sheet.title(session), session_sheet.subtitle(session), p, "season"
         )

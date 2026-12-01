@@ -37,6 +37,7 @@ from .editing import Chooser, RowVerb, Run, verb_buttons
 from .figures import fact_grid, prose
 from .medallions import empty_seal, member_seal
 from .ruled_entry import RuledEntry
+from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette
 from .widgets import FlowLayout, badge, edit_button, serif, text
 
@@ -91,25 +92,26 @@ class SealCell(QWidget):
             empty_seal(g, c, r, self.p)
         name = character.name.split(" of ")[0]
         f = QFont(pictures.SERIF)
-        f.setPointSizeF(10.5)
+        f.setPointSizeF(HINT.size)
         g.setFont(f)
         g.setPen(self.p["foreground"] if self.shown.seal else self.p["dim"])
         top = 2 * r + 12
-        g.drawText(
-            QRectF(0, top, self.width(), 18),
-            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            name,
-        )
+        self._line(g, top, name)
         f.setItalic(True)
-        f.setPointSizeF(9.5)
         g.setFont(f)
         g.setPen(self.p["label"] if self.shown.seal else self.p["dim"])
-        g.drawText(
-            QRectF(0, top + 17, self.width(), 18),
-            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
-            self._under(),
-        )
+        self._line(g, top + 17, self._under())
         g.end()
+
+    def _line(self, g: QPainter, top: float, words: str) -> None:
+        """`words` centred under the seal, cut short to the cell (the
+        tooltip has them whole)."""
+        room = self.width() - 2 * XS
+        g.drawText(
+            QRectF(XS, top, room, 18),
+            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
+            g.fontMetrics().elidedText(words, Qt.TextElideMode.ElideRight, room),
+        )
 
 
 #: A standing as the line under a seal says it.
@@ -140,11 +142,13 @@ def seal_row(saga: Saga, covenant: Covenant, p: Palette) -> QWidget:
     shown = cc.seals(saga, covenant)
     if not shown:
         row = QHBoxLayout(box)
-        row.setContentsMargins(0, 2, 0, 0)
-        row.addWidget(text("No magi yet to seal it.", p["dim"], serif(12, italic=True)))
+        row.setContentsMargins(0, XS, 0, 0)
+        row.addWidget(
+            text("No magi yet to seal it.", p["dim"], serif(LABEL, italic=True))
+        )
         return box
     rows = FlowLayout(box, spacing=4)
-    rows.setContentsMargins(0, 2, 0, 0)
+    rows.setContentsMargins(0, XS, 0, 0)
     for found in shown:
         rows.addWidget(SealCell(found, p))
     return box
@@ -171,28 +175,28 @@ class ClauseEntry(RuledEntry):
         number = text(
             cc.clause_mark(clause) if numbered else "§",
             p["dim"] if broken else p["heading"],
-            serif(20, bold=True),
+            serif(HEADING, bold=True),
         )
         number.setFixedWidth(40)
         number.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight)
         row.addWidget(number, 0, Qt.AlignmentFlag.AlignTop)
         column = QVBoxLayout()
-        column.setSpacing(3)
+        column.setSpacing(XS)
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(S)
         if not numbered:
             top.addWidget(
                 text(
                     clause.number.strip() or "—",
                     p["heading"],
-                    serif(12.5, bold=True, caps=True),
+                    serif(VALUE, bold=True, caps=True),
                 )
             )
         top.addWidget(
             text(
                 f"Agreed {cc.when(clause.year, clause.season)}",
                 p["label"],
-                serif(11, italic=True),
+                serif(HINT, italic=True),
             )
         )
         top.addStretch(1)
@@ -200,12 +204,12 @@ class ClauseEntry(RuledEntry):
         top.addWidget(badge(cc.status_words(clause), tone, p))
         column.addLayout(top)
         words = _quiet(TextBlock(cc.clause_text(clause), p))
-        words.setFont(serif(13.5))
+        words.setFont(serif(VALUE))
         column.addWidget(words)
         for extra in (cc.note_line(clause), cc.censure_line(saga, clause)):
             if extra:
                 note = _quiet(TextBlock(extra, p))
-                note.setFont(serif(12))
+                note.setFont(serif(LABEL))
                 column.addWidget(note)
         row.addLayout(column, 1)
 
@@ -295,7 +299,7 @@ def law_note(saga: Saga, covenant: Covenant, p: Palette) -> TextBlock:
             "End Membership removes them.[/]"
         )
     block = TextBlock("\n".join(lines), p)
-    block.setFont(serif(12))
+    block.setFont(serif(LABEL))
     return block
 
 
@@ -314,7 +318,7 @@ def charter_section(saga: Saga, covenant: Covenant, p: Palette, run: Run) -> QWi
         else text(
             "No preamble yet: Edit Charter to write its oath.",
             p["dim"],
-            serif(12.5, italic=True),
+            serif(VALUE, italic=True),
         ),
         law_note(saga, covenant, p),
         edits={"Edit Charter": lambda: run(charter_forms.charter_form(saga, covenant))},
@@ -334,13 +338,13 @@ def clauses_section(
     body = QWidget()
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
-    stack.setSpacing(2)
+    stack.setSpacing(XS)
     entries: list[ClauseEntry] = []
     indexes: list[int] = []
     for name, found in cc.grouped(charter):
         if name:
-            heading = text(name, p["heading"], serif(11.5, bold=True, caps=True))
-            heading.setContentsMargins(12, 8, 0, 0)
+            heading = text(name, p["heading"], serif(LABEL, bold=True, caps=True))
+            heading.setContentsMargins(M, S, 0, 0)
             stack.addWidget(heading)
         for index in found:
             entry = ClauseEntry(saga, charter.clauses[index], p)
@@ -356,7 +360,7 @@ def clauses_section(
     _choose_entries(entries, indexes, chooser)
     if not charter.clauses:
         stack.addWidget(
-            text("No clauses yet: Add the first.", p["dim"], serif(12.5, italic=True))
+            text("No clauses yet: Add the first.", p["dim"], serif(VALUE, italic=True))
         )
     more: list[RowVerb] = [
         (
