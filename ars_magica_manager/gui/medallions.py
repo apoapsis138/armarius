@@ -41,6 +41,7 @@ from .pictures import SERIF
 from .style.illumination import gold
 from .style.ornaments import Headpiece
 from .style.paper import shade
+from .style.tokens import LABEL
 from .themes import DRAWN, PIGMENTS, SEASON_PIGMENTS, Palette
 
 LEAD = QColor(DRAWN["lead"])
@@ -856,7 +857,7 @@ class Medallion(QWidget):
         )
         if self.caption:
             painter.setPen(QColor(self.p["heading"] if self.now else self.p["label"]))
-            f = _font(10, bold=self.now)
+            f = _font(LABEL.size, bold=self.now)
             f.setCapitalization(QFont.Capitalization.SmallCaps)
             painter.setFont(f)
             painter.drawText(

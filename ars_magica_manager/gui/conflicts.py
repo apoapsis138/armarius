@@ -48,7 +48,7 @@ from .style import gilding, illumination
 from .style.illumination import gold
 from .style.ornaments import gloss_box, ledger_entry
 from .style.paper import shade
-from .style.tokens import L, M, S
+from .style.tokens import HEADING, HINT, LABEL, VALUE, L, M, Role, S
 from .themes import DRAWN, PIGMENTS, Palette
 from .widgets import edit_button, scrolling_page
 
@@ -64,9 +64,11 @@ BESIEGER_ARMS = heraldic.Arms("Gules", "Per pale", "Argent", "Lion", "Or")
 STONE, STONE_DARK = QColor(DRAWN["stone"]), QColor(DRAWN["stone-dark"])
 
 
-def font(size: float, *, bold: bool = False, italic: bool = False) -> QFont:
+def font(size: float | Role, *, bold: bool = False, italic: bool = False) -> QFont:
+    """The book face at a type role's size (tokens); a bare number only
+    in drawn art (tests/test_type_tokens.py's ART)."""
     f = QFont(pictures.SERIF)
-    f.setPointSizeF(size)
+    f.setPointSizeF(size.size if isinstance(size, Role) else size)
     f.setBold(bold)
     f.setItalic(italic)
     return f
@@ -88,6 +90,19 @@ def _text(g: QPainter, at: QPointF, words: str, f: QFont, colour: str) -> None:
     g.setFont(f)
     g.setPen(QColor(colour))
     g.drawText(at, words)
+
+
+#: A fighter's Fatigue pips: one per level past Fresh.
+PIPS = len(FATIGUE_LEVELS) - 1
+
+
+def _pips(g: QPainter, fx: float, cy: float, level: int, colour: str) -> None:
+    """The Fatigue pips from `fx`, on the line `cy`, the first `level`
+    filled."""
+    for k in range(PIPS):
+        g.setPen(QPen(QColor(colour), 1))
+        g.setBrush(QBrush(QColor(colour)) if k < level else Qt.BrushStyle.NoBrush)
+        g.drawEllipse(QRectF(fx + k * 13, cy - 5, 10, 10))
 
 
 #: The breach ring's radius, and the gap between it and its label.
@@ -275,7 +290,7 @@ class FightHeader(QWidget):
             g,
             QPointF(rib.left() - 4, rib.top() - 7),
             "ORDER OF BLOWS",
-            font(9, bold=True),
+            font(LABEL, bold=True),
             p["label"],
         )
         self._seals(g, rib)
@@ -436,7 +451,7 @@ class FightBody(QWidget):
                 g,
                 QPointF(area.left(), y + 16),
                 "No combatants yet.",
-                font(12, italic=True),
+                font(VALUE, italic=True),
                 p["dim"],
             )
             y += 30
@@ -554,12 +569,21 @@ class FightBody(QWidget):
     ) -> None:
         p = self.p
         down = fighter.down()
-        f = font(11.5, italic=down)
+        f = font(VALUE, italic=down)
         name = fighter.name + ("  (vanguard)" if vanguard else "")
+        names = QRectF(row.left(), row.top(), row.width() * 0.4, row.height())
+        right = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight
+        room = names.width()
+        if fighter.combatant.out and not fighter.wounds.dead:
+            # Why the fighter is out goes beside the name, set right.
+            hint = font(HINT, italic=True)
+            out = _elided(fighter.combatant.out, hint, room / 2)
+            _boxed(g, names, out, hint, p["label"], right)
+            room -= QFontMetricsF(hint).horizontalAdvance(out) + 8
         _boxed(
             g,
-            QRectF(row.left(), row.top(), row.width() * 0.4, row.height()),
-            _elided(name, f, row.width() * 0.4),
+            names,
+            _elided(name, f, max(0.0, room)),
             f,
             p["dim"] if down else p["foreground"],
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -573,9 +597,10 @@ class FightBody(QWidget):
             ("H", w.heavy, 1, p["heading"]),
             ("I", 1 if w.incapacitated else 0, 1, p["heading"]),
         )
+        letters = font(LABEL)
         for letter, count, boxes, colour in bands:
-            _text(g, QPointF(x, cy + 4), letter, font(9), p["label"])
-            x += 9
+            _text(g, QPointF(x, cy + 4), letter, letters, p["label"])
+            x += QFontMetricsF(letters).horizontalAdvance(letter) + 2
             for k in range(max(boxes, count)):
                 box = QRectF(x, cy - 5, 10, 10)
                 g.setPen(QPen(QColor(colour), 1.1))
@@ -585,9 +610,15 @@ class FightBody(QWidget):
                 g.drawRect(box)
                 x += 12
             x += 6
+        fx = row.right() - PIPS * 13
         if w.dead:
-            _text(g, QPointF(x, cy + 4), "Dead", font(10, bold=True), p["heading"])
-            x += 34
+            # "Dead" in the pips' place, set right in the room the wound
+            # boxes leave (at least the pips' own, should many wounds fill
+            # the row).
+            left = min(x, fx)
+            column = QRectF(left, row.top(), row.right() - left, row.height())
+            _boxed(g, column, "Dead", font(HINT, bold=True), p["heading"], right)
+            return
         holder = (
             fighter.character if fighter.character is not None else fighter.combatant
         )
@@ -596,22 +627,7 @@ class FightBody(QWidget):
             if holder.fatigue_level in FATIGUE_LEVELS
             else 0
         )
-        fx = row.right() - 5 * 13
-        for k in range(len(FATIGUE_LEVELS) - 1):
-            pip = QRectF(fx + k * 13, cy - 5, 10, 10)
-            g.setPen(QPen(QColor(p["text-accent"]), 1))
-            g.setBrush(
-                QBrush(QColor(p["text-accent"])) if k < level else Qt.BrushStyle.NoBrush
-            )
-            g.drawEllipse(pip)
-        if fighter.combatant.out:
-            _text(
-                g,
-                QPointF(fx - 70, cy + 4),
-                fighter.combatant.out,
-                font(10, italic=True),
-                p["label"],
-            )
+        _pips(g, fx, cy, level, p["text-accent"])
 
     def _blow(self, g: QPainter, rect: QRectF) -> None:
         p, fight = self.p, self.fight
@@ -678,7 +694,7 @@ class FightBody(QWidget):
             g,
             QPointF(area.left(), area.top() + 30),
             heading,
-            font(16, bold=True),
+            font(HEADING, bold=True),
             p["heading"],
         )
         y = area.top() + 56
@@ -688,7 +704,7 @@ class FightBody(QWidget):
                 g,
                 QPointF(area.left() + 4, y),
                 "Nothing yet.",
-                font(12, italic=True),
+                font(VALUE, italic=True),
                 p["dim"],
             )
         for entry in entries:
@@ -699,8 +715,8 @@ class FightBody(QWidget):
             _text(
                 g,
                 QPointF(area.left() + 18, y),
-                _elided(words, font(12), area.width() - 24),
-                font(12),
+                _elided(words, font(VALUE), area.width() - 24),
+                font(VALUE),
                 p["foreground"],
             )
             y += 22
@@ -994,13 +1010,13 @@ class SiegeBody(QWidget):
         far in, the words, whether it opens an event)."""
         rows: list[tuple[float, str, bool]] = []
         for event in self.siege.events:
-            head = _wrapped(f"Day {event.day}: {event.text}", font(12), width - 24)
+            head = _wrapped(f"Day {event.day}: {event.text}", font(VALUE), width - 24)
             rows += [(18, line, i == 0) for i, line in enumerate(head)]
             for working in event.lines:
                 rows += [
                     (34 if i == 0 else 46, line, False)
                     for i, line in enumerate(
-                        _wrapped(working, font(10.5, italic=True), width - 52)
+                        _wrapped(working, font(HINT, italic=True), width - 52)
                     )
                 ]
         return rows
@@ -1430,7 +1446,7 @@ class SiegeBody(QWidget):
             g,
             QPointF(area.left(), area.top() + 6),
             "The chronicle",
-            font(16, bold=True),
+            font(HEADING, bold=True),
             p["heading"],
         )
         y = area.top() + 32
@@ -1439,7 +1455,7 @@ class SiegeBody(QWidget):
                 g,
                 QPointF(area.left() + 4, y),
                 "No event played yet.",
-                font(12, italic=True),
+                font(VALUE, italic=True),
                 p["dim"],
             )
         for indent, words, opens in self._chronicle_rows(area.width()):
@@ -1448,7 +1464,7 @@ class SiegeBody(QWidget):
                 g.setPen(Qt.PenStyle.NoPen)
                 g.drawEllipse(QRectF(area.left() + 4, y - 8, 6, 6))
             heading = indent == 18
-            f = font(12) if heading else font(10.5, italic=True)
+            f = font(VALUE) if heading else font(HINT, italic=True)
             colour = p["foreground"] if heading else p["label"]
             _text(g, QPointF(area.left() + indent, y), words, f, colour)
             y += CHRONICLE_LINE

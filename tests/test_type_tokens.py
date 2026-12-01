@@ -20,9 +20,9 @@ _NUMBER = r"(\d+(?:\.\d+)?)"
 #: A size or spacing given as a number where a token belongs.
 #: Each pattern's group is the number; a call may wrap over lines.
 _SINGLE = (
-    re.compile(
-        rf"\b(?:serif|heading|title|small_caps|heading_font|title_font)\(\s*{_NUMBER}"
-    ),
+    re.compile(rf"\b(?:serif|heading|title|small_caps)\(\s*{_NUMBER}"),
+    # Any font helper: font(9), _font(10), number_font(11), heading_font(15).
+    re.compile(rf"\b\w*font\(\s*{_NUMBER}"),
     re.compile(rf"\.set(?:PointSizeF?|PixelSize)\(\s*{_NUMBER}"),
     re.compile(rf"\bQFont\([^()]*,\s*{_NUMBER}\s*\)"),
     re.compile(rf"font-size\s*:\s*{_NUMBER}\s*(?:pt|px)"),
@@ -53,8 +53,21 @@ ART: dict[str, str] = {
     "research.py::ChartStrip": "the chart strip's marks are drawn to it",
     "season_panel.py::SeasonDial": "the season dial's words are drawn to it",
     "conflicts.py::gauge": "a battle gauge's caption is drawn to the gauge",
+    "conflicts.py::illuminated_title": "the title's line is set to its initial",
+    "conflicts.py::FightHeader._seals": "a seal's name is drawn to the ribbon",
+    "conflicts.py::FightBody._side": "a side's name is drawn beside its shield",
+    "conflicts.py::FightBody._card": "a unit's ledger entry is drawn to its rows",
+    "conflicts.py::FightBody._blow": "The Blow is drawn in its gloss box",
     "conflicts.py::SiegeHeader": "the siege header's marks are drawn to it",
     "conflicts.py::SiegeBody._force": "a siege force's figure is drawn to it",
+    "conflicts.py::SiegeBody._castle": "the castle's plan is drawn to its walls",
+    "conflicts.py::SiegeBody._mine": "a mine is drawn on the castle's plan",
+    "conflicts.py::SiegeBody._rose": "the plan's compass rose is drawn to it",
+    "conflicts.py::SiegeBody._wall": "a wall's breach is drawn on the plan",
+    "conflicts.py::SiegeBody._engines": "the engines are drawn beside the plan",
+    "chronicle_pane.py::_outcome": "a roll's total is set largest, as a figure",
+    "chronicle_pane.py::Strip.paintEvent": "the strip's count is drawn in its seal",
+    "handout_print.py": "a printed handout is set in print points",
     "settings_window.py::sample": "a theme's sample is a small drawn picture",
 }
 
@@ -150,8 +163,14 @@ def test_the_scan_finds_aliases_pixel_sizes_and_wrapped_calls():
         "label.setFont(serif(LABEL))\n"
         "view.setViewportMargins(0, 0, 8, 0)\n"
         "inner = QMargins(2, 2, 2, 2)\n"
+        "f = font(9, bold=True)\n"
+        "g = _font(10)\n"
+        "h = number_font(\n"
+        "    11, bold=False\n"
+        ")\n"
+        "plain = QFont(fonts.UI)\n"
     )
-    assert _raw_lines(text) == [1, 2, 3, 4, 9, 10]
+    assert _raw_lines(text) == [1, 2, 3, 4, 9, 10, 11, 12, 13]
 
 
 def test_art_names_files_and_classes_that_exist():

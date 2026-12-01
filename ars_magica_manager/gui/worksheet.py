@@ -35,7 +35,7 @@ from ..tables import Table
 from .character_sheet import TextBlock, aligned_parts, is_aligned
 from .editing import Chooser, Run, hint_line, section, verb_buttons
 from .figures import fact_grid
-from .markup_html import plain
+from .markup_html import plain, to_html
 from .pages import page_header
 from .style.tokens import LABEL, VALUE, XS, L, M, S
 from .themes import Palette
@@ -282,11 +282,17 @@ def budget_view(words: str, p: Palette) -> QWidget:
 def _run_view(kind: str, lines: list[str], p: Palette) -> QWidget:
     """One run of a budget's lines, by its kind (budget_view)."""
     if kind == "aligned":
-        facts = [
-            Fact(label, plain(value).strip())
-            for label, value in map(aligned_parts, lines)
-        ]
-        return fact_grid(facts, p)
+        parts = list(map(aligned_parts, lines))
+        facts = [Fact(label, plain(value).strip()) for label, value in parts]
+        grid = fact_grid(facts, p)
+        # A value's own markup (a total's bold) stays: fact_grid sets plain
+        # words, each fact's label then its value.
+        values = grid.findChildren(QLabel)[1::2]
+        for shown, fact, (_, value) in zip(values, facts, parts, strict=True):
+            if value.strip() != fact.value and not fact.missing:
+                shown.setTextFormat(Qt.TextFormat.RichText)
+                shown.setText(to_html(value.strip(), p))
+        return grid
     if kind == "columns":
         return TextBlock("\n".join(lines), p, mono=True)
     return book_text("\n".join(lines), p)
@@ -334,7 +340,7 @@ class MeterBar(QWidget):
             meter.label,
         )
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(p["panel"]))
+        painter.setBrush(QColor(p["track"]))
         painter.drawRoundedRect(track, 6, 6)
         share = 1.0 if meter.total <= 0 else min(meter.spent / meter.total, 1.0)
         if meter.spent > 0:
