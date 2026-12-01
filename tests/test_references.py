@@ -19,6 +19,7 @@ from ars_magica_manager import (
     references,
     transfer,
 )
+from ars_magica_manager.catalog_filters import Facet
 from ars_magica_manager.commands import (
     Act,
     Choose,
@@ -26,6 +27,7 @@ from ars_magica_manager.commands import (
     Go,
     Picked,
     Refuse,
+    bar,
     heading,
 )
 from ars_magica_manager.forms import go_to as go_to_forms
@@ -164,6 +166,18 @@ def test_go_to_lists_what_the_page_names_and_ends_with_go():
     studium = saga.neighbour("studium")
     assert studium is not None
     assert isinstance(go_to_forms.go_to(saga, studium), Refuse)
+
+
+def test_go_tos_filter_reads_any_name() -> None:
+    # "Any named as" reads badly: Go To's one filter says "Any name".
+    saga = _court()
+    coven = saga.neighbour("coven")
+    assert coven is not None
+    step = go_to_forms.go_to(saga, coven)
+    assert isinstance(step, Choose)
+    (named_as,) = bar(step, step.choices())
+    assert named_as.name == go_to_forms.NAMED_AS
+    assert isinstance(named_as, Facet) and named_as.prompt == "Any name"
 
 
 def test_a_links_row_opens_the_record_it_points_at():

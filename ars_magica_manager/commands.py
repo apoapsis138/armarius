@@ -161,8 +161,9 @@ class Choose:
     #: The filters offered above the list, in order, each narrowing it to
     #: the entries with the value chosen (Choice.facets). A catalog picker
     #: gives none: it takes its catalog's from catalog_filters.CATALOGS
-    #: (`bar`). A filter heads nothing: only `headings` does.
-    filters: tuple[str, ...] = ()
+    #: (`bar`). A filter heads nothing: only `headings` does. Each is a
+    #: name, or a Facet declared with its own words ("Any name").
+    filters: tuple[str | Facet, ...] = ()
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
@@ -283,7 +284,9 @@ def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
     if declared is not None:
         return declared.filters
     if step.filters:
-        return tuple(Facet(name) for name in step.filters)
+        return tuple(
+            each if isinstance(each, Facet) else Facet(each) for each in step.filters
+        )
     if step.kind is PickerKind.RECORD:
         every = [*choices, *(step.others() if step.others is not None else ())]
         if len(filter_values(every, KIND)) > 1:

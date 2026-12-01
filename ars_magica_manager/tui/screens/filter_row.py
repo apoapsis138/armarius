@@ -26,7 +26,6 @@ from ...catalog_filters import (
     Filter,
     LevelRange,
     Tick,
-    any_label,
     clamp_level,
     count,
 )
@@ -134,13 +133,13 @@ class FilterRow(Vertical):
                     )
                     select: Select[str] = Select(
                         [(escape(words), v) for words, v in values],
-                        prompt=any_label(each.name),
+                        prompt=each.prompt,
                         id=key,
                         compact=True,
                         **kept,
                     )
                     # Never narrower than its "Any …" whole.
-                    select.styles.min_width = len(any_label(each.name)) + SELECT_CHROME
+                    select.styles.min_width = len(each.prompt) + SELECT_CHROME
                     # One value or none narrows nothing (Facet.shows):
                     # hidden.
                     select.display = each.shows([v for _words, v in values])

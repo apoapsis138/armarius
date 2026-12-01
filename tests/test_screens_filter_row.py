@@ -439,6 +439,27 @@ async def test_a_search_matches_each_word_typed_in_any_order_as_the_desktop() ->
         assert await wait_until(pilot, lambda: picker.shown_ids() == ["choice-0"])
 
 
+async def test_a_filters_drop_down_starts_on_its_own_words() -> None:
+    labels = ("Ruler", "Liege", "Place", "Claimant", "Links")
+    step = Choose(
+        "Go To",
+        lambda: [
+            commands.Choice(f"{each} 0", each, facets=(("Named as", each),))
+            for each in labels
+        ],
+        commands.Picked,
+        filters=(cf.Facet("Named as", any_words="Any name"),),
+        kind=commands.PickerKind.RECORD,
+    )
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        select = picker.query_one("#choose-filter-0", Select)
+        assert select.prompt == "Any name"
+
+
 async def test_f3_is_left_off_a_picker_it_would_add_nothing_to() -> None:
     # Flambeau's Puissant Perdo or Ignem, both in play: nothing to add.
     saga = _sample_saga_with_covenant()
