@@ -224,10 +224,7 @@ def hides_any() -> bool:
 def hidden(entry: Any) -> bool:
     """Whether the saga in use doesn't offer `entry`: its catalog is hidden
     (the saga's own entries excepted) or the entry is. A picker treats it
-    like an entry from a book out of play. A (definition, bonus) pair, as
-    the Shape & Material picker lists them, is its definition's."""
-    if isinstance(entry, tuple):
-        entry = entry[0]
+    like an entry from a book out of play."""
     found = _HIDDEN.get(type(entry))
     if found is None:
         return False
