@@ -124,6 +124,21 @@ def test_every_catalog_a_picker_names_is_in_the_registry():
     )
 
 
+def test_every_catalog_picker_writes_its_catalogs_name():
+    # A name written where the picker is built, so the registry checks
+    # above can read it; Hide an entry declares its own, with no filters.
+    unwritten = [
+        where
+        for where, call in _chooses()
+        if _kind(call) == "CATALOG"
+        and not isinstance(_keywords(call).get("catalog"), ast.Constant)
+    ]
+    assert not unwritten, "a catalog picker's catalog= is not written out: " + (
+        "; ".join(unwritten)
+    )
+    assert CATALOGS["catalog_entries"].filters == ()
+
+
 def test_only_the_activity_picker_lists_recent_entries():
     recent = [where for where, call in _chooses() if "recent" in _keywords(call)]
     assert [where.split(":")[0] for where in recent] == ["forms/activity.py"]
@@ -193,6 +208,43 @@ def test_a_questions_default_is_one_of_its_answers():
         Confirm("Delete the story?", print, default="Keep")
     kept = Confirm("Delete the story?", print, others=(Answer("Keep", print),))
     assert replace(kept, default="Keep").default == "Keep"
+
+
+def test_a_questions_default_is_its_place_among_its_answers():
+    # One index both front-ends read: None is Cancel (or No), 0 the main
+    # answer, then the others in order.
+    plain = Confirm("Delete the story?", print)
+    assert plain.default_index is None
+    kept = Confirm(
+        "Delete the story?",
+        print,
+        yes_label="Delete Both",
+        others=(Answer("Delete Story", print), Answer("Keep", print)),
+        default="Keep",
+    )
+    assert kept.default_index == 2
+    skipped = Confirm(
+        "A book named On Flame is already in the saga.",
+        print,
+        yes_label="Skip",
+        others=(Answer("Duplicate", print),),
+        default="Skip",
+    )
+    assert skipped.default_index == 0
+
+
+@pytest.mark.parametrize("main", ["Delete", "Overwrite", "Replace", "Delete Both"])
+def test_a_question_that_deletes_or_overwrites_never_defaults_to_it(main: str):
+    # Enter takes the answer that changes nothing (Cancel, Skip or Keep),
+    # never the one that deletes or overwrites.
+    with pytest.raises(ValueError, match="changes nothing"):
+        Confirm(
+            "Delete the story?",
+            print,
+            yes_label=main,
+            others=(Answer("Keep", print),),
+            default=main,
+        )
 
 
 def test_a_plain_question_answered_the_other_way_runs_nothing():

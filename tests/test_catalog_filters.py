@@ -520,6 +520,13 @@ def test_the_bars_words():
     assert cf.nothing_matches(can_show_more=False) == (
         "Nothing matches: clear the filters."
     )
+    # A list with no filters, as Find's, has none to clear.
+    assert cf.nothing_matches(can_show_more=False, filtered=False) == (
+        "Nothing matches."
+    )
+    assert cf.nothing_matches(can_show_more=True, filtered=False) == (
+        "Nothing matches: tick Show everything."
+    )
     assert not cf.as_chips(["Ritual"])
     assert cf.as_chips(["Virtue", "Flaw", "Quality", "Inferiority"])
     assert not cf.as_chips(list(arts.TECHNIQUES))

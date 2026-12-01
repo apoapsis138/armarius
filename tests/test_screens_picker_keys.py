@@ -107,7 +107,7 @@ async def test_a_long_row_is_one_line_ending_in_an_ellipsis():
         assert second == "Short"
 
 
-async def test_nothing_matching_with_no_show_everything_says_clear_the_filters():
+async def test_nothing_matching_in_find_which_has_no_filters_says_just_that():
     saga = Saga(id="s", name="S", characters=[Character("m", "Magus", "magus")])
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
@@ -118,11 +118,21 @@ async def test_nothing_matching_with_no_show_everything_says_clear_the_filters()
         rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
 
         assert await wait_until(
-            pilot,
-            lambda: (
-                rows.render_line(0).text.strip()
-                == "Nothing matches: clear the filters."
-            ),
+            pilot, lambda: rows.render_line(0).text.strip() == "Nothing matches."
+        )
+
+
+async def test_nothing_matching_in_hide_an_entry_which_has_no_filters_says_just_that():
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = CatalogEntryPickerScreen(Saga(id="s", name="S"), "spells")
+        app.push_screen(picker)
+        await _wait_for_picker_ready(pilot, app)
+        picker.query_one("#picker-search", Input).value = "zzqx"
+        rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
+
+        assert await wait_until(
+            pilot, lambda: rows.render_line(0).text.strip() == "Nothing matches."
         )
 
 

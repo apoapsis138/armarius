@@ -191,6 +191,9 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         if self.filters:
             yield self.row
 
+    def _has_filters(self) -> bool:
+        return bool(self.filters and self.row.shown())
+
     async def _refilter(self) -> None:
         await self._render_list(self.query_one("#picker-search", Input).value)
 
@@ -358,7 +361,7 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
             yes_label=step.yes_label,
             yes_variant="error" if deletes else "primary",
             other_labels=step.labels[1:],
-            default_label=step.default,
+            default_index=step.default_index,
         )
 
         def handle_confirmed(confirmed: bool | None) -> None:

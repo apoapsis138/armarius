@@ -99,7 +99,8 @@ def test_a_click_on_find_and_on_a_match_opens_it_and_esc_closes(app):
     finder = _open_finder(window)
     QTest.keyClicks(finder.field, "no such record anywhere")
     assert finder.shown() == []
-    assert finder.more.text() == "No record has that name."
+    # The words every list says, less the filters Find hasn't got.
+    assert finder.more.text() == "Nothing matches."
     QTest.keyClick(finder.field, Qt.Key.Key_Escape)
     assert not finder.isVisible()
     assert isinstance(window.page(), CovenantPage)  # Esc only closed Find

@@ -258,6 +258,11 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         """Widgets between the list and the Cancel button."""
         yield from ()
 
+    def _has_filters(self) -> bool:
+        """Whether a filter is on show to clear, for the words a list
+        that matches nothing says (Find has none)."""
+        return False
+
     def _candidates(self) -> list[EntryT]:
         """The entries the filters let through, before the search text:
         those from books in play, unless F3 lists the others too."""
@@ -385,7 +390,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self._show_details(matches[0] if matches else None)
         if not matches:
             more = self._narrowed and not self._show_other_books
-            option_list.add_option(Option(escape(nothing_matches(more)), disabled=True))
+            said = nothing_matches(more, filtered=self._has_filters())
+            option_list.add_option(Option(escape(said), disabled=True))
             return
 
         options = []
