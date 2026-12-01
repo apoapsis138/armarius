@@ -1,6 +1,6 @@
-"""The Lab Texts database: a laboratory's Lab Texts as a table
-that can be filtered, with what each one records and how it stands for one
-reader (the laboratory's owner).
+"""The Lab Texts database: a laboratory's Lab Texts as a table (searched
+and filtered as a page list: page_lists.LAB_TEXTS), with what each one
+records and how it stands for one reader (the laboratory's owner).
 
 A Lab Text is a Book of type "Lab Text" with a kind (models.LAB_TEXT_KINDS).
 A spell's text takes its Technique, Form and level from the spell; any other
@@ -183,75 +183,6 @@ def short_copy(saga: Saga, reader: Character | None, book: Book) -> str:
     if "decode" in text:
         return "decode 1st"
     return "-"
-
-
-# ------------------------------------------------------------------ filter
-
-
-@dataclass(frozen=True)
-class Filter:
-    """What the table is narrowed to ("" / None: anything)."""
-
-    kind: str = ""
-    technique: str = ""
-    form: str = ""
-    min_level: int | None = None
-    max_level: int | None = None
-    readable: bool = False
-
-    @property
-    def active(self) -> bool:
-        return self != Filter()
-
-    def describe(self) -> str:
-        """ "Spell, Creo, level 10-25, readable" ("" when nothing is set)."""
-        parts = [p for p in (self.kind, self.technique, self.form) if p]
-        if self.min_level is not None and self.max_level is not None:
-            parts.append(f"level {self.min_level}-{self.max_level}")
-        elif self.min_level is not None:
-            parts.append(f"level {self.min_level}+")
-        elif self.max_level is not None:
-            parts.append(f"level up to {self.max_level}")
-        if self.readable:
-            parts.append("readable")
-        return ", ".join(parts)
-
-
-def filter_problem(wanted: Filter) -> str | None:
-    if (
-        wanted.min_level is not None
-        and wanted.max_level is not None
-        and wanted.min_level > wanted.max_level
-    ):
-        return "The lowest level is above the highest."
-    return None
-
-
-def matches(saga: Saga, reader: Character | None, book: Book, wanted: Filter) -> bool:
-    technique, form = arts(saga, book)
-    size = level(saga, book)
-    return (
-        (not wanted.kind or kind(book) == wanted.kind)
-        and (not wanted.technique or technique == wanted.technique)
-        and (not wanted.form or form == wanted.form)
-        and (wanted.min_level is None or size >= wanted.min_level)
-        and (wanted.max_level is None or size <= wanted.max_level)
-        and (not wanted.readable or can_use(reader, book))
-    )
-
-
-def filtered(
-    saga: Saga, reader: Character | None, texts: list[Book], wanted: Filter
-) -> list[Book]:
-    return [b for b in texts if matches(saga, reader, b, wanted)]
-
-
-def title(shown: int, total: int, wanted: Filter) -> str:
-    """The section's title: "Lab Texts (7)", or "Lab Texts (3 of 7: Spell,
-    readable)" while filtered."""
-    if not wanted.active:
-        return f"Lab Texts ({total})"
-    return f"Lab Texts ({shown} of {total}: {wanted.describe()})"
 
 
 # ------------------------------------------------------------------- table

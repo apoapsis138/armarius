@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QApplication
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
-from ars_magica_manager import saga_index, storage, stores, viewing
+from ars_magica_manager import saga_index, settings, storage, stores, viewing
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
@@ -217,7 +217,7 @@ def test_the_storyguides_find_opens_a_book_or_device_in_its_store(app):
     window = MainWindow(saga_ids=[saga.id])
     window.resize(1400, 900)
     window.show()
-    StorePage.remembered["armarium"] = stores.Filter(kind="Tractatus")
+    settings.update_settings(page_filters={stores.ARMARIUM: {"type": "Tractatus"}})
     found = {e.name: e for e in saga_index.entries(saga)}
     for name, title in (
         ("Quires Lost", "The Armarium"),
@@ -230,5 +230,4 @@ def test_the_storyguides_find_opens_a_book_or_device_in_its_store(app):
         assert isinstance(page, StorePage), name
         assert page.store.title == title
         assert page.codex.inspector.title.text() == name, name
-    StorePage.remembered.clear()
     window.close()

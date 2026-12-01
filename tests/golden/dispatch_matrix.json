@@ -1193,7 +1193,7 @@
         "e": "notice: No books here yet.",
         "d": "notice: No books here yet.",
         "m": "(disabled)",
-        "slash": "FieldsDialog: Filter Lab Texts"
+        "slash": "(nothing)"
       }
     },
     "SheetSection#section-lab-books": {
@@ -3419,7 +3419,7 @@
         "e": "FieldsDialog: Edit Summa",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Summa",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     }
   },
@@ -3431,7 +3431,7 @@
         "e": "FieldsDialog: Edit an Enchanted Device",
         "d": "ConfirmScreen",
         "m": "FieldsDialog: Give Wand",
-        "slash": "(disabled)"
+        "slash": "(nothing)"
       }
     }
   }

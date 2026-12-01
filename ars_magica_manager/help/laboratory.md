@@ -750,17 +750,23 @@ The laboratory's Lab Texts, as a table with each text's kind, Arts, level,
 author and whether the owner can use it. A Lab Text is added like a book.
 Inventing a spell, instilling an effect and a Longevity Ritual each write
 one here when the season is advanced.
+
+A search box and a row of filters sit over the table. The search looks in
+each text's name, spell and author. The filters narrow it by **Kind**,
+**Technique**, **Form** and a **Level** from and to, and **Readable only**
+keeps the texts the owner can use. **Clear filters** puts them all back,
+and the count says how many texts are listed of those the laboratory has.
+The filters, not the search, are kept on this computer and come back the
+next time the app opens, for every laboratory, never in the saga.
 <!-- tui -->
-`/` filters the table by kind, Technique, Form, level, and to texts the
-owner can read.
+`/` moves to the search box.
 
 Perform Ritual in More (`m`) performs a Longevity Ritual again from its
 text at once. It takes vis but no season.
 <!-- /tui -->
 <!-- gui -->
-The bar above the table narrows it by kind, Technique, Form and level, and
-**Readable only** to texts the owner can read. **Texts Read**, beside Add,
-Edit and Delete, sets whose texts the owner reads.
+**Texts Read**, beside Add, Edit and Delete, sets whose texts the owner
+reads.
 
 **Perform Ritual**, a button on the [Planning](help:tab-lab-planning) list
 in the Seasons chapter, performs a Longevity Ritual again from its text at

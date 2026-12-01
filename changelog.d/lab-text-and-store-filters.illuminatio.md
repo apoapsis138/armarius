@@ -1,0 +1,1 @@
+**Search Lab Texts, the Armarium and the Custodia.** Each has the spell pages' filter bar, on the desktop and in the terminal: a search box, a count, Clear filters, and its own filters (Kind, Arts, Level and Readable only; Holder and Type). The filters you choose come back the next time the app opens.

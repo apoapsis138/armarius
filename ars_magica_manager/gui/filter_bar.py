@@ -48,7 +48,8 @@ SHRINK_TO = 48
 class FilterBar(QWidget):
     """Search, the count and `filters` over `choices`: `changed` is called
     whenever the search or a filter changes. `controls` holds each filter's
-    control by its name (a level range's as its From and To)."""
+    control by its name (a level range's as its From and To). With `chips`
+    False every facet is a drop-down."""
 
     def __init__(
         self,
@@ -56,10 +57,13 @@ class FilterBar(QWidget):
         choices: Sequence[Choice],
         p: Palette,
         changed: Callable[[], None],
+        *,
+        chips: bool = True,
     ) -> None:
         super().__init__()
         self.p = p
         self.filters = tuple(filters)
+        self._as_chips = chips
         self._changed = changed
         self._chosen: dict[str, Any] = blank(self.filters)
         column = QVBoxLayout(self)
@@ -117,7 +121,7 @@ class FilterBar(QWidget):
     def _add(self, each: Filter, found: list[str]) -> None:
         if isinstance(each, Facet):
             values = each.values(found)
-            if cf.as_chips(values):
+            if self._as_chips and cf.as_chips(values):
                 holder = QWidget()
                 QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
                 self.controls[each.name] = holder
@@ -296,7 +300,7 @@ def page_list_bar(
         show(shown)
         bar.show_count(len(shown), len(entries))
 
-    bar = FilterBar(page.filters, listed(), p, changed)
+    bar = FilterBar(page.filters, listed(), p, changed, chips=page.chips)
     bar.search.setPlaceholderText(search_prompt(page.things))
     for widget in beside:
         bar.add_to_row(widget)
