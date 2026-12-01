@@ -144,6 +144,15 @@ def edit_button(
     return button
 
 
+def rule(p: Palette) -> QWidget:
+    """A thin line across, in the theme's rule colour: between parts of a
+    card, or rows of a list."""
+    line = QLabel()
+    line.setFixedHeight(1)
+    line.setStyleSheet(f"background:{p['rule']}")
+    return line
+
+
 #: The property a button that asks a menu carries: the menu's anchor
 #: (commands.Choose.anchor), which forms.anchor_button finds it by.
 ANCHOR = "menu-anchor"
@@ -699,10 +708,7 @@ class Inspector(QFrame):
         column.addLayout(top)
         self.subtitle = text("", p["label"], serif(HINT, italic=True), wrap=True)
         column.addWidget(self.subtitle)
-        rule = QFrame()
-        rule.setFixedHeight(1)
-        rule.setStyleSheet(f"background:{p['rule']}")
-        column.addWidget(rule)
+        column.addWidget(rule(p))
         self.body = QLabel()
         self.body.setFont(serif(VALUE))
         self.body.setTextFormat(Qt.TextFormat.RichText)

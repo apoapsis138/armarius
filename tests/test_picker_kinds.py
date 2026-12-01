@@ -14,8 +14,17 @@ from typing import Any
 import pytest
 from screen_helpers import _sample_saga_with_covenant
 
-from ars_magica_manager import fights, references, scenes
-from ars_magica_manager.catalog_filters import CATALOGS, KIND, Facet
+from ars_magica_manager import atlas, fights, references, saga_content, scenes
+from ars_magica_manager.catalog_filters import (
+    CATALOGS,
+    KIND,
+    NOTHING_MATCHES,
+    NOTHING_MATCHES_ALL_SHOWN,
+    NOTHING_MATCHES_SHOW_MORE,
+    NOTHING_MATCHES_UNFILTERED,
+    Facet,
+    nothing_listed,
+)
 from ars_magica_manager.commands import (
     OTHER,
     Answer,
@@ -37,19 +46,55 @@ from ars_magica_manager.commands import (
 )
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import go_to, travel
+from ars_magica_manager.forms import virtue as virtue_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.forms.neighbour import choose_ruler
 from ars_magica_manager.memberships import choose_member
 from ars_magica_manager.models import (
     CREATURE_FIGHTER,
+    Book,
     Character,
     Combatant,
     Creature,
+    Laboratory,
     Link,
     Neighbour,
     Saga,
 )
+from ars_magica_manager.record_links import CHARACTERS, MAPS_KIND, SHOWABLE
 
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
+
+
+@pytest.mark.parametrize(
+    ("side", "said"),
+    [
+        ("Virtue", "No more Virtues to take."),
+        ("Flaw", "No more Flaws to take."),
+        (None, "No more Virtues or Flaws to take."),
+    ],
+)
+def test_an_empty_add_virtue_or_flaw_names_the_side_it_adds(
+    side: str | None, said: str
+) -> None:
+    lab = Laboratory(id="lab", covenant_id=None, name="Tower")
+    saga = Saga(id="s", name="S", laboratories=[lab])
+    magus = Character(id="m", name="M", type="magus")
+    for owner in (lab, magus):
+        add = virtue_forms.virtue_flaw_ops(saga, owner, side).add
+        assert add is not None
+        step = add()
+        assert isinstance(step, Choose) and step.empty == said, owner
+
+
+def test_a_spell_picker_over_every_spell_does_not_blame_the_books_in_play() -> None:
+    # It lists every spell whatever its book: empty only when none exist.
+    from ars_magica_manager.tui.screens.pickers import SpellChooserScreen
+
+    assert SpellChooserScreen.EMPTY_MESSAGE == "No spells to choose."
+    source = (ROOT / "forms" / "library.py").read_text(encoding="utf-8")
+    assert "No spells are in play." not in source
+
 
 #: What a menu leaves out: it is a short fixed set, not a list to narrow.
 NOT_ON_A_MENU = {"filters", "recent", "others"}
@@ -141,19 +186,95 @@ def test_every_catalog_a_picker_names_is_in_the_registry():
     )
 
 
+#: The one catalog picker whose catalog is passed in, not written out:
+#: Hide an entry, which lists whichever shared catalog the user chose,
+#: under that catalog's own name (a Choose refuses one the registry lacks).
+CATALOG_PASSED_IN = {"forms/saga_content.py"}
+
+
 def test_every_catalog_picker_writes_its_catalogs_name():
     # A name written where the picker is built, so the registry checks
-    # above can read it; Hide an entry declares its own, with no filters.
+    # above can read it.
     unwritten = [
         where
         for where, call in _chooses()
         if _kind(call) == "CATALOG"
         and not isinstance(_keywords(call).get("catalog"), ast.Constant)
+        and where.split(":")[0] not in CATALOG_PASSED_IN
     ]
     assert not unwritten, "a catalog picker's catalog= is not written out: " + (
         "; ".join(unwritten)
     )
-    assert CATALOGS["catalog_entries"].filters == ()
+
+
+def test_every_shared_catalog_hide_an_entry_lists_is_in_the_registry():
+    assert set(saga_content.CATALOGS) <= set(CATALOGS)
+
+
+def _written_sentences(value: ast.expr) -> list[str]:
+    """The sentences an expression writes out: a string, an f-string (each
+    value it fills in read as "X") or either branch of an `a if b else c`;
+    nothing for a name passed on."""
+    if isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return [value.value]
+    if isinstance(value, ast.JoinedStr):
+        return [
+            "".join(
+                part.value if isinstance(part, ast.Constant) else "X"
+                for part in value.values
+            )
+        ]
+    if isinstance(value, ast.IfExp):
+        return [*_written_sentences(value.body), *_written_sentences(value.orelse)]
+    return []
+
+
+def _empty_sentences() -> list[tuple[str, str]]:
+    """Every empty-list sentence written for a picker: a Choose's `empty`,
+    an `empty_message` passed on, or a terminal picker's EMPTY_MESSAGE."""
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            values: list[ast.expr] = []
+            if isinstance(node, ast.Call) and _called(node) == "Choose":
+                values = [k.value for k in node.keywords if k.arg == "empty"]
+            elif isinstance(node, ast.Call):
+                values = [k.value for k in node.keywords if k.arg == "empty_message"]
+            elif (
+                isinstance(node, ast.AnnAssign)
+                and isinstance(node.target, ast.Name)
+                and node.target.id == "EMPTY_MESSAGE"
+                and node.value is not None
+            ):
+                values = [node.value]
+            found += [
+                (f"{where}:{node.lineno}", said)
+                for value in values
+                for said in _written_sentences(value)
+            ]
+    return found
+
+
+def test_every_pickers_own_empty_sentence_is_a_sentence_naming_what_is_missing():
+    """The words for a list that matches nothing come from one place
+    (catalog_filters.nothing_listed); a picker's own sentence, for a list
+    with nothing at all, is a full sentence naming what's missing."""
+    found = _empty_sentences()
+    assert found
+    wrong = [
+        (where, said)
+        for where, said in found
+        if said
+        and (
+            not said[0].isupper()
+            or not said.endswith(".")
+            or said.startswith("Nothing matches")
+            or said == "Nothing to choose from."
+        )
+    ]
+
+    assert wrong == []
 
 
 def test_only_the_activity_picker_lists_recent_entries():
@@ -223,8 +344,31 @@ def test_each_of_a_questions_answers_has_words_of_its_own(label: str):
 def test_a_questions_default_is_one_of_its_answers():
     with pytest.raises(ValueError, match="not one of its answers"):
         Confirm("Delete the story?", print, default="Keep")
-    kept = Confirm("Delete the story?", print, others=(Answer("Keep", print),))
+    kept = Confirm(
+        "Delete the story?", print, others=(Answer("Keep", print, safe=True),)
+    )
     assert replace(kept, default="Keep").default == "Keep"
+
+
+def test_any_answer_marked_safe_where_it_is_declared_can_be_the_default():
+    # Safe is said of the answer itself, not read from its words: "Leave
+    # it" is as safe as "Keep" when it is marked so.
+    left = Confirm(
+        "Overwrite the map?",
+        print,
+        yes_label="Overwrite",
+        others=(Answer("Leave it", print, safe=True),),
+        default="Leave it",
+    )
+    assert left.default_index == 1
+    with pytest.raises(ValueError, match="changes nothing"):
+        Confirm(
+            "Overwrite the map?",
+            print,
+            yes_label="Overwrite",
+            others=(Answer("Keep", print),),
+            default="Keep",
+        )
 
 
 def test_a_questions_default_is_its_place_among_its_answers():
@@ -236,7 +380,7 @@ def test_a_questions_default_is_its_place_among_its_answers():
         "Delete the story?",
         print,
         yes_label="Delete Both",
-        others=(Answer("Delete Story", print), Answer("Keep", print)),
+        others=(Answer("Delete Story", print), Answer("Keep", print, safe=True)),
         default="Keep",
     )
     assert kept.default_index == 2
@@ -244,6 +388,7 @@ def test_a_questions_default_is_its_place_among_its_answers():
         "A book named On Flame is already in the saga.",
         print,
         yes_label="Skip",
+        yes_safe=True,
         others=(Answer("Duplicate", print),),
         default="Skip",
     )
@@ -252,16 +397,50 @@ def test_a_questions_default_is_its_place_among_its_answers():
 
 @pytest.mark.parametrize("main", ["Delete", "Overwrite", "Replace", "Delete Both"])
 def test_a_question_that_deletes_or_overwrites_never_defaults_to_it(main: str):
-    # Enter takes the answer that changes nothing (Cancel, Skip or Keep),
-    # never the one that deletes or overwrites.
+    # Enter takes an answer marked safe where it is declared (one that
+    # changes nothing), never the one that deletes or overwrites.
     with pytest.raises(ValueError, match="changes nothing"):
         Confirm(
             "Delete the story?",
             print,
             yes_label=main,
-            others=(Answer("Keep", print),),
+            others=(Answer("Keep", print, safe=True),),
             default=main,
         )
+
+
+def _confirm_defaults() -> list[tuple[str, ast.Call]]:
+    """Every Confirm(...) written with a default=, where it is written."""
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        where = path.relative_to(ROOT).as_posix()
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "Confirm"
+                and "default" in _keywords(node)
+            ):
+                found.append((f"{where}:{node.lineno}", node))
+    return found
+
+
+def test_every_question_with_a_default_marks_an_answer_safe_where_it_is_written():
+    # A deleting or overwriting question that sets a default names an
+    # answer marked safe in the same declaration: yes_safe for the main
+    # answer, safe=True on one of its others.
+    unmarked = [
+        where
+        for where, call in _confirm_defaults()
+        if not (
+            "yes_safe" in _keywords(call)
+            or "safe=True" in ast.unparse(_keywords(call).get("others", call))
+        )
+    ]
+    assert _confirm_defaults(), "the scan finds the questions with a default"
+    assert not unmarked, "a question's default is marked safe nowhere: " + "; ".join(
+        unmarked
+    )
 
 
 def test_a_plain_question_answered_the_other_way_runs_nothing():
@@ -275,6 +454,11 @@ def test_a_plain_question_answered_the_other_way_runs_nothing():
 def test_a_catalog_picker_without_its_catalog_is_refused():
     with pytest.raises(ValueError, match="catalog"):
         Choose("Add", list, print, kind=PickerKind.CATALOG)
+
+
+def test_a_catalog_picker_naming_a_catalog_the_registry_lacks_is_refused():
+    with pytest.raises(ValueError, match="registry"):
+        Choose("Add", list, print, kind=PickerKind.CATALOG, catalog="no_such_catalog")
 
 
 def test_only_declared_headings_head_a_list():
@@ -663,3 +847,74 @@ def test_a_character_of_a_type_the_app_does_not_name_keeps_its_own_kind() -> Non
     stranger = Character(id="hrolf", name="Hrolf", type="hireling")
 
     assert references.kind_word(stranger) == "Hireling"
+
+
+def test_every_record_picker_names_its_kinds_from_one_place() -> None:
+    """Place on Map and a Scene's Show name a record's kind as every
+    other record picker does (references.KIND_WORDS): a place is a
+    neighbour, so both say Neighbours."""
+    saga = Saga(id="s", name="Saga")
+    saga.neighbours.append(Neighbour(id="ruin", name="The Ruin", kind="place"))
+    saga.creatures.append(Creature(id="dog", name="Black Dog"))
+    pinned = {facet(c, KIND) for c in atlas.pinnable(saga, "map")}
+    assert pinned == {references.KIND_WORDS["neighbours"], "Creatures"}
+    for kind in SHOWABLE:
+        if kind not in (CHARACTERS, MAPS_KIND):
+            assert scenes.showable_heading(kind) == references.KIND_WORDS[kind]
+    assert atlas.KIND_LABELS == {k: references.KIND_WORDS[k] for k in atlas.SHOWN_KINDS}
+    assert references.KIND_WORDS["neighbours"] == "Neighbours"
+
+
+def test_buying_a_saga_book_names_its_kinds_in_the_plural() -> None:
+    saga = _sample_saga_with_covenant()
+    covenant = saga.covenants[0]
+    saga.books = [
+        Book(
+            id="a", name="On Flame", type="Art Summa", art="Ignem", level=10, quality=10
+        ),
+        Book(id="b", name="On Riding", type="Ability Summa", level=3, quality=8),
+        Book(id="o", name="A Psalter", type="Other"),
+    ]
+    step = worksheet_forms.saga_book(saga, covenant)
+    everything = [*step.choices(), *(step.others() if step.others else [])]
+    assert {facet(c, KIND) for c in everything} == {
+        "Art Summae",
+        "Ability Summae",
+        "Other books",
+    }
+
+
+def test_what_an_empty_picker_says_is_decided_once_for_both_front_ends() -> None:
+    def said(**given: Any) -> str:
+        found = {
+            "listed": 3,
+            "records": 2,
+            "narrowed": False,
+            "can_show_more": False,
+            "filtered": True,
+            "own": "No books to buy.",
+            **given,
+        }
+        return nothing_listed(**found)
+
+    # Nothing listed and nothing to loosen: the picker's own sentence.
+    assert said(listed=0, records=0) == "No books to buy."
+    # Show everything would list more: tick it.
+    assert said(listed=0, records=0, can_show_more=True) == NOTHING_MATCHES_SHOW_MORE
+    # Nothing left by a search or filter: nothing matches.
+    assert said(listed=0, records=0, narrowed=True, can_show_more=True) == (
+        NOTHING_MATCHES
+    )
+    assert said(listed=0, records=0, narrowed=True, filtered=False) == (
+        NOTHING_MATCHES_UNFILTERED
+    )
+    # Only an action left by a search or filter: still nothing matches.
+    assert said(listed=1, records=0, narrowed=True) == NOTHING_MATCHES_ALL_SHOWN
+    # Only an action, with nothing narrowing the list: the picker's own
+    # sentence says why there are no records (none: nothing said), or
+    # Show everything would list some.
+    assert said(listed=1, records=0) == "No books to buy."
+    assert said(listed=1, records=0, own="") == ""
+    assert said(listed=1, records=0, can_show_more=True) == NOTHING_MATCHES_SHOW_MORE
+    # A record listed: no sentence.
+    assert said() == ""

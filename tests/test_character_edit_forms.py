@@ -151,6 +151,22 @@ def test_an_ability_already_held_is_not_offered_again():
     assert "Magic Theory" not in offered and "Craft: {craft}" in offered
 
 
+def test_show_everything_lists_the_abilities_from_books_out_of_play():
+    _, magus = _magus()
+    ops = ability_forms.ability_ops(
+        magus.abilities, magus.virtues_flaws, books=frozenset({"DE"})
+    )
+    assert ops.add is not None
+    step = ops.add()
+    assert isinstance(step, Choose) and step.others is not None
+    offered = {choice.value.name for choice in step.choices()}
+    others = {choice.value.name for choice in step.others()}
+
+    assert others
+    assert not offered & others
+    assert "Magic Theory" not in others  # held already, never listed
+
+
 def test_editing_an_ability_keeps_its_name_and_refuses_negative_xp():
     _, magus = _magus()
     ops = ability_forms.ability_ops(magus.abilities, magus.virtues_flaws)

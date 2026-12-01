@@ -31,7 +31,6 @@ from ...forms import laboratory as laboratory_forms
 from ...forms import menu_steps
 from ...forms import saga_content as scf
 from ...forms import trait as trait_forms
-from ...forms import virtue as virtue_forms
 from ...forms import vis as vis_forms
 from ...forms.advance import AdvanceText
 from ...markup import escape
@@ -46,7 +45,6 @@ from ...models import (
     DiaryEntry,
     Laboratory,
     LabSpecialtyEntry,
-    LabVirtueFlawDef,
     NamedDescription,
     Player,
     Saga,
@@ -63,22 +61,6 @@ def _date_fields(season: str, year: int) -> list[DialogField]:
         DialogField("season", "Season", "select", season, options=pairs(SEASONS)),
         DialogField("year", "Year", "int", year),
     ]
-
-
-def _lab_choice_dialog(
-    entry: LabVirtueFlawDef,
-    saga: Saga | None = None,
-    lab: Laboratory | None = None,
-) -> FieldsDialog[dict[str, str]]:
-    """What adding a laboratory Virtue or Flaw asks for: the Specialization
-    it grants points to, and for a Servant its grog or Intelligence
-    (virtue_forms.lab_param_fields)."""
-    return FieldsDialog(
-        entry.name,
-        virtue_forms.lab_param_fields(saga, lab, entry),
-        save_label="Confirm",
-        build=lambda values: virtue_forms.lab_params_from(entry, values),
-    )
 
 
 def _lab_specialty_entry_dialog(

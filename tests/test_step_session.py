@@ -52,6 +52,14 @@ def test_an_empty_list_ends_the_run_with_the_reason_and_asks_nothing():
     assert not c.saves(outcome)
 
 
+def test_an_empty_list_with_no_sentence_of_its_own_says_nothing_matches():
+    choose = c.Choose("Pick", list, lambda v: None, kind=c.PickerKind.RECORD)
+
+    outcome, _asked = _drive(choose)
+
+    assert outcome == c.Empty("Pick", "Nothing matches.")
+
+
 def test_a_chooser_applies_the_chosen_value_and_a_file_its_path():
     got = []
     choose = c.Choose(

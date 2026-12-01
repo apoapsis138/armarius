@@ -52,6 +52,10 @@ from ..remote.audit import AuditLog, audit_path
 from ..remote.devices import DeviceBook, devices_path
 from ..remote.passcodes import RemotePasscodes, passcodes_path
 from ..rules import spell_levels
+from . import ability as ability_forms
+from . import covenant as covenant_forms
+from . import device as device_forms
+from . import virtue as virtue_forms
 
 # ------------------------------------------------------------------ spells
 
@@ -1134,24 +1138,47 @@ def hideable(saga: Saga, key: str) -> list[Any]:
     return sorted((e for e in entries if e.id not in hidden), key=lambda e: e.name)
 
 
-def entry_choice(entry: Any) -> Choice:
+#: Each shared catalog's values for its own filters in the registry
+#: (catalog_filters.CATALOGS), by its key; Goods has none.
+ENTRY_FACETS: dict[str, Callable[[Any], tuple[tuple[str, str], ...]]] = {
+    "virtues_flaws": virtue_forms.virtue_flaw_facets,
+    "lab_virtues_flaws": virtue_forms.lab_virtue_flaw_facets,
+    "boons_hooks": covenant_forms.boon_hook_facets,
+    "abilities": ability_forms.ability_facets,
+    "spells": lambda spell: spl.facets(spell, spell.source),
+    "shapes_materials": device_forms.shape_material_facets,
+}
+
+
+def entry_choice(entry: Any, key: str = "") -> Choice:
+    """A shared entry as Hide an entry lists it: its name and source, with
+    its value for each of catalog `key`'s filters. Its details and search
+    name the book in full, as the Book filter does; the details add the
+    page where the catalog keeps one."""
     source = getattr(entry, "source", "")
     label = f"{entry.name}  [{source}]" if source else entry.name
-    return Choice(escape(label), entry.id, search=source)
+    facets = ENTRY_FACETS.get(key, lambda _entry: ())(entry)
+    book = sourcebooks.titles(source) if source else ""
+    page = getattr(entry, "page", 0)
+    where = f"{book}, p. {page}" if page else book
+    detail = f"[dim]{escape('Source: ' + where)}[/]" if source else ""
+    return Choice(escape(label), entry.id, detail, f"{source} {book}".strip(), facets)
 
 
 def hide_entry_choose(saga: Saga, key: str) -> Choose:
-    """Choose the entry of catalog `key` to hide, and hide it."""
+    """Choose the entry of catalog `key` to hide, and hide it: listed and
+    filtered as the catalog's own picker is (catalog_filters.CATALOGS
+    under the same key), every entry offered whatever its book."""
     return Choose(
         f"Hide an Entry: {escape(sc.CATALOGS[key].label)}",
-        lambda: [entry_choice(entry) for entry in hideable(saga, key)],
+        lambda: [entry_choice(entry, key) for entry in hideable(saga, key)],
         lambda entry_id: sc.hide_entry(saga, key, entry_id),
         empty="Every entry is hidden already.",
+        things="entries",
+        search_hint="by name or book",
         kind=PickerKind.CATALOG,
         picker=f"hide_entry:{key}",
-        # Its own catalog, with no filters: what's out of play or hidden
-        # is the point here, and its rows carry no catalog's values.
-        catalog="catalog_entries",
+        catalog=key,
     )
 
 

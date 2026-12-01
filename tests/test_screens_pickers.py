@@ -301,7 +301,7 @@ async def test_enter_on_a_question_takes_its_safe_default():
         yes_label="Delete Both",
         others=(
             Answer("Delete Story", lambda: ran.append("story")),
-            Answer("Keep", lambda: ran.append("kept")),
+            Answer("Keep", lambda: ran.append("kept"), safe=True),
         ),
         default="Keep",
     )

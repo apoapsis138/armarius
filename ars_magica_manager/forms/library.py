@@ -263,7 +263,7 @@ def _spell_field(
             "Choose the spell",
             lambda: spell_forms.spell_choices(saga, set()),
             Picked,
-            empty="(no spells)",
+            empty="No spells to choose.",
             others=lambda: spell_forms.spell_choices(saga, set(), in_play=False),
             things="spells",
             search_hint=SPELL_SEARCH_HINT,

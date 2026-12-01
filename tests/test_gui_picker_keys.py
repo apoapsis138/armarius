@@ -190,6 +190,24 @@ def test_nothing_matching_in_a_picker_with_nothing_to_clear_says_only_so() -> No
 
 
 @pytest.mark.usefixtures("app")
+def test_an_empty_list_that_show_everything_would_fill_says_to_tick_it() -> None:
+    step = commands.Choose(
+        "Choose a tale",
+        list,
+        lambda value: value,
+        others=lambda: [commands.not_offered(Choice("Short", 2), "book not in play")],
+        kind=commands.PickerKind.RECORD,
+    )
+    dialog = _opened(
+        ChooseDialog("Choose a tale", [], SCRIPTORUM, others=step.others, step=step)
+    )
+    bare = _opened(ChooseDialog("Choose a tale", [], SCRIPTORUM))
+
+    assert dialog.empty.text() == "Nothing matches: tick Show everything."
+    assert bare.empty.text() == "Nothing matches."
+
+
+@pytest.mark.usefixtures("app")
 def test_nothing_matching_with_everything_shown_only_says_clear_the_filters() -> None:
     dialog = _opened(_add_a_spell(books_in_play=[]))
     dialog.everything.setChecked(True)

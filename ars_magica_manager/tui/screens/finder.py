@@ -21,7 +21,7 @@ class FinderScreen(SearchablePickerScreen[saga_index.Entry, saga_index.Entry | N
     with the chosen one."""
 
     PICKER_TITLE: ClassVar[str] = "Find"
-    EMPTY_MESSAGE: ClassVar[str] = "(the saga has no records yet)"
+    EMPTY_MESSAGE: ClassVar[str] = "The saga has no records yet."
     THINGS: ClassVar[str] = "records"
     SEARCH_HINT: ClassVar[str] = saga_index.SEARCH_HINT
     LIST_VIEW_ID: ClassVar[str] = "finder-list"
