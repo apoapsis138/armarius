@@ -27,12 +27,12 @@ Tests run in two tiers.
   suite only through story_check, never a bare `pytest -n auto`, which
   takes every core and no turn.
 - **The full suite runs in the Checks workflow,** not on your computer:
-  on pull requests into `main` or a `spec-*` branch and on every push to
-  either, with the boot check (`boot_smoke.py`,
-  both front-ends start) after; "Branches" has which pull requests run
-  it. `uv run python tools/story_check.py --full` still runs both
-  locally, on a run's share of the cores; use it to reproduce a failure
-  the workflow found, not as a step before every pull request.
+  once, on the pull request into `main` (and on the push to it), with the
+  boot check (`boot_smoke.py`, both front-ends start) after; "Branches"
+  has which pull requests run it. `uv run python tools/story_check.py
+  --full` still runs both locally, on a run's share of the cores; use it
+  to reproduce a failure the workflow found, not as a step before every
+  pull request.
 - **Failures are rerun once alone,** by their exact test id, in both
   modes and in the workflow. One that fails again is real; one that
   passes alone is flaky, and **a flaky test fails story_check too**: fix
@@ -238,9 +238,8 @@ recompose, and sheets built every tab on open.
   rhythm" below). Its `release/X.Y.Z` branch is an ordinary short-lived
   one, gone once it merges; there is no long-lived release branch.
 - The Checks workflow (`.github/workflows/checks.yml`) runs on Windows and
-  Linux for every push and pull request to `main` or to a `spec-*`
-  branch: formatting, lint and pyright once per system, and the
-  full suite split into four shards per system that run side by side
+  Linux for every push and pull request to `main`: formatting, lint and
+  pyright once per system, and the full suite split into four shards per system that run side by side
   (`pytest --shard=k/4`). This is where the full suite runs; locally,
   story_check runs the slice (see "Checks"). Its last job,
   `checks`, passes only when every job that should run did; it is the one
@@ -253,8 +252,7 @@ recompose, and sheets built every tab on open.
   pyright as usual, and the fast tier (`-m "not ui"`) once per system in
   place of the sharded suite. NOTICE.md and the screenshots are left out
   because tests read NOTICE.md and the help site copies the screenshots.
-  Pushes to `main` or a `spec-*` branch, and runs by hand, always run
-  the full suite.
+  Pushes to `main` and runs by hand always run the full suite.
 - The shards are balanced by each test file's running time, from
   `tools/test_durations.json`; a file not in it counts as a typical file of
   its tier. When the suite has changed a lot, measure it again (the steps

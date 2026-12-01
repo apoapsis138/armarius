@@ -9,7 +9,7 @@ name: PR description
 
 on:
   pull_request:
-    branches: [main, "spec-*"]
+    branches: [main]
     types: [opened, edited, synchronize, reopened]
 
 permissions:
