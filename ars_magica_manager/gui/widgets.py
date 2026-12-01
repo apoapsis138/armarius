@@ -75,7 +75,7 @@ from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
 from .markup_html import cell_style, struck, to_html
-from .style import gilding, liveries
+from .style import focus_ring, gilding, liveries
 from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade, translucent
 from .style.pieces import (
@@ -256,18 +256,43 @@ class FlowLayout(QLayout):
         return y + line - rect.y() + self.contentsMargins().bottom()
 
 
+#: A read-only switch's tooltip: what it stands at, and who changes it.
+READ_ONLY_SWITCH = "{}: only the storyguide changes it."
+
+
 class ToggleSwitch(QAbstractButton):
     """A small drawn switch, on or off: a tradition offered or not. Greyed
-    out while disabled."""
+    out while disabled. With no `on_click` it is read only, for a seat that
+    may not change it: drawn as it stands, not greyed out, with no hand or
+    Tab stop, and a click on it goes on to the card under it."""
 
-    def __init__(self, on: bool, p: Palette, on_click: Callable[[], None]) -> None:
+    def __init__(
+        self, on: bool, p: Palette, on_click: Callable[[], None] | None
+    ) -> None:
         super().__init__()
         self.p = p
+        self.read_only = on_click is None
         self.setCheckable(True)
         self.setChecked(on)
         self.setFixedSize(34, 18)
+        if on_click is None:
+            self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            self.setToolTip(READ_ONLY_SWITCH.format("On" if on else "Off"))
+            return
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clicked.connect(lambda _checked=False: on_click())
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if self.read_only:
+            event.ignore()  # on to the card under it
+            return
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if self.read_only:
+            event.ignore()
+            return
+        super().mouseReleaseEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
@@ -282,10 +307,36 @@ class ToggleSwitch(QAbstractButton):
         painter.drawEllipse(QRectF(20 if self.isChecked() else 2, 3, 12, 12))
 
 
+#: The keys that do what a click on a card does (each card's PRESS_KEYS,
+#: which tells style/tab_order.py that Enter acts on it).
+CARD_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
+
+
+def card_key(card: QWidget, event: QKeyEvent, click: Callable[[], None]) -> bool:
+    """Do what a click on `card` does if `event` is Enter or Space pressed
+    on the card itself, with no modifier: once per press, as a button, as a
+    key held down repeats. Whether it was such a key."""
+    plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+    if not (
+        card.hasFocus()
+        and event.key() in CARD_KEYS
+        and plain == Qt.KeyboardModifier.NoModifier
+    ):
+        return False
+    event.accept()
+    if not event.isAutoRepeat():
+        click()
+    return True
+
+
 class NewCard(QFrame):
     """A blank card at the end of a list of cards, which makes one more:
     a dashed gilt outline with the kind's icon, faint, and what it makes
-    in italics."""
+    in italics. Tab stops at it, as at any card, and Enter or Space
+    click it."""
+
+    #: The keys that do what a click does.
+    PRESS_KEYS = CARD_KEYS
 
     def __init__(
         self,
@@ -300,6 +351,8 @@ class NewCard(QFrame):
         self.on_click = on_click
         self.setObjectName("newCard")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setProperty(focus_ring.OUTSIDE, True)
         self.setToolTip(hint or words)
         self.setStyleSheet(
             f"QFrame#newCard {{ background:transparent;"
@@ -324,6 +377,10 @@ class NewCard(QFrame):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.on_click()
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not card_key(self, event, self.on_click):
+            super().keyPressEvent(event)
 
 
 class Pips(QWidget):
@@ -767,11 +824,12 @@ class Inspector(QFrame):
 class ClickableCard(Card):
     """A card that calls `clicked` when clicked, or when Enter or Space is
     pressed on it, and lights its border under the mouse. Tab stops at it,
-    so the focus ring (style/focus_ring.py) shows on it. A `flourished`
-    card (a troupe covenant's) has a gilt scroll in each corner."""
+    so the focus ring (style/focus_ring.py) shows outside its edge, clear
+    of the chosen card's outline. A `flourished` card (a troupe
+    covenant's) has a gilt scroll in each corner."""
 
     #: The keys that do what a click does.
-    PRESS_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
+    PRESS_KEYS = CARD_KEYS
 
     def __init__(
         self,
@@ -786,6 +844,7 @@ class ClickableCard(Card):
         self.clicked: Callable[[], None] = lambda: None
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setProperty(focus_ring.OUTSIDE, True)
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
             self.styleSheet()
@@ -799,18 +858,8 @@ class ClickableCard(Card):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         # A key a control on the card passed on (a switch ignores Enter)
         # goes on to the window, so its default button takes Enter.
-        plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
-        if (
-            self.hasFocus()
-            and event.key() in self.PRESS_KEYS
-            and plain == Qt.KeyboardModifier.NoModifier
-        ):
-            # Once per press, as a button: a key held down repeats.
-            event.accept()
-            if not event.isAutoRepeat():
-                self.clicked()
-            return
-        super().keyPressEvent(event)
+        if not card_key(self, event, lambda: self.clicked()):
+            super().keyPressEvent(event)
 
     def set_chosen(self, chosen: bool) -> None:
         """Outline the card as the row its section's Edit and Delete act

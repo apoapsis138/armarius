@@ -10,9 +10,13 @@ from ars_magica_manager import references, stores, viewing
 from ars_magica_manager import worksheet as ws
 from ars_magica_manager.models import SeasonPlan
 from ars_magica_manager.references import Fact
+from ars_magica_manager.sheets import covenant as cvs
 from ars_magica_manager.sheets import creature as crs
 from ars_magica_manager.sheets import familiar as fs
+from ars_magica_manager.sheets import laboratory as ls
 from ars_magica_manager.sheets import region as region_sheet
+from ars_magica_manager.sheets import saga_content as scs
+from ars_magica_manager.sheets import tribunal as tribunal_sheet
 
 
 def test_the_markup_is_a_line_per_fact_then_the_note_then_the_hint() -> None:
@@ -59,16 +63,55 @@ def test_a_bare_grog_still_has_a_fact_and_a_name() -> None:
     assert "[$label]Age:[/] —" in summary.markup()
 
 
-def test_a_tribunal_names_its_meeting_place_once() -> None:
+def test_a_tribunal_summary_leaves_the_header_to_say_its_meeting_and_facts() -> None:
     saga = everything_saga()
     tribunal = saga.tribunals[0]
     tribunal.next_year, tribunal.next_season = saga.current_year + 1, "Summer"
     tribunal.meeting_place = "Durenmar"
     summary = ps.tribunal(saga, tribunal)
-    assert (
-        summary.subtitle == f"Next meeting: Summer {saga.current_year + 1}, at Durenmar"
-    )
+    assert summary.title == tribunal.name
+    assert summary.subtitle == ""
     assert "Durenmar" not in summary.markup()
+    labels = {f.label for f in summary.facts}
+    assert labels
+    assert not labels & {f.label for f in tribunal_sheet.facts(saga, tribunal)}
+
+
+def test_a_laboratory_summary_leaves_the_header_to_say_its_aura_and_totals() -> None:
+    saga = everything_saga()
+    lab = saga.laboratories[0]
+    summary = ps.laboratory(saga, lab)
+    assert summary.title == lab.name
+    assert summary.subtitle == ""
+    labels = {f.label for f in summary.facts}
+    assert labels
+    # The header's seal, capacity and Characteristic cards say these.
+    shown = {f.label for f in ls.capacity_facts(lab)} | {"Aura"}
+    shown |= {row.name for row in ls.characteristics(lab, saga)}
+    assert not labels & shown
+
+
+def test_a_covenant_summary_leaves_the_header_to_say_its_aura() -> None:
+    saga = everything_saga()
+    covenant = saga.covenants[0]
+    summary = ps.covenant(saga, covenant.id)
+    assert summary.title == covenant.name
+    assert summary.subtitle == ""
+    labels = {f.label for f in summary.facts}
+    assert "Laboratories" in labels
+    assert "Aura" not in labels
+    assert not labels & {f.label for f in cvs.charter_facts(saga, covenant)}
+    assert ps.covenant(saga, None).subtitle == ""
+
+
+def test_saga_contents_summary_leaves_the_header_its_facts() -> None:
+    saga = everything_saga()
+    summary = ps.saga_content(saga)
+    assert summary.title == "Saga Content"
+    assert summary.subtitle == ""
+    labels = {f.label for f in summary.facts}
+    assert labels
+    assert not labels & {f.label for f in scs.header_facts(saga)}
 
 
 def test_a_familiar_summary_leaves_the_header_to_say_whose_and_its_might() -> None:

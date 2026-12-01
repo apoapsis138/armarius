@@ -35,9 +35,13 @@ _MARGINS = re.compile(r"(?:\.set(?:Contents|Viewport)Margins|\bQMargins)\(([^()]
 #: whole file, or one class or function in a file ("file.py::Class",
 #: "file.py::Class.method"), with the reason.
 ART: dict[str, str] = {
-    "atlas.py": "the map's lettering is drawn to the map's own scale",
+    "atlas.py::placeholder": "a blank map's lettering is drawn to the map",
+    "atlas.py::_compass": "the map's compass letters are drawn to its radius",
+    "atlas.py::PinItem": "a pin's label is drawn to the map's own scale",
+    "atlas.py::MapView.measure": "a measured distance is drawn on the map",
     "hall.py": "the Saga Hall is a splash page of drawn saga cards",
-    "title.py": "the title screen is a splash page set as a frontispiece",
+    "title.py::GiltTitle": "the book's name is drawn in gilt letters",
+    "title.py::_tagline": "the tagline is set as part of the frontispiece",
     "print_sheet.py": "a printed sheet is set in print points",
     "handout_page.py": "a handout is set in print points, as it prints",
     "figures.py::Dial": "a characteristic's dial is drawn to its radius",
@@ -162,6 +166,12 @@ def test_art_names_files_and_classes_that_exist():
             if qualname not in {q for q, _node in _definitions(tree, "")}:
                 missing.append(key)
     assert missing == []
+
+
+def test_the_atlas_and_title_page_leave_the_scan_only_for_their_drawing():
+    # Their chapter, buttons and lines are screen type like any other page's.
+    assert "atlas.py" not in ART and "title.py" not in ART
+    assert any(key.startswith("atlas.py::") for key in ART)
 
 
 def test_the_scan_leaves_drawn_art_to_its_own_sizes():

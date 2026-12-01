@@ -89,7 +89,16 @@ def window(app: QApplication) -> Iterator[MainWindow]:
 
 #: The pages whose record header already gives the line under the name:
 #: their summary has no line of its own.
-HEADED = {"character", "familiar", "creature"}
+HEADED = {
+    "character",
+    "familiar",
+    "creature",
+    "laboratory",
+    "covenant",
+    "unassigned",
+    "tribunal",
+    "content",
+}
 
 
 def test_every_page_gives_its_codex_a_summary() -> None:

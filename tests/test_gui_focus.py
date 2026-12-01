@@ -11,12 +11,13 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
@@ -36,7 +37,7 @@ from ars_magica_manager.gui.style import focus_ring
 from ars_magica_manager.gui.style.frame import CLOSE
 from ars_magica_manager.gui.style.liveries import THEMES
 from ars_magica_manager.gui.themes import PALETTES
-from ars_magica_manager.gui.widgets import ClickableCard, Codex
+from ars_magica_manager.gui.widgets import ClickableCard, Codex, NewCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.style.palettes import contrast
 
@@ -413,6 +414,65 @@ def test_holding_enter_on_a_card_clicks_it_once(app):
     )
     assert opened == ["open"]
     card.close()
+
+
+def test_a_new_record_card_is_a_tab_stop_opened_by_enter_or_space(app):
+    opened: list[str] = []
+    card = NewCard("New Magus", "add", PALETTES[0], lambda: opened.append("new"))
+    assert card.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    card.show()
+    card.activateWindow()
+    QTest.qWaitForWindowActive(card)
+    card.setFocus(Qt.FocusReason.TabFocusReason)
+    QApplication.processEvents()
+    for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+        QTest.keyClick(card, key)
+    assert opened == ["new"] * 3
+    card.close()
+
+
+@pytest.mark.parametrize("make", ["card", "new"])
+def test_a_cards_ring_is_drawn_outside_its_edge_so_a_chosen_card_shows_both(app, make):
+    p = PALETTES[0]
+    focus_ring.ring_application(app, p)
+    page = QWidget()
+    page.resize(400, 300)
+    # A card in a box with no margin, as card_grid lays them: the ring is
+    # not cut off by the box's edge.
+    box = QWidget(page)
+    box.setGeometry(40, 40, 300, 200)
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    card: QWidget
+    if make == "card":
+        card = ClickableCard(p)
+        card.set_chosen(True)
+    else:
+        card = NewCard("New Magus", "add", p, lambda: None)
+    row.addWidget(card)
+    page.show()
+    page.activateWindow()
+    QTest.qWaitForWindowActive(page)
+    card.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(card, Qt.Key.Key_Shift)
+    QApplication.processEvents()
+    ring = _ring()
+    assert ring is not None and ring.target is card
+    assert not box.isAncestorOf(ring)
+    edge = focus_ring.OUTSET + focus_ring.WIDTH
+
+    def on_page(widget: QWidget, rect: QRect) -> QRect:
+        return rect.translated(widget.mapTo(page, QPoint(0, 0)))
+
+    def ringed() -> QRect:
+        return on_page(ring, ring.area().toRect())
+
+    assert ringed() == on_page(card, card.rect()).adjusted(-edge, -edge, edge, edge)
+    # It follows the card as the page lays it out again.
+    box.move(60, 50)
+    QApplication.processEvents()
+    assert ringed() == on_page(card, card.rect()).adjusted(-edge, -edge, edge, edge)
+    page.close()
 
 
 def _cards_dialog() -> CardsDialog:

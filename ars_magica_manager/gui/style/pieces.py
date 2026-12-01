@@ -18,6 +18,7 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QResizeEvent,
+    QShowEvent,
 )
 from PySide6.QtWidgets import (
     QBoxLayout,
@@ -458,6 +459,32 @@ class SettingValue(QPushButton):
         painter.end()
 
 
+class StatusPill(QLabel):
+    """A status pill's label: the arrow cursor, as a click on it does
+    nothing; inside something a click opens (a clickable card), the click
+    goes on to that, so the pill shows its hand instead."""
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if _opens_on_click(self.parentWidget()):
+            self.unsetCursor()
+        else:
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+
+
+def _opens_on_click(widget: QWidget | None) -> bool:
+    """Whether `widget` or one it lies in shows the hand: a click there
+    does something."""
+    while widget is not None:
+        if (
+            widget.testAttribute(Qt.WidgetAttribute.WA_SetCursor)
+            and widget.cursor().shape() == Qt.CursorShape.PointingHandCursor
+        ):
+            return True
+        widget = widget.parentWidget()
+    return False
+
+
 @overload
 def pill(
     kind: Literal["status"], words: str, colour: str, p: Palette, *, solid: bool = ...
@@ -494,7 +521,8 @@ def pill(
     """A pill of one of three kinds, each looking like what it does:
 
     - STATUS (Fresh, In play, a Virtue's tier): a label, never a button, with
-      the arrow cursor; a soft tint of `colour` with no border, or with
+      the arrow cursor (StatusPill: on a clickable card, the card's hand, and
+      a click goes on to the card); a soft tint of `colour` with no border, or with
       `solid` filled with `colour` in the page's ink.
     - FILTER (Ahead's Show, a history's records): outlined in `colour`,
       filled in heading ink when `chosen`, with a hand cursor; clicking it
@@ -502,8 +530,7 @@ def pill(
     - SETTING (a saga setting's value): drawn as a form's dropdown, its
       words in `colour`; clicking it runs `on_click`."""
     if kind == STATUS:
-        label = QLabel(words)
-        label.setCursor(Qt.CursorShape.ArrowCursor)
+        label = StatusPill(words)
         if solid:
             ground, ink = colour, p["background"]
         else:
