@@ -6,6 +6,12 @@ what it lists and the filters it offers, a catalog's
 bar from the declaration (Builder), and narrow its entries (Choices with
 their facets) with commands.passes.
 
+A facet of records (a holder, a Story, a Region, a Tribunal) has the
+record's id as its value and its name as its words, so two of one name
+are two choices (told_apart). The lists the core narrows itself (the
+Region's, the Handouts) keep what is chosen and typed here while the app
+runs (chosen, choose, let_through), for both front-ends.
+
 The filters chosen on a page list (never its typed search) are kept in
 the app settings file, under "page_filters" and the page list's key, on
 the computer running the front-end: never in the saga, so a Remote seat
@@ -16,7 +22,7 @@ opens.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -36,8 +42,8 @@ from .catalog_filters import (
     LevelRange,
     Tick,
 )
-from .commands import Choice, passes, restored
-from .models import LAB_TEXT_KINDS, Book, Character, Saga, Spell
+from .commands import Choice, blank, filter_values, passes, restored
+from .models import LAB_TEXT_KINDS, Book, Character, Covenant, Saga, Spell
 from .rules import book_seasons as bs
 from .rules import library
 
@@ -223,29 +229,65 @@ def lab_text_entries(
     return entries
 
 
+def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:
+    """The words a filter shows for each record, by its id, from (id,
+    name, hint) in list order: its name, unless another record has the
+    same one; then its hint, where each sharing the name has its own (the
+    covenant it is at), else its place among them: "Fengheld (2)"."""
+    first: dict[str, tuple[str, str]] = {}
+    for value, words, hint in named:
+        first.setdefault(value, (words, hint))
+    sharing: dict[str, list[str]] = {}
+    for value, (words, _hint) in first.items():
+        sharing.setdefault(words, []).append(value)
+    told: dict[str, str] = {}
+    for words, values in sharing.items():
+        hints = [first[value][1] for value in values]
+        if len(values) == 1:
+            told[values[0]] = words
+        elif all(hints) and len(set(hints)) == len(hints):
+            told |= {v: f"{words} ({h})" for v, h in zip(values, hints, strict=True)}
+        else:
+            told |= {v: f"{words} ({n})" for n, v in enumerate(values, 1)}
+    return told
+
+
+def _at(saga: Saga, holder: stores.Holder) -> str:
+    """The covenant a laboratory or character is at, by name ("" for a
+    covenant, or none): what tells two same-named holders apart."""
+    if isinstance(holder, Covenant):
+        return ""
+    found = saga.covenant(holder.covenant_id)
+    return found.name if found is not None else ""
+
+
 def store_entries(saga: Saga, store: stores.Store) -> list[Choice]:
     """Every item of `store` as its list's entries, in list order: each
     its name, its position in the store's items as its value, its other
-    columns for the search, and its holder ("Covenant: Fengheld", or
-    Unassigned) and type as its facets."""
+    columns for the search, and its holder and type as its facets. The
+    holder's value is the record's kind and id, or Unassigned; its words
+    "Covenant: Fengheld", told apart from another of that name."""
+    items = store.items(saga)
+    holders = [store.holder(saga, item) for item in items]
+    told = told_apart(
+        (stores.holder_value(h), stores.holder_label(h), _at(saga, h))
+        for h in holders
+        if h is not None
+    )
     entries = []
-    for index, item in enumerate(store.items(saga)):
+    for index, (item, holder) in enumerate(zip(items, holders, strict=True)):
         name, *rest = store.cells(saga, item)
-        holder = store.holder(saga, item)
+        held = stores.holder_value(holder) if holder is not None else ""
         entries.append(
             Choice(
                 name,
                 index,
                 search=" ".join(rest),
                 facets=(
-                    (
-                        HOLDER,
-                        stores.holder_label(holder)
-                        if holder is not None
-                        else stores.UNASSIGNED_WORDS,
-                    ),
+                    (HOLDER, held or stores.UNASSIGNED_WORDS),
                     (TYPE, store.kind(item)),
                 ),
+                facet_labels=((HOLDER, held, told[held]),) if held else (),
             )
         )
     return entries
@@ -265,6 +307,73 @@ def matching(
     ]
 
 
+#: The filters chosen and the words typed on each list the core narrows
+#: (the Region's, the Handouts), by its key and the saga's id, while the
+#: app runs: kept here in the core, so the list, its title and the rows
+#: Edit and Delete act on always agree, whichever front-end's bar chose
+#: them.
+_CHOSEN: dict[tuple[str, str], tuple[dict[str, Any], str]] = {}
+
+
+def chosen(
+    page: PageList, saga_id: str, entries: Callable[[], Sequence[Choice]]
+) -> tuple[dict[str, Any], str]:
+    """The filters chosen on `page` for the saga and the words typed; at
+    first the filters kept from the last launch (kept) over its
+    `entries`, and nothing typed."""
+    key = (page.key, saga_id)
+    if key not in _CHOSEN:
+        _CHOSEN[key] = (kept(page, entries()), "")
+    return _CHOSEN[key]
+
+
+def choose(
+    page: PageList, saga_id: str, wanted: dict[str, Any], typed: str = ""
+) -> None:
+    """Narrow the saga's `page` to the filters `wanted` and the words
+    `typed` (both front-ends' bars call this whenever either changes)."""
+    _CHOSEN[(page.key, saga_id)] = (blank(page.filters) | wanted, typed)
+
+
+def offered(
+    page: PageList, entries: Sequence[Choice], wanted: dict[str, Any]
+) -> dict[str, Any]:
+    """`wanted`, each facet's value no entry has now (a Story since gone)
+    let go to any."""
+    still: dict[str, Any] = {}
+    for each in page.filters:
+        value = wanted.get(each.name, each.blank)
+        gone = isinstance(each, Facet) and value not in filter_values(
+            entries, each.name
+        )
+        still[each.name] = each.blank if gone else value
+    return still
+
+
+def narrows(page: PageList, wanted: dict[str, Any], typed: str) -> bool:
+    """Whether a filter of `page` is set in `wanted` or words are typed."""
+    return bool(typed.strip()) or any(
+        wanted.get(each.name, each.blank) != each.blank for each in page.filters
+    )
+
+
+def let_through(
+    page: PageList, saga_id: str, entries: Callable[[], Sequence[Choice]]
+) -> list[Choice] | None:
+    """The entries the saga's chosen filters and search let through on
+    `page`, or None while nothing narrows it; a value no entry has now
+    narrows nothing. The entries are built only once something is
+    chosen."""
+    wanted, typed = chosen(page, saga_id, entries)
+    if not narrows(page, wanted, typed):
+        return None
+    found = entries()
+    wanted = offered(page, found, wanted)
+    if not narrows(page, wanted, typed):
+        return None
+    return matching(page, found, typed, wanted)
+
+
 def _saved() -> dict[str, Any]:
     """Every page list's saved filters, by key ({} for none or a damaged
     entry, and in a copy hosted for a player, whose settings file is the
@@ -279,7 +388,8 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
     """The filters last chosen on `page`, read back from the settings file
     over its `entries`: each filter's blank where nothing was saved, or
     what was saved is no longer offered (a facet's value no entry has) or
-    has the wrong shape."""
+    has the wrong shape. A record's name, as saved before facets kept ids,
+    still finds the one record of that name (Facet.restore)."""
     return restored(page.filters, _saved().get(page.key), entries)
 
 

@@ -796,7 +796,7 @@ The Armarium's one list, [Books](help:section-armarium), with its search and fil
 
 Each row is a book: its Name, Type, Subject (the Art, Ability or spell it's on) and Holder. The Holder is the covenant, laboratory or character that has it, or Unassigned.
 
-**Search and filters:** the search box looks in each book's name, type, subject and holder. Choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**; each starts on "Any holder" and "Any type", and **Clear filters** puts them back. The list's title counts every book, and the count by the search box says how many are listed, such as "3 of 59". The filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
+**Search and filters:** the search box looks in each book's name, type, subject and holder. Choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**; each starts on "Any holder" and "Any type", and **Clear filters** puts them back. Two holders of one name are told apart by the covenant they are at, such as "Laboratory: Tower (Fengheld)", or else by a number, such as "Covenant: Fengheld (2)". The list's title counts every book, and the count by the search box says how many are listed, such as "3 of 59". The filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
 
 <!-- tui -->
 **You type:** `a` adds a book with no owner, and `e` and `d` edit and delete the chosen one, in the same form as a library's. More's **Give** hands the chosen book to a covenant, laboratory or character.
@@ -1920,7 +1920,7 @@ They're in the saga's **Saga Content**, under **Handouts**. Choose one to read i
 
 Each written Handout: its title, its Stationery, who found it and the Story it belongs to. Add writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
 
-The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
+The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. Two Stories of one name are told apart by their covenant, such as "The Black Tower (Fengheld)". The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
 
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way.
 

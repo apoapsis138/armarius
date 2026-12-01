@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from ars_magica_manager import connections, neighbour_filter, places
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.commands import filter_values
+from ars_magica_manager.catalog_filters import Facet
+from ars_magica_manager.commands import facet_options
 from ars_magica_manager.models import (
     Character,
     Covenant,
@@ -81,11 +82,46 @@ def test_lying_in_a_tribunals_lands_is_not_belonging_to_it():
 
 def test_the_region_filters_by_a_tribunals_lands():
     saga = _saga()
-    entries = neighbour_filter.entries(saga)
-    assert filter_values(entries, pls.TRIBUNAL) == ["Rhine", "Alps"]
-    neighbour_filter.choose(saga, {pls.TRIBUNAL: "Alps"})
+    tribunals = pls.REGION_NEIGHBOURS.filters[0]
+    assert isinstance(tribunals, Facet)
+    # The Tribunal's id is chosen, its name shown, A-Z.
+    assert facet_options(tribunals, neighbour_filter.entries(saga)) == [
+        ("Alps", "alps"),
+        ("Rhine", "rhine"),
+    ]
+    neighbour_filter.choose(saga, {pls.TRIBUNAL: "alps"})
     assert [n.id for n in neighbour_filter.shown(saga, "places")] == ["pass"]
     assert neighbour_filter.describe(saga) == "in the lands of Alps"
+
+
+def test_two_same_named_tribunals_are_two_choices_each_keeping_its_own():
+    saga = _saga()
+    saga.tribunals[1].name = "Rhine"
+    tribunals = pls.REGION_NEIGHBOURS.filters[0]
+    assert isinstance(tribunals, Facet)
+    options = facet_options(tribunals, neighbour_filter.entries(saga))
+    assert options == [("Rhine (1)", "rhine"), ("Rhine (2)", "alps")]
+    neighbour_filter.choose(saga, {pls.TRIBUNAL: "alps"})
+    assert [n.id for n in neighbour_filter.shown(saga, "places")] == ["pass"]
+    assert neighbour_filter.describe(saga) == "in the lands of Rhine (2)"
+
+
+def test_two_same_named_regions_are_two_choices_each_keeping_its_own():
+    saga = _saga()
+    saga.neighbours += [
+        Neighbour(id="forest-2", name="The Black Forest", kind="place"),
+        Neighbour(id="lord-2", name="Another Lord", kind="lord", place_id="forest-2"),
+    ]
+    regions = pls.REGION_NEIGHBOURS.filters[1]
+    assert isinstance(regions, Facet)
+    options = facet_options(regions, neighbour_filter.entries(saga))
+    assert options == [
+        ("The Black Forest (1)", "forest"),
+        ("The Black Forest (2)", "forest-2"),
+    ]
+    neighbour_filter.choose(saga, {pls.REGION: "forest-2"})
+    assert [n.id for n in neighbour_filter.shown(saga, "lords")] == ["lord-2"]
+    assert neighbour_filter.describe(saga) == "in The Black Forest (2)"
 
 
 def test_the_place_form_asks_only_once_the_saga_has_a_tribunal():

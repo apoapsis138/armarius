@@ -1331,10 +1331,22 @@ def table_view(
 ANY_LEVEL = -1
 
 
+class WholeListCombo(QComboBox):
+    """A drop-down whose open list is as wide as its longest value, however
+    narrow the box: a value told apart from another of its name only at
+    its end ("Covenant: Fengheld (2)") is read whole there. Measured as it
+    opens, in the font the list is drawn in then."""
+
+    def showPopup(self) -> None:
+        view = self.view()
+        view.setMinimumWidth(view.sizeHintForColumn(0) + 24)
+        super().showPopup()
+
+
 def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBox:
     """A filter's drop-down: `blank` (no filter) first, then `options` as
-    (label, value)."""
-    combo = QComboBox()
+    (label, value), its open list showing each whole (WholeListCombo)."""
+    combo = WholeListCombo()
     combo.addItem(blank, None)
     for label, value in options:
         combo.addItem(label, value)
