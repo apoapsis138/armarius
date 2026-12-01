@@ -79,15 +79,18 @@ from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade, translucent
 from .style.pieces import (
     CARDS_ACROSS,
+    FILTER,
+    SETTING,
+    STATUS,
     Card,
     GiltName,
     badge,
     card_grid,
     chapter_title,
-    chip,
     data_font,
     display_name,
     mix,
+    pill,
     scrolling_page,
     serif,
     text,
@@ -100,14 +103,17 @@ from .themes import HOVER_WASH, WASH, Palette
 #: What the app's other modules take from style through here.
 __all__ = [
     "CARDS_ACROSS",
+    "FILTER",
+    "SETTING",
+    "STATUS",
     "Card",
     "GiltName",
     "badge",
     "card_grid",
     "chapter_title",
-    "chip",
     "display_name",
     "mix",
+    "pill",
     "scrolling_page",
     "serif",
     "text",
@@ -157,10 +163,9 @@ def chip_row(
     line.setSpacing(6)
     line.addWidget(text(label, p["label"], serif(11, italic=True)))
     for words, lit, on_click in chips:
-        chip = chip_button(words, p["heading"] if lit else p["label"], on_click)
-        chip.setCheckable(True)
-        chip.setChecked(lit)
-        line.addWidget(chip)
+        line.addWidget(
+            pill(FILTER, words, p["label"], p, on_click=on_click, chosen=lit)
+        )
     line.addStretch(1)
     return row
 
@@ -263,23 +268,6 @@ class ToggleSwitch(QAbstractButton):
         painter.drawRoundedRect(QRectF(0, 1, 34, 16), 8, 8)
         painter.setBrush(QColor(self.p["background"]))
         painter.drawEllipse(QRectF(20 if self.isChecked() else 2, 3, 12, 12))
-
-
-def chip_button(
-    words: str, colour: str, on_click: Callable[[], None], *, filled: str = ""
-) -> QPushButton:
-    """An outlined pill, as `chip` draws, that does something when clicked
-    (a book's In play); `filled`, the words' colour on a pill filled with
-    `colour` (a tradition the saga offers)."""
-    button = QPushButton(words)
-    button.setObjectName("chip")
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.setStyleSheet(
-        f"color:{filled or colour}; border:1px solid {colour}; border-radius:9px;"
-        f" padding:1px 10px; background:{colour if filled else 'transparent'}"
-    )
-    button.clicked.connect(lambda _checked=False: on_click())
-    return button
 
 
 class NewCard(QFrame):

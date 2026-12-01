@@ -431,7 +431,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - **Content in Play** holds Saga Content's card, which counts the books in play, the catalogs, House Rules and spells. Click it to open [Saga Content](help:saga-content), where the books in play, catalogs, goods, House Rules, mystery cults, spells and Sessions are all set.
 - A card's first line names the setting, and the line under it says briefly what it does. Click the card to read it in full in the Inspector, with its source for an optional rule.
 - A **switch** at a card's upper right turns the setting on or off at once, as a book's chip does on Books in Play. There's no Save, and the Inspector has the same switch.
-- A **chip** at the upper right shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it.
+- A **dropdown** under a card's name shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it. A player, who can't change the saga, sees the setting as a label instead.
 - Click **Medallion Style** to see an example of every set in the Inspector, with the one in use marked. The set draws every medallion on the desktop, the seasons' and the figures', such as an aura or a covenant's Loyalty.
 - **Ruling Templates** opens as a ledger, each template's name in red beside its words. A row too long for the window ends in dots. Hover over it, or maximise the window, to read it all.
 - **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
@@ -912,7 +912,7 @@ Show (Edit on the Seasons panel) narrows the list to one kind of entry.
 More (`m`) > [Travel](help:travel) works out a journey.
 <!-- /tui -->
 <!-- gui -->
-The chips under the title narrow the cards to one kind of entry. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
+The chips under the title narrow the cards to one kind of entry, and the one shown is filled. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
 <!-- /gui -->
 
 ## Undertakings
@@ -1042,7 +1042,7 @@ A book line's books that the app doesn't have yet are left out until it does.
 
 Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. A book out of play is drawn faded.
 
-Click a supplement's **In play** or **Not in play** chip to put it in play or take it out. The chapter's count changes with it and the saga is saved. The core book's **Always** chip can't be clicked, since it's always in play. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
+Click a supplement's **In play** or **Not in play** chip to put it in play or take it out; the chip is filled while the book is in play. The chapter's count changes with it and the saga is saved. The core book's **Always** is a label, not a chip, since it's always in play. A player, who can't change the saga, sees every book's state as a label. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
 <!-- /gui -->
 
 A book's details give a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.

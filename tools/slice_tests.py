@@ -332,6 +332,14 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/gui/style/pieces.py": (
         "test_type_tokens.py",
         "test_gui_type_roles.py",
+        "test_gui_states.py",
+    ),
+    # How chosen, disabled and status things look.
+    "ars_magica_manager/gui/style/sheet.py": ("test_gui_states.py",),
+    "ars_magica_manager/gui/pictures.py": ("test_gui_states.py",),
+    "ars_magica_manager/style/palettes.py": (
+        "test_contrast_tokens.py",
+        "test_gui_states.py",
     ),
     # The frame every window wears: the frame tests, and the forms on it.
     "ars_magica_manager/gui/style/window_frame.py": (

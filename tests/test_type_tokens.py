@@ -76,7 +76,6 @@ RAW: dict[str, int] = {
     "stores.py": 3,
     "style/frame.py": 2,
     "style/ornaments.py": 1,
-    "style/pieces.py": 1,
     "style/window_frame.py": 4,
     "timeline.py": 9,
     "title.py": 8,
