@@ -73,10 +73,10 @@ from ..commands import (
     drive,
     heading,
     in_headings,
-    memory_key,
     name_first,
     passes,
     picker_memory,
+    remembered,
     restored,
     search_prompt,
 )
@@ -783,14 +783,15 @@ class ChooseDialog(FormWindow):
         """List the entries on opening, under the filters this picker had
         last (the window's `memory`), or none."""
         #: The window's memory of each picker's filters, which this one
-        #: opens with and keeps its own in (commands.PickerMemory).
-        self.memory = memory
+        #: opens with and keeps its own in under its id
+        #: (commands.PickerMemory); none for a picker that declares no id.
+        self.memory = memory if step is not None and step.picker else None
         #: The filters as last remembered: the memory is written only when
         #: they change from these, so opening a picker that offers less of
         #: its catalog (a value let go) forgets nothing.
         self._had: dict[str, Any] = {}
-        if step is not None and memory is not None:
-            kept = memory.get(memory_key(step))
+        if step is not None and self.memory is not None:
+            kept = self.memory.get(step.picker)
             self._had = restored(self.filters, kept, choices)
             # Choosing them lists the entries (refilter).
             self.bar.choose(self._had)
@@ -903,9 +904,12 @@ class ChooseDialog(FormWindow):
         typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
-        if self.step is not None and self.memory is not None and chosen != self._had:
+        if self.memory is not None and self.step is not None and chosen != self._had:
             self._had = chosen
-            self.memory[memory_key(self.step)] = chosen
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), chosen, self.bar.shown()
+            )
         narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))
         self.list.clear()

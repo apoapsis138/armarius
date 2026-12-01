@@ -115,6 +115,7 @@ def _copies(reads: Reads, kept: handout_list.Kept) -> Command:
         lambda index: _open(reads, kept.copies[index]),
         help_id=HELP_ID,
         kind=PickerKind.RECORD,
+        picker="handout_copies",
     )
 
 
@@ -311,6 +312,7 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
             filters=FILTERS,
             headings=FOLDER,
             kind=PickerKind.RECORD,
+            picker="handout_search",
         )
 
     return Form(
@@ -349,6 +351,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
             empty="Nothing has been shown to them yet.",
             help_id=HELP_ID,
             kind=PickerKind.RECORD,
+            picker="players_handouts",
         )
     del saga
     kept = reads.arrangement(player_id)
@@ -377,6 +380,7 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
         filters=FILTERS,
         headings=FOLDER,
         kind=PickerKind.RECORD,
+        picker="own_handouts",
     )
 
 

@@ -163,6 +163,15 @@ class FilterRow(Vertical):
         """Whether any filter is set."""
         return any(self.chosen[f.name] != f.blank for f in self.filters)
 
+    def shown(self) -> set[str]:
+        """The names of the filters on show (a facet with one value or
+        none is left off the row)."""
+        return {
+            each.name
+            for each in self.filters
+            if not isinstance(each, Facet) or self._shows(each)
+        }
+
     def show_count(self, shown: int, total: int) -> None:
         self.query_one(f"#{self.prefix}-count", Static).update(count(shown, total))
 

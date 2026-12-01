@@ -236,6 +236,7 @@ def ability_ops(
             empty="(no more Abilities available)",
             things="Abilities",
             kind=PickerKind.CATALOG,
+            picker="add_ability",
             catalog="abilities",
         ),
         edit=edit,

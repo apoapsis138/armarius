@@ -210,6 +210,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
         headings=KIND,
         help_id="neighbour-ruler",
         kind=PickerKind.RECORD,
+        picker="neighbour_ruler",
     )
 
 
@@ -321,6 +322,7 @@ def new_neighbour(saga: Saga, group: str | None = None) -> Command:
         empty="No kind of neighbour has its book in play.",
         others=others,
         kind=PickerKind.CATALOG,
+        picker="neighbour_kind",
         catalog="neighbour_kinds",
     )
 

@@ -21,7 +21,13 @@ index in the section's list).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Generator, MutableSequence, Sequence
+from collections.abc import (
+    Callable,
+    Collection,
+    Generator,
+    MutableSequence,
+    Sequence,
+)
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -175,6 +181,11 @@ class Choose:
     #: from; never matched against the button's words, so two sections'
     #: Adds each drop their own.
     anchor: str = field(default="", kw_only=True)
+    #: Which picker this is, fixed where it is declared ("add_spell"),
+    #: under which its filters are remembered while the app is open
+    #: (PickerMemory); never its title, so two pickers sharing a title
+    #: each remember their own. "" remembers nothing.
+    picker: str = field(default="", kw_only=True)
 
     def __post_init__(self) -> None:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
@@ -305,20 +316,14 @@ def restored(
 
 
 #: The filters each picker had last, while the app is open: what was
-#: chosen, by filter name, under the picker's `memory_key`. Each
-#: front-end's app object holds its own (a seat its own, never sent to
-#: the host), and nothing of it is saved; the typed search is never kept.
+#: chosen, by filter name, under the picker's declared id
+#: (Choose.picker). Each front-end's app object holds its own (a seat its
+#: own, never sent to the host), and nothing of it is saved; the typed
+#: search is never kept.
 PickerMemory = dict[str, dict[str, Any]]
 
 #: The name of the PickerMemory a front-end's app object holds.
 PICKER_MEMORY = "picker_filters"
-
-
-def memory_key(step: Choose) -> str:
-    """Which picker `step` is, for the filters it remembers: a catalog
-    picker by its catalog (every Add a spell shares one), a record picker
-    by its title."""
-    return step.catalog or f"{step.kind.value}:{step.title}"
 
 
 def picker_memory(holder: object) -> PickerMemory | None:
@@ -326,6 +331,17 @@ def picker_memory(holder: object) -> PickerMemory | None:
     for one that keeps none."""
     kept = getattr(holder, PICKER_MEMORY, None)
     return kept if isinstance(kept, dict) else None
+
+
+def remembered(
+    kept: object, chosen: dict[str, Any], shown: Collection[str]
+) -> dict[str, Any]:
+    """What a picker remembers of its filters once they change: each
+    filter on show (`shown`, by name) what it wants now (`chosen`), and
+    one left off the row (one value or none) what was `kept` for it, so
+    a narrower picker of the same id forgets nothing it couldn't show."""
+    before = kept if isinstance(kept, dict) else {}
+    return {**before, **{n: v for n, v in chosen.items() if n in shown}}
 
 
 def passes(

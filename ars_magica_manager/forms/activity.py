@@ -131,5 +131,6 @@ def choose_activity(
         recent=recent,
         things="activities",
         kind=PickerKind.CATALOG,
+        picker="choose_activity",
         catalog="activities",
     )

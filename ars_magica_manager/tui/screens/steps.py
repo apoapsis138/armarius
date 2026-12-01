@@ -37,10 +37,10 @@ from ...commands import (
     bar,
     heading,
     in_headings,
-    memory_key,
     name_first,
     passes,
     picker_memory,
+    remembered,
     restored,
     steps,
 )
@@ -96,9 +96,10 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         #: The filters offered, from the step's declaration (commands.bar).
         self.filters = bar(step, choices)
         #: The app's memory of each picker's filters, which this one opens
-        #: with and keeps its own in (commands.PickerMemory).
-        self.memory = memory
-        kept = memory.get(memory_key(step)) if memory is not None else None
+        #: with and keeps its own in under its id (commands.PickerMemory);
+        #: none for a picker that declares no id.
+        self.memory = memory if step.picker else None
+        kept = self.memory.get(step.picker) if self.memory is not None else None
         #: The filter row over the list (filter_row), when it has filters.
         self.row = FilterRow(
             self.filters,
@@ -109,9 +110,13 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     def _remember(self) -> None:
         """Keep the filters chosen in the app's memory, for the next time
-        this picker opens."""
+        this picker opens; one left off the row keeps what it had
+        (commands.remembered)."""
         if self.memory is not None and self.filters:
-            self.memory[memory_key(self.step)] = dict(self.chosen)
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), self.chosen, self.row.shown()
+            )
 
     @property
     def chosen(self) -> dict[str, Any]:

@@ -211,6 +211,7 @@ def choose_template(
         things="spells",
         search_hint=SPELL_SEARCH_HINT,
         kind=PickerKind.CATALOG,
+        picker="lab_spell_template",
         catalog="spell_templates",
     )
 

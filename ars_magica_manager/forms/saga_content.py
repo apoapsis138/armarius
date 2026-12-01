@@ -1148,6 +1148,7 @@ def hide_entry_choose(saga: Saga, key: str) -> Choose:
         lambda entry_id: sc.hide_entry(saga, key, entry_id),
         empty="Every entry is hidden already.",
         kind=PickerKind.CATALOG,
+        picker=f"hide_entry:{key}",
         catalog=key,
     )
 

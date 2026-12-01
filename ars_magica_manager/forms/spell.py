@@ -233,6 +233,7 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
             things="spells",
             search_hint=SPELL_SEARCH_HINT,
             kind=PickerKind.CATALOG,
+            picker="add_spell",
             catalog="spells",
         )
 

@@ -946,6 +946,7 @@ class AtlasChapter(QWidget):
                 headings=KIND,
                 help_id="atlas-place",
                 kind=PickerKind.RECORD,
+                picker="place_on_map",
             ),
             chosen,
         )

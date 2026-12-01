@@ -91,10 +91,10 @@ class Facet:
     def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> str | None:
         """What was wanted, read back (from the settings file or a
         picker's memory) over what is `offered` now, as (words, value): a
-        value no longer offered (a book
-        out of play) is any. A record's words, as a facet saved before it
-        kept ids, find the one record they name, and none when two share
-        them (each now told apart by its words)."""
+        value no longer offered (a book out of play) is any. A record's
+        words, as a facet saved before it kept ids, find the one record
+        they name, and none when two share them (each now told apart by
+        its words)."""
         if not isinstance(saved, str):
             return None
         if any(value == saved for _words, value in offered):

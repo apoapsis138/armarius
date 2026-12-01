@@ -212,6 +212,11 @@ class FilterBar(QWidget):
         """What each filter wants now, by name (its blank: any)."""
         return dict(self._chosen)
 
+    def shown(self) -> set[str]:
+        """The names of the filters on show (a facet with one value or
+        none is left off the row)."""
+        return {f.name for f in self.filters} - self._hidden
+
     def narrowed(self) -> bool:
         """Whether any filter is set."""
         return any(self._chosen[f.name] != f.blank for f in self.filters)

@@ -133,9 +133,66 @@ def test_a_picker_reopens_with_its_filters_but_not_its_search() -> None:
     assert _count(again)[0] < _count(again)[1]
     again.close()
     # Another window (another app) starts with no filters chosen.
-    elsewhere = _add_a_spell(parent=MainWindow(saga_ids=[]))
+    other_window = MainWindow(saga_ids=[])
+    elsewhere = _add_a_spell(parent=other_window)
     assert not elsewhere.bar.narrowed()
     elsewhere.close()
+
+
+def _link_a_record(
+    picker: str,
+    parent: QWidget,
+    kinds: tuple[str, ...] = ("Character", "Covenant", "Book"),
+) -> ChooseDialog:
+    """A record picker titled Link a record, declared as `picker`, over a
+    record of each of `kinds`."""
+    step = Choose(
+        "Link a record",
+        lambda: [Choice(f"{kind} 0", kind, facets=(("Kind", kind),)) for kind in kinds],
+        commands.Picked,
+        filters=("Kind",),
+        kind=PickerKind.RECORD,
+        picker=picker,
+    )
+    dialog = step_dialog(step, SCRIPTORUM, parent)
+    assert isinstance(dialog, ChooseDialog)
+    return dialog
+
+
+@pytest.mark.usefixtures("app")
+def test_two_pickers_of_one_title_each_remember_their_own_filters() -> None:
+    window = MainWindow(saga_ids=[])
+    first = _link_a_record("message_link", window)
+    covenant = next(
+        b for b in first.bar.findChildren(QPushButton) if b.text() == "Covenant"
+    )
+    covenant.click()
+    first.close()
+
+    other = _link_a_record("scene_link", window)
+    assert not other.bar.narrowed()
+    other.close()
+    again = _link_a_record("message_link", window)
+    assert again.shown() == ["Covenant 0"]
+    again.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picker_whose_kept_filter_is_left_off_its_row_still_keeps_it() -> None:
+    window = MainWindow(saga_ids=[])
+    first = _link_a_record("message_link", window)
+    next(
+        b for b in first.bar.findChildren(QPushButton) if b.text() == "Covenant"
+    ).click()
+    first.close()
+    # Over covenants alone, Kind narrows nothing and is left off the row.
+    alone = _link_a_record("message_link", window, kinds=("Covenant",))
+    assert not alone.bar.controls["Kind"].isVisibleTo(alone)
+    alone.close()
+
+    again = _link_a_record("message_link", window)
+    assert again.shown() == ["Covenant 0"]
+    again.close()
 
 
 @pytest.mark.usefixtures("app")

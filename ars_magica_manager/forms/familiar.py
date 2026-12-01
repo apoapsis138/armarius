@@ -434,6 +434,7 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
             ),
             things="Abilities",
             kind=PickerKind.CATALOG,
+            picker="familiar_ability",
             catalog="abilities",
         )
 

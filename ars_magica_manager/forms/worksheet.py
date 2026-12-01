@@ -377,6 +377,7 @@ def sample_childhood(saga: Saga, character: Character) -> Choose:
         lambda childhood: use_childhood(character, childhood),
         empty="(no sample childhoods in play)",
         kind=PickerKind.CATALOG,
+        picker="sample_childhood",
         catalog="childhoods",
     )
 
@@ -413,6 +414,7 @@ def training_package(character: Character) -> Choose:
         offered,
         chosen,
         kind=PickerKind.CATALOG,
+        picker="training_package",
         catalog="training_packages",
     )
 
@@ -511,6 +513,7 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
         chosen,
         others=others,
         kind=PickerKind.CATALOG,
+        picker="mythic_companion_virtue",
         catalog="virtues_flaws",
     )
 
@@ -537,6 +540,7 @@ def choose_tradition(saga: Saga, character: Character) -> Command:
         lambda: [Choice(escape(t.name), t.id, escape(t.description)) for t in offered],
         chosen,
         kind=PickerKind.CATALOG,
+        picker="tradition",
         catalog="traditions",
     )
 
@@ -609,6 +613,7 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
         add,
         others=others,
         kind=PickerKind.CATALOG,
+        picker="house_virtue",
         catalog="virtues_flaws",
     )
 
@@ -725,6 +730,7 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
         things="spells",
         search_hint=SPELL_SEARCH_HINT,
         kind=PickerKind.CATALOG,
+        picker="worksheet_spell",
         catalog="spells",
     )
 
@@ -1120,6 +1126,7 @@ def covenant_situation(saga: Saga, covenant: Covenant) -> Choose:
         chosen,
         empty="(no Covenant Situations in play)",
         kind=PickerKind.CATALOG,
+        picker="covenant_situation",
         catalog="covenant_situations",
     )
 
@@ -1214,6 +1221,7 @@ def saga_book(saga: Saga, covenant: Covenant) -> Choose:
         empty="(no books a new covenant may buy)",
         others=lambda: books(True),
         kind=PickerKind.RECORD,
+        picker="buy_saga_book",
     )
 
 
@@ -1262,6 +1270,7 @@ def choose_ability(saga: Saga, title: str = "Choose an Ability") -> Choose:
         chosen,
         others=lambda: ability_choices(saga, [], in_play=False),
         kind=PickerKind.CATALOG,
+        picker="worksheet_ability",
         catalog="abilities",
     )
 

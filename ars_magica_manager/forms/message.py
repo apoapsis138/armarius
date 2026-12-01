@@ -78,6 +78,7 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
             Picked,
             empty="No one else is at the Session.",
             kind=PickerKind.RECORD,
+            picker="whisper_to",
         )
 
     def record(each: Any) -> str:
@@ -95,6 +96,7 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
             empty="No records to link.",
             headings=KIND,
             kind=PickerKind.RECORD,
+            picker="message_link",
         )
 
     def name_new_links(values: dict[str, Any]) -> dict[str, Any]:

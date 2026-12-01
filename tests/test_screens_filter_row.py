@@ -123,6 +123,54 @@ async def test_a_picker_reopens_with_its_filters_but_not_its_search() -> None:
         assert await wait_until(pilot, lambda: _count(again)[0] < total)
 
 
+def _link_a_record(kinds: tuple[str, ...]) -> Choose:
+    """A record picker filtered by Kind and Book, one record of each of
+    `kinds` in each of two books."""
+    return Choose(
+        "Link a record",
+        lambda: [
+            commands.Choice(
+                f"{kind} {book}", (kind, book), facets=(("Kind", kind), ("Book", book))
+            )
+            for kind in kinds
+            for book in ("Core", "Covenants")
+        ],
+        commands.Picked,
+        filters=("Kind", "Book"),
+        kind=commands.PickerKind.RECORD,
+        picker="message_link",
+    )
+
+
+async def _opened(pilot: Any, app: App[Any], step: Choose) -> ChooseScreen:
+    run_steps(app, step, lambda _end: None)
+    assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+    picker = app.screen
+    assert isinstance(picker, ChooseScreen)
+    assert await wait_until(pilot, lambda: _listed(picker))
+    return picker
+
+
+async def test_a_filter_left_off_the_row_keeps_what_was_remembered() -> None:
+    app = _Seat()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = await _opened(pilot, app, _link_a_record(("Character", "Covenant")))
+        picker.query_one("#choose-filter-0", Select).value = "Covenant"
+        assert await wait_until(pilot, lambda: len(picker.shown_ids()) == 2)
+        await pilot.press("escape")
+        # Over covenants alone Kind is left off the row; choosing a Book
+        # there forgets no Kind.
+        alone = await _opened(pilot, app, _link_a_record(("Covenant",)))
+        assert not alone.query_one("#choose-filter-0", Select).display
+        alone.query_one("#choose-filter-1", Select).value = "Core"
+        assert await wait_until(pilot, lambda: len(alone.shown_ids()) == 1)
+        await pilot.press("escape")
+
+        again = await _opened(pilot, app, _link_a_record(("Character", "Covenant")))
+        assert again.query_one("#choose-filter-0", Select).value == "Covenant"
+        assert again.query_one("#choose-filter-1", Select).value == "Core"
+
+
 async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
     step = _add_a_spell(core_only=True)
     app: App[Any] = App()

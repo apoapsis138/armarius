@@ -105,6 +105,7 @@ def _choose_actor(saga: Saga, leave_out: set[str]) -> Command:
         Picked,
         empty="Everyone in the saga is listed already.",
         kind=PickerKind.RECORD,
+        picker="scene_actor",
     )
 
 
@@ -119,6 +120,7 @@ def _choose_showable(saga: Saga) -> Command:
         empty="The saga has nothing with a page to show yet.",
         headings=KIND,
         kind=PickerKind.RECORD,
+        picker="scene_what_to_show",
     )
 
 
@@ -335,6 +337,7 @@ def load_scene(saga: Saga, session: Session) -> Choose:
         apply,
         help_id=SCENES_HELP,
         kind=PickerKind.RECORD,
+        picker="load_scene",
     )
 
 
