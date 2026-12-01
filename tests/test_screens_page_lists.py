@@ -244,6 +244,27 @@ async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
         )
 
 
+async def test_one_neighbour_edit_redraws_each_group_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    storage.save_saga(everything_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        view = await _open_region(pilot, app)
+        drawn: dict[str, int] = {}
+        set_rows = SelectableList.set_rows
+
+        def counting(rows: SelectableList, *args: object, **kwargs: object) -> None:
+            drawn[str(rows.id)] = drawn.get(str(rows.id), 0) + 1
+            set_rows(rows, *args, **kwargs)  # pyright: ignore[reportArgumentType]
+
+        monkeypatch.setattr(SelectableList, "set_rows", counting)
+        # What a neighbour's Edit refreshes when it is saved.
+        view.refresh_section("section-region-lords")  # pyright: ignore[reportAttributeAccessIssue]
+        groups = {k: n for k, n in drawn.items() if k.startswith("region-")}
+        assert groups and all(n == 1 for n in groups.values()), groups
+
+
 async def test_slash_on_the_region_goes_to_its_search() -> None:
     storage.save_saga(everything_saga())
     app = ArsMagicaManagerApp()
