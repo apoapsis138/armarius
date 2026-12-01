@@ -1735,6 +1735,39 @@ class CharacterSheet(QWidget):
         )
         return self.casting_view
 
+    def _known_spell_shower(self) -> Callable[[QModelIndex, QModelIndex], None]:
+        """What Known Spells does as its current row changes: the spell in
+        the inspector, or, when the filters hid every spell, nothing."""
+        saga, c = self.saga, self.character
+        #: The title and line the inspector was last given for a spell here.
+        last_shown: tuple[str, str] | None = None
+
+        def show(current: QModelIndex, _previous: QModelIndex) -> None:
+            nonlocal last_shown
+            index = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
+            if index is None:
+                # The spell shown was hidden by the filters with every
+                # other: cleared, unless something else is shown since.
+                inspector = self.codex.inspector
+                if last_shown is not None and inspector.showing(*last_shown):
+                    inspector.clear()
+                return
+            known = c.spells_known[index]
+            spell = catalog.find_spell(saga, known.spell_id)
+            subtitle = (
+                f"{spl.shorthand(spell)}  ·  {spell.range}/{spell.duration}/{spell.target}"
+                if spell
+                else ""
+            )
+            symbol = artwork.art_symbol(spell.form) if spell else None
+            title = spell.name if spell else known.spell_id
+            self.inspect(
+                title, subtitle, cs.known_spell_info_text(saga, c, index), symbol
+            )
+            last_shown = (title, subtitle)
+
+        return show
+
     def _spells(self, chooser: Chooser | None = None) -> QWidget:
         """Known Spells as a table that sorts by any column, under the
         filter bar of the spells catalog's filters (page_lists), which come
@@ -1761,27 +1794,7 @@ class CharacterSheet(QWidget):
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         _table_style(view, p)
         _fit_height(view, max(len(rows), 1))
-
-        def show(current: QModelIndex, _previous: QModelIndex) -> None:
-            index = current.siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
-            if index is None:
-                return
-            known = c.spells_known[index]
-            spell = catalog.find_spell(saga, known.spell_id)
-            subtitle = (
-                f"{spl.shorthand(spell)}  ·  {spell.range}/{spell.duration}/{spell.target}"
-                if spell
-                else ""
-            )
-            symbol = artwork.art_symbol(spell.form) if spell else None
-            self.inspect(
-                spell.name if spell else known.spell_id,
-                subtitle,
-                cs.known_spell_info_text(saga, c, index),
-                symbol,
-            )
-
-        view.selectionModel().currentRowChanged.connect(show)
+        view.selectionModel().currentRowChanged.connect(self._known_spell_shower())
         if chooser is not None:
             choose_rows(view, chooser, lambda row: rows[row].index)
 

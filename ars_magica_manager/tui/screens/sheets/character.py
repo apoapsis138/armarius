@@ -1443,7 +1443,13 @@ class CharacterSheetView(SheetView):
                 rows = self.query_one("#known-spells-list", SelectableList)
             except NoMatches:
                 return
+            chosen = rows.selected_data_index
             rows.set_rows(self._known_spell_rows())
+            # The spell chosen stays chosen while it is listed; one the
+            # filters hid no longer fills the details panel.
+            if chosen is not None:
+                rows.select_data_index(chosen)
+            self._refresh_hermetic_info()
 
         self._known_bar = PageListBar(
             pls.CHARACTER_SPELLS,

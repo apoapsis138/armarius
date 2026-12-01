@@ -208,6 +208,47 @@ async def test_known_spells_filtered_to_nothing_say_nothing_matches() -> None:
         assert labels == [f"[dim]{pls.NOTHING_MATCHES}[/]"]
 
 
+async def test_the_details_clear_when_the_filters_hide_every_known_spell() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        info = view.query_one("#hermetic-info", Static)
+        view.query_one("#known-spells-list", SelectableList).highlighted = 0
+
+        def shows_a_spell() -> bool:
+            return "Ball of Abysmal Flame" in str(info.render())
+
+        assert await wait_until(pilot, shows_a_spell), str(info.render())
+        view.query_one("#known-spell-search", Input).value = "no spell is called this"
+        assert await wait_until(pilot, lambda: _count(view, "known-spell") == (0, 3))
+        assert await wait_until(pilot, lambda: not shows_a_spell()), str(info.render())
+
+
+async def test_the_details_stay_while_the_spell_shown_is_still_listed() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        info = view.query_one("#hermetic-info", Static)
+        rows = view.query_one("#known-spells-list", SelectableList)
+        rows.highlighted = 0
+        assert await wait_until(
+            pilot, lambda: "Ball of Abysmal Flame" in str(info.render())
+        )
+        search = view.query_one("#known-spell-search", Input)
+        search.focus()
+        search.value = "ball"
+        assert await wait_until(pilot, lambda: _count(view, "known-spell") == (1, 3))
+        await pilot.pause()
+        assert "Ball of Abysmal Flame" in str(info.render()), str(info.render())
+        assert rows.chosen_text == "Ball of Abysmal Flame"
+
+
 async def test_a_magus_known_spell_filters_fit_a_120_column_terminal() -> None:
     # The sheet beside the tree leaves the row about 80 columns, and Book,
     # the last drop-down, ran past its edge ("Any B").

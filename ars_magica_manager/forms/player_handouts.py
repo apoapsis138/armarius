@@ -30,7 +30,16 @@ from .. import (
     shows,
     virtual_tabletop,
 )
-from ..commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
+from ..commands import (
+    Choice,
+    Choose,
+    Command,
+    Form,
+    PickerKind,
+    Refuse,
+    has_words,
+    notes,
+)
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
@@ -300,8 +309,7 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
         keys = reads.search_handouts(player_id, words)
         if isinstance(keys, str):
             return Refuse(TITLE, escape(keys))
-        wanted = words.lower().split()
-        titled = {k.key for k in found if all(w in _search(k).lower() for w in wanted)}
+        titled = {k.key for k in found if has_words(_search(k), words)}
         hits = [k for k in found if k.key in keys | titled]
         return Choose(
             f"{TITLE} holding {escape(words)}",

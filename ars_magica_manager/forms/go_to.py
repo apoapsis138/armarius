@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import connections, neighbours, references
+from ..catalog_filters import Facet
 from ..commands import Act, Choice, Choose, Command, Go, PickerKind, Refuse
 from ..markup import escape
 from ..models import Creature, Neighbour, Saga
@@ -95,7 +96,7 @@ def go_to(saga: Saga, record: Any) -> Command:
             for label, each in named
         ],
         Go,
-        filters=(NAMED_AS,),
+        filters=(Facet(NAMED_AS, any_words="Any name"),),
         help_id="go-to",
         kind=PickerKind.RECORD,
         picker="go_to",

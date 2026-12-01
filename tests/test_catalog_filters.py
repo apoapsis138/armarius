@@ -615,3 +615,12 @@ def test_any_label_capitalises_only_game_terms():
         assert cf.any_label(term.lower()) == f"Any {term}"
     # Only these, so a new term is added on purpose: "Any type", not "Any Type".
     assert cf.GAME_TERMS == {"Technique", "Form", "Art", "Tribunal", "House", "Book"}
+
+
+def test_a_filter_reads_any_in_its_own_words_or_any_and_its_name():
+    # "Any from" reads badly: Start from's filter says "Any source".
+    from_ = cf.CATALOGS["spell_templates"].filters[0]
+    assert isinstance(from_, cf.Facet) and from_.name == cf.FROM
+    assert from_.prompt == "Any source"
+    assert cf.Facet(cf.FORM).prompt == "Any Form"
+    assert cf.Facet("Region").prompt == "Any region"

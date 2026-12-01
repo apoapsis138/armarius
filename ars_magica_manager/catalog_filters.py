@@ -58,15 +58,23 @@ class Facet:
     entries have: `order` first, in its order, then the others A-Z if
     `alphabetical`, else in the order the entries first have them.
     `chips` False: always a drop-down, its values too long for chips (a
-    book's whole title)."""
+    book's whole title). `any_words`: its words with nothing chosen,
+    where "Any" and its name read badly ("Any source", not "Any from")."""
 
     name: str
     order: tuple[str, ...] = ()
     alphabetical: bool = False
     chips: bool = True
+    any_words: str = ""
 
     #: Nothing chosen: every entry passes.
     blank: ClassVar[Any] = None
+
+    @property
+    def prompt(self) -> str:
+        """Its drop-down's words with nothing chosen: its own, else "Any"
+        and its name (any_label)."""
+        return self.any_words or any_label(self.name)
 
     def values(
         self, found: Iterable[str], words: Mapping[str, str] | None = None
@@ -128,16 +136,19 @@ class LevelRange:
     """A filter on a level from one figure to another, either end open
     (None), each end from LOWEST_LEVEL to HIGHEST_LEVEL. An entry with no
     level (a General spell, which "may be learned at any level", ArM5 DE
-    p. 313) passes whatever is set."""
+    p. 313) passes whatever is set, unless `any_level` is False: a spell
+    known is known at one level alone (DE p. 314), so a known one with no
+    level recorded passes only an open range."""
 
     name: str
+    any_level: bool = True
 
     blank: ClassVar[Any] = (None, None)
 
     def passes(self, value: str, wanted: tuple[int | None, int | None]) -> bool:
         low, high = wanted
         if not value.lstrip("-").isdigit():
-            return True
+            return self.any_level or wanted == self.blank
         level = int(value)
         return (low is None or level >= low) and (high is None or level <= high)
 
@@ -310,7 +321,9 @@ CATALOGS: dict[str, CatalogFilters] = {
         )
     },
     "spells": CatalogFilters(SPELL_FILTERS, headings=FORM),
-    "spell_templates": CatalogFilters((Facet(FROM), *SPELL_FILTERS), headings=FROM),
+    "spell_templates": CatalogFilters(
+        (Facet(FROM, any_words="Any source"), *SPELL_FILTERS), headings=FROM
+    ),
     "spell_guidelines": CatalogFilters(
         (Facet(TECHNIQUE, TECHNIQUES), Facet(FORM, FORMS), BOOK_FACET),
         headings=FORM,

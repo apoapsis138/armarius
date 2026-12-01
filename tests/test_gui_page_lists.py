@@ -238,6 +238,32 @@ def test_known_spells_say_nothing_matches_when_the_filters_hide_every_spell() ->
     assert not sheet.spell_empty.isVisibleTo(sheet.spell_view.parentWidget())
 
 
+@pytest.mark.usefixtures("app")
+def test_the_details_clear_when_the_filters_hide_every_known_spell() -> None:
+    sheet = _sheet(_magus_saga())
+    inspector = sheet.codex.inspector
+    sheet.spell_view.selectRow(0)
+    assert inspector.title.text() != ""
+    sheet.spell_bar.search.setText("no spell is called this")
+    assert inspector.title.text() == ""
+    assert inspector.body.text() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_hiding_every_known_spell_leaves_other_details_alone() -> None:
+    # After a spell, something else is shown (a Virtue card, say): hiding
+    # every spell then neither blanks it nor tells its card to let go.
+    sheet = _sheet(_magus_saga())
+    inspector = sheet.codex.inspector
+    sheet.spell_view.selectRow(0)
+    sheet.inspect("Puissant Ignem", "Minor Hermetic Virtue", "+3 to Ignem.")
+    told: list[bool] = []
+    inspector.shown.connect(lambda: told.append(True))
+    sheet.spell_bar.search.setText("no spell is called this")
+    assert inspector.title.text() == "Puissant Ignem"
+    assert not told
+
+
 def _pick(bar: FilterBar, name: str, value: str) -> None:
     """Choose `value` for the filter `name`, as a click on its chip or a
     choice in its drop-down."""

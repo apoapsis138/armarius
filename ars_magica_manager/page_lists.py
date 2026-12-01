@@ -36,13 +36,14 @@ from .catalog_filters import (
     KIND,
     LEVEL,
     NOTHING_MATCHES_ALL_SHOWN,
+    SPELL_FILTERS,
     TECHNIQUE,
     Facet,
     Filter,
     LevelRange,
     Tick,
 )
-from .commands import Choice, blank, filter_values, passes, restored
+from .commands import Choice, blank, filter_values, has_words, passes, restored
 from .models import LAB_TEXT_KINDS, Book, Character, Covenant, Saga, Spell
 from .rules import book_seasons as bs
 from .rules import library
@@ -60,7 +61,8 @@ class PageList:
     """A list on a page with the filter bar over it: its key in the
     settings file, what it holds in the plural (its search prompt), and
     the catalog whose filters it offers, or its `own` filters where it
-    lists no catalog (Lab Texts, the Armarium, the Region's neighbours)."""
+    lists no catalog (Lab Texts, the Armarium, the Region's neighbours) or
+    filters one its own way (Known Spells, built from SPELL_FILTERS)."""
 
     key: str
     things: str
@@ -74,7 +76,18 @@ class PageList:
 
 
 SAGA_CONTENT_SPELLS = PageList("saga_content_spells", "spells", "spells")
-CHARACTER_SPELLS = PageList("character_spells", "spells", "spells")
+
+#: Known Spells: the spells catalog's filters, a General spell filtered by
+#: the level it is known at (ArM5 DE p. 314), none recorded being none.
+CHARACTER_SPELLS = PageList(
+    "character_spells",
+    "spells",
+    "spells",
+    own=tuple(
+        LevelRange(LEVEL, any_level=False) if each.name == LEVEL else each
+        for each in SPELL_FILTERS
+    ),
+)
 
 #: Lab Texts' tick for the texts the laboratory's owner can read.
 READABLE = "Readable only"
@@ -298,11 +311,10 @@ def matching(
 ) -> list[Choice]:
     """The `entries` whose name or search words have every word of
     `words` (any case, any order) and that pass every filter `chosen`."""
-    wanted = words.lower().split()
     return [
         entry
         for entry in entries
-        if all(w in f"{entry.label} {entry.search}".lower() for w in wanted)
+        if has_words(f"{entry.label} {entry.search}", words)
         and passes(entry, chosen, page.filters)
     ]
 

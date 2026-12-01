@@ -786,15 +786,10 @@ class Inspector(QFrame):
         shown at its own size; `action` goes at the top right (a switch),
         and `extra` under the words (pictures of the choices)."""
         self._ink_in()
-        if self.extra is not None:
-            self.extra.setParent(None)
-            self.extra.deleteLater()
+        self._drop_extras()
         self.extra = extra
         if extra is not None:
             self.under.insertWidget(1, extra)
-        if self.action is not None:
-            self.action.setParent(None)
-            self.action.deleteLater()
         self.action = action
         if action is not None:
             self.top.addWidget(action, 0, Qt.AlignmentFlag.AlignTop)
@@ -810,6 +805,28 @@ class Inspector(QFrame):
             self.symbol.setPixmap(symbol)
             self.symbol.show()
         self.shown.emit()
+
+    def _drop_extras(self) -> None:
+        """Take away the last item's switch and pictures."""
+        for widget in (self.extra, self.action):
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self.extra = self.action = None
+
+    def showing(self, title: str, subtitle: str) -> bool:
+        """Whether the item shown has this title and line."""
+        return (self.title.text(), self.subtitle.text()) == (title, subtitle)
+
+    def clear(self) -> None:
+        """Show nothing, as when the item shown has gone from its list:
+        no ink, and nothing told (`shown`), as nothing new is shown."""
+        self._drop_extras()
+        self.title.setText("")
+        self.subtitle.setText("")
+        self.subtitle.hide()
+        self.body.setText("")
+        self.symbol.hide()
 
 
 class ClickableCard(Card):

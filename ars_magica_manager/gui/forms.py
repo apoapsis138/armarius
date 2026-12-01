@@ -72,6 +72,7 @@ from ..commands import (
     bar,
     counted,
     drive,
+    has_words,
     heading,
     in_headings,
     name_first,
@@ -918,8 +919,8 @@ class ChooseDialog(FormWindow):
         if not narrowed:
             listed += [(RECENT, choice, -1 - i) for i, choice in enumerate(self.recent)]
         for index, choice in enumerate(self.choices):
-            haystack = f"{plain(choice.label)} {choice.search}".lower()
-            typed = choice.action or all(word in haystack for word in wanted)
+            haystack = f"{plain(choice.label)} {choice.search}"
+            typed = choice.action or has_words(haystack, words)
             if typed and passes(choice, chosen, self.filters):
                 under = (
                     heading(self.step, choice, index not in self._extra)

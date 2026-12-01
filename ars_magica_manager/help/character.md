@@ -3374,7 +3374,8 @@ descriptions, and offers the same filters as the picker below:
 **Clear filters** sets them all back to any, and the count beside it says
 how many spells are listed. The filters, not the search, are kept on this
 computer for every character's Known Spells, and come back the next time
-the app opens. When nothing is left, the list says "Nothing matches".
+the app opens. When nothing is left, the list says "Nothing matches" and
+the details beside it are cleared.
 **Find** landing on a spell the search or filters hide clears them, so
 the spell is shown and chosen.
 
@@ -3382,7 +3383,10 @@ The picker lists the spells under their Form, in the book's order, with
 the [filters](help:workspace-keys) above them: **Technique**, **Form**, a
 **Level** from and to (each from 0 to 100), a **Type** of Ritual or
 Formulaic, and **Book**. A General spell, which can be learnt at any
-level, stays listed whatever Level is set, here and in the list above.
+level, stays listed here whatever Level is set. In the list above, a
+General spell the magus knows is known at one level (DE p. 314), so Level
+filters it by that level; one known at no recorded level is listed only
+while Level is open.
 It offers only spells from books in play that the magus doesn't know
 yet, and a spell is never learnt twice.
 <!-- tui -->

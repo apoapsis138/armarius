@@ -30,7 +30,7 @@ from ... import laboratories as labs
 from ... import saga_content as sc
 from ... import spells as spl
 from ...catalog_filters import nothing_matches
-from ...commands import SPELL_SEARCH_HINT, search_prompt
+from ...commands import SPELL_SEARCH_HINT, has_words, search_prompt
 from ...forms import virtue as virtue_forms
 from ...hosting import ConfinedFolder
 from ...markup import escape
@@ -306,8 +306,8 @@ class SearchablePickerScreen[EntryT, ResultT](ModalDialog[ResultT]):
         self.query_one("#picker-books", Static).update(note)
 
     def _match(self, entries: list[EntryT], needle: str) -> list[EntryT]:
-        """The `entries` the (lower-cased) search text matches, in order."""
-        return [e for e in entries if needle in self._search_text(e).lower()]
+        """The `entries` with every word of the search text, in order."""
+        return [e for e in entries if has_words(self._search_text(e), needle)]
 
     def _filled(self, shown: list[EntryT]) -> None:
         """Called with the entries listed after each refill."""

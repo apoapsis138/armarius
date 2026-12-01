@@ -142,13 +142,13 @@ class FilterBar(QWidget):
             self._draw_chips(each, values)
             return holder
         self._chips.pop(each, None)
-        combo = filter_choice(cf.any_label(each.name), values)
+        combo = filter_choice(each.prompt, values)
         # As wide as "Any Technique", not as its longest value (a book's
         # whole title), so the row fits the picker's width.
         combo.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
-        combo.setMinimumContentsLength(len(cf.any_label(each.name)))
+        combo.setMinimumContentsLength(len(each.prompt))
         combo.currentIndexChanged.connect(
             lambda _i, name=each.name, box=combo: self._set(name, box.currentData())
         )

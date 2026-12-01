@@ -211,6 +211,26 @@ def _link_a_record(
 
 
 @pytest.mark.usefixtures("app")
+def test_a_filters_drop_down_starts_on_its_own_words() -> None:
+    labels = ("Ruler", "Liege", "Place", "Claimant", "Links")
+    step = Choose(
+        "Go To",
+        lambda: [
+            Choice(f"{each} 0", each, facets=(("Named as", each),)) for each in labels
+        ],
+        commands.Picked,
+        filters=(cf.Facet("Named as", any_words="Any name"),),
+        kind=PickerKind.RECORD,
+    )
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    combo = dialog.bar.controls["Named as"]
+    assert isinstance(combo, QComboBox)
+    assert combo.itemText(0) == "Any name"
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_two_pickers_of_one_title_each_remember_their_own_filters() -> None:
     kept: PickerMemory = {}
     first = _link_a_record("message_link", memory=kept)
