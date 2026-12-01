@@ -176,7 +176,7 @@ from .session_page import SessionPage
 from .settings_window import SettingsWindow
 from .sheet_header import finish_editing
 from .stores import SPOT_LISTS, StorePage
-from .style import gilding, snapping
+from .style import focus_ring, gilding, snapping, tab_order
 from .style.frame import (
     MAXIMISE,
     BarRule,
@@ -246,13 +246,15 @@ from .worksheet import WorksheetPage
 
 
 def dress_application(app: QApplication, p: Palette) -> None:
-    """Give the whole app the theme `p`: its font, style sheet, gilding and
-    choice marks (the window does it on every theme change; a probe that
-    draws a window does it too, so its pictures match the app)."""
+    """Give the whole app the theme `p`: its font, style sheet, gilding,
+    choice marks and focus ring (the window does it on every theme change;
+    a probe that draws a window does it too, so its pictures match the
+    app)."""
     app.setFont(data_font(DATA))
     app.setStyleSheet(style_sheet(p, pictures.SERIF))
     gilding.gild_application(app, p)
     choices.ink_choices(app, p)
+    focus_ring.ring_application(app, p)
 
 
 #: Each page's help topic (help_text: a page's id), most specific first.
@@ -1938,6 +1940,7 @@ class MainWindow(QMainWindow):
             # A longer page turned for another record or page.
             sounds.play("page-long")
         self._leave_chapter()
+        turned = not self.trail or self.trail[-1] != trail[-1]
         self.trail = trail
         jumped = self._jumped_from
         if jumped is not None and not (
@@ -1956,7 +1959,7 @@ class MainWindow(QMainWindow):
         page = self._build(trail[-1])
         self._reopen_chapter(trail[-1], page)
         self._open_spot(page)
-        self._show(page)
+        self._show(page, turned)
         self._draw_trail()
         self._draw_advance()
         self._draw_chronicle()
@@ -2215,15 +2218,40 @@ class MainWindow(QMainWindow):
             return None
         return next((f for f in saga.familiars if f.id == familiar_id), None)
 
-    def _show(self, page: QWidget) -> None:
+    def _show(self, page: QWidget, turned: bool) -> None:
+        """Put `page` in place of the one on show. A record's page opened
+        (`turned` to), or drawn again under a focus that went with the old
+        page, has the focus on its rail, where Tab starts, not where Qt
+        put it (the bar). Drawn again (a save, a change from another
+        copy), the focus stays on the bar if it was there."""
         layout = self.sheet_layout
+        focus = QApplication.focusWidget()
+        lost = focus is None
         while layout.count():
             item = layout.takeAt(0)
             old = item.widget() if item is not None else None
             if old is not None:
+                lost = lost or (
+                    focus is not None and (old is focus or old.isAncestorOf(focus))
+                )
                 old.hide()
                 old.deleteLater()
         layout.addWidget(page)
+        codex = getattr(page, "codex", None)
+        if isinstance(codex, Codex) and (turned or lost):
+            codex.rail.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def focusNextPrevChild(self, next: bool) -> bool:
+        """Tab and Shift+Tab go through the page before the window's own
+        buttons, though the bar was built first: a record's page through
+        its rail, chapter and inspector (Codex.tab_parts), then the rest
+        of it (its header), then the bar (tab_order.py)."""
+        page = self.title if self.title is not None else self.page()
+        if page is None:
+            return super().focusNextPrevChild(next)
+        codex = getattr(page, "codex", None)
+        parts = codex.tab_parts() if isinstance(codex, Codex) else []
+        return tab_order.move(self, next, [*parts, page], [self.controls])
 
     def _name(self, place: Place) -> str:
         saga = self.saga

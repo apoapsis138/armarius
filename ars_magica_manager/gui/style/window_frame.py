@@ -5,7 +5,9 @@ is built on (docs/adr/0033). No system title bar but the app's own
 opening size fitted to the screen. Inside, the theme's paper and a column
 for a subclass to fill, with a heading over the hedera rule to put at its
 top (Template Method: the frame is the same skeleton for every window,
-and each kind fills in its body).
+and each kind fills in its body). Tab goes through the column, then the
+title bar's buttons (tab_last names them), and a window opens on its
+first field (tab_order.py).
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from PySide6.QtWidgets import (
 from ...markup import plain
 from ...paths import APP_NAME
 from ...style.palettes import Palette
-from . import snapping
+from . import snapping, tab_order
 from .families import DIALOG
 from .frame import (
     CLOSE,
@@ -153,6 +155,15 @@ class Window(QDialog):
             self.grips = Grips(self)
         return bar
 
+    def tab_last(self) -> list[QWidget]:
+        """The parts Tab goes through last: the title bar's buttons."""
+        return [self.window_buttons]
+
+    def focusNextPrevChild(self, next: bool) -> bool:
+        """Tab and Shift+Tab go through the column before the title bar's
+        buttons, though the bar was built first (tab_order.py)."""
+        return tab_order.move(self, next, [], self.tab_last())
+
     def showEvent(self, event: QShowEvent) -> None:
         """Every window opens fitted to its screen, where Qt put it (over
         the window it was opened from): a window sized for a large screen
@@ -161,6 +172,14 @@ class Window(QDialog):
         if not self.isMaximized():
             keep_on_screen(self)
         super().showEvent(event)
+        if self.focusWidget() is None:
+            # It opens at its first field, not at the title bar's buttons,
+            # which Qt would choose. Never at a button or a card: Enter
+            # there would press it, not the window's default (Save).
+            order = tab_order.stops(self, [], self.tab_last())
+            field = next((w for w in order if not tab_order.presses_on_enter(w)), None)
+            if field is not None and not self.window_buttons.isAncestorOf(field):
+                field.setFocus(Qt.FocusReason.TabFocusReason)
 
     def nativeEvent(
         self, eventType: QByteArray | bytes | bytearray | memoryview, message: int
