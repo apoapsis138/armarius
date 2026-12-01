@@ -1,0 +1,1 @@
+**Filters say what's wrong and keep what they can.** A Level from above its to lists nothing and says so in place of the count. A remembered book only Show everything offers returns when it's ticked. In the terminal, a long drop-down choice is cut in the middle, keeping its "(2)", and Level lines up with the search box.

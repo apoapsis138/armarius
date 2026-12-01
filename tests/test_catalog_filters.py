@@ -107,6 +107,33 @@ def test_general_spells_stay_listed_whatever_level_range_is_set():
         assert general & offered <= listed, wanted
 
 
+def test_a_reversed_level_range_is_a_problem_and_passes_nothing():
+    level = cf.LevelRange(cf.LEVEL)
+    filters = (cf.Facet(cf.FORM), level, cf.Tick(cf.RITUAL))
+    reversed_range = {cf.FORM: None, cf.LEVEL: (20, 10), cf.RITUAL: False}
+    assert level.problem((20, 10)) == "The lowest level is above the highest."
+    assert cf.problem(filters, reversed_range) == cf.REVERSED_RANGE
+    for fine in ((10, 20), (10, 10), (None, 5), (5, None), level.blank):
+        assert cf.problem(filters, {**reversed_range, cf.LEVEL: fine}) == ""
+    # Not even a General spell, which passes any range (ArM5 DE p. 313).
+    assert not level.passes("", (20, 10))
+    assert not level.passes("15", (20, 10))
+
+
+def test_a_label_cut_to_a_width_keeps_its_start_and_its_bracketed_end():
+    clash = "Covenant: Rabenstein (2)"
+    assert cf.cut_label(clash, 30) == clash
+    assert cf.cut_label(clash, len(clash)) == clash
+    cut = cf.cut_label(clash, 13)
+    assert cut == "Cove…tein (2)" and len(cut) == 13
+    # With no part in brackets, the middle goes.
+    assert cf.cut_label("Ars Magica Fifth Edition", 11) == "Ars M…ition"
+    # Too narrow for the bracketed part and more: the middle goes all the same.
+    assert cf.cut_label(clash, 5) == "Co…2)"
+    assert cf.cut_label(clash, 1) == "…"
+    assert cf.cut_label(clash, 0) == ""
+
+
 def test_show_everything_lists_spells_out_of_play_with_why_but_not_those_known():
     saga, magus, step = _add_a_spell()
     known = {k.spell_id for k in magus.spells_known}

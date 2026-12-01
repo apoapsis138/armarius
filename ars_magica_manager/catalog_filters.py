@@ -15,6 +15,7 @@ catalog's entry here, and never names its own (Choose refuses them).
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
@@ -132,6 +133,10 @@ class Facet:
     def passes(self, value: str, wanted: str | None) -> bool:
         return wanted is None or value == wanted
 
+    def problem(self, wanted: str | None) -> str:
+        """What is wrong with what is wanted: nothing, for a facet."""
+        return ""
+
     def shows(self, values: list[str]) -> bool:
         """Whether this facet, offering `values`, is drawn at all: one of
         a single value (every Virtue on Add a Virtue) is hidden, and wants
@@ -160,6 +165,10 @@ class Facet:
         return named[0] if len(named) == 1 else None
 
 
+#: What a bar says, in place of its count, while a level range's lowest
+#: level is above its highest.
+REVERSED_RANGE = "The lowest level is above the highest."
+
 #: The lowest and highest level either end of a level range takes: a
 #: figure typed outside them is taken as the nearer.
 LOWEST_LEVEL, HIGHEST_LEVEL = 0, 100
@@ -178,7 +187,8 @@ class LevelRange:
     level (a General spell, which "may be learned at any level", ArM5 DE
     p. 313) passes whatever is set, unless `any_level` is False: a spell
     known is known at one level alone (DE p. 314), so a known one with no
-    level recorded passes only an open range."""
+    level recorded passes only an open range. A range from above its end
+    (`problem`) passes nothing."""
 
     name: str
     any_level: bool = True
@@ -187,10 +197,23 @@ class LevelRange:
 
     def passes(self, value: str, wanted: tuple[int | None, int | None]) -> bool:
         low, high = wanted
+        if self.problem(wanted):
+            return False
         if not value.lstrip("-").isdigit():
             return self.any_level or wanted == self.blank
         level = int(value)
         return (low is None or level >= low) and (high is None or level <= high)
+
+    def problem(self, wanted: tuple[int | None, int | None]) -> str:
+        """What is wrong with what is wanted: its lowest level above its
+        highest (REVERSED_RANGE), which passes nothing, a General spell
+        neither; else nothing."""
+        low, high = wanted
+        return (
+            REVERSED_RANGE
+            if low is not None and high is not None and low > high
+            else ""
+        )
 
     def restore(
         self, saved: object, offered: Sequence[tuple[str, str]]
@@ -222,6 +245,10 @@ class Tick:
     def passes(self, value: str, wanted: bool) -> bool:
         return not wanted or bool(value)
 
+    def problem(self, wanted: bool) -> str:
+        """What is wrong with what is wanted: nothing, for a tick."""
+        return ""
+
     def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> bool:
         """What was wanted, read back (from the settings file or a
         picker's memory)."""
@@ -234,6 +261,17 @@ def _level_or_none(end: object) -> bool:
 
 
 Filter = Facet | LevelRange | Tick
+
+
+def problem(filters: Sequence[Filter], chosen: Mapping[str, Any]) -> str:
+    """What is wrong with the filters chosen (each kind's `problem`; a bar
+    says it where its count goes): the first filter's that has one, else
+    ""."""
+    for each in filters:
+        said = each.problem(chosen.get(each.name, each.blank))
+        if said:
+            return said
+    return ""
 
 
 @dataclass(frozen=True)
@@ -396,6 +434,35 @@ def any_label(name: str) -> str:
     term (GAME_TERMS): "Any Form", "Any Tribunal", but "Any region"."""
     words = (_GAME_TERMS_BY_LOWER.get(w.lower(), w.lower()) for w in name.split())
     return " ".join(("Any", *words))
+
+
+#: A label's part in brackets at its end, which tells two records of one
+#: name apart ("Covenant: Rabenstein (2)").
+_BRACKETED_END = re.compile(r" \([^()]*\)$")
+
+
+def cut_label(words: str, width: int) -> str:
+    """`words` cut to `width` characters where they are longer, by an
+    ellipsis in the middle, so the start and the end both show; a part in
+    brackets at the end (the "(2)" telling two of one name apart) is kept
+    whole, and the words before it cut, where they keep 3 characters."""
+    if len(words) <= width:
+        return words
+    end = _BRACKETED_END.search(words)
+    if end is not None and width - len(end.group()) >= 3:
+        return _cut_middle(words[: end.start()], width - len(end.group())) + end.group()
+    return _cut_middle(words, width)
+
+
+def _cut_middle(words: str, width: int) -> str:
+    """`words` cut to `width` by an ellipsis in the middle."""
+    if len(words) <= width:
+        return words
+    if width <= 0:
+        return ""
+    kept = width - 1
+    left, right = (kept + 1) // 2, kept // 2
+    return words[:left] + "…" + (words[-right:] if right else "")
 
 
 def count(shown: int, total: int) -> str:

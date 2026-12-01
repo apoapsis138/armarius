@@ -94,6 +94,20 @@ def test_saga_contents_spells_search_filter_count_and_clear() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_reversed_level_range_says_so_where_the_count_goes() -> None:
+    page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    bar = page.spell_bar
+    total = _count(bar)[1]
+    low, high = bar.controls[cf.LEVEL]
+    low.setValue(20)
+    high.setValue(10)
+    assert bar.count.text() == cf.REVERSED_RANGE
+    assert page.spell_model.rowCount() == 0
+    high.setValue(30)
+    assert 0 < _count(bar)[0] < total
+
+
+@pytest.mark.usefixtures("app")
 def test_saga_contents_show_everything_lists_the_spells_left_out() -> None:
     saga = _sample_saga_with_covenant()
     saga.books_in_play = []

@@ -8,7 +8,7 @@ the core behaves the same in both."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -44,6 +44,7 @@ from ...commands import (
     remembered,
     restored,
     steps,
+    waiting,
 )
 from ..heraldry import beside
 from .fields import FieldsDialog
@@ -95,28 +96,39 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         self.recent = step.recent() if step.recent is not None else []
         self._narrowed = bool(self.others)
         #: The filters offered, from the step's declaration (commands.bar).
-        self.filters = bar(step, choices)
+        self.filters = bar(step, choices, self.others)
         #: The app's memory of each picker's filters, which this one opens
         #: with and keeps its own in under its id (commands.PickerMemory);
         #: none for a picker that declares no id.
         self.memory = memory if step.picker else None
         kept = self.memory.get(step.picker) if self.memory is not None else None
+        had = restored(self.filters, kept, choices, self.others)
+        #: The values remembered that only F3's entries offer
+        #: (commands.waiting), chosen once F3 lists them.
+        self._waiting = waiting(self.filters, had, choices)
         #: The filter row over the list (filter_row), when it has filters.
         self.row = FilterRow(
             self.filters,
             choices,
             prefix="choose",
-            chosen=restored(self.filters, kept, choices),
+            chosen=had | dict.fromkeys(self._waiting),
         )
 
-    def _remember(self) -> None:
+    def _remember(self, forgotten: Collection[str] = ()) -> None:
         """Keep the filters chosen in the app's memory, for the next time
-        this picker opens; one left off the row keeps what it had
-        (commands.remembered)."""
+        this picker opens; one left off the row, or waiting for F3, keeps
+        what it had (commands.remembered), unless `forgotten` (a value
+        waiting for F3 that Clear filters let go)."""
+        # A value waiting for F3 goes once another is chosen.
+        self._waiting = {
+            n: v for n, v in self._waiting.items() if self.chosen[n] is None
+        }
         if self.memory is not None and self.filters:
             picker = self.step.picker
             self.memory[picker] = remembered(
-                self.memory.get(picker), self.chosen, self.row.shown()
+                self.memory.get(picker),
+                self.chosen,
+                (self.row.shown() - set(self._waiting)) | set(forgotten),
             )
 
     @property
@@ -190,6 +202,10 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         if self.filters and self.row.offer(self._listed()):
             self._remember()
             self.run_worker(self._refilter(), exclusive=True, group="picker-books")
+        if self._show_other_books and self._waiting:
+            # The values remembered that only these entries offer.
+            wanted, self._waiting = self._waiting, {}
+            self.row.choose(wanted)
 
     def _heading(self, entry: int) -> str:
         if self._is_recent(entry):
@@ -213,7 +229,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
 
     async def on_filter_row_changed(self, event: FilterRow.Changed) -> None:
         event.stop()
-        self._remember()
+        # Clear filters lets go of a value waiting for F3 too.
+        forgotten = set(self._waiting) if event.cleared else set()
+        if event.cleared:
+            self._waiting = {}
+        self._remember(forgotten)
         await self._refilter()
 
     def _update_books_note(self) -> None:

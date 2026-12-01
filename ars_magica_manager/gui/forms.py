@@ -80,6 +80,7 @@ from ..commands import (
     remembered,
     restored,
     search_prompt,
+    waiting,
 )
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
@@ -795,7 +796,12 @@ class ChooseDialog(FormWindow):
         memory: PickerMemory | None = None,
     ) -> None:
         super().__init__(title, p, "Choose", parent)
-        self.filters = bar(step, choices) if step is not None else ()
+        #: The entries Show everything adds, worked out once.
+        self.not_offered = others() if others is not None else []
+        #: The values remembered that only Show everything offers
+        #: (commands.waiting), chosen once it is ticked.
+        self._waiting: dict[str, Any] = {}
+        self.filters = bar(step, choices, self.not_offered) if step is not None else ()
         if step is not None:
             # In the step's order: under its headings, or A-Z (in_headings).
             order = in_headings(step, choices, filters=self.filters)
@@ -822,8 +828,6 @@ class ChooseDialog(FormWindow):
             "what the rules say can't be taken), marked with why. F3 ticks or "
             "clears it."
         )
-        #: The entries Show everything adds, worked out once.
-        self.not_offered = others() if others is not None else []
         self.everything.toggled.connect(self._list_everything)
         #: Whether the list has Show everything (which nothing matching
         #: names): only when it would add something.
@@ -869,7 +873,9 @@ class ChooseDialog(FormWindow):
         self._had: dict[str, Any] = {}
         if step is not None and self.memory is not None:
             kept = self.memory.get(step.picker)
-            self._had = restored(self.filters, kept, choices)
+            had = restored(self.filters, kept, choices, self.not_offered)
+            self._waiting = waiting(self.filters, had, choices)
+            self._had = had | dict.fromkeys(self._waiting)
             # Choosing them lists the entries (refilter).
             self.bar.choose(self._had)
         else:
@@ -885,7 +891,20 @@ class ChooseDialog(FormWindow):
             search_prompt(step.things, step.search_hint) if step else search_prompt()
         )
         filters.search.setClearButtonEnabled(True)
+        # Pressed comes before the filters clear: a value waiting for Show
+        # everything is let go of too.
+        filters.clear.pressed.connect(self._let_go_of_waiting)
         return filters
+
+    def _let_go_of_waiting(self) -> None:
+        """Forget the values waiting for Show everything, here and in the
+        window's memory (Clear filters)."""
+        names, self._waiting = set(self._waiting), {}
+        if names and self.memory is not None and self.step is not None:
+            picker = self.step.picker
+            self.memory[picker] = remembered(
+                self.memory.get(picker), dict.fromkeys(names), names
+            )
 
     def _make_details(self, p: Palette) -> QWidget:
         """The highlighted entry's details beside the list (`details`),
@@ -972,6 +991,11 @@ class ChooseDialog(FormWindow):
             self.choices = [every[i] for i in order]
             self._extra = {at for at, i in enumerate(order) if i >= len(self.offered)}
         self.bar.offer(self.choices)
+        if on and self._waiting:
+            # The values remembered that only these entries offer.
+            wanted, self._waiting = self._waiting, {}
+            self.bar.choose(self.bar.wanted() | wanted)
+            return
         self.refilter(self.search.text())
 
     def refilter(self, words: str) -> None:
@@ -981,11 +1005,13 @@ class ChooseDialog(FormWindow):
         typed or chosen, the recent ones first."""
         wanted = words.lower().split()
         chosen = self.bar.wanted()
+        # A value waiting for Show everything goes once another is chosen.
+        self._waiting = {n: v for n, v in self._waiting.items() if chosen[n] is None}
         if self.memory is not None and self.step is not None and chosen != self._had:
             self._had = chosen
             picker = self.step.picker
             self.memory[picker] = remembered(
-                self.memory.get(picker), chosen, self.bar.shown()
+                self.memory.get(picker), chosen, self.bar.shown() - set(self._waiting)
             )
         narrowed = bool(wanted) or self.bar.narrowed()
         self.read_button.setVisible(any(choice.read for choice in self.choices))

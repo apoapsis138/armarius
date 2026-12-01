@@ -18,9 +18,18 @@ from screen_helpers import (
 from support import everything_saga, wait_until
 from textual.pilot import Pilot
 from textual.widget import Widget
-from textual.widgets import Button, Checkbox, Collapsible, Input, Select, Static
+from textual.widgets import (
+    Button,
+    Checkbox,
+    Collapsible,
+    Input,
+    OptionList,
+    Select,
+    Static,
+)
 
 from ars_magica_manager import catalog, hosting, saga_index, storage
+from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
     STORY_EVENT,
@@ -117,7 +126,10 @@ async def test_saga_contents_spell_filters_come_back_but_not_the_search() -> Non
         form = view.query_one(f"#spell-filter-{FORM}", Select)
         assert form.value == "Ignem"
         # It shows it too, not "Any Form".
-        assert str(form.query_one("#label", Static).render()) == "Ignem"
+        label = form.query_one("#label", Static)
+        assert await wait_until(
+            pilot, lambda: label.render_line(0).text.strip() == "Ignem"
+        )
         assert view.query_one(f"#spell-filter-{TYPE}", Select).value == "Ritual"
         assert view.query_one("#spell-search", Input).value == ""
         assert 0 < _count(view, "spell")[0] < total
@@ -192,6 +204,25 @@ async def test_find_clears_the_known_spells_filters_that_hide_its_spell() -> Non
         assert _count(view, "known-spell") == (3, 3)
         assert view.query_one("#known-spell-search", Input).value == ""
         assert view.query_one(f"#known-spell-filter-{FORM}", Select).is_blank()
+
+
+async def test_a_reversed_level_range_says_so_where_the_count_goes() -> None:
+    storage.save_saga(_magus_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        await _select_character(pilot, app)
+        await _open_section(pilot, app, "section-known-spells")
+        view = _view(app, "_character_sheet_view")
+        count = view.query_one("#known-spell-count", Static)
+        view.query_one("#known-spell-filter-2-from", Input).value = "20"
+        view.query_one("#known-spell-filter-2-to", Input).value = "10"
+        assert await wait_until(
+            pilot,
+            lambda: str(count.render()) == cf.REVERSED_RANGE,
+        )
+        assert _rows(view) == 0
+        view.query_one("#known-spell-filter-2-to", Input).value = "100"
+        assert await wait_until(pilot, lambda: _rows(view) > 0)
 
 
 async def test_known_spells_filtered_to_nothing_say_nothing_matches() -> None:
@@ -407,6 +438,42 @@ async def test_two_same_named_holders_are_two_choices_each_keeping_its_own() -> 
         holder.value = "covenant:twin"
         assert await wait_until(pilot, lambda: _count(view, "store")[0] == 1)
         assert [b.name for b in view.shown] == ["Quires of the Twin"]  # pyright: ignore[reportAttributeAccessIssue]
+
+
+async def test_a_long_holder_is_cut_in_the_middle_keeping_its_number() -> None:
+    saga = _store_saga()
+    first = saga.covenants[0]
+    first.name = "Rabenstein"
+    saga.covenants.append(Covenant(id="twin", saga_id=saga.id, name=first.name))
+    saga.books.append(
+        Book(
+            id="b-twin",
+            name="Twin",
+            type="Tractatus",
+            owner_kind="covenant",
+            owner_id="twin",
+        )
+    )
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        view = await _open_store(pilot, app)
+        holder = view.query_one(f"#store-filter-{STORE_HOLDER}", Select)
+        holder.value = "covenant:twin"
+        label = holder.query_one("#label", Static)
+
+        def drawn() -> str:
+            return label.render_line(0).text.rstrip()
+
+        assert await wait_until(pilot, lambda: drawn().endswith("(2)"))
+        assert drawn().startswith("Cov") and "…" in drawn()
+        # The open list keeps each holder whole.
+        overlay = holder.query_one(OptionList)
+        whole = [
+            str(overlay.get_option_at_index(i).prompt)
+            for i in range(overlay.option_count)
+        ]
+        assert "Covenant: Rabenstein (2)" in whole
 
 
 async def test_the_custodia_type_filter_picks_talismans_by_the_columns_word() -> None:

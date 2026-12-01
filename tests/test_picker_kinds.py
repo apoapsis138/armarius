@@ -41,6 +41,8 @@ from ars_magica_manager.commands import (
     in_headings,
     passes,
     remembered,
+    restored,
+    waiting,
 )
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import go_to, travel
@@ -613,6 +615,22 @@ def test_a_filter_left_off_the_row_keeps_what_was_remembered_for_it():
     assert remembered(None, chosen, shown={"Form", "Book"}) == chosen
 
 
+def test_a_remembered_value_only_show_everything_offers_comes_back():
+    listed = _people("Magus", "Grog")
+    extra = [Choice("Brother Kaspar", 9, facets=((KIND, "Companion"),))]
+    filters = (Facet(KIND),)
+    saved = {KIND: "Companion"}
+    chosen = restored(filters, saved, listed, extra)
+    assert chosen == {KIND: "Companion"}
+    # It waits for Show everything: the entries listed don't offer it.
+    assert waiting(filters, chosen, listed) == {KIND: "Companion"}
+    assert waiting(filters, chosen, [*listed, *extra]) == {}
+    assert waiting(filters, {KIND: "Magus"}, listed) == {}
+    assert waiting(filters, {KIND: None}, listed) == {}
+    # A value no entry has at all is still let go.
+    assert restored(filters, {KIND: "Grogling"}, listed, extra) == {KIND: None}
+
+
 def _people(*kinds: str) -> list[Choice]:
     return [
         Choice(f"{kind} {n}", (kind, n), facets=((KIND, kind),))
@@ -654,6 +672,29 @@ def test_kinds_only_show_everything_lists_still_give_a_kind_filter():
     )
     (kind,) = bar(step, entries)
     assert kind.name == KIND
+
+
+def test_the_bar_takes_the_callers_others_without_asking_the_step_again():
+    asked: list[int] = []
+
+    def others() -> list[Choice]:
+        asked.append(1)
+        return _people("Tractatus")
+
+    entries = _people("Summa", "Summa")
+    step = Choose(
+        "Buy which book?",
+        lambda: entries,
+        print,
+        others=others,
+        kind=PickerKind.RECORD,
+    )
+    (kind,) = bar(step, entries, _people("Tractatus"))
+    assert kind.name == KIND
+    assert asked == []
+    # Given none of them, the step's own others are not asked for either.
+    assert bar(step, entries, []) == ()
+    assert asked == []
 
 
 def test_only_a_record_picker_takes_its_kinds_from_its_entries():
