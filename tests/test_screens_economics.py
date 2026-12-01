@@ -750,7 +750,7 @@ async def test_editing_emergency_savings_offers_to_draw_from_wealth():
         assert "Draw from Wealth to cover the deficit?" in app.screen.message
         assert "Deficit: 36    Wealth: 100" in app.screen.message
         # Editing the row instead, its other answer, opens the ordinary form.
-        app.screen.query_one("#btn-other", Button).press()
+        app.screen.query_one("#btn-other-0", Button).press()
         # The form is on top before its fields are built.
         assert await wait_until(
             pilot,

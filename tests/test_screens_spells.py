@@ -15,7 +15,7 @@ from screen_helpers import (
     _show_tab,
     _wait_for_screen,
 )
-from support import choose, menu, screen_lines, wait_until
+from support import menu, pick_from_menu, screen_lines, wait_until
 from textual.widgets import (
     Button,
     Checkbox,
@@ -78,11 +78,11 @@ async def test_the_spells_node_lists_the_catalog_with_search_and_filters():
         assert _shown_names(view) == ["Pilum of Fire"]
         assert str(count.render()) == f"1 of {total:,}"
 
-        # The spells catalog's filters: Technique, Form, Level, Ritual, Book.
+        # The spells catalog's filters: Technique, Form, Level, Type, Book.
         view.query_one("#spell-search", Input).value = ""
         view.query_one("#spell-filter-0", Select).value = "Rego"
         view.query_one("#spell-filter-1", Select).value = "Vim"
-        view.query_one("#spell-filter-3", Checkbox).value = True
+        view.query_one("#spell-filter-3", Select).value = "Ritual"
         await pilot.pause()
         assert "Aegis of the Hearth" in _shown_names(view)
         assert all(s.ritual for s in view.shown)
@@ -229,10 +229,26 @@ async def test_the_spell_picker_lists_the_sagas_own_and_invented_spells():
 async def _import_spells(pilot, app) -> FieldsDialog:
     """More's Import, Spells: the Import Spells form (its CSV help)."""
     await menu(pilot, app, "m", "Import")
-    await choose(pilot, app, "Spells")
+    await pick_from_menu(pilot, app, "Spells")
     assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
     await pilot.pause()
     return app.screen
+
+
+async def _answer(pilot, app, label: str) -> ConfirmScreen:
+    """Wait for a duplicate's question and press its answer called
+    `label`. Returns the question."""
+    assert await wait_until(
+        pilot,
+        lambda: (
+            isinstance(app.screen, ConfirmScreen)
+            and any(str(b.label) == label for b in app.screen.query(Button))
+        ),
+    )
+    question = app.screen
+    next(b for b in question.query(Button) if str(b.label) == label).press()
+    await pilot.pause()
+    return question
 
 
 async def test_import_data_offers_spells_with_a_helper_and_an_example_file(
@@ -292,8 +308,8 @@ async def test_importing_spells_twice_asks_about_duplicates(tmp_path):
             await _pick_csv(pilot, app, str(csv_path))
             await pilot.press("y")
             for answer in answers:
-                picker = await choose(pilot, app, answer)
-                assert "A spell named Palm of Warming Flame" in picker.picker_title
+                question = await _answer(pilot, app, answer)
+                assert "A spell named Palm of Warming Flame" in question.message
                 await pilot.pause()
             await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
             await pilot.pause()
@@ -322,7 +338,7 @@ async def test_a_spell_import_asks_about_a_name_in_another_case(tmp_path):
         message = str(app.screen.query_one("#confirm-message", Static).render())
         assert "1 has the same name as another spell" in message
         await pilot.press("y")
-        await choose(pilot, app, "Skip")
+        await _answer(pilot, app, "Skip")
         await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
         assert [s.name for s in app.screen.saga.spells] == ["Palm of Warming Flame"]
 

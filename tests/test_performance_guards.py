@@ -43,8 +43,9 @@ SHEET_OPEN_WIDGET_BUDGET = {
     "alps_tribunal": 44,
     # The Open Stories section and its list: 2.
     # The By Place tab (its tab and pane), and Customs and Lore (its
-    # section and list): 4.
-    "region": 58,
+    # section and list): 4. The neighbours' filter row (search, count,
+    # Clear filters and a drop-down per filter, each Select its parts): 26.
+    "region": 84,
     # A lord's Fief tab lists his sieges too; his Manors tab adds 2, and his
     # Marriages tab its (unbuilt) pane and its tab: 2, and his Roll Tables
     # tab the same: 2.
@@ -60,9 +61,10 @@ SHEET_OPEN_WIDGET_BUDGET = {
     "seasons": 40,
     "bestiary": 30,
     "creature": 50,
-    # The Armarium and the Custodia: a filter of two choices over one list.
-    "armarium": 30,
-    "custodia": 30,
+    # The Armarium and the Custodia: one list under the page lists' filter
+    # row (its search, count and Clear filters as well as its filters).
+    "armarium": 37,
+    "custodia": 37,
 }
 
 

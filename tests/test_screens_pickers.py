@@ -203,7 +203,7 @@ async def test_a_menu_is_a_short_numbered_list_on_the_same_key():
         ]
         await pilot.press("3")
         await _wait_for_screen(pilot, app, FieldsDialog)
-        assert "Add a Item" in app.screen.title_text
+        assert "Add an Item" in app.screen.title_text
 
 
 async def test_a_menu_keeps_its_markup_and_its_help_page():

@@ -176,9 +176,7 @@ def test_a_catalog_picker_always_has_its_details_pane() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_nothing_matching_in_a_picker_with_no_show_everything_says_clear_the_filters() -> (
-    None
-):
+def test_nothing_matching_in_a_picker_with_nothing_to_clear_says_only_so() -> None:
     everything = _opened(_add_a_spell(books_in_play=[]))
     alone = _opened(ChooseDialog("Choose a tale", [Choice("Short", 2)], SCRIPTORUM))
     for dialog in (everything, alone):
@@ -187,7 +185,8 @@ def test_nothing_matching_in_a_picker_with_no_show_everything_says_clear_the_fil
     assert everything.empty.text() == (
         "Nothing matches: clear the filters or tick Show everything."
     )
-    assert alone.empty.text() == "Nothing matches: clear the filters."
+    # No filters and no Show everything: nothing to clear or tick.
+    assert alone.empty.text() == "Nothing matches."
 
 
 @pytest.mark.usefixtures("app")

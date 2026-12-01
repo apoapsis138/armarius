@@ -28,6 +28,7 @@ from support import everything_saga
 
 from ars_magica_manager import ahead, players, storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.style.pieces import TIER_BADGE, heading_ink, tier_badge
 from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.themes import PALETTES, Palette
@@ -225,7 +226,13 @@ def test_on_a_players_seat_a_books_state_and_a_settings_value_are_status_pills(
     QApplication.processEvents()
     page = window.page()
     assert page is not None
-    assert not [b for b in page.findChildren(QPushButton) if b.objectName() == "chip"]
+    # A filter bar's chips only narrow a list, which a player may do.
+    bars = page.findChildren(FilterBar)
+    assert not [
+        b
+        for b in page.findChildren(QPushButton)
+        if b.objectName() == "chip" and not any(bar.isAncestorOf(b) for bar in bars)
+    ]
     assert [label for label in page.findChildren(QLabel) if label.text() == "In play"]
     saga = window.saga
     assert saga is not None

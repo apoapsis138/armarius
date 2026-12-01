@@ -634,16 +634,17 @@ async def test_importing_duplicates_asks_about_each(tmp_path):
         await pilot.press("y")
         await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
         await pilot.pause()
-        # A question with four answers, the safe one first, and Cancel.
+        # A question with four answers and Cancel: Cancel first, the safe
+        # answer on the right, as on the desktop.
         question = app.screen
         assert "A book named On Flame is already in the saga" in question.message
         assert "2 more duplicate(s) after this one." in question.message
         assert [str(b.label) for b in question.query(Button)] == [
-            "Skip",
+            "Cancel",
             "Skip All",
             "Duplicate",
             "Duplicate All",
-            "Cancel",
+            "Skip",
         ]
         first = await _answer(pilot, app, "Duplicate")  # add On Flame
         await _answer(pilot, app, "Skip All", first)  # skip the rest

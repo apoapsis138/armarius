@@ -657,12 +657,16 @@ def test_the_guidelines_technique_filter_narrows_them_under_their_forms() -> Non
     assert isinstance(dialog, ChooseDialog)
     total = _count(dialog)[1]
     assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
+
     # The guidelines in play are of four Techniques or fewer: chips.
-    creo_chip = next(
-        b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Creo"
-    )
-    creo_chip.click()
-    assert creo_chip.isChecked()
+    def creo_chip() -> QPushButton:
+        return next(
+            b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Creo"
+        )
+
+    creo_chip().click()
+    # The row is drawn again with Creo chosen.
+    assert creo_chip().isChecked()
     creo = dialog.shown()
     assert 0 < len(creo) == _count(dialog)[0] < total
     assert all(label.startswith("Cr") for label in creo)

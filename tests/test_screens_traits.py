@@ -239,7 +239,7 @@ async def test_add_ability_with_parameters_to_character():
         await _open_section(pilot, app, "tab-abilities")
 
         await pilot.press("a")
-        await choose(pilot, app, "Craft")
+        await choose(pilot, app, "Craft: ")
         assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
 
         app.screen.query_one("#fld-craft", Input).value = "Blacksmith"
