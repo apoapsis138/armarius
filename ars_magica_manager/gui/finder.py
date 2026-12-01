@@ -54,6 +54,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import saga_index
+from ..catalog_filters import nothing_matches
 from ..commands import search_prompt
 from ..models import Saga
 from ..siblings import Sibling
@@ -301,7 +302,9 @@ class FinderPanel(QFrame):
             self.matches.setCurrentRow(0)
         rest = len(found) - SHOWN
         if not found:
-            self.more.setText("No record has that name." if text.strip() else "")
+            # Find has no filters, nor anything more to show.
+            said = nothing_matches(can_show_more=False, filtered=False)
+            self.more.setText(said if text.strip() else "")
         elif rest > 0:
             self.more.setText(f"{rest} more: type more of the name to narrow them.")
         else:

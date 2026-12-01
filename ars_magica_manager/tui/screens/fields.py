@@ -138,22 +138,23 @@ class ConfirmScreen(ModalDialog[bool]):
         yes_variant: ButtonVariant = "error",
         safe_answer: bool = False,
         other_labels: Sequence[str] = (),
-        default_label: str = "",
+        default_index: int | None = None,
     ) -> None:
         """`safe_answer` is the answer a stray key should give: False (No) for
         the usual "Delete X?"; True when No is the risky choice, which also
         focuses Yes and makes Escape answer Yes. With `other_labels`, more
-        answers, each on its own button after Yes (No is then Cancel): one
-        dismisses with True, `chosen_other` its place among them.
-        `default_label` names the answer focused, so Enter takes it
-        (commands.Confirm.default); Escape still answers No."""
+        answers, each on its own button between Cancel (No's place) and Yes,
+        as on the desktop: one dismisses with True, `chosen_other` its place
+        among them. `default_index` is the answer focused, so Enter takes
+        it (commands.Confirm.default_index: 0 Yes, then the others); Escape
+        still answers No."""
         super().__init__()
         self.message = message
         self.yes_label = yes_label
         self.yes_variant: ButtonVariant = yes_variant
         self.safe_answer = safe_answer
         self.other_labels = tuple(other_labels)
-        self.default_label = default_label
+        self.default_index = default_index
         self.chosen_other: int | None = None
 
     def compose(self) -> ComposeResult:
@@ -162,19 +163,25 @@ class ConfirmScreen(ModalDialog[bool]):
             with VerticalScroll(id="confirm-scroll"):
                 yield Static(self.message, id="confirm-message")
             with Horizontal(id="confirm-buttons"):
-                yield Button(self.yes_label, id="btn-yes", variant=self.yes_variant)
-                for index, label in enumerate(self.other_labels):
-                    yield Button(label, id=f"btn-other-{index}")
-                yield Button("Cancel" if self.other_labels else "No", id="btn-no")
+                if self.other_labels:
+                    # As on the desktop: Cancel, the others, then the main
+                    # answer on the right.
+                    yield Button("Cancel", id="btn-no")
+                    for index, label in enumerate(self.other_labels):
+                        yield Button(label, id=f"btn-other-{index}")
+                    yield Button(self.yes_label, id="btn-yes", variant=self.yes_variant)
+                else:
+                    yield Button(self.yes_label, id="btn-yes", variant=self.yes_variant)
+                    yield Button("No", id="btn-no")
 
     def on_mount(self) -> None:
         # A query, not query_one: the screen may already have been closed
         # (and emptied) by the time its Mount is handled.
         focused = "#btn-yes" if self.safe_answer else "#btn-no"
-        if self.default_label == self.yes_label:
+        if self.default_index == 0:
             focused = "#btn-yes"
-        elif self.default_label in self.other_labels:
-            focused = f"#btn-other-{self.other_labels.index(self.default_label)}"
+        elif self.default_index is not None:
+            focused = f"#btn-other-{self.default_index - 1}"
         for button in self.query(focused):
             button.focus()
 

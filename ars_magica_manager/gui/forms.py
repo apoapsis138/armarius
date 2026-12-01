@@ -946,7 +946,10 @@ class ChooseDialog(FormWindow):
             sum(1 for _, _, index in listed if index >= 0), len(self.choices)
         )
         self.empty.setText(
-            nothing_matches(self.has_others and not self.everything.isChecked())
+            nothing_matches(
+                self.has_others and not self.everything.isChecked(),
+                filtered=bool(self.bar.shown()),
+            )
             if narrowed
             else self.empty_words
         )
@@ -1255,8 +1258,9 @@ class ConfirmDialog(FormWindow):
     answers, each on its own button between Cancel and Yes (the main
     answer on the right, as on every window): taking one accepts too,
     and `chosen_other` says which (its place among them). Enter takes
-    Cancel, or the answer called `default_label` when there is one. Being
-    a window, not a menu, a click elsewhere doesn't answer it."""
+    Cancel, or the answer at `default_index` among `answer_buttons()`
+    when there is one (commands.Confirm.default_index). Being a window,
+    not a menu, a click elsewhere doesn't answer it."""
 
     controls = (CLOSE,)
 
@@ -1269,7 +1273,7 @@ class ConfirmDialog(FormWindow):
         yes_label: str = "Delete",
         title: str = "",
         other_labels: Sequence[str] = (),
-        default_label: str = "",
+        default_index: int | None = None,
     ) -> None:
         super().__init__(title or "Are you sure?", p, yes_label, parent)
         words = QLabel(to_html(question, p))
@@ -1299,14 +1303,15 @@ class ConfirmDialog(FormWindow):
             self.buttons_row.insertWidget(self.buttons_row.indexOf(self.save), button)
             self.others.append(button)
         # The question's safe answer, when it names one, takes Enter in
-        # Cancel's place (commands.Confirm.default); Escape stays Cancel.
-        safe = [b for b in self.answer_buttons() if b.text() == default_label]
-        if safe:
+        # Cancel's place (commands.Confirm.default_index); Escape stays
+        # Cancel.
+        if default_index is not None:
+            safe = self.answer_buttons()[default_index]
             self.cancel.setDefault(False)
             self.cancel.setAutoDefault(False)
-            safe[0].setAutoDefault(True)
-            safe[0].setDefault(True)
-            safe[0].setFocus()
+            safe.setAutoDefault(True)
+            safe.setDefault(True)
+            safe.setFocus()
         # Wide enough for every answer, and tall enough for every line of
         # the question at that width: a wrapped question doesn't make its
         # window grow by itself.
@@ -1458,7 +1463,7 @@ def step_dialog(
         yes_label=step.yes_label,
         title=step.title,
         other_labels=step.labels[1:],
-        default_label=step.default,
+        default_index=step.default_index,
     )
 
 

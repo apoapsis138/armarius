@@ -436,6 +436,11 @@ class Answer:
     apply: Callable[[], Any]
 
 
+#: The answers a question may make its default besides Cancel: each
+#: changes nothing, so a stray Enter never deletes or overwrites.
+SAFE_DEFAULTS = frozenset({"Skip", "Keep"})
+
+
 @dataclass(frozen=True)
 class Confirm:
     """A yes-or-no question (markup); `apply` runs on Yes. `title` heads
@@ -446,8 +451,9 @@ class Confirm:
     a question with more answers than Yes, each on a button of its own:
     taking one (Other(i)) runs its own apply instead, and No still
     changes nothing. `default` names the safe answer, the one Enter takes
-    (one of `labels`); "" leaves it No, so a stray Enter changes
-    nothing. Escape is always No."""
+    (one of `labels`, and one that changes nothing: SAFE_DEFAULTS); ""
+    leaves it No, so a stray Enter changes nothing. Escape is always
+    No."""
 
     question: str
     apply: Callable[[], Any]
@@ -467,11 +473,23 @@ class Confirm:
                 f"{self.question!r}: the default {self.default!r} is not one of "
                 f"its answers {self.labels}"
             )
+        if self.default and self.default not in SAFE_DEFAULTS:
+            raise ValueError(
+                f"{self.question!r}: Enter takes the answer that changes nothing "
+                f"(Cancel, or one of {sorted(SAFE_DEFAULTS)}), not {self.default!r}"
+            )
 
     @property
     def labels(self) -> tuple[str, ...]:
         """Every answer's words, in order: Yes's, then the others'."""
         return (self.yes_label, *(answer.label for answer in self.others))
+
+    @property
+    def default_index(self) -> int | None:
+        """The answer Enter takes, as its place in `labels` (0 the main
+        answer, then the others); None for No (Cancel), the usual. Both
+        front-ends read this, never the default's words."""
+        return self.labels.index(self.default) if self.default else None
 
     def reply(self, label: str) -> object:
         """The answer commands.steps wants for taking the answer called

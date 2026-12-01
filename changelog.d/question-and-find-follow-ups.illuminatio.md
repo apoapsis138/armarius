@@ -1,0 +1,1 @@
+**Questions and Find, tidied.** In the terminal a question with more answers reads Cancel first and its main answer last, as on the desktop, and Enter only ever takes an answer that changes nothing. Find fits an 80-column terminal, keeping each match's name and kind. When nothing matches, Find and Hide an Entry say just that.
