@@ -145,12 +145,19 @@ class SettingsChapter:
             )
             chosen.setToolTip("Click to change it.")
             return chosen
-        switch = ToggleSwitch(card.on, p, lambda: self._change(card))
+        if seat.read_only():
+            # Whoever sits here can't change the saga: read only, drawn as it
+            # stands; greyed, it still says why.
+            switch = ToggleSwitch(card.on, p, None)
+            if card.refused:
+                switch.setToolTip(card.refused)
+        else:
+            switch = ToggleSwitch(card.on, p, lambda: self._change(card))
+            switch.setToolTip(
+                card.refused
+                or ("Click to turn it off." if card.on else "Click to turn it on.")
+            )
         switch.setEnabled(card.usable)
-        switch.setToolTip(
-            card.refused
-            or ("Click to turn it off." if card.on else "Click to turn it on.")
-        )
         return switch
 
     def _card(self, card: SettingCard) -> ClickableCard:

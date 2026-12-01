@@ -11,7 +11,7 @@ from support import everything_saga
 from ars_magica_manager import actions, section_verbs
 from ars_magica_manager.commands import Refuse
 from ars_magica_manager.markup import plural_kind
-from ars_magica_manager.sections import ATTITUDE_SECTION
+from ars_magica_manager.sections import ATTITUDE_SECTION, HANDOUTS_SECTION
 
 #: Sections whose Add is an action, not a new row: their own words say
 #: what it does (test_dialog_words.ACTION_ADDS has why).
@@ -25,6 +25,12 @@ ACTIONS = frozenset(
         "section-nb-marriages",
     }
 )
+
+
+def test_the_handouts_line_names_its_add_button():
+    # Saga Content's Handouts button reads "Add a Handout".
+    words = actions.EMPTY_WORDS[HANDOUTS_SECTION]
+    assert words.button == "Add a Handout"
 
 
 def test_a_kind_is_counted_in_the_plural():

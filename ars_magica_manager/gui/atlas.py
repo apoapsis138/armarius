@@ -63,6 +63,7 @@ from ..models import AtlasMap, Covenant, Neighbour, Saga
 from ..picture_files import PictureSource
 from . import pictures, shields
 from .markup_html import plain
+from .style.tokens import HINT, VALUE, XS, M, S
 from .themes import Palette
 from .widgets import chapter_title, edit_button, serif, text
 
@@ -667,8 +668,8 @@ class AtlasChapter(QWidget):
         self.view: MapView | None = None
         self.view_map: AtlasMap | None = None
         self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(4, 0, 4, 4)
-        self.column.setSpacing(8)
+        self.column.setContentsMargins(XS, 0, XS, XS)
+        self.column.setSpacing(S)
         focus = KEPT.focus
         KEPT.focus = None
         self._fill(focus)
@@ -697,7 +698,7 @@ class AtlasChapter(QWidget):
         found = at.maps(saga)
         chosen = self._chosen_map(found, focus)
         top = QHBoxLayout()
-        top.setSpacing(8)
+        top.setSpacing(S)
         top.addWidget(chapter_title("The Atlas", p, rule=False), 1)
         self.choice = QComboBox()
         for m, tribunal in found:
@@ -729,7 +730,7 @@ class AtlasChapter(QWidget):
                     "region, or of a region with none, and its records can then "
                     "be placed on it.",
                     p["dim"],
-                    serif(12.5, italic=True),
+                    serif(VALUE, italic=True),
                     wrap=True,
                 )
             )
@@ -739,7 +740,7 @@ class AtlasChapter(QWidget):
         self.column.addLayout(self._controls())
         self.view = MapView(self, chosen)
         self.column.addWidget(self.view, 1)
-        self.line = text("", p["label"], serif(11.5, italic=True), wrap=True)
+        self.line = text("", p["label"], serif(HINT, italic=True), wrap=True)
         self.column.addWidget(self.line)
         self.say("")
         if focus is not None:
@@ -798,7 +799,7 @@ class AtlasChapter(QWidget):
 
     def _controls(self) -> QHBoxLayout:
         row = QHBoxLayout()
-        row.setSpacing(12)
+        row.setSpacing(M)
         kinds = QToolButton()
         kinds.setText("Show")
         kinds.setIcon(pictures.icon("filter", self.p["label"], 14))

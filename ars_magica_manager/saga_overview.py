@@ -38,6 +38,9 @@ PEOPLE = (
     ("Grogs", ("grog",)),
 )
 
+#: The label of a covenant card's aura fact.
+AURA = "Aura"
+
 #: What a new person made from each group is (its first type), and what
 #: making one is called.
 NEW_PERSON: dict[str, tuple[str, str]] = {
@@ -106,7 +109,7 @@ def covenant_card(saga: Saga, covenant: Covenant) -> CovenantCard:
     labs = [lab for lab in saga.laboratories if lab.covenant_id == covenant.id]
     aura, realm = realms.aura_of(covenant)
     facts = [
-        cs.Fact("Aura", f"{realm} {aura}"),
+        cs.Fact(AURA, f"{realm} {aura}"),
         *(
             cs.Fact(group, str(sum(c.type in types for c in people)))
             for group, types in PEOPLE

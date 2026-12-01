@@ -42,6 +42,7 @@ from .style.ornaments import (
     corner_flourishes,
 )
 from .style.paper import Paper
+from .style.tokens import HEADING, HINT, M, S
 from .themes import Palette, wash_style
 from .updates import UpdateLine, UpdateNotices
 from .widgets import serif, text
@@ -127,11 +128,11 @@ def _choice_button(choice: tp.TitleChoice, p: Palette, first: bool) -> QPushButt
         """
     )
     column = QVBoxLayout(button)
-    column.setContentsMargins(10, 8, 10, 8)
+    column.setContentsMargins(M, S, M, S)
     column.setSpacing(0)
     for words, colour, font in (
-        (choice.label, p["heading"], serif(15)),
-        (choice.detail, p["label"], serif(12, italic=True)),
+        (choice.label, p["heading"], serif(HEADING)),
+        (choice.detail, p["label"], serif(HINT, italic=True)),
     ):
         if not words:
             continue
@@ -141,6 +142,14 @@ def _choice_button(choice: tp.TitleChoice, p: Palette, first: bool) -> QPushButt
         label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         column.addWidget(label)
     return button
+
+
+def _tagline(words: str, p: Palette) -> QLabel:
+    """The line under the book's name, set large as part of the
+    frontispiece rather than as a page title."""
+    tagline = text(words, p["label"], serif(20, italic=True, caps=True))
+    tagline.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+    return tagline
 
 
 class GiltTitle(QLabel):
@@ -208,17 +217,15 @@ class TitleScreen(Paper):
         gap()
         column.addWidget(ShortRule(p))
         gap()
-        tagline = text(page.tagline, p["label"], serif(20, italic=True, caps=True))
-        tagline.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        column.addWidget(tagline)
+        column.addWidget(_tagline(page.tagline, p))
         gap()
         self.p = p
         self.row = QHBoxLayout()
-        self.row.setSpacing(22)
+        self.row.setSpacing(FULL.between)
         #: The buttons on show, by the key of their way on.
         self.buttons: dict[str, QPushButton] = {}
         #: The line saying what Enter takes: the first button on show.
-        self.hint = text("", p["dim"], serif(11.5, italic=True))
+        self.hint = text("", p["dim"], serif(HINT, italic=True))
         self.hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         self.show_choices(page.choices)
         column.addLayout(self.row)
@@ -241,10 +248,10 @@ class TitleScreen(Paper):
     def _foot(self, edition: str, notices: UpdateNotices | None) -> QHBoxLayout:
         """The page's foot: the version line, and the App update line
         beside it, listening for the notice."""
-        version = text(edition, self.p["dim"], serif(11))
+        version = text(edition, self.p["dim"], serif(HINT))
         version.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         foot = QHBoxLayout()
-        foot.setSpacing(14)
+        foot.setSpacing(M)
         foot.addStretch(1)
         foot.addWidget(version)
         foot.addWidget(self.update_line)

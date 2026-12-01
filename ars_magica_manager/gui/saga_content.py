@@ -323,16 +323,26 @@ class SagaContentPage(QWidget):
             switch = ToggleSwitch(
                 group.state == scs.ALL_OFFERED,
                 p,
-                lambda book=group.book: self.run(scf.toggle_tradition_book(saga, book)),
+                None
+                if seat.read_only()
+                else lambda book=group.book: self.run(
+                    scf.toggle_tradition_book(saga, book)
+                ),
             )
             switch.setEnabled(group.in_play)
-            switch.setToolTip(
-                f"Put {group.title} in play on Books in Play to offer its traditions."
-                if not group.in_play
-                else "Click to offer none of them."
-                if group.state == scs.ALL_OFFERED
-                else "Click to offer all of them."
-            )
+            # Greyed, it says why, whoever sits here; read only, it keeps
+            # the tooltip saying who changes it.
+            if not group.in_play:
+                switch.setToolTip(
+                    f"Put {group.title} in play on Books in Play to offer its"
+                    " traditions."
+                )
+            elif not switch.read_only:
+                switch.setToolTip(
+                    "Click to offer none of them."
+                    if group.state == scs.ALL_OFFERED
+                    else "Click to offer all of them."
+                )
             head.addWidget(switch)
             column.addLayout(head)
             cards = card_grid([self._tradition_card(group, r) for r in group.rows], 3)
@@ -356,15 +366,18 @@ class SagaContentPage(QWidget):
                 SagaContentPage.reopen = row.id
             self.run(scf.toggle_tradition(saga, row.id))
 
-        switch = ToggleSwitch(row.on and group.in_play, self.p, toggle)
-        switch.setEnabled(group.in_play)
-        switch.setToolTip(
-            f"Put {group.title} in play on Books in Play to offer it."
-            if not group.in_play
-            else "Click to stop offering it."
-            if row.on
-            else "Click to offer it."
+        switch = ToggleSwitch(
+            row.on and group.in_play, self.p, None if seat.read_only() else toggle
         )
+        switch.setEnabled(group.in_play)
+        if not group.in_play:
+            switch.setToolTip(
+                f"Put {group.title} in play on Books in Play to offer it."
+            )
+        elif not switch.read_only:
+            switch.setToolTip(
+                "Click to stop offering it." if row.on else "Click to offer it."
+            )
         return switch
 
     def _tradition_card(
@@ -602,7 +615,7 @@ class SagaContentPage(QWidget):
                     chooser,
                     self.run,
                     p,
-                    nouns=("Write a Handout", "Edit", "Delete"),
+                    nouns=("Add a Handout", "Edit", "Delete"),
                     more=more,
                     part=HANDOUTS_SECTION,
                 ),

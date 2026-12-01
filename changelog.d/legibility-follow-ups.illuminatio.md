@@ -1,0 +1,1 @@
+**Smaller legibility fixes.** A card's focus ring sits just outside its edge, and the "New" cards take Tab, Enter and Space. A status on a card no longer blocks its click. A player sees switches they can't change as they stand. Laboratory, covenant, Tribunal and Saga Content summaries skip what their header shows. "Write a Handout" is "Add a Handout".

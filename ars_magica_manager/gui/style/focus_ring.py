@@ -1,7 +1,8 @@
 """The focus ring: a 2 px outline in the theme's heading ink round the
 control the keyboard is on (a button, chip, drop-down, card, or a list's
 current row, as the rail's chapter), drawn over it, so no control's own
-style sheet has to know of it.
+style sheet has to know of it. A card's is drawn a little outside its
+edge, so a chosen card shows its outline and the ring together.
 
 It shows once a key has been pressed and goes when the mouse is, as a
 browser's focus-visible: a click leaves no ring behind. Typed fields keep
@@ -10,7 +11,7 @@ their own accent border (style/sheet.py) instead of a ring."""
 from __future__ import annotations
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QRectF, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFocusEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QLineEdit,
     QPlainTextEdit,
+    QScrollArea,
     QTextEdit,
     QWidget,
 )
@@ -27,6 +29,12 @@ from ...style.palettes import Palette
 
 #: The ring's width, and how round its corners are, in pixels.
 WIDTH, ROUNDING = 2, 4
+#: How far outside a card's edge its ring is drawn, in pixels, so the
+#: chosen card's outline (drawn just inside its edge) shows with it.
+OUTSET = 3
+#: The property a widget sets True to wear its ring outside its edge: a
+#: card (widgets.ClickableCard, NewCard).
+OUTSIDE = "ringOutside"
 
 #: Fields typed into, which show focus with their own border.
 _TYPED = (QLineEdit, QPlainTextEdit, QTextEdit, QAbstractSpinBox)
@@ -39,19 +47,51 @@ def rings(widget: QWidget) -> bool:
     return not (isinstance(widget, QComboBox) and widget.isEditable())
 
 
+def _page_of(target: QWidget) -> QWidget:
+    """What a card's ring is drawn on: the page the card lies on (a scroll
+    box's contents, else its window), so no box round the card cuts the
+    ring off."""
+    page = target
+    while not page.isWindow():
+        parent = page.parentWidget()
+        if parent is None:
+            break
+        box = parent.parentWidget()
+        if isinstance(box, QScrollArea) and box.widget() is page:
+            break
+        page = parent
+    return page
+
+
 class Ring(QWidget):
     """The ring over `target`: a child of it (of a list's viewport), so it
-    moves, scrolls and clips with it, and lets the mouse through."""
+    moves, scrolls and clips with it, and lets the mouse through. A card's
+    ring (OUTSIDE) is a child of the page the card lies on instead, drawn
+    OUTSET outside the card's edge, following the card as it moves."""
 
     def __init__(self, target: QWidget, colour: QColor) -> None:
         view = target if isinstance(target, QAbstractItemView) else None
-        host = view.viewport() if view is not None else target
+        self.outside = view is None and bool(target.property(OUTSIDE))
+        if view is not None:
+            host = view.viewport()
+        elif self.outside:
+            host = _page_of(target)
+        else:
+            host = target
         super().__init__(host)
         self.target, self.colour = target, colour
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(host.rect())
         host.installEventFilter(self)
+        if self.outside:
+            # The card, and every box between it and the page, moving or
+            # resizing moves the ring; the card going goes with it.
+            widget: QWidget | None = target
+            while widget is not None and widget is not host:
+                widget.installEventFilter(self)
+                widget = widget.parentWidget()
+            target.destroyed.connect(self.deleteLater)
         if view is not None:
             # A list's ring follows its current row as it moves or scrolls.
             chosen = view.selectionModel()
@@ -63,14 +103,27 @@ class Ring(QWidget):
         self.raise_()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.Resize and isinstance(watched, QWidget):
-            self.setGeometry(watched.rect())
+        kind = event.type()
+        if watched is self.parentWidget():
+            if kind == QEvent.Type.Resize and isinstance(watched, QWidget):
+                self.setGeometry(watched.rect())
+        elif kind in (QEvent.Type.Move, QEvent.Type.Resize):
+            self.update()
+        elif kind in (QEvent.Type.Show, QEvent.Type.Hide):
+            self.setVisible(self.target.isVisible())
         return False
 
     def area(self) -> QRectF:
-        """What the ring goes round: the whole control, or a list's
-        current row (all of it, where the list chooses whole rows)."""
+        """What the ring goes round: the whole control, a card with OUTSET
+        to spare, or a list's current row (all of it, where the list
+        chooses whole rows)."""
         view = self.target
+        if self.outside:
+            host = self.parentWidget()
+            assert host is not None
+            edge = OUTSET + WIDTH
+            card = QRect(view.mapTo(host, QPoint(0, 0)), view.size())
+            return QRectF(card.adjusted(-edge, -edge, edge, edge))
         if not isinstance(view, QAbstractItemView):
             return QRectF(self.rect())
         index = view.currentIndex()
@@ -89,7 +142,8 @@ class Ring(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         inset = WIDTH / 2
         rect = self.area().adjusted(inset, inset, -inset, -inset)
-        painter.drawRoundedRect(rect, ROUNDING, ROUNDING)
+        rounding = ROUNDING + OUTSET if self.outside else ROUNDING
+        painter.drawRoundedRect(rect, rounding, rounding)
         painter.end()
 
 
