@@ -17,7 +17,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .. import artwork, seat, section_verbs
+from .. import artwork, page_summary, seat, section_verbs
 from .. import familiars as fam
 from .. import sheet_text as st
 from ..commands import SectionOps
@@ -116,7 +116,7 @@ class FamiliarPage(QWidget):
             ),
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.familiar(familiar))
         self.inspector = self.codex.inspector
         builders = {
             "Identity & Cords": self._identity,

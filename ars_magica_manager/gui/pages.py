@@ -34,6 +34,7 @@ from .. import (
     neighbour_filter,
     neighbours,
     open_stories,
+    page_summary,
     picture_files,
     players,
     seat,
@@ -1356,7 +1357,7 @@ class SagaPage(QWidget):
             column.addWidget(
                 text(saga.description, p["foreground"], serif(VALUE), wrap=True)
             )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.saga(saga))
         opens: dict[str, Callable[[Any], None]] = {
             "character": open_character,
             "covenant": open_covenant,

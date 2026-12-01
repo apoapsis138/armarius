@@ -11,7 +11,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
-from .. import artwork, creatures, section_verbs
+from .. import artwork, creatures, page_summary, section_verbs
 from .. import sheet_text as st
 from ..forms import secrets as secret_forms
 from ..forms import virtue as virtue_forms
@@ -111,7 +111,7 @@ class CreaturePage(QWidget):
             ),
         )
         outer.addWidget(self.header)
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.creature(creature))
         builders = {
             "Traits": self._traits,
             "Combat": self._combat,

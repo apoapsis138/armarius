@@ -278,7 +278,7 @@ A new covenant, laboratory or character opens its worksheet by itself. To open i
 
 1. **Open the record's page.**
 2. **Click Worksheet.** It's under the In Creation button in the page's header, and only there while the record is In Creation.
-3. **Find your way in it.** The [Creation Worksheet](help:creation-worksheet) opens as a page of its own. The rail on the left lists the steps. The chapter shows the chosen step's budget, its list and its buttons, its Creation Checks, and the step's own buttons under This Step. The Inspector on the right shows the row clicked.
+3. **Find your way in it.** The [Creation Worksheet](help:creation-worksheet) opens as a page of its own. The rail on the left lists the steps. The chapter shows the chosen step's budget, its list and its buttons, its Creation Checks, and the step's own buttons under This Step. The Inspector on the right shows how many steps pass until you click a row, then the row clicked.
 4. **Move around.** Click a step in the rail to show it. The trail leads back to the record's page.
 
 The buttons open the sheet's own forms and change the real record, so everything is saved as you go. When a form closes, the worksheet works out the budget and checks again.

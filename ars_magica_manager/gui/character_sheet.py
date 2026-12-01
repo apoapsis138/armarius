@@ -53,6 +53,7 @@ from .. import (
     entry_reading,
     giving,
     marriages,
+    page_summary,
     picture_files,
     portraits,
     saga_index,
@@ -821,7 +822,7 @@ class CharacterSheet(QWidget):
         )
         outer.addWidget(self.header)
 
-        self.codex = Codex(palette)
+        self.codex = Codex(palette, page_summary.character(saga, character))
         self.inspector = self.codex.inspector
         builders = {
             "Statblock": self._statblock,

@@ -93,29 +93,33 @@ def covenant_subtitle(saga: Saga, covenant: Covenant) -> str:
 def covenant_cards(saga: Saga) -> list[CovenantCard]:
     """Each covenant with its aura and how many people and laboratories
     it has."""
-    cards = []
-    for covenant in world.troupe_first(viewing.shown(saga.covenants)):
-        people = members(saga, covenant.id)
-        labs = [lab for lab in saga.laboratories if lab.covenant_id == covenant.id]
-        aura, realm = realms.aura_of(covenant)
-        facts = [
-            cs.Fact("Aura", f"{realm} {aura}"),
-            *(
-                cs.Fact(group, str(sum(c.type in types for c in people)))
-                for group, types in PEOPLE
-            ),
-            cs.Fact("Laboratories", str(len(labs))),
-        ]
-        cards.append(
-            CovenantCard(
-                covenant.id,
-                covenant.name,
-                covenant_subtitle(saga, covenant),
-                tuple(facts),
-                covenant.played,
-            )
-        )
-    return cards
+    return [
+        covenant_card(saga, covenant)
+        for covenant in world.troupe_first(viewing.shown(saga.covenants))
+    ]
+
+
+def covenant_card(saga: Saga, covenant: Covenant) -> CovenantCard:
+    """A covenant with its aura and how many people and laboratories it
+    has."""
+    people = members(saga, covenant.id)
+    labs = [lab for lab in saga.laboratories if lab.covenant_id == covenant.id]
+    aura, realm = realms.aura_of(covenant)
+    facts = [
+        cs.Fact("Aura", f"{realm} {aura}"),
+        *(
+            cs.Fact(group, str(sum(c.type in types for c in people)))
+            for group, types in PEOPLE
+        ),
+        cs.Fact("Laboratories", str(len(labs))),
+    ]
+    return CovenantCard(
+        covenant.id,
+        covenant.name,
+        covenant_subtitle(saga, covenant),
+        tuple(facts),
+        covenant.played,
+    )
 
 
 def members(saga: Saga, covenant_id: str | None) -> list[Character]:
@@ -175,13 +179,13 @@ class LabCard:
 
 def lab_cards(saga: Saga, covenant_id: str | None) -> list[LabCard]:
     return [
-        _lab_card(saga, lab)
+        lab_card(saga, lab)
         for lab in saga.laboratories
         if lab.covenant_id == covenant_id
     ]
 
 
-def _lab_card(saga: Saga, lab: Laboratory) -> LabCard:
+def lab_card(saga: Saga, lab: Laboratory) -> LabCard:
     owner = saga.character(lab.owner_id)
     aura, _ = lab_rules.lab_aura(saga, lab)
     by_id = catalog.load_lab_virtue_flaw_catalog_by_id()

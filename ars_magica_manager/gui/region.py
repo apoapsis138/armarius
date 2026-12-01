@@ -20,6 +20,7 @@ from .. import (
     marriages,
     menagerie,
     neighbours,
+    page_summary,
     place_events,
     seat,
     section_verbs,
@@ -149,7 +150,7 @@ class NeighbourPage(QWidget):
                 follow=follower(run),
             )
         )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.neighbour(saga, neighbour))
         self.ops = section_verbs.ops_of(saga, neighbour)
         self.kinds = KindChapters(saga, neighbour, p, run, self.ops, self.codex)
         kind = neighbours.kind_of(neighbour)

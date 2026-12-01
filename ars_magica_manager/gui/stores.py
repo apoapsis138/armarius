@@ -14,7 +14,7 @@ from typing import Any, ClassVar
 
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QTableView, QVBoxLayout, QWidget
 
-from .. import saga_index, stores
+from .. import page_summary, saga_index, stores
 from ..forms import library as library_forms
 from ..forms import stores as store_forms
 from ..models import Saga
@@ -69,7 +69,7 @@ class StorePage(QWidget):
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
         outer.addWidget(page_header(store.title, store.subtitle, p, store.icon))
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.store(saga, store))
         self.codex.add(store.heading, store.icon, self._chapter())
         outer.addWidget(self.codex, 1)
 

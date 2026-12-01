@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from .. import (
     artwork,
     handouts,
+    page_summary,
     seat,
     section_verbs,
     traditions,
@@ -148,7 +149,7 @@ class SagaContentPage(QWidget):
         top.addWidget(header, 1)
         top.addWidget(fact_grid(scs.header_facts(saga), p, 2))
         outer.addLayout(top)
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.saga_content(saga))
         self.inspector = self.codex.inspector
         builders = {
             "Books": self._books,

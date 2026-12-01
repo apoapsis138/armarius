@@ -37,6 +37,7 @@ from .. import (
     hermetic_projects,
     manors,
     mobile_covenants,
+    page_summary,
     picture_files,
     players,
     saga_index,
@@ -260,7 +261,7 @@ class CovenantPage(QWidget):
                 self._header(covenant), controls.bookmark(p) if controls else None
             )
         )
-        self.codex = Codex(p)
+        self.codex = Codex(p, page_summary.covenant(saga, covenant_id))
         self.inspector = self.codex.inspector
         labs = ov.lab_cards(saga, covenant_id)
         chapters = []

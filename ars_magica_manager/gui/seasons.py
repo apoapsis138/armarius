@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import (
     attention,
+    page_summary,
     seasons,
     section_verbs,
     story_chapters,
@@ -76,8 +77,7 @@ class SeasonsPage(QWidget):
                 ),
             )
         )
-        self.codex = Codex(p)
-        self.codex.inspect("Seasons", "", advance_forms.records_note(saga))
+        self.codex = Codex(p, page_summary.seasons(saga))
         if played is not None:
             record = played.advanced.record
             self.codex.add(
