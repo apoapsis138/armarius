@@ -171,9 +171,7 @@ class FilterRow(Vertical):
     def _any_shown(self) -> bool:
         """Whether some filter is on show: a range, a tick, or a facet
         offering a choice."""
-        return any(
-            not isinstance(each, Facet) or self._shows(each) for each in self.filters
-        )
+        return bool(self.shown())
 
     def _shows(self, each: Facet) -> bool:
         """Whether `each` is on show over the entries now (Facet.shows)."""
@@ -360,10 +358,7 @@ class PageListBar(Vertical):
         #: The search and the filters the list was last shown for.
         self._drawn: tuple[str, dict[str, Any]] | None = None
         entries = listed()
-        if saga_id is None:
-            chosen, self._typed = pls.kept(page, entries), ""
-        else:
-            chosen, self._typed = pls.chosen(page, saga_id, lambda: entries)
+        chosen, self._typed = pls.starting(page, saga_id, lambda: entries)
         self.row = FilterRow(page.filters, entries, prefix=prefix, chosen=chosen)
 
     def compose(self) -> ComposeResult:

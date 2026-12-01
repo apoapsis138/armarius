@@ -15,7 +15,7 @@ from textual.app import ComposeResult
 from textual.containers import Vertical, VerticalScroll
 from textual.css.query import NoMatches
 from textual.widget import Widget
-from textual.widgets import Input, Static, TabbedContent, TabPane
+from textual.widgets import Static, TabbedContent, TabPane
 
 from .... import page_lists as pls
 from .... import stores
@@ -164,9 +164,7 @@ class StoreSheetView(SheetView):
         # filters post their changes keeps it.
         self._chosen = found
         if found not in self._shown:
-            self.query_one("#store-search", Input).value = ""
-            self.bar.row.clear()
-            self.bar.refilter()
+            self.bar.show_all()
         return self._item_list().select_data_index(self._shown.index(found))
 
     def on_selectable_list_chosen(self, event: SelectableList.Chosen) -> None:

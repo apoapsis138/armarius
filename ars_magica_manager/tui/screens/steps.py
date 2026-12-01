@@ -169,8 +169,11 @@ class ChooseScreen(SearchablePickerScreen[int, int | None]):
         kept = [entry for entry in entries if not self._is_recent(entry)]
         typed = set(super()._match(kept, needle))
         found = [entry for entry in kept if entry in typed or every[entry].action]
+        offered = len(self.choices)
         order = name_first(
-            [every[e] for e in found], needle.split(), [self._heading(e) for e in found]
+            [every[e] for e in found],
+            needle.split(),
+            [heading(self.step, every[e], e < offered) for e in found],
         )
         return [found[i] for i in order]
 

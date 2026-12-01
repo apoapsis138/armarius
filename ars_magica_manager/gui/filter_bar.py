@@ -330,10 +330,7 @@ def page_list_bar(
     starts from the filters and words chosen there (page_lists.chosen), so
     the page drawn again after a save keeps them, and tells the core of
     each change first (page_lists.choose)."""
-    if saga_id is None:
-        start, typed = pls.kept(page, listed()), ""
-    else:
-        start, typed = pls.chosen(page, saga_id, listed)
+    start, typed = pls.starting(page, saga_id, listed)
     # What the bar wanted last; None until `choose(start)` sets it, which
     # writes nothing even where the bar can't take what was kept (a
     # hidden facet's value).

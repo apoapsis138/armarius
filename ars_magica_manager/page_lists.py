@@ -339,6 +339,17 @@ def chosen(
     return _CHOSEN[key]
 
 
+def starting(
+    page: PageList, saga_id: str | None, entries: Callable[[], Sequence[Choice]]
+) -> tuple[dict[str, Any], str]:
+    """What a bar over `page` starts on: for a list the core narrows (a
+    saga's, `saga_id`) what was chosen there (chosen); else the filters
+    kept from the last launch over its `entries`, and nothing typed."""
+    if saga_id is None:
+        return kept(page, entries()), ""
+    return chosen(page, saga_id, entries)
+
+
 def choose(
     page: PageList, saga_id: str, wanted: dict[str, Any], typed: str = ""
 ) -> None:
