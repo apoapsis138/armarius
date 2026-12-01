@@ -61,7 +61,8 @@ class PageList:
     """A list on a page with the filter bar over it: its key in the
     settings file, what it holds in the plural (its search prompt), and
     the catalog whose filters it offers, or its `own` filters where it
-    lists no catalog (Lab Texts, the Armarium, the Region's neighbours)."""
+    lists no catalog (Lab Texts, the Armarium, the Region's neighbours) or
+    filters one its own way (Known Spells, built from SPELL_FILTERS)."""
 
     key: str
     things: str

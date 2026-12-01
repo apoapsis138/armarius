@@ -396,7 +396,8 @@ def in_headings(
 
 def has_words(text: str, typed: str) -> bool:
     """Whether `text` has every word of `typed`, in any case and order:
-    a search's match, in every picker and page list."""
+    a search's match, in every picker and page list (Find, which ranks
+    its matches, keeps its own: saga_index.search)."""
     lower = text.lower()
     return all(word in lower for word in typed.lower().split())
 
