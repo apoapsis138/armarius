@@ -7,7 +7,7 @@ from dataclasses import asdict
 
 from support import strip_markup, wait_until
 from test_list_flows import ListCase, _open
-from textual.widgets import Checkbox, Collapsible, Input, Select, Static
+from textual.widgets import Checkbox, Collapsible, Input, Label, Select, Static
 
 from ars_magica_manager import lab_texts as lt
 from ars_magica_manager import seasons, storage
@@ -333,6 +333,22 @@ CASE = ListCase(
     "section-lab-texts-list",
     lambda s: [b for b in s.books if b.type == "Lab Text"],
 )
+
+
+async def test_level_lines_up_with_the_search_when_it_leads_the_row():
+    # One text: every drop-down offers one value or none, so is hidden,
+    # and Level leads the row.
+    saga = _saga()
+    saga.books = [b for b in saga.books if b.id == "t-ring"]
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        _workspace, view = await _open(pilot, app, CASE)
+        await pilot.pause()
+        assert not any(s.display for s in view.query("#lab-text-filters Select"))
+        search = view.query_one("#lab-text-search", Input)
+        level = view.query_one("#lab-text-filters Label", Label)
+        assert level.content_region.x == search.content_region.x
 
 
 async def test_the_lab_sheet_lists_lab_texts_and_filters_them():

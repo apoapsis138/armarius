@@ -14,11 +14,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from rich.console import Console, ConsoleOptions, RenderResult
+from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.css.query import NoMatches
 from textual.message import Message
 from textual.widgets import Button, Checkbox, Input, Label, Select, Static
+from textual.widgets._select import SelectCurrent
 
 from ... import page_lists as pls
 from ...catalog_filters import (
@@ -28,6 +31,8 @@ from ...catalog_filters import (
     Tick,
     clamp_level,
     count,
+    cut_label,
+    problem,
 )
 from ...commands import Choice, blank, facet_options, search_prompt
 from ...markup import escape
@@ -37,6 +42,47 @@ from .widgets import FILTER_BAR_CLASS
 #: The columns a compact drop-down takes besides its words: a space either
 #: side and the arrow.
 SELECT_CHROME = 4
+
+
+class _CutLabel:
+    """A drop-down's chosen words, cut to the width they are drawn at
+    (cut_label), so the start and a clashing "(2)" both show."""
+
+    def __init__(self, words: str) -> None:
+        self.words = words
+
+    def __rich_console__(
+        self, console: Console, options: ConsoleOptions
+    ) -> RenderResult:
+        yield Text(cut_label(self.words, options.max_width), no_wrap=True)
+
+    def __str__(self) -> str:
+        return self.words
+
+
+class FilterSelect(Select[str]):
+    """A filter's drop-down, given each value's words unescaped: closed,
+    it shows the value chosen cut to fit (_CutLabel); open, its list
+    keeps them whole."""
+
+    def __init__(self, options: Sequence[tuple[str, str]], **kwargs: Any) -> None:
+        self._words = {value: words for words, value in options}
+        super().__init__([(escape(words), v) for words, v in options], **kwargs)
+
+    def offer(self, options: Sequence[tuple[str, str]]) -> None:
+        """Offer `options` as (words, value) instead (Select.set_options)."""
+        self._words = {value: words for words, value in options}
+        self.set_options([(escape(words), v) for words, v in options])
+
+    def watch_value(self, value: object) -> None:
+        # After Select's own watcher has put the whole words in.
+        if not isinstance(value, str) or value not in self._words:
+            return
+        try:
+            label = self.query_one(SelectCurrent).query_one("#label", Static)
+        except NoMatches:
+            return
+        label.update(_CutLabel(self._words[value]))
 
 
 class FilterRow(Vertical):
@@ -73,6 +119,13 @@ class FilterRow(Vertical):
 
     FilterRow .filter-controls Label, FilterRow .filter-controls Checkbox {
         margin-right: 1;
+    }
+
+    /* A drop-down, a box and a button each draw their words one cell in;
+       Level does too, so it lines up with the search when the drop-downs
+       before it are hidden. */
+    FilterRow .filter-controls Label {
+        padding-left: 1;
     }
 
     FilterRow .filter-count-row {
@@ -131,8 +184,8 @@ class FilterRow(Vertical):
                         if wanted in (v for _words, v in values)
                         else {}
                     )
-                    select: Select[str] = Select(
-                        [(escape(words), v) for words, v in values],
+                    select = FilterSelect(
+                        values,
                         prompt=each.prompt,
                         id=key,
                         compact=True,
@@ -191,7 +244,10 @@ class FilterRow(Vertical):
         }
 
     def show_count(self, shown: int, total: int) -> None:
-        self.query_one(f"#{self.prefix}-count", Static).update(count(shown, total))
+        """Say how many are listed, or, while the filters chosen have a
+        problem (a level range from above its end), the problem."""
+        said = problem(self.filters, self.chosen) or count(shown, total)
+        self.query_one(f"#{self.prefix}-count", Static).update(said)
 
     def offer(self, choices: Sequence[Choice]) -> bool:
         """Offer each facet's drop-down the values `choices` have (a
@@ -205,11 +261,11 @@ class FilterRow(Vertical):
                 if not isinstance(each, Facet):
                     continue
                 values = facet_options(each, choices)
-                select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
+                select = self.query_one(f"#{self.prefix}-filter-{index}", FilterSelect)
                 offered = [v for _words, v in values]
                 select.display = shown = each.shows(offered)
                 kept = self.chosen[each.name]
-                select.set_options([(escape(words), v) for words, v in values])
+                select.offer(values)
                 if shown and kept in offered:
                     select.value = kept
                 elif kept is not None:
@@ -217,6 +273,15 @@ class FilterRow(Vertical):
                     dropped = True
         self.query_one(f"#{self.prefix}-clear", Button).display = self._any_shown()
         return dropped
+
+    def choose(self, wanted: dict[str, str]) -> None:
+        """Set each facet named in `wanted` to its value there, where its
+        drop-down offers it; each change is posted as a choice is."""
+        for index, each in enumerate(self.filters):
+            if isinstance(each, Facet) and each.name in wanted:
+                select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
+                if wanted[each.name] in _values(each, self._choices):
+                    select.value = wanted[each.name]
 
     def next_value(self) -> None:
         """The first filter's next value, after the last back to any (a

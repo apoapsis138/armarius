@@ -307,6 +307,26 @@ def test_a_picker_not_offering_a_kept_filter_leaves_it_kept() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_kept_value_only_show_everything_offers_comes_back_when_ticked() -> None:
+    kept: PickerMemory = {"add_spell": {cf.BOOK: "Covenants"}}
+    narrower = _add_a_spell(core_only=True, memory=kept)
+    assert not narrower.bar.narrowed()
+    # Another filter changed meanwhile: the kept book is not let go.
+    form = narrower.bar.controls[cf.FORM]
+    assert isinstance(form, QComboBox)
+    form.setCurrentIndex(form.findData("Ignem"))
+    assert kept["add_spell"][cf.BOOK] == "Covenants"
+    narrower.everything.setChecked(True)
+    book = narrower.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    assert book.currentData() == "Covenants"
+    assert narrower.shown()
+    assert kept["add_spell"][cf.FORM] == "Ignem"
+    assert kept["add_spell"][cf.BOOK] == "Covenants"
+    narrower.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_add_a_virtues_type_and_tier_chips_and_category_drop_down() -> None:
     saga = _sample_saga_with_covenant()
     magus = next(c for c in saga.characters if c.type == "magus")
@@ -548,6 +568,19 @@ def test_nothing_matching_says_what_to_do() -> None:
     assert dialog.shown() == []
     assert dialog.empty.text() == cf.NOTHING_MATCHES
     assert _count(dialog)[0] == 0
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_pickers_reversed_level_range_says_so_where_the_count_goes() -> None:
+    dialog = _add_a_spell()
+    low, high = dialog.bar.controls[cf.LEVEL]
+    low.setValue(20)
+    high.setValue(10)
+    assert dialog.bar.count.text() == cf.REVERSED_RANGE
+    assert dialog.shown() == []
+    low.setValue(5)
+    assert _count(dialog)[0] > 0
     dialog.close()
 
 

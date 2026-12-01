@@ -173,6 +173,23 @@ async def test_a_filter_left_off_the_row_keeps_what_was_remembered() -> None:
         assert again.query_one("#choose-filter-1", Select).value == "Core"
 
 
+async def test_a_reversed_level_range_says_so_where_the_count_goes() -> None:
+    step = _add_a_spell()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        count = picker.query_one("#choose-count", Static)
+        picker.query_one("#choose-filter-2-from", Input).value = "20"
+        picker.query_one("#choose-filter-2-to", Input).value = "10"
+        assert await wait_until(pilot, lambda: str(count.render()) == cf.REVERSED_RANGE)
+        assert picker.shown_ids() == []
+        picker.query_one("#choose-filter-2-to", Input).value = "30"
+        assert await wait_until(pilot, lambda: _listed(picker))
+        assert _count(picker)[0] > 0
+
+
 async def test_the_level_filter_keeps_to_0_to_100_as_the_desktops_does() -> None:
     step = _add_a_spell()
     app: App[Any] = App()
@@ -227,6 +244,28 @@ async def test_a_filter_of_one_value_is_hidden_until_f3_adds_more() -> None:
         assert await wait_until(pilot, lambda: book.display)
         picker.action_toggle_other_books()
         assert await wait_until(pilot, lambda: not book.display)
+
+
+async def test_a_kept_value_only_f3_offers_comes_back_when_it_is_pressed() -> None:
+    step = _add_a_spell(core_only=True)
+    app = _Seat()
+    app.picker_filters["add_spell"] = {cf.BOOK: "Covenants"}
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = await _opened(pilot, app, step)
+        total = _count(picker)[1]
+        assert _count(picker)[0] == total
+        # Another filter changed meanwhile: the kept book is not let go.
+        picker.query_one("#choose-filter-1", Select).value = "Ignem"
+        assert await wait_until(pilot, lambda: _count(picker)[0] < total)
+        assert app.picker_filters["add_spell"][cf.BOOK] == "Covenants"
+        picker.action_toggle_other_books()
+        book = picker.query_one("#choose-filter-4", Select)
+        assert await wait_until(pilot, lambda: book.value == "Covenants")
+        row = picker.query_one(FilterRow)
+        assert await wait_until(pilot, lambda: row.chosen[cf.BOOK] == "Covenants")
+        assert await wait_until(pilot, lambda: bool(picker.shown_ids()))
+        assert app.picker_filters["add_spell"][cf.FORM] == "Ignem"
+        assert app.picker_filters["add_spell"][cf.BOOK] == "Covenants"
 
 
 def test_a_hidden_filter_wants_any_before_the_row_is_drawn() -> None:

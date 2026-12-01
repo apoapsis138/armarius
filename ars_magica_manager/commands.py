@@ -280,11 +280,14 @@ def _declared(step: Choose) -> CatalogFilters | None:
     return CATALOGS.get(step.catalog)
 
 
-def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
+def bar(
+    step: Choose, choices: Sequence[Choice], others: Sequence[Choice] | None = None
+) -> tuple[Filter, ...]:
     """The filters `step` offers over `choices`, in bar order: its
     catalog's, or a facet for each it names itself; a record picker that
     names none offers Kind when its entries, with Show everything's, are
-    of more than one kind."""
+    of more than one kind. A front-end that has Show everything's entries
+    already passes them as `others`, so the step isn't asked again."""
     declared = _declared(step)
     if declared is not None:
         return declared.filters
@@ -293,7 +296,9 @@ def bar(step: Choose, choices: Sequence[Choice]) -> tuple[Filter, ...]:
             each if isinstance(each, Facet) else Facet(each) for each in step.filters
         )
     if step.kind is PickerKind.RECORD:
-        every = [*choices, *(step.others() if step.others is not None else ())]
+        if others is None:
+            others = step.others() if step.others is not None else ()
+        every = [*choices, *others]
         if len(filter_values(every, KIND)) > 1:
             return (Facet(KIND),)
     return ()
@@ -305,22 +310,44 @@ def blank(filters: Sequence[Filter]) -> dict[str, Any]:
 
 
 def restored(
-    filters: Sequence[Filter], saved: object, entries: Sequence[Choice]
+    filters: Sequence[Filter],
+    saved: object,
+    entries: Sequence[Choice],
+    others: Sequence[Choice] = (),
 ) -> dict[str, Any]:
     """What each of `filters` wants, read back from `saved` (what was
-    chosen, by filter name) over `entries`: its blank where nothing was
-    kept, or what was kept is no longer offered (a facet's value no entry
-    has) or has the wrong shape. A record's name, as saved before facets
-    kept ids, still finds the one record of that name (Facet.restore)."""
+    chosen, by filter name) over `entries` and Show everything's `others`
+    together: its blank where nothing was kept, or what was kept is no
+    longer offered (a facet's value no entry has) or has the wrong shape.
+    A record's name, as saved before facets kept ids, still finds the one
+    record of that name (Facet.restore)."""
     chosen = blank(filters)
     if not isinstance(saved, dict):
         return chosen
+    every = [*entries, *others]
     for each in filters:
         if each.name not in saved:
             continue
-        offered = facet_options(each, entries) if isinstance(each, Facet) else []
+        offered = facet_options(each, every) if isinstance(each, Facet) else []
         chosen[each.name] = each.restore(saved[each.name], offered)
     return chosen
+
+
+def waiting(
+    filters: Sequence[Filter], chosen: dict[str, Any], entries: Sequence[Choice]
+) -> dict[str, Any]:
+    """The facets' values in `chosen` (restored) that none of `entries`
+    (those listed) has, by filter name: only Show everything's entries
+    offer them. A picker opens with each at any, keeps it remembered, and
+    chooses it once Show everything is ticked, unless something else was
+    chosen for it first."""
+    return {
+        each.name: chosen[each.name]
+        for each in filters
+        if isinstance(each, Facet)
+        and chosen.get(each.name) is not None
+        and chosen[each.name] not in filter_values(entries, each.name)
+    }
 
 
 #: The filters each picker had last, while the app is open: what was

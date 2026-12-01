@@ -289,7 +289,10 @@ class FilterBar(QWidget):
         self._changed()
 
     def show_count(self, shown: int, total: int) -> None:
-        self.count.setText(cf.count(shown, total))
+        """Say how many are listed, or, while the filters chosen have a
+        problem (a level range from above its end), the problem."""
+        problem = cf.problem(self.filters, self._chosen)
+        self.count.setText(problem or cf.count(shown, total))
 
     def clear_filters(self) -> None:
         """Every filter back to any, the list redrawn once."""
