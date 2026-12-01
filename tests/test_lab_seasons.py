@@ -346,7 +346,7 @@ async def test_e_on_the_lab_planning_tab_invents_a_spell_started_from_one():
         # A free season opens with no lab work chosen.
         assert screen.activity is None
         assert (
-            _text(screen, "#inv-header") == "Lab work -- Tiberius in Tower, Spring 1220"
+            _text(screen, "#inv-header") == "Lab work — Tiberius in Tower, Spring 1220"
         )
         assert not screen.query_one("#inv-design").display
         screen.query_one("#btn-save", Button).press()
