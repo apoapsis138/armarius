@@ -25,7 +25,7 @@ from ...style.palettes import Palette
 from . import families, gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
-from .tokens import HEADING, XS, L, M, Role, S
+from .tokens import HEADING, LABEL, XS, L, M, Role, S
 
 
 def _points(size: float | Role) -> float:
@@ -285,7 +285,7 @@ def card_grid(cards: Sequence[QWidget], across: int = CARDS_ACROSS) -> QWidget:
 
 
 #: Every tier pill's size, wide enough for Minor and Major.
-TIER_BADGE = QSize(52, 18)
+TIER_BADGE = QSize(60, 24)
 
 
 def badge(words: str, colour: str, p: Palette) -> QLabel:
@@ -293,7 +293,8 @@ def badge(words: str, colour: str, p: Palette) -> QLabel:
     label = QLabel(words)
     label.setStyleSheet(
         f"color:{p['background']}; background:{colour}; border-radius:8px;"
-        " padding:1px 8px; font-size:8.5pt; font-weight:600"
+        f" padding:1px 8px; font-family:'{LABEL.face}'; font-size:{LABEL.size}pt;"
+        " font-weight:600"
     )
     return label
 

@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 from .. import help_text as ht
 from . import pictures
 from .pages import page_header
+from .style.tokens import L, M, S
 from .themes import Palette
 
 #: The list's group headings, as the terminal's Help names them.
@@ -71,8 +72,8 @@ class HelpPage(QWidget):
         #: The topic on show.
         self.topic_id: str | None = None
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(18, 12, 12, 8)
-        outer.setSpacing(10)
+        outer.setContentsMargins(L, M, M, S)
+        outer.setSpacing(S)
         outer.addWidget(
             page_header("Help", f"Opened on {where}" if where else "", p, "help")
         )

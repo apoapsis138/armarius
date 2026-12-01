@@ -27,7 +27,6 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QBrush,
     QColor,
-    QFont,
     QFontMetrics,
     QIcon,
     QMouseEvent,
@@ -94,7 +93,7 @@ from .style.pieces import (
     tier_badge,
 )
 from .style.pieces import heading as heading_font
-from .style.tokens import DATA, LABEL, VALUE
+from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, M, S
 from .themes import HOVER_WASH, WASH, Palette
 
 #: What the app's other modules take from style through here.
@@ -154,8 +153,8 @@ def chip_row(
     row = QWidget()
     line = QHBoxLayout(row)
     line.setContentsMargins(0, 0, 0, 0)
-    line.setSpacing(6)
-    line.addWidget(text(label, p["label"], serif(11, italic=True)))
+    line.setSpacing(S)
+    line.addWidget(text(label, p["label"], serif(HINT, italic=True)))
     for words, lit, on_click in chips:
         chip = chip_button(words, p["heading"] if lit else p["label"], on_click)
         chip.setCheckable(True)
@@ -309,16 +308,16 @@ class NewCard(QFrame):
         )
         self.setMinimumHeight(64)
         row = QHBoxLayout(self)
-        row.setContentsMargins(14, 10, 14, 10)
-        row.setSpacing(10)
+        row.setContentsMargins(M, S, M, S)
+        row.setSpacing(S)
         symbol = QLabel()
         symbol.setPixmap(pictures.pixmap(artwork.icon(concept), p["dim"], 28, 2.0))
         row.addWidget(symbol, 0, Qt.AlignmentFlag.AlignVCenter)
         column = QVBoxLayout()
         column.setSpacing(0)
-        column.addWidget(text(words, p["label"], serif(13.5, italic=True)))
+        column.addWidget(text(words, p["label"], serif(VALUE, italic=True)))
         if hint:
-            column.addWidget(text(hint, p["dim"], serif(11, italic=True), wrap=True))
+            column.addWidget(text(hint, p["dim"], serif(HINT, italic=True), wrap=True))
         row.addLayout(column, 1)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -403,7 +402,7 @@ class XpBarDelegate(TallRows):
         cell = QRectF(option.rect).adjusted(8, 0, -8, 0)
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setFont(serif(10.5, italic=True))
+        painter.setFont(serif(HINT, italic=True))
         room = painter.fontMetrics().horizontalAdvance(words) + 12
         y = cell.center().y()
         start, stop = cell.left(), max(cell.left(), cell.right() - room)
@@ -569,7 +568,7 @@ class TitledRows(QStyledItemDelegate):
         """Set the second column from `rows`, as they are about to show."""
         self.column = 0
         if rows and all(self.SEPARATOR in row for row in rows):
-            metrics = QFontMetrics(serif(12.5, bold=True))
+            metrics = QFontMetrics(serif(VALUE, bold=True))
             self.column = self.GAP + max(
                 metrics.horizontalAdvance(row.partition(self.SEPARATOR)[0])
                 for row in rows
@@ -579,7 +578,7 @@ class TitledRows(QStyledItemDelegate):
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
         size = super().sizeHint(option, index)
-        return QSize(size.width(), QFontMetrics(serif(12.5)).height() + self.AIR)
+        return QSize(size.width(), QFontMetrics(serif(VALUE)).height() + self.AIR)
 
     def paint(
         self,
@@ -591,7 +590,7 @@ class TitledRows(QStyledItemDelegate):
         rect = option.rect.adjusted(2, 0, -2, 0)
         flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         painter.save()
-        painter.setFont(serif(12.5))
+        painter.setFont(serif(VALUE))
         painter.setPen(QColor(self.p["foreground"]))
         if self.column:
             title, _, rest = words.partition(self.SEPARATOR)
@@ -600,7 +599,7 @@ class TitledRows(QStyledItemDelegate):
                 rest, Qt.TextElideMode.ElideRight, room.width()
             )
             painter.drawText(room, flags, rest)
-            painter.setFont(serif(12.5, bold=True))
+            painter.setFont(serif(VALUE, bold=True))
             painter.setPen(QColor(self.p["heading"]))
             words = title
         painter.drawText(rect, flags, words)
@@ -658,23 +657,23 @@ class Inspector(QFrame):
         lift(self, p, blur=24, drop=0)
         self.setMinimumWidth(280)
         column = QVBoxLayout(self)
-        column.setContentsMargins(INSPECTOR_MARGIN, 22, INSPECTOR_MARGIN, 26)
+        column.setContentsMargins(INSPECTOR_MARGIN, XL, INSPECTOR_MARGIN, XL)
         top = self.top = QHBoxLayout()
         self.action: QWidget | None = None
         self.symbol = QLabel()
         top.addWidget(self.symbol)
-        self.title = text("", p["heading"], heading_font(17, p), wrap=True)
+        self.title = text("", p["heading"], heading_font(HEADING, p), wrap=True)
         self.title.setContentsMargins(0, 0, 0, self.DRIFT)
         top.addWidget(self.title, 1)
         column.addLayout(top)
-        self.subtitle = text("", p["label"], serif(11.5, italic=True), wrap=True)
+        self.subtitle = text("", p["label"], serif(HINT, italic=True), wrap=True)
         column.addWidget(self.subtitle)
         rule = QFrame()
         rule.setFixedHeight(1)
         rule.setStyleSheet(f"background:{p['rule']}")
         column.addWidget(rule)
         self.body = QLabel()
-        self.body.setFont(serif(12.5))
+        self.body.setFont(serif(VALUE))
         self.body.setTextFormat(Qt.TextFormat.RichText)
         self.body.setWordWrap(True)
         self.body.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -896,7 +895,7 @@ class Codex(QSplitter):
         self.rail.setObjectName("rail")
         self.rail.setIconSize(QSize(20, 20))
         self.rail.setFixedWidth(180)
-        self.rail.setFont(serif(13))
+        self.rail.setFont(serif(VALUE))
         # A long chapter name beside the rail's scroll bar (when the season's
         # panel leaves it too short for every chapter) is cut short, never
         # scrolled sideways.
@@ -920,8 +919,8 @@ class Codex(QSplitter):
         self.side = QWidget()
         self.side.setFixedWidth(180)
         column = self._side = QVBoxLayout(self.side)
-        column.setContentsMargins(0, 0, 0, 12)
-        column.setSpacing(8)
+        column.setContentsMargins(0, 0, 0, M)
+        column.setSpacing(S)
         column.addWidget(self.rail, 1)
         self.foot: QWidget | None = None
         self.addWidget(self.side)
@@ -1119,8 +1118,7 @@ def arts_heat_grid(
             cell.setForeground(
                 QBrush(QColor(p["background"] if heat > 0.55 else p["foreground"]))
             )
-            font = QFont(pictures.UI)
-            font.setPointSizeF(11)
+            font = data_font(DATA)
             font.setBold(heat > 0.55)
             cell.setFont(font)
             cell.setToolTip(f"{technique} {form}: {total}")

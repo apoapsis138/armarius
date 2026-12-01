@@ -78,7 +78,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
-from .style.tokens import HINT, LABEL, VALUE, XS
+from .style.tokens import HINT, LABEL, MEDIUM, NARROW, VALUE, WIDE, XS, L, M, S
 from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
@@ -204,15 +204,15 @@ class FieldsDialog(FormWindow):
 
         body = QWidget()
         self.form = QFormLayout(body)
-        self.form.setContentsMargins(0, 4, 8, 4)
-        self.form.setHorizontalSpacing(16)
-        self.form.setVerticalSpacing(8)
+        self.form.setContentsMargins(0, XS, S, XS)
+        self.form.setHorizontalSpacing(L)
+        self.form.setVerticalSpacing(S)
         for spec in fields:
             self._add_row(spec)
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setWidget(body)
-        area.setMinimumWidth(520)
+        area.setMinimumWidth(MEDIUM)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.area, self.body = area, body
         self.column.addWidget(area, 1)
@@ -224,7 +224,7 @@ class FieldsDialog(FormWindow):
         self.picture_label = QLabel()
         self.picture_label.setVisible(False)
         under = QHBoxLayout()
-        under.setSpacing(16)
+        under.setSpacing(L)
         under.addWidget(self.picture_label)
         if inspector:
             under.addWidget(self._inspector(inspector), 1)
@@ -258,7 +258,7 @@ class FieldsDialog(FormWindow):
         frame = 2 * area.frameWidth()
         scrollbar = area.verticalScrollBar().sizeHint().width()
         wide = body.sizeHint().width() + frame + scrollbar + 60
-        width = min(max(700, wide), WIDEST_WINDOW)
+        width = min(max(WIDE, wide), WIDEST_WINDOW)
         if grow:
             width = max(width, self.width())
         self.resize(width, self.height())
@@ -283,7 +283,7 @@ class FieldsDialog(FormWindow):
         its heading."""
         panel = InspectorFrame(heading, self.p)
         box = QVBoxLayout(panel)
-        box.setContentsMargins(InspectorFrame.MARGIN, 44, 20, 16)
+        box.setContentsMargins(InspectorFrame.MARGIN, InspectorFrame.TOP, L, L)
         self.live_line.setFont(serif(VALUE))
         box.addWidget(self.live_line)
         return panel
@@ -579,7 +579,7 @@ class _ListField(QWidget):
         self.value: list[Any] = list(spec.value) if isinstance(spec.value, list) else []
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(4)
+        column.setSpacing(XS)
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         if spec.rows > 6:
@@ -720,7 +720,7 @@ class ChooseDialog(FormWindow):
         self.everything.setVisible(others is not None)
         self.column.addWidget(self.everything)
         self.list = QListWidget()
-        self.list.setFont(serif(12.5))
+        self.list.setFont(serif(VALUE))
         self.details = QLabel()
         self.details.setTextFormat(Qt.TextFormat.RichText)
         self.details.setWordWrap(True)
@@ -744,14 +744,14 @@ class ChooseDialog(FormWindow):
         if not any(choice.detail for choice in choices):
             details.hide()
         self.column.addWidget(split, 1)
-        self.empty = text(plain(empty), p["dim"], serif(12.5, italic=True))
+        self.empty = text(plain(empty), p["dim"], serif(VALUE, italic=True))
         self.column.addWidget(self.empty)
         self.list.currentRowChanged.connect(self._show)
         self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
         self.save.clicked.connect(self.try_save)
         self.finish()
         self.refilter("")
-        self.resize(760 if not details.isHidden() else 520, 620)
+        self.resize(WIDE if not details.isHidden() else MEDIUM, 620)
 
     def _add_filters(self, step: Choose, choices: list[Choice]) -> None:
         """A row of drop-downs over the list, one per filter, each "any"
@@ -801,7 +801,7 @@ class ChooseDialog(FormWindow):
             if under and under != heading_now:
                 head = QListWidgetItem(under)
                 head.setFlags(Qt.ItemFlag.NoItemFlags)
-                head.setFont(serif(12.5, bold=True, caps=True))
+                head.setFont(serif(VALUE, bold=True, caps=True))
                 head.setForeground(QColor(self.p["heading"]))
                 self.list.addItem(head)
             heading_now = under
@@ -898,13 +898,15 @@ class CardsDialog(FormWindow):
         self.chosen = ""
         self.switches: dict[str, ToggleSwitch] = {}
         self.cards = {card.title: self._card(card) for card in cards}
-        self.column.addWidget(text(lead, p["label"], serif(12, italic=True), wrap=True))
+        self.column.addWidget(
+            text(lead, p["label"], serif(LABEL, italic=True), wrap=True)
+        )
         self.inspector = Inspector(p)
         self.inspector.setFixedWidth(400)
         # A character with many interests scrolls them, beside the inspector.
         listed = QWidget()
         grid = QVBoxLayout(listed)
-        grid.setContentsMargins(0, 0, 8, 0)
+        grid.setContentsMargins(0, 0, S, 0)
         grid.addWidget(card_grid(list(self.cards.values()), 2))
         grid.addStretch(1)
         area = QScrollArea()
@@ -912,7 +914,7 @@ class CardsDialog(FormWindow):
         area.setWidget(listed)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         body = QHBoxLayout()
-        body.setSpacing(14)
+        body.setSpacing(M)
         body.addWidget(area, 1)
         body.addWidget(self.inspector)
         self.column.addLayout(body, 1)
@@ -933,7 +935,7 @@ class CardsDialog(FormWindow):
         """`card`'s switch, or the words that stand for one on a card that
         can't change."""
         if card.fixed:
-            return text(card.fixed, self.p["label"], serif(11, italic=True))
+            return text(card.fixed, self.p["label"], serif(HINT, italic=True))
         switch = ToggleSwitch(self._on(card), self.p, lambda: self._toggle(card))
         switch.setEnabled(card.usable)
         return switch
@@ -943,19 +945,19 @@ class CardsDialog(FormWindow):
         drawn = ClickableCard(
             p, pad=8, edge=p["text-success"] if self._on(card) else p["dim"]
         )
-        drawn.column.setSpacing(2)
+        drawn.column.setSpacing(XS)
         top = QHBoxLayout()
-        top.addWidget(text(card.title, p["foreground"], serif(12.5, bold=True)), 1)
+        top.addWidget(text(card.title, p["foreground"], serif(VALUE, bold=True)), 1)
         switch = self._switch(card)
         if isinstance(switch, ToggleSwitch):
             self.switches[card.title] = switch
         top.addWidget(switch)
         drawn.column.addLayout(top)
         drawn.column.addWidget(
-            text(card.summary, p["foreground"], serif(11.5), wrap=True)
+            text(card.summary, p["foreground"], serif(HINT), wrap=True)
         )
         drawn.column.addWidget(
-            text(card.count, p["label"], serif(11, italic=True), wrap=True)
+            text(card.count, p["label"], serif(HINT, italic=True), wrap=True)
         )
         drawn.column.addStretch(1)
         drawn.clicked = lambda: self.choose(card)
@@ -1015,7 +1017,7 @@ def _scrolled_if_long(label: QLabel, words: str) -> QWidget:
 
 
 #: How wide a yes-or-no question's window is.
-CONFIRM_WIDTH = 460
+CONFIRM_WIDTH = NARROW
 
 
 class ConfirmDialog(FormWindow):
@@ -1036,7 +1038,7 @@ class ConfirmDialog(FormWindow):
         words = QLabel(to_html(question, p))
         words.setTextFormat(Qt.TextFormat.RichText)
         words.setWordWrap(True)
-        words.setFont(serif(13))
+        words.setFont(serif(VALUE))
         self.question = plain(question)
         self.column.addWidget(_scrolled_if_long(words, question), 1)
         self.save.clicked.connect(self.accept)
@@ -1090,13 +1092,13 @@ class NoticeDialog(FormWindow):
         body = QLabel(to_html(words, p))
         body.setTextFormat(Qt.TextFormat.RichText)
         body.setWordWrap(True)
-        body.setFont(serif(13))
+        body.setFont(serif(VALUE))
         self.words = plain(words)
         self.column.addWidget(_scrolled_if_long(body, words), 1)
         self.save.clicked.connect(self.accept)
         self.cancel.hide()
         self.finish()
-        self.setMinimumWidth(420)
+        self.setMinimumWidth(NARROW)
 
 
 # -- running steps --

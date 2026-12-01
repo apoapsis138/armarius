@@ -140,6 +140,7 @@ from .bestiary import CreaturePage
 from .character_sheet import CharacterSheet
 from .closing import confirm_close_while_hosting
 from .note import NoteStrip
+from .style.tokens import XS, M, S
 
 #: How often the window looks for another copy's save (ms), as the
 #: terminal does; for a Joined game, how often it asks the host.
@@ -553,12 +554,12 @@ class MainWindow(QMainWindow):
         Advance Season is at the foot of each page's chapters
         (season_panel.py)."""
         self.crumbs = QHBoxLayout()
-        self.crumbs.setSpacing(2)
+        self.crumbs.setSpacing(XS)
         #: The last crumb, and its ▾ (the switcher) while it has one.
         self.last_crumb: QPushButton | None = None
         self.crumb_switch: QPushButton | None = None
         bar = QHBoxLayout()
-        bar.setContentsMargins(12, 4, 8, 0)
+        bar.setContentsMargins(M, XS, S, 0)
         bar.addLayout(self.crumbs)
         bar.addWidget(self._here_label())
         self.drag = DragStrip(self, self.palette_, APP_NAME)
