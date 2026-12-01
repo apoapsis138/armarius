@@ -42,6 +42,8 @@ from .rules import sites
 
 #: What a match's place and the words after it are joined with.
 SEPARATOR = " · "
+#: What Find's search matches, for its search prompt (search_prompt).
+SEARCH_HINT = "for a name, a place or a Tribunal"
 
 #: How a match in a record's Secrets is shown: the storyguide's alone.
 SECRET = "secret"

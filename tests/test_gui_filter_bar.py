@@ -15,7 +15,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QPushButton,
     QSpinBox,
@@ -25,6 +24,9 @@ from screen_helpers import _saga_with_people, _sample_saga_with_covenant
 from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose, PickerKind
+from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import covenant as covenant_forms
+from ars_magica_manager.forms import device as device_forms
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
@@ -74,22 +76,31 @@ def test_add_a_spells_filters_narrow_the_list_and_clear_filters_undoes_them() ->
     assert _count(dialog) == (ignem, total)
     assert dialog.list.item(0).text() == "Ignem"
 
+    # Ritual and Formulaic are two chips, so either can be shown alone.
+    def chip(words: str) -> QPushButton:
+        return next(
+            b for b in dialog.bar.findChildren(QPushButton) if b.text() == words
+        )
+
+    chip("Ritual").click()
+    rituals = len(dialog.shown())
+    assert 0 < rituals < ignem
+    assert _count(dialog)[0] == rituals
+    chip("Formulaic").click()
+    formulaic = len(dialog.shown())
+    assert formulaic == ignem - rituals
+
     low, high = dialog.bar.controls[cf.LEVEL]
     assert isinstance(low, QSpinBox) and isinstance(high, QSpinBox)
     low.setValue(10)
     high.setValue(20)
     ranged = len(dialog.shown())
-    assert 0 < ranged < ignem
-
-    ritual = dialog.bar.controls[cf.RITUAL]
-    assert isinstance(ritual, QCheckBox)
-    ritual.click()
-    assert len(dialog.shown()) < ranged
-    assert _count(dialog)[0] == len(dialog.shown())
+    assert 0 < ranged < formulaic
+    assert _count(dialog)[0] == ranged
 
     dialog.bar.clear.click()
     assert _count(dialog) == (total, total)
-    assert form.currentText() == "Any Form" and not ritual.isChecked()
+    assert form.currentText() == "Any Form"
     dialog.close()
 
 
@@ -131,6 +142,76 @@ def test_add_a_virtues_type_and_tier_chips_and_category_drop_down() -> None:
     dialog.bar.clear.click()
     assert _count(dialog) == (total, total)
     assert not chip("Flaw").isChecked() and not chip("Major").isChecked()
+    dialog.close()
+
+
+def _dialog(step: Choose | None) -> ChooseDialog:
+    assert isinstance(step, Choose)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, ChooseDialog)
+    return dialog
+
+
+@pytest.mark.usefixtures("app")
+def test_add_an_abilitys_category_drop_down_narrows_the_list() -> None:
+    magus = next(
+        c for c in _sample_saga_with_covenant().characters if c.type == "magus"
+    )
+    add = ability_forms.ability_ops(magus.abilities).add
+    assert add is not None
+    dialog = _dialog(add())
+    total = _count(dialog)[1]
+    category = dialog.bar.controls[cf.CATEGORY]
+    assert isinstance(category, QComboBox)
+    assert category.currentText() == "Any Category"
+    category.setCurrentIndex(category.findData("Martial"))
+    shown = dialog.shown()
+    assert 0 < _count(dialog)[0] == len(shown) < total
+    assert all("[Martial]" in label for label in shown)
+    assert isinstance(dialog.bar.controls[cf.BOOK], QComboBox)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_add_a_boons_tier_chip_narrows_the_list() -> None:
+    saga = _sample_saga_with_covenant()
+    dialog = _dialog(covenant_forms.add_boon_hook(saga, saga.covenants[0], "Boon"))
+    total = _count(dialog)[1]
+    major = next(b for b in dialog.bar.findChildren(QPushButton) if b.text() == "Major")
+    major.click()
+    shown = dialog.shown()
+    assert 0 < _count(dialog)[0] == len(shown) < total
+    assert all(", Major" in label for label in shown)
+    assert isinstance(dialog.bar.controls[cf.CATEGORY], QComboBox)
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_book_is_a_drop_down_even_with_few_books_in_play() -> None:
+    # A book's whole title is too long for a chip: two books in play
+    # still make a drop-down.
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = [sourcebooks.CORE, "Covenants"]
+    dialog = _dialog(covenant_forms.add_boon_hook(saga, saga.covenants[0], "Boon"))
+    book = dialog.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    assert book.count() == 3
+    dialog.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_shape_and_materials_book_drop_down_narrows_the_list() -> None:
+    dialog = _dialog(device_forms.choose_shape_material())
+    total = _count(dialog)[1]
+    book = dialog.bar.controls[cf.BOOK]
+    assert isinstance(book, QComboBox)
+    book.setCurrentIndex(book.findData("Houses of Hermes: Mystery Cults"))
+    assert 0 < _count(dialog)[0] == len(dialog.shown()) < total
+    # A bonus's words find it; Hearth is the Definitive Edition's.
+    dialog.bar.search.setText("heat")
+    assert not any("Hearth" in label for label in dialog.shown())
+    book.setCurrentIndex(book.findText("Any Book"))
+    assert any("Hearth" in label for label in dialog.shown())
     dialog.close()
 
 

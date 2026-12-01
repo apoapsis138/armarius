@@ -17,6 +17,7 @@ from ars_magica_manager.tui.screens import (
     SelectableList,
     WorkspaceScreen,
 )
+from ars_magica_manager.tui.screens.pickers import CsvFilePickerScreen
 from ars_magica_manager.tui.screens.prompts import MenuScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 from ars_magica_manager.tui.screens.widgets import (
@@ -449,9 +450,15 @@ async def test_more_on_the_saga_offers_import_export_and_set_date():
         assert app.screen.title_text == "Set the Saga's Date"
         await pilot.press("escape")
         assert await wait_until(pilot, lambda: app.screen is workspace)
+        # What to import is a menu (a few things to do next), each with its
+        # detail; its first entry, Books, goes on to choose the file.
         await menu(pilot, app, "m", "Import")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
+        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
         assert app.screen.help_id == "import-data"
+        await pilot.press("1")
+        assert await wait_until(
+            pilot, lambda: isinstance(app.screen, CsvFilePickerScreen)
+        )
 
 
 async def test_more_on_a_record_offers_export_and_its_mode():

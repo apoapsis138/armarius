@@ -4,8 +4,9 @@ box with the count, Show everything and Clear filters at its right, then
 the filters on one row under it.
 
 Each kind of filter draws its own way (Builder over the declaration): a
-facet of 2 to 4 values as chips, filled when chosen; a facet of more as
-a drop-down; a level range as From and To; a tick as a check box.
+facet of 2 to 4 values as chips, filled when chosen; a facet of more, or
+one declared never chips (Book), as a drop-down; a level range as From
+and To; a tick as a check box.
 """
 
 from __future__ import annotations
@@ -48,8 +49,7 @@ SHRINK_TO = 48
 class FilterBar(QWidget):
     """Search, the count and `filters` over `choices`: `changed` is called
     whenever the search or a filter changes. `controls` holds each filter's
-    control by its name (a level range's as its From and To). With `chips`
-    False every facet is a drop-down."""
+    control by its name (a level range's as its From and To)."""
 
     def __init__(
         self,
@@ -57,13 +57,10 @@ class FilterBar(QWidget):
         choices: Sequence[Choice],
         p: Palette,
         changed: Callable[[], None],
-        *,
-        chips: bool = True,
     ) -> None:
         super().__init__()
         self.p = p
         self.filters = tuple(filters)
-        self._as_chips = chips
         self._changed = changed
         self._chosen: dict[str, Any] = blank(self.filters)
         column = QVBoxLayout(self)
@@ -121,7 +118,7 @@ class FilterBar(QWidget):
     def _add(self, each: Filter, found: list[str]) -> None:
         if isinstance(each, Facet):
             values = each.values(found)
-            if self._as_chips and cf.as_chips(values):
+            if each.draws_as_chips(values):
                 holder = QWidget()
                 QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
                 self.controls[each.name] = holder
@@ -300,7 +297,7 @@ def page_list_bar(
         show(shown)
         bar.show_count(len(shown), len(entries))
 
-    bar = FilterBar(page.filters, listed(), p, changed, chips=page.chips)
+    bar = FilterBar(page.filters, listed(), p, changed)
     bar.search.setPlaceholderText(search_prompt(page.things))
     for widget in beside:
         bar.add_to_row(widget)

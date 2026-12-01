@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from gui_steps import answering, assert_framed, click, section_buttons
 from PySide6.QtCore import QRect
 from PySide6.QtGui import QImage, QScreen
-from PySide6.QtWidgets import QApplication, QLabel, QToolButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton
 from test_shows import _begun, _hilda_ref, _show
 
 from ars_magica_manager import (
@@ -254,6 +254,36 @@ def test_a_character_a_player_plays_has_a_handouts_card_on_its_diary(
     other.open_chapter("Diary")
     with pytest.raises(AssertionError, match="Handouts"):
         section_buttons(other, "Handouts")
+
+
+@pytest.mark.usefixtures("app")
+def test_handouts_asked_from_manage_drop_their_menu_from_its_button(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Not from the pointer, though the Diary's Open Handouts asks the same.
+    virtual_tabletop.set_on(True)
+    saga, session, book = _begun()
+    aelfric = saga.characters[0]
+    aelfric.background.player_ids = ["ana"]
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    storage.save_saga(saga)
+    monkeypatch.setattr(chronicle, "here", lambda: "ana")
+    window = MainWindow(saga_ids=[saga.id])
+    window.load(saga)
+    window.show_character(aelfric.id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Manage")
+    asker = next(
+        b
+        for b in page.findChildren(QPushButton)
+        if b.text().strip() == "Handouts" and b.isVisibleTo(page)
+    )
+    asked = answering(window, lambda d: d.list.setCurrentRow(d.list.count() - 1), "Pin")
+    click(asker)
+
+    _chooser, arranging = asked
+    assert isinstance(arranging, MenuDrop) and arranging.anchor is asker
 
 
 @pytest.mark.usefixtures("app")

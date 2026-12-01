@@ -832,6 +832,10 @@ def _treasury_form(tribunal: Tribunal, kind: str, entry: TreasuryEntry | None) -
     )
 
 
+#: The anchor of the Treasury's Add and of the menu it asks.
+TREASURY_ADD = "treasury_add"
+
+
 def treasury_ops(tribunal: Tribunal) -> SectionOps:
     """Add chooses the kind of entry first, then fills in its form."""
     entries = tribunal.treasury
@@ -848,7 +852,7 @@ def treasury_ops(tribunal: Tribunal) -> SectionOps:
             ],
             lambda kind: _treasury_form(tribunal, kind, None),
             kind=PickerKind.MENU,
-            anchor="Add",
+            anchor=TREASURY_ADD,
         )
 
     def edit(index: int) -> Command:
@@ -864,6 +868,7 @@ def treasury_ops(tribunal: Tribunal) -> SectionOps:
         rows=lambda: [
             f"{e.kind.title()} {tribunal_sheet.amount_text(e)}" for e in entries
         ],
+        anchor=TREASURY_ADD,
     )
 
 

@@ -15,7 +15,6 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QPushButton,
     QTableView,
@@ -56,10 +55,10 @@ def _form(bar: FilterBar) -> QComboBox:
     return form
 
 
-def _ritual(bar: FilterBar) -> QCheckBox:
-    tick = bar.controls[cf.RITUAL]
-    assert isinstance(tick, QCheckBox)
-    return tick
+def _type_chip(bar: FilterBar, words: str) -> QPushButton:
+    """The Type filter's chip of that name (Ritual or Formulaic)."""
+    chips = bar.controls[cf.TYPE].findChildren(QPushButton)
+    return next(chip for chip in chips if chip.text() == words)
 
 
 @pytest.mark.usefixtures("app")
@@ -112,27 +111,32 @@ def test_saga_contents_spell_filters_come_back_but_not_the_search() -> None:
     total = _count(bar)[1]
     form = _form(bar)
     form.setCurrentIndex(form.findData("Ignem"))
-    _ritual(bar).setChecked(True)
+    _type_chip(bar, cf.RITUAL).click()
     bar.search.setText("ward")
     page.deleteLater()
 
     again = SagaContentPage(saga, SCRIPTORUM)
     bar = again.spell_bar
     assert _form(bar).currentData() == "Ignem"
-    assert _ritual(bar).isChecked()
+    assert bar.wanted()[cf.TYPE] == cf.RITUAL
     assert bar.search.text() == ""
     assert 0 < _count(bar)[0] < total
     assert all(s.form == "Ignem" and s.ritual for s in again.shown_spells)
 
 
 @pytest.mark.usefixtures("app")
-def test_a_squeezed_filter_bar_keeps_the_ritual_ticks_whole_label() -> None:
+def test_a_squeezed_filter_bar_keeps_the_type_chips_whole_words() -> None:
     # Saga Content's list beside the Inspector at 1366 wide left the bar
-    # about 760 pixels, and the tick gave up its label ("Ritua") first.
-    # The drop-downs and level boxes give up width; the tick never does.
+    # about 760 pixels. The drop-downs and level boxes give up width; the
+    # Type chips keep their words ("Ritual", not "Ritua").
     page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
-    tick = _ritual(page.spell_bar)
-    assert tick.minimumWidth() >= tick.sizeHint().width()
+    page.show()
+    page.spell_bar.setFixedWidth(760)
+    QApplication.processEvents()
+    chips = [_type_chip(page.spell_bar, words) for words in (cf.RITUAL, cf.FORMULAIC)]
+    cut = [chip.text() for chip in chips if chip.width() < chip.sizeHint().width()]
+    assert not cut, cut
+    page.close()
 
 
 def _magus_saga() -> Saga:
@@ -184,12 +188,12 @@ def test_a_characters_spells_search_filter_count_and_clear() -> None:
 def test_a_characters_spell_filters_come_back_but_not_the_search() -> None:
     saga = _magus_saga()
     sheet = _sheet(saga)
-    _ritual(sheet.spell_bar).setChecked(True)
+    _type_chip(sheet.spell_bar, cf.RITUAL).click()
     sheet.spell_bar.search.setText("aegis")
 
     again = _sheet(saga)
     bar = again.spell_bar
-    assert _ritual(bar).isChecked()
+    assert bar.wanted()[cf.TYPE] == cf.RITUAL
     assert bar.search.text() == ""
     assert _count(bar) == (1, 3)
     assert again.spell_view.model().rowCount() == 1

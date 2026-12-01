@@ -1,7 +1,8 @@
 """The terminal picker's keys and words (SearchablePickerScreen), the same
 as the desktop's: focus opens in the search box, Up, Down, PgUp and PgDn
 move the list while typing, Enter chooses, Ctrl+L empties the search, and
-the search prompt names what is listed, and a long row ends in "…". (The
+the search prompt names what is listed, and a long row ends in "…" beside
+a details pane, else wraps. (The
 books list's "None" on F4 is in test_sourcebooks.py.)"""
 
 from screen_helpers import _wait_for_picker_ready
@@ -13,6 +14,8 @@ from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SpellChooserScreen
+from ars_magica_manager.tui.screens.finder import FinderScreen
+from ars_magica_manager.tui.screens.pickers import CatalogEntryPickerScreen
 from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 
@@ -63,11 +66,22 @@ async def test_the_search_prompt_names_the_things_listed():
     assert isinstance(step, commands.Choose)
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(120, 45)) as pilot:
-        for picker in (ChooseScreen(step, step.choices()), SpellChooserScreen(saga)):
+        for picker, prompt in (
+            (
+                ChooseScreen(step, step.choices()),
+                "Search spells by name or Arts (e.g. CrIg)…",
+            ),
+            (SpellChooserScreen(saga), "Search spells by name or Arts (e.g. CrIg)…"),
+            (
+                CatalogEntryPickerScreen(saga, "virtues_flaws"),
+                "Search entries by name or book…",
+            ),
+            (FinderScreen(saga), "Search records for a name, a place or a Tribunal…"),
+        ):
             app.push_screen(picker)
             await _wait_for_picker_ready(pilot, app)
             search = picker.query_one("#picker-search", Input)
-            assert search.placeholder == "Search spells…"
+            assert search.placeholder == prompt
             picker.dismiss(None)
             await pilot.pause()
 
@@ -91,3 +105,46 @@ async def test_a_long_row_is_one_line_ending_in_an_ellipsis():
         assert first.startswith("Tale of the Wandering")
         assert first.endswith("…")
         assert second == "Short"
+
+
+async def test_nothing_matching_with_no_show_everything_says_clear_the_filters():
+    saga = Saga(id="s", name="S", characters=[Character("m", "Magus", "magus")])
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = FinderScreen(saga)
+        app.push_screen(picker)
+        await _wait_for_picker_ready(pilot, app)
+        picker.query_one("#picker-search", Input).value = "zzqx"
+        rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
+
+        assert await wait_until(
+            pilot,
+            lambda: (
+                rows.render_line(0).text.strip()
+                == "Nothing matches: clear the filters."
+            ),
+        )
+
+
+async def test_a_long_row_wraps_in_a_picker_with_no_details():
+    # Find has no details pane to read the rest in, so a long row wraps.
+    tale = "Tale of " + " and ".join(["the Wandering Quaesitor"] * 6)
+    saga = Saga(
+        id="s",
+        name="S",
+        characters=[
+            Character(id="t", name=tale, type="magus"),
+            Character(id="b", name="Brother", type="grog"),
+        ],
+    )
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(120, 45)) as pilot:
+        picker = FinderScreen(saga)
+        app.push_screen(picker)
+        await _wait_for_picker_ready(pilot, app)
+        rows = picker.query_one(f"#{picker.LIST_VIEW_ID}", OptionList)
+
+        lines = [rows.render_line(y).text.rstrip() for y in range(4)]
+
+        assert not any(line.endswith("…") for line in lines)
+        assert "Wandering" in lines[1]

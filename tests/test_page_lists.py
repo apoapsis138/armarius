@@ -152,7 +152,7 @@ def test_a_spells_entry_has_the_pickers_facets() -> None:
         cf.TECHNIQUE: "Creo",
         cf.FORM: "Ignem",
         cf.LEVEL: "20",
-        cf.RITUAL: "",
+        cf.TYPE: cf.FORMULAIC,
         cf.BOOK: "Ars Magica Definitive Edition",
     }
     assert entry.label == "Pilum of Fire"
@@ -178,7 +178,7 @@ def test_chosen_filters_come_back_from_the_settings_file() -> None:
     chosen = blank(page.filters) | {
         cf.TECHNIQUE: "Creo",
         cf.LEVEL: (10, None),
-        cf.RITUAL: True,
+        cf.TYPE: cf.RITUAL,
     }
     pls.keep(page, chosen)
     assert pls.kept(page, entries) == chosen
@@ -217,13 +217,23 @@ def test_a_saved_value_that_no_longer_exists_is_ignored() -> None:
                 cf.FORM: "Nonsense",
                 cf.TECHNIQUE: 3,
                 cf.LEVEL: ["ten", None],
-                cf.RITUAL: "yes",
+                cf.TYPE: "yes",
                 cf.BOOK: "A book out of play",
                 "Gone": "a filter no longer declared",
             }
         }
     )
     assert pls.kept(page, _spells()) == blank(page.filters)
+
+
+def test_an_old_ritual_tick_is_ignored() -> None:
+    # Before the Type filter, a spell list had a Ritual tick, saved as
+    # "Ritual": true; read back now, it chooses nothing and the rest stand.
+    page = pls.SAGA_CONTENT_SPELLS
+    settings.update_settings(
+        page_filters={page.key: {cf.RITUAL: True, cf.FORM: "Ignem"}}
+    )
+    assert pls.kept(page, _spells()) == blank(page.filters) | {cf.FORM: "Ignem"}
 
 
 def test_a_missing_or_old_settings_file_loads_cleanly() -> None:

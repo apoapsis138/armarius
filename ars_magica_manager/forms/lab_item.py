@@ -491,6 +491,8 @@ def item_flow(
     )
 
 
+#: The anchor of the worksheet's Install a magic item and of its menu.
+INSTALL = "install_magic_item"
 #: Install's choices.
 NEW_DEVICE = "new"
 KEPT_DEVICE = "kept"
@@ -531,7 +533,7 @@ def install(saga: Saga, lab: Laboratory) -> Command:
         offered,
         chosen,
         kind=PickerKind.MENU,
-        anchor="Install a magic item",
+        anchor=INSTALL,
     )
 
 

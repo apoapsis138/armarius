@@ -176,9 +176,35 @@ def test_a_catalog_picker_always_has_its_details_pane() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_nothing_matching_in_a_picker_with_no_show_everything_says_clear_the_filters() -> (
+    None
+):
+    everything = _opened(_add_a_spell())
+    alone = _opened(ChooseDialog("Choose a tale", [Choice("Short", 2)], SCRIPTORUM))
+    for dialog in (everything, alone):
+        QTest.keyClicks(dialog.search, "zzqx")
+
+    assert everything.empty.text() == (
+        "Nothing matches: clear the filters or tick Show everything."
+    )
+    assert alone.empty.text() == "Nothing matches: clear the filters."
+
+
+@pytest.mark.usefixtures("app")
+def test_nothing_matching_with_everything_shown_only_says_clear_the_filters() -> None:
+    dialog = _opened(_add_a_spell())
+    dialog.everything.setChecked(True)
+    QTest.keyClicks(dialog.search, "zzqx")
+
+    assert dialog.empty.text() == "Nothing matches: clear the filters."
+
+
+@pytest.mark.usefixtures("app")
 def test_the_search_prompt_names_the_things_searched() -> None:
     named = _add_a_spell()
     unnamed = ChooseDialog("Choose a tale", [Choice("Short", 2)], SCRIPTORUM)
 
-    assert named.search.placeholderText() == "Search spells…"
+    assert (
+        named.search.placeholderText() == "Search spells by name or Arts (e.g. CrIg)…"
+    )
     assert unnamed.search.placeholderText() == "Search…"

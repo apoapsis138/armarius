@@ -622,6 +622,12 @@ What a device's effects give the laboratory itself, a Virtue or
 Specialization and Characteristic points, is set under
 [Magic Items](help:section-lab-magic-items).
 
+**A Shape & Material bonus**, or a talisman's attunement, is picked from
+DE's table under **From DE's table**, or typed. The list runs A to Z, a row
+for each bonus, with a **Book** [filter](help:workspace-keys) above it.
+Typing a bonus's words finds it: "heat" finds the Hearth's +7 to create
+fire and heat.
+
 **Using an effect** shows what it does at the table (DE p. 259).
 
 - It goes off at Initiative Quickness + a stress die, +3 with a Fast

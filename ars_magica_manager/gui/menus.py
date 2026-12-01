@@ -23,7 +23,7 @@ from ..forms import menu_refresh, more
 from ..forms.page import Page
 from .markup_html import plain
 from .themes import Palette
-from .widgets import NewCard, edit_button
+from .widgets import NewCard, edit_button, set_anchor
 
 #: Runs a command, then (once its last step is answered) `then` instead
 #: of drawing the page again.
@@ -123,7 +123,8 @@ class Placer:
                 _choose(page, item.action, self.run, self.show),
                 ICONS.get(item.action, "edit"),
             )
-            placed.append((item, button))
+            # A menu the action asks drops from here (Choose.anchor).
+            placed.append((item, set_anchor(button, item.action)))
         return placed
 
     def buttons(self, spot: str) -> list[QPushButton]:

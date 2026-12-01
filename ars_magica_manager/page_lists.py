@@ -52,15 +52,12 @@ class PageList:
     """A list on a page with the filter bar over it: its key in the
     settings file, what it holds in the plural (its search prompt), and
     the catalog whose filters it offers, or its `own` filters where it
-    lists no catalog (Lab Texts, the Armarium). `chips` False draws every
-    facet on the desktop as a drop-down, never chips: a bar of several
-    facets in a page's column, whose chips would run past its edge."""
+    lists no catalog (Lab Texts, the Armarium)."""
 
     key: str
     things: str
     catalog: str = ""
     own: tuple[Filter, ...] = ()
-    chips: bool = True
 
     @property
     def filters(self) -> tuple[Filter, ...]:
@@ -74,17 +71,18 @@ CHARACTER_SPELLS = PageList("character_spells", "spells", "spells")
 #: Lab Texts' tick for the texts the laboratory's owner can read.
 READABLE = "Readable only"
 
+#: The facets of Lab Texts and the stores are drop-downs, never chips: the
+#: bar sits in a page's column, and a row of chips would run past its edge.
 LAB_TEXTS = PageList(
     "lab_texts",
     "Lab Texts",
     own=(
-        Facet(KIND, LAB_TEXT_KINDS),
-        Facet(TECHNIQUE, TECHNIQUES),
-        Facet(FORM, FORMS),
+        Facet(KIND, LAB_TEXT_KINDS, chips=False),
+        Facet(TECHNIQUE, TECHNIQUES, chips=False),
+        Facet(FORM, FORMS, chips=False),
         LevelRange(LEVEL),
         Tick(READABLE),
     ),
-    chips=False,
 )
 
 #: The Armarium's and the Custodia's filters: who holds an item and its
@@ -97,10 +95,9 @@ def _store_list(store: stores.Store) -> PageList:
         store.key,
         store.nouns,
         own=(
-            Facet(HOLDER, (stores.UNASSIGNED_WORDS,), alphabetical=True),
-            Facet(TYPE, store.kinds),
+            Facet(HOLDER, (stores.UNASSIGNED_WORDS,), alphabetical=True, chips=False),
+            Facet(TYPE, store.kinds, chips=False),
         ),
-        chips=False,
     )
 
 
