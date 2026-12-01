@@ -352,3 +352,20 @@ async def test_the_spell_import_helper_fits_a_small_terminal():
         helper = await _import_spells(pilot, app)
         for button in helper.query(Button):
             assert button.region.height > 0 and button.region.bottom <= 45, button.id
+
+
+def test_a_spell_list_not_yet_drawn_reads_the_spells_again_without_raising():
+    # Refiltered before it is drawn (a spell saved while its tab is still
+    # being built), the view lists the spells it reads; the bar draws them.
+    saga = _sample_saga_with_covenant()
+    view = SpellListView(saga)
+    saga.spells.append(
+        Spell(
+            id="ward-unwritten-page",
+            name="Ward of the Unwritten Page",
+            technique="Rego",
+            form="Vim",
+        )
+    )
+    view.refilter()
+    assert "Ward of the Unwritten Page" in _shown_names(view)

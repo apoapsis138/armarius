@@ -719,6 +719,10 @@ class SpellListView(Vertical):
             prefix="spell",
             beside=[self._everything],
         )
+        self._match()
+
+    def _match(self) -> None:
+        """The spells the bar lets through, before it is drawn."""
         self._shown = [self._all[e.value] for e in self.bar.matching()]
 
     def _read(self) -> None:
@@ -760,9 +764,12 @@ class SpellListView(Vertical):
         """Read the spells again (after an edit) and list those that match;
         the chosen spell stays chosen if it's still listed. The filters
         offer the values the spells have now (the saga's first own spell
-        adds its Book)."""
+        adds its Book); before the bar is drawn, those it will list."""
         self._read()
-        self.bar.offer()
+        if self.bar.is_mounted:
+            self.bar.offer()
+        else:
+            self._match()
 
     def _list(self, shown: list[Choice]) -> None:
         try:
