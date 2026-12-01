@@ -15,8 +15,15 @@ from ars_magica_manager import hosting, settings, stores
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import Choice, blank, filter_values, search_prompt
-from ars_magica_manager.models import Book, Character, KnownSpell, Saga
+from ars_magica_manager.models import (
+    Book,
+    Character,
+    EnchantedDevice,
+    KnownSpell,
+    Saga,
+)
 from ars_magica_manager.models.books import TEXT_OTHER
+from ars_magica_manager.models.devices import CHARGED, INVESTED
 
 
 def _spells() -> list[Choice]:
@@ -142,6 +149,52 @@ def test_a_store_entry_has_its_holder_and_type() -> None:
     ]
     # The search finds a word of any column: here the type.
     assert lost in pls.matching(page, entries, "art summa", blank(page.filters))
+
+
+def _device_saga() -> Saga:
+    """Three devices: a talisman, a plain invested device and a charged
+    item."""
+    saga = Saga(id="devices", name="Devices")
+    saga.enchanted_devices = [
+        EnchantedDevice(id="ring", name="Ring", type=INVESTED, talisman=True),
+        EnchantedDevice(id="staff", name="Staff", type=INVESTED),
+        EnchantedDevice(id="wand", name="Wand", type=CHARGED),
+    ]
+    return saga
+
+
+def test_the_custodia_type_filter_offers_the_words_its_column_shows() -> None:
+    saga = _device_saga()
+    store = stores.STORES[stores.CUSTODIA]
+    page = pls.STORE_LISTS[stores.CUSTODIA]
+    entries = pls.store_entries(saga, store)
+    kinds = page.filters[1]
+    assert isinstance(kinds, cf.Facet)
+    column = store.columns.index("Type")
+    shown = [store.cells(saga, item)[column] for item in store.items(saga)]
+    assert shown == ["Talisman", "Invested", "Charged"]
+    assert kinds.values(filter_values(entries, pls.TYPE)) == [
+        "Invested",
+        "Charged",
+        "Talisman",
+    ]
+    talismans = blank(page.filters) | {pls.TYPE: "Talisman"}
+    assert [e.label for e in pls.matching(page, entries, "", talismans)] == ["Ring"]
+    # A talisman is not counted among the plain invested devices.
+    invested = blank(page.filters) | {pls.TYPE: "Invested"}
+    assert [e.label for e in pls.matching(page, entries, "", invested)] == ["Staff"]
+    # The inspector's line under a device's name says the same word.
+    ring, staff, _ = store.items(saga)
+    assert stores.subtitle(saga, store, ring) == "Talisman  ·  Unassigned"
+    assert stores.subtitle(saga, store, staff) == "Invested  ·  Unassigned"
+
+
+def test_an_old_saved_raw_device_type_is_ignored() -> None:
+    # Before the filter offered the column's words it saved the raw type.
+    page = pls.STORE_LISTS[stores.CUSTODIA]
+    settings.update_settings(page_filters={page.key: {pls.TYPE: INVESTED}})
+    entries = pls.store_entries(_device_saga(), stores.STORES[stores.CUSTODIA])
+    assert pls.kept(page, entries) == blank(page.filters)
 
 
 def test_a_spells_entry_has_the_pickers_facets() -> None:

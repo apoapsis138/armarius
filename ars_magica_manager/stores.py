@@ -70,9 +70,10 @@ class Store:
     items: Callable[[Saga], list[Any]]
     #: The record that holds an item, None for none.
     holder: Callable[[Saga, Any], Holder | None]
-    #: An item's type (a book's Type, a device's).
+    #: An item's type as its Type column shows it, which the Type filter
+    #: offers too: a book's Type; a device's "Invested" or "Talisman".
     kind: Callable[[Any], str]
-    #: Every type an item can have.
+    #: Every type an item can have, in those words.
     kinds: tuple[str, ...]
     #: Its list's column titles and an item's cells (plain words).
     columns: tuple[str, ...]
@@ -109,10 +110,14 @@ def _book_name(saga: Saga, book: Book) -> str:
     return f"{name} (in {codex.name})" if codex is not None else name
 
 
+def _book_type(book: Book) -> str:
+    return book.type
+
+
 def _book_cells(saga: Saga, book: Book) -> list[str]:
     return [
         _book_name(saga, book),
-        book.type,
+        _book_type(book),
         library.subject(book, saga) or "-",
         holder_name(_book_holder(saga, book)),
     ]
@@ -128,11 +133,20 @@ def effects_text(device: EnchantedDevice) -> str:
     return f"{first} +{more} more" if more else first
 
 
+#: Every device type in its row's words, in the Type filter's order:
+#: Invested, Lesser, Charged, Talisman.
+DEVICE_TYPE_WORDS: tuple[str, ...] = (
+    *(ed.TYPE_WORDS[kind] for kind in DEVICE_TYPES),
+    ed.TALISMAN_WORDS,
+)
+
+
 def device_type(device: EnchantedDevice) -> str:
-    """A device's type as its row shows it (Invested, Lesser, Charged): a
-    talisman says so."""
+    """A device's type as its row, its inspector and the Type filter show
+    it, one of DEVICE_TYPE_WORDS: Invested, Lesser or Charged, or Talisman
+    for a talisman."""
     if enchantment.is_talisman(device):
-        return "Talisman"
+        return ed.TALISMAN_WORDS
     return ed.TYPE_WORDS.get(device.type, device.type)
 
 
@@ -173,7 +187,7 @@ STORES: dict[str, Store] = {
         icon="library",
         items=_books,
         holder=_book_holder,
-        kind=lambda book: book.type,
+        kind=_book_type,
         kinds=BOOK_TYPES,
         columns=("Name", "Type", "Subject", "Holder"),
         cells=_book_cells,
@@ -193,8 +207,8 @@ STORES: dict[str, Store] = {
         icon="enchanted_item",
         items=_devices,
         holder=_device_holder,
-        kind=lambda device: device.type,
-        kinds=DEVICE_TYPES,
+        kind=device_type,
+        kinds=DEVICE_TYPE_WORDS,
         columns=("Name", "Type", "Effect", "Holder"),
         cells=_device_cells,
         details=_device_details,

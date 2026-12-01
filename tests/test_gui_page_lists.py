@@ -34,6 +34,7 @@ from ars_magica_manager.gui.stores import StorePage
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Book, EnchantedDevice, KnownSpell, Saga
+from ars_magica_manager.models.devices import INVESTED
 
 
 @pytest.fixture(scope="module")
@@ -339,6 +340,29 @@ def test_the_custodia_search_filters_count_and_clear() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_custodia_type_filter_picks_talismans_by_the_columns_word() -> None:
+    saga = _store_saga()
+    saga.enchanted_devices.append(
+        EnchantedDevice(id="d-ring", name="Ring", type=INVESTED, talisman=True)
+    )
+    page = StorePage(saga, stores.STORES[stores.CUSTODIA], SCRIPTORUM)
+    every = _count(page.bar)[1]
+    kind = page.bar.controls[pls.TYPE]
+    assert isinstance(kind, QComboBox)
+    offered = [kind.itemText(i) for i in range(1, kind.count())]
+    assert "Talisman" in offered and INVESTED not in offered
+    _pick(page.bar, pls.TYPE, "Talisman")
+    # Read from the record, not the row's words: any of the sample's own
+    # talismans, and this one.
+    talismans = [
+        d.name for d in saga.enchanted_devices if d.talisman and d.type == INVESTED
+    ]
+    assert talismans[-1] == "Ring"
+    assert _names(page) == talismans
+    assert _count(page.bar) == (len(talismans), every) and every > len(talismans)
+
+
+@pytest.mark.usefixtures("app")
 def test_the_armarium_and_custodia_filters_come_back_from_the_settings() -> None:
     saga = _store_saga()
     for key, unassigned in (
@@ -348,9 +372,9 @@ def test_the_armarium_and_custodia_filters_come_back_from_the_settings() -> None
         page = StorePage(saga, stores.STORES[key], SCRIPTORUM)
         _pick(page.bar, pls.HOLDER, "Unassigned")
         page.bar.search.setText("q")
-        assert settings.load_settings()["page_filters"][key] == {
-            pls.HOLDER: "Unassigned"
-        }
+        saved = settings.load_settings()["page_filters"]
+        assert isinstance(saved, dict)
+        assert saved[key] == {pls.HOLDER: "Unassigned"}
 
         again = StorePage(saga, stores.STORES[key], SCRIPTORUM)
         assert again.bar.wanted()[pls.HOLDER] == "Unassigned"

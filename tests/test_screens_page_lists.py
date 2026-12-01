@@ -20,7 +20,8 @@ from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Input, Select, Static
 
 from ars_magica_manager import catalog, storage
-from ars_magica_manager.models import Book, KnownSpell, Saga
+from ars_magica_manager.models import Book, EnchantedDevice, KnownSpell, Saga
+from ars_magica_manager.models.devices import INVESTED
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SelectableList, SpellListView
 
@@ -201,9 +202,11 @@ def _store_saga() -> Saga:
     return saga
 
 
-async def _open_store(pilot: Pilot[None], app: ArsMagicaManagerApp) -> Widget:
+async def _open_store(
+    pilot: Pilot[None], app: ArsMagicaManagerApp, store: str = "armarium"
+) -> Widget:
     await _open_workspace(pilot)
-    await _select(pilot, app, ("armarium",))
+    await _select(pilot, app, (store,))
     assert await wait_until(pilot, lambda: _view(app, "_store_view"))
     view = _view(app, "_store_view")
     assert await wait_until(pilot, lambda: bool(view.query("#store-count")))
@@ -237,6 +240,30 @@ async def test_the_armarium_search_filter_count_and_clear() -> None:
         view.query_one("#store-clear", Button).press()
         assert await wait_until(pilot, lambda: _count(view, "store") == (total, total))
         assert holder.is_blank()
+
+
+async def test_the_custodia_type_filter_picks_talismans_by_the_columns_word() -> None:
+    saga = _store_saga()
+    saga.enchanted_devices += [
+        EnchantedDevice(id="d-ring", name="Ring", type=INVESTED, talisman=True),
+        EnchantedDevice(id="d-staff", name="Staff", type=INVESTED),
+    ]
+    storage.save_saga(saga)
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, app, "custodia")
+        total = len(view.shown)  # pyright: ignore[reportAttributeAccessIssue]
+        # Read from the record, not the row's words.
+        talismans = [
+            d.name for d in saga.enchanted_devices if d.talisman and d.type == INVESTED
+        ]
+        assert talismans[-1] == "Ring" and "Staff" not in talismans
+        kind = view.query_one(f"#store-filter-{STORE_TYPE}", Select)
+        kind.value = "Talisman"
+        assert await wait_until(
+            pilot, lambda: _count(view, "store") == (len(talismans), total)
+        )
+        assert [d.name for d in view.shown] == talismans  # pyright: ignore[reportAttributeAccessIssue]
 
 
 async def test_a_search_hiding_the_chosen_book_moves_the_details_on() -> None:
