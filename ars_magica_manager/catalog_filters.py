@@ -39,6 +39,8 @@ def nothing_matches(can_show_more: bool) -> str:
 
 #: Why Show everything marks an entry: its book isn't in play.
 OUT_OF_PLAY = "book not in play"
+#: Why Show everything marks an entry: the saga hides it.
+HIDDEN_HERE = "hidden in this saga"
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,12 @@ class Facet:
 
     def passes(self, value: str, wanted: str | None) -> bool:
         return wanted is None or value == wanted
+
+    def shows(self, values: list[str]) -> bool:
+        """Whether this facet, offering `values`, is drawn at all: one of
+        a single value (every Virtue on Add a Virtue) would narrow
+        nothing, so it is hidden, and wants any."""
+        return len(values) > 1
 
     def draws_as_chips(self, values: list[str]) -> bool:
         """Whether this facet, offering `values`, is drawn as chips

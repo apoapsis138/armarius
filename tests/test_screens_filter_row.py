@@ -12,7 +12,7 @@ from support import wait_until
 from textual.app import App
 from textual.widgets import Button, Input, OptionList, Select, Static
 
-from ars_magica_manager import arts, sourcebooks
+from ars_magica_manager import arts, commands, sourcebooks
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choose
 from ars_magica_manager.forms import device as device_forms
@@ -107,6 +107,24 @@ async def test_f3_joins_each_form_and_offers_the_books_out_of_play() -> None:
         assert len(book._options) > in_play  # pyright: ignore[reportPrivateUsage]
 
 
+async def test_a_filter_of_one_value_is_hidden_until_f3_adds_more() -> None:
+    # Only the core book in play: Book narrows nothing until F3 lists the
+    # spells of the other books.
+    step = _add_a_spell(core_only=True)
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        book = picker.query_one("#choose-filter-4", Select)
+        assert not book.display
+        assert picker.query_one("#choose-filter-0", Select).display
+        picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: book.display)
+        picker.action_toggle_other_books()
+        assert await wait_until(pilot, lambda: not book.display)
+
+
 async def test_who_goes_filters_the_saga_by_kind_of_character() -> None:
     saga = _saga_with_people()
     grogs = sum(1 for c in saga.characters if c.type == "grog")
@@ -177,6 +195,70 @@ async def test_add_a_virtues_type_tier_and_show_everything_in_the_terminal() -> 
         options = picker.query_one("#choose-list", OptionList)
         prompts = [str(options.get_option(i).prompt) for i in picker.shown_ids()]
         assert any("(needs The Gift)" in p for p in prompts)
+
+
+def _add_a_virtue() -> Choose:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    return step
+
+
+async def test_f3_lists_its_extras_last_under_not_offered() -> None:
+    step = _add_a_virtue()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        offered = len(picker.shown_ids())
+        await pilot.press("f3")
+        assert await wait_until(pilot, lambda: len(picker.shown_ids()) > offered)
+        headings = [
+            picker._heading(int(e.removeprefix("choice-")))  # pyright: ignore[reportPrivateUsage]
+            for e in picker.shown_ids()
+        ]
+        assert headings == [""] * offered + [commands.NOT_OFFERED] * (
+            len(headings) - offered
+        )
+        options = picker.query_one("#choose-list", OptionList)
+        heads = [
+            str(options.get_option_at_index(i).prompt)
+            for i in range(options.option_count)
+            if options.get_option_at_index(i).disabled
+        ]
+        assert len(heads) == 1 and commands.NOT_OFFERED in heads[0], heads
+
+
+async def test_a_search_lists_what_it_names_first_and_an_extra_says_why() -> None:
+    step = _add_a_virtue()
+    app: App[Any] = App()
+    async with app.run_test(size=(140, 60)) as pilot:
+        picker = ChooseScreen(step, step.choices())
+        app.push_screen(picker)
+        assert await wait_until(pilot, lambda: _listed(picker))
+        everything = len(picker.shown_ids())
+        options = picker.query_one("#choose-list", OptionList)
+        picker.query_one("#picker-search", Input).value = "magic"
+        assert await wait_until(pilot, lambda: len(picker.shown_ids()) < everything)
+        names = [
+            str(options.get_option(i).prompt).split("  ")[0].lower()
+            for i in picker.shown_ids()
+        ]
+        named = ["magic" in name for name in names]
+        # Those named Magic first, then those whose text says it.
+        assert True in named and False in named
+        assert named == sorted(named, reverse=True)
+
+        picker.query_one("#picker-search", Input).value = ""
+        await pilot.press("f3")
+        assert await wait_until(pilot, lambda: len(picker.shown_ids()) > everything)
+        picker.highlight(picker.shown_ids()[everything])
+        details = picker.query_one("#picker-details-text", Static)
+        assert await wait_until(pilot, lambda: "Not offered: " in str(details.render()))
 
 
 @pytest.mark.parametrize(

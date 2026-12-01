@@ -104,17 +104,23 @@ class FilterRow(Vertical):
                 wanted = self.chosen[each.name]
                 if isinstance(each, Facet):
                     values = each.values(filter_values(self._choices, each.name))
+                    shown = each.shows(values)
+                    if not shown:
+                        self.chosen[each.name] = wanted = None
                     # The value is given here, not set afterwards: set
                     # before the Select is drawn, it shows "Any Form".
                     # A blank isn't a value it takes, so it is left out.
                     kept = {"value": wanted} if wanted in values else {}
-                    yield Select(
+                    select = Select(
                         [(escape(v), v) for v in values],
                         prompt=any_label(each.name),
                         id=key,
                         compact=True,
                         **kept,
                     )
+                    # One value narrows nothing (Facet.shows): hidden.
+                    select.display = shown
+                    yield select
                 elif isinstance(each, LevelRange):
                     yield Label(each.name)
                     for end, typed in zip(("from", "to"), wanted, strict=True):
@@ -130,8 +136,19 @@ class FilterRow(Vertical):
         # Clear filters and the count share the line under the row, which
         # a spell picker's five filters fill at 120 columns.
         with Horizontal(id=f"{self.prefix}-count-row", classes="filter-count-row"):
-            yield Button("Clear filters", id=f"{self.prefix}-clear", compact=True)
+            clear = Button("Clear filters", id=f"{self.prefix}-clear", compact=True)
+            clear.display = self._any_shown()
+            yield clear
             yield Static(id=f"{self.prefix}-count", classes="filter-count")
+
+    def _any_shown(self) -> bool:
+        """Whether some filter is on show: a range, a tick, or a facet
+        offering a choice."""
+        return any(
+            not isinstance(each, Facet)
+            or each.shows(each.values(filter_values(self._choices, each.name)))
+            for each in self.filters
+        )
 
     def narrowed(self) -> bool:
         """Whether any filter is set."""
@@ -142,8 +159,9 @@ class FilterRow(Vertical):
 
     def offer(self, choices: Sequence[Choice]) -> bool:
         """Offer each facet's drop-down the values `choices` have (a
-        picker's F3 adding books out of play), keeping what is chosen;
-        whether a value chosen is no longer offered (and so let go)."""
+        picker's F3 adding books out of play), keeping what is chosen; a
+        facet left with one value is hidden, and one given more shown.
+        Whether a value chosen is no longer offered (and so let go)."""
         self._choices = list(choices)
         dropped = False
         with self.prevent(Select.Changed):
@@ -152,13 +170,15 @@ class FilterRow(Vertical):
                     continue
                 values = each.values(filter_values(choices, each.name))
                 select = self.query_one(f"#{self.prefix}-filter-{index}", Select)
+                select.display = shown = each.shows(values)
                 kept = self.chosen[each.name]
                 select.set_options([(escape(v), v) for v in values])
-                if kept in values:
+                if shown and kept in values:
                     select.value = kept
                 elif kept is not None:
                     self.chosen[each.name] = None
                     dropped = True
+        self.query_one(f"#{self.prefix}-clear", Button).display = self._any_shown()
         return dropped
 
     def next_value(self) -> None:
@@ -167,10 +187,10 @@ class FilterRow(Vertical):
         first = self.filters[0] if self.filters else None
         if not isinstance(first, Facet):
             return
-        values: list[str | None] = [
-            None,
-            *first.values(filter_values(self._choices, first.name)),
-        ]
+        offered = first.values(filter_values(self._choices, first.name))
+        if not first.shows(offered):
+            return
+        values: list[str | None] = [None, *offered]
         now = self.chosen[first.name]
         at = values.index(now) if now in values else 0
         following = values[(at + 1) % len(values)]

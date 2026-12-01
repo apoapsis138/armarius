@@ -250,17 +250,30 @@ class FlowLayout(QLayout):
         """Lay the items out in `rect` (only measuring unless `move`), and
         return the height they take."""
         area = rect.marginsRemoved(self.contentsMargins())
-        x, y, line = area.x(), area.y(), 0
         gap = self.spacing()
+        # The items in lines, each item where it starts along its line.
+        lines: list[list[tuple[int, QLayoutItem]]] = [[]]
+        x = area.x()
         for item in self._items:
-            hint = item.sizeHint()
-            if x > area.x() and x + hint.width() > area.right() + 1:
-                x, y, line = area.x(), y + line + gap, 0
+            if item.isEmpty():  # a hidden widget takes no room
+                continue
+            width = item.sizeHint().width()
+            if x > area.x() and x + width > area.right() + 1:
+                lines.append([])
+                x = area.x()
+            lines[-1].append((x, item))
+            x += width + gap
+        y = area.y()
+        for line in lines:
+            tall = max((item.sizeHint().height() for _, item in line), default=0)
             if move:
-                item.setGeometry(QRect(QPoint(x, y), hint))
-            x += hint.width() + gap
-            line = max(line, hint.height())
-        return y + line - rect.y() + self.contentsMargins().bottom()
+                # Each item centred on its line: a chip beside a drop-down.
+                for start, item in line:
+                    hint = item.sizeHint()
+                    top = y + (tall - hint.height()) // 2
+                    item.setGeometry(QRect(QPoint(start, top), hint))
+            y += tall + gap
+        return y - gap - rect.y() + self.contentsMargins().bottom()
 
 
 class ToggleSwitch(QAbstractButton):

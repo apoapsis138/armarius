@@ -115,6 +115,41 @@ def test_show_everything_keeps_each_form_under_one_heading():
     starts = [h for i, h in enumerate(runs) if i == 0 or runs[i - 1] != h]
     assert starts[: len(arts.FORMS)] == list(arts.FORMS)
     assert len(starts) == len(set(starts))
+    # Headed by Form, an extra spell joins its Form, not "Not offered".
+    offered = len(step.choices())
+    assert commands.NOT_OFFERED not in {
+        commands.heading(step, every[i], offered=i < offered)
+        for i in commands.in_headings(step, every, offered)
+    }
+
+
+def test_a_search_lists_the_entries_it_names_first_under_each_heading():
+    entries = [
+        Choice("Arcane Lore  [dim]fire[/]", 0, search="fire"),
+        Choice("Fire Lover  [Minor Virtue]", 1),
+        Choice("Banish  [dim]Ignem[/]", 2, search="fire"),
+        Choice("Pilum of Fire  [dim]Ignem[/]", 3),
+    ]
+    assert commands.name_first(entries, ["fire"]) == [1, 3, 0, 2]
+    # Under headings, each heading's entries are ranked apart.
+    under = ["Vim", "Vim", "Ignem", "Ignem"]
+    assert commands.name_first(entries, ["fire"], under) == [1, 0, 3, 2]
+    # Every word has to be in the name.
+    assert commands.name_first(entries, ["pilum", "fire"]) == [3, 0, 1, 2]
+    assert commands.name_first(entries, []) == [0, 1, 2, 3]
+
+
+def test_show_everything_lists_its_extras_after_the_a_to_z_under_not_offered():
+    _, _, step = _add_a_virtue()
+    assert step.others is not None
+    offered, others = step.choices(), step.others()
+    assert others
+    every = [*offered, *others]
+    order = commands.in_headings(step, every, len(offered))
+    heads = [commands.heading(step, every[i], offered=i < len(offered)) for i in order]
+    # The A-Z list, unheaded, then every extra under one heading.
+    assert heads == [""] * len(offered) + ["Not offered"] * len(others)
+    assert [every[i] for i in order] == every
 
 
 def test_the_worksheets_spell_picker_filters_like_add_a_spell():
@@ -224,6 +259,82 @@ def test_every_virtue_picker_offers_the_catalogs_filters():
             "Book",
         ]
         assert choices and all(commands.facet(c, "Tier") for c in choices), step.title
+
+
+def test_mythic_status_shows_everything_with_why_each_is_not_offered():
+    saga, _, _ = _add_a_virtue()
+    saga.books_in_play = [sourcebooks.CORE]
+    saga.hidden_entries = {"virtues_flaws": ["vf_nephilim"]}
+    catalog.use_saga(saga)
+    magus = next(c for c in saga.characters if c.type == "magus")
+    step = worksheet_forms.mythic_status(saga, magus)
+    offered = {c.value for c in step.choices()}
+    assert "vf_faerie_doctor" in offered
+    assert offered.isdisjoint({"vf_nephilim", "vf_blood_of_heroes"})
+    assert step.others is not None
+    why = {c.value: c for c in step.others()}
+    # Blood of Heroes is The Lineages' (HoH:TL), Nephilim the core book's.
+    assert "(book not in play)" in why["vf_blood_of_heroes"].label
+    assert "(hidden in this saga)" in why["vf_nephilim"].label
+    assert "Not offered: hidden in this saga" in why["vf_nephilim"].detail
+    assert "vf_faerie_doctor" not in why
+
+
+def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
+    saga, _, _ = _add_a_virtue()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    magus.hermetic.house = "house_flambeau"
+    saga.hidden_entries = {"virtues_flaws": ["vf_puissant_art"]}
+    catalog.use_saga(saga)
+    step = worksheet_forms.add_house_virtue(saga, magus)
+    assert isinstance(step, Choose)
+    assert step.choices() == []
+    assert step.others is not None
+    others = step.others()
+    assert [o.value["params"]["art"] for o in others] == ["perdo", "ignem"]
+    assert all("(hidden in this saga)" in o.label for o in others)
+
+
+def test_a_house_virtue_is_free_so_its_tier_says_free():
+    # "Every Hermetic magus receives a free Minor Virtue based on his
+    # House" (ArM5 DE p. 280; Apprentices p. 42).
+    saga, _, _ = _add_a_virtue()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    magus.hermetic.house = "house_flambeau"
+    step = worksheet_forms.add_house_virtue(saga, magus)
+    assert isinstance(step, Choose)
+    offered = step.choices()
+    assert [commands.facet(c, "Tier") for c in offered] == ["Free", "Free"]
+    values = {
+        f.name: f.values(commands.filter_values(offered, f.name))
+        for f in commands.bar(step, offered)
+        if isinstance(f, cf.Facet)
+    }
+    assert values == {
+        "Type": ["Virtue"],
+        "Tier": ["Free"],
+        "Category": ["Hermetic"],
+        "Book": ["Ars Magica Definitive Edition"],
+    }
+    assert _passing(step, Tier="Free") == offered
+
+
+def test_a_facet_of_one_value_is_hidden_as_it_narrows_nothing():
+    saga, _, _ = _add_a_virtue()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
+    assert add is not None
+    step = add()
+    assert isinstance(step, Choose)
+    offered = step.choices()
+    shown = {
+        f.name: f.shows(f.values(commands.filter_values(offered, f.name)))
+        for f in commands.bar(step, offered)
+        if isinstance(f, cf.Facet)
+    }
+    # Every entry of Add a Virtue is a Virtue: Type has one value.
+    assert shown == {"Type": False, "Tier": True, "Category": True, "Book": True}
+    assert not cf.Facet("Kind").shows([])
 
 
 def _passing(step: Choose, **wanted: object) -> list[Choice]:
