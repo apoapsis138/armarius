@@ -1930,7 +1930,7 @@ They're in the saga's **Saga Content**, under **Handouts**. Choose one to read i
 
 Each written Handout: its title, its Stationery, who found it and the Story it belongs to. Add writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
 
-The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. Two Stories of one name are told apart by their covenant, such as "The Black Tower (Fengheld)". The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
+The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. Two Stories of one name are told apart by their covenant, such as "The Black Tower (Fengheld)". The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story and the search stay as they are while the app runs, after a save or a trip to another page. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
 
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way.
 

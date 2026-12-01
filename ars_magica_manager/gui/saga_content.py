@@ -526,7 +526,7 @@ class SagaContentPage(QWidget):
                     lambda: handouts.entries(saga),
                     p,
                     lambda _shown: self._fill_handouts(holder),
-                    narrow=lambda chosen, typed: handouts.choose(saga, chosen, typed),
+                    saga_id=saga.id,
                 )
             )
         else:

@@ -87,7 +87,7 @@ def words(saga: Saga) -> str:
 
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
     """Narrow the saga's lists to the filters `chosen` and the words
-    `typed` (both front-ends' bars call this whenever either changes)."""
+    `typed`, as either front-end's bar does whenever either changes."""
     pls.choose(PAGE, saga.id, chosen, typed)
 
 

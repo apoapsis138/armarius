@@ -741,7 +741,7 @@ def region_chapter(
             lambda: neighbour_filter.entries(saga),
             p,
             lambda _shown: fill_groups(),
-            narrow=lambda chosen, typed: neighbour_filter.choose(saga, chosen, typed),
+            saga_id=saga.id,
         )
         if saga.neighbours
         else None

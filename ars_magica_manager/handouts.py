@@ -290,8 +290,8 @@ def entries(saga: Saga) -> list[Choice]:
 
 
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
-    """Narrow the list to the filters `chosen` and the words `typed` (both
-    front-ends' bars call this whenever either changes). Pattern:
+    """Narrow the list to the filters `chosen` and the words `typed`, as
+    either front-end's bar does whenever either changes. Pattern:
     Specification, the chosen state kept in the core (page_lists.choose)."""
     pls.choose(pls.HANDOUTS, saga.id, chosen, typed)
 

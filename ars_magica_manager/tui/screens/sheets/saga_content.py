@@ -445,7 +445,7 @@ class SagaContentSheetView(SheetView):
             lambda: handouts.entries(saga),
             show,
             prefix="handout",
-            narrow=lambda chosen, typed: handouts.choose(saga, chosen, typed),
+            saga_id=saga.id,
         )
         # A Handout written, renamed or moved to another Story changes the
         # values offered.

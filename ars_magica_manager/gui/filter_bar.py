@@ -315,7 +315,7 @@ def page_list_bar(
     p: Palette,
     show: Callable[[list[Choice]], None],
     beside: Sequence[QWidget] = (),
-    narrow: Callable[[dict[str, Any], str], None] | None = None,
+    saga_id: str | None = None,
 ) -> FilterBar:
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
@@ -325,10 +325,15 @@ def page_list_bar(
     when they change from there: opening it, or typing a search, writes
     nothing. `beside` goes on the search row (Saga Content's Show
     everything); when it changes what is listed, `offer` the bar the
-    entries, then `refresh` it. `narrow`, when given, is told the filters
-    and the search first, for a list the core narrows (the Region's, whose
-    Edit and Delete act on the rows shown)."""
-    start = pls.kept(page, listed())
+    entries, then `refresh` it. `saga_id`, for a list the core narrows
+    (the Region's, whose Edit and Delete act on the rows shown): the bar
+    starts from the filters and words chosen there (page_lists.chosen), so
+    the page drawn again after a save keeps them, and tells the core of
+    each change first (page_lists.choose)."""
+    if saga_id is None:
+        start, typed = pls.kept(page, listed()), ""
+    else:
+        start, typed = pls.chosen(page, saga_id, listed)
     # What the bar wanted last; None until `choose(start)` sets it, which
     # writes nothing even where the bar can't take what was kept (a
     # hidden facet's value).
@@ -339,8 +344,8 @@ def page_list_bar(
         if had[0] is not None and now != had[0]:
             pls.keep(page, now)
         had[0] = now
-        if narrow is not None:
-            narrow(now, bar.search.text())
+        if saga_id is not None:
+            pls.choose(page, saga_id, now, bar.search.text())
         entries = listed()
         shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
         show(shown)
@@ -351,6 +356,8 @@ def page_list_bar(
     for widget in beside:
         bar.add_to_row(widget)
     bar.choose(start)
+    # After the filters, which tell the core of no words while it is empty.
+    bar.search.setText(typed)
     return bar
 
 

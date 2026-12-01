@@ -212,7 +212,7 @@ class RegionSheetView(SheetView):
             lambda: neighbour_filter.entries(saga),
             show,
             prefix="region",
-            narrow=lambda chosen, typed: neighbour_filter.choose(saga, chosen, typed),
+            saga_id=saga.id,
         )
 
         def offer() -> None:

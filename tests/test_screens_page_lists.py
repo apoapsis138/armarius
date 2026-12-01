@@ -20,7 +20,7 @@ from textual.pilot import Pilot
 from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Collapsible, Input, Select, Static
 
-from ars_magica_manager import catalog, saga_index, storage
+from ars_magica_manager import catalog, hosting, saga_index, storage
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
     STORY_EVENT,
@@ -537,6 +537,37 @@ async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
         assert not any(
             "Gottfried" in line for line in _lines(view, "region-lords-list")
         )
+
+
+@pytest.mark.parametrize("hosted", [False, True])
+async def test_the_region_drawn_again_keeps_its_search_and_filters(
+    monkeypatch: pytest.MonkeyPatch, hosted: bool
+) -> None:
+    # The sheet built again (left and opened again) starts its bar from
+    # what the core has the lists narrowed to, the words typed too, not
+    # from the settings file (which a copy hosted for a player never reads).
+    if hosted:
+        monkeypatch.setenv(hosting.TRANSPORT_VAR, "web")
+    storage.save_saga(everything_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 60)) as pilot:
+        view = await _open_region(pilot, app)
+        total = _count(view, "region")[1]
+        view.query_one(f"#region-filter-{KIND}", Select).value = "Town"
+        view.query_one("#region-search", Input).value = "soest"
+        assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
+
+        before = view
+        await _select(pilot, app, ("saga_content",))
+        assert await wait_until(pilot, lambda: _view(app, "_saga_content_view"))
+        await _select(pilot, app, ("region",))
+        assert await wait_until(
+            pilot, lambda: _view(app, "_region_sheet_view") not in (None, before)
+        )
+        view = _view(app, "_region_sheet_view")
+        assert await wait_until(pilot, lambda: _count(view, "region") == (1, total))
+        assert view.query_one("#region-search", Input).value == "soest"
+        assert view.query_one(f"#region-filter-{KIND}", Select).value == "Town"
 
 
 async def test_one_neighbour_edit_redraws_each_group_once(

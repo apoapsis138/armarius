@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from ars_magica_manager import handout_layout as layout
+from ars_magica_manager import handouts, hosting
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.commands import Form, search_prompt
 from ars_magica_manager.gui import pictures
@@ -160,6 +161,33 @@ def test_the_filter_bar_narrows_the_handouts_table(
     page.codex.open_chapter("Handouts")
     assert _handouts_bar(page).wanted()["Story"] == "st1"
     assert _titles(page) == ["Of the tower"]
+
+
+@pytest.mark.parametrize("hosted", [False, True])
+def test_the_handouts_page_drawn_again_keeps_the_search_and_story(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch, hosted: bool
+) -> None:
+    # A save draws the page again: its bar starts from what the core has
+    # the list narrowed to, the words typed too, not from the settings
+    # file (which a copy hosted for a player never reads).
+    if hosted:
+        monkeypatch.setenv(hosting.TRANSPORT_VAR, "web")
+    saga = _two_stories()
+    page = SagaContentPage(saga, SCRIPTORUM)
+    page.codex.open_chapter("Handouts")
+    bar = _handouts_bar(page)
+    next(
+        b for b in bar.findChildren(QPushButton) if b.text() == "The Black Tower"
+    ).click()
+    bar.search.setText("tower")
+
+    again = SagaContentPage(saga, SCRIPTORUM)
+    again.codex.open_chapter("Handouts")
+    bar = _handouts_bar(again)
+    assert bar.search.text() == "tower"
+    assert bar.wanted()["Story"] == "st1"
+    assert _titles(again) == ["Of the tower"]
+    assert handouts.title(saga) == "Handouts (1 of 3)"
 
 
 def test_two_same_named_stories_are_two_choices_each_keeping_its_own(

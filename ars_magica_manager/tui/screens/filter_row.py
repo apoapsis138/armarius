@@ -312,10 +312,11 @@ class PageListBar(Vertical):
     changes, `show` gets the entries of those `listed` that match, the
     count says how many, and the filters (not the search) are kept for the
     next launch. It starts on the filters last kept. `beside` goes at the
-    search box's right (Saga Content's Show everything). `narrow`, when
-    given, is told the filters and the search first, for a list the core
-    narrows (the Region's, whose Edit and Delete act on the rows shown).
-    In a sheet
+    search box's right (Saga Content's Show everything). `saga_id`, for a
+    list the core narrows (the Region's, whose Edit and Delete act on the
+    rows shown): the bar starts from the filters and words chosen there
+    (page_lists.chosen), so the sheet built again keeps them, and tells
+    the core of each change first (page_lists.choose). In a sheet
     section, the section's stop is the list under it, not its search
     (widgets.section_stop).
 
@@ -347,25 +348,28 @@ class PageListBar(Vertical):
         *,
         prefix: str,
         beside: Sequence[Any] = (),
-        narrow: Callable[[dict[str, Any], str], None] | None = None,
+        saga_id: str | None = None,
     ) -> None:
         super().__init__(classes=FILTER_BAR_CLASS)
         self.page = page
         self.listed = listed
         self._show = show
-        self._narrow = narrow
+        self._saga_id = saga_id
         self.prefix = prefix
         self._beside = list(beside)
         #: The search and the filters the list was last shown for.
         self._drawn: tuple[str, dict[str, Any]] | None = None
         entries = listed()
-        self.row = FilterRow(
-            page.filters, entries, prefix=prefix, chosen=pls.kept(page, entries)
-        )
+        if saga_id is None:
+            chosen, self._typed = pls.kept(page, entries), ""
+        else:
+            chosen, self._typed = pls.chosen(page, saga_id, lambda: entries)
+        self.row = FilterRow(page.filters, entries, prefix=prefix, chosen=chosen)
 
     def compose(self) -> ComposeResult:
         with Horizontal(classes="page-list-search-row"):
             yield Input(
+                self._typed,
                 placeholder=search_prompt(self.page.things),
                 id=f"{self.prefix}-search",
                 compact=True,
@@ -378,8 +382,7 @@ class PageListBar(Vertical):
 
     def matching(self, entries: Sequence[Choice] | None = None) -> list[Choice]:
         """The entries listed (or `entries`) that match the search and the
-        filters; before the bar is drawn, only the filters (nothing is
-        typed yet)."""
+        filters; before the bar is drawn, the words it starts with."""
         listed = self.listed() if entries is None else entries
         return pls.matching(self.page, listed, self._words(), self.row.chosen)
 
@@ -387,13 +390,13 @@ class PageListBar(Vertical):
         try:
             return self.query_one(f"#{self.prefix}-search", Input).value
         except NoMatches:
-            return ""
+            return self._typed
 
     def refilter(self) -> None:
         """Show the entries that match again (after the search, a filter or
         the list's entries changed)."""
-        if self._narrow is not None:
-            self._narrow(dict(self.row.chosen), self._words())
+        if self._saga_id is not None:
+            pls.choose(self.page, self._saga_id, dict(self.row.chosen), self._words())
         self._drawn = (self._words(), dict(self.row.chosen))
         entries = self.listed()
         shown = self.matching(entries)
