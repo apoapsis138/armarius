@@ -972,6 +972,8 @@ class CardsDialog(FormWindow):
         area.setWidgetResizable(True)
         area.setWidget(listed)
         area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # Tab goes to the cards, not the box round them.
+        area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         body = QHBoxLayout()
         body.setSpacing(14)
         body.addWidget(area, 1)

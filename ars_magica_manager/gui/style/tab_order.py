@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QPushButton, QScrollArea, QWidget
 
 
 def _takes_tab(widget: QWidget, window: QWidget) -> bool:
@@ -97,4 +97,26 @@ def move(
         Qt.FocusReason.TabFocusReason if forward else Qt.FocusReason.BacktabFocusReason
     )
     step.setFocus(reason)
+    into_view(step)
     return True
+
+
+def into_view(widget: QWidget) -> None:
+    """Scroll each box `widget` is in until it shows: a box scrolls by
+    itself only to a stop Tab moves to from inside it, not to one Tab
+    comes into it at."""
+    inner, outer = widget, widget.parentWidget()
+    while outer is not None:
+        if isinstance(outer, QScrollArea) and outer.widget() is not None:
+            outer.ensureWidgetVisible(inner)
+            inner = outer
+        outer = outer.parentWidget()
+
+
+def presses_on_enter(widget: QWidget) -> bool:
+    """Whether Enter on `widget` acts on it, not on its window's default
+    button: a push button, or a control that says Enter presses it (a
+    card's PRESS_KEYS)."""
+    return isinstance(widget, QPushButton) or Qt.Key.Key_Return in getattr(
+        widget, "PRESS_KEYS", ()
+    )

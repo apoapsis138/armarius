@@ -11,21 +11,32 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QScrollArea,
+    QWidget,
+)
 from screen_helpers import _sample_saga_with_covenant
 
+from ars_magica_manager import familiars as fam
 from ars_magica_manager import storage
+from ars_magica_manager.commands import FormCard
 from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import FieldsDialog, mnemonic_labels
+from ars_magica_manager.gui.forms import CardsDialog, FieldsDialog, mnemonic_labels
+from ars_magica_manager.gui.sheet_header import CharacteristicCard
 from ars_magica_manager.gui.style import focus_ring
 from ars_magica_manager.gui.style.frame import CLOSE
 from ars_magica_manager.gui.style.liveries import THEMES
 from ars_magica_manager.gui.themes import PALETTES
-from ars_magica_manager.gui.widgets import Codex
+from ars_magica_manager.gui.widgets import ClickableCard, Codex
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.style.palettes import contrast
 
@@ -101,7 +112,19 @@ def test_tab_goes_rail_chapter_inspector_then_chrome(app):
     assert {0, 1, 2, 4} <= set(regions)
     # The window's own buttons come last, Close the very last.
     assert stops[-1] is window.controls.buttons[CLOSE]
-    assert window.help in stops and window.settings in stops
+    # The page's header comes before the top bar.
+    assert 3 in regions
+    # The top bar: Find, the eye, Help, the gear, then the trail's crumbs.
+    bar = [
+        window.find_button,
+        window.view_button.part,
+        window.help,
+        window.settings,
+    ]
+    crumbs = [window.crumbs.itemAt(i).widget() for i in range(window.crumbs.count())]
+    bar += [c for c in crumbs if c in stops]
+    assert len(bar) > 4
+    assert [stops.index(s) for s in bar] == sorted(stops.index(s) for s in bar)
     window.close()
 
 
@@ -258,6 +281,180 @@ def test_tab_from_a_clicked_label_goes_on_to_the_next_stop(app):
     label.setFocus(Qt.FocusReason.MouseFocusReason)
     assert _tab(window) is after
     window.close()
+
+
+def _show(window: MainWindow, kind: str) -> None:
+    saga = window.saga
+    assert saga is not None
+    if kind == "person":
+        window.show_character(saga.characters[0].id)
+    elif kind == "covenant":
+        window.open_covenant(saga.covenants[0].id)
+    elif kind == "laboratory":
+        window.open_laboratory(saga.laboratories[0].id)
+    else:
+        window.open_familiar(saga.familiars[0].id)
+    QApplication.processEvents()
+
+
+def _a_card(window: MainWindow) -> ClickableCard:
+    """The last card in the first chapter that shows one, that chapter
+    open: the one likeliest to be below the fold."""
+    codex = _codex(window)
+    for name in codex.chapters():
+        codex.open_chapter(name)
+        QApplication.processEvents()
+        shown = codex.pages.currentWidget()
+        cards = [c for c in shown.findChildren(ClickableCard) if c.isVisible()]
+        if cards:
+            return cards[-1]
+    raise AssertionError("no chapter shows a card")
+
+
+@pytest.mark.parametrize("kind", ["covenant", "person", "laboratory", "familiar"])
+def test_tab_reaches_a_card_which_wears_the_ring_and_enter_or_space_open_it(app, kind):
+    saga = _sample_saga_with_covenant()
+    fam.bind_familiar(
+        saga, next(c for c in saga.characters if c.type == "magus"), "Nox"
+    )
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1366, 768)
+    window.show()
+    window.activateWindow()
+    QTest.qWaitForWindowActive(window)
+    window.load(saga)
+    _show(window, kind)
+    card = _a_card(window)
+    assert card.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    opened: list[str] = []
+    card.clicked = lambda: opened.append("open")
+    for _ in range(400):
+        if _tab(window) is card:
+            break
+    else:
+        raise AssertionError("Tab never reached the card")
+    ring = _ring()
+    assert ring is not None and ring.target is card
+    # Tab brings a card below the fold into view.
+    area = card.parentWidget()
+    while area is not None and not isinstance(area, QScrollArea):
+        area = area.parentWidget()
+    assert area is not None
+    viewport = area.viewport()
+    top = card.mapTo(viewport, card.rect().topLeft())
+    shown = viewport.rect().intersected(card.rect().translated(top))
+    assert shown.height() == min(card.height(), viewport.height())
+    for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+        QTest.keyClick(card, key)
+    assert opened == ["open"] * 3
+    window.close()
+
+
+def test_shift_tab_back_into_a_chapter_scrolls_its_last_stop_into_view(app):
+    # From the Inspector, outside the chapter's scroll box, which scrolls
+    # only to a stop Tab moves to from inside it.
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1366, 420)
+    window.show()
+    window.activateWindow()
+    QTest.qWaitForWindowActive(window)
+    window.load(saga)
+    _show(window, "covenant")
+    codex = _codex(window)
+    area = codex.pages.currentWidget()
+    assert isinstance(area, QScrollArea)
+    stops = _round(window)
+    inside = [s for s in stops if area.isAncestorOf(s)]
+    last = inside[-1]
+    after = stops[stops.index(last) + 1]
+    after.setFocus(Qt.FocusReason.TabFocusReason)
+    area.verticalScrollBar().setValue(0)
+    QApplication.processEvents()
+
+    def shown() -> int:
+        # Asked each time: the box may change its viewport as it redraws.
+        viewport = area.viewport()
+        top = last.mapTo(viewport, last.rect().topLeft())
+        return viewport.rect().intersected(last.rect().translated(top)).height()
+
+    assert shown() == 0, "the chapter's last stop should start out of view"
+    assert _tab(window, back=True) is last
+    assert shown() == min(last.height(), area.viewport().height())
+    window.close()
+
+
+def _focused(card: ClickableCard) -> ClickableCard:
+    card.show()
+    card.activateWindow()
+    QTest.qWaitForWindowActive(card)
+    card.setFocus(Qt.FocusReason.TabFocusReason)
+    QApplication.processEvents()
+    assert card.hasFocus()
+    return card
+
+
+def test_holding_enter_on_a_card_clicks_it_once(app):
+    card = _focused(ClickableCard(PALETTES[0]))
+    opened: list[str] = []
+    card.clicked = lambda: opened.append("open")
+    QTest.keyPress(card, Qt.Key.Key_Space)
+    QApplication.sendEvent(
+        card,
+        QKeyEvent(
+            QEvent.Type.KeyPress,
+            Qt.Key.Key_Space,
+            Qt.KeyboardModifier.NoModifier,
+            " ",
+            True,
+        ),
+    )
+    assert opened == ["open"]
+    card.close()
+
+
+def _cards_dialog() -> CardsDialog:
+    cards = [
+        FormCard(f"k{n}", f"Card {n}", "About it.", "", "Detail.") for n in range(3)
+    ]
+    fields = [DialogField(card.key, card.title, "check", True) for card in cards]
+    dialog = CardsDialog("Test", fields, cards, "Lead.", PALETTES[0])
+    dialog.show()
+    QTest.qWaitForWindowActive(dialog)
+    QApplication.processEvents()
+    return dialog
+
+
+def test_a_cards_dialog_opens_off_its_cards_so_enter_saves(app):
+    # Enter on a card would choose it, not press Save; on a card's switch,
+    # which passes Enter on, it reaches Save.
+    dialog = _cards_dialog()
+    assert not isinstance(QApplication.focusWidget(), ClickableCard | QPushButton)
+    QTest.keyClick(QApplication.focusWidget() or dialog, Qt.Key.Key_Return)
+    app.processEvents()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+
+
+def test_a_cards_dialog_tabs_through_its_cards_not_the_box_round_them(app):
+    dialog = _cards_dialog()
+    stops = _round(dialog)
+    boxes = [s for s in stops if isinstance(s, QScrollArea)]
+    assert not any(b.isAncestorOf(c) for b in boxes for c in dialog.cards.values())
+    assert sum(isinstance(s, ClickableCard) for s in stops) == 3
+    dialog.close()
+
+
+def test_enter_on_a_characteristic_card_no_one_may_edit_does_what_a_click_does(app):
+    card = _focused(CharacteristicCard(PALETTES[0], 2, QLabel("+2"), None))
+    assert card.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    opened: list[str] = []
+    card.clicked = lambda: opened.append("open")
+    QTest.keyClick(card, Qt.Key.Key_Return)
+    QTest.keyClick(card, Qt.Key.Key_Space)
+    assert opened == ["open", "open"]
+    card.close()
 
 
 def test_focus_moved_by_a_click_drops_the_ring(app):

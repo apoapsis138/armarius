@@ -170,10 +170,10 @@ class Window(QDialog):
         super().showEvent(event)
         if self.focusWidget() is None:
             # It opens at its first field, not at the title bar's buttons,
-            # which Qt would choose. Never at a button: Enter there would
-            # press it, not the window's default (Save).
+            # which Qt would choose. Never at a button or a card: Enter
+            # there would press it, not the window's default (Save).
             order = tab_order.stops(self, [], self.tab_last())
-            field = next((w for w in order if not isinstance(w, QPushButton)), None)
+            field = next((w for w in order if not tab_order.presses_on_enter(w)), None)
             if field is not None and not self.window_buttons.isAncestorOf(field):
                 field.setFocus(Qt.FocusReason.TabFocusReason)
 

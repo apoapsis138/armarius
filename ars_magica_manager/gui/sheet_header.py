@@ -310,9 +310,6 @@ class CharacteristicCard(ClickableCard):
         self.score, self.number, self.edit = score, number, edit
         self.typed = typed
         self.editing: ScoreField | None = None
-        if edit is not None:
-            # Focused from the keyboard, it wears the focus ring.
-            self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         # Not Qt's own handling, which is one more press (a click, showing
@@ -322,7 +319,8 @@ class CharacteristicCard(ClickableCard):
         self.start()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2):
+        keys = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2)
+        if self.edit is not None and event.key() in keys:
             self.start()
         else:
             super().keyPressEvent(event)

@@ -30,6 +30,7 @@ from PySide6.QtGui import (
     QFont,
     QFontMetrics,
     QIcon,
+    QKeyEvent,
     QMouseEvent,
     QPainter,
     QPainterPath,
@@ -753,9 +754,13 @@ class Inspector(QFrame):
 
 
 class ClickableCard(Card):
-    """A card that calls `clicked` when clicked, and lights its border
-    under the mouse. A `flourished` card (a troupe covenant's) has a gilt
-    scroll in each corner."""
+    """A card that calls `clicked` when clicked, or when Enter or Space is
+    pressed on it, and lights its border under the mouse. Tab stops at it,
+    so the focus ring (style/focus_ring.py) shows on it. A `flourished`
+    card (a troupe covenant's) has a gilt scroll in each corner."""
+
+    #: The keys that do what a click does.
+    PRESS_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)
 
     def __init__(
         self,
@@ -769,6 +774,7 @@ class ClickableCard(Card):
         self.flourished = flourished
         self.clicked: Callable[[], None] = lambda: None
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
             self.styleSheet()
@@ -778,6 +784,22 @@ class ClickableCard(Card):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.clicked()
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        # A key a control on the card passed on (a switch ignores Enter)
+        # goes on to the window, so its default button takes Enter.
+        plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if (
+            self.hasFocus()
+            and event.key() in self.PRESS_KEYS
+            and plain == Qt.KeyboardModifier.NoModifier
+        ):
+            # Once per press, as a button: a key held down repeats.
+            event.accept()
+            if not event.isAutoRepeat():
+                self.clicked()
+            return
+        super().keyPressEvent(event)
 
     def set_chosen(self, chosen: bool) -> None:
         """Outline the card as the row its section's Edit and Delete act
