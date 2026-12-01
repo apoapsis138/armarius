@@ -519,5 +519,5 @@ def test_any_label_capitalises_only_game_terms():
     for term in ("Technique", "Form", "Art", "Tribunal", "House", "Book"):
         assert cf.any_label(term) == f"Any {term}"
         assert cf.any_label(term.lower()) == f"Any {term}"
-    # Only these: a Virtue's Type is "Any type", not a game term.
+    # Only these, so a new term is added on purpose: "Any type", not "Any Type".
     assert cf.GAME_TERMS == {"Technique", "Form", "Art", "Tribunal", "House", "Book"}
