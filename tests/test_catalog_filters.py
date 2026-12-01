@@ -530,3 +530,15 @@ def test_the_bars_words():
     assert not cf.as_chips(["Ritual"])
     assert cf.as_chips(["Virtue", "Flaw", "Quality", "Inferiority"])
     assert not cf.as_chips(list(arts.TECHNIQUES))
+
+
+def test_any_label_capitalises_only_game_terms():
+    ordinary = ["region", "kind", "story", "holder", "type", "category", "tier", "from"]
+    for name in ordinary:
+        assert cf.any_label(name.capitalize()) == f"Any {name}"
+        assert cf.any_label(name) == f"Any {name}"
+    for term in ("Technique", "Form", "Art", "Tribunal", "House", "Book"):
+        assert cf.any_label(term) == f"Any {term}"
+        assert cf.any_label(term.lower()) == f"Any {term}"
+    # Only these, so a new term is added on purpose: "Any type", not "Any Type".
+    assert cf.GAME_TERMS == {"Technique", "Form", "Art", "Tribunal", "House", "Book"}

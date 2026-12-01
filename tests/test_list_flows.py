@@ -911,8 +911,8 @@ async def test_the_handouts_bar_narrows_to_one_story_and_e_follows_it():
             pilot, lambda: getattr(app.focused, "id", None) == "handout-search"
         )
         story = view.query_one("#handout-filter-0", Select)
-        assert str(story.prompt) == "Any Story"
-        story.value = "The Black Tower"
+        assert str(story.prompt) == "Any story"
+        story.value = "st1"
         count = view.query_one("#handout-count", Static)
         assert await wait_until(pilot, lambda: str(count.render()) == "1 of 2")
         assert app.screen is workspace

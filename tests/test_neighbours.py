@@ -292,7 +292,7 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     # The saga's one region offers no choice either (Facet.shows).
     assert bar.controls["Region"].isHidden()
     kind = bar.controls["Kind"]
-    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any Kind"
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any kind"
     # Chosen as a player would: the drop-down clicked, then the arrow keys.
     QTest.mouseClick(kind, Qt.MouseButton.LeftButton)
     QTest.keyClick(kind, Qt.Key.Key_Escape)
