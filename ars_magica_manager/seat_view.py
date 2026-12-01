@@ -4,12 +4,13 @@ and what a player's export carries.
 The pages hide a great deal from a player as they are drawn (viewing.py):
 records the players don't know of, Secrets not revealed, a threat's stages
 still to come and its clock, a place's Roll Tables, Diary lines about
-unknown records, secret pins, a hidden research target. That is enough
-while the copy a player reads runs on the storyguide's computer. A Remote
-seat is handed data, and a player who controls their own copy could read
-whatever is only hidden on screen, so `seat_view` takes it out of the data
-itself, by the same rules (viewing.py's functions, asked with the reader as
-the viewer): one rule for the screen and the data, not two.
+unknown records, a season record's lines of them, secret pins, a hidden
+research target. That is enough while the copy a player reads runs on the
+storyguide's computer. A Remote seat is handed data, and a player who
+controls their own copy could read whatever is only hidden on screen, so
+`seat_view` takes it out of the data itself, by the same rules (viewing.py's
+functions, asked with the reader as the viewer): one rule for the screen and
+the data, not two.
 
 What it keeps, it keeps whole: drawn as the same reader, the copy shows
 exactly what the full saga shows (tests/test_seat_view.py draws every sheet
@@ -162,6 +163,11 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
         return not pin.secret and not pin.hidden and viewing.ref_known(view, found)
 
     view.pins = [pin for pin in view.pins if pin_kept(pin)]
+    # A season's line of a record the reader may not read, and a season
+    # only of such lines; asked here, while those records can be found.
+    view.season_records = viewing.season_records(view, viewer)
+    for record in view.season_records:
+        record.lines = viewing.record_lines(view, record, viewer)
 
 
 def _hide_threat_futures(view: Saga, held: set[int]) -> None:

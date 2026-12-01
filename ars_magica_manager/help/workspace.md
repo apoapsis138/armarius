@@ -1540,7 +1540,7 @@ It's in More on the saga, **Previously On**.
 It's **Previously On** in the saga page's Seasons chapter, or on Saga Management's Sessions. **Print Previously On** there makes a PDF in the Scriptorum style, read as the Player view.
 <!-- /gui -->
 
-Players see it too, as the [Player view](help:player-view) shows it. That leaves out what the world did, since its lines name neighbours they may not know of, and unknown threats and non-player characters' seasons. A storyguide sees all of it. Switch to the Player view to read it aloud safely.
+Players see it too, as the [Player view](help:player-view) shows it. That leaves out what the world did, since its lines name neighbours they may not know of, and unknown threats and non-player characters' seasons. A chapter's cast names only the characters they know of, with no gap where another went. A storyguide sees all of it, except, with more than one storyguide, another storyguide's records the players don't know of yet. Switch to the Player view to read it aloud safely.
 
 **See also:** [Sessions](help:tab-content-sessions)
 
@@ -2197,7 +2197,7 @@ Deleting a storyguide, or making them a player again, leaves their records with 
 
 **What it isn't:** a lock. The host's saga file holds everything, and Armarius keeps the rule on screen and in what it sends. It keeps friends from spoiling each other's stories, but doesn't stop someone who opens the file.
 
-**From a Remote seat**, while another storyguide runs some of the saga's stories, Advance Season is left to the host's computer, which holds every record whole. A seat holds another's records only as the players have them.
+**From a Remote seat**, while another storyguide runs some of the saga's stories, Advance Season is left to the host's computer, which holds every record whole. A seat holds another's records only as the players have them, so the seasons recorded can't be changed from a seat missing some of their lines.
 
 **See also:** [Player view](help:player-view), [How to run a saga with several storyguides](help:guide-troupe-storyguides), [What a signed-in player can do](help:players-access)
 

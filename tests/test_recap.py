@@ -1,12 +1,14 @@
 """Previously On: what happened since the last played Session, read as
 the storyguide or as the Player view."""
 
-from ars_magica_manager import print_layout, recap
+from ars_magica_manager import print_layout, recap, viewing
+from ars_magica_manager.forms import sessions as session_forms
 from ars_magica_manager.models import (
     CHAPTER,
     Character,
     Covenant,
     CovenantDiaryEntry,
+    Player,
     Saga,
     SeasonRecord,
     SeasonRecordLine,
@@ -67,6 +69,66 @@ def test_the_player_view_leaves_out_the_world_and_other_characters():
     found = {p.heading: p.lines for p in recap.parts(_saga(), players=True)}
     assert "What the world did" not in found
     assert found["The seasons since"] == ("Winter 1221: Hugo: Practice, Brawl +4 xp",)
+
+
+def test_a_chapters_cast_names_no_one_the_reader_doesnt_know_of():
+    # The chapter stays: it is the troupe's. Only the hidden name goes,
+    # and no "(unknown)" says that someone was there.
+    saga = _saga()
+    abbot = saga.character("x")
+    assert abbot is not None
+    abbot.known = False
+    saga.covenants[0].diary[0].cast = ["h", "x"]
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        found = {p.heading: p.lines for p in recap.parts(saga, players=True)}
+    assert found["The last Session's chapters"] == (
+        "The Black Tower: Up the stair (Hugo)",
+    )
+    # Printed from the storyguide's own window as the Player view, too.
+    with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
+        printed = {p.heading: p.lines for p in recap.parts(saga, players=True)}
+    assert printed["The last Session's chapters"] == (
+        "The Black Tower: Up the stair (Hugo)",
+    )
+    whole = {p.heading: p.lines for p in recap.parts(saga)}
+    assert whole["The last Session's chapters"] == (
+        "The Black Tower: Up the stair (Hugo, Abbot)",
+    )
+
+
+def test_a_players_seat_reads_previously_on_without_the_hidden():
+    # A signed-in player opens it from their own seat: the Player view,
+    # with neither the hidden Abbot's season nor his name in the chapter.
+    saga = _saga()
+    saga.players = [Player(id="pia", name="Pia", role=viewing.PLAYER)]
+    abbot = saga.character("x")
+    assert abbot is not None
+    abbot.known = False
+    saga.covenants[0].diary[0].cast = ["h", "x"]
+    with viewing.reading_as(viewing.viewer_for(saga.players[0], hosts=False), saga):
+        shown = str(session_forms.previously_on(saga).fields()[0].value)
+    assert "Up the stair (Hugo)" in shown
+    assert "Abbot" not in shown
+
+
+def test_a_storyguide_reads_no_season_of_another_storyguides_hidden_character():
+    # Troupe-style: Bea runs the Abbot, unrevealed, so the host reads his
+    # season as the players would (ADR 0015), and Bea reads it whole.
+    saga = _saga()
+    saga.players = [Player(id="bea", name="Bea", role=viewing.STORYGUIDE)]
+    abbot = saga.character("x")
+    assert abbot is not None
+    abbot.known = False
+    abbot.storyguide_id = "bea"
+    with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
+        host = {p.heading: p.lines for p in recap.parts(saga)}
+    bea = viewing.viewer_for(saga.players[0])
+    with viewing.reading_as(bea, saga):
+        theirs = {p.heading: p.lines for p in recap.parts(saga)}
+    assert host["The seasons since"] == ("Winter 1221: Hugo: Practice, Brawl +4 xp",)
+    assert theirs["The seasons since"] == (
+        "Winter 1221: Hugo: Practice, Brawl +4 xp; Abbot: Teach",
+    )
 
 
 def test_with_no_played_session_it_looks_back_four_seasons():
