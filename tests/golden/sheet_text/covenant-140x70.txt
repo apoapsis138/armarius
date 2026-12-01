@@ -98,7 +98,7 @@
     ▼ Clauses (0)
 
         Clause       Text                                        Agreed       Status
-      No clauses yet: a to add the first.
+      No Clauses yet: a adds the first.
 
 
 
@@ -291,7 +291,7 @@
     ▼ Ships (0)
 
         Ship              Kind                  Cargo   Crew  Quality     Damage    Captain
-      (none recorded)
+      No Ships yet: a adds the first.
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Properties and Land (1)
@@ -435,14 +435,14 @@
     ▼ Manors (0)
 
 
-      No manors listed: a manor is about 600 acres and yields its lord 20 pounds a year (LoM p. 72).
+      No Manors yet: a adds the first. A manor is about 600 acres and yields its lord 20 pounds a year
+      (LoM p. 72).
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Establishments (0)
 
-      No kennels, mews or stables. Every noble keeps Standard stables as part of their estate; kennels
-      and mews must be built (LoM p. 58).
-
+      No Establishments yet: a adds the first. Every noble keeps Standard stables as part of their
+      estate; kennels and mews must be built (LoM p. 58).
 
 
 
@@ -559,7 +559,7 @@
   tants  4 Seasons  5 Possessions  6 Economics  7 Manors  8 Library  9 Diary  0 History  Build  Secrets
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  (none recorded)
+  No Diary Entries yet: a adds the first.
 
 
 
@@ -643,8 +643,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Eras (0)
 
-      No eras of its own: the history is told before and after the founding. Add one to name a stretch
-      of years.
+      No Eras yet: a adds the first. The history is told before and after the founding; an Era names a
+      stretch of years.
 
 
 
@@ -766,8 +766,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Secrets (0)
 
-      No secrets yet: add what only you should know, one secret at a time.
-      No secrets yet: add what only you should know, one secret at a time.
+      No Secrets yet: a adds the first.
+
 
 
 

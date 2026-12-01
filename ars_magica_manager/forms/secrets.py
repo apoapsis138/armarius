@@ -151,9 +151,8 @@ def secret_text(secret: Secret) -> str:
 
 
 def secrets_text(record: Any) -> str:
-    """Every secret in full (markup), or a line saying there are none."""
-    if not record.secrets:
-        return f"[$label]{NONE_YET}[/]"
+    """Every secret in full (markup); "" for none, which the Secrets list's
+    own empty sentence says (actions.EMPTY_WORDS)."""
     return "\n\n".join(secret_text(s) for s in record.secrets)
 
 

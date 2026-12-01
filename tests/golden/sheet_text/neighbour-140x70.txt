@@ -84,13 +84,14 @@
     ▼ Manors (0)
 
 
-      No manors listed: a manor is about 600 acres and yields its lord 20 pounds a year (LoM p. 72).
+      No Manors yet: a adds the first. A manor is about 600 acres and yields its lord 20 pounds a year
+      (LoM p. 72).
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Establishments (0)
 
-      No kennels, mews or stables. Every noble keeps Standard stables as part of their estate; kennels
-      and mews must be built (LoM p. 58).
+      No Establishments yet: a adds the first. Every noble keeps Standard stables as part of their
+      estate; kennels and mews must be built (LoM p. 58).
 
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Household
@@ -101,7 +102,6 @@
       Hunting:     —
       Households run a lord of the manor about 10, a landed knight 16, a banneret 24, a baron 40, an
       earl 140 (LoM p. 9); their knights of the mesnie are counted in it (p. 11).
-
 
 
 
@@ -231,7 +231,7 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Links (0)
 
-      No links.
+      No Links yet: a adds the first.
 
 
 
@@ -287,7 +287,7 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Roll Tables (0)
 
-      No roll tables: add one, then roll it with More's Roll.
+      No Roll Tables yet: a adds the first. More's Roll rolls one.
 
 
 
@@ -355,8 +355,8 @@
   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
     ▼ Diary (0)
 
-      Nothing written yet: each Battle Event, and each fight or siege they're linked to, is written
-      here.
+      No Diary Entries yet: a adds the first.
+
 
 
 

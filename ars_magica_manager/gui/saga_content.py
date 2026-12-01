@@ -61,6 +61,7 @@ from .editing import (
     Run,
     choose_cards,
     choose_rows,
+    empty_line,
     verb_buttons,
 )
 from .figures import fact_grid
@@ -229,7 +230,9 @@ class SagaContentPage(QWidget):
             section(
                 f"Saga Sources ({len(saga.sources)})",
                 p,
-                self.sources if saga.sources else _none("None yet.", p),
+                self.sources
+                if saga.sources
+                else empty_line(section_verbs.ops_of(saga, saga)[SOURCES_SECTION], p),
                 buttons=verb_buttons(
                     section_verbs.ops_of(saga, saga)[SOURCES_SECTION],
                     sources_chooser,
@@ -560,10 +563,11 @@ class SagaContentPage(QWidget):
             ),
         )
         choose_rows(rows, chooser)
+        ops = section_verbs.ops_of(saga, saga)[HANDOUTS_SECTION]
         empty = (
-            "None of this story."
+            _none("None of this story.", p)
             if saga.handouts
-            else "None yet: Add writes one to show the players."
+            else empty_line(ops, p, part=HANDOUTS_SECTION)
         )
         # Preview and Show (the More registry's preview_handout and
         # show_handout), each offered by the same core rule the terminal's
@@ -592,9 +596,9 @@ class SagaContentPage(QWidget):
             section(
                 handouts.title(saga),
                 p,
-                rows if shown else _none(empty, p),
+                rows if shown else empty,
                 buttons=verb_buttons(
-                    section_verbs.ops_of(saga, saga)[HANDOUTS_SECTION],
+                    ops,
                     chooser,
                     self.run,
                     p,
@@ -641,7 +645,11 @@ class SagaContentPage(QWidget):
             section(
                 f"House Rules ({len(cards)})",
                 p,
-                card_grid(cards, 2) if cards else _none("None yet.", p),
+                card_grid(cards, 2)
+                if cards
+                else empty_line(
+                    section_verbs.ops_of(saga, saga)[HOUSE_RULES_SECTION], p
+                ),
                 buttons=[
                     *verb_buttons(
                         section_verbs.ops_of(saga, saga)[HOUSE_RULES_SECTION],

@@ -22,7 +22,7 @@ from ..models import Covenant, Possession, Saga
 from ..possessions import KIND_TITLES
 from ..rules import ships as rules
 from .character_sheet import TextBlock, section
-from .editing import Chooser, RowVerb, Run, verb_buttons
+from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
 from .ruled_entry import RuledEntry
 from .style.tokens import HEADING, HINT, VALUE, XS, S
 from .themes import Palette
@@ -120,8 +120,9 @@ def ships_section(
         entries.append(entry)
         stack.addWidget(entry)
     _chooses(entries, chooser)
+    ops = section_verbs.ops_of(saga, covenant)[SECTION_ID]
     if not listed:
-        stack.addWidget(text("None recorded.", p["dim"], serif(VALUE, italic=True)))
+        stack.addWidget(empty_line(ops, p, otherwise="None recorded."))
 
     def whole(row: int) -> bool:
         ships = rules.ships_of(covenant)
@@ -165,7 +166,7 @@ def ships_section(
         body,
         buttons=[
             *verb_buttons(
-                section_verbs.ops_of(saga, covenant)[SECTION_ID],
+                ops,
                 chooser,
                 run,
                 p,

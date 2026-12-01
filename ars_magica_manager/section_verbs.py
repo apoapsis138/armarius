@@ -453,10 +453,12 @@ def worded(step: Any, word: str) -> Any:
 def _worded_ops(section: str, ops: SectionOps) -> SectionOps:
     """`ops` with its forms' main buttons agreeing with the verb: Add on a
     section that adds a row of a kind (actions.SECTION_WORDS), Save on any
-    Edit (Decorator, reduced to dataclasses.replace)."""
+    Edit (Decorator, reduced to dataclasses.replace), and naming the
+    section it is for."""
     add, edit = ops.add, ops.edit
     return replace(
         ops,
+        section=section,
         add=(lambda: worded(add(), "Add"))
         if add is not None and section in SECTION_WORDS
         else add,

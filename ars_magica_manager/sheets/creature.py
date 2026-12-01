@@ -271,11 +271,10 @@ def combat_facts(creature: Creature) -> list[Fact]:
 
 def vf_rows(creature: Creature) -> list[tuple[int | None, str]]:
     """Its Virtues, Flaws, Qualities and Inferiorities, in the order taken."""
-    rows: list[tuple[int | None, str]] = [
+    return [
         (index, escape(virtue_forms.vf_name(creature, index)))
         for index in range(len(creature.virtues_flaws))
     ]
-    return rows or [(None, "[$label]None yet.[/]")]
 
 
 def ability_table(creature: Creature) -> list[cs.AbilityRow]:
@@ -377,10 +376,9 @@ def power_text(creature: Creature, index: int) -> str:
 
 
 def vis_rows(creature: Creature) -> list[tuple[int | None, str]]:
-    rows: list[tuple[int | None, str]] = [
+    return [
         (index, escape(creatures.vis_text(v))) for index, v in enumerate(creature.vis)
     ]
-    return rows or [(None, "[$label]No vis in its body.[/]")]
 
 
 def _stat_block_head(creature: Creature) -> list[tuple[str, str]]:
