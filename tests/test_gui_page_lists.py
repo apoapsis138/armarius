@@ -1,5 +1,6 @@
-"""The desktop's page lists on the filter bar: Saga Content's Spells and a
-character's Spells search, filter, count and clear like a picker, and
+"""The desktop's page lists on the filter bar: Saga Content's Spells, a
+character's Spells, a laboratory's Lab Texts, the Armarium and the
+Custodia search, filter, count and clear like a picker, and
 the filters chosen (not the search) come back on a fresh page, read again
 from the settings file."""
 
@@ -12,19 +13,27 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QComboBox, QPushButton
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QPushButton,
+    QTableView,
+)
 from screen_helpers import _sample_saga_with_covenant
+from support import everything_saga
 
-from ars_magica_manager import catalog, settings
+from ars_magica_manager import catalog, settings, stores
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.filter_bar import FilterBar
+from ars_magica_manager.gui.laboratory import LaboratoryPage
 from ars_magica_manager.gui.saga_content import SagaContentPage
+from ars_magica_manager.gui.stores import StorePage
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import KnownSpell, Saga
+from ars_magica_manager.models import Book, EnchantedDevice, KnownSpell, Saga
 
 
 @pytest.fixture(scope="module")
@@ -188,6 +197,165 @@ def test_a_characters_spell_filters_come_back_but_not_the_search() -> None:
     assert bar.search.text() == ""
     assert _count(bar) == (1, 3)
     assert again.spell_view.model().rowCount() == 1
+
+
+def _pick(bar: FilterBar, name: str, value: str) -> None:
+    """Choose `value` for the filter `name`, as a click on its chip or a
+    choice in its drop-down."""
+    control = bar.controls[name]
+    if isinstance(control, QComboBox):
+        control.setCurrentIndex(control.findData(value))
+        return
+    chips = control.findChildren(QPushButton)
+    next(chip for chip in chips if chip.text() == value).click()
+
+
+def _lab_saga() -> Saga:
+    """The sample laboratory with two Lab Texts: a spell's and another."""
+    saga = _sample_saga_with_covenant()
+    lab = saga.laboratories[0]
+    for name, spell in (("Lamp", "Lamp Without Flame"), ("Notes", "")):
+        saga.books.append(
+            Book(
+                id=name.lower(),
+                name=f"Lab Text: {name}",
+                type="Lab Text",
+                spell_name=spell,
+                level=10,
+                owner_kind="laboratory",
+                owner_id=lab.id,
+            )
+        )
+    return saga
+
+
+def _lab_texts(page: LaboratoryPage) -> list[str]:
+    """The Lab Texts table's names."""
+    holder = page.lab_text_bar.parentWidget()
+    assert holder is not None
+    found = holder.findChild(QTableView)
+    if found is None:
+        return []
+    model = found.model()
+    return [str(model.index(r, 0).data()) for r in range(model.rowCount())]
+
+
+@pytest.mark.usefixtures("app")
+def test_lab_texts_search_filter_count_and_clear() -> None:
+    saga = _lab_saga()
+    page = LaboratoryPage(saga, saga.laboratories[0], SCRIPTORUM)
+    bar = page.lab_text_bar
+    assert bar.search.placeholderText() == "Search Lab Texts…"
+    assert _count(bar) == (2, 2) and len(_lab_texts(page)) == 2
+
+    bar.search.setText("notes")
+    assert _count(bar) == (1, 2)
+    bar.search.setText("")
+
+    # Kind, Technique and Form are drop-downs, never chips: as chips they
+    # ran past the laboratory page's column.
+    assert all(
+        isinstance(bar.controls[name], QComboBox)
+        for name in (cf.KIND, cf.TECHNIQUE, cf.FORM)
+    )
+    _pick(bar, cf.KIND, "Spell")
+    assert _count(bar) == (1, 2) and len(_lab_texts(page)) == 1
+    bar.clear.click()
+    assert _count(bar) == (2, 2) and len(_lab_texts(page)) == 2
+
+
+@pytest.mark.usefixtures("app")
+def test_lab_text_filters_come_back_but_not_the_search() -> None:
+    saga = _lab_saga()
+    lab = saga.laboratories[0]
+    page = LaboratoryPage(saga, lab, SCRIPTORUM)
+    _pick(page.lab_text_bar, cf.KIND, "Spell")
+    page.lab_text_bar.search.setText("lamp")
+
+    again = LaboratoryPage(saga, lab, SCRIPTORUM)
+    assert again.lab_text_bar.wanted()[cf.KIND] == "Spell"
+    assert again.lab_text_bar.search.text() == ""
+    assert _count(again.lab_text_bar) == (1, 2)
+
+
+def _store_saga() -> Saga:
+    saga = everything_saga()
+    saga.books.append(Book(id="b-lost", name="Quires Lost", type="Art Summa"))
+    saga.enchanted_devices.append(EnchantedDevice(id="d-lost", name="Quillwand"))
+    return saga
+
+
+def _names(page: StorePage) -> list[str]:
+    return [item.name for item in page.shown]
+
+
+@pytest.mark.usefixtures("app")
+def test_the_armarium_search_filters_count_and_clear() -> None:
+    page = StorePage(_store_saga(), stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    bar = page.bar
+    assert bar.search.placeholderText() == "Search books…"
+    every = _count(bar)[1]
+    assert len(page.shown) == every > 2
+
+    bar.search.setText("quires")
+    assert _names(page) == ["Quires Lost"]
+    assert _count(bar) == (1, every)
+    bar.search.setText("")
+
+    # Drop-downs, even for the sample's few holders: chips would run past
+    # the page's column.
+    holder = bar.controls[pls.HOLDER]
+    assert isinstance(holder, QComboBox) and holder.itemText(0) == "Any holder"
+    _pick(bar, pls.HOLDER, "Unassigned")
+    # The sample's own unassigned book, and this one.
+    assert _names(page) == ["Loose", "Quires Lost"]
+    _pick(bar, pls.TYPE, "Art Summa")
+    assert _names(page) == ["Quires Lost"]
+    bar.clear.click()
+    assert len(page.shown) == every
+
+
+@pytest.mark.usefixtures("app")
+def test_the_custodia_search_filters_count_and_clear() -> None:
+    page = StorePage(_store_saga(), stores.STORES[stores.CUSTODIA], SCRIPTORUM)
+    bar = page.bar
+    assert bar.search.placeholderText() == "Search enchanted devices…"
+    every = _count(bar)[1]
+    assert len(page.shown) == every > 1
+
+    bar.search.setText("quill")
+    assert _names(page) == ["Quillwand"]
+    assert _count(bar) == (1, every)
+    bar.search.setText("")
+
+    holder = bar.controls[pls.HOLDER]
+    assert isinstance(holder, QComboBox) and holder.itemText(0) == "Any holder"
+    kind = bar.controls[pls.TYPE]
+    assert isinstance(kind, QComboBox) and kind.itemText(0) == "Any type"
+    _pick(bar, pls.HOLDER, "Unassigned")
+    assert _names(page) == ["Quillwand"]
+    bar.clear.click()
+    assert len(page.shown) == every
+
+
+@pytest.mark.usefixtures("app")
+def test_the_armarium_and_custodia_filters_come_back_from_the_settings() -> None:
+    saga = _store_saga()
+    for key, unassigned in (
+        (stores.ARMARIUM, ["Loose", "Quires Lost"]),
+        (stores.CUSTODIA, ["Quillwand"]),
+    ):
+        page = StorePage(saga, stores.STORES[key], SCRIPTORUM)
+        _pick(page.bar, pls.HOLDER, "Unassigned")
+        page.bar.search.setText("q")
+        assert settings.load_settings()["page_filters"][key] == {
+            pls.HOLDER: "Unassigned"
+        }
+
+        again = StorePage(saga, stores.STORES[key], SCRIPTORUM)
+        assert again.bar.wanted()[pls.HOLDER] == "Unassigned"
+        assert again.bar.search.text() == ""
+        assert _names(again) == unassigned
 
 
 @pytest.mark.usefixtures("app")

@@ -1,7 +1,8 @@
-"""The terminal's page lists on the filter row: Saga Content's Spells and a
-magus's Known Spells search, filter, count and clear as a picker's row
-does, and the filters chosen (not the search) come back on a fresh app,
-read again from the settings file."""
+"""The terminal's page lists on the filter row: Saga Content's Spells, a
+magus's Known Spells and the Armarium search, filter, count and clear as a
+picker's row does, and the filters chosen (not the search) come back on a
+fresh app, read again from the settings file. (A laboratory's Lab Texts:
+test_lab_texts.py.)"""
 
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from textual.widget import Widget
 from textual.widgets import Button, Checkbox, Input, Select, Static
 
 from ars_magica_manager import catalog, storage
-from ars_magica_manager.models import KnownSpell, Saga
+from ars_magica_manager.models import Book, KnownSpell, Saga
 from ars_magica_manager.tui.app import ArsMagicaManagerApp
 from ars_magica_manager.tui.screens import SelectableList, SpellListView
 
@@ -177,6 +178,112 @@ async def test_a_spell_learnt_offers_its_form_on_the_filter_row() -> None:
         await pilot.pause()
         assert ("Corpus", "Corpus") in form._options  # pyright: ignore[reportPrivateUsage]
         assert _count(view, "known-spell") == (4, 4)
+
+
+#: The stores' filters in bar order: Holder, Type (page_lists).
+STORE_HOLDER, STORE_TYPE = 0, 1
+
+
+def _store_saga() -> Saga:
+    """The sample saga with a covenant's Tractatus and a book no one holds."""
+    saga = _sample_saga_with_covenant()
+    covenant = saga.covenants[0].id
+    saga.books += [
+        Book(
+            id="b-held",
+            name="Quires Held",
+            type="Tractatus",
+            owner_kind="covenant",
+            owner_id=covenant,
+        ),
+        Book(id="b-lost", name="Quires Lost", type="Art Summa"),
+    ]
+    return saga
+
+
+async def _open_store(pilot: Pilot[None], app: ArsMagicaManagerApp) -> Widget:
+    await _open_workspace(pilot)
+    await _select(pilot, app, ("armarium",))
+    assert await wait_until(pilot, lambda: _view(app, "_store_view"))
+    view = _view(app, "_store_view")
+    assert await wait_until(pilot, lambda: bool(view.query("#store-count")))
+    return view
+
+
+async def test_the_armarium_search_filter_count_and_clear() -> None:
+    storage.save_saga(_store_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, app)
+        total = len(view.shown)  # pyright: ignore[reportAttributeAccessIssue]
+        assert _count(view, "store") == (total, total)
+        assert view.query_one("#store-search", Input).placeholder == "Search books…"
+
+        view.query_one("#store-search", Input).value = "quires lost"
+        assert await wait_until(pilot, lambda: _count(view, "store") == (1, total))
+        assert [b.name for b in view.shown] == ["Quires Lost"]  # pyright: ignore[reportAttributeAccessIssue]
+        view.query_one("#store-search", Input).value = ""
+
+        holder = view.query_one(f"#store-filter-{STORE_HOLDER}", Select)
+        assert str(holder.prompt) == "Any holder"
+        assert str(view.query_one(f"#store-filter-{STORE_TYPE}", Select).prompt) == (
+            "Any type"
+        )
+        holder.value = "Unassigned"
+        assert await wait_until(pilot, lambda: _count(view, "store")[0] < total)
+        assert "Quires Lost" in [b.name for b in view.shown]  # pyright: ignore[reportAttributeAccessIssue]
+        assert "Quires Held" not in [b.name for b in view.shown]  # pyright: ignore[reportAttributeAccessIssue]
+
+        view.query_one("#store-clear", Button).press()
+        assert await wait_until(pilot, lambda: _count(view, "store") == (total, total))
+        assert holder.is_blank()
+
+
+async def test_a_search_hiding_the_chosen_book_moves_the_details_on() -> None:
+    storage.save_saga(_store_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, app)
+        assert view.choose("b-lost")  # pyright: ignore[reportAttributeAccessIssue]
+        details = view.query_one("#store-details", Static)
+        assert await wait_until(pilot, lambda: "Quires Lost" in str(details.render()))
+        view.query_one("#store-search", Input).value = "quires held"
+        assert await wait_until(pilot, lambda: _count(view, "store")[0] == 1)
+        # The details follow the row chosen now.
+        assert await wait_until(pilot, lambda: "Quires Held" in str(details.render()))
+        assert "Quires Lost" not in str(details.render())
+
+
+async def test_slash_on_the_armarium_moves_to_its_search() -> None:
+    storage.save_saga(_store_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, app)
+        await pilot.press("slash")
+        search = view.query_one("#store-search", Input)
+        assert await wait_until(pilot, lambda: search.has_focus)
+
+
+async def test_the_armarium_filters_come_back_and_find_clears_them() -> None:
+    storage.save_saga(_store_saga())
+    app = ArsMagicaManagerApp()
+    async with app.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, app)
+        total = len(view.shown)  # pyright: ignore[reportAttributeAccessIssue]
+        view.query_one(f"#store-filter-{STORE_TYPE}", Select).value = "Tractatus"
+        assert await wait_until(pilot, lambda: _count(view, "store")[0] < total)
+
+    again = ArsMagicaManagerApp()
+    async with again.run_test(size=(140, 50)) as pilot:
+        view = await _open_store(pilot, again)
+        assert (
+            view.query_one(f"#store-filter-{STORE_TYPE}", Select).value == "Tractatus"
+        )
+        assert {b.type for b in view.shown} == {"Tractatus"}  # pyright: ignore[reportAttributeAccessIssue]
+        # Find's book that the filter hides: the filter is let go.
+        assert view.choose("b-lost")  # pyright: ignore[reportAttributeAccessIssue]
+        assert _count(view, "store")[0] == total
+        assert view.query_one(f"#store-filter-{STORE_TYPE}", Select).is_blank()
 
 
 async def test_a_magus_known_spell_filters_come_back_but_not_the_search() -> None:

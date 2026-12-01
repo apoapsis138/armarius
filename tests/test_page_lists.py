@@ -8,13 +8,15 @@ import json
 
 import pytest
 from screen_helpers import _sample_saga_with_covenant
+from support import everything_saga
 
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager import hosting, settings
+from ars_magica_manager import hosting, settings, stores
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import spells as spl
-from ars_magica_manager.commands import Choice, blank
-from ars_magica_manager.models import KnownSpell
+from ars_magica_manager.commands import Choice, blank, filter_values, search_prompt
+from ars_magica_manager.models import Book, Character, KnownSpell, Saga
+from ars_magica_manager.models.books import TEXT_OTHER
 
 
 def _spells() -> list[Choice]:
@@ -26,10 +28,120 @@ def test_the_spell_lists_take_the_spells_catalogs_filters() -> None:
     for page in (pls.SAGA_CONTENT_SPELLS, pls.CHARACTER_SPELLS):
         assert page.filters == cf.CATALOGS["spells"].filters
         assert page.things == "spells"
-    assert set(pls.PAGE_LISTS) == {
-        pls.SAGA_CONTENT_SPELLS.key,
-        pls.CHARACTER_SPELLS.key,
+    assert {pls.SAGA_CONTENT_SPELLS.key, pls.CHARACTER_SPELLS.key} <= set(
+        pls.PAGE_LISTS
+    )
+
+
+def test_lab_texts_declare_their_own_filters() -> None:
+    page = pls.LAB_TEXTS
+    assert pls.PAGE_LISTS[page.key] is page
+    assert search_prompt(page.things) == "Search Lab Texts…"
+    assert [f.name for f in page.filters] == [
+        cf.KIND,
+        cf.TECHNIQUE,
+        cf.FORM,
+        cf.LEVEL,
+        pls.READABLE,
+    ]
+    assert isinstance(page.filters[3], cf.LevelRange)
+    assert isinstance(page.filters[4], cf.Tick)
+
+
+def _lab_texts() -> tuple[Saga, Character, list[Book]]:
+    """A magus's two Lab Texts: one for general use, one raw by another
+    magus, never decoded."""
+    saga = _sample_saga_with_covenant()
+    reader = saga.characters[0]
+    texts = [
+        Book(
+            id="ward",
+            name="Lab Text: Ward of Flame",
+            type="Lab Text",
+            text_kind=TEXT_OTHER,
+            technique="Creo",
+            form="Ignem",
+            level=15,
+        ),
+        Book(
+            id="eye",
+            name="Lab Text: Eye of the Sage",
+            type="Lab Text",
+            text_kind=TEXT_OTHER,
+            technique="Intellego",
+            form="Vim",
+            level=25,
+            raw=True,
+            author_id="someone-else",
+        ),
+    ]
+    return saga, reader, texts
+
+
+def test_a_lab_texts_entry_has_its_kind_arts_level_and_whether_it_reads() -> None:
+    saga, reader, texts = _lab_texts()
+    ward, eye = pls.lab_text_entries(saga, reader, texts)
+    assert (ward.label, ward.value) == ("Lab Text: Ward of Flame", 0)
+    assert dict(ward.facets) == {
+        cf.KIND: "Other",
+        cf.TECHNIQUE: "Creo",
+        cf.FORM: "Ignem",
+        cf.LEVEL: "15",
+        pls.READABLE: pls.READABLE,
     }
+    assert dict(eye.facets)[pls.READABLE] == ""
+    page = pls.LAB_TEXTS
+    chosen = blank(page.filters) | {pls.READABLE: True}
+    assert pls.matching(page, [ward, eye], "", chosen) == [ward]
+    assert pls.matching(page, [ward, eye], "sage", blank(page.filters)) == [eye]
+
+
+def test_a_lab_text_is_found_by_its_authors_and_spells_names_as_shown() -> None:
+    saga, reader, texts = _lab_texts()
+    ward = texts[0]
+    # Its author linked, then renamed; its spell linked, its typed name old.
+    ward.author, ward.author_id = "Old Name", reader.id
+    spell = spl.all_spells(saga)[0]
+    ward.spell_id, ward.spell_name = spell.id, "Old Spell"
+    page = pls.LAB_TEXTS
+    entries = pls.lab_text_entries(saga, reader, texts)
+    for words in (reader.name, spell.name):
+        assert pls.matching(page, entries, words, blank(page.filters)) == [entries[0]]
+
+
+def test_the_armarium_and_custodia_filter_by_holder_and_type() -> None:
+    for store, things in ((stores.ARMARIUM, "books"), (stores.CUSTODIA, "devices")):
+        page = pls.STORE_LISTS[store]
+        assert pls.PAGE_LISTS[page.key] is page
+        assert things in page.things
+        assert [cf.any_label(f.name) for f in page.filters] == [
+            "Any holder",
+            "Any type",
+        ]
+
+
+def test_a_store_entry_has_its_holder_and_type() -> None:
+    saga = everything_saga()
+    saga.books.append(Book(id="b-lost", name="Quires Lost", type="Art Summa"))
+    store = stores.STORES[stores.ARMARIUM]
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    entries = pls.store_entries(saga, store)
+    assert [e.value for e in entries] == list(range(len(store.items(saga))))
+    lost = next(e for e in entries if e.label == "Quires Lost")
+    assert dict(lost.facets) == {"holder": "Unassigned", "type": "Art Summa"}
+    holders = page.filters[0]
+    assert isinstance(holders, cf.Facet)
+    offered = holders.values(filter_values(entries, "holder"))
+    # Unassigned first, then each holder A-Z.
+    assert offered[0] == "Unassigned"
+    assert offered[1:] == sorted(offered[1:], key=str.lower)
+    unassigned = blank(page.filters) | {"holder": "Unassigned"}
+    assert [e.label for e in pls.matching(page, entries, "", unassigned)] == [
+        "Loose",
+        "Quires Lost",
+    ]
+    # The search finds a word of any column: here the type.
+    assert lost in pls.matching(page, entries, "art summa", blank(page.filters))
 
 
 def test_a_spells_entry_has_the_pickers_facets() -> None:

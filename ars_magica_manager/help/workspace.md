@@ -178,7 +178,7 @@ A record picker whose entries are of more than one kind has a **Kind** filter on
 
 - **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
 - **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.
-- **/** filters a list that can be filtered. On the Saga Content Spells tab it moves to the search box, and on a laboratory's Lab Texts it opens the filter.
+- **/** filters a list that can be filtered. On the Saga Content Spells tab, a magus's Known Spells, a laboratory's Lab Texts and the Armarium and Custodia it moves to the search box.
 - **t** advances the saga by one season. See [Advance Season](help:advance-season).
 - **Ctrl+F** opens Find, to open any record by its name. See [Find](help:find).
 - **q** quits, and **Ctrl+P** opens Textual's command palette (see [the theme](help:workspace-status)).
@@ -204,7 +204,7 @@ The row above the footer says where focus is: the tree node on show, then the ta
 
 Lists that hold records, such as books, spells, House Rules and a sheet's lists, have a details panel below them that shows the chosen row in full.
 
-Saga Content's Spells and a magus's Known Spells have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A player's copy hosted in a browser or over SSH keeps none.
+Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A player's copy hosted in a browser or over SSH keeps none.
 
 At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time. A copy opened in a browser or over SSH has no command palette, and keeps the storyguide's theme.
 
@@ -248,7 +248,7 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - A form, a picker and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
   - A picker is one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists with a search box over them. A **menu** is a few things to do next, such as Add's Weapon, Armor or Item: it drops from the button that asks it, even when its key asked it, and a click away closes it. A **question** has only answers to give, such as Delete or Cancel, and some have more beside them, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question is a window, so a click elsewhere leaves it open. Its main answer is on the right, any others between it and Cancel. Enter takes Cancel, so a slip changes nothing, unless the question names a safe answer: an import's duplicate takes Skip, as Cancel would drop the whole import.
   - A picker with filters has a filter bar: the search box with "312 of 1,319" at its right, saying how many entries the list shows of those it has, then **Show everything** and **Clear filters**, and under it a row of filters, the same in every picker of that catalog. A spell picker has **Technique**, **Form**, a **Level** from and to, a **Type** of Ritual or Formulaic, and **Book**. A filter with two to four values shows them as chips, where a click on the lit chip lets it go; one with more is a drop-down starting on "Any". **Clear filters** puts them all back. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or tick Show everything.", or, in a list with no Show everything or with it ticked, "Nothing matches: clear the filters."
-  - A page list has the same bar over it: Saga Content's Spells and a magus's Known Spells. Its filters, not its search, are kept on this computer and come back the next time the app opens, never in the saga.
+  - A page list has the same bar over it: Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium. Its filters, not its search, are kept on this computer and come back the next time the app opens, never in the saga.
   - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list, a Show's copy or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
   - A picture, a Show's copy or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
   - Choosing a file or folder uses the system's own window.
@@ -386,7 +386,7 @@ Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · L
 - **Then by what it's tied to**, with the reason shown beside the match. A faction is found by its members ("member Gottfried of Arnsberg"). A record is found by the place it's at, and by the Tribunal whose lands it lies in ("in the lands of Rhine"), set on a place (see [Place](help:tab-nb-place)).
 - **Books, spells and enchanted devices** have no page of their own.
   - A spell opens the page of the magus who knows it, at Known Spells with its row chosen. A spell nobody knows isn't listed.
-  - For the storyguide, every book opens [the Armarium](help:armarium) and every device [the Custodia Mirabilium](help:custodia), at its row, held or unassigned. A filter hiding it is cleared.
+  - For the storyguide, every book opens [the Armarium](help:armarium) and every device [the Custodia Mirabilium](help:custodia), at its row, held or unassigned. A search or filter hiding it is cleared.
   - For a player, a book or device opens the page of whoever holds it, at its row: a covenant's book in its Library, or a device among its holder's Enchanted Devices. One nobody holds isn't listed.
 - **Secrets, for the storyguide:** your Find also looks in each record's [Secrets](help:tab-secrets), last. A match there is marked "secret", with the words around it. A player's Find never does, and in [Player view](help:player-view) yours doesn't either.
 - **What the players don't know of** is never listed for a player or in Player view, nor named as where another record is.
@@ -786,14 +786,14 @@ Open it from its card at the top of the saga page's **Compendium** chapter, besi
 ### Books
 <!-- help: tab-armarium -->
 
-The Armarium's one list, [Books](help:section-armarium), with its filter above it and the chosen book's details below.
+The Armarium's one list, [Books](help:section-armarium), with its search and filters above it and the chosen book's details below.
 
 ### The books
 <!-- help: section-armarium -->
 
 Each row is a book: its Name, Type, Subject (the Art, Ability or spell it's on) and Holder. The Holder is the covenant, laboratory or character that has it, or Unassigned.
 
-**Filter:** choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**. The list's title counts what it shows, such as "Books (3 of 59)".
+**Search and filters:** the search box looks in each book's name, type, subject and holder. Choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**; each starts on "Any holder" and "Any type", and **Clear filters** puts them back. The list's title counts every book, and the count by the search box says how many are listed, such as "3 of 59". The filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
 
 <!-- tui -->
 **You type:** `a` adds a book with no owner, and `e` and `d` edit and delete the chosen one, in the same form as a library's. More's **Give** hands the chosen book to a covenant, laboratory or character.
@@ -831,14 +831,14 @@ Open it from its card at the top of the saga page's **Compendium** chapter, besi
 ### Enchanted Devices
 <!-- help: tab-custodia -->
 
-The Custodia's one list, [Enchanted Devices](help:section-custodia), with its filter above it and the chosen device's details below.
+The Custodia's one list, [Enchanted Devices](help:section-custodia), with its search and filters above it and the chosen device's details below.
 
 ### The devices
 <!-- help: section-custodia -->
 
 Each row is a device: its Name, Type (Invested, Lesser, Charged or Talisman), its first Effect and how many more ("+2 more"), and its Holder, or Unassigned. The details list every effect.
 
-**Filter:** choose a **Holder**, one record or **Unassigned**, and a **Type**.
+**Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, as in the Armarium; they are kept for the next time the app opens too.
 
 <!-- tui -->
 **You type:** `a` adds a device with no holder, and `e` and `d` edit and delete the chosen one, in the same form as on a holder's sheet. More's **Give** hands the chosen device to a covenant, laboratory or character.

@@ -1,6 +1,6 @@
 """The desktop's Armarium and Custodia Mirabilium (gui/stores.py): their
 cards on the saga page's Compendium, the storyguide's alone; the
-filter over each store's table, kept while the page is drawn again; and
+filter bar over each store's table, kept while the page is drawn again; and
 the row chosen shown in the inspector."""
 
 from __future__ import annotations
@@ -12,9 +12,10 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton
 from support import everything_saga
 
+from ars_magica_manager import page_lists as pls
 from ars_magica_manager import storage, stores, viewing
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.pages import SagaPage
@@ -74,17 +75,21 @@ def test_the_cards_are_the_storyguides_alone(app: QApplication) -> None:
     window.close()
 
 
+def _unassigned(page: StorePage) -> None:
+    """Choose Unassigned in the holder filter's drop-down."""
+    holder = page.bar.controls[pls.HOLDER]
+    assert isinstance(holder, QComboBox)
+    holder.setCurrentIndex(holder.findData(stores.UNASSIGNED_WORDS))
+
+
 def test_the_filter_narrows_the_table_and_is_kept(app: QApplication) -> None:
     window = _window()
     window.open_store(stores.ARMARIUM)
     page = window.page()
     assert isinstance(page, StorePage)
-    every = len(page.shown)
-    page.holder.setCurrentIndex(page.holder.findData(stores.UNASSIGNED))
+    _unassigned(page)
     # The sample's own unassigned book, and this one.
     assert [b.name for b in page.shown] == ["Loose", "Quires Lost"]
-    assert page.title is not None
-    assert page.title.text() == f"Books (2 of {every})"
     # Drawn again (as after any change), the filter stays.
     window.redraw()
     page = window.page()
@@ -94,7 +99,6 @@ def test_the_filter_narrows_the_table_and_is_kept(app: QApplication) -> None:
     assert page.codex.inspector.title.text() == "Quires Lost"
     words = {b.text().strip() for b in page.findChildren(QPushButton)}
     assert {"Add", "Edit", "Delete", "Give", "Change Owner"} <= words
-    StorePage.remembered.clear()
     window.close()
 
 
@@ -105,7 +109,6 @@ def test_the_custodia_lists_every_device(app: QApplication) -> None:
     assert isinstance(page, StorePage)
     names = [d.name for d in page.shown]
     assert "Quillwand" in names and "Wand" in names
-    page.holder.setCurrentIndex(page.holder.findData(stores.UNASSIGNED))
+    _unassigned(page)
     assert [d.name for d in page.shown] == ["Quillwand"]
-    StorePage.remembered.clear()
     window.close()

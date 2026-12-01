@@ -10,7 +10,6 @@ from typing import Any
 from textual.css.query import NoMatches
 
 from .... import books as bk
-from .... import lab_texts as lt
 from .... import library_holding as lh
 from .... import saga_content as sc
 from ....form_spec import DialogField
@@ -44,7 +43,6 @@ from ..prompts import (
     ConfirmScreen,
     _catalog_dialog,
     _hide_entry_dialog,
-    _lab_text_filter_dialog,
 )
 from ..sheets import (
     BOOK_SECTIONS,
@@ -242,20 +240,6 @@ class LibraryActions(WorkspaceBase):
         view = self._book_view()
         chosen = view.selected_book() if view is not None else None
         return chosen.id if chosen is not None else None
-
-    def action_filter_lab_texts(self) -> None:
-        """/ on a laboratory's Lab Texts: narrow the list by kind, Art,
-        level and whether its owner can read them."""
-        view = self._book_view()
-        if not isinstance(view, LabTextListView):
-            return
-
-        def handle_result(wanted: lt.Filter | None) -> None:
-            if wanted is not None:
-                view.set_filter(wanted)
-                self._refresh_laboratory_section(LAB_TEXTS_SECTION)
-
-        self.app.push_screen(_lab_text_filter_dialog(view.filter), handle_result)
 
     def _default_book_owner(self) -> str:
         """Owner a new book starts with: wherever it's being added from."""
