@@ -3,33 +3,10 @@
 
 The covenant sheet holds everything that belongs to the covenant as a
 whole: its attributes, people, possessions, money, library and history.
-<!-- tui -->
-It opens when you choose a covenant in the tree. Under the covenant's
-node, the tree lists its **Characters** and **Laboratories**, each with a
-sheet of its own.
-<!-- /tui -->
-<!-- gui -->
 It opens when you click the covenant's card on the saga's page. Its
 characters and laboratories have pages of their own. Their cards are in
 the **People** and **Laboratories** chapters, and clicking one opens it.
-<!-- /gui -->
 
-<!-- tui -->
-The top panel, with the covenant's name, stays in view above the tabs.
-The number keys `1` to `9` open the numbered tabs. The last, Secrets, is
-the storyguide's alone. Most tabs have a details panel docked at the
-bottom. Choose a row and it shows that row's figures, and its rules text
-and book page where there is one.
-
-More (`m`) on the top panel offers **In Creation / In Play**, which
-switches the covenant between being built and being played. While it's
-In Creation, More also offers the **Creation Worksheet**, which walks
-through building a covenant step by step. The same switch and worksheet
-are the buttons beside **Edit (e)** in the top panel. Export and Update
-from a File are in More there too. A familiar is bound on its magus or in
-their laboratory.
-<!-- /tui -->
-<!-- gui -->
 The header stays in view above the chapters. It shows the covenant's
 name, its Tribunal and season, the Aegis and the Living Conditions. Aura,
 Loyalty and Covenant Season are medallions in the saga's set. The aura's
@@ -40,8 +17,8 @@ The rail on the left lists the chapters: **Overview**, **Charter**,
 **People**, **Covenfolk**, **Laboratories**, **Library**, **Treasury**,
 **Inventory**, **Manors** (and **Projects** once one is begun),
 **Seasons**, **Diary**, **History**, [**Secrets**](help:tab-secrets),
-**Build** and **Manage**. The help below calls three of them by their
-terminal names. Covenfolk is Inhabitants, Treasury is Economics and
+**Build** and **Manage**. The help below calls three of them by older
+names. Covenfolk is Inhabitants, Treasury is Economics and
 Inventory is Possessions. Click a row or card and the inspector on the
 right shows its figures, and its rules text and book page where there is
 one.
@@ -55,7 +32,6 @@ Export, Update from a File and Delete. Each group of the People chapter
 or New Grog. The Laboratories chapter ends in New Laboratory. What they
 make belongs to the covenant. A familiar is bound on its magus or in
 their laboratory.
-<!-- /gui -->
 
 How much of a covenant is written down is its detail level:
 
@@ -69,12 +45,7 @@ upkeep, income, Loyalty and the seasons, though its magi still count
 toward its Tribunal's votes. **Promote** and **Demote** move it one
 level, and nothing is deleted. Promoting a sketch to Full moves it In
 Creation and opens the Creation Worksheet on what the sketch already has.
-<!-- tui -->
-Promote and Demote are in More (`m`) on the top panel.
-<!-- /tui -->
-<!-- gui -->
 Promote and Demote are in the **Manage** chapter.
-<!-- /gui -->
 
 A covenant may be the vassal of another, sworn to it by an oath. Choose
 its liege in **Vassal of** in the covenant's Edit, and write the oath's
@@ -91,10 +62,8 @@ the troupe" in its Edit). Other records' attitudes point at the player
 covenants. A covenant you make is played, and a sketch covenant usually
 isn't. Every list of covenants puts the player covenants first, each
 marked with ✦.
-<!-- gui -->
 On The Covenants their cards carry gold corners, and a divider stands
 before the rest.
-<!-- /gui -->
 
 **See also:** [Saga](help:saga), [Keys](help:keys),
 [Advancing a season](help:advance-season), [How to manage the covenant](help:guide-covenant).
@@ -102,16 +71,9 @@ before the rest.
 ### The top of the sheet
 <!-- help: section-cov-info -->
 
-<!-- tui -->
-The panel at the top of the sheet. Saga, Storyguide, Current Season and
-Current Year come from the saga and are shown dimmed. Change them on the
-saga, not here. Edit Covenant (`e`) types the rest:
-<!-- /tui -->
-<!-- gui -->
 The header at the top of the page, and **The Covenant** section at the
 start of the Charter chapter. The season shown comes from the saga, so
 change it there. **Edit Covenant** beside The Covenant types the rest:
-<!-- /gui -->
 
 - the name, Tribunal and Year Founded
 - the Aegis of the Hearth and its Penetration
@@ -133,12 +95,7 @@ used in the aging rolls at the end of the year. The Magi one is for magi
 and for nobles, meaning a Landed Noble, Knight or Gentleman/woman.
 Covenant Season decides how many points each inhabitant is worth in
 Economics. While the covenant is In Creation, the
-<!-- tui -->
-panel
-<!-- /tui -->
-<!-- gui -->
 header
-<!-- /gui -->
 also shows the Build Points spent.
 
 ## Sketch
@@ -168,12 +125,7 @@ Edit.
   them.
 
 Proxies are carried at each Tribunal meeting, not here.
-<!-- tui -->
-To promote a magus to a full character, open them in the tree.
-<!-- /tui -->
-<!-- gui -->
 Click a magus to see their statblock in the inspector.
-<!-- /gui -->
 
 ### What Matters
 <!-- help: section-cov-what-matters -->
@@ -206,14 +158,8 @@ creature. The record linked to lists this one in its own
 [Connections](help:section-connections), or under **Linked from** on a
 place's or creature's page. So a link is made once and shows from both
 ends.
-<!-- gui -->
 **Open** opens the record the chosen link points at. A book or a
 possession has no page of its own to open.
-<!-- /gui -->
-<!-- tui -->
-**Go To**, in More (`m`), lists the records the links point at, to open
-one.
-<!-- /tui -->
 
 ### Connections
 <!-- help: section-connections -->
@@ -243,13 +189,7 @@ A connection is changed where it's made. That's the faction's Members, a
 place's Tribunal's lands, the neighbour's Ruler or leader, the covenant's
 or laboratory's place, the Tribunal's gilds, or the Story Event's
 Concerns in the covenant's Diary.
-<!-- gui -->
 Click an underlined name to open its record. **Back** returns here.
-<!-- /gui -->
-<!-- tui -->
-Click a name to open its record, or press `m` (**Go To**) for a list of
-them all to choose from.
-<!-- /tui -->
 
 **See also:** [Following a record's links](help:record-links),
 [Links](help:section-links)
@@ -279,12 +219,7 @@ follow Ars Magica Definitive Edition, Chapter 6: Covenants.
 
 Free text about the covenant: where it is, what it looks like, its
 history.
-<!-- tui -->
-`e` opens it for editing.
-<!-- /tui -->
-<!-- gui -->
 **Edit Description** beside The Covenant opens it for editing.
-<!-- /gui -->
 Nothing on the sheet is worked out from it.
 
 ### Reputations
@@ -307,27 +242,13 @@ Inhabitants counts them (Covenants p. 40):
 ### Boons
 <!-- help: section-cov-boons -->
 
-<!-- tui -->
-The covenant's Boons, chosen from the catalogue with `a`. Edit one with
-`e` to give its detail and description, and to change what it names. The
-picker shows the highlighted Boon's rules, requirements and book under
-the list. The title shows the points they cost.
-<!-- /tui -->
-<!-- gui -->
 The covenant's Boons, chosen from the catalogue with **Add**. Edit one
 with **Edit** to give its detail and description, and to change what it
 names. The points they cost are under the title.
-<!-- /gui -->
 A long Boon or Hook, such as Chase or Infants, shows its summary in its
 details, and [Read in full](help:read-in-full) opens the whole of it.
-<!-- tui -->
-Press `m` for More and choose **Read in full**, or click the link at the
-foot of its details; in the Add list, press `F4`.
-<!-- /tui -->
-<!-- gui -->
 Click **Read in full** under its summary in the inspector, or under the
 preview in the Add list.
-<!-- /gui -->
 
 That total and the Hooks' total share one colour:
 
@@ -362,16 +283,9 @@ Reputations. The checks advise while a Prestige Boon has none.
 ### Hooks
 <!-- help: section-cov-hooks -->
 
-<!-- tui -->
-The covenant's Hooks, chosen from the catalogue with `a` and edited with
-`e`. The title shows the points they provide, coloured together with the
-Boons' total.
-<!-- /tui -->
-<!-- gui -->
 The covenant's Hooks, chosen from the catalogue with **Add** and edited
 with **Edit**. The points they provide are under the title, coloured
 together with the Boons' total.
-<!-- /gui -->
 A long Hook shows its summary, with [Read in full](help:read-in-full), as
 a long Boon does.
 
@@ -393,12 +307,7 @@ the checks say it's counted twice.
 <!-- help: hook-story -->
 
 Hooks are the troupe's story ideas (DE p. 181).
-<!-- tui -->
-More's **Suggest a Story** (`m`, `y`) on the Hooks
-<!-- /tui -->
-<!-- gui -->
 **Suggest a Story**, on the line under the Hooks' title,
-<!-- /gui -->
 takes one of the covenant's Hooks and proposes a story from it. Its title
 is drawn from the Hook's name and the detail typed on it. The panel shows
 what the Hook says, from its description as typed or the catalogue's.
@@ -414,12 +323,7 @@ The covenant's Charter of Covenant: the written oath its magi swear, and
 the bylaws that say what a member is entitled to, what they owe and what
 happens if they fail (Covenants p. 32). Its clauses are listed under the
 charter, and the chosen one shows in full
-<!-- tui -->
-in the details panel.
-<!-- /tui -->
-<!-- gui -->
 in the inspector.
-<!-- /gui -->
 A sketch covenant has this too, after its Overview, for the clauses that
 matter in play. Below the charter come the town charter of a Chartered
 Town Boon and the towns the covenant charters as a Charter Lord.
@@ -445,21 +349,6 @@ See [How to draw up and keep a charter](help:guide-charter).
 The charter's name, when it was sworn, its Official Seal, the members'
 seals, its preamble (the oath, or what the charter is for), and what the
 law makes of it.
-<!-- tui -->
-`e` opens **Edit Charter**. More (`m`) here offers:
-
-- **Seal the Charter**: a tick, season, year and standing for each of the
-  covenant's magi.
-- **Use a Template**, **Save as Template**, and **Forget a Template**
-  while the saga keeps one.
-- **End Membership**, while a magus expelled under it is still of the
-  covenant.
-
-The **Sealed by** line lists those who have sealed it, when, and any
-standing other than full member. The covenant's other magi are listed as
-not yet sworn, and the expelled are struck through.
-<!-- /tui -->
-<!-- gui -->
 **Edit Charter** changes its name, preamble, when it was sworn, its
 probation and its Official Seal. **Seal the Charter** sets which of the
 covenant's magi have sealed it, when and in what standing.
@@ -473,7 +362,6 @@ The seals run left to right, those still to swear last. They wrap onto
 further rows when there are more than the page is wide. **Use a
 Template**, **Save as Template**, **Forget a Template** and **End
 Membership** are its other buttons.
-<!-- /gui -->
 
 **Membership.** The charter lists its members, whose seals or signatures
 show they agree to it. There may be full and associate members, and a
@@ -540,21 +428,11 @@ it was agreed and its status:
   isn't kept.
 - **Broken**, struck through and dimmed, with when and how it was broken,
   and its censure.
-<!-- tui -->
-`a` adds a clause, `e` edits the chosen one and `d` deletes it after
-asking. More (`m`) on a clause not yet broken opens **Break a Clause**,
-which asks the season, the year and how it was broken. Its inspector
-shows the clause struck through as it will read. On a broken clause, More
-offers **Censure**, and **Charge at Tribunal** where the charter binds
-under the Peripheral Code.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** act on the chosen clause. **Break a
 Clause**, on a clause not yet broken, asks the season, the year and how
 it was broken. Its inspector shows the clause struck through as it will
 read. A broken clause has **Censure**, and **Charge at Tribunal** where
 the charter binds under the Peripheral Code.
-<!-- /gui -->
 A clause broken by mistake is mended with Edit. Set its status back.
 
 A clause may name the section of the charter it belongs to (Covenants pp.
@@ -630,7 +508,6 @@ Quaesitores.
 <!-- help: tab-cov-inhabitants -->
 
 Who lives at the covenant, and how loyal they are.
-<!-- gui -->
 This is the **Covenfolk** chapter. Loyalty shows four figures in a row:
 Base Loyalty, Modifiers, Loyalty Points and the Prevailing score. A line
 under them says what the score means and how many points the next one
@@ -647,7 +524,6 @@ Household comes next, with two ledgers:
 Click any figure or line and the Inspector shows its working and its
 rule. Money, for instance, lists each salary with its Loyalty points and
 what it does to Wages.
-<!-- /gui -->
 
 **You type:** the Loyalty choices (Equipment, Money, Pension,
 Familiarity, Actions and events, Magical Influence, and the Type of
@@ -712,12 +588,7 @@ from the Other Covenfolk list, by each entry's Covenant Role. The number
 needed is worked out from the points of everyone else. Each pair shows in
 the success colour when met and the error colour when not. Other People,
 typed with
-<!-- tui -->
-`e`,
-<!-- /tui -->
-<!-- gui -->
 **Edit Inhabitants** beside The Household,
-<!-- /gui -->
 is for anyone you don't want to list one by one. Total Inhabitants adds
 Other People to every list's headcount except Livestock.
 
@@ -726,12 +597,7 @@ Other People to every list's headcount except Livestock.
 
 Aging for Magi and for Mundane, and the numbers of Magic Laborers,
 Servants, Teamsters and Turbula, all typed with
-<!-- tui -->
-`e`.
-<!-- /tui -->
-<!-- gui -->
 **Edit Miscellaneous** beside The Household.
-<!-- /gui -->
 Magic Servants and Magic Teamsters lower the Servants and Teamsters
 needed, one each, since a device doing that work stands in for a person
 (DE p. 195; Covenants p. 68). The others are kept as a record.
@@ -742,16 +608,6 @@ needed, one each, since a device doing that work stands in for a person
 Every magus whose character sheet belongs to this covenant is listed
 automatically, with their House, year of birth and Gift from the sheet.
 You can also add a magus who has no sheet, typing those details yourself.
-<!-- tui -->
-`e` on a listed magus edits only the covenant's own notes about them. `d`
-on a listed magus doesn't delete anyone. It marks them as departed, so
-they stop counting as an inhabitant and leave the Seasons tab, while
-staying in the covenant on their sheet. `a` offers every magus of the
-saga who isn't on the list. One taken off earlier counts again, and one
-from another covenant moves here, after asking. More's **Restore** also
-brings a departed magus back.
-<!-- /tui -->
-<!-- gui -->
 **Edit** on a listed magus edits only the covenant's own notes about
 them. **Delete** on a listed magus doesn't delete anyone. It marks them
 as departed, so they stop counting as an inhabitant and leave the Seasons
@@ -759,7 +615,6 @@ chapter's lists, while staying in the covenant on their page. **Add**
 offers every magus of the saga who isn't on the list. One taken off
 earlier counts again, and one from another covenant moves here, after
 asking.
-<!-- /gui -->
 
 ### Companions
 <!-- help: section-inh-companion -->
@@ -770,25 +625,14 @@ Each can have a Responsibility and a Covenant Role. A Steward,
 Chamberlain, Turb Captain or Autocrat earns the covenant a Loyalty bonus
 of Presence plus the role's Ability, read from the character sheet. As
 with magi,
-<!-- tui -->
-`d` marks a listed companion as departed, and `a` (or More's
-**Restore**) brings them back.
-<!-- /tui -->
-<!-- gui -->
 **Delete** marks a listed companion as departed, and **Add** brings them
 back.
-<!-- /gui -->
 
 ### Specialists
 <!-- help: section-inh-specialist -->
 
 Covenfolk with a particular job.
-<!-- tui -->
-`a`
-<!-- /tui -->
-<!-- gui -->
 **Add**
-<!-- /gui -->
 first offers the covenant's grogs not yet on any list, or a new person
 with no sheet. A specialist can hold one of the Covenant Roles that earn
 a Loyalty bonus, as companions can. For one without a sheet, you type the
@@ -807,7 +651,6 @@ working on Books saves nothing but adds to Writing Materials.
 
 Specialists, craftspeople, the turb and other covenfolk count as here
 since the covenant's founding until someone joins them.
-<!-- gui -->
 **Recruit**, beside a list's Add, Edit and Delete, adds people to the
 line clicked: how many and the year they came. **Depart** takes people
 away. You choose which arrival they belong to (those here since the
@@ -831,7 +674,6 @@ the founding. A line whose people came in different years shows
 and when. Clicking one chooses its line. A year in italics is newcomers
 still growing used to the Gift. Click a line to see in the Inspector when
 each group arrived and how used to the Gift they are yet.
-<!-- /gui -->
 Newcomers dilute Familiarity until they grow used to the Gift (see
 Loyalty). Saves shows what each one saves a year. "(cap)" means the
 craft's cap on its cost cuts it. The cap is a share of that cost, rounded
@@ -876,9 +718,7 @@ Size and share. The book gives this for a menagerie's beasts (Hermetic
 Projects p. 123; Errata p. 82). The Definitive Edition's table (p. 190)
 counts horses and says nothing of other animals, so the app counts every
 animal this way.
-<!-- gui -->
 The Household's Inhabitants ledger lists them together as Animals.
-<!-- /gui -->
 
 ### Hounds
 <!-- help: section-inh-hound -->
@@ -909,14 +749,7 @@ have no rules of their own, so this is what makes them count. **Add a
 Stop** is offered only to a covenant with a Mobile Hook, or on
 Whereabouts once it shows. A covenant that never moves has no stops to
 log.
-<!-- tui -->
-More (`m`) on a mobile covenant offers **Add a Stop**. On Whereabouts,
-`a`, `e` and `d` add, edit and delete a stop, and More offers **Plan
-Route**.
-<!-- /tui -->
-<!-- gui -->
 Whereabouts has Add (Add a Stop), Edit, Delete and **Plan Route**.
-<!-- /gui -->
 
 A stop is a date and a Place of The Region with its level. Open water is
 a sea Place with no aura. The latest stop not after the saga's date is
@@ -977,14 +810,8 @@ Guest](help:guest-stay)). Each shows when they came, the last year of
 their stay, their yearly fee and **This Year**. This Year is *Due* while
 this year's fee is owed, and *Paid* once it is. A sketch covenant lists
 them on its Overview, while it has any.
-<!-- tui -->
-`e` edits the chosen guest's stay. More (`m`) on a guest who owes this
-year's fee opens **Pay the Fee**.
-<!-- /tui -->
-<!-- gui -->
 **Edit** opens the chosen guest's stay. **Pay the Fee**, on a guest who
 owes this year's fee, takes it.
-<!-- /gui -->
 
 **Pay the Fee** takes the year's vis from the guest's own, in the Art you
 choose, or takes their silver. It gives it to the covenant as Give does,
@@ -1007,30 +834,18 @@ the two a companion owes (Ars Magica Definitive Edition, Chapter 10:
 Assigning Seasons). It counts those in their Diary and those planned for
 the rest of the year. Each title counts how many are planned this season.
 The
-<!-- tui -->
-details panel
-<!-- /tui -->
-<!-- gui -->
 inspector
-<!-- /gui -->
 shows the chosen person's plan in full, then each season ahead. People
 marked departed in Inhabitants are left out.
-<!-- gui -->
 The Seasons chapter also draws a timeline of everyone's seasons below the
 lists. Click a season on it to read it in the inspector.
-<!-- /gui -->
 
 **You type:** each magus's and companion's plan for the season, and each
 grog's yearly update.
 
 **The app works out:** nothing here itself. When you
-<!-- tui -->
-press `t` to advance the season,
-<!-- /tui -->
-<!-- gui -->
 advance the season with **Advance Season**, under the chapters on the
 left,
-<!-- /gui -->
 every plan is worked out and applied. Someone with nothing planned gains
 nothing that season.
 
@@ -1054,44 +869,26 @@ At the end of Winter the year closes:
 
 The covenant's magi, each with what they have planned for each season of
 the year ahead, or "nothing".
-<!-- tui -->
-`a` or `e` opens the chosen magus's season plan for this season, the same
-dialog as on their own sheet. Its **Season** field plans one of the
-seasons ahead instead. `d` clears this season's plan, after asking.
-<!-- /tui -->
-<!-- gui -->
 **Plan** opens the season plan of the magus last clicked for this season,
 the same form as on their own page. Its **Season** field plans one of the
 seasons ahead instead. **Clear** clears this season's plan, after asking.
-<!-- /gui -->
 
 ### Companions
 <!-- help: section-cov-seasons-companion -->
 
 The covenant's companions and Mythic Companions, planned the same way as
 the magi. **Worked** counts their working seasons this year ("1 of 2").
-<!-- tui -->
-`a` or `e` plans the chosen companion's season and `d` clears the plan.
-<!-- /tui -->
-<!-- gui -->
 **Plan** plans the chosen companion's season and **Clear** clears the
 plan.
-<!-- /gui -->
 
 ### Grogs
 <!-- help: section-cov-seasons-grog -->
 
 The covenant's grogs. They aren't planned season by season, so the board
 shows "yearly" for their yearly update.
-<!-- tui -->
-`a` or `e`
-<!-- /tui -->
-<!-- gui -->
 **Plan**
-<!-- /gui -->
 sets up the chosen grog's yearly update. Its training, practice and
 exposure experience is applied at the end of Winter.
-
 
 ## Ahead for the covenant
 <!-- help: section-cov-ahead -->
@@ -1112,10 +909,8 @@ changed on that record.
 
 ## Possessions (Inventory)
 <!-- help: tab-cov-possessions -->
-<!-- gui -->
 
 This is the **Inventory** chapter.
-<!-- /gui -->
 
 What the covenant owns: land, sanctums, arms and armour, vis, other items
 and enchanted devices.
@@ -1162,12 +957,7 @@ rolls. An Excellent one gives her bonus there and to Lab Totals enchanting
 her (HP p. 63). Enchanting a Standard ship costs -1, a Shoddy one -3 (City
 & Guild p. 70).
 
-<!-- tui -->
-Choose a ship and press `m` for More:
-<!-- /tui -->
-<!-- gui -->
 Choose a ship, then the buttons beside Add, Edit and Delete:
-<!-- /gui -->
 
 - **Stress Check**, for a storm, fire, naval combat or a magical attack
   (HP p. 53). Roll a stress die + her captain's Profession + her quality
@@ -1304,26 +1094,14 @@ covenant's Raw Vis Stores and the Diary records the harvest. A source can
 be a **Contested** or **Dwindling Resource**, in pawns as a [source of
 income](help:section-eco-income) is in pounds. Once a contested one's
 security lapses, advancing asks whether it was secured.
-<!-- gui -->
 An unsettled source shows as contested income does in the Treasury: a
 red **!**, its Pawns struck through beside a 0, and its Standing.
 **Settle** records the story that secures it for five years.
-<!-- /gui -->
-<!-- tui -->
-An unsettled source shows as contested income does in the Treasury.
-Choose it, press `m` for More and choose **Settle** to record the story
-that secures it for five years.
-<!-- /tui -->
 
 With **Harvest vis by hand** on in the saga's settings, someone has to
 go and gather each source's vis: advancing the season no longer does it.
 In the source's own season, once a year, choose it and
-<!-- gui -->
 click **Harvest** beside Settle.
-<!-- /gui -->
-<!-- tui -->
-press `m` for More and choose **Harvest**.
-<!-- /tui -->
 The form is described in [Harvest a vis source](help:harvest-vis).
 Harvest is greyed out, saying why, in another season, once the source
 has been harvested this year, and while it is contested and unsettled.
@@ -1385,15 +1163,9 @@ Diary entry leaves the stores as they are.
 The covenant's raw vis, by Art, with where it's kept: the covenant
 itself, one of its laboratories or one of its characters. Harvests from
 the Vis Sources land here.
-<!-- tui -->
-More's [Give](help:give) sends pawns from the chosen store to another
-covenant, laboratory or magus, and both sides' Diaries record it.
-<!-- /tui -->
-<!-- gui -->
 **Give**, beside Add, Edit and Delete, sends the pawns of the store last
 clicked to another covenant, laboratory or magus ([Give](help:give)).
 Both sides' Diaries record it.
-<!-- /gui -->
 
 Tick **Infernal vis** on a store Hell has tainted, from a demon's corpse
 or an Infernal aura. A Ritual drawing on vis of its Arts then shows what
@@ -1460,23 +1232,12 @@ listed beneath it. The app works out a device's capacity, each effect's
 level and vis, and a Charged Item's charges. It warns when something
 doesn't add up, following Ars Magica Definitive Edition, Chapter 8:
 Laboratory.
-<!-- tui -->
-More offers:
-
-- **Instill an Effect** adds an effect to the chosen device. An invested
-  device takes any number, others only one.
-- **Use a Charge** takes a charge off the chosen Charged Item.
-- **Use an Effect** uses the chosen effect of an invested device or
-  lesser enchantment once.
-<!-- /tui -->
-<!-- gui -->
 Beside the section's title:
 
 - **Instill** adds an effect to the device last clicked. An invested
   device takes any number, others only one.
 - **Use Charge** takes a charge off the Charged Item last clicked.
 - **Use** uses the effect last clicked once.
-<!-- /gui -->
 
 See [Enchanted Devices](help:section-lab-devices) for what using an
 effect shows.
@@ -1492,12 +1253,7 @@ A covenant's great works (Hermetic Projects):
   or a Living Corpse (pp. 9-28, 77-118).
 
 Projects shows once a project is begun.
-<!-- tui -->
-Begin Project is in More on the covenant.
-<!-- /tui -->
-<!-- gui -->
 Begin Project is in Undertakings, in the Seasons chapter.
-<!-- /gui -->
 Deleting the last project hides it again.
 
 **See also:** [Possessions](help:tab-cov-possessions), [Economics](help:tab-cov-economics)
@@ -1661,12 +1417,7 @@ haunch, x4 the whole back (HP p. 130).
 Its state is Tamed (ticked, or its taming finished), Taming (its tamer's
 points so far), Young or Wild.
 
-<!-- tui -->
-**Tame a Beast**, in More, plans the chosen beast's taming.
-<!-- /tui -->
-<!-- gui -->
 **Tame a Beast** plans the chosen beast's taming.
-<!-- /gui -->
 Choose who tames it.
 
 - A magus's season is a Rego lab season of the beast's Form, in their
@@ -1858,7 +1609,6 @@ Each names its stage, when, who and the seasons spent.
 
 The covenant's yearly finances: what it earns, spends and saves, and what
 it has in store.
-<!-- gui -->
 This is the **Treasury** chapter. The year's income, expenditure and
 balance are at the top, then Wealth and the tables. A line under them
 says what settling any unsettled income would bring. When Wealth can't
@@ -1869,7 +1619,6 @@ this covenant's figures (DE pp. 195-196):
 - the magi giving up their comforts
 - letting covenfolk go
 - neglecting a whole category.
-<!-- /gui -->
 
 **You type:** Wealth, the sources of income, Tithes, Inflation and
 Sundry, Magic savings, Emergency Savings, and a note on any row.
@@ -1898,25 +1647,17 @@ to +3 or more, rounded up. So two companions raised from 0 to +2 cost 18,
 not 6.
 
 Also on the left is Wealth, the pounds in store, which you type with
-<!-- tui -->
-`e`. **Give Silver** (More, `m`) gives pounds to a character or another
-covenant ([Give](help:give)).
-<!-- /tui -->
-<!-- gui -->
 **Edit** beside Wealth. **Give Silver**, beside it, gives pounds to a
 character or another covenant ([Give](help:give)).
-<!-- /gui -->
 On the right are Total Income, the expenditure before and after cost
 savings, and the Surplus/Deficit, which goes into Wealth when the year
 closes (see [Seasons](help:tab-cov-seasons)).
 
-<!-- gui -->
 Wealth also shows **Can Afford**, the rule of thumb that a covenant can
 afford about a point of inhabitants for each pound of income (DE p. 191).
 It also shows what next year's Inflation will rise by. The points sit
 under their own heading, **What the Year Is Reckoned On**, since they
 aren't money.
-<!-- /gui -->
 
 ### Land Works
 <!-- help: section-eco-land -->
@@ -1925,9 +1666,7 @@ The covenant's works of shaping the land (Transforming Mythic Europe pp.
 53-77), as More's Shape the Land on Sources of Income plans them. Each
 project shows its Rituals in order, ticked (✔) once a magus's Shape the
 Land season has cast it, and the manors settled on its new land.
-<!-- gui -->
 The section shows once a project is planned.
-<!-- /gui -->
 
 ### Sources of Income
 <!-- help: section-eco-income -->
@@ -1940,7 +1679,6 @@ income. A source can be marked as one of these:
   secures it for five years (DE p. 181).
 - **Dwindling Resource**. At the end of each year it loses a tenth of the
   income it gave when it began dwindling, so it's gone after ten years.
-<!-- gui -->
 
 An unsettled source carries a red **!**, its Income struck through with
 the 0 it gives beside it. Standing says what contests it. **Settle**,
@@ -1948,15 +1686,8 @@ beside the section's title, records the story that ended it: the year,
 and what settled it. Income comes back at once, Standing says when it's
 secured through, and the Diary records it. When that year passes, the
 mark returns.
-<!-- /gui -->
-<!-- tui -->
-More's **Improve Income** applies one year's Income Modification to the
-chosen source.
-<!-- /tui -->
-<!-- gui -->
 **Improve**, beside the section's title, applies one year's Income
 Modification to the source last clicked.
-<!-- /gui -->
 Pick an effect, see the projected income, and confirm to set the new
 income and record a note.
 
@@ -1986,19 +1717,11 @@ out from the points of inhabitants, laboratories and weapons and armour.
   each penny a day paid to professional soldiers, typed on the Wages row,
   and half Wages for each pensioner.
 - Building Boons add to Buildings.
-<!-- tui -->
-
-`e` on those rows edits only their note. Tithes, Inflation and Sundry are
-typed with `e`, and Sundry is at least 1 pound a year. The details panel
-shows how the chosen row was worked out.
-<!-- /tui -->
-<!-- gui -->
 
 **Edit** on those rows edits only their note. Tithes, Inflation and
 Sundry are typed with **Edit**. Sundry is at least 1 pound a year, before
 the year's purchases. The table gives each row's cap per craft, what it
 costs after savings, and how it's reckoned. The inspector has the rule.
-<!-- /gui -->
 
 Writing Materials cost a pound a year for every magus, scribe, bookbinder
 and illuminator (DE p. 194). That counts magi, craftspeople working on
@@ -2006,7 +1729,7 @@ Books, and specialists whose Ability or responsibility names a scribe,
 bookbinder, illuminator or copyist. A scribe is a specialist (DE p. 190).
 
 ### The Year's Purchases
-<!-- help: section-eco-purchases; gui -->
+<!-- help: section-eco-purchases -->
 
 What the covenant has bought this year. **Buy from Goods** picks a priced
 good from the Goods catalog, then its quality and how much. **Add**
@@ -2061,12 +1784,7 @@ with magic leaves farmers, millers and carters without their trade (pp.
 **Emergency Savings** is money drawn from Wealth to cover a deficit.
 While the covenant runs at a deficit the row says so, or says the
 covenant is broke when Wealth can't cover it.
-<!-- tui -->
-`e`
-<!-- /tui -->
-<!-- gui -->
 **Edit**
-<!-- /gui -->
 on it first asks a question: **Draw from Wealth** draws the deficit, or
 as much as Wealth holds, and **Edit Emergency Savings** opens the row's
 form to type the savings yourself.
@@ -2114,12 +1832,7 @@ laboratories and its characters.
 **You type:** each book and its details.
 
 **The app works out:** the counts in the
-<!-- tui -->
-Summary,
-<!-- /tui -->
-<!-- gui -->
 shelf headings,
-<!-- /gui -->
 where each book is kept, and each book's Build Point cost, shown in its
 details. Lab Texts and Casting Tablets are bought as a pool, at 1 and 2
 Build Points per 5 levels of the library's total. So their details show
@@ -2132,20 +1845,6 @@ the pool, with any levels bought but not yet used.
 ### Summary
 <!-- help: section-lib-summary -->
 
-<!-- tui -->
-How many books the library holds, by type: Summae and Tractatus, each
-split into Ability and Art, then Lab Texts, Casting Tablets, Other and
-the total. It's worked out from the list below and can't be edited. But
-`a` here adds a book, and More's **Import** reads books from a CSV file,
-as on the Books list.
-
-**Research** counts the subjects the library aids research on, when a
-magus looks up a fact with an Intelligence + Ability roll and the
-library's bonus (Covenants, Use: Research). A book's details panel gives
-its subject's bonuses. More's **Set Up Research Library** sets the
-library's bonus for
-<!-- /tui -->
-<!-- gui -->
 The Library has no summary of its own. The books stand on shelves by
 type, each shelf headed with how many it holds.
 
@@ -2154,7 +1853,6 @@ Intelligence + Ability roll and the library's bonus (Covenants, Use:
 Research). A book's details in the inspector give its subject's bonuses.
 **Set Up Research Library**, a button on the Library beside Import, sets
 the library's bonus for
-<!-- /gui -->
 each subject it has a book on, from None to +5 (a few books, a
 respectable collection, a broad and deep one, specialized, peerless).
 Under each, what the library holds on it is a guide.
@@ -2182,15 +1880,9 @@ shared library has no book on counts for nothing.
 The library read a subject at a time: one row for each Art, Ability or
 spell Mastery that a summa or tractatus at the covenant is on, Arts in
 Hermetic order (Techniques, then Forms), then Abilities, then Mastery.
-<!-- tui -->
-It's a section under Books, open when the desktop Library was last shown
-by subject.
-<!-- /tui -->
-<!-- gui -->
 **Show: Shelves · By subject** under the Library's title switches
 between the shelves and this list, and the Library opens on the one you
 chose last, in every saga.
-<!-- /gui -->
 
 Each row gives the subject's **Holding** (its Level and Quality, see
 Books), its best summa, how many summae and tractatus the shared library
@@ -2199,38 +1891,21 @@ no summa has no Holding and is greyed: a gap to fill. Without the Large
 Library rule, the Holding is just the best summa's Level and Quality.
 
 Choose a row to see the subject in the
-<!-- tui -->
-details panel:
-<!-- /tui -->
-<!-- gui -->
 inspector:
-<!-- /gui -->
 the Holding and what a season studying it gives, the research bonus and
 what makes it up, every book on it with what it does for the Holding,
 and what a season's reading would give each magus and companion.
 
-<!-- tui -->
-`a` here adds a book that starts as a summa on the chosen subject.
-<!-- /tui -->
-<!-- gui -->
 **Add** starts a book as a summa on the chosen subject, and **Set Up
 Research Library** opens on it.
-<!-- /gui -->
 
 ### Books
 <!-- help: section-lib-books -->
 
-<!-- tui -->
-One list of every book at the covenant, with its Type, Subject, Level,
-Quality and Location. The Location is "Covenant Library", the
-laboratory, or the character who owns it.
-<!-- /tui -->
-<!-- gui -->
 Every book at the covenant stands on the Library's shelves: Summae,
 Tractatus, Laboratory Texts, Casting Tablets and Other Books. A summa is
 as tall as its level. Click a book to see its figures and its Owner in
 the inspector, whether the covenant, a laboratory, or a character.
-<!-- /gui -->
 
 A summa's or tractatus's details end with a block on the covenant's
 library in its subject, headed with both, as "Dammërstein's Vim
@@ -2251,21 +1926,13 @@ line says which this book is: the best summa (and how many of the others
 add to it), adds to its Level or Quality, or adds nothing and why. A
 subject with no summa has no Holding. A book added here belongs to the
 covenant.
-<!-- tui -->
-Space or Ctrl+click marks several books. With books marked, `d` deletes
-them all and `e` changes only their owner. More's **Import** reads books
-from a CSV file into this covenant's library, showing a preview before
-anything is added.
-<!-- /tui -->
-<!-- gui -->
+
 **Add**, **Edit** and **Delete** beside the Library's title act on one
 book, the one last clicked on the shelves. With more than one book,
 **Change Owner** there gives the books you tick one new owner. Deleting
-several books at once isn't offered on the desktop yet, so use the
-terminal version. **Import**, a button on the Library, reads books from a
+several books at once isn't offered yet. **Import**, a button on the Library, reads books from a
 CSV file into this covenant's library, showing a preview before anything
 is added.
-<!-- /gui -->
 
 **Mastery books.** A book on a spell's Mastery is an Ability summa or
 tractatus whose Ability is **Mastery: {spell}**, with the spell's name
@@ -2275,9 +1942,6 @@ typed in the detail. It's read into that spell's Mastery (DE pp.
 **Codices.** A **codex** is one tome binding several books together, such
 as a summa and a tractatus on related subjects. Choose it in a book's
 **Codex** field, or a new one.
-<!-- tui -->
-The books of a codex are listed together, each name starting with a bar.
-<!-- /tui -->
 Each book in it is still studied on its own, but only one reader can use
 the codex in a season. Its books are always kept together, so changing
 one book's owner moves the whole codex.
@@ -2470,13 +2134,8 @@ showed don't really exist. They count the same way. Take what vanished
 off where it's kept.
 
 **You type:** each entry, with
-<!-- tui -->
-`a`, `e` and `d` on the list.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** beside the Diary's title. Edit and
 Delete act on the entry last clicked.
-<!-- /gui -->
 
 **The app works out:** the order of the entries, the stories told
 against each [Hook](help:section-cov-hooks), and the points of Hidden or
@@ -2514,25 +2173,15 @@ under Now and ahead.
 ### History
 <!-- help: section-cov-history -->
 
-<!-- tui -->
-`a` writes a new entry in the covenant's Diary. `e` changes the chosen
-entry where it's written, in the Diary, a place's diary or Ahead's
-calendar. `d` leaves it out of the history, and it stays where it's
-written.
-<!-- /tui -->
-<!-- gui -->
 **Add** writes a new entry in the covenant's Diary. **Edit** changes the
 chosen entry where it's written, in the Diary, a place's diary or Ahead's
 calendar. **Delete** leaves it out of the history, and it stays where
 it's written.
-<!-- /gui -->
 An entry left out is known by its date and words, so if its words change
 later it comes back.
-<!-- gui -->
 The chips above the list, one for each record the history reads from,
 hide or show that record's entries. Click one to read only the Founders'
 story, say. An entry another shown record keeps too still shows.
-<!-- /gui -->
 
 ### What It Shows
 <!-- help: section-cov-history-view -->
@@ -2543,9 +2192,7 @@ ticked in this block's Edit. Then they're listed at the history's foot,
 and Delete on one puts it back. The same Edit has a tick for each record
 the history reads from. Untick one to hide its entries. Both are kept
 with the covenant.
-<!-- gui -->
 The chips above the list do the same as those ticks.
-<!-- /gui -->
 
 ### Eras
 <!-- help: section-cov-eras -->
@@ -2706,14 +2353,8 @@ never lies on a colour, nor a metal on a metal. The form warns of a
 charge that breaks it, which is allowed, and of one in the same tincture
 as its field, which can't be seen.
 
-<!-- tui -->
-Open it with More (`m`) and Arms on the covenant or neighbour itself. Its
-blazon shows in the record's panel and on its card in the Region.
-<!-- /tui -->
-<!-- gui -->
 Edit Arms in the Arms section opens it. The section is on a covenant's
 Charter or Sketch, and on a neighbour's Standing. A covenant's Charter
 also shows the arms of the other covenants of its Tribunal.
-<!-- /gui -->
 
 **See also:** [Covenant sheet](help:covenant)

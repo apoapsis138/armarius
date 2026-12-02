@@ -11,14 +11,8 @@ For each Ability and Art the app keeps only the experience points (xp). The scor
 - An Ability needs 5 xp for score 1, 15 for 2, 30 for 3, 50 for 4 and 75 for 5.
 - An Art needs 1 xp for score 1, 3 for 2, 6 for 3, 10 for 4 and 15 for 5.
 
-<!-- tui -->
-1. **Open the Abilities.** Open the character from their covenant's Characters group in the tree and press `2` for the [Abilities tab](help:tab-abilities). Each Ability shows its Score, and its XP as the total so far over the total the next score needs, for example "50/75".
-2. **Open the Arts.** For a magus, press `4` for the Hermetic Magic tab. [Magical Arts](help:section-arts) shows each Technique and Form with its Score and XP.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the Abilities.** Open the character's sheet (click their card in the covenant's **People** chapter) and choose [Abilities](help:tab-abilities) in the rail. Each Ability shows its Score, and its Experience as the total so far over the total the next score needs, for example "50 / 75 xp".
 2. **Open the Arts.** For a magus, choose **Hermetic Magic** in the rail. [Magical Arts](help:section-arts) shows each Technique and Form with its Score and Experience.
-<!-- /gui -->
 
 A spell's Mastery is the exception. Its score and xp are both typed, and xp gained in a season only ever raises the score.
 
@@ -57,12 +51,7 @@ A Virtue or Flaw made under House Rules is text only, so adjust its effect by ha
 ### Planning the season
 <!-- help: guide-advancement-planning -->
 
-<!-- tui -->
-1. **Open Plan Season.** On the character's sheet, open the Planning tab (`6` for a magus, `5` for anyone else) and press `e` in the [This Season](help:section-char-season) section. [Plan Season](help:plan-season) opens for the current season. A covenant's [Seasons tab](help:tab-cov-seasons) opens the same form for anyone in its Magi or Companions list.
-<!-- /tui -->
-<!-- gui -->
 1. **Open Plan Season.** On the character's sheet, choose **Planning** in the rail and click **Plan** (or **Edit**) in the [This Season](help:section-char-season) section. [Plan Season](help:plan-season) opens for the current season. A covenant's [Seasons](help:tab-cov-seasons) chapter opens the same form for anyone in its Magi or Companions list.
-<!-- /gui -->
 2. **Choose the activity.** Choose the **Activity**, then fill in what it asks. That may be **Experience in**, a **Book**, a **Teacher / master**, a **Source Quality**, **Vis from**, a **Stress die** (left empty, it's rolled) or **Months lost (0-3)**.
 3. **Check the line above Save.** It shows what each subject gains, or why Save refuses the plan (see [The line above Save](help:plan-season-preview)).
 4. **Save.** Choose **Save**. The This Season section now shows the plan and what it'll give.
@@ -97,12 +86,7 @@ The Advancement Total is the Source Quality plus or minus the Virtues and Flaws 
 
 A character with a Wound Penalty of -3 to -5 has the Advancement Total halved, before Affinity and the Gain Limit, and one at -6 or worse can do nothing productive (DE p. 405). The book halves it only when the penalty lasts a month or more of the season. The app halves it whenever the character's wounds give that penalty when the season is worked out.
 
-<!-- tui -->
-Grogs aren't planned season by season. On a grog's Planning tab, `e` sets up their [yearly update](help:grog-year), applied in Winter.
-<!-- /tui -->
-<!-- gui -->
 Grogs aren't planned season by season. In a grog's Planning chapter, **Yearly Update** sets up their [yearly update](help:grog-year), applied in Winter.
-<!-- /gui -->
 
 ### Seasons ahead
 <!-- help: guide-advancement-ahead -->
@@ -110,35 +94,20 @@ Grogs aren't planned season by season. In a grog's Planning chapter, **Yearly Up
 A plan for a season ahead starts from the character as the seasons planned before it will leave them (see [Seasons Ahead](help:section-char-ahead)). Nothing in the saga changes until those seasons are really advanced. So a magus who reads an Ignem summa in Spring and invents an Ignem spell in Summer sees the Summer's Lab Total with the higher Ignem, and a second season on the same summa starts from the xp the first leaves.
 
 - **Where it shows**: the details under Seasons Ahead, the line above Save in [Plan Season](help:plan-season) for a season ahead, the laboratory's [Planning](help:tab-lab-planning) and its lab work form, and the character's calendar, where each planned season says what it's expected to give.
-<!-- tui -->
-- **The calendar** is the [Calendar](help:section-char-calendar) section at the bottom of the character's Planning tab.
-<!-- /tui -->
-<!-- gui -->
 - **The calendar** is Seasons, at the top of the character's [Diary](help:tab-diary). A planned season's pill gives its expected result after its activity, and clicking it shows it in the inspector.
-<!-- /gui -->
 - **A die not rolled yet**, such as a search's, counts as gaining nothing. Once the season is played, the later ones are worked out again from what it really gave.
 - **Not counted**: the year's end, the covenant's upkeep, anything the storyguide adds, and seasons nobody planned. The saga's [default](help:advance-unplanned) for those is only filled in when the season is advanced.
 
 ### When the season is advanced
 <!-- help: guide-advancement-applying -->
 
-<!-- tui -->
-1. **Advance the season.** Press `t` anywhere in the workspace, and read the [Advance Season](help:advance-season) confirmation.
-<!-- /tui -->
-<!-- gui -->
 1. **Advance the season.** Click the **Advance Season** card at the foot of the chapters on the left, and read the [Advance Season](help:advance-season) confirmation.
-<!-- /gui -->
 2. **Confirm.** Choose Advance and answer any questions it asks.
 
 Every plan is worked out from the saga as it stood, then applied (see [How the season is applied](help:advance-season-apply)). So xp gained this season doesn't change this season's other results. Then, for each character:
 
 - The xp is added to the Ability, Art or Mastery, and the score follows.
-<!-- tui -->
-- An entry is written on their [Diary tab](help:tab-diary), named for what the season was on with the xp gained, and listing the working and the rule.
-<!-- /tui -->
-<!-- gui -->
 - An entry is written in their [Diary](help:tab-diary) chapter, named for what the season was on with the xp gained, and listing the working and the rule.
-<!-- /gui -->
 - Vis studied is taken from the pool chosen, and a tractatus read is marked as read.
 
 The [Season Summary](help:season-summary) then shows what everyone gained.
@@ -166,30 +135,15 @@ When Winter is advanced, the app also does the following, each written in the ch
 - **Age Quickly** and **Demonic Blood** age by an effective age that grows two years a year, with two rolls a year. It runs from birth for Demonic Blood, and from the year Age Quickly began. A Longevity Ritual's vis uses it too (DE pp. 76, 119).
 - **Twilight**: nobody lost in Twilight ages (DE p. 229).
 - **The result** adds apparent age, Aging Points and Decrepitude. When a Characteristic has more Aging Points than its score, ignoring any minus sign, it falls by 1, never with Unaging or Demonic Blood. The Decrepitude score follows from the points.
-<!-- tui -->
-- **A Crisis** is rolled and the survival roll reported for the storyguide, with Mild Aging's +3 and what a physician's Int + Medicine against 6 adds (DE p. 392). A Longevity Ritual sees the character through it and then ends, and the next season is spent recovering. All of this shows in [Aging & Warping](help:section-aging) on the Description tab (`1`).
-<!-- /tui -->
-<!-- gui -->
 - **A Crisis** is rolled and the survival roll reported for the storyguide, with Mild Aging's +3 and what a physician's Int + Medicine against 6 adds (DE p. 392). A Longevity Ritual sees the character through it and then ends, and the next season is spent recovering. All of this shows in the [Aging](help:section-aging) section of the Description chapter.
-<!-- /gui -->
 
-<!-- tui -->
-**Wizard's Twilight**: gaining 2 or more Warping Points from one event takes a magus to the edge of Twilight, which the app rolls at once. It does this for the Warping of a laboratory Disaster (for anyone in the laboratory whose Arts are opened, an apprentice too), for a botch studying vis (a Warping Point for each zero on the botch dice), and for points typed in **Gain Warping Points now** on the Aging & Warping form.
-<!-- /tui -->
-<!-- gui -->
 **Wizard's Twilight**: gaining 2 or more Warping Points from one event takes a magus to the edge of Twilight, which the app rolls at once. It does this for the Warping of a laboratory Disaster (for anyone in the laboratory whose Arts are opened, an apprentice too), for a botch studying vis (a Warping Point for each zero on the botch dice), and for points typed in **Gain Warping Points now** on the Aging section's form.
-<!-- /gui -->
 
 The roll to avoid it adds the Vim Form Bonus, Vim / 5 rounded up. If the magus enters Twilight, comprehending it shortens it a step on the table for each point Intelligence + die beats the Twilight's total. Below two minutes, it lasts a moment. A botched comprehension lengthens it a step for each zero. Both sides roll 1 + the points as botch dice, and a botch on the Twilight's side leaves only 0 to beat (DE p. 228).
 
 The Diary records how long it lasts and the extra Warping Points. If it lasts a season or more, no season can be planned for them until it ends. The storyguide chooses its effects, which the Diary sizes from all the points gained: twice that in xp, a Virtue or Flaw from 7 points, or spells of that many magnitudes (DE pp. 229-230).
 
-<!-- tui -->
-**Confidence**: the Confidence Score and Confidence Points are typed in the character's top panel (`e`).
-<!-- /tui -->
-<!-- gui -->
 **Confidence**: the Confidence Score and Confidence Points are typed with **Edit** in the character's header (Edit Character Info).
-<!-- /gui -->
 
 The app checks the starting Confidence during creation but never changes it in play. A point spent adds 3 to a roll, after the roll if you like, up to the Confidence Score in points. It's never spent on a botch or a season's roll, and spent points are gone. At the end of a session the storyguide gives a point each for a personal goal, a group goal, a difficult task, entertaining roleplaying and a bonus, usually two or three. The Score rises only after years-long events (DE p. 29).
 
@@ -198,22 +152,12 @@ The app checks the starting Confidence during creation but never changes it in p
 
 For experience gained outside the planned seasons, or to correct a figure:
 
-<!-- tui -->
-1. **Edit an Ability.** On the Abilities tab, highlight it and press `e`. Type the total **XP**, not the xp gained, and the **Specialty**. The score and the total XP the next score needs show as you type. `a` adds a new Ability from the catalog.
-2. **Edit the Arts.** On the Hermetic Magic tab, press `e` in Magical Arts. Edit Arts shows all fifteen Arts. Type each one's total XP, and its score and the total XP the next score needs show beside it as you type.
-3. **Edit a Mastery.** In [Known Spells](help:section-known-spells), highlight the spell and press `e`.
-4. **Edit Aging and Warping.** On the Description tab, press `e` in Aging & Warping to change Decrepitude, the Effects of Aging, the Warping Score and Warping Points.
-
-A change made by hand writes no Diary entry. Press `a` on the Diary tab to record one if you want it kept.
-<!-- /tui -->
-<!-- gui -->
 1. **Edit an Ability.** In the Abilities chapter, click it and then **Edit**. Type the total **XP**, not the xp gained, and the **Specialty**. The score and the total XP the next score needs show as you type. **Add** adds a new Ability from the catalog.
 2. **Edit the Arts.** In the Hermetic Magic chapter, click **Edit** beside Magical Arts. Edit Arts shows all fifteen Arts. Type each one's total XP, and its score and the total XP the next score needs show beside it as you type.
 3. **Edit a Mastery.** In [Known Spells](help:section-known-spells), click the spell and then **Edit**.
 4. **Edit Aging and Warping.** In the Description chapter, click **Edit** beside Aging to change Decrepitude, the Effects of Aging, the Warping Score and Warping Points.
 
 A change made by hand writes no Diary entry. Click **Add** in the Diary chapter to record one if you want it kept.
-<!-- /gui -->
 
 ### What the app does for you
 <!-- help: guide-advancement-app -->
@@ -232,17 +176,6 @@ Your magus wants a new Ignem spell by midsummer, and a Gifted companion could le
 ### The laboratory's Planning
 <!-- help: guide-lab-planning-tab -->
 
-<!-- tui -->
-Lab work is planned on the [laboratory sheet](help:laboratory), not the magus's own sheet. The laboratory needs a magus as its owner first, so set the owner with `e` on the top panel.
-
-A magus with no laboratory yet plans **Set up a new laboratory** (under Order & covenant) on their own Planning tab (see [A new laboratory](help:advance-new-lab)). One taking over a laboratory with no owner, such as a dead magus's or a covenant's spare, plans **Take over the laboratory** there and chooses it in **Laboratory**, and the Predecessor may linger (Covenants p. 118; see [Activities offered](help:plan-season-activities)).
-
-1. **Open the laboratory.** In the tree, open the covenant's Laboratories group and choose the laboratory. Press `1` for the [Planning tab](help:tab-lab-planning).
-2. **Read the seasons.** The list shows the owner's seasons from the current one on. Planning lab work on a season marked "on (name)'s sheet" replaces that plan.
-3. **Highlight a season.** The details panel shows its plan and its Lab Total line by line, or, in red, why it can't be done. A later season's Lab Total counts the seasons planned before it (see [Seasons ahead](help:guide-advancement-ahead)).
-4. **Plan, start or clear.** Press `e` to plan lab work for that season, `a` to invent a new spell from a blank design, or `d` to clear the season's plan.
-<!-- /tui -->
-<!-- gui -->
 Lab work is planned on the [laboratory sheet](help:laboratory), not the magus's own sheet. The laboratory needs a magus as its owner first, so set the **Owner** with **Edit** in the laboratory's header.
 
 A magus with no laboratory yet plans **Set up a new laboratory** (under Order & covenant) in their own Planning chapter (see [A new laboratory](help:advance-new-lab)). One taking over a laboratory with no owner, such as a dead magus's or a covenant's spare, plans **Take over the laboratory** there and chooses it in **Laboratory**, and the Predecessor may linger (Covenants p. 118; see [Activities offered](help:plan-season-activities)).
@@ -252,25 +185,15 @@ A magus with no laboratory yet plans **Set up a new laboratory** (under Order & 
 3. **Read the seasons.** The list shows the owner's seasons from the current one on. Planning lab work on a season marked "on (name)'s sheet" replaces that plan.
 4. **Click a season.** The inspector on the right shows its plan and its Lab Total line by line, or, in red, why it can't be done. A later season's Lab Total counts the seasons planned before it (see [Seasons ahead](help:guide-advancement-ahead)).
 5. **Plan, start or clear.** Click **Plan** to plan lab work for that season, **New Spell** to invent a new spell, or **Clear** to clear the season's plan.
-<!-- /gui -->
 
 ### Planning the work
 <!-- help: guide-lab-planning-invent -->
 
-<!-- tui -->
-`e` and `a` open the [Invent Spell screen](help:invent-spell), titled with the work, the magus, the laboratory and the season. Despite its name it plans every kind of lab work.
-
-1. **Choose the work.** Choose the **Lab work** (see [Lab work](help:invent-spell-activity)). The screen shows only the fields that work needs.
-2. **Start from a spell.** To invent a variant of a spell, choose it in **Start from** (see [Starting from a spell](help:invent-spell-start)).
-3. **Fill in the design.** Fill in the [design](help:invent-spell-design). The level is worked out below it.
-<!-- /tui -->
-<!-- gui -->
 **Plan** and **New Spell** open the lab work form in a window of its own (see [Invent Spell screen](help:invent-spell)), titled with the work, the magus, the laboratory and the season. It plans every kind of lab work.
 
 1. **Choose the work.** Choose the **Lab work** (see [Lab work](help:invent-spell-activity)). The form shows only the fields that work needs.
 2. **Start from a spell.** To invent a variant of a spell, choose it in **Start from** (see [Starting from a spell](help:invent-spell-start)).
 3. **Fill in the design.** Fill in the [design](help:invent-spell-design). The level is worked out in the line under the fields.
-<!-- /gui -->
 4. **Or invent from a Lab Text.** Choose **Invent from a Lab Text** and the **Lab Text**. Texts the magus can't read yet are marked, for example "(can't read: decode first)".
 5. **Choose whose vis** in **Vis**, and for enchanting and familiar work, how many pawns are of each Art (see [Lab work](help:invent-spell-activity)).
 6. **Tick the modifiers.** Under Lab work, tick what applies: **Similar spell known**, a **Magical Focus** or Magic Theory Specialty (shown only if the magus has one), **Days away** and **Other modifiers**. A magus with Potent Magic, Cyclic Magic, Environmental Magic Condition, Planetary or Celestial Magic, or Hermetic Alchemy sees its option too (see [Lab Total](help:invent-spell-total)).
@@ -278,53 +201,30 @@ A magus with no laboratory yet plans **Set up a new laboratory** (under Order & 
 ### The Lab Total and when it finishes
 <!-- help: guide-lab-planning-total -->
 
-<!-- tui -->
-As you type, the [Lab Total](help:invent-spell-total) panel lists every term: Technique and Form (each the lower of the Art and its requisites), Intelligence, Magic Theory, the aura, the laboratory's General Quality, Specializations and Virtues, and the options above. Beside it, [When](help:invent-spell-when) says what the season achieves.
-<!-- /tui -->
-<!-- gui -->
 As you type, the line under the fields gives the [Lab Total](help:invent-spell-total) and every term: Technique and Form (each the lower of the Art and its requisites), Intelligence, Magic Theory, the aura, the laboratory's General Quality, Specializations and Virtues, and the options above. After it, [When](help:invent-spell-when) says what the season achieves.
-<!-- /gui -->
 
 - **Inventing a spell** is done when the season's points, the Lab Total less the level, reach its level (see [When](help:invent-spell-when)).
 - **Inventing from a Lab Text** takes one season, if the Lab Total is at least the spell's level. So does **learning spells from a teacher**. See [Lab work](help:invent-spell-activity) for **More Lab Texts** and the teacher's limits.
 - **A General spell's Lab Text** (Aegis of the Hearth, Wizard's Communion, the Wards) teaches the level the text records. Set its **Level** on the Lab Text, or the form says so and won't schedule it. When the season is applied, the magus gets a version of their own at that level, with the text named as its source, and their new Lab Text teaches that version (DE pp. 226, 313).
 
-<!-- tui -->
-To compare Lab Totals before choosing, press `2` for the [Lab Totals tab](help:tab-lab-totals). It shows the owner's total for every Technique and Form in this laboratory, the Base Lab Total they share, and what each activity adds.
-<!-- /tui -->
-<!-- gui -->
 To compare Lab Totals before choosing, choose [Lab Totals](help:tab-lab-totals) in the laboratory's rail. It shows the owner's total for every Technique and Form in this laboratory, the Base Lab Total they share, and what each activity adds.
-<!-- /gui -->
 
 ### Scheduling
 <!-- help: guide-lab-planning-schedule -->
 
 1. **Schedule it.** Choose **Schedule** (see [Scheduling](help:invent-spell-schedule)).
 2. **Check the seasons it planned.** For work that takes several seasons, a message names the last season planned.
-<!-- tui -->
-3. **See it on the list.** The Planning tab shows the work as one row spanning its seasons, with its progress, for example "8/15 points".
-<!-- /tui -->
-<!-- gui -->
 3. **See it on the list.** The Planning list shows the work as one row spanning its seasons, with its progress, for example "8/15 points".
-<!-- /gui -->
 
 When each season is advanced, Advance Season asks about [interruptions](help:advance-interrupted), such as days away or the season lost, and works the remaining seasons out again. A season is added when the work fell behind.
 
 ### Assistants
 <!-- help: guide-lab-planning-assistants -->
 
-<!-- tui -->
-[Assistants](help:invent-spell-assistants) are named on the Invent Spell screen.
-
-1. **Name the helper.** Plan the magus's lab work, and choose the helper in **Assistant** (next to Notes).
-2. **Schedule.** Choose **Schedule**. The helper's season is planned as **Assist in a laboratory** with the magus.
-<!-- /tui -->
-<!-- gui -->
 [Assistants](help:invent-spell-assistants) are named in the lab work form.
 
 1. **Name the helper.** Plan the magus's lab work, and choose the helper in **Assistant**.
 2. **Schedule.** Choose **Schedule**. The helper's season is planned as **Assist in a laboratory** with the magus.
-<!-- /gui -->
 3. **Check the Lab Total.** The magus's Lab Total now has a line for the helper. The helper gains 2 xp of Exposure in Magic Theory.
 
 A second helper is planned on their own sheet, in Plan Season, as **Assist in a laboratory** with the magus as **Teacher / master**.
@@ -332,19 +232,9 @@ A second helper is planned on their own sheet, in Plan Season, as **Assist in a 
 ### Lab Texts
 <!-- help: guide-lab-planning-texts -->
 
-<!-- tui -->
-- Inventing a spell writes a Lab Text of it in the laboratory when it's finished. Instilling an effect and a Longevity Ritual write one too. They appear in [Lab Texts](help:section-lab-texts) on the laboratory's Inventory tab (`5`), where `/` filters them.
-<!-- /tui -->
-<!-- gui -->
 - Inventing a spell writes a Lab Text of it in the laboratory when it's finished. Instilling an effect and a Longevity Ritual write one too. They appear in [Lab Texts](help:section-lab-texts) in the laboratory's Stores chapter, where the bar above the list filters them.
-<!-- /gui -->
 - A magus's own Lab Texts are written raw. Only they, and those who've decoded them or been taught to read them, can use them.
-<!-- tui -->
-- To use another magus's raw texts, plan **Decode another magus's Lab Texts** as lab work. If the reading was settled at the table, set it on the reader's sheet instead. **Lab Texts Read** in [Hermetic Background](help:section-hermetic-background) (Description tab) sets the author, the level read to and whether the magus decoded them or was taught.
-<!-- /tui -->
-<!-- gui -->
 - To use another magus's raw texts, plan **Decode another magus's Lab Texts** as lab work. If the reading was settled at the table, set it on the reader's sheet instead. **Texts Read** in [Hermetic Background](help:section-hermetic-background) (Description chapter) sets the author, the level read to and whether the magus decoded them or was taught.
-<!-- /gui -->
 - On the author's own sheet, Plan Season offers **Rewrite Lab Texts for general use**, **Copy Lab Texts** and **Teach Lab Text abbreviations**.
 - **Casting Tablets** (DE Chapter Eight) let a magus cast a Formulaic or Ritual spell they don't know. The author fixed the spell's Range, Duration, Target and vis. Reading one needs Artes Liberales 1 and Latin 4.
 - **Casting from a tablet**: a tablet's details show each magus of its covenant casting from it, as Stamina + Technique + Form + Aura before the stress die, and what each die gives. A total less the level of 0 or more costs 1 Fatigue level. Down to -10 it costs two, down to -20 three, and down to -30 four and a Warping Point. Lower than that, the spell isn't cast, and the caster takes Warping Points equal to its magnitude and loses five levels. A Ritual's Fatigue is long-term. Two or more Warping Points from it bring a Twilight check (DE p. 263).
@@ -414,46 +304,23 @@ What the finished recreation does:
 ### When the season is advanced
 <!-- help: guide-lab-planning-advance -->
 
-<!-- tui -->
-Nothing happens to the magus or the laboratory until the season is advanced with `t` (see [Advance Season](help:advance-season)). Then:
-<!-- /tui -->
-<!-- gui -->
 Nothing happens to the magus or the laboratory until the season is advanced with **Advance Season** (see [Advance Season](help:advance-season)). Then:
-<!-- /gui -->
 
 - The work is applied as [Scheduling](help:invent-spell-schedule) says, and later seasons planned to continue a finished spell are removed.
 - Vis is paid or gained, a connection is fixed, a device is enchanted, and so on.
-<!-- tui -->
-- The magus gains 2 xp of Exposure in Magic Theory, and entries are written in the magus's Diary and the laboratory's [Diary tab](help:tab-lab-diary).
-<!-- /tui -->
-<!-- gui -->
 - The magus gains 2 xp of Exposure in Magic Theory, and entries are written in the magus's Diary and the laboratory's [Diary](help:tab-lab-diary), in its Seasons chapter.
-<!-- /gui -->
 
 ### Improving the laboratory
 <!-- help: guide-lab-planning-improve -->
 
-<!-- tui -->
-- **Seasons of work**: on the Planning tab, `e` offers **Set up the laboratory**, **Refine the laboratory**, **Take over the laboratory** and **Move the laboratory**.
-<!-- /tui -->
-<!-- gui -->
 - **Seasons of work**: in the Planning list, **Plan** offers **Set up the laboratory**, **Refine the laboratory**, **Take over the laboratory** and **Move the laboratory**.
-<!-- /gui -->
 - **Set up the laboratory** takes two seasons. A magus with no laboratory plans **Set up a new laboratory** on their own sheet instead.
 - **Refine the laboratory** adds 1 Refinement a season, if Magic Theory is at least the new Refinement + 3. Refining needs familiarity, as a rule of thumb as many years worked in the laboratory as its Refinement. It may also gain Highly Organized, find a Hidden Defect, or gain one on a botch. A magus with a Tidy Personality Trait, or Neat, Orderly or Fastidious, also rolls it against 9 for Spotless (DE pp. 287-288).
 - **Take over the laboratory**: a laboratory with no owner is taken over from the magus's own sheet instead. A take-over that lowers Refinement says when the Virtues no longer fit.
-<!-- tui -->
-- **Virtues and Flaws**: press `3` for the [Virtues & Flaws tab](help:tab-lab-vf) and `a` to pick one from the catalog. What they add shows in the Characteristics and on the Lab Totals tab, and a warning appears when there are more than Size and Refinement allow.
-- **Features and Specializations**: press `4` for the [Attributes tab](help:tab-lab-attributes). `a` in [Features](help:section-lab-features) builds a Feature on a Feature Virtue. [Specializations](help:section-lab-specializations) are worked out from them, and `Space` turns one off or on within the caps.
-- **Magic items**: `a` in [Magic Items](help:section-lab-magic-items), on the same tab, installs an enchanted device kept here, for a Virtue it duplicates or points its level buys (see [How to install a magic item in a laboratory](help:guide-lab-magic-item)).
-- **Characteristics**: `e` in the top panel's Characteristics edits the typed values.
-<!-- /tui -->
-<!-- gui -->
 - **Virtues and Flaws**: choose [Virtues & Flaws](help:tab-lab-vf) in the rail and click **Add** to pick one from the catalog. What they add shows in the Characteristics and in the Lab Totals chapter, and a warning appears when there are more than Size and Refinement allow.
 - **Features and Specializations**: choose [Specializations](help:tab-lab-attributes) in the rail. **Add** in [Features](help:section-lab-features) builds a Feature on a Feature Virtue. [Specializations](help:section-lab-specializations) are worked out from them, and **Turn Off/On** turns the one clicked off or on within the caps.
 - **Magic items**: **Add** in [Magic Items](help:section-lab-magic-items), in the same chapter, installs an enchanted device kept here, for a Virtue it duplicates or points its level buys (see [How to install a magic item in a laboratory](help:guide-lab-magic-item)).
 - **Characteristics**: **Edit** beside Characteristics, under the header, edits the typed values.
-<!-- /gui -->
 
 ### What the app does for you
 <!-- help: guide-lab-planning-app -->

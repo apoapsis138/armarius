@@ -1,26 +1,6 @@
 # The Region
 <!-- help: region -->
 
-<!-- tui -->
-The Region is the saga's world beyond the troupe's covenants. It holds
-the Tribunals, the covenants the troupe doesn't play, and the
-neighbours around them, such as lords, towns, the Church and threats.
-Each neighbour has its attitude toward the troupe.
-
-In the navigation tree, The Region sits under the troupe's covenants.
-Each Tribunal is listed there with the covenants the troupe doesn't
-play under it. A covenant with no Tribunal sits directly under The
-Region. Then comes a node for each group of neighbours, with the
-neighbours in it. Selecting The Region, or a group, shows the Region
-sheet: its Neighbours tab of lists and its
-[By Place](help:tab-region-by-place) tab. Selecting a neighbour shows
-its own sheet.
-
-Press `n` (New) here, or on the saga, and choose **New Tribunal** or
-**New Neighbour**. A covenant joins a Tribunal through the Tribunal
-choice in Edit Covenant.
-<!-- /tui -->
-<!-- gui -->
 The Region is the saga's world beyond the troupe's covenants. It holds
 the Tribunals and the neighbours around them, such as lords, towns, the
 Church and threats. Each neighbour has its attitude toward the troupe.
@@ -36,7 +16,6 @@ A group with more than a dozen neighbours shows its first twelve and a
 **Show more** card that draws the rest. A Tribunal book brings hundreds,
 and a card for each would make the saga slow to open, so use the filter
 bar over the groups to narrow them.
-<!-- /gui -->
 
 **See also:** [A neighbour](help:neighbour), [Tribunal sheet](help:tribunal),
 [Covenant sheet](help:covenant)
@@ -52,9 +31,7 @@ bar over the groups to narrow them.
   it.
 - How many other covenants there are.
 - **Threat due** names the threat whose next stage comes soonest.
-<!-- gui -->
   The leaf after it (❧) opens that threat's page.
-<!-- /gui -->
 
 ## Merge Doubled Records
 <!-- help: merge-doubles -->
@@ -84,14 +61,8 @@ ticked:
 Only factions are offered. A lord, a threat or a place named for its
 person keeps rules of its own and stays a record apart, such as the Ash
 of Nortorf, the story and the spirit.
-<!-- tui -->
-It's in More (`m`) on the saga or The Region while there is a pair to
-merge.
-<!-- /tui -->
-<!-- gui -->
 It's a button beside the Neighbours heading of The Region while there
 is a pair to merge.
-<!-- /gui -->
 
 ## Neighbours
 <!-- help: tab-region-neighbours -->
@@ -121,22 +92,15 @@ they are while the app runs, after a save or a trip to another page.
 The filters, not the search, are kept on this computer and come back the
 next time the app opens, never in the saga.
 
-<!-- tui -->
-The bar is under Other Covenants. `/` on any of the lists moves to its
-search box. The Region's facts say what the lists are narrowed to
-("Showing").
-<!-- /tui -->
-<!-- gui -->
 The bar is under the By kind and By place chips. It narrows the cards,
 not the Region by place.
-<!-- /gui -->
 
 ### Other Covenants
 <!-- help: section-region-covenants -->
 
 The covenants the troupe doesn't play, with their Tribunal, their
 votes, their attitude toward the troupe's covenant and their detail.
-Open one from the tree to change it.
+Open one to change it.
 
 ### Lords and Towns
 <!-- help: section-region-lords -->
@@ -169,7 +133,7 @@ The gilds, hedge covens, families and other factions of the region
 The stories that grow if left alone (the core rules). Each shows its
 [Clock](help:tab-nb-threat), its next stage and when, and its attitude.
 Add, edit or delete one. A story not yet begun shows as **Dormant**.
-Open it and choose **Begin This Story** in More to start it.
+Open it and choose **Begin This Story** in its Manage chapter to start it.
 
 ### Open Stories
 <!-- help: section-region-stories -->
@@ -187,14 +151,8 @@ season it arose.
   story's chapters show under its words.
 - The Seasons page's [Needs You](help:section-attention) lists them
   too, those whose Revisit year has come first.
-<!-- tui -->
-- More (`m`) > **Grow into a Threat** makes the chosen story a threat
-  of the Region (see [Grow into a Threat](help:grow-story)).
-<!-- /tui -->
-<!-- gui -->
 - **Grow into a Threat** on a story's card makes it a threat of the
   Region (see [Grow into a Threat](help:grow-story)).
-<!-- /gui -->
 
 ### Places
 <!-- help: section-region-places -->
@@ -225,14 +183,9 @@ Each line says what the record is, such as a place's aura or a
 neighbour's kind and attitude. What is placed nowhere comes last. Click
 a name to open its record.
 
-<!-- tui -->
-It's the Region's **By Place** tab, beside Neighbours.
-<!-- /tui -->
-<!-- gui -->
 Choose **By place** in the chips under the Neighbours heading of The
 Region. **By kind** brings back the lists. The choice stays while the
 app is open.
-<!-- /gui -->
 
 These are the same records in another order, and nothing is moved. A
 place's **Inside** (Edit) is what puts it under another.
@@ -308,12 +261,10 @@ needs. Then comes a plain form:
 - **Place**: the place it is in, or one of that place's regio levels.
 
 Edit can also change its kind.
-<!-- gui -->
 **Edit** sits beside the neighbour's name at the top of its page.
 
 Click a row in any of its lists, such as a lord's castles or a town's
 guilds, to read it in full in the Inspector.
-<!-- /gui -->
 
 **See also:** [The Region](help:region)
 
@@ -349,29 +300,12 @@ includes:
 - what links to a place or creature (**Linked from**)
 - a character's, covenant's or laboratory's
   [Connections](help:section-connections)
-<!-- gui -->
 
 Click an underlined name to open its record's page. **Back** returns to
 the page you came from. In Standing, **Open** in Links opens the record
 the chosen link points at.
-<!-- /gui -->
-<!-- tui -->
-
-Click a name with the mouse to open its record. It's chosen in the tree
-and its sheet shown. From the keyboard, **Go To** in More (`m`) lists
-every record the page names, its links' too, A to Z. Its **Named as**
-filter narrows them to what each is named as, such as Ruler or leader,
-Answers to or Links. Choose one to open it.
-<!-- /tui -->
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
-
-### Go To
-<!-- help: go-to; tui -->
-
-The records the page on show names, A to Z. Choose one to open its
-sheet. The Named as filter at the top narrows the list to what each is
-named as, such as Ruler or leader. See [Following a record's links](help:record-links).
 
 ### Ruler or Leader
 <!-- help: neighbour-ruler -->
@@ -473,12 +407,7 @@ A lord's manors, kennels, mews and stables, and household (Lords of Men,
 Chapter Six, pp. 71-87; Chapter Five, pp. 58-61; Chapter Two, pp.
 9-12). The lord's **Fief** counts the manors listed here, 20 pounds a
 year each. The count on the form is used only while none is listed.
-<!-- tui -->
-Choose a manor or an establishment to see it in full in the details panel.
-<!-- /tui -->
-<!-- gui -->
 Choose a manor or an establishment to see it in full in the inspector.
-<!-- /gui -->
 
 ### The manors
 <!-- help: section-manors -->
@@ -514,12 +443,7 @@ The manor court's fines and dues are ticks and a line of notes (pp.
 leywrite, childwrite, and fines for celibacy and for being fined
 elsewhere. The book gives no sums, and tallage may be as high as the
 lord wishes. Add, edit or delete a manor.
-<!-- tui -->
-More (`m`) on the Manors list:
-<!-- /tui -->
-<!-- gui -->
 The Manors list's own buttons:
-<!-- /gui -->
 
 - **Buy a Manor** adds one at its price, 30 to 50 times its 20 pounds a
   year: 600 to 1,000 pounds (p. 85).
@@ -629,12 +553,7 @@ Kennels, mews and stables (LoM pp. 58-61).
 - A covenant's upkeep isn't counted in its Treasury. Enter it with the
   covenant's expenditure if it pays it.
 
-<!-- tui -->
-More (`m`) > **Winter Roll**
-<!-- /tui -->
-<!-- gui -->
 **Winter Roll**
-<!-- /gui -->
 on the chosen establishment, once a year in winter, rolls a stress die
 + Intelligence + Animal Handling against 9. Profession: Marshal,
 Falconer or Master of Kennels may stand in for Animal Handling.
@@ -668,12 +587,7 @@ The lord's household (LoM pp. 9-12). Edit Household changes it.
 - **Hunting rights**. Warrens, chases and parks are the lord's alone,
   forests the king's (pp. 48, 79).
 
-<!-- tui -->
-More (`m`) > **Settle an Inheritance**
-<!-- /tui -->
-<!-- gui -->
 **Settle an Inheritance**
-<!-- /gui -->
 passes the lands to the heir.
 
 - The heir becomes the record's ruler.
@@ -701,12 +615,7 @@ A lord's family's marriages and betrothals, and the terms of the one
 that stands, with what follows from it (Lords of Men pp. 10-11). A
 marriage is kept once and shown on the page of each house it joins,
 the bride's and the groom's. A lord who marries shows it on their own.
-<!-- tui -->
-Choose a marriage to see it in full in the details panel.
-<!-- /tui -->
-<!-- gui -->
 Choose a marriage to see it in full in the inspector.
-<!-- /gui -->
 
 ### The marriages
 <!-- help: section-nb-marriages -->
@@ -715,12 +624,7 @@ The marriages joining the house, the lord's own family's spouses first.
 Each shows when, the dowry, and where it stands: betrothed, married,
 ended by a death, or separated. Arrange a Marriage adds one. Edit or
 delete one.
-<!-- tui -->
-More (`m`) > **End a Marriage**
-<!-- /tui -->
-<!-- gui -->
 **End a Marriage**
-<!-- /gui -->
 records how the chosen one ends.
 
 ### The Terms
@@ -855,12 +759,7 @@ story that serves the lord's interest earns 1 point, or 2 if it was the
 story's aim. A renowned feat earns 5. Each line says which of the
 rewards below its points are enough for. Add, edit or delete one.
 
-<!-- tui -->
-**Redeem Gratitude** (More, `m`, on the chosen debt)
-<!-- /tui -->
-<!-- gui -->
 **Redeem Gratitude** (the row's Redeem Gratitude button)
-<!-- /gui -->
 spends the points the lord owes for a reward from Lords of Men's
 Advancement Requirements Table (p. 8):
 
@@ -914,12 +813,7 @@ fought between fleets (Tales of Power p. 106).
 
 - Each army ticks its ships. When an army is a covenant, every ship on
   its
-<!-- tui -->
-  Possessions
-<!-- /tui -->
-<!-- gui -->
   Inventory
-<!-- /gui -->
   is listed, all ticked at first. A wrecked one is left out of the
   count.
 - *Other ships* counts those kept on no covenant's list, such as a
@@ -955,7 +849,7 @@ armies. Play it from Conflicts with Next Siege Event; see
 ## Combat Options
 <!-- help: combat-options -->
 
-More (or the button) on a fight works out Lords of Men's optional combat
+**Combat Options**, a button on a fight, works out Lords of Men's optional combat
 rules (Chapter Nine) for one of its characters, to play at the table. It
 changes nothing in the fight. Choose the **Option**:
 
@@ -979,7 +873,7 @@ and infantry are trained, the rest untrained.
 ## Muster and Aftermath
 <!-- help: battle-muster -->
 
-More (or the button) on a battle, for what comes before and after its
+**Muster and Aftermath**, a button on a battle, for what comes before and after its
 battlefield events (Lords of Men, Chapter Eight):
 
 - **A crusade** (p. 104). Tick it on Raise Allies for a churchman with
@@ -1040,12 +934,7 @@ if not yet engaged (p. 109). Roll it at the table.
 ## Battle Event
 <!-- help: battle-event -->
 
-<!-- tui -->
-More (`m`) > **Battle Event** plays the chosen battle's next event.
-<!-- /tui -->
-<!-- gui -->
 **Battle Event** plays the chosen battle's next event.
-<!-- /gui -->
 Choose the character **Leading the event** and the army they are
 **Fighting for**. Then choose:
 
@@ -1171,12 +1060,7 @@ charter in full, its guilds and its court have pages of their own:
 The town's charter (City & Guild, Town Charters, pp. 8-14). It shows
 who granted it and how they hold it, its terms, what it gives, the
 saga's characters who are its citizens, and the town's size and people.
-<!-- tui -->
-Choose a lord or a citizen to see them in full in the details panel.
-<!-- /tui -->
-<!-- gui -->
 Choose a lord or a citizen to see them in full in the inspector.
-<!-- /gui -->
 
 ### Lords
 <!-- help: section-nb-charter-lords -->
@@ -1350,12 +1234,7 @@ Each case shows:
 - the verdict and, if guilty, the sentence and its detail. A fine left
   unpaid makes the accused an outlaw (p. 30).
 
-<!-- tui -->
-More (`m`) > **Court Roll** decides the chosen case.
-<!-- /tui -->
-<!-- gui -->
 **Court Roll** decides the chosen case.
-<!-- /gui -->
 It rolls a stress die + Communication + Civil and Canon Law against 6,
 for the defendant or their proxy. In England it's Common Law. Success
 finds the defendant innocent (p. 29).
@@ -1404,12 +1283,7 @@ entered:
 - a county fair: 100
 - a fair that draws traders from across Europe: 250
 
-<!-- tui -->
-More (`m`) > **Roll Income** rolls the chosen fair's year.
-<!-- /tui -->
-<!-- gui -->
 **Roll Income** rolls the chosen fair's year.
-<!-- /gui -->
 A stress die picks the Income Modification:
 
 - a botch: a Slump, x0.5
@@ -1626,12 +1500,7 @@ or **kept** it, and it stays. See
 [How to set up a threat's clock](help:guide-threat-clock).
 
 **Take Up the Tale**
-<!-- tui -->
-(in the threat's More)
-<!-- /tui -->
-<!-- gui -->
 (a button on the threat's page)
-<!-- /gui -->
 writes a chapter of what the troupe did, met or avoided. It goes in the
 threat's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
 A threat grown from a story names it under **Grew from**, a link to the
@@ -1681,11 +1550,9 @@ warn of it, and what happens if it's ignored, stopped or turned.
   and the troupe's covenants'. It isn't kept on the stage.
 
 Add, edit or delete one.
-<!-- gui -->
 Click a stage to read it in full in the Inspector: when it comes, what
 became of it, its clues, and what happens if it's ignored, stopped or
 turned.
-<!-- /gui -->
 
 ## Diary
 <!-- help: tab-nb-threat-diary -->
@@ -1999,12 +1866,7 @@ play.
 ### Cross the Threshold
 <!-- help: cross-threshold -->
 
-<!-- tui -->
-**Cross the Threshold**, in More on the place's sheet,
-<!-- /tui -->
-<!-- gui -->
 **Cross the Threshold**, in the place's Regio chapter,
-<!-- /gui -->
 counts the points a set of circumstances gathers. Choose:
 
 - the level they start from
@@ -2137,8 +1999,8 @@ The roll tables of a place, a threat, a faction or a lord:
 A lord's Roll Tables come after Standing, beside the lord's Diary. No
 book prints a rule for these tables. They're the storyguide's own.
 
-Only the storyguide sees them and rolls. A player signed in to a hosted
-copy doesn't see them, as with Secrets (see
+Only the storyguide sees them and rolls. A player at a Remote seat
+doesn't see them, as with Secrets (see
 [Keeping secrets from players](help:guide-hosting-secrets)). Played
 solo, the one player is the storyguide and sees everything.
 
@@ -2162,14 +2024,8 @@ honour Abnoba.)".
   before.
 - "(SG:" anywhere but the row's end is part of its text.
 
-<!-- tui -->
-More (`m`) > **Roll** rolls the chosen table and shows the row it lands
-on. **Write** puts it in the record's Diary.
-<!-- /tui -->
-<!-- gui -->
 **Roll** rolls the chosen table and shows the row it lands on. **Write**
 puts it in the record's Diary.
-<!-- /gui -->
 
 Add, edit or delete one.
 
@@ -2267,13 +2123,7 @@ to avoid (Lands of the Nile p. 44):
   book gives, where it gives them.
 - Most mechanical traps are reset by hand, and some work only once.
 
-<!-- tui -->
-More (`m`) > **Overcome It** walks the party through the chosen trap when
-it springs.
-<!-- /tui -->
-<!-- gui -->
 **Overcome It** walks the party through the chosen trap when it springs.
-<!-- /gui -->
 
 Add, edit or delete one. A puzzle is a trap and lock in one. Keep it in
 the trap's words, for the troupe to play (p. 33).

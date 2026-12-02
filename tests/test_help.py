@@ -8,22 +8,18 @@ import pytest
 
 from ars_magica_manager import help_text as ht
 
-BOOK = ht.load(ht.TUI)
-#: The help as the desktop shows it.
-GUI_BOOK = ht.load(ht.GUI)
+BOOK = ht.load()
 
 
-@pytest.mark.parametrize("book", [BOOK, GUI_BOOK], ids=ht.FRONT_ENDS)
-def test_help_files_load_and_every_link_leads_somewhere(book):
-    for page, targets in book.links().items():
-        missing = targets - book.topics.keys()
+def test_help_files_load_and_every_link_leads_somewhere():
+    for page, targets in BOOK.links().items():
+        missing = targets - BOOK.topics.keys()
         assert not missing, f"{page} links to {missing}"
 
 
-@pytest.mark.parametrize("book", [BOOK, GUI_BOOK], ids=ht.FRONT_ENDS)
-def test_every_go_there_link_opens_a_tab_or_section(book):
-    for page, targets in book.go_links().items():
-        wrong = {t for t in targets if not book.is_place(t)}
+def test_every_go_there_link_opens_a_tab_or_section():
+    for page, targets in BOOK.go_links().items():
+        wrong = {t for t in targets if not BOOK.is_place(t)}
         assert not wrong, f"{page}'s Go there links to {wrong}"
 
 
@@ -36,83 +32,62 @@ def test_go_there_says_where_a_place_is():
     assert BOOK.not_here("keys") == "There's no place to go to for this topic."
 
 
-@pytest.mark.parametrize("book", [BOOK, GUI_BOOK], ids=ht.FRONT_ENDS)
-def test_headings_on_a_page_are_unique(book):
+def test_headings_on_a_page_are_unique():
     """Help scrolls to a topic by its heading, so none may repeat on a
     page."""
-    for page in book.pages.values():
-        titles = [book.topics[t].title for t in page.topics]
+    for page in BOOK.pages.values():
+        titles = [BOOK.topics[t].title for t in page.topics]
         assert len(titles) == len(set(titles)), page.id
 
 
-@pytest.mark.parametrize("book", [BOOK, GUI_BOOK], ids=ht.FRONT_ENDS)
-def test_no_front_end_marker_is_left_on_a_page(book):
-    for page in book.pages.values():
-        assert "<!-- tui" not in page.text and "<!-- gui" not in page.text, page.id
-        assert "<!-- /" not in page.text, page.id
+def test_the_workspace_and_keys_describe_the_desktop():
+    workspace = BOOK.pages["workspace"].text
+    assert "navigation tree" not in workspace
+    keys = BOOK.pages["keys"].text
+    assert "Ctrl+F" in keys
+    # The terminal's keys (More, acting on a row, the tree) are gone.
+    for gone in ("`m` More", "`a` adds", "`e` edits", "`t` Advance", "terminal"):
+        assert gone not in keys, gone
 
 
-def test_each_front_end_has_its_own_workspace_and_keys():
-    for topic_id in ("workspace", "keys"):
-        assert BOOK.topics[topic_id].front_end == ht.TUI
-        assert GUI_BOOK.topics[topic_id].front_end == ht.GUI
-    assert "navigation tree" in BOOK.pages["workspace"].text
-    assert "navigation tree" not in GUI_BOOK.pages["workspace"].text
-
-
-def test_a_topic_for_one_front_end_is_left_out_of_the_other():
-    text = (
-        "# Shared\n<!-- help: shared -->\nBoth.\n<!-- tui -->\nPress `e`.\n"
-        "<!-- /tui -->\n<!-- gui -->\nClick Edit.\n<!-- /gui -->\nAfter.\n"
-        "# Screen\n<!-- help: screen; tui -->\nThe tree.\n"
-        "### Keys\n<!-- help: screen-keys -->\nArrows.\n"
-        "# Screen\n<!-- help: screen; gui -->\nThe pages.\n"
+def test_no_help_page_mentions_the_terminal():
+    """The desktop is the one front-end: no page describes another, nor
+    the terminal's More menu. (A terminal on a server, where a headless
+    host is looked after, stays.)"""
+    gone = re.compile(
+        r"\bthe terminal\b|terminal (?:version|app)|armarius-terminal"
+        r"|desktop only|\bin More\b|\*\*More\*\*",
+        re.IGNORECASE,
     )
-    tui = ht.parse("x.md", text, ht.TUI)
-    gui = ht.parse("x.md", text, ht.GUI)
-    assert [(t.id, t.front_end) for t in tui] == [
-        ("shared", None),
-        ("screen", ht.TUI),
-        ("screen-keys", ht.TUI),
-    ]
-    assert [(t.id, t.front_end) for t in gui] == [
-        ("shared", None),
-        ("screen", ht.GUI),
-    ]
-    assert tui[0].text == "# Shared\nBoth.\nPress `e`.\nAfter.\n"
-    assert gui[0].text == "# Shared\nBoth.\nClick Edit.\nAfter.\n"
-    assert gui[1].text == "# Screen\nThe pages.\n"
+    found = [page.id for page in BOOK.pages.values() if gone.search(page.text)]
+    assert not found, found
 
 
 @pytest.mark.parametrize(
-    ("text", "error"),
+    "text",
     [
-        ("# A\n<!-- help: a; web -->\n", "not a front-end"),
-        ("# A\n<!-- help: a -->\n<!-- tui -->\nx\n", "never closed"),
-        ("# A\n<!-- help: a -->\n<!-- /gui -->\n", "doesn't match"),
-        ("# A\n<!-- help: a -->\n<!-- tui -->\n<!-- /gui -->\n", "doesn't match"),
-        ("# A\n<!-- help: a -->\n<!-- gui -->\n### B\n<!-- /gui -->\n", "inside"),
-        ("# A\n<!-- help: a; gui -->\n### B\n<!-- help: b; tui -->\n", "its page"),
-        ("# A\n<!-- help: a -->\n<!-- tui -->\nx\n<!-- /tui --> y\n", "own"),
+        "# A\n<!-- help: a; gui -->\n",
+        "# A\n<!-- help: a; tui -->\n",
+        "# A\n<!-- help: a -->\n<!-- tui -->\nx\n<!-- /tui -->\n",
+        "# A\n<!-- help: a -->\n<!-- gui -->\nx\n<!-- /gui -->\n",
+        "# A\n<!-- help: a -->\nx <!-- /gui -->\n",
     ],
 )
-def test_a_misused_front_end_marker_is_refused(text, error):
-    with pytest.raises(ht.HelpError, match=error):
-        ht.parse("x.md", text, ht.GUI)
+def test_a_front_end_marker_is_refused(text: str):
+    """The help is for one front-end, so a marker for one would hide
+    nothing: it is refused."""
+    with pytest.raises(ht.HelpError, match="one front-end"):
+        ht.parse("x.md", text)
 
 
-def test_a_malformed_file_is_refused(tmp_path):
+def test_a_malformed_file_is_refused(tmp_path: Path):
     (tmp_path / "a.md").write_text("# Page\nno id\n", encoding="utf-8")
     with pytest.raises(ht.HelpError, match="no help id"):
-        ht.load(ht.TUI, tmp_path)
+        ht.load(tmp_path)
     (tmp_path / "a.md").write_text("# A\n<!-- help: x -->\n", encoding="utf-8")
     (tmp_path / "b.md").write_text("# B\n<!-- help: x -->\n", encoding="utf-8")
     with pytest.raises(ht.HelpError, match="also in"):
-        ht.load(ht.TUI, tmp_path)
-    # Once for each front-end is allowed.
-    (tmp_path / "a.md").write_text("# A\n<!-- help: x; tui -->\n", encoding="utf-8")
-    (tmp_path / "b.md").write_text("# B\n<!-- help: x; gui -->\n", encoding="utf-8")
-    assert ht.load(ht.GUI, tmp_path).topics["x"].title == "B"
+        ht.load(tmp_path)
 
 
 def test_parse_puts_level_three_topics_on_the_page_above():
@@ -120,7 +95,6 @@ def test_parse_puts_level_three_topics_on_the_page_above():
         "x.md",
         "# Sheet\n<!-- help: sheet -->\nIntro.\n### Top\n<!-- help: top -->\n"
         "## Tab\n<!-- help: tab -->\nText.\n### Part\n<!-- help: part -->\nMore.\n",
-        ht.TUI,
     )
     assert [(t.id, t.page) for t in topics] == [
         ("sheet", "sheet"),
@@ -135,22 +109,24 @@ def test_parse_puts_level_three_topics_on_the_page_above():
 _WRITTEN_HELP_ID = re.compile(r"help_id\s*(?::\s*\w+\s*)?=\s*\"([\w-]+)\"")
 
 
+#: Help ids of core forms no page of the app opens (Go To: More's list of
+#: what a page names, which the desktop draws as links instead).
+_UNOPENED = frozenset({"go-to"})
+
+
 def test_every_help_id_written_in_the_source_has_its_topic():
-    """A desktop file's help ids are topics of the desktop's Help, and the
-    core's of either Help book."""
     root = Path(ht.__file__).parent
     missing = []
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
-        books = [GUI_BOOK] if where.startswith("gui/") else [BOOK, GUI_BOOK]
         for found in _WRITTEN_HELP_ID.finditer(path.read_text(encoding="utf-8")):
-            if not any(found.group(1) in book.topics for book in books):
+            if found.group(1) not in BOOK.topics.keys() | _UNOPENED:
                 missing.append(f"{where}: {found.group(1)}")
     assert not missing, "help ids with no Help topic: " + "; ".join(missing)
 
 
 def test_the_desktops_host_for_players_window_has_its_page():
-    assert "host-for-players-window" in GUI_BOOK.pages
+    assert "host-for-players-window" in BOOK.pages
 
 
 def test_search_finds_titles_before_text():
@@ -174,6 +150,7 @@ GUIDES = [
     "guide-initiation",
     "guide-import-export",
     "guide-hosting",
+    "guide-hosting-internet",
     "guide-self-hosting",
     "guide-book-packs",
     "guide-bestiary",
@@ -203,13 +180,22 @@ GUIDES = [
     "guide-find-record",
     "guide-store-find",
     "guide-tutorials",
+    "guide-rolling",
+    "guide-rolling-seat",
     "guide-sessions",
+    "guide-themes",
+    "guide-join-saga",
+    "guide-invite-player",
+    "guide-passcode",
     "guide-update",
     "guide-app-update",
     "guide-save-folder",
     "guide-restore-backup",
     "guide-player-goals",
     "guide-report-bug",
+    "guide-atlas",
+    "guide-window-size",
+    "guide-my-sheet",
 ]
 
 
@@ -221,7 +207,7 @@ def test_the_guides_are_there_in_order():
 
 
 def test_reference_comes_before_the_guides_and_the_filter_finds_whats_new() -> None:
-    book = ht.book(ht.GUI)
+    book = ht.book()
     headings = [heading for heading, _ in ht.contents(book, [])]
     assert headings.index("REFERENCE") < headings.index("HOW-TO GUIDES")
     for query, topic_id in (("what's new", ht.WHATS_NEW), ("about this", ht.ABOUT)):

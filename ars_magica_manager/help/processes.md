@@ -2,12 +2,7 @@
 <!-- help: plan-season -->
 
 Plans what a magus, companion or Mythic Companion does with a season: the current one, or one up to a year ahead. Nothing changes when you save. The plan is applied when the saga is advanced
-<!-- tui -->
-with `t`.
-<!-- /tui -->
-<!-- gui -->
 with **Advance Season**, under the chapters on the left.
-<!-- /gui -->
 Grogs aren't planned season by season. They have a [yearly update](help:grog-year) instead.
 
 **You type:**
@@ -53,28 +48,16 @@ Clearing either side clears both, after one question that names both people. A T
 ### Where it's opened from
 <!-- help: plan-season-where -->
 
-<!-- tui -->
-- A character's **Planning** tab, in the This Season section. `a` or `e` plans the season or changes the plan, and `d` clears it after a confirmation.
-- The same tab's [Seasons Ahead](help:section-char-ahead). Highlight a season and press `e` to plan it or change its plan, `a` to plan the first free one, or `d` to clear one.
-- A covenant's **Seasons** tab. Highlight someone in the Magi or Companions list and press `a` or `e` to plan, or `d` to clear the plan.
-<!-- /tui -->
-<!-- gui -->
 - A character's **Planning** chapter, in the This Season section. **Plan** plans the season. Once it's planned, **Edit** changes the plan and **Clear** clears it after a confirmation.
 - The same chapter's [Seasons Ahead](help:section-char-ahead). Click a season, then **Edit** to plan it or change its plan, or **Clear** to clear it. **Plan** plans the first free one.
 - A covenant's **Seasons** chapter. Click someone in the Magi or Companions list, then **Plan** to plan their season or change the plan, or **Clear** to clear it.
-<!-- /gui -->
 
 A magus's laboratory work is planned on the laboratory's [Planning list](help:tab-lab-planning), not here. That covers inventing spells, enchanting, extracting vis, a Longevity Ritual, binding a familiar, and setting up or refining a laboratory. See also [inventing a spell](help:invent-spell). A character's This Season names the laboratory when their season is lab work.
 
 ### Choosing the activity
 <!-- help: plan-season-activity -->
 
-<!-- tui -->
-Press Enter on **Activity** to open the list of activities this character may plan.
-<!-- /tui -->
-<!-- gui -->
 Click **Activity** to open the list of activities this character may plan.
-<!-- /gui -->
 It's grouped by Type, what the season is for:
 
 - Study
@@ -91,18 +74,10 @@ It's grouped by Type, what the season is for:
 To narrow the list:
 
 - **Type** above the list shows one group only.
-<!-- tui -->
-  F2 steps through the Types, and back to all of them.
-<!-- /tui -->
 - **Book** shows the activities of one sourcebook, or of the core rules. It's a drop-down of the books A-Z, as on every catalog's list.
 - **Search**: type any part of an activity's name or summary.
 - **Recent**: the character's last three activities, from their plans and Diary, head the list, with a thin line after them, until a Type or Book is chosen or a search typed.
-<!-- tui -->
-- F3 also lists the activities of sourcebooks not in play in this saga, marked. They can't be planned until the book is in play (Saga Content).
-<!-- /tui -->
-<!-- gui -->
 - **Show everything** also lists the activities of sourcebooks not in play in this saga, marked. They can't be planned until the book is in play (Saga Content).
-<!-- /gui -->
 
 The highlighted activity's summary, Type, sourcebook and rule are shown beside the list. The list itself shows only names. Choosing one closes the list, and the form shows the fields it needs.
 
@@ -153,12 +128,7 @@ The Activity list offers what this character may do. Activities marked "magi" ar
 - **Undergo an Initiation:** the Initiate's season of a Mystery Initiation.
   - **Teacher / master** is the Mystagogue, or none for a self-initiation.
   - Give the Mystagogue's Lore, the Script bonus and any variation of the Script. The bonus counts every component, the Ordeal's +3, +6 or +9 included. The exception is a Verditius's first Inner Mystery's Hubris Ordeal, whose +3 the app adds itself.
-<!-- tui -->
-  - **Virtue initiated** opens the Virtues & Flaws picker, which asks for anything the entry names, such as an Affinity's Art. Delete clears a choice.
-<!-- /tui -->
-<!-- gui -->
   - **Virtue initiated** opens a list of Virtues to choose from, which asks for anything the entry names, such as an Affinity's Art. **Clear** beside it clears a choice.
-<!-- /gui -->
   - **Ordeal** says what the Ordeal costs, if anything. That's a Flaw gained (chosen in the picker), one of the Initiate's Minor or Major Virtues lost, or one of their Minor Flaws raised to a related Major Flaw. A Minor Flaw or Virtue makes a Minor Ordeal, and a Major one a Major Ordeal. A raised Flaw makes a Medium one.
   - The Initiation succeeds when the Mystagogue's Presence + Lore + Script bonus reaches 15 for a Minor Virtue or 21 for a Major. It's 18 or 30 when the Mystagogue lacks the Virtue. Take off the largest reduction among the Initiate's past Ordeals. The Initiate needs the Lore at 1 unless it's their own House's.
   - A Mystery Cult of the saga's own, on Saga Content's [Mystery Cults](help:tab-content-cults), offers its degrees' Scripts here too. The Mystagogue must have its Lore at 1 or more, and the Initiate needs its Lore at 1. A second or later Initiation, counted by the cult's Virtues the Initiate holds, typically needs 3. The season warns when they have less, but lets the troupe go ahead (TMRE pp. 11, 13). See [How to initiate a character into a Mystery](help:guide-initiation).
@@ -318,12 +288,7 @@ For a companion, the line also reminds you when the plan leaves too few seasons 
 
 Grogs aren't planned season by season. Instead each grog gets a yearly update, applied when Winter is advanced, following Grogs, Chapter 5: Updating Grogs. This dialog sets up that update.
 
-<!-- tui -->
-Open it from the grog's **Planning** tab (`e`), or from the Grogs list on a covenant's **Seasons** tab.
-<!-- /tui -->
-<!-- gui -->
 Open it with **Yearly Update** in the grog's **Planning** chapter, or by clicking the grog in the Grogs list of a covenant's **Seasons** chapter and choosing **Plan**.
-<!-- /gui -->
 
 **You type:**
 
@@ -345,12 +310,7 @@ A grog with no Ability chosen here gets the saga's [default](help:advance-unplan
 
 A grog who takes part in a story gains its experience at once, and the yearly update in Winter loses a season for each award (Grogs p. 67). This form gives the experience and counts the award.
 
-<!-- tui -->
-Open it from a grog's **Planning** tab: More (`m`), then **Story Experience** (`s`).
-<!-- /tui -->
-<!-- gui -->
 Open it with **Story Experience** in a grog's **Planning** chapter.
-<!-- /gui -->
 
 **You type:** the story's name, and up to three Abilities the story used, with the experience each gains.
 
@@ -365,12 +325,7 @@ Open it with **Story Experience** in a grog's **Planning** chapter.
 
 A covenant's scribe is often a grog. Grogs aren't planned season by season, but a season of copying is (DE p. 380). **Plan Copying** plans one for the grog on the same form as anyone's season, offering only Copy a book and Copy Lab Texts.
 
-<!-- tui -->
-Open it from a grog's **Planning** tab: More (`m`), then **Plan Copying** (`c`). Once a season is planned, **Clear Copying** (`x`) drops it.
-<!-- /tui -->
-<!-- gui -->
 Open it with **Plan Copying** in a grog's **Planning** chapter. Once a season is planned, **Clear Copying** drops it.
-<!-- /gui -->
 
 The season is played when it's advanced, as anyone's is, and the grog's This Season shows it below the yearly update. Each season spent copying takes a season of the [yearly update](help:grog-year) in Winter, as a story award does.
 
@@ -379,14 +334,9 @@ The season is played when it's advanced, as anyone's is, and the grog's This Sea
 # Advance Season
 <!-- help: advance-season -->
 
-<!-- tui -->
-`t` moves the saga on by one season and applies every plan made for the season that's ending. It works from anywhere in the workspace.
-<!-- /tui -->
-<!-- gui -->
 **Advance Season** moves the saga on by one season and applies every plan made for the season that's ending. It's the card with the present season's medallion at the foot of the chapters on the left: click anywhere on it. It's on every page of a saga that has chapters, so the last thing you do in a season can be the last thing before it ends. A Creation Worksheet, a Fight and a Siege have none, as a record is finished or left first.
 
 Once you say Advance, a dial of the four seasons turns in the middle of the window to bring the new season to the top. It then shows its medallion with its name and year, and fades. Click or press a key to skip it. With **Reduce motion** on, the new season simply follows.
-<!-- /gui -->
 
 **You type:** only your answers to [its questions](help:advance-season-questions).
 
@@ -403,12 +353,7 @@ The Advance Time dialog asks whether to advance from this season to the next, an
 
 When the year is about to end, it also says that each covenant's surplus will be added to its Wealth, and that Emergency Savings start again at 0.
 
-<!-- tui -->
-If you advance by mistake, More's **Set Date** on the saga puts the date back, but it doesn't undo what the season did. **Undo Last Season**, beside it, does (see [Undoing a mistake](help:guide-seasons-undo)).
-<!-- /tui -->
-<!-- gui -->
 If you advance by mistake, **Set Date** in the saga page's Seasons chapter puts the date back, but it doesn't undo what the season did. **Undo Last Season**, beside it, does (see [Undoing a mistake](help:guide-seasons-undo)).
-<!-- /gui -->
 
 ### Questions along the way
 <!-- help: advance-season-questions -->
@@ -431,12 +376,7 @@ Cancelling any of these leaves the date and the saga as they were.
 <!-- help: downtime-run -->
 
 Runs several seasons at once, for a pulsed saga that plays a burst of stories and then lets years of downtime pass (DE p. 528).
-<!-- tui -->
-Open it from More on the saga, **Run Downtime**.
-<!-- /tui -->
-<!-- gui -->
 Open it with **Run Downtime** in the saga page's Seasons chapter.
-<!-- /gui -->
 It's only on the host's own copy. A storyguide at a Remote seat advances season by season.
 
 **You type:** where the run stops. **A season I choose** stops when the saga reaches that season, before playing it. **The next Tribunal** stops at the meeting of a troupe covenant's Tribunal, so you can hold it. A run of more than ten years asks first.
@@ -510,12 +450,7 @@ Advance Season's **Unplanned Seasons** step names each player character (one wit
 A plan that can't be carried out is listed too, with the reason. **Leave it** skips it, as before, and **Plan it again now** opens it to change. Cancelling keeps only the plans already saved.
 
 Non-player characters with nothing planned aren't named: they take the default.
-<!-- tui -->
-Tick **Notify me of idle non-player characters** in the saga's settings to have them named and asked about too.
-<!-- /tui -->
-<!-- gui -->
 Tick **Name Idle Non-Player Characters** in the saga's settings to have them named and asked about too.
-<!-- /gui -->
 
 ### Interruptions
 <!-- help: advance-interrupted -->
@@ -561,12 +496,7 @@ Every season, each covenant's vis sources for that season are harvested into its
 ### Afterwards
 <!-- help: advance-season-after -->
 
-<!-- tui -->
-The date moves on, and a message names the new date and whose seasons were applied. When anything happened, the [Season Summary](help:season-summary) shows the results. With Keep season records on, the season is also kept under [Seasons](help:seasons) in the tree.
-<!-- /tui -->
-<!-- gui -->
 The date moves on. When anything happened, the [Seasons](help:seasons) page opens on **Just played**, the [Season Summary](help:season-summary), which names the new date and whose seasons were applied. Otherwise a message says so. With Keep season records on, the season stays on the Seasons page, opened from **The Seasons Played** in the saga page's Seasons chapter.
-<!-- /gui -->
 
 **See also:** [Plan Season](help:plan-season), [Season Summary](help:season-summary), [Seasons](help:seasons), [The saga](help:saga), [How to plan and run a season](help:guide-seasons)
 
@@ -721,10 +651,7 @@ Any step can be held again to change it. Saving it then goes on to the step in h
 
 **Terms that come due.** A ruling made for a term comes back. [Ahead](help:section-ahead) lists the season before its term ends and the season it ends. Advancing into the season before says it ends next season. Advancing into the season it ends says so, and puts the matter back on its Tribunal's docket as a new case for the next meeting, such as "Fengheld v. Keep (debated again)", with the old ruling in its charge. The case's details on the Docket show when its term ends.
 
-**The minutes.** Each step held writes its minutes into the Tribunal's Diary. The entry is headed with its day ("¶ The First Day: The roll call and proxies"), with its numbers in the margin, such as the votes in the hall, a vote's tally or a fine, and its Note after its own words. Holding a step again rewrites its entry rather than adding another. The Acta, like any Diary entry, can be reworded by editing it.
-<!-- gui -->
-On the desktop, choose the Acta in the Diary and press Print to print it to a PDF.
-<!-- /gui -->
+**The minutes.** Each step held writes its minutes into the Tribunal's Diary. The entry is headed with its day ("¶ The First Day: The roll call and proxies"), with its numbers in the margin, such as the votes in the hall, a vote's tally or a fine, and its Note after its own words. Holding a step again rewrites its entry rather than adding another. The Acta, like any Diary entry, can be reworded by editing it. To print it to a PDF, choose the Acta in the Diary and press Print.
 
 **Transylvania's meeting.** Two steps come before the rulings.
 
@@ -772,24 +699,14 @@ Cancel stops Advance Season, and the date stays.
 <!-- help: season-summary -->
 
 Shown after a season has been advanced, when anything happened. It says what the season gave everyone, grouped by covenant.
-<!-- gui -->
 It's the **Just played** chapter of the [Seasons](help:seasons) page, first in its rail.
-<!-- /gui -->
 
 **You type:** nothing.
-<!-- tui -->
-Enter, Escape or Close closes it.
-<!-- /tui -->
 
 **The app works out:** one line per person, with the activity, what it was on and its result, such as the xp gained. A plan that couldn't be carried out shows why. A magus or companion with nothing planned is shown as "nothing planned". In Winter it also lists aging rolls, grogs' yearly updates and business upkeep, and in any season the covenants' vis harvests.
 
 **What changed** comes next, for each player character the season changed.
-<!-- tui -->
-It's folded shut under the results: open it with Enter on its title.
-<!-- /tui -->
-<!-- gui -->
 It's its own chapter after Just played.
-<!-- /gui -->
 It shows:
 
 - their Arts and Abilities as new scores ("Creo 12 to 13")
@@ -799,14 +716,9 @@ It shows:
 - raw vis and silver
 - books and enchanted items gained or given up.
 
-The xp itself is in the lines above. To see what changed since the last evening of play, use **What Changed Since the Last Session** in a character's More (see [Sessions](help:tab-content-sessions)).
+The xp itself is in the lines above. To see what changed since the last evening of play, use **What Changed Since the Last Session** in a character's **Session & Reputation** chapter (see [Sessions](help:tab-content-sessions)).
 
-<!-- tui -->
-The note at the bottom says whether the season is kept under Seasons in the tree.
-<!-- /tui -->
-<!-- gui -->
 The note at the bottom says whether the season is kept on the Seasons page.
-<!-- /gui -->
 If season records are off in the saga's settings, each character's Diary still has their entry.
 
 **See also:** [Advance Season](help:advance-season), [Seasons](help:seasons), [How to plan and run a season](help:guide-seasons)
@@ -815,12 +727,7 @@ If season records are off in the saga's settings, each character's Diary still h
 <!-- help: creation-worksheet -->
 
 Walks a covenant, laboratory or character that's In Creation through the book's steps. It shows each step's budget, what was spent or taken there, and its checks. It opens by itself when you make a new covenant, laboratory or character.
-<!-- tui -->
-It fills the screen.
-<!-- /tui -->
-<!-- gui -->
 It's a page of its own, below the record's in the trail.
-<!-- /gui -->
 
 **You type:** nothing in the worksheet itself. It opens the record's own forms, which edit the real record, and everything is saved as you go.
 
@@ -829,38 +736,18 @@ It's a page of its own, below the record's in the trail.
 ### In Creation and In Play
 <!-- help: creation-worksheet-modes -->
 
-<!-- tui -->
-A new covenant, laboratory or character starts **In Creation**, with its tree node marked "(creating)".
-<!-- /tui -->
-<!-- gui -->
 A new covenant, laboratory or character starts **In Creation**, shown in its page's header.
-<!-- /gui -->
 A character made from one of the Definitive Edition's templates starts **In Play**, since those are fully made. One made from a Grogs, quick, Mythic Companion, supplement or animal template starts In Creation, to finish on its worksheet.
 
-<!-- tui -->
-The record's top panel has a button showing the mode. Clicking it, or More's **In Creation / In Play**, switches between them after a confirmation.
-<!-- /tui -->
-<!-- gui -->
 The record's header has a button showing the mode. Clicking it switches between them after a confirmation, and the page changes its colours to match.
-<!-- /gui -->
 Creation checks only run while a record is In Creation, and come back if it's moved back. When a covenant moves to In Play, the app keeps what its Build Points were spent on.
 
-<!-- tui -->
-Open the worksheet from the top panel's **Creation Worksheet** button, or from More's **Creation Worksheet** on the record's tree node or top panel. Both are only there while the record is In Creation.
-<!-- /tui -->
-<!-- gui -->
 Open the worksheet with **Worksheet** beside the mode button. It's only there while the record is In Creation.
-<!-- /gui -->
 
 ### Steps and their marks
 <!-- help: creation-worksheet-steps -->
 
-<!-- tui -->
-The left column lists the steps:
-<!-- /tui -->
-<!-- gui -->
 The rail on the left lists the steps:
-<!-- /gui -->
 
 - **A character**:
   - Concept
@@ -886,29 +773,18 @@ A companion may take The Gift, which is free, and then Hermetic Virtues and Flaw
 
 Each step shows its budget and what's left, its list, its checks (each with what the record has), and buttons for its other edits, such as Edit Characteristics, Learn a spell or Buy a specialist. A row's details give a Virtue's or Flaw's rules, or an Ability's or Art's score, any Affinity, its creation cap, every worksheet spend on it and what it covers.
 
-<!-- tui -->
-Below the list the app counts how many steps pass and sums up the checks ("2 warnings, 1 advice", or "all checks pass").
-
-Up and Down choose a step, shown on the right. Tab moves to the step's list and then its buttons, and Escape closes the worksheet. The chosen row's details show at the bottom.
-
-The step's list works like every list on the sheets. **a** adds, as Add a Virtue on Virtues and Flaws (Add a Flaw is its own button there), or Spend xp on the xp steps. **e** changes the chosen row, and **d** takes it back after asking.
-<!-- /tui -->
-<!-- gui -->
 The page's header counts how many steps pass and sums up the checks ("2 warnings, 1 advice", or "all checks pass").
 
 The rail gives each step's whole name, with its mark beside it. Click a step to show it. Its buttons sit beside its heading, and its checks are under **Creation Checks**. Clicking a row of the list shows its details in the inspector on the right.
 
 One button adds: **Add a Virtue** on Virtues and Flaws, with **Add a Flaw** beside it, or **Spend xp** on the xp steps. For the row last clicked, **Change its xp** and **Take it back** (or **Remove**) act on it, asking first.
-<!-- /gui -->
 On an xp step each row shows the pool xp spent and the xp it gained. That's half again with an Affinity, rounded up on the whole spend. As you type, the Spend xp dialog shows what the pool xp gains, the score that buys and the pool xp the next score needs. It warns past the creation cap, and an Ability's Specialty can be given there too. Taking xp back always gives back the pool xp spent and takes off exactly what it gained. On the Later Life step, taking back a training package's row drops the whole package.
 
-<!-- gui -->
 Each budget is also a bar that fills as it's spent: gold while some is left, red once it's over, with the sums beside it.
 
 Every xp step (Early Childhood, Later Life, Tradition Training, Apprenticeship, Years past Gauntlet) adds **Experience So Far**. It lists each Ability and Art the worksheet has put xp into, with what each step gave it, the total and the score it buys. This step's column comes first, in bold, so a step shows what the others already gave.
 
 Above the steps, **Rules broken** names each step with a rule that must hold and doesn't, and how many. Click one to go to that step. Its rules are in the line's tooltip.
-<!-- /gui -->
 
 The Ability cap at creation goes by age, 5 under 30. An Affinity with the Ability raises it by 2 for that Ability, and Mentored by Demons lifts it. An Ability that advances as an Art, such as a hedge Art or a vitki's runes, has no age cap, only its tradition's (a vitki's runes, 10).
 
@@ -1067,16 +943,9 @@ Checks never stop an edit. If the saga has **Enforce creation rules strictly** t
 # Import Data
 <!-- help: import-data -->
 
-<!-- tui -->
-Brings records into the saga from files. Open it from More's **Import** on the saga node.
-
-**You choose:** what to import, then the file. The terminal lists the folders and files of that kind.
-<!-- /tui -->
-<!-- gui -->
 Brings records into the saga from files. Open it from **Import** in the saga page's **Saga Management** chapter.
 
-**You choose:** what to import, in the menu that drops from Import, then the file, in the desktop's Open window.
-<!-- /gui -->
+**You choose:** what to import, in the menu that drops from Import, then the file, in the Open window.
 
 **The app works out:** a preview of what the file adds, shown before anything is added.
 
@@ -1093,12 +962,7 @@ Brings records into the saga from files. Open it from **Import** in the saga pag
   - physical_form is one of exemplar, flap-bound, juvenilia, edition de luxe, treasure-bound, ex libris, holographic, huge codex, unbound or damaged.
   - A level or quality of "var" means the figure is to be set later. The book is imported, highlighted until you edit it to give its numbers, and can't be studied until then.
   - Books imported here go to [the Armarium](help:armarium), unassigned.
-<!-- tui -->
-  - From a covenant's **Library** tab, More's Import puts them straight into that covenant's library instead.
-<!-- /tui -->
-<!-- gui -->
   - **Import**, a button on a covenant's Library, imports books straight into that covenant's library instead.
-<!-- /gui -->
   - An owner or cost column is ignored, since the cost is always worked out.
 - **Spells**: a CSV file, through the [Import Spells](help:import-spells) helper.
 
@@ -1116,12 +980,7 @@ A record with the same name as one already here is added beside it. Nothing alre
 ### Exporting
 <!-- help: import-data-export -->
 
-<!-- tui -->
-More's **Export**, on a covenant's, laboratory's or character's tree node or top panel, writes that record to a file another saga can import.
-<!-- /tui -->
-<!-- gui -->
 **Export**, in a covenant's, laboratory's or character's **Manage** chapter, writes that record to a file another saga can import. Manage is the last chapter on its page, with Update from a File and Delete.
-<!-- /gui -->
 
 **You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and `.amm.json` is added if you give no `.json` ending. The line above Export warns when the file exists and will be replaced.
 
@@ -1138,24 +997,14 @@ Season plans, season records and lab projects under way stay behind.
 
 Import reads a `.amm.zip` as it reads a `.amm.json`. It copies the maps into the maps folder, keeping one already there, since a map is named by its picture's bytes. Each portrait goes under its character's new name. Only pictures are copied (PNG, JPEG, WebP, BMP or GIF), under plain file names. A picture whose name has a folder or drive in it, or a file that isn't a picture, is left behind, and its record comes in without it.
 
-<!-- tui -->
-**Export Saga**, in More on the saga node, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. Only the storyguide can use it. **Export a Cult** beside it writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**.
-<!-- /tui -->
-<!-- gui -->
 **Export Saga**, a button in the saga page's **Saga Management**, beside Import, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. **Export a Cult** there writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**.
-<!-- /gui -->
 
 ### Content packs
 <!-- help: export-pack -->
 
 A content pack is part of a saga's world written to one file, to fill another saga with it or start a new saga from it. It holds Tribunals, covenants, characters, places, neighbours and calendar entries, with their links to one another.
 
-<!-- tui -->
-**Export Pack**, in More on the saga node, writes one. Only the storyguide can use it.
-<!-- /tui -->
-<!-- gui -->
 **Export Pack**, a button in the saga page's **Saga Management**, writes one.
-<!-- /gui -->
 
 **You choose:**
 
@@ -1178,9 +1027,9 @@ A Tribunal's meeting under way stays behind, and its Diary comes without what it
 **Starting a saga from a pack:** the Create a New Saga form offers **Start from a pack**. It lists the packs shipped with the app, one per Tribunal sourcebook (see [How to start a saga from a sourcebook](help:guide-book-packs)), then any pack in the exports folder. The new saga begins with everything in it. A pack built from a sourcebook puts that book in play when it's imported.
 
 ### Printing a record
-<!-- help: print-record; gui -->
+<!-- help: print-record -->
 
-On the desktop, a covenant's, laboratory's, character's or familiar's **Manage** chapter has **Print to PDF**. It asks a few options first, then where to save the file. It starts in the exports folder, named after the record. The options you choose are kept for next time, all but the copy.
+A covenant's, laboratory's, character's or familiar's **Manage** chapter has **Print to PDF**. It asks a few options first, then where to save the file. It starts in the exports folder, named after the record. The options you choose are kept for next time, all but the copy.
 
 - **Copy** (asked only of someone who reads the whole saga, the host or a storyguide): **Player copy**, what the players may read, or **Storyguide copy**, everything, Secrets too. It starts at the Player copy every time, so nothing secret goes out by accident. Anyone else, a player signed in included, always gets the Player copy and isn't asked. A Player copy leaves off each Secret not yet revealed (a Storyguide Notes secret too) and anything the players don't know of; where the sheet names a record they don't know of (a covenant, a liege, a magus, a laboratory's owner), it reads "(unknown)", and a covenant's people and magi leave off anyone they don't know of. A player printing their own character still gets their own notes and goals.
 - **Sheet** (characters only): **Play sheet**, a page or two to play from, or **Full record**, everything.
@@ -1229,12 +1078,7 @@ The PDF can be printed or sent like any other.
 familiar's sheet as a Markdown file (`.md`), plain text that any editor,
 wiki or notes app shows with its headings and tables: for your own notes,
 an Obsidian vault, or a message to the troupe.
-<!-- tui -->
-It is in More (`m`) on the record, beside Export.
-<!-- /tui -->
-<!-- gui -->
 It is in the record's **Manage** chapter, beside Print to PDF.
-<!-- /gui -->
 
 It asks the same **Copy** as printing (only the host or a storyguide is
 asked; anyone else gets the Player copy) and, for a character, **Sheet**:
@@ -1252,12 +1096,7 @@ left to pencil in. See [How to export a sheet as Markdown](help:guide-export-mar
 <!-- help: guide-export-markdown -->
 
 1. Open the record: a character, covenant, laboratory or familiar.
-<!-- tui -->
-2. Press `m` for More, then **Export as Markdown**.
-<!-- /tui -->
-<!-- gui -->
 2. Open its **Manage** chapter and click **Export as Markdown**.
-<!-- /gui -->
 3. Choose the **Copy** (if you are asked): **Player copy** to share it,
    **Storyguide copy** for your own notes. For a character choose the
    **Sheet**: a play sheet, or the full record.
@@ -1277,12 +1116,7 @@ left to pencil in. See [How to export a sheet as Markdown](help:guide-export-mar
 - a character's Personal Gear
 - a covenant's Weapons, Armor or Items.
 
-<!-- tui -->
-It's in More (`m`) on those lists.
-<!-- /tui -->
-<!-- gui -->
 It's a Give button beside the list's Add, Edit and Delete, acting on the row last clicked.
-<!-- /gui -->
 
 It asks who gets it and, for vis and gear, how many. A book changes owner, and a device changes holder, its epitome going with it. Gear given in part is split, so both keep some. Vis goes to a covenant, a laboratory or a magus. A laboratory takes no gear or silver. A book bound in a codex takes its whole codex, and the form says so.
 
@@ -1293,12 +1127,7 @@ In [the Armarium](help:armarium) and [the Custodia Mirabilium](help:custodia), G
 ### Updating a record from a file
 <!-- help: import-data-update -->
 
-<!-- tui -->
-More's **Update from a File**, on a covenant's, laboratory's or character's tree node or top panel, reads an export of that same record over it, for example after working on a character on another computer. Only the storyguide can use it.
-<!-- /tui -->
-<!-- gui -->
 **Update from a File**, in a covenant's, laboratory's or character's **Manage** chapter, reads an export of that same record over it, for example after working on a character on another computer. Only the storyguide can use it.
-<!-- /gui -->
 
 **You choose:** the exported file. It must hold the same kind of record.
 
@@ -1350,12 +1179,7 @@ Importing a pack again, or a newer copy of it, leaves every record the saga alre
 
 Explains what a spell CSV file looks like before you choose one, or saves an example to start from (see [The buttons](help:import-spells-buttons)). The spells imported become the saga's own spells, which you can edit on [Spells](help:tab-content-spells).
 
-<!-- tui -->
-Open it from More's Import on the saga node, then Spells.
-<!-- /tui -->
-<!-- gui -->
 Open it from **Import** in the saga page's Saga Management chapter, then Spells.
-<!-- /gui -->
 
 **You type:** a CSV file with a header row. Columns, in any order and any case:
 
@@ -1440,7 +1264,7 @@ An open story the troupe left alone becomes a threat of the Region, a story that
 **See also:** [Open Stories](help:section-region-stories), [How to follow a story from its start to a threat](help:guide-story-hook)
 
 # Host for Players
-<!-- help: host-for-players-window; gui -->
+<!-- help: host-for-players-window -->
 
 Open it from **Host for Players** in the saga page's **Saga Management** chapter. It's the one place you host the saga and manage who joins. It stays open beside the game, so you can keep playing while it's open.
 
@@ -1451,7 +1275,7 @@ The window says whether the saga is hosted, with **Host** or **Stop Hosting**. C
 It also shows the host's **six words**, which you read aloud on your group's call. It has three pages, chosen on the rail at the left: Requests, Seats and Log. The window looks for new requests every few seconds. The title, and Requests on the rail, count those waiting.
 
 ### Players
-<!-- help: remote-seats-players; gui -->
+<!-- help: remote-seats-players -->
 
 Who may sign in is on the saga page's **Saga Management**, beside the Host for Players button. The [Players](help:section-players) list shows each player's role, the characters they play, and whether they can sign in from a Remote seat (**✓ Ready**, or why not).
 
@@ -1472,7 +1296,7 @@ A player's change reaches only what's theirs to change: their characters, those 
 A player needn't play a character to join. Once in, they can make their own with **New Character** (see [Joining with no character yet](help:join-game-new-character)). It arrives here named as theirs, with a note like any change, and the Log notes it too. Change or delete it as you would any character.
 
 ### Host for Remote Seats
-<!-- help: host-remote-seats; gui -->
+<!-- help: host-remote-seats -->
 
 **Host**, with Remote seats chosen, asks:
 
@@ -1483,12 +1307,12 @@ A player needn't play a character to join. Once in, they can make their own with
 The line under the fields says what to point the tunnel at (`http://localhost:PORT`) and the address the Invites will carry. The app listens on this computer alone, and only the tunnel reaches it. The choices are kept for the saga, outside the saga file.
 
 ### Several people at once
-<!-- help: hosted-together; gui -->
+<!-- help: hosted-together -->
 
 While several people have the saga open, each one's saves keep everyone else's changes, and within a few seconds the others' screens show them. The sheet on show updates where it is, with a note such as "Ana changed Corvinus; reloaded". If two people open the same character, whether at the storyguide's own desktop or a Remote seat, both are told: "◉ Ana is here too" shows beside the trail for as long as she is. If the record you have open is deleted elsewhere, the saga is shown instead.
 
 ### The Chronicle at a Remote seat
-<!-- help: chronicle-seats; gui -->
+<!-- help: chronicle-seats -->
 
 Preview: turn on Virtual Tabletop in Settings.
 
@@ -1505,14 +1329,14 @@ The preview is turned on in the host's Settings, on the computer the storyguide 
 **See also:** [The Chronicle](help:chronicle), [Host for Remote Seats](help:host-remote-seats)
 
 ### Issue Invite
-<!-- help: issue-invite; gui -->
+<!-- help: issue-invite -->
 
 On **Players**, with the player chosen, or on **Requests**, **Issue Invite** asks which Player to invite. Players and storyguides are both offered, storyguides marked. Only those whose passcode has at least 14 characters, set since this rule began, are offered. The others are listed with the reason. A storyguide's device will see everything in the saga, and approving it says so.
 
 The window then shows the line to send the player by chat or email, with a **Copy** button, and the host's six words to read them on the call. The line works once, on one device, for 24 hours. It's shown only this once and can't be shown again, so if you close it unsent, issue another.
 
 ### Requests
-<!-- help: remote-seats-requests; gui -->
+<!-- help: remote-seats-requests -->
 
 When a player's app uses an Invite, their device waits here, with the player, the device's name, its **three words** and when it asked. Ask the player to read you the three words their screen shows. **Approve** asks whether they match before it gives the device a seat. **Reject** turns it away, and its Invite is spent. A request not decided within an hour lapses.
 
@@ -1521,7 +1345,7 @@ A player who has forgotten their passcode asks here too, from a device that alre
 Players can also change their own passcode from their seat. The Log notes it, never the passcode.
 
 ### Seats
-<!-- help: remote-seats-list; gui -->
+<!-- help: remote-seats-list -->
 
 Each device given a seat, with the player, the device, its words, when it was last used, and when it expires if unused, or when it ended.
 
@@ -1530,7 +1354,7 @@ Each device given a seat, with the player, the device, its words, when it was la
 - **Rotate Host Key** gives the host a new key. Every Invite, waiting request and seat ends at once, and each player needs a new Invite and hears the new six words. If the saga is hosted, it starts again with the new key.
 
 ### Log
-<!-- help: remote-seats-log; gui -->
+<!-- help: remote-seats-log -->
 
 What happened to Remote seats, newest first:
 
@@ -1546,12 +1370,12 @@ What happened to Remote seats, newest first:
 **See also:** [How to host a saga](help:guide-hosting), [Players](help:tab-content-players)
 
 # Join a Saga
-<!-- help: join-game; gui -->
+<!-- help: join-game -->
 
 Join a saga your storyguide hosts on their own computer, from your own copy of Armarius, over the internet. Click **Join a Saga** on the title page or the Sagas shelf. The first time takes a few steps. After that you sign in with your passcode.
 
 ### The first time
-<!-- help: join-game-first; gui -->
+<!-- help: join-game-first -->
 
 1. **Paste the invite** your storyguide sent you, a line that begins `ARM1`. It works once, on one computer, for a day.
 2. **Check the six words.** Your storyguide reads six words out on your call. Compare every one with the six on your screen, since the first two or three alone are far easier to fake. If all six match, click **They match**.
@@ -1563,7 +1387,7 @@ Join a saga your storyguide hosts on their own computer, from your own copy of A
 The saga then stays on your shelf, marked **Hosted elsewhere**.
 
 ### When your version and the host's differ
-<!-- help: join-game-versions; gui -->
+<!-- help: join-game-versions -->
 
 Joining compares your Armarius with your storyguide's, from the host's
 greeting (nothing is asked of GitHub).
@@ -1585,7 +1409,7 @@ player who last joined on another version, as "4.13.1, not tested with
 yours". Nothing is ever blocked by it.
 
 ### Coming back, and leaving
-<!-- help: join-game-again; gui -->
+<!-- help: join-game-again -->
 
 When the saga you played last is a joined one, **Open Saga** on the title page opens it, as it does a saga of your own. Otherwise click the saga on the shelf and type your passcode. You stay signed in until you close the app, leave the saga, or your seat ends. Going back to the Sagas shelf and opening it again doesn't ask for the passcode.
 
@@ -1594,7 +1418,7 @@ If the connection drops while you play, the app connects again by itself. Change
 If your seat has ended, the app says so, and you'll need to ask for a new invite. A seat ends when your storyguide revokes it, when you don't use it for a long while, or when they give their host a new key. **Leave Saga** on the saga's card forgets this computer's seat. To come back you'll need a new invite.
 
 ### Changing or forgetting your passcode
-<!-- help: join-game-passcode; gui -->
+<!-- help: join-game-passcode -->
 
 **Change Passcode** on the saga's card changes it. Type the passcode you have now, then the new one twice. It needs at least 14 characters, and a few words you'll remember, such as "grey owl over the mill", are easiest. A wrong current passcode counts toward the lock-out, as signing in does. You stay signed in, and from then on you use the new one on every computer you join from.
 
@@ -1608,7 +1432,7 @@ While you play, your pages show what you may see, and you change only what's you
 - the covenants, if your storyguide gave you covenant rights.
 
 ### Joining with no character yet
-<!-- help: join-game-new-character; gui -->
+<!-- help: join-game-new-character -->
 
 You can join before you have a character. **Your Characters** on The Troupe then says "None yet", with a **New Character** card. Click it to make your own, a magus or a companion. You can make a grog too if your storyguide gave you covenant rights, since a grog joins the covenant's household. It's yours from the start, named as played by you, and opens on its Creation Worksheet so you can carry on building it. Your storyguide sees it at once and can change or delete it like any other. You can't make one for someone else or for the whole troupe, since who plays a character is the storyguide's to say.
 
@@ -1617,7 +1441,7 @@ Every few seconds your pages pick up what others saved, with a note at the windo
 If the host made you a **storyguide**, you see the whole saga and may do all a [storyguide in troupe-style play](help:remote-seats-players) may, Advance Season included. If another storyguide advanced first, your window shows the saga as it now is, so look before advancing again. Who may join, and as what, stays the host's, and Saga Management says so. When the host changes your role, your window follows within seconds and says so.
 
 ### What a host can and can't see or do
-<!-- help: what-a-host-sees; gui -->
+<!-- help: what-a-host-sees -->
 
 - **Your saga, as you may see it, is all you receive.** Secrets you haven't been told, places and people you don't know of, and other things your storyguide keeps to themselves never leave their computer.
 - **Nothing is stored on your computer** but this device's seat, kept in your computer's own keychain: Windows Credential Manager, macOS Keychain or a Linux Secret Service. The saga stays in memory while it's open and is gone when you close it.
@@ -1627,7 +1451,7 @@ If the host made you a **storyguide**, you see the whole saga and may do all a [
 - **What it can't do:** reach anything on your computer. The app takes only saga records from it and runs nothing it sends. Every record is checked against the form the app's records have before it's used. Anything else is refused, and the app names the field it couldn't read.
 
 ### What keeps you safe
-<!-- help: join-game-safety; gui -->
+<!-- help: join-game-safety -->
 
 In plain words, what happens when you join and play:
 

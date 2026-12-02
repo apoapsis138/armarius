@@ -8,15 +8,8 @@ The page the app opens on. It shows the illuminated A and the name Armarius, the
 - **New Saga** goes to the saga picker and opens its New Saga form at once. The new saga opens when you save it. Cancel the form and you stay on the picker.
 - **Learn** shows two more ways on in their place, with **Back** to return.
   - **Tutorials** goes to the saga picker and opens [Start a Tutorial](help:saga-picker-actions).
-  - **General Help** opens Help. `?` (or F1 on the desktop) opens it from the title page too.
-<!-- tui -->
-- **Update**, last and in the accent colour, is there only while a newer version of Armarius is out, with "Armarius X.Y.Z is available" beside it (in the warning colour when it brings security fixes). It opens the [Update screen](help:update-screen). See [How to check for an App update](help:guide-app-update).
-<!-- /tui -->
+  - **General Help** opens Help. `?` (or F1) opens it from the title page too.
 
-<!-- tui -->
-Enter takes the first of them. Choose with the arrow keys and Enter, and `q` quits. A player's copy of a hosted saga skips the title page and opens on the saga picker, where they sign in.
-<!-- /tui -->
-<!-- gui -->
 While a newer version of Armarius is out, "! Armarius X.Y.Z is available" shows beside the version line, after a small gilded seal, and glows softly once (not with Reduce motion on). It reads "…, with security fixes" in the theme's warning colour when the new version brings them. Click it to open the [Settings window](help:settings-window) at its Update row. See [How to check for an App update](help:guide-app-update).
 
 Click one. Enter takes the first of them, as the line under the buttons says. The window's own buttons, at its top right, minimise, maximise and close it.
@@ -24,7 +17,6 @@ Click one. Enter takes the first of them, as the line under the buttons says. Th
 The window opens fitted to the screen and centred on it, as large as the app likes but never more than nine tenths of the screen's free space. If the screen is too small for even the window's smallest size, it opens maximised. On a small screen, or one set to a large display scale, the title page draws its initial, name and buttons smaller so they fit. Given room again, it draws them full size. See [How to fit the window to your screen](help:guide-window-size).
 
 The same illuminated A is the app's icon, on the Windows taskbar and in Alt-Tab. `run-gui.bat` opens the app with no console window behind it.
-<!-- /gui -->
 
 **You type:** nothing here. You choose where to go.
 
@@ -32,22 +24,8 @@ The same illuminated A is the app's icon, on the Windows taskbar and in Alt-Tab.
 
 **See also:** [Saga picker](help:saga-picker), [Getting started](help:guide-getting-started)
 
-### The Update screen
-<!-- help: update-screen; tui -->
-
-Opened by **Update** on the title page, or by Ctrl+P and **Update**. It says whether a newer version of Armarius is out, and holds the setting that looks for one, since the terminal app has no Settings window (the desktop app shares the setting).
-
-- **The notice**: "! Armarius X.Y.Z is available", with its date and the first lines of its notes. It is in the warning colour, "with security fixes", when the new version's notes mark a security fix (a line starting **Security:**). A new major version adds a line saying players who join by Remote seat must move to it too. A version you skipped is shown faintly.
-- **What's new** shows the new version's whole notes. Esc closes them.
-- **Download page** opens the Release's page in your browser. A copy run from the source says to pull `main` instead.
-- **Skip this version** hides the notice until a newer Release. A security update can't be skipped.
-- **Check for updates when Armarius starts**: the app asks GitHub at most once a day, sending only its version. Untick it to stop, and to hide the notice.
-- **Check now** asks at once and says what it found, or "Couldn't reach GitHub" and why.
-
-While a notice waits, the first saga you open shows its short line once at the foot of the screen, beside the theme's name. Esc closes the screen. See [How to check for an App update](help:guide-app-update).
-
 # How to fit the window to your screen
-<!-- help: guide-window-size; gui -->
+<!-- help: guide-window-size -->
 
 You've opened the app on a high-resolution (4K) screen set to a large display scale, and the window is too big or too small for it.
 
@@ -61,7 +39,7 @@ On a 4K screen, 150% to 200% leaves the app plenty of room. At 300% the window a
 **See also:** [Title page](help:title-page), [Moving around](help:workspace-moving)
 
 # How to jump to your sheet and back
-<!-- help: guide-my-sheet; gui -->
+<!-- help: guide-my-sheet -->
 
 The Tribunal is debating your magus's case, and you need their Intrigue score now, without losing your place in the Meeting.
 
@@ -77,24 +55,10 @@ The button opens the character you last opened from it, else your first. Those t
 # Saga picker
 <!-- help: saga-picker -->
 
-<!-- tui -->
-The start screen. It lists every saga saved on this computer, so you can open one, start a new one or delete one you no longer want.
-
-Each row shows the saga's name, its storyguide and its current date.
-<!-- /tui -->
-<!-- gui -->
 The Sagas page, the first place on the trail at the top of the window. It shows every saga saved on this computer as a card, so you can open one, start a new one or delete one you no longer want.
 
 Each card shows the saga's name, its current date and how many covenants and characters it has. Click a card to open the saga.
-<!-- /gui -->
-<!-- tui -->
-A saga file the app can't read is still listed, marked "can't be read", so you can delete it.
-
-Under the list, **Save folder** shows the folder the sagas are read from and what chose it. That's the default, a folder chosen in the app, the ARMARIUS_DATA environment variable (or the older ARS_MAGICA_MANAGER_DATA), or a folder the app fell back to because the chosen one couldn't be used.
-<!-- /tui -->
-<!-- gui -->
 The line under the page's title names the folder the sagas are read from. If the app ever closes itself without a word, `crash.log` in that folder records where it was. The file stays empty until then.
-<!-- /gui -->
 The default is Armarius in your app data folder (C:\Users\you\AppData\Local\Armarius on Windows, ~/.local/share/Armarius on Linux). If an older version saved somewhere else by default (Armarius or Ars Magica Manager at the top of your OneDrive), Armarius keeps saving there, as a folder you chose; Change save folder moves it.
 
 **You type:** for a new saga, its Name and Storyguide (both required), the Start Year and Start Season, and an optional one-line Description.
@@ -104,26 +68,12 @@ The default is Armarius in your app data folder (C:\Users\you\AppData\Local\Arma
 ### Opening, creating and deleting
 <!-- help: saga-picker-actions -->
 
-<!-- tui -->
-- Highlight a saga and press Enter to open it in the workspace.
-- `n` opens the Create a New Saga form.
-- `d` (or Delete) deletes the highlighted saga after a confirmation.
-- More (`m`) offers **Start a tutorial**, a fresh copy of a walkthrough guide's saga, which opens once it's made (see [How to learn with the tutorials](help:guide-tutorials)).
-- More (`m`) also offers **Change save folder**. Choose a folder with the folder browser, where Enter opens a folder, Up goes to the parent, or you type a path. Then choose whether to move the saves there.
-<!-- /tui -->
-<!-- gui -->
 - Click a saga's card to open it on its own page.
 - **New Saga** opens the Create a New Saga form.
 - **Start a Tutorial** makes a fresh copy of a walkthrough guide's saga and opens it (see [How to learn with the tutorials](help:guide-tutorials)).
 - **Delete**, on a saga's card, deletes that saga after a confirmation.
 - **Change Save Folder** lets you choose a folder in the system's folder dialog, then whether to move the saves there.
-<!-- /gui -->
   The sagas, their backups, exports and settings are moved, and a file already in the new folder is never overwritten. Some folders refuse saving: on Windows, Controlled folder access protects Documents and the Desktop, and a read-only or synced folder can refuse too. So the app checks it can save in a folder before using it. When ARMARIUS_DATA (or ARS_MAGICA_MANAGER_DATA) sets the folder, it can't be changed here.
-<!-- tui -->
-- `q` quits the app.
-
-The app's version is shown under the list.
-<!-- /tui -->
 
 Deleting a saga deletes its file and everything in it (covenants, characters, laboratories, library) for good. The confirmation says so, and No is the safe answer.
 
@@ -131,100 +81,17 @@ The About page in Help has the version, the licences and the credits.
 
 **See also:** [The workspace](help:workspace), [The saga](help:saga), [Getting started](help:guide-getting-started)
 
-# The workspace
-<!-- help: workspace; tui -->
-
-The screen a saga opens in. The navigation tree on the left lists everything in the saga, and the pane on the right shows the sheet or list for the node you choose.
-
-**You type:** nothing here. You choose where to go.
-
-**The app works out:** the tree's counts, such as "Characters (3)", and the row above the footer that says where you are.
-
-### The navigation tree
-<!-- help: workspace-tree -->
-
-The tree's top node is the saga itself. Under it:
-
-- Each covenant, with **Characters** and **Laboratories** under it. A magus with a bound familiar has it under them ("Familiar: name").
-- **Unassigned Characters** and **Unassigned Laboratories**, for those with no covenant. They appear only when there's something in them.
-- **Seasons**, the record of each season applied.
-- **Saga Content**: the books in play, the catalogs the saga hides, its House Rules, its own spells and, for the storyguide, its players.
-- **The Armarium** and **The Custodia Mirabilium**, the storyguide's only. They hold every book and every enchanted device in the saga, held or [unassigned](help:armarium).
-
-A character's node shows its type, such as "Leandro (magus)". A covenant, laboratory or character still being made is marked "(creating)".
-
-### Moving around
-<!-- help: workspace-moving -->
-
-- Arrow keys move along the tree. **Enter** shows the chosen node and moves focus into it: into a sheet's first section, or into a list such as Seasons.
-- **Esc** steps out, from a sheet back to the tree and from the tree back to the saga picker.
-- **Tab** and **Shift+Tab** move from one section of a sheet to the next. Each section is one stop, its list if it has one and otherwise its title. Arrow keys move within a section.
-- **1** to **9** open a sheet's tabs, which show their numbers.
-- **c** collapses or expands the section that has focus. Enter on a section's title doesn't.
-- With the mouse, a click on a section without focus focuses it. A click on the focused section's title collapses or expands it.
-
-### What the keys act on
-<!-- help: workspace-keys -->
-
-**a**, **e** and **d** act on whatever has focus: a list's highlighted row, a section, or the record itself. On a record's tree node, or the top panel that names it, **d** deletes the whole covenant, laboratory, character or familiar. Its confirmation lists what happens to what it owns. A focused list always has a row chosen. In a collapsed section, e and d say "Choose a row first." unless there's only one entry. An empty section says what it holds and, where you may add, what adds the first, such as "No Favours yet: a adds the first." The desktop names its button instead, such as Add.
-
-What a key asks comes in a picker of one of four kinds. A **catalog picker** (Virtues and Flaws, spells, Abilities) and a **record picker** (the saga's characters, books, places) are lists you type into to search. A **menu** is a few things to do next, such as Inventory's `a` offering Weapon, Armor or Item: each has a number (a letter after the ninth), and pressing it picks it. What the highlighted one does is shown under the list. A **question** has only answers to give, such as Delete or Cancel, and some have more, such as Keep Chapters, or an import's Skip, Skip All, Duplicate and Duplicate All. A question with more answers reads Cancel first, then the others, with its main answer last on the right. A question opens on No (Cancel), so a stray Enter changes nothing, unless it names a safe answer of its own, one that also changes nothing, such as Skip or Keep, never one that deletes or overwrites: an import's duplicate opens on Skip, as Cancel would drop the whole import.
-
-A picker with filters has a row of them under its search box, the same in every picker of that catalog: a spell picker has **Technique**, **Form**, a **Level** from and to, **Type** (Ritual or Formulaic) and **Book**. Each list starts on "Any", such as "Any Form", or on its own words: Start from's "Any source" and Go To's "Any name". **Clear filters** puts them all back. A filter with only one value would narrow nothing, so it is left off the row: on Add a Virtue every entry is a Virtue, so there is no Type. One that `F3` gives more values comes back. Under the row, "312 of 1,319" says how many entries the list shows of those it has. When the search and filters leave nothing, the list says "Nothing matches: clear the filters or press F3 for Show everything.", or, in a list with nothing more to show, "Nothing matches: clear the filters." With every filter on Any, as in Find's list, which has none, it says just "Nothing matches.", or "Nothing matches: press F3 for Show everything." when `F3` would list more. A list empty before anything is typed says the same, or what is missing, such as "No sample childhoods are in play."
-
-A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own. A remembered choice only `F3` offers, such as a book out of play, comes back when `F3` is pressed, unless you have chosen another first or pressed Clear filters. `F3` again puts it back to Any and keeps it for next time.
-
-A **Level** whose from is above its to lists nothing, and the count and the list both say "The lowest level is above the highest." instead. A drop-down's choice too long for its box, such as a holder's "Covenant: Rabenstein (2)", is cut in the middle while the list is closed, keeping its start and its number in brackets ("Cove…tein (2)"); the open list shows each whole.
-
-A record picker whose entries are of more than one kind has a **Kind** filter on the same row, and lists them A to Z with no headings. Its kinds are named in the plural: Who Goes, listing a magus, a companion and a grog, can be narrowed to the Grogs; Choose a Picture to the Maps, Portraits or Handouts; Buy one of the saga's books to one type of book, such as its Lab Texts. A record picker whose entries are all of one kind has no Kind filter, only its search.
-
-An entry that does something rather than name a record, such as **A new picture file...** or a ruler's **Type a name...**, is in italic at the top of the list. It stays there whatever you type or choose, and the count leaves it out. The highlight starts on the first record under it, so Enter after typing a name picks that record. A picker that remembers what you chose last, such as Plan Season's Activity, lists those under **Recent** above everything else, with a thin line after them; they go once you type or choose a filter. When the search or filters leave no record, a picker says "Nothing matches: …" as a filtered list does; one with only such an entry and nothing to search, such as a ruler's list in a saga with no characters, says why. The desktop and the terminal say the same, the desktop naming its Show everything box where the terminal names `F3`.
-
-- **m** (More) holds the actions only a few places have, such as Import, Export, Set Date, Give or the Creation Worksheet. It offers only what applies where focus is. With one thing to do it runs straight away, and the footer names it. With several it opens a menu with a letter for each.
-- **n** (New) makes a covenant, character, laboratory or familiar bond, offering only what belongs at the chosen tree node. A new character or laboratory starts in the covenant on show.
-- **/** filters a list that can be filtered. On the Saga Content Spells tab, a magus's Known Spells, a laboratory's Lab Texts and the Armarium and Custodia it moves to the search box.
-- **t** advances the saga by one season. See [Advance Season](help:advance-season).
-- **Ctrl+F** opens Find, to open any record by its name. See [Find](help:find).
-- **q** quits, and **Ctrl+P** opens Textual's command palette (see [the theme](help:workspace-status)).
-- **?** opens Help on the part of the screen that has focus. F1 does the same while you're typing in a dialog.
-
-The footer shows the keys that work where focus is at its left, and the ones that always work at its right: New, Advance Season, Help, Back and Quit.
-
-### Choosing from a list
-<!-- help: picker-keys -->
-
-Every list to choose from, such as Add a spell's or a Virtue's, works the same way. It opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…", and each letter typed narrows the list. It lists the entries with every word you typed, in any order, so "fire pilum" finds Pilum of Fire. The entries whose name has each word you typed come first, then those whose other words have it.
-
-- **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing.
-- **Enter** chooses the highlighted entry, and **Esc** closes the list without choosing.
-- **Ctrl+L** empties the search box.
-- **F3** also lists what the list leaves out, such as entries from books out of play or ones the rules don't allow here, each marked with why. They come after the rest under **Not offered**, or in a list with headings, such as a spell's Form, under their own. The details of one start "Not offered:" and why. F3 again hides them. A list that leaves nothing out has no F3.
-- A row too long for the list ends in "…" beside a details pane, which shows it whole. In a list with none, such as Find's, a long row wraps onto the next line.
-
-### Where you are, the details panel and the theme
-<!-- help: workspace-status -->
-
-The row above the footer says where focus is: the tree node on show, then the tab, the section and the chosen row, separated by "›".
-
-Lists that hold records, such as books, spells, House Rules and a sheet's lists, have a details panel below them that shows the chosen row in full.
-
-Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A region's neighbours and the Handouts keep theirs the same way.
-
-At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time.
-
-**See also:** [The saga](help:saga), [Characters group](help:character-group), [Laboratories group](help:laboratory-group), [Seasons](help:seasons), [Saga Content](help:saga-content), [Getting started](help:guide-getting-started)
-
 # The window
-<!-- help: workspace; gui -->
+<!-- help: workspace -->
 
-The desktop shows one page at a time, the way a book is read: the Sagas, a saga, one of its covenants, characters, laboratories or familiars, Saga Content, the Seasons, a Creation Worksheet or Help. The bar across the top of the window says where you are and holds what works on every page.
+Armarius shows one page at a time, the way a book is read: the Sagas, a saga, one of its covenants, characters, laboratories or familiars, Saga Content, the Seasons, a Creation Worksheet or Help. The bar across the top of the window says where you are and holds what works on every page.
 
 **You type:** nothing here. You choose where to go.
 
 **The app works out:** what each page shows, and which actions it offers.
 
 ### The trail and the pages
-<!-- help: workspace-tree; gui -->
+<!-- help: workspace-tree -->
 
 The trail at the top left names the pages above the one on show, such as "Sagas › Matrix › Keep › Leandro". Click one to go back to it.
 
@@ -238,7 +105,7 @@ The trail at the top left names the pages above the one on show, such as "Sagas 
 A covenant, laboratory or character still being made is In Creation. Its page is drawn on drafting vellum, and its header has the In Creation / In Play switch and the Creation Worksheet.
 
 ### Moving around
-<!-- help: workspace-moving; gui -->
+<!-- help: workspace-moving -->
 
 - A record's page is a book of chapters. The rail on the left lists them, and a click shows one. A chapter longer than the window scrolls. Come back to a page and it opens on the chapter you left it at, until the app is closed.
 - Click a card or row to choose it. A card for a covenant, person, laboratory or familiar opens its page.
@@ -249,7 +116,7 @@ A covenant, laboratory or character still being made is In Creation. Its page is
 - Drag the app's name in the middle of the top bar to move the window, and double-click it to maximise. Resize it from its edges and corners. A form opens inside the screen, shrunk to fit if it must. See [How to fit the window to your screen](help:guide-window-size).
 
 ### On a short screen
-<!-- help: workspace-compact; gui -->
+<!-- help: workspace-compact -->
 
 When the window is under about 800 pixels tall, such as on a 1366×768 laptop, each page's header gets smaller so more of the chapters on the left fit:
 
@@ -264,7 +131,7 @@ Make the window taller and the full header comes back, with the cards in one row
 The rail of chapters is as wide as its longest label. A label too long even for the widest rail ends in "…", and pointing at it shows the whole name.
 
 ### What the buttons act on
-<!-- help: workspace-keys; gui -->
+<!-- help: workspace-keys -->
 
 - A section's **Add**, **Edit** and **Delete** buttons act on that section. Edit and Delete act on the row or card last clicked in it, or the only one there is, and stay greyed out until there is one. Delete asks first.
 - A form, a picker and a question such as Delete's open in a window of their own over the page. When a button asks several things they come one after another, and the page waits until the window is closed.
@@ -281,7 +148,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
   - Every change is saved to the saga file at once. A saga holding something that couldn't be opened again isn't saved: a note names the field, and the file stays as it was. That is a fault in the app, worth reporting.
   - One form is open at a time, and while it's open the page's other buttons wait. Clicking a New card, such as **New Magus** while a New Character form is open, takes you back to the form already open instead of opening another.
 - Buttons in a page's header or chapter heading, such as **Edit Covenant**, act on the record itself.
-- What the terminal keeps in its New and More menus is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Date** in the saga's Seasons chapter.
+- Every other action is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Date** in the saga's Seasons chapter.
 - A record's **Manage** chapter holds what acts on the record as a whole: Export, Update from a File, Print to PDF, Show on Map and Delete. Show on Map is there for a covenant, laboratory, neighbour or creature on one of the saga's maps (see [The Atlas](help:saga-atlas)).
 - **Advance Season**, the card at the foot of the chapters on the left, shows the present season's medallion and date. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
 - The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds and Reduce motion.
@@ -290,7 +157,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
 
 ### Choosing from a list
-<!-- help: picker-keys; gui -->
+<!-- help: picker-keys -->
 
 Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. It lists the entries with every word you typed, in any order, so "fire pilum" finds Pilum of Fire. The entries whose name has each word you typed come first, then those whose other words have it.
 
@@ -301,7 +168,7 @@ Every list to choose from, such as Add a spell's or a Virtue's, works the same w
 - A row too long for the list ends in "…". Rest the pointer on it to read it whole.
 
 ### The Inspector and the theme
-<!-- help: workspace-status; gui -->
+<!-- help: workspace-status -->
 
 The Inspector, on the right of a record's page, shows in full whatever you last clicked on the page, such as a row, a card, a book or a spell.
 
@@ -345,7 +212,7 @@ The pages move a little, never in your way:
 **See also:** [The saga](help:saga), [Saga Content](help:saga-content), [Seasons](help:seasons), [Getting started](help:guide-getting-started), [The Settings window](help:settings-window)
 
 ### The Settings window
-<!-- help: settings-window; gui -->
+<!-- help: settings-window -->
 
 The gear at the right of the top bar opens the Settings window. It stays open beside the page while you go on working. Close it with **Close** or its title bar's close button, and the gear brings it back. While a newer version of Armarius is out, the gear wears a small "!" seal.
 
@@ -396,17 +263,9 @@ The app remembers each choice on this computer.
 
 Find opens any record in the saga by its name, without going through the pages above it.
 
-<!-- tui -->
-**Ctrl+F** (`^f Find` in the footer), anywhere in the workspace, opens Find, a box to type in over the list of matches. Each letter typed narrows the list. **Up** and **Down** move the highlight while you go on typing, and **Enter** opens the highlighted match. The tree moves to the record and its sheet shows. **Esc** closes Find and leaves you where you were.
-<!-- /tui -->
-<!-- gui -->
 **Find**, in the top bar just left of Help, or **Ctrl+F** on any page of a saga, drops a box under the button with the matches below it. Each letter typed narrows the list. **Up** and **Down** choose a match and **Enter** opens it, or click one. It opens below the page on show, so the trail leads back. **Esc**, or a click anywhere else, closes Find. It lists sixty matches at most, and says how many more there are.
-<!-- /gui -->
 
 Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · Lord · The Drachenfels". When nothing matches, Find says "Nothing matches.": it has no filters to clear.
-<!-- tui -->
-In a terminal narrower than 100 columns, such as 80, Find is narrower too, and each match shows its name and kind without where it is.
-<!-- /tui -->
 
 - **What it finds:** characters, covenants, laboratories, familiars, Tribunals, neighbours of every kind, creatures, books, spells and enchanted devices. Neighbours include lords, towns, the Church, universities, factions, threats, places, customs and lore.
 - **By name first**, in any case and with or without accents ("dammerstein" finds Dammërstein).
@@ -426,10 +285,6 @@ In a terminal narrower than 100 columns, such as 80, Find is narrower too, and e
 # The saga
 <!-- help: saga -->
 
-<!-- tui -->
-The top node of the tree. It shows the saga's own details and what it holds.
-<!-- /tui -->
-<!-- gui -->
 The saga's page, opened from its card on the Sagas page. It has nine chapters, and opens on the first.
 
 - **The Troupe** gathers the player characters, the covenants the troupe plays and the pages you've bookmarked (see [The Troupe](help:saga-troupe)).
@@ -443,26 +298,15 @@ The saga's page, opened from its card on the Sagas page. It has nine chapters, a
 - **Saga Management** holds Import, Export Saga, Export Pack and Host for Players.
 
 A familiar is bound on its magus or in their laboratory.
-<!-- /gui -->
 
-<!-- tui -->
-**You type:** with `e`, the saga's settings. That's the Name, Storyguide and Description, and whether to Keep season records. It's also the optional rules of the books in play, each off until you turn it on, and the **Ruling templates** a Tribunal's rulings are written from (see [Hold Tribunal](help:hold-tribunal)). `Enter` opens the templates' list, where each can be added, changed or removed. The books in play are chosen on [Saga Content](help:section-books-in-play).
-<!-- /tui -->
-<!-- gui -->
 **You type:** the Name, Storyguide and Description, with **Edit Saga** on [Saga Settings](help:saga-settings), where everything else about the saga is set too. The books in play are chosen on [Saga Content](help:section-books-in-play).
-<!-- /gui -->
 
 **The app works out:** the counts of covenants, characters, laboratories, books and spells, and a summary of the books in play and the optional rules turned on. With none on, it says "none (the book's standard rules)".
 
 ### What the saga shows
 <!-- help: saga-summary -->
 
-<!-- tui -->
-- **Current date**: the season and year the saga is in. It's also shown in the header on every screen of the workspace.
-<!-- /tui -->
-<!-- gui -->
 - **Current date**: the season and year the saga is in, under its name. It's also shown under the chapters, beside Advance Season, on every page with chapters.
-<!-- /gui -->
 - **Books in play**: the sourcebooks the troupe uses, and how many of the saga's own sources are in play. They're chosen on [Saga Content](help:section-books-in-play), which says what a book out of play switches off.
 - **Optional rules**: Simple dice only, Entered dice allowed, Dominion Magic Resistance, Harsher Infernal vis, Starting income by number of magi, Enforce creation rules strictly, Extended book Quality, Bruises, Dominion growth and Auras change. Each one's effect is described on its card in the saga's settings.
   - Four are offered only while their book is in play. They're Harsher Infernal vis from Realms of Power: The Infernal, Extended book Quality from Covenants' Library chapter, Dominion growth from Realms of Power: The Divine, and Auras change from Realms of Power: Magic.
@@ -473,16 +317,11 @@ A familiar is bound on its magus or in their laboratory.
   - **Learning cantations in play** (Apprentices) is offered only while that book is in play, and is off by default. See [Learn a Cantation](help:learn-cantation).
   - **Hazardous Laboratory Texts** and **No magical copying of Lab Texts** (Transforming Mythic Europe pp. 103-104) are offered only while that book is in play. With the first, a Lab Text copied by magic below the Finesse Total that copies it flawlessly isn't useless. Each use of it makes an extra Experimentation roll, its risk modifier half the pages spoiled in ten, and the season's Diary entry gives it. With the second, Copy books by magic refuses Lab Texts, so each is written by hand.
   - **Charter Strength** (Transforming Mythic Europe p. 36) is offered only while that book is in play. A charter between a lord and a town or covenant has two scores, and Draft the Charter and Seek a Loophole are offered on its lords.
-<!-- tui -->
-- **Keep season records**: when on, each season applied is kept under Seasons in the tree. When off, only the characters' Diaries keep them.
-<!-- /tui -->
-<!-- gui -->
 - **Keep season records**: when on, each season applied is kept on the Seasons page. When off, only the characters' Diaries keep them.
-<!-- /gui -->
 - **Harvest vis by hand**: off by default. When on, advancing the season no longer fills the vis stores by itself: each vis source is gathered with **Harvest** in its own season (see [Harvest a vis source](help:harvest-vis)), and advancing lists those still waiting, for the covenfolk to gather or to be lost for the year (see [Vis sources waiting](help:advance-vis-waiting)).
 
 ### Saga Settings
-<!-- help: saga-settings; gui -->
+<!-- help: saga-settings -->
 
 Everything about the saga that can be set, on one chapter of its page, as cards under their sections' headings: **Saga Details**, **Seasons**, **Content in Play**, **Optional Rules** and **Tribunal**.
 
@@ -496,7 +335,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
 
 ### Compendium
-<!-- help: saga-compendium; gui -->
+<!-- help: saga-compendium -->
 
 The saga page's chapter of what the saga holds beyond its covenants and its region.
 
@@ -507,7 +346,7 @@ The saga page's chapter of what the saga holds beyond its covenants and its regi
 The chapter is drawn the first time you open it, since a Tribunal pack can bring dozens of creatures.
 
 ### The Troupe
-<!-- help: saga-troupe; gui -->
+<!-- help: saga-troupe -->
 
 The saga page's first chapter, so the characters you play are a click away rather than inside their covenant's People.
 
@@ -530,32 +369,16 @@ To bookmark a page, open it and click the ribbon at the right of its header, bel
 - **Import** opens the Import Data dialog, for characters, covenants or laboratories exported from another saga, or books or spells from a CSV file. See [Import Data](help:import-data).
 - **Host for Players** hosts the saga for Remote seats, so the players join from their own Armarius over the internet, and **Stop Hosting** ends it. Only the storyguide's own window offers them. See [How to host a saga](help:guide-hosting).
 
-<!-- tui -->
-New (`n`) on the saga offers New Covenant, New Character, New Laboratory and, while a magus has no familiar, Bind Familiar.
-<!-- /tui -->
-<!-- gui -->
 Set Date is in the Seasons chapter, and Import and Host for Players are in Saga Management. The New cards on The Region make a Tribunal or neighbour.
-<!-- /gui -->
 
 **See also:** [The workspace](help:workspace), [Advance Season](help:advance-season), [Import Data](help:import-data), [Creation Worksheet](help:creation-worksheet), [Getting started](help:guide-getting-started)
 
 # Characters group
 <!-- help: character-group -->
 
-<!-- tui -->
-The Characters node under a covenant, or Unassigned Characters under the saga. It lists the characters in the tree below it. Choose one there to open their sheet.
-
-**You type:** nothing here. `n` (New) offers New Character, with this covenant already chosen, and Bind Familiar while a magus has no familiar.
-<!-- /tui -->
-<!-- gui -->
 A covenant's People chapter, or Unassigned Characters in the saga's The Covenants chapter, shows the characters as cards. Click one to open their sheet.
 
 **You type:** nothing here. In a covenant's People, each group ends in a New card (**New Magus**, **New Companion** or **New Grog**) that makes one with this covenant already chosen. Unassigned Characters ends in **New Character**. A familiar is bound on its magus's page, or in their laboratory.
-<!-- /gui -->
-
-<!-- tui -->
-**The app works out:** the count in the node's label.
-<!-- /tui -->
 
 **See also:** [Laboratories group](help:laboratory-group), [Creation Worksheet](help:creation-worksheet), [The workspace](help:workspace), [How to create a character, covenant or laboratory](help:guide-creation)
 
@@ -775,24 +598,12 @@ An animal grog can be put on the covenant's Horses or Hounds list, in its Covenf
 # Laboratories group
 <!-- help: laboratory-group -->
 
-<!-- tui -->
-The Laboratories node under a covenant, or Unassigned Laboratories under the saga. It lists the laboratories in the tree below it. Choose one there to open its sheet.
-
-**You type:** nothing here. `n` (New) offers New Laboratory, with this covenant already chosen.
-<!-- /tui -->
-<!-- gui -->
 A covenant's Laboratories chapter, or Unassigned Laboratories in the saga's The Covenants chapter, shows the laboratories as cards. Click one to open its page. A card's Aura is the one its Lab Totals use, with the lab's own modifier. That's its covenant's aura, with Boons and Hooks counted, or its own place's.
 
 **You type:** nothing here. The **New Laboratory** card at the end of the cards makes one, with this covenant already chosen.
-<!-- /gui -->
 The form asks for a Name, a Size and the covenant, and whether it's one of the covenant's starting labs. A starting lab is paid for from the covenant's Build Points, one free per magus.
 
-<!-- tui -->
-**The app works out:** the count in the node's label. A new laboratory starts In Creation.
-<!-- /tui -->
-<!-- gui -->
 **The app works out:** a new laboratory starts In Creation.
-<!-- /gui -->
 
 **See also:** [Characters group](help:character-group), [Creation Worksheet](help:creation-worksheet), [How to create a character, covenant or laboratory](help:guide-creation)
 
@@ -803,12 +614,7 @@ Every book in the saga in one list. It holds each covenant's library, each labor
 
 Only the storyguide sees it, since the unassigned books are often ones the players haven't found yet.
 
-<!-- tui -->
-It's the **The Armarium** node in the tree, beside Saga Content.
-<!-- /tui -->
-<!-- gui -->
 Open it from its card at the top of the saga page's **Compendium** chapter, beside the Custodia Mirabilium's.
-<!-- /gui -->
 
 **See also:** [The Custodia Mirabilium](help:custodia), [How to make a book or device for the players to find](help:guide-store-find), [Find](help:find)
 
@@ -824,14 +630,7 @@ Each row is a book: its Name, Type, Subject (the Art, Ability or spell it's on) 
 
 **Search and filters:** the search box looks in each book's name, type, subject and holder. Choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**; each starts on "Any holder" and "Any type", and **Clear filters** puts them back. Two holders of one name are told apart by the covenant they are at, such as "Laboratory: Tower (Fengheld)", or else by a number, such as "Covenant: Fengheld (2)". The list's title counts every book, and the count by the search box says how many are listed, such as "3 of 59". The filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
 
-<!-- tui -->
-**You type:** `a` adds a book with no owner, and `e` and `d` edit and delete the chosen one, in the same form as a library's. More's **Give** hands the chosen book to a covenant, laboratory or character.
-
-Mark books with Space or Ctrl+click to act on them together. With books marked, `e` gives them all one new owner and `d` deletes them all, each after a confirmation.
-<!-- /tui -->
-<!-- gui -->
 **You type:** **Add** makes a book with no owner, and **Edit** and **Delete** act on the chosen row, in the same form as a library's. **Give** hands the chosen book to a covenant, laboratory or character. **Change Owner** gives several of the books listed one new owner at once.
-<!-- /gui -->
 
 Deleting a book counts first what loses it, such as the glosses on it, the season plans reading it and the links to it.
 
@@ -848,12 +647,7 @@ Books imported from a CSV file on the saga land here, unassigned.
 
 "The keeping of wonders": every enchanted device in the saga in one list. Each is held by a covenant, a laboratory or a character, or by nobody, **Unassigned**. Only the storyguide sees it.
 
-<!-- tui -->
-It's the **The Custodia Mirabilium** node in the tree, beside Saga Content.
-<!-- /tui -->
-<!-- gui -->
 Open it from its card at the top of the saga page's **Compendium** chapter, beside the Armarium's.
-<!-- /gui -->
 
 **See also:** [The Armarium](help:armarium), [How to make a book or device for the players to find](help:guide-store-find), [Find](help:find)
 
@@ -869,12 +663,7 @@ Each row is a device: its Name, Type (Invested, Lesser, Charged or Talisman), it
 
 **Search and filters:** the search box looks in each device's row: its name, type, first effect and holder. Choose a **Holder**, one record or **Unassigned**, and a **Type**, in the words the Type column shows (a talisman is under Talisman, not Invested), as in the Armarium; they are kept for the next time the app opens too.
 
-<!-- tui -->
-**You type:** `a` adds a device with no holder, and `e` and `d` edit and delete the chosen one, in the same form as on a holder's sheet. More's **Give** hands the chosen device to a covenant, laboratory or character.
-<!-- /tui -->
-<!-- gui -->
 **You type:** **Add** makes a device with no holder, and **Edit** and **Delete** act on the chosen row, in the same form as on a holder's page. **Give** hands the chosen device to a covenant, laboratory or character.
-<!-- /gui -->
 
 Effects are instilled, used and charged on the holder's page. Give, taking a device away (its Holder set to "(none - unassigned)") and Delete work as on [the Armarium's books](help:section-armarium).
 
@@ -891,12 +680,7 @@ The saga's record of past seasons: what everyone did each season and what it gav
 
 **You type:** nothing. The app writes the records.
 
-<!-- tui -->
-**The app works out:** what's waiting on you, in [Needs You](help:section-attention), and what's coming, in [Looking Ahead](help:section-ahead). Then one row per season recorded, newest first, such as "Spring 1220 (3 people)", and below the list the chosen season's record, grouped by covenant.
-<!-- /tui -->
-<!-- gui -->
 **The app works out:** the Seasons page, opened from the saga's Seasons chapter (The Seasons Played). It starts with what's coming ([Ahead](help:section-ahead)) and what's waiting on you ([Needs You](help:section-attention)). Its rail lists the seasons, newest first, and it shows the chosen season's record grouped by covenant, a row a person. Just after Advance Season, the season just played out is first. The page's title carries the present season's medallion, and each season's heading its own, in the saga's set of medallions.
-<!-- /gui -->
 Each person's line gives the activity, what it was on and its result. A plan that couldn't be carried out says why, and a magus or companion with nothing planned shows "nothing planned". Winter's lines also include aging rolls, grogs' yearly updates, business upkeep and vis harvests.
 
 When season records are off, the page says so and no new seasons are added. Each character's Diary still has their own entry.
@@ -909,12 +693,7 @@ When season records are off, the page says so and no new seasons are added. Each
 The date, how far Ahead looks, the next Tribunal's meeting, how many things come this season, and how many are waiting on you (Needs you).
 
 **You type:** how far to look ahead, a number of years or to the next Tribunal, and what to show, with
-<!-- tui -->
-Edit (`e`).
-<!-- /tui -->
-<!-- gui -->
 **Looking ahead** on the Ahead section.
-<!-- /gui -->
 Both are kept with the saga. Looking ahead starts at 2 years.
 
 ## Seasons
@@ -942,12 +721,7 @@ What in the saga is waiting on the storyguide, gathered from every part of it. N
 - **Away**: an open story about a character none of whose Players is coming to the next planned [Session](help:tab-content-sessions). It's only advice. Keep the story for another evening, or play the character another way. A character everyone in the troupe plays is never named, and nothing shows until the Session says who's coming.
 
 **You type:** nothing here. Choose a row to read what it needs and where.
-<!-- tui -->
-Edit (`e`) opens the record it's dealt with on.
-<!-- /tui -->
-<!-- gui -->
 **Open** goes to the record it's dealt with on.
-<!-- /gui -->
 
 **See also:** [How to clear what needs you](help:guide-needs-you)
 
@@ -956,9 +730,7 @@ Edit (`e`) opens the record it's dealt with on.
 
 What's coming in the seasons ahead, from this one to the end of the span, a season at a time. Nothing here is kept as a list. Each part of the saga is asked what it has coming.
 
-<!-- gui -->
 It's laid out as a calendar, a year to a row and a season to a column. A season with nothing in it at either end is left out, so the cards spread across the page.
-<!-- /gui -->
 
 - **Tribunal**: each Tribunal's next meeting, and the season notice of its open cases is due.
 - **Neighbours** and **Income**: each town's fairs and markets. A fair a covenant trades at is its income roll.
@@ -969,33 +741,19 @@ It's laid out as a calendar, a year to a row and a season to a column. A season 
 - **Calendar**: your own entries, once, each year or every so many years, for the whole saga or one covenant.
 
 **You type:** your own calendar entries. Add one, and Edit or Delete it. A row worked out from another record is changed on that record, and Edit and Delete say where.
-<!-- tui -->
-Show (Edit on the Seasons panel) narrows the list to one kind of entry.
-
-More (`m`) > [Travel](help:travel) works out a journey.
-<!-- /tui -->
-<!-- gui -->
 The chips under the title narrow the cards to one kind of entry, and the one shown is filled. Click a card to read it in the Inspector. [Travel](help:travel) is in Undertakings, below.
-<!-- /gui -->
 
 ## Undertakings
-<!-- help: section-undertakings; gui -->
+<!-- help: section-undertakings -->
 
 Below Ahead on the Seasons page and on a covenant's Seasons chapter: what the troupe sets out to do besides the seasons' plans. Each button sits beside a line saying what it does. [Travel](help:travel) works out a journey, and The Hunt and Area Lore hunt and seek along the road. On a covenant, **Begin Project** starts one of its great works of Hermetic Projects (see [Hermetic Projects](help:tab-cov-projects)).
 
 ## Travel
 <!-- help: travel -->
 
-<!-- tui -->
-On Ahead, the Seasons page's or a covenant's, More (`m`) > **Travel** works out a journey.
-<!-- /tui -->
-<!-- gui -->
 In [Undertakings](help:section-undertakings), **Travel** works out a journey.
-<!-- /gui -->
-Choose **From** and **To**, from the saga's covenants, towns and places, then how the distance is **Measured**. The Atlas is the desktop's. When From and To are both on one of its maps that has a scale, choosing them fills in the **Miles**, as the crow flies, and sets Measured to Direct distance. The divisors below then allow for the winding way. Otherwise type the miles as measured on the troupe's map.
-<!-- gui -->
+Choose **From** and **To**, from the saga's covenants, towns and places, then how the distance is **Measured**. When From and To are both on one of its maps that has a scale, choosing them fills in the **Miles**, as the crow flies, and sets Measured to Direct distance. The divisors below then allow for the winding way. Otherwise type the miles as measured on the troupe's map.
 See [Scale and distance](help:atlas-scale).
-<!-- /gui -->
 
 - **Direct distance, as the crow flies**, as you'd measure it on a map. Road travel takes the miles / 12 days, a barge / 8 with the current and / 6 against it, and a ship / 60 (City & Guild p. 89, the river figures as the errata corrects them, p. 57).
   - These already allow 20% for winding roads and rivers.
@@ -1027,12 +785,7 @@ Travelling quickly costs one Long-Term Fatigue level for each day on the road (D
 
 Set Out needs someone named in Who goes and a journey it can work out.
 
-<!-- tui -->
-**The Hunt** and **Area Lore** sit beside Travel, for the road.
-<!-- /tui -->
-<!-- gui -->
 **The Hunt** and **Area Lore** sit beside Travel in Undertakings, for the road.
-<!-- /gui -->
 A hunt on the road first needs a hunting spot, found with the party's best Intelligence + Area Lore against 6 (City & Guild p. 83). With no huntsman named, the hunters quest and lay the relay themselves. Game in a lord's chase, warren or forest is poached, and fiercely punished (Lords of Men pp. 48-49). Otherwise both work as on a manor (see Manors). Area Lore finds roads, fords, inns, hazards and people along the route by the book's Ease Factors.
 
 ## The World Turned
@@ -1044,12 +797,7 @@ Each Winter's yearly step, newest first: what was applied when the world turned 
 <!-- help: section-seasons-recorded -->
 
 The seasons applied so far, newest first. The chosen season's record is shown
-<!-- tui -->
-in the details panel.
-<!-- /tui -->
-<!-- gui -->
 in its chapter.
-<!-- /gui -->
 A player reads only the lines of characters, covenants and laboratories they
 know of, and the seasons that have one (or in which nobody's season was planned).
 See [Seasons](help:seasons).
@@ -1058,21 +806,11 @@ See [Seasons](help:seasons).
 <!-- help: saga-content -->
 
 One place for what this saga's pickers offer: the books in play and the saga's own sources, the shared catalogs and the single entries it hides, its House Rules, its own spells and, for the storyguide, its players.
-<!-- tui -->
-Choose **Saga Content** in the tree, under Seasons. The tabs open with `1` to `5`.
-<!-- /tui -->
-<!-- gui -->
 Open it from its card under **Content in Play** on the saga page's [Saga Settings](help:saga-settings). A player, who has no Saga Settings, finds the card at the top of the [Compendium](help:saga-compendium). Its chapters, Books, Catalogs, House Rules, Spells and Players, are described below. Click a row or card to see it in full in the Inspector.
-<!-- /gui -->
 
 **You type:** what each part below describes. The catalog files the app ships with are never changed, so hiding something here affects only this saga.
 
-<!-- tui -->
-**The app works out:** what every picker in the saga offers. An entry from a book out of play, or one hidden here, is left out of the pickers, and `F3` in a picker shows it, marked. An entry already on a character, laboratory or covenant stays there.
-<!-- /tui -->
-<!-- gui -->
 **The app works out:** what every picker in the saga offers. An entry from a book out of play, or one hidden here, is left out of the pickers, and **Show everything** in a picker lists it, marked. An entry already on a character, laboratory or covenant stays there.
-<!-- /gui -->
 
 **See also:** [The saga](help:saga), [The workspace](help:workspace), [Getting started](help:guide-getting-started)
 
@@ -1088,10 +826,6 @@ The sourcebooks the saga uses, and the saga's own sources.
 ### Books in Play
 <!-- help: section-books-in-play -->
 
-<!-- tui -->
-Every sourcebook, with whether it's in play. `e` opens the picker of books, where you tick the ones your troupe uses: Space ticks one, `F2` ticks all and `F4` none. The core book is always in play.
-<!-- /tui -->
-<!-- gui -->
 Every sourcebook as a card, with whether it's in play. The core book comes first, then the supplements under the book lines they belong to, then the saga's own sources. The book lines are:
 
 - The Order, with Houses of Hermes first and then The Order at Large
@@ -1108,7 +842,6 @@ A book line's books that the app doesn't have yet are left out until it does.
 Each card says what its book brings. That's how many Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, spells, Shapes & Materials and Goods it adds to the catalogs, and how many optional rules, season activities, kinds of book and traditions. A saga source counts the saga's own entries that cite it. A book the app has nothing from yet says so. A book out of play is drawn faded.
 
 Click a supplement's **In play** or **Not in play** chip to put it in play or take it out; the chip is filled while the book is in play. The chapter's count changes with it and the saga is saved. The core book's **Always** is a label, not a chip, since it's always in play. A player, who can't change the saga, sees every book's state as a label. **Edit** opens the picker of books, to tick many at once. Click a card itself to see the book in the Inspector.
-<!-- /gui -->
 
 A book's details give a short overview of it, how much it holds, and its special rules. Those are its optional rules by name, and for a supplement its season activities, kinds of book and traditions. A saga source's details give what it holds and what cites it.
 
@@ -1116,12 +849,7 @@ While a book is out of play, everything it adds is switched off:
 
 - The pickers leave out its Virtues, Flaws, spells and other entries.
 - The season plan leaves out its activities. A plan already made keeps its activity.
-<!-- tui -->
-- Its optional rules are left off by Edit Saga and count as off. The choice is kept for when the book comes back.
-<!-- /tui -->
-<!-- gui -->
 - Its optional rules are greyed out on Saga Settings and count as off. The choice is kept for when the book comes back.
-<!-- /gui -->
 - The library's book form leaves out its kinds of books and their fields. A book already using one keeps it.
 
 A covenant Library's research bonuses need Covenants.
@@ -1130,20 +858,10 @@ A covenant Library's research bonuses need Covenants.
 <!-- help: section-saga-sources -->
 
 Sources of the saga's own, such as a house-rules list or a fan supplement, that its House Rules, spells, goods and Mystery Cults can cite. A whole set of homebrew then goes in or out of play at once (see [How to keep homebrew in a source](help:guide-homebrew-source)).
-<!-- tui -->
-`a` adds one, with an Abbreviation and a Title. The Abbreviation is short, like a book's, and not one a sourcebook already uses.
-<!-- /tui -->
-<!-- gui -->
 **Add** adds one, with an Abbreviation and a Title. The Abbreviation is short, like a book's, and not one a sourcebook already uses.
-<!-- /gui -->
 A new source starts in play, and goes in or out of play with the books above.
 
-<!-- tui -->
-`e` edits a source, and a new abbreviation is carried to everything that cites it. `d` won't delete a source anything still cites (a House Rule, a spell, a good or a cult), and the message names them.
-<!-- /tui -->
-<!-- gui -->
 **Edit** edits the source last clicked, and a new abbreviation is carried to everything that cites it. **Delete** won't delete a source anything still cites (a House Rule, a spell, a good or a cult), and the message names them.
-<!-- /gui -->
 Its Entries column counts them all, and its card under Books in Play says what it brings.
 
 ### Traditions Offered
@@ -1153,12 +871,7 @@ The non-Hermetic magical traditions, listed by book in the order of Books in Pla
 
 Every tradition of a book in play is offered until you turn it off, so a book put in play brings its traditions with it. Turn off the ones your saga doesn't use. A tradition citing two books is listed under the first of them in play. A character can join a tradition the saga offers, which gives them [a place on their sheet](help:tradition-chapter) for its Arts and Abilities.
 
-<!-- tui -->
-Each tradition's row says whether it's offered. One whose book is out of play is dimmed and marked "(book not in play)". `e` opens a tick for each tradition of the books in play. Untick the ones the saga doesn't offer.
-<!-- /tui -->
-<!-- gui -->
 The **Traditions** chapter has a heading for each book, saying whether the saga offers All, Some or None of its traditions. Its switch offers them all, or none when all are offered. Under it each tradition is a card of two lines, its name and switch, then its kind of tradition. Flip the switch to offer that one or stop. Click the card to see the tradition and what it adds in the Inspector, with a switch at the top right. A book out of play has its cards greyed out and their switches off. Put the book in play on Books in Play to offer them. A player, who can't change the saga, sees the switches as they stand; clicking one opens its card instead.
-<!-- /gui -->
 
 A tradition's kind is one of Hedge Tradition, Ex Miscellanea Tradition, Mystery Cult, Faerie Tradition, Holy Tradition, Infernal Tradition, Rival Tradition or Ancient Tradition. Its realm follows only when that's new information. A Holy Tradition is Divine and most others are Magic, so "Ancient Tradition · Faerie" names a realm and "Hedge Tradition" doesn't. A tradition whose magic can belong to several realms lists them. A sahir's Sihr is usually Magic, and a character's own version is chosen on their **Traditions** form (see [A tradition's chapter](help:tradition-chapter)).
 
@@ -1177,24 +890,14 @@ The shared catalogs the pickers draw on, and what this saga leaves out of them.
 <!-- help: section-catalogs -->
 
 The Virtues & Flaws, Laboratory Virtues & Flaws, Boons & Hooks, Abilities, Spells, Shapes & Materials and Goods catalogs.
-<!-- tui -->
-`e` offers a whole catalog or not.
-<!-- /tui -->
-<!-- gui -->
 **Edit** offers a whole catalog or not.
-<!-- /gui -->
 A catalog not offered leaves its pickers with only the saga's own entries, its House Rules or own spells.
 
 ### Hidden Entries
 <!-- help: section-hidden-entries -->
 
 Single entries this saga's pickers leave out, as if their book were out of play. The entry is chosen from a list with that catalog's own filters, such as a Virtue's Type, Tier, Category and Book, and every entry is listed whatever its book.
-<!-- tui -->
-`a` asks which catalog, then which entry to hide. `d` offers the chosen one again, after a confirmation.
-<!-- /tui -->
-<!-- gui -->
 **Add** asks which catalog, then which entry to hide. **Delete** offers the entry last clicked again, after a confirmation.
-<!-- /gui -->
 
 ## Goods
 <!-- help: tab-content-goods -->
@@ -1226,22 +929,12 @@ A good's details show its class and page, its prices, how it's sold, its puritie
 - **Priced by purity** are alum, copper, gold, iron, lead, saffron, salt, silver and tin. A lesser purity's price is the pure price times its metal content (p. 140). Alum's three prices are its three kinds instead, salt-adulterated, European and Asian, with no Expensive (p. 134).
 - **Gemstones and pearls** show their price an ounce by column. That's the table's price over the 2,420-pound ton it's built on, which matches the book's 2 and 2 1/2 pounds an ounce for average and fine gems. Pearls are 2 an ounce from rivers and 3 from the sea (p. 141).
 
-<!-- tui -->
-`a` adds a good of the saga's own, of one of two kinds:
-<!-- /tui -->
-<!-- gui -->
 **Add** adds a good of the saga's own, of one of two kinds:
-<!-- /gui -->
 
 - a commodity, priced a tun or ton by quality, with its class, how it's sold, its four prices and, if it's priced by purity, its pure price
 - a common good, priced each in pence (12 to the shilling, 240 to the pound, p. 143), with where it's bought and a description
 
-<!-- tui -->
-`e` edits one of the saga's own goods, and a catalog good is read-only. `d` deletes one of the saga's own goods, or hides a catalog good after a confirmation. The Catalogs tab's Hidden Entries offers it again, and Catalogs can switch the whole Goods catalog off. More's **Add a Purity** (`m`, then `p`, for a good priced by purity) adds a purity by its name and metal content, with its price worked out as you type. It also removes one the saga added.
-<!-- /tui -->
-<!-- gui -->
 **Edit** edits one of the saga's own goods, and a catalog good is read-only. **Hide** deletes one of the saga's own goods, or hides a catalog good after a confirmation. The Catalogs chapter's Hidden Entries offers it again, and Catalogs can switch the whole Goods catalog off. **Add a Purity**, for a good priced by purity, adds a purity by its name and metal content, with its price worked out as you type. It also removes one the saga added.
-<!-- /gui -->
 
 A good of the saga's own can cite one of the saga's sources, its **Source**, once the saga has one. While that source is out of play, the good is marked "(not in play)".
 
@@ -1250,12 +943,7 @@ A good of the saga's own can cite one of the saga's sources, its **Source**, onc
 
 The Virtues, Flaws, Boons and Hooks made for this saga, and its own Abilities. They're house rules, or entries from books the app's catalogs don't carry, and they show in the pickers alongside the catalog's entries.
 
-<!-- tui -->
-**You type:** with `a` and `e`,
-<!-- /tui -->
-<!-- gui -->
 **You type:** with **Add** and **Edit**,
-<!-- /gui -->
 what the entry is For, which is fixed once the entry is made. That's a Character Virtue or Flaw, a Laboratory Virtue or Flaw, a Covenant Boon or Hook, or an Ability. Then its Name, Type, Tier, Category, whether it can be taken more than once, what it Asks for, a Description and, once the saga has sources of its own, the Source it comes from.
 
 **Asks for**, on a character's or covenant's entry only, lists what's chosen when the entry is taken, comma-separated, as the books' Puissant asks for an Ability. For a Vis Source Boon, say, it's "Form". Characteristic, Ability, Art, Technique, Form, Realm and Blood are chosen from a list, and anything else is entered. Put a choice in the name in braces to show it there: "Vis Source ({form})" shows as "Vis Source (Aquam)". Otherwise it follows the name in brackets. What was chosen can be changed later with Edit on the Virtue, Flaw, Boon or Hook.
@@ -1287,19 +975,14 @@ Renaming an Ability renames it on every character, familiar and creature holding
 ### The house rules
 <!-- help: section-house-rules -->
 
-<!-- tui -->
-The list of the saga's own entries, with the details panel below it. Once the saga has a source of its own, More's **Move to Source** (`m`, then `s`) makes several entries cite one source, or none, at once. Choose the source, then tick the entries, each listed with the source it cites now.
-<!-- /tui -->
-<!-- gui -->
 The list of the saga's own entries. The Inspector shows the one last clicked in full. Once the saga has a source of its own, **Move to Source** makes several entries cite one source, or none, at once. Choose the source, then tick the entries, each listed with the source it cites now.
-<!-- /gui -->
 
 ### What house rules don't do
 <!-- help: house-rules-limits -->
 
 House rules are text only, and the rules engine applies no effects for them. A Virtue or Flaw's Description can hold paragraphs, lists and tables, read as the catalog's are ([Read in full](help:read-in-full)). Two entries of the same kind can't share a name, type and tier. Delete won't delete an entry that a character, laboratory or covenant still holds. The message names them, so remove it there first.
 
-An Ability has no type, tier or points, and no two Abilities, the catalog's or the saga's, can share a name. Delete won't delete an Ability someone holds. Deleting one leaves its Virtue, which is deleted on its own. Whether an Ability is Accelerated can't change while someone holds it, since their score would change with it. On the desktop, its mark is its category's.
+An Ability has no type, tier or points, and no two Abilities, the catalog's or the saga's, can share a name. Delete won't delete an Ability someone holds. Deleting one leaves its Virtue, which is deleted on its own. Whether an Ability is Accelerated can't change while someone holds it, since their score would change with it. Its mark is its category's.
 
 When a character, laboratory or covenant is exported, the house rules and saga Abilities it uses go with it.
 
@@ -1320,10 +1003,6 @@ The saga's own Mystery Cults, invented by the troupe as The Mysteries Revised Ed
 <!-- help: section-content-cults -->
 
 Each cult the saga has invented, with its Lore, realm, founder and how many degrees it has. The storyguide creates the cult's Lore, and its founders may start with it at 0 (TMRE pp. 18-19). A Lore written as "Mystery Cult Lore: (cult)" is the catalog's own Ability. Any other name becomes a new Ability the saga adds, which characters can take like any other. Renaming the Lore renames it on every character who has it. Deleting a cult leaves its members their Lore and Virtues, and the Initiation season no longer offers its Scripts.
-
-<!-- tui -->
-`a` adds a cult, `e` edits the chosen one and `d` deletes it after asking. Choosing a cult shows its degrees and Scripts below.
-<!-- /tui -->
 
 Once the saga has a source of its own, a cult can cite one, its **Source**. While that source is out of play, no Initiation season can follow the cult's Scripts. Its members keep their Lore and Virtues.
 
@@ -1351,12 +1030,7 @@ The Rhine's gilds lean first, then the cult. That the members vote as one is the
 
 Each degree's name, the Mystery Virtue it teaches, its Script's bonus and its Target. Almost any Virtue may be Initiated, save those of birth or circumstance (TMRE p. 13). The saga's own Virtues are offered too. A Virtue that names something, such as an Art or an Ability, names it on the degree. The Target is 15 for a Minor Virtue and 21 for a Major one when a Mystagogue has the Virtue, and 18 and 30 when no one in the cult does (DE pp. 387-388). An Ordeal from an earlier Initiation lowers the next three Targets by 3/2/1, 6/4/2 or 9/6/3, never below 9 (TMRE p. 14).
 
-<!-- tui -->
-**Experiment on a Script** is the Mystagogue's to make, so it's in More on their own record.
-<!-- /tui -->
-<!-- gui -->
 **Experiment on a Script** is the Mystagogue's to make, so it's on their own sheet, in the Deeds chapter under Mystery Cults.
-<!-- /gui -->
 It's there while they lead a cult with a degree that has no Script yet, or whose Script can't reach the Target for one of the cult's Mystagogues (TMRE p. 18). With several such cults it asks which first. It asks for:
 
 - the Virtue
@@ -1381,10 +1055,6 @@ The Initiation Total is then the Characteristic + Lore + bonus + sympathy + risk
 
 If it succeeds, the degree gets its Script, replacing a Script that fell short. The Script is the rite as proposed with its Ordeal, the sympathy, the extra Ordeal Flaws, Virtues and Personality Traits, without the risk. The Initiate gains the Virtue, or the one Initiated instead, and the extra Virtues, the Personality Traits and the Ordeal Flaws. The largest of these is kept as their Ordeal. The Initiate's season isn't planned for them. A failed rite's Quests and Ordeals can't count again (TMRE p. 19).
 
-<!-- tui -->
-`a` adds a degree, `e` edits the chosen one and `d` deletes it, and its Script, after asking.
-<!-- /tui -->
-
 ### The Script
 <!-- help: section-content-cult-scripts -->
 
@@ -1404,51 +1074,27 @@ The Script's bonus is their sum. A component that costs the Initiate nothing mak
 
 **Edit Script** sets how many of each kind of component the Script has, and keeps the words of the ones it keeps. Its Ordeal is the Script's first Ordeal. An experiment's extra Ordeal Flaws, which give no bonus, are kept as they are. So are the Virtue it Initiates instead, its extra Virtues and its Personality Traits, shown in the degree's details. **Mystagogue** picks someone to test the Script against, and the Rite shows that person's Initiation Total and Target. The Mystagogue isn't saved. An experiment's rite stays as one lump until its components are written out. Then set it to 0.
 
-<!-- tui -->
-On a degree with no Script, `a` writes one. Otherwise `a` adds a component, with its kind, its bonus when the troupe sizes it, its Flaw for an Ordeal, and what it is. `e` edits the whole Script, and `d` removes the chosen component after asking.
-<!-- /tui -->
-
 ## Spells
 <!-- help: tab-content-spells -->
 
 Every spell the saga knows: the catalog's spells from the books in play, and the saga's own.
 
 Some are left out until **Show everything** is ticked, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
-<!-- tui -->
-The list stretches down to a details panel that shows the chosen spell in full.
-<!-- /tui -->
-<!-- gui -->
 The Inspector shows the spell last clicked in full.
-<!-- /gui -->
 
-<!-- tui -->
-**You type:** the saga's own spells, with `a` (add) and `e` (edit). Catalog spells are read-only, so to make your own version of one, add a spell with `a`. `d` deletes only the saga's own spells.
-<!-- /tui -->
-<!-- gui -->
 **You type:** the saga's own spells, with **Add** and **Edit**. Catalog spells are read-only, so to make your own version of one, add a spell with Add. **Delete** deletes only the saga's own spells.
-<!-- /gui -->
 
 **The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The filter bar's count shows how many spells are listed out of how many there are.
 
 ### The spells
 <!-- help: section-spells -->
 
-<!-- tui -->
-The list of spells, with the filter bar above it and the details panel below.
-<!-- /tui -->
-<!-- gui -->
 The list of spells, with the filter bar above it. Click a column's heading to sort by it.
-<!-- /gui -->
 
 ### Filtering
 <!-- help: spells-filter -->
 
-<!-- tui -->
-`/` moves to the search box. The filters apply as you change them:
-<!-- /tui -->
-<!-- gui -->
 The filters apply as you change them:
-<!-- /gui -->
 
 - **Search** looks in spell names and descriptions. Every word must match.
 - **Technique** and **Form** each match a spell's own Technique or Form.
@@ -1464,12 +1110,7 @@ The filters, not the search, are kept on this computer and come back the next ti
 <!-- help: spells-import -->
 
 Spells can be added in bulk from a CSV file:
-<!-- tui -->
-on the saga node, More, Import, then Spells.
-<!-- /tui -->
-<!-- gui -->
 on the saga page, Saga Management, Import, then Spells.
-<!-- /gui -->
 They become the saga's own spells. See [Import Spells](help:import-spells).
 
 **See also:** [Import Spells](help:import-spells), [How to import and export](help:guide-import-export)
@@ -1479,19 +1120,9 @@ They become the saga's own spells. See [Import Spells](help:import-spells).
 
 The evenings of play at the table. Planned ones come first, the soonest at the top, with those that have no date yet after the dated ones. Then come the ones played, newest first. A Session need not sit in one season. A slow saga plays several in one season, and a fast one a year or more in one (DE p. 528).
 
-<!-- tui -->
-They're in Saga Content's Sessions tab. Everyone can read them, but only a storyguide adds, changes or deletes them.
-<!-- /tui -->
-<!-- gui -->
 They're in the saga page's **Saga Management** chapter, the storyguide's. Players see the next Session and the recent ones on The Troupe.
-<!-- /gui -->
 
-<!-- tui -->
-**You type:** with `a` and `e`, in two steps. First:
-<!-- /tui -->
-<!-- gui -->
 **You type:** with **Add** and **Edit**, in two steps. First:
-<!-- /gui -->
 
 - the real Date, year-month-day or blank
 - whether it was Played
@@ -1500,19 +1131,14 @@ They're in the saga page's **Saga Management** chapter, the storyguide's. Player
 - for each Player, whether they're Coming or Away
 
 Then **Who Played Whom**: for each character, the Player playing them that evening, or no one.
-<!-- tui -->
-`d` deletes a Session after a confirmation.
-<!-- /tui -->
-<!-- gui -->
 **Delete** deletes a Session after a confirmation.
-<!-- /gui -->
 The confirmation counts what loses the Session, such as the Chapters played at it.
 
 A character is played by one person at most each evening, though it may have several Players and a Player may play several characters. Who Played Whom comes filled in from who usually plays whom. A character goes to its Player when exactly one of its Players is coming. It's left for you to choose when two or more are, as with a shared character or one everyone plays. The characters of the Players coming are listed first.
 
 In a solo saga, with no one in the Player role, no attendance or Who Played Whom is asked. A Session made then shows **Attendance not recorded** if the saga gains players later.
 
-Marking a Session **Played** keeps a copy of each player character as they stand. A character's More then offers **What Changed Since the Last Session**, with their scores, spells, Virtues and Flaws, Warping, wounds, Confidence, traits and what they hold, then and now. The latest two played Sessions keep their copies. Untick Played to drop one.
+Marking a Session **Played** keeps a copy of each player character as they stand. A character's **Session & Reputation** chapter then offers **What Changed Since the Last Session**, with their scores, spells, Virtues and Flaws, Warping, wounds, Confidence, traits and what they hold, then and now. The latest two played Sessions keep their copies. Untick Played to drop one.
 
 **The app works out:** which Session is next, and the names as written, so a played Session still reads right after a Player or character is deleted. Deleting one takes them out of the planned Sessions only. On [Needs You](help:section-attention), it shows an open story about a character none of whose Players is coming.
 
@@ -1531,12 +1157,7 @@ A page to read aloud before the next Session, with what happened since the last 
 
 It runs from the saga's date when the last Session was marked Played. With no played Session, it covers the last four seasons.
 
-<!-- tui -->
-It's in More on the saga, **Previously On**.
-<!-- /tui -->
-<!-- gui -->
 It's **Previously On** in the saga page's Seasons chapter, or on Saga Management's Sessions. **Print Previously On** there makes a PDF in the Scriptorum style, read as the Player view.
-<!-- /gui -->
 
 Players see it too, as the [Player view](help:player-view) shows it. That leaves out what the world did, since its lines name neighbours they may not know of, and unknown threats and non-player characters' seasons. A chapter's cast names only the characters they know of, with no gap where another went. A storyguide sees all of it, except, with more than one storyguide, another storyguide's records the players don't know of yet. Switch to the Player view to read it aloud safely.
 
@@ -1554,12 +1175,7 @@ One page of the figures the storyguide reaches for during play, for each charact
 - their Personality Traits
 - chosen spells, those with a Mastery score and those ticked **Favourite** in their Known Spells' Mastery form
 
-<!-- tui -->
-Choose a Session in the Sessions list and press `m` for More, then **Cast at a Glance**.
-<!-- /tui -->
-<!-- gui -->
 Choose a Session in Saga Management's Sessions and click **Cast at a Glance**. **Print the Cast** makes a PDF in the Scriptorum style, asking for the paper first and then where to save it.
-<!-- /gui -->
 
 **See also:** [Sessions](help:tab-content-sessions)
 
@@ -1570,9 +1186,7 @@ Preview: turn on Virtual Tabletop in Settings.
 
 A Session's record of everything said and rolled while it's under way. Each line has its number, its time and what happened. A roll shows every die face: each 1 that doubled, and the botch dice after a 0. Then come the modifier, the total and, when the roll had one, the Ease Factor and whether it succeeded and by how much (DE pp. 7-8). A [roll from the sheet](help:sheet-roll) shows how its modifier was made: the Characteristic, the Ability, a Specialty and any wound or Fatigue penalty. A [Table roll](help:table-rolls) made from one of the app's rolling forms shows the form, each die the host drew for it (a stress die with its doublings worked out and its botch dice, as in Stress die 1, 1, 5 → 5 × 4 = 20) and the form's own result. A [Message](help:chronicle-messages) shows who it's from, and for a Whisper who it's to, then its words. Each Remote seat is sent the entries its player may see, as they come, and rolls and sends Messages through the host.
 
-<!-- gui -->
-On the desktop, the [Chronicle pane](help:chronicle-pane) shows it as it happens, on the host's computer and at each seat, and makes [Free rolls](help:free-roll).
-<!-- /gui -->
+The [Chronicle pane](help:chronicle-pane) shows it as it happens, on the host's computer and at each seat, and makes [Free rolls](help:free-roll).
 
 **Begin Session** puts a planned Session under way and opens its Chronicle. **End Session** marks it Played, as ticking Played does, ends the [Scene](help:scenes-play) playing, closes its Chronicle, and keeps [the evening](help:session-evening) on the Session. The Chronicle is still read from the Session's row afterwards, but nothing more is added. Only the Session's storyguide begins or ends it, and only one Session of a saga is under way at a time. End Session isn't **End of Session** on a character's More, which gives Confidence Points for an evening of play.
 
@@ -1590,12 +1204,7 @@ A **Roll request** is the storyguide's call for chosen characters to roll a Char
 
 Every die is rolled on the host's computer, and the host's computer keeps the whole Chronicle in a file beside the saga, Private and Blind rolls included. The host's own window shows only what the host may see, but anyone at that computer could open the file. A saga's backups include its Chronicles. A headless host serves Remote seats as before, but the preview needs a host with the desktop app until 5.0.
 
-<!-- tui -->
-Choose a Session in the Sessions list and press `m` for More. **Begin Session**, **End Session** and **Chronicle** are there while the preview is on in the desktop app's Settings, and **Message**, **Set Scene** and **End Scene** while the Session is under way.
-<!-- /tui -->
-<!-- gui -->
 Choose a Session in Saga Management's Sessions and click **Begin Session**, **End Session** or **Chronicle**. The preview is turned on in the [Settings window](help:settings-window).
-<!-- /gui -->
 
 **See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows)
 
@@ -1610,18 +1219,11 @@ Anyone at a Session under way can put words in its [Chronicle](help:chronicle): 
 - **Nothing can be taken back.** Once sent, a Message stays as it was written, like every line of the Chronicle. Check **To** before you send.
 - **Plain words.** Letters of any language, digits, punctuation, maths signs, spaces and line breaks; at most 2,000 characters. Emoji and picture symbols, control characters, and invisible characters (zero-width ones, or ones that change the direction of the text, which could disguise a name or a link) are refused, and the one refused is named. The same rule holds for everything typed into the Chronicle.
 - **Linking a record.** Under **Link records**, choose from the records you may open; its name goes into your words. A reader who may open that record gets a link to it, and anyone else sees its name as you wrote it.
-<!-- gui -->
 - A Whisper to you pulses the collapsed [Chronicle pane](help:chronicle-pane); a Message to the Table only adds to its count.
-<!-- /gui -->
 
 Messages and Whispers stay in the Chronicle's file beside the saga: they're never written into the saga, so an Export or a Content pack can't carry them. The host's computer keeps every one, as it keeps every roll.
 
-<!-- tui -->
-Choose the Session under way in the Sessions list, press `m` for More and choose **Message**.
-<!-- /tui -->
-<!-- gui -->
 Click **Message** at the foot of the [Chronicle pane](help:chronicle-pane).
-<!-- /gui -->
 
 **See also:** [The Chronicle](help:chronicle)
 
@@ -1638,23 +1240,14 @@ While a Session is under way, its storyguide can **Show** the players something 
 - **Secrets to show.** For a record whose Secrets are yours to tell (among several storyguides, one you run), **Secrets to show** lists those not yet revealed, each with a tick: the ones you tick go into the copy too, as if revealed. That is all they do: in the saga they stay unrevealed. If a ticked Secret is changed or moved before you Show, you're asked to tick it again, so the players never get one you didn't choose.
 - **Also reveal** makes the Show a reveal too, as [Reveal](help:section-secrets) does: the players come to know of the record, and the ticked Secrets are revealed this season, each with its dated line in the troupe covenants' Diary. The copy is made as they will know it. Unticked, nothing changes for the troupe but the copy.
 - **Each one shown gets a Show** in the [Chronicle](help:chronicle), with its title, to open and read the copy. It never opens by itself.
-<!-- gui -->
 - A Show to you pulses the collapsed [Chronicle pane](help:chronicle-pane); a Show to the Table only adds to its count. **Open the live record** sits beside **Open** on its card when you may read the record as it is now; a written Handout has none.
-<!-- /gui -->
 - **At a Remote seat,** the copy and its picture are fetched from the host only while your seat holds the Show: a Show that isn't yours never reaches your computer.
 - **Withdraw** takes a Show back, after asking: a line in the Chronicle, seen by whoever saw the Show, says so, and its card reads Withdrawn. No player can open its copy again, from the host or a Remote seat; the Session's storyguide still can, to look back at it. Only the Session's storyguide withdraws, while it is under way.
-<!-- gui -->
 - A withdrawn Show's copy or picture that a player has open on the desktop closes.
-<!-- /gui -->
 
 The copies are kept on the host's computer, in a folder beside the saga, never written into the saga, so an Export or a Content pack can't carry them.
 
-<!-- tui -->
-To Show, choose the Session under way in the Sessions list, press `m` for More and choose **Show**; on a record's page, More offers **Show to the Table**, and on a written Handout in Saga Content's Handouts tab, **Show**. To read a Show, choose the Session and choose **Open a Show** in More: a record's copy is shown as text, a written Handout's as its text under its Stationery's name, and a picture is named (open it on the desktop to see it). To withdraw one, choose **Withdraw a Show** there.
-<!-- /tui -->
-<!-- gui -->
 To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in Saga Content's Handouts and click **Show**, or choose the Session under way in Sessions and click **Show**. Click **Open** on a Show card to read its copy, in a window of its own with **Close** at its foot, as a picture opens; a written Handout's is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
-<!-- /gui -->
 
 **See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts)
 
@@ -1666,33 +1259,20 @@ Preview: turn on Virtual Tabletop in Settings.
 Every [Show](help:chronicle-shows) leaves a **Handout** with each Player shown: chosen Players, or, for a Show to the Table, every Player at that Session. A player's Handouts gather what was shown to them in every Session, newest first, so a letter or a map from last month is still at hand.
 
 - **Shown again,** the same record, picture or written Handout keeps one Handout, with a dated copy for each time; choose which to open. Each copy is the record or Handout as it stood when shown.
-<!-- gui -->
 - **A written Handout** opens on its Stationery, in the same window as its [Preview](help:handouts-written): its initial illuminated, its flourishes drawn and each picture in its place. A picture that couldn't be fetched is a box in its place.
-<!-- /gui -->
-<!-- tui -->
-- **A written Handout** opens as its text under its Stationery's name: headings in bold, centred and right lines set so, and each picture by its number in its place.
-<!-- /tui -->
 - **Withdrawn,** a Show leaves every list.
 - **Only your own.** A player reads their own Handouts and no one else's; the storyguide may read any Player's.
 - **At a Remote seat,** the list and each copy come from the host, which keeps every Session's Chronicle.
 
 **Arrange them your way.** Choose a Handout in your own list to **Open** it, **Rename** it (your title, which only you see; blank puts back the one it was shown under), **Pin** it (pinned ones come first) or **Move to folder** (folders are one level deep, and a folder no Handout is in goes away). Handouts in no folder come first, then each folder in turn. Filter the list by folder, Session, kind (record, picture or written) or Story, and type in its search to find a Handout by title; **Search their words**, at the top of the list, finds the Handouts whose copies hold the words you give (the host looks through them, at a Remote seat too). A folder can't be called "(no folder)". Your arrangement is yours alone: no other player, nor the storyguide, sees it, and a storyguide reading your Handouts sees them as shown.
 
-<!-- tui -->
-A player opens theirs from the page of any character they play: press `m` for More and choose **Handouts**. The storyguide opens a Player's from Saga Content's Players: choose the Player, press `m` and choose **Handouts**. A record's copy is shown as text and a picture is named.
-<!-- /tui -->
-<!-- gui -->
-A player opens theirs with **Open Handouts**, at the top of the Diary chapter of any character they play. The storyguide opens a Player's from Saga Management's Players: choose the Player, then **Handouts** in More.
+A player opens theirs with **Open Handouts**, at the top of the Diary chapter of any character they play. Opening another Player's Handouts from Saga Management's Players isn't offered yet.
 
 **Print one.** Any Handout you open, from this list or from a Show card in the Chronicle, has **Save as PDF...** beside Close. Choose the paper (US Letter or A4, kept for next time), then where to save it, and print the PDF or keep it.
 
 - **A written Handout** prints on its Stationery: vellum in its ruled frame, a sealed letter with its creases, or a proclamation in its gilt frame, its title set as the Stationery sets it, its initial illuminated and its pictures in place. A long one runs on to more pages, a paragraph moving to the next page whole unless it is longer than a page, and a sealed one carries its seal on its last page.
 - **A record's copy** prints on the printed sheet's page, as it was shown.
 - **A picture** prints under its title, as large as fits the page.
-<!-- /gui -->
-<!-- tui -->
-Printing a Handout is the desktop's: open it there to save it as a PDF.
-<!-- /tui -->
 
 **See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle)
 
@@ -1727,7 +1307,7 @@ Rolls the season, the year or a project calls for (Advance Season, lab work, exp
 **See also:** [The Chronicle](help:chronicle)
 
 ### The Chronicle pane
-<!-- help: chronicle-pane; gui -->
+<!-- help: chronicle-pane -->
 
 Preview: turn on Virtual Tabletop in Settings.
 
@@ -1762,7 +1342,7 @@ Whether it's open or collapsed is remembered for the next time the app starts wi
 **See also:** [How to roll at the table](help:guide-rolling), [Sessions](help:tab-content-sessions)
 
 ### Free roll
-<!-- help: free-roll; gui -->
+<!-- help: free-roll -->
 
 Preview: turn on Virtual Tabletop in Settings.
 
@@ -1781,7 +1361,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 **See also:** [The Chronicle](help:chronicle)
 
 ### Roll requests
-<!-- help: roll-requests; gui -->
+<!-- help: roll-requests -->
 
 Preview: turn on Virtual Tabletop in Settings.
 
@@ -1818,44 +1398,27 @@ While a Session is under way, a character's **Abilities** and **Characteristics*
 
 The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
 
-<!-- tui -->
-Choose the Ability or Characteristic in its list and press `m` for More, then **Roll**: the card opens with it chosen. The roll shows in the Chronicle.
-<!-- /tui -->
-<!-- gui -->
 Click **Roll** by the Abilities or Characteristics heading and choose what to roll on the card. The roll lands in the [Chronicle pane](help:chronicle-pane). See also [Free roll](help:free-roll).
-<!-- /gui -->
 
 **See also:** [The Chronicle](help:chronicle)
 
 ### The Sessions list
 <!-- help: section-sessions -->
 
-<!-- tui -->
-The list of Sessions, with the details panel below it. The panel shows when, its game date, storyguide, who's coming and who's Away, and who played whom.
-<!-- /tui -->
-<!-- gui -->
 The list of Sessions. The Inspector shows the one last clicked: when, its game date, storyguide, who's coming and who's Away, and who played whom.
-<!-- /gui -->
 
 ## Players
 <!-- help: tab-content-players -->
 
 Who can sign in to this saga when you host it, so players join it from Armarius on their own computers. Each player signs in with their name and the passcode you give them. Your own window, the app run on your computer, never asks.
-<!-- gui -->
 
-On the desktop the Players are in the saga page's **Saga Management**, beside **Host for Players** (see [How to host a saga](help:guide-hosting)) and the Sessions. The players you add there are the ones it lets in. To join over the internet from their own copy of Armarius, a Remote seat, a player's passcode needs at least 14 characters, set there. The list says whether each can (**✓ Ready**, or why not). **Issue Invite** on the chosen player opens Host for Players with their Invite (see [Issue Invite](help:issue-invite)).
-<!-- /gui -->
+The Players are in the saga page's **Saga Management**, beside **Host for Players** (see [How to host a saga](help:guide-hosting)) and the Sessions. The players you add there are the ones it lets in. To join over the internet from their own copy of Armarius, a Remote seat, a player's passcode needs at least 14 characters, set there. The list says whether each can (**✓ Ready**, or why not). **Issue Invite** on the chosen player opens Host for Players with their Invite (see [Issue Invite](help:issue-invite)).
 
 Only the storyguide sees it: your own window, or someone signed in with the Storyguide role. A storyguide joined from a Remote seat doesn't, since who may join is the host's.
 
 Players stay in this saga. No export or pack carries them, nor which player plays a character, though a character keeps the Player named on its sheet.
 
-<!-- tui -->
-**You type:** with `a` and `e`,
-<!-- /tui -->
-<!-- gui -->
 **You type:** with **Add** and **Edit**,
-<!-- /gui -->
 the player's Name, their Role (Player or Storyguide), for a player whether they May change covenants, and a Passcode. The Name is what they type to sign in, and no two players may share one. When editing, leave New passcode blank to keep the one they have. Deleting a player asks first, and they can no longer sign in.
 
 Leave the Passcode blank when adding someone who only sits at the table. They're a **table-only Player**, named on Sessions and as a Steward but never able to sign in. Give them a passcode later, by editing them, if they're to join from their own computer.
@@ -1865,12 +1428,7 @@ Leave the Passcode blank when adding someone who only sits at the table. They're
 ### The players
 <!-- help: section-players -->
 
-<!-- tui -->
-The list of players, with the details panel below it.
-<!-- /tui -->
-<!-- gui -->
 The list of players, in Saga Management. The Inspector shows the one last clicked. When a player last joined by Remote seat on another version of Armarius than yours, their Remote seat says so, as "4.13.1, not tested with yours". They can still play.
-<!-- /gui -->
 
 Deleting a player asks first, and counts what loses them: the characters they play or steward, and the planned Sessions they run or come to. Played Sessions keep their name.
 
@@ -1890,13 +1448,11 @@ A signed-in player can then:
 
 Only the storyguide, in your own window or signed in as Storyguide, can make any other new record (New), advance or set the season, import, give things between records, share spells, or change the saga itself, its content and its players. Keys a player can't use there don't appear. If a change slips through anyway, the app doesn't save it and says so.
 
-<!-- gui -->
-**On the desktop** a player's window opens on **Your Characters**, with a **New Character** card for one of their own. Then come the troupe's other characters, the troupe's covenants and the rest of what the players know. Their own characters show every button. Any other record is read only, with no Add, Edit or Delete, and Advance Season and Player view aren't there.
+A player's window opens on **Your Characters**, with a **New Character** card for one of their own. Then come the troupe's other characters, the troupe's covenants and the rest of what the players know. Their own characters show every button. Any other record is read only, with no Add, Edit or Delete, and Advance Season and Player view aren't there.
 
 To see it as a player does, click the **Play as** icon (two people) in the title bar, which appears once the saga has players, and pick a player. It then reads "Playing as" and their name. Pick **Storyguide** from it to come back.
 
 While the player you sit as has characters, the button is split. "Playing as" and the name opens their sheet (My sheet, or `c`), and its ▾ is the seat menu, with their characters at the top. A player's own desktop has the same button: their character's name, with a ▾ listing their characters (see [Jump to your sheet and back](help:guide-my-sheet)).
-<!-- /gui -->
 
 **See also:** [How to host a saga](help:guide-hosting), [The saga](help:saga)
 
@@ -1905,12 +1461,7 @@ While the player you sit as has characters, the button is split. "Playing as" an
 
 The saga's **Scenes**, built once and loaded into as many Sessions as you like: one Covenant Scene for every evening of covenant business, not a new one each time. They're the storyguide's prep: players don't see them.
 
-<!-- tui -->
-They're in Saga Content's Scenes tab, with the chosen Scene in full under the list.
-<!-- /tui -->
-<!-- gui -->
 They're under the Sessions in the saga page's **Saga Management**. Choose one to read it in full beside the list.
-<!-- /gui -->
 
 **See also:** [Scenes](help:section-scenes), [A Session's Scenes](help:scenes)
 
@@ -1938,12 +1489,7 @@ Deleting a Scene asks first, and takes it out of the planned Sessions it's loade
 
 The letters, proclamations and pages the players' characters find, written ahead of the Session. They're the storyguide's: players don't see one until you show it to them.
 
-<!-- tui -->
-They're in Saga Content's Handouts tab, with the chosen Handout under the list: its text under its Stationery's name, each picture named.
-<!-- /tui -->
-<!-- gui -->
 They're in the saga's **Saga Content**, under **Handouts**. Choose one to read it beside the list.
-<!-- /gui -->
 
 **See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written)
 
@@ -1957,12 +1503,7 @@ The filter bar over the list searches the Handouts' titles, Stationery and who f
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way.
 
 With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players a copy as the Handout stands then.
-<!-- tui -->
-`/` on the list moves to its search box. To Preview or Show the chosen Handout, press `m` for More and choose **Preview** or **Show**. Preview shows its text under its Stationery's name, each picture named where it's placed.
-<!-- /tui -->
-<!-- gui -->
 **Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
-<!-- /gui -->
 
 **See also:** [Writing a Handout](help:handouts-written)
 
@@ -1988,7 +1529,6 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 Like everything the Chronicle carries, a Handout can't hold emoji or invisible characters. Deleting the character who found it, or the Place, keeps their name on the Handout.
 
 **Preview** shows the Handout as it stands in the form, as the players will get it, without saving it. To read a saved one without opening Edit, choose it on the [Handouts](help:section-handouts) list and use Preview there.
-<!-- gui -->
 It opens in a window of its own, drawn on its Stationery:
 
 - **Vellum**: a skin ruled in red, its title at the head in red
@@ -1996,10 +1536,6 @@ It opens in a window of its own, drawn on its Stationery:
 - **A proclamation**: heavy parchment in a gilt frame, its title in gilded red letters, a seal hanging from its foot
 
 Each tag is drawn as it says: the initial illuminated in gold, a flourish as a leaf between two rules, each picture placed. A picture this computer hasn't got is drawn as a box naming it.
-<!-- /gui -->
-<!-- tui -->
-It shows the text under its Stationery's name: headings in bold, centred and right lines set so, the initial's letter in colour, a flourish as ~ ❧ ~, and each picture named where it's placed.
-<!-- /tui -->
 
 On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show freezes a copy: what you change afterwards reaches only the next Show.
 
@@ -2010,12 +1546,7 @@ On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show 
 
 Each Session has a page of its own: its date, whether it's planned, under way or played, its game date, its storyguide, who's coming and who's Away, who plays whom, its notes, the Scenes loaded into it and, once it's played, [the evening](help:session-evening).
 
-<!-- tui -->
-Each Session is under **Sessions** in the tree, in the Sessions list's order. In Saga Content's Sessions tab, choose a Session and use More's **Open Session** (`m`, then `o`). On the page, `e` edits the Session, and More has Cast at a Glance and, with the Virtual Tabletop (Preview) on, Begin Session, End Session and its Chronicle. Its Scenes and its notes have tabs of their own.
-<!-- /tui -->
-<!-- gui -->
 On Saga Management's Sessions, choose a Session and click **Open**. The page has **Edit**, **Cast at a Glance** and **Print the Cast**, and, with the Virtual Tabletop (Preview) on, **Begin Session**, **End Session** and its **Chronicle**. Its Scenes are under its facts.
-<!-- /gui -->
 
 Players read a Session's page as they read the Sessions list, with nothing to change.
 
@@ -2030,12 +1561,7 @@ What happened at a played Session, kept on the Session when its storyguide click
 
 Each reader sees only the lines they could see on the night: a Blind roll's only the Session's storyguide, a Private one only its roller and the storyguide. Another storyguide at the Session reads it as a player. A Remote seat, and a player's export, carry only the lines that player may read. A Session played before the evening was kept gets its account from its Chronicle when the saga is next opened on the host's computer.
 
-<!-- tui -->
-On a Session's page, in its **The evening** tab; it fills in when the Session ends.
-<!-- /tui -->
-<!-- gui -->
 On a played Session's page, under its facts.
-<!-- /gui -->
 
 **See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page)
 
@@ -2044,12 +1570,7 @@ On a played Session's page, under its facts.
 
 The Scenes you mean to play this evening, in order, loaded from the [Scenes library](help:tab-content-scenes). Load them before you begin, or on the night when the players go somewhere you didn't expect.
 
-<!-- tui -->
-On the Session's page, in its Scenes tab: `a` loads a Scene, `e` changes the chosen one, `d` takes it out.
-<!-- /tui -->
-<!-- gui -->
 On the Session's page, under its facts: **Load a Scene**, **Edit Scene** and **Take Out**.
-<!-- /gui -->
 
 **Load a Scene** offers the library's Scenes, or **New Scene…** to make one, which joins the library too. A Scene loaded starts with tonight's cast and its regulars **Present**. The same Scene can be loaded into many Sessions, or twice into one.
 
@@ -2074,14 +1595,9 @@ The players' copies of the saga don't hold the Scenes, their notes or an aura yo
 
 **While a Scene plays,** its aura and realm are where the rolls an aura touches start, and the roller can change them: the casting forms that work out a Casting Score (hedge casting, Galdor, Goetic summoning, divination, spirits), for a character present in the Scene, and a [roll from the sheet](help:sheet-roll) or a Roll request on a Supernatural Ability or hedge Art. A player's forms start on it only when the table was told it. Who is present starts a Roll request's ticks and a [Show](help:chronicle-shows)'s **To**: the players of the characters present. It never limits who may roll or be shown.
 
-<!-- tui -->
-Choose the Session in the Sessions list and press `m` for More: **Set Scene** and **End Scene** are there for the Session's storyguide while it's under way. The banner is a line in its Chronicle.
-<!-- /tui -->
-<!-- gui -->
 On the Session's page, click **Set Scene** or **End Scene**. The banner is a card in the [Chronicle pane](help:chronicle-pane).
 
 While a Scene plays, **Now playing** sits at the top of the Chronicle pane for everyone at the Session: the Scene's title and where it is. A place the players know of is a link that opens it, as they may read it. The Session's storyguide also sees there a **Show** for each thing on the Scene's **To show** list that can be shown (a record with a page, or a map), which opens the [Show](help:chronicle-shows) form on it, and **End Scene**.
-<!-- /gui -->
 
 **See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle)
 
@@ -2089,14 +1605,9 @@ While a Scene plays, **Now playing** sits at the top of the Chronicle pane for e
 <!-- help: tab-secrets -->
 
 What only the storyguide should know about a record, such as the covenant's hidden debt, the magus's true master, or where a missing founder really went. Every covenant, character, Tribunal, neighbour and creature keeps a list of them. They're kept apart from its summary and notes, so those can be read aloud or shown to the players as they are. Each secret is a short title and its words, and says whether it's been revealed, and when.
-<!-- tui -->
-It's the record's last tab, **Secrets**.
-<!-- /tui -->
-<!-- gui -->
 It's the record's last chapter before Manage, **Secrets**.
-<!-- /gui -->
 
-You see every secret, each marked "Not revealed" or "Revealed" with the season and year. A player signed in to a hosted copy, and your own window in [Player view](help:player-view), see only those revealed, in the record's **Known** section instead. With none revealed, Secrets isn't shown to them at all. A record a player exports carries only its revealed secrets, and [Find](help:find) searches secrets only for you.
+You see every secret, each marked "Not revealed" or "Revealed" with the season and year. A player at a Remote seat, and your own window in [Player view](help:player-view), see only those revealed, in the record's **Known** section instead. With none revealed, Secrets isn't shown to them at all. A record a player exports carries only its revealed secrets, and [Find](help:find) searches secrets only for you.
 
 The content packs that come with the app, and the Dammërstein saga starter, give each secret a title, each one thing the players could learn on its own. A record's table notes, such as auras, rolls, where a stat block is and the rules' names for a trait, are its last secret, **Storyguide Notes**. That one is for you, and isn't meant to be revealed.
 
@@ -2109,12 +1620,7 @@ Older sagas and content packs kept a record's secrets as one piece of writing, s
 
 The list of the record's secrets, each with its title, or its first words if it has none, and whether it's revealed. Every secret is written in full below the list.
 
-<!-- tui -->
-`a` adds a secret, `e` edits the one chosen and `d` deletes it after asking. More (`m`) on a chosen secret offers **Reveal the Secret**, or **Hide the Secret Again** once revealed. For a secret of several paragraphs it also offers **Split by Paragraph**.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** act on the secret chosen, as do **Reveal**, or **Hide Again** once revealed, and **Split** for a secret of several paragraphs.
-<!-- /gui -->
 
 - **Reveal** marks it revealed this season and writes a dated line in each troupe covenant's Diary, "Revealed: the record: the secret". The players see it in Known from then on. On a record the players don't know of yet, it shows once the record is revealed too. **Hide Again** takes it back, and its Diary line.
 - **Split by Paragraph** shows the parts first, then makes one secret of each paragraph, each revealed as the whole was. The first keeps the title.
@@ -2132,29 +1638,16 @@ What the players have been told of the record's secrets: each one the storyguide
 
 What the players may read, and the storyguide's own window shown as they see it. Every page, list, search and export asks the same question, so a player sees the same saga wherever they look.
 
-<!-- tui -->
-**Player View**, in More (`m`) on the saga at the top of the tree, turns it on or off. While it's on, the header says "Player view".
-<!-- /tui -->
-<!-- gui -->
 The **eye** in the title bar, beside Find, turns it on or off. While it's on, the words "Player view" stand beside it. Use it on a screen your players can see across the table.
-<!-- /gui -->
 
-The app remembers it for each saga on this computer. A player signed in to a hosted copy always sees the saga this way. In a solo saga, with nobody signing in, Player view is your guard against spoilers. It's off until you turn it on.
+The app remembers it for each saga on this computer. A player at a Remote seat always sees the saga this way. In a solo saga, with nobody signing in, Player view is your guard against spoilers. It's off until you turn it on.
 
 - **Known to the players.** Every record of the world beyond the troupe is either known to the players or not. That's a neighbour or place, a creature, a covenant the troupe doesn't play, or a character no player plays. One they don't know of is left out of every list, Find, the Atlas and Looking Ahead. A page that names it shows neither its name nor a link, and a line that names nothing else is left out. The troupe's own characters, covenants and laboratories are always known.
 - **Reveal to the Players** tells them of a record, and a dated line saying so goes in each troupe covenant's Diary. **Hide from the Players** takes it back, and takes that line out. It can also [hide many records](help:mark-unknown) at once.
-<!-- tui -->
-  Both are in More on the record's own sheet.
-- **The mark** after a record's name, at the top of its sheet, shows which it is. It's 👁 while the players know of it, and 🚫 while it's hidden from them. The troupe's own records have none, and Player view shows none.
-<!-- /tui -->
-<!-- gui -->
   Both are in the record's Manage chapter.
 - **The seal** under a record's bookmark ribbon shows which it is. It's an eye in a ring, struck through and inked red while the record is hidden from the players, and plain once it's known. Hover over it to read Hidden or Known, and click it to reveal or hide the record. The troupe's own records have none, and Player view shows none.
-<!-- /gui -->
 - **The storyguide's alone:** each record's [Secrets](help:tab-secrets), a place's or lord's [Roll Tables](help:tab-nb-tables), Needs You, Saga Management, Saga Settings, the Armarium, the Custodia Mirabilium and the Players list of Saga Content. The books in play, catalogs, House Rules and spells stay on show.
-<!-- gui -->
   With Saga Settings hidden, Saga Content's card moves to the top of the saga page's [Compendium](help:saga-compendium), under Content in Play.
-<!-- /gui -->
 - **Threats:** a threat's stages show only once they've come or been marked. Its clock, its position and what's still to come never show.
 - **Looking Ahead** shows only the dates anyone could know: Tribunal meetings and terms, fairs, aging rolls and your own calendar entries. It never shows a threat's stage, a place's trigger or the world's yearly turn.
 - **The Diary:** a line the app wrote about a record the players don't know of, such as a threat's stage or a roll on a place's table, is left out until it's revealed. Lines you typed always show.
@@ -2164,12 +1657,7 @@ The app remembers it for each saga on this computer. A player signed in to a hos
 Sagas from before keep every record known. A pack brings its records known, except any it marks secret.
 
 **With a second storyguide**, a Player whose role is Storyguide, Player view becomes **Playing**. Every storyguide's window opens in it, yours too, with your characters as a player sees them.
-<!-- tui -->
-Player View in More switches to your storyguide role and back.
-<!-- /tui -->
-<!-- gui -->
 The eye then reads **Playing** or **Storyguide**. Click it to switch.
-<!-- /gui -->
 Each switch is written in the host's Remote seats log. In your storyguide role you read your own stories, and those with no storyguide, whole. Another storyguide's you read as a player would (see [A storyguide for each story](help:assign-storyguide)).
 
 **See also:** [How to reveal a record to the players](help:guide-reveal), [What a signed-in player can do](help:players-access), [A record's Secrets](help:tab-secrets), [How to run a saga with several storyguides](help:guide-troupe-storyguides)
@@ -2183,12 +1671,7 @@ In troupe-style play several of you take turns as storyguide, each running their
 - **Any other storyguide, the host included,** reads it as a player would, and can't change it. There's no storyguide who reads everything. Find, Looking Ahead, Needs You, the Atlas and exports follow the same rule.
 - **No storyguide:** every storyguide reads it whole, as before.
 
-<!-- tui -->
-**Its Storyguide**, in More (`m`) on the record, sets it.
-<!-- /tui -->
-<!-- gui -->
 **Its Storyguide**, in the record's Manage chapter, sets it.
-<!-- /gui -->
 Any storyguide takes a record with none for themselves. Only its own storyguide releases it, by leaving it blank, or hands it on to another. Nobody takes someone else's, so nobody can read another's Secrets by taking them. The record's Connections, or its facts, say whose it is.
 
 Deleting a storyguide, or making them a player again, leaves their records with no storyguide, so every storyguide then reads their Secrets. You're asked first, with the records named.
@@ -2202,19 +1685,14 @@ Deleting a storyguide, or making them a player again, leaves their records with 
 ### Hide many records
 <!-- help: mark-unknown -->
 
-<!-- tui -->
-Hide from the Players on the saga or the Region (More, `m`) hides a whole list at once, such as a pack's every place before the troupe has travelled.
-<!-- /tui -->
-<!-- gui -->
 Hide from the Players on the saga page's The Region chapter hides a whole list at once, such as a pack's every place before the troupe has travelled.
-<!-- /gui -->
 
 **You type:** **Which** list, and **In the lands of** to take only those in one Tribunal's lands, or blank for wherever they are. The lists are Lords and Towns, the Church, Universities, Factions, Threats, Places, Customs and Lore, Other covenants, Non-player characters and the Bestiary.
 
 **The app works out:** how many records the players know of now would be hidden, shown as you choose. Nothing is deleted. Reveal each one as the troupe learns of it.
 
 # Saga Management
-<!-- help: saga-management; gui -->
+<!-- help: saga-management -->
 
 A chapter of the saga's page. It holds Import, Export Saga, Export a Cult, Export Pack and Host for Players, each with a line on what it does, then the [Players](help:section-players) and the [Sessions](help:section-sessions). Host for Players opens the [Host for Players](help:host-for-players-window) window, where you host the saga and manage Remote seats. While the saga is hosted, its line says how. It's the storyguide's alone, and [Player view](help:player-view) leaves it out.
 

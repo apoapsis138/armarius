@@ -1,19 +1,18 @@
-"""Build the user-docs website (GitHub Pages) from the desktop's help.
+"""Build the user-docs website (GitHub Pages) from the app's help.
 
     uv run --group site python tools/build_site.py           # build/site/
     uv run --group site python tools/build_site.py --serve   # preview it
     uv run python tools/build_site.py --no-build             # sources only
 
 The site is the hand-written pages in `site/` (home, Install, FAQ) plus
-one page for each page of the desktop's help, read through
-`help_text.book(GUI)`, so text for the terminal only is already left out.
-This module is an Adapter over the HelpBook, beside the terminal's and the
-desktop's Help screens: the book stays as it is, and each reader turns it
-into what it shows. Here a `help:` link becomes a link to the page (and
-anchor) that topic is on, a `go:` link (which only means something inside
-the app) becomes plain text (the app's own "Go there" is left out), and
-every topic heading gets its id as an
-anchor, so a link into the help reads the same on the site as in the app.
+one page for each page of the help, read through `help_text.book()`.
+This module is an Adapter over the HelpBook, beside the app's Help page:
+the book stays as it is, and each reader turns it into what it shows.
+Here a `help:` link becomes a link to the page (and anchor) that topic
+is on, a `go:` link (which only means something inside the app) becomes
+plain text (the app's own "Go there" is left out), and every topic
+heading gets its id as an anchor, so a link into the help reads the same
+on the site as in the app.
 
 It writes the MkDocs sources into build/site-src/ (with a generated nav)
 and, unless --no-build, runs MkDocs (the `site` dependency group) to make
@@ -38,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ars_magica_manager import ROOT, help_text
-from ars_magica_manager.help_text import GUI, HelpBook, Page
+from ars_magica_manager.help_text import HelpBook, Page
 
 #: The hand-written pages, styles and the base MkDocs settings.
 SITE_DIR = ROOT / "site"
@@ -254,8 +253,7 @@ def link_target(
 ) -> str | None:
     """Where a `help:` link to `topic_id` points from the page at
     `from_path`: a relative path, with the topic's anchor unless it is the
-    page itself; None for a topic this book hasn't (one for the terminal
-    only)."""
+    page itself; None for a topic this book hasn't."""
     if topic_id == help_text.ABOUT:
         target, anchor = ABOUT_PATH, ""
     elif topic_id == help_text.WHATS_NEW:
@@ -466,7 +464,7 @@ def main(argv: list[str] | None = None) -> int:
         "--serve", action="store_true", help="preview the site (mkdocs serve)"
     )
     args = parser.parse_args(argv)
-    config = write_sources(help_text.book(GUI))
+    config = write_sources(help_text.book())
     print(f"Sources written to {config.parent}")
     if args.no_build:
         return 0

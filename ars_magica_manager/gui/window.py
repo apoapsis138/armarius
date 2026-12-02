@@ -321,7 +321,7 @@ def _chapter_topic(kind: str, chapter: str) -> str | None:
     return _CHAPTER_TABS.get((kind, name)) or next(
         (
             topic.id
-            for topic in help_text.book(help_text.GUI).topics.values()
+            for topic in help_text.book().topics.values()
             if topic.id.startswith(prefix)
             and (prefix != "tab-" or not topic.id.startswith(_OTHER_TABS))
             and topic.title.casefold().startswith(name)
@@ -1657,7 +1657,7 @@ class MainWindow(QMainWindow):
         codex = getattr(page, "codex", None)
         if codex is None:
             return {}
-        book = help_text.book(help_text.GUI)
+        book = help_text.book()
         places: dict[str, str] = {}
         for name in codex.chapters():
             tab = _chapter_topic(place.kind, name)

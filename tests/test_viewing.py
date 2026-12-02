@@ -102,11 +102,9 @@ def test_a_record_is_named_as_the_reader_knows_it():
 
 
 def test_every_storyguide_only_part_names_a_section_tab_or_chapter():
-    known = {value for value in vars(sections).values() if isinstance(value, str)} | {
-        topic_id
-        for front_end in (help_text.TUI, help_text.GUI)
-        for topic_id in help_text.book(front_end).topics
-    }
+    known = {
+        value for value in vars(sections).values() if isinstance(value, str)
+    } | set(help_text.book().topics)
     unknown = sorted(viewing.STORYGUIDE_ONLY - known)
     assert not unknown, f"STORYGUIDE_ONLY names no part: {', '.join(unknown)}"
 

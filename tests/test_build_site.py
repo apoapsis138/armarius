@@ -1,5 +1,5 @@
 """The user-docs website's exporter (tools/build_site.py): the help's links
-rewritten for the site, and only the desktop's help on it."""
+rewritten for the site."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from pathlib import Path
 import build_site
 
 from ars_magica_manager import help_text
-from ars_magica_manager.help_text import GUI, TUI
 
 HELP = """\
 # Character sheet
@@ -18,17 +17,12 @@ HELP = """\
 
 The sheet. See [Lab Totals](help:tab-lab-totals) and [its section](help:section-x).
 
-<!-- tui -->
-Press `e` to edit the chosen row.
-<!-- /tui -->
-<!-- gui -->
 Click **Edit** on the chosen row.
-<!-- /gui -->
 
 ### A section
 <!-- help: section-x -->
 
-Back to [the sheet](help:character), to [a terminal page](help:term-only), to
+Back to [the sheet](help:character), to [a missing page](help:missing), to
 [a tradition](help:tab-trad-galdor) and [About](help:about).
 Open it here. [Go there](go:section-x)
 And [the tab](go:tab-lab-totals) itself.
@@ -42,17 +36,12 @@ The totals.
 <!-- help: tradition-chapter -->
 
 Every tradition's chapter.
-
-# Terminal only
-<!-- help: term-only; tui -->
-
-Only in the terminal.
 """
 
 
-def _book(tmp_path: Path, front_end: str = GUI) -> help_text.HelpBook:
+def _book(tmp_path: Path) -> help_text.HelpBook:
     (tmp_path / "sheet.md").write_text(HELP, encoding="utf-8")
-    return help_text.load(front_end, tmp_path)
+    return help_text.load(tmp_path)
 
 
 def _pages(book: help_text.HelpBook) -> dict[str, str]:
@@ -103,29 +92,17 @@ def test_go_links_become_plain_text(tmp_path: Path) -> None:
     assert "And the tab itself." in sheet
 
 
-def test_only_the_desktops_help_is_on_the_site(tmp_path: Path) -> None:
-    pages = _pages(_book(tmp_path))
-    sheet = pages["help/character/index.md"]
+def test_a_link_to_a_topic_the_book_hasnt_becomes_words(tmp_path: Path) -> None:
+    sheet = _pages(_book(tmp_path))["help/character/index.md"]
     assert "Click **Edit** on the chosen row." in sheet
-    assert "Press `e`" not in sheet
     assert "<!--" not in sheet
-    # A page for the terminal only gets no page, and a link to it is words.
-    assert not any("term-only" in path for path in pages)
-    assert "to a terminal page, to" in sheet
-
-
-def test_the_terminal_book_would_keep_its_own(tmp_path: Path) -> None:
-    """The filtering is the book's: read for the terminal, the same
-    exporter keeps the terminal's text, so the site's choice is GUI."""
-    sheet = _pages(_book(tmp_path, TUI))["help/character/index.md"]
-    assert "Press `e`" in sheet
-    assert "Click **Edit**" not in sheet
+    assert "to a missing page, to" in sheet
 
 
 def test_every_link_in_the_real_help_lands_on_a_page() -> None:
     """The app's own help, exported: no `help:` or `go:` link is left, and
     every link to another page names a page the site has."""
-    pages = _pages(help_text.book(GUI))
+    pages = _pages(help_text.book())
     hand_written = {"index.md", "install.md", "faq.md"}
     known = set(pages) | hand_written
     unknown: list[str] = []
@@ -139,7 +116,7 @@ def test_every_link_in_the_real_help_lands_on_a_page() -> None:
 
 
 def test_the_menu_lists_every_page() -> None:
-    book = help_text.book(GUI)
+    book = help_text.book()
     nav = build_site.nav_yaml(book)
     paths = build_site.page_paths(book)
     missing = [path for path in paths.values() if f" {path}" not in nav]
@@ -152,7 +129,7 @@ def test_the_menu_lists_every_page() -> None:
 
 def test_every_guide_has_a_group_in_the_menu() -> None:
     """A new guide goes into one of the menu's groups, not More guides."""
-    book = help_text.book(GUI)
+    book = help_text.book()
     named = {i for _title, ids in build_site.GUIDE_GROUPS for i in ids}
     ungrouped = sorted(
         p.id
@@ -165,7 +142,7 @@ def test_every_guide_has_a_group_in_the_menu() -> None:
 
 
 def test_the_menu_glosses_screens_and_names_packs_by_their_book() -> None:
-    book = help_text.book(GUI)
+    book = help_text.book()
     named = set(build_site.MENU_GLOSSES) | set(build_site.MENU_TITLES)
     unknown = sorted(named - {p.id for p in book.pages.values()})
     assert not unknown, f"no help page has these ids: {unknown}"
