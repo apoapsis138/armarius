@@ -310,6 +310,8 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     # The Rhine's Great Library tab (Guardians of the Forests).
     "ars_magica_manager/tribunal_packages/rhine_library.py": ("test_great_library.py",),
     "ars_magica_manager/gui/ledger_rows.py": ("test_tribunals.py",),
+    # The saga page's chapters: the Region must fit a laptop's window.
+    "ars_magica_manager/gui/pages.py": ("test_gui_region_layout.py",),
     # A cleric's career: the Church tab, its forms and lists (The Church).
     "ars_magica_manager/forms/church.py": (
         "test_clergy.py",

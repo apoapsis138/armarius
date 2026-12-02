@@ -1,0 +1,1 @@
+**The Region chapter fits the window.** On a laptop the saga's Region chapter no longer scrolls sideways or cuts off the New Tribunal card: Neighbour cards now sit two across, and each Open Story has a row of its own.

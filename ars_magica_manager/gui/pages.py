@@ -530,13 +530,13 @@ def group_cards(
     open_neighbour: Open,
     redraw: Callable[[], None],
 ) -> QWidget:
-    """A group's neighbours as cards: the first few, and a card that
-    draws the rest, until `every` holds the group."""
+    """A group's neighbours as cards, two across: the first few, and a
+    card that draws the rest, until `every` holds the group."""
     drawn, held_back = region_sheet.cards_shown(members, group_key in every)
     cards: list[QWidget] = [neighbour_card(saga, n, p, open_neighbour) for n in drawn]
     if held_back:
         cards.append(more_card(group_key, held_back, p, every, redraw))
-    return card_grid(cards)
+    return card_grid(cards, 2)
 
 
 def _region_facts(saga: Saga, p: Palette, open_neighbour: Open) -> QWidget:
@@ -785,7 +785,7 @@ def region_chapter(
     fill()
     parts += [chips, *([bar] if bar is not None else []), groups]
     if new is not None:
-        parts.append(card_grid(with_new([], new)))
+        parts.append(card_grid(with_new([], new), 2))
     elif not any_neighbours:
         parts.append(text("None yet.", p["dim"], serif(VALUE, italic=True)))
     return scrolling_page(
