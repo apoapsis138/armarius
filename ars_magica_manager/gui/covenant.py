@@ -942,12 +942,17 @@ class CovenantPage(QWidget):
         groups: Sequence[cvs.Group],
         ops: Callable[[str], SectionOps | None] = lambda _kind: None,
         more: Callable[[str], Sequence[RowVerb]] = lambda _kind: (),
+        trail: Callable[[str], Sequence[QWidget]] = lambda _kind: (),
     ) -> list[QWidget]:
         """Each group's table under its title, with the buttons of its
-        `ops` and `more` (by its kind) beside the title; choosing a row
-        shows its details in the inspector, and is the row they act on."""
+        `ops`, `more` and `trail` (by its kind) beside the title; choosing
+        a row shows its details in the inspector, and is the row they act
+        on."""
         return [
-            self._group(group, ops(group.kind), more(group.kind)) for group in groups
+            self._group(
+                group, ops(group.kind), more(group.kind), trail=trail(group.kind)
+            )
+            for group in groups
         ]
 
     def _group(
@@ -956,8 +961,10 @@ class CovenantPage(QWidget):
         ops: SectionOps | None,
         more: Sequence[RowVerb] = (),
         lead: Sequence[QWidget] = (),
+        trail: Sequence[QWidget] = (),
     ) -> QWidget:
-        """A table under its title; `lead` are buttons before its verbs."""
+        """A table under its title; `lead` are buttons before its verbs,
+        `trail` after them."""
         p = self.p
         chooser = Chooser()
         column = 1 if group.kind == "purchases" else 0
@@ -980,6 +987,7 @@ class CovenantPage(QWidget):
                 if ops is not None
                 else []
             ),
+            *trail,
         ]
         if not group.table.rows:
             empty = (
@@ -1213,7 +1221,19 @@ class CovenantPage(QWidget):
                 )
             return verbs
 
-        parts += self._groups(figures.groups, ops, more)
+        def placed(kind: str) -> list[QWidget]:
+            # The More actions placed at Income (Shape the Land), after its
+            # own verbs; Improve is drawn as a row verb above, acting on the
+            # source chosen.
+            if kind != "income" or self.placer is None:
+                return []
+            return [
+                button
+                for item, button in self.placer.placed_buttons("Income")
+                if item.action != "improve"
+            ]
+
+        parts += self._groups(figures.groups, ops, more, placed)
         if figures.crafts.rows:
             parts.append(
                 section(

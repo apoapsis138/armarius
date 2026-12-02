@@ -1,0 +1,1 @@
+**Shaping the land costs its Fatigue.** A season of Shape the land takes each Ritual's long-term Fatigue from the magus, rested away before the next Ritual. Fatigue past unconsciousness leaves a lasting wound. Botch dice count the caster's Virtues and a foreign aura, and a botch never casts but still costs Fatigue.
