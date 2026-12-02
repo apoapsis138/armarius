@@ -777,7 +777,7 @@ def test_traits_confidence_and_reputations_at_the_end():
     found = _vf(grog, "finish")
     assert found["A grog has Loyal"] == ("advice", "missing")  # DE p. 52
     assert found["A warrior has Brave"] == ("pass", "taken")
-    assert found["Greedy past 3 only from a Personality Flaw"] == ("advice", "+5")
+    assert found["Greedy past ±3 needs a Major Personality Flaw"] == ("advice", "+5")
     assert found["A grog has no Confidence"] == ("warn", "1, 0 points")
     companion = _character("companion", 1200, "vf_self_confident")
     companion.reputations = [ScoredTrait("Brave Knight", 2)]

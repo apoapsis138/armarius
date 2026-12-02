@@ -53,6 +53,7 @@ from dataclasses import dataclass
 
 from .. import catalog
 from ..models import Character, ScoredTrait
+from .flaw_traits import flaw_trait_score
 from .scores import ability_level
 
 SOURCE = "Realms of Power: The Infernal, Chapter Two: Sin and Temptation, pp. 20-24"
@@ -118,9 +119,6 @@ SINS: tuple[Sin, ...] = (
     ),
 )
 
-#: A Personality Flaw as a trait score (p. 24).
-MINOR_FLAW_SCORE = 3
-MAJOR_FLAW_SCORE = 6
 #: The highest trait a venial sin feeds; above it a mortal sin is needed.
 VENIAL_UP_TO = 3
 VENIAL, MORTAL = "venial", "mortal"
@@ -253,7 +251,8 @@ def _flaw_traits(character: Character) -> list[SinfulTrait]:
         if leaning is None:
             continue
         sin, way = leaning
-        size = MAJOR_FLAW_SCORE if definition.tier == "Major" else MINOR_FLAW_SCORE
+        # A Personality Flaw as a trait score (p. 24; DE p. 52).
+        size = flaw_trait_score(definition.tier)
         detail = vf.params.get(DETAIL_PARAM, "").strip()
         named = f"{definition.name} ({detail.title()})" if detail else definition.name
         found.append(

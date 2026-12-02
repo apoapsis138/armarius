@@ -13,6 +13,7 @@ from ars_magica_manager import deeds, storage, title_page, tutorials
 from ars_magica_manager.commands import Picked
 from ars_magica_manager.forms import saga as saga_forms
 from ars_magica_manager.models import Saga
+from ars_magica_manager.rules import creation_finish
 
 #: Each guide's featured characters, the ones its steps open or act on, and
 #: the interests those steps need on (an action's interest, or the interest
@@ -180,6 +181,21 @@ def test_a_walkthrough_character_has_its_defaults_and_its_guides_needs_on():
                 if i not in should_be_off
             ]
     assert not wrong, "\n".join(wrong)
+
+
+def test_adelheid_gives_her_major_wrathful_its_six():
+    seen = 0
+    for number, saga in _sagas():
+        for character in saga.characters:
+            if character.name != "Adelheid of Flambeau":
+                continue
+            seen += 1
+            assert ("Wrathful", 6) in [
+                (t.name, t.score) for t in character.personality_traits
+            ], number
+            off = creation_finish.flaw_trait_checks(character)
+            assert [c.label for c in off if c.status != "pass"] == [], number
+    assert seen == 14
 
 
 def test_every_tutorial_has_its_guides_table():
