@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..story_kinds import moved_threat
+from ..story_kinds import moved_threat, place_involved
 from .common import Secret, known_fields, move_secrets
 from .traits import new_instance_id
 
@@ -76,13 +76,18 @@ def read_standing(d: dict[str, Any]) -> None:
     d["favours"] = [Favour(**known_fields(Favour, f)) for f in d.get("favours") or []]
 
 
-#: The kinds of record a Link can point at, as the saga lists them.
+#: The kinds of record a Link can point at, as the saga lists them, in
+#: the order Add Link offers them. A place and any other neighbour are
+#: both kept in the saga's neighbours: "places" offers the places,
+#: "neighbours" the rest.
 LINK_KINDS: tuple[str, ...] = (
     "characters",
     "covenants",
+    "laboratories",
     "books",
     "possessions",
     "familiars",
+    "neighbours",
     "places",
     "creatures",
 )
@@ -157,8 +162,10 @@ class Neighbour:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Neighbour:
         # Older saves kept secrets under a heading in the summary, and
-        # threats as a kind of their own rather than stories.
-        d = move_secrets(known_fields(cls, moved_threat(data)), "summary")
+        # threats as a kind of their own rather than stories, at a place
+        # rather than involving it.
+        moved = place_involved(moved_threat(data))
+        d = move_secrets(known_fields(cls, moved), "summary")
         read_standing(d)
         d["links"] = [Link(**known_fields(Link, x)) for x in d.get("links", [])]
         d["details"] = dict(d.get("details") or {})

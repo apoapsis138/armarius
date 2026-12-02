@@ -21,9 +21,8 @@ from ..models import Creature, Neighbour, Saga
 from ..references import Fact, Ref
 from ..sheets import creature as creature_sheet
 from ..sheets import region as region_sheet
+from .world import links_title
 
-#: A Link's kind as Go To heads it.
-_LINK_HEADING = "Links"
 #: Go To's filter: what the page names each as (its list is A-Z).
 NAMED_AS = "Named as"
 
@@ -60,10 +59,11 @@ def targets(saga: Saga, record: Any) -> list[tuple[str, Ref]]:
     """What `record`'s page names that a page can show, each once, with
     the label it is named under: its facts', then its links'."""
     found = _fact_targets(saga, record)
+    heading = links_title(record)
     for link in getattr(record, "links", []):
         linked = link_ref(saga, link)
         if linked is not None:
-            found.append((_LINK_HEADING, linked))
+            found.append((heading, linked))
     seen: set[tuple[str, str]] = {(record_kind(record), getattr(record, "id", ""))}
     shown: list[tuple[str, Ref]] = []
     for label, each in found:

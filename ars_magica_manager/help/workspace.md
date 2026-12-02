@@ -1687,7 +1687,7 @@ Deleting a storyguide, or making them a player again, leaves their records with 
 
 Hide from the Players on the saga page's The Region chapter hides a whole list at once, such as a pack's every place before the troupe has travelled.
 
-**You type:** **Which** list, and **In the lands of** to take only those in one Tribunal's lands, or blank for wherever they are. The lists are Lords and Towns, the Church, Universities, Factions, Threats, Places, Customs and Lore, Other covenants, Non-player characters and the Bestiary.
+**You type:** **Which** list, and **In the lands of** to take only those in one Tribunal's lands, or blank for wherever they are. The lists are Lords and Towns, the Church, Universities, Factions, Places, Customs and Lore, Stories, Other covenants, Non-player characters and the Bestiary.
 
 **The app works out:** how many records the players know of now would be hidden, shown as you choose. Nothing is deleted. Reveal each one as the troupe learns of it.
 

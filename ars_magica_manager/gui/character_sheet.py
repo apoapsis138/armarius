@@ -2504,7 +2504,7 @@ def relations(
         return parts
     parts += [
         table_section(
-            f"Links ({len(record.links)})",
+            f"{world_forms.links_title(record)} ({len(record.links)})",
             world_forms.link_table(saga, record),
             ops[world_forms.LINKS_SECTION],
             p,

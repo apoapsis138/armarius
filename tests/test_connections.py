@@ -124,29 +124,29 @@ def test_a_place_and_a_creature_list_what_links_to_them():
     place = {f.label: f for f in region_sheet.neighbour_facts(saga, drachenfels)}
     assert place["Linked from"].value == "The Black Pool Coven (meets here)"
     creature = {f.label: f for f in creature_sheet.facts(saga, aeolus)}
-    # The Hollow Crown's link is the sample's own.
     assert creature["Linked from"].refs == (
         Ref("neighbours", "coven", "The Black Pool Coven"),
+    )
+    # The Hollow Crown, the sample's story, Involves it: In stories.
+    assert creature["In stories"].refs == (
         Ref("neighbours", "crown", "The Hollow Crown"),
     )
 
 
 def test_linked_from_counts_only_links_of_the_record_s_own_kind():
-    """A Link with no kind, or the saga's word for a place's list, is not a
-    Link to the place or creature, though its id matches."""
+    """A Link with no kind, or a word no Link kind is, is not a Link to
+    the place or creature, though its id matches."""
     saga = _court()
     coven = saga.neighbour("coven")
     drachenfels = saga.neighbour("drachenfels")
     aeolus = saga.creature("aeolus")
     assert coven is not None and drachenfels is not None and aeolus is not None
-    coven.links.append(Link("neighbours", "drachenfels"))
+    coven.links.append(Link("lands", "drachenfels"))
     coven.links.append(Link("", "aeolus"))
     place = {f.label: f for f in region_sheet.neighbour_facts(saga, drachenfels)}
     assert "Linked from" not in place
     creature = {f.label: f for f in creature_sheet.facts(saga, aeolus)}
-    assert creature["Linked from"].refs == (
-        Ref("neighbours", "crown", "The Hollow Crown"),
-    )
+    assert "Linked from" not in creature
 
 
 def test_links_rows_list_only_the_record_s_own_links():

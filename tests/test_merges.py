@@ -89,6 +89,21 @@ def test_merging_moves_everything_onto_the_creature():
     assert [(p.kind, p.record_id) for p in saga.pins] == [("creatures", "hush")]
 
 
+def test_links_to_the_neighbour_follow_it_onto_the_record():
+    saga, _hush, creature = _saga()
+    tale = Neighbour(id="tale", name="The Webs", kind="story")
+    tale.links.append(Link("neighbours", "hush-n", "the watcher"))
+    court = saga.neighbour("court")
+    assert court is not None
+    court.links.append(Link("places", "hush-n", "a pack's word"))
+    saga.neighbours.append(tale)
+    (found,) = merges.doubles(saga)
+    merges.merge(saga, found)
+    assert [(x.kind, x.target_id) for x in tale.links] == [("creatures", "hush")]
+    assert [(x.kind, x.target_id) for x in court.links] == [("creatures", "hush")]
+    assert creature.id == "hush"
+
+
 def test_a_character_takes_the_words_but_no_pins():
     saga, hush, creature = _saga()
     saga.creatures.remove(creature)

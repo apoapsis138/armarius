@@ -70,7 +70,9 @@ KINDS: dict[type, str] = {
 LINK_KINDS: dict[str, str] = {
     "characters": "characters",
     "covenants": "covenants",
+    "laboratories": "laboratories",
     "familiars": "familiars",
+    "neighbours": "neighbours",
     "places": "neighbours",
     "creatures": "creatures",
 }

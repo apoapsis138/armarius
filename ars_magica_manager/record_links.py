@@ -153,7 +153,9 @@ SINGULAR: Mapping[str, str] = {
 LINK_KIND: Mapping[str, str] = {
     "characters": CHARACTERS,
     "covenants": COVENANTS,
+    "laboratories": LABORATORIES,
     "familiars": FAMILIARS,
+    "neighbours": NEIGHBOURS,
     "places": NEIGHBOURS,
     "creatures": CREATURES,
     "books": BOOKS,
@@ -989,12 +991,15 @@ def pointing_at(saga: Saga, kind: str, record_id: str) -> list[Pointer]:
 def links_naming(saga: Saga, link_kind: str, record_id: str) -> list[Pointer]:
     """The Links a person typed in to the record `record_id`, of the Link
     kind `link_kind` ("places" for a place), each with the record keeping
-    it. Only a Link saying that kind counts: one with no kind, or some
-    other word, isn't to this record, whatever its id."""
+    it. Only a Link saying a kind kept in the same saga list counts (a
+    place's Links may say "places" or "neighbours", both neighbours): one
+    with no kind, or some other word, isn't to this record, whatever its
+    id."""
+    kind = LINK_KIND[link_kind]
     return [
         p
-        for p in pointing_at(saga, LINK_KIND[link_kind], record_id)
-        if isinstance(p.entry, Link) and p.entry.kind == link_kind
+        for p in pointing_at(saga, kind, record_id)
+        if isinstance(p.entry, Link) and LINK_KIND.get(p.entry.kind) == kind
     ]
 
 

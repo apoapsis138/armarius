@@ -169,6 +169,20 @@ def test_hide_from_the_players_marks_a_whole_list_at_once():
     assert not any(n.known for n in saga.neighbours if n.kind == "lord")
 
 
+def test_hide_from_the_players_can_hide_the_regions_stories():
+    saga = _saga()
+    saga.neighbours.append(
+        Neighbour(id="crown", name="The Hollow Crown", kind="story", known=True)
+    )
+    form = reveal.mark_unknown(saga)
+    assert isinstance(form, Form)
+    [which] = [f for f in form.fields() if f.key == "which"]
+    assert ("Stories", "stories") in which.options
+    form.apply({"which": "stories", "tribunal": None})
+    crown = saga.neighbour("crown")
+    assert crown is not None and not crown.known
+
+
 def test_an_app_written_diary_line_about_an_unknown_record_is_the_storyguides():
     saga = _saga()
     home, grove = saga.covenant("home"), saga.neighbour("grove")

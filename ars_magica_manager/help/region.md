@@ -53,8 +53,9 @@ ticked:
   record's is kept.
 - Its summary, rules, wants, offers and diary are added to the
   character's summary or the creature's notes. Its Secrets join theirs.
-- The factions it was a member of, and the neighbours it ruled, now name
-  the character or creature.
+- The factions it was a member of, the neighbours it ruled, and every
+  link to it (a story's Involves among them) now name the character or
+  creature.
 - A creature takes its place and its map pins. A character's pins are
   left off, since the Atlas shows a character at their covenant's pin.
 - The faction itself is deleted.
@@ -300,13 +301,14 @@ includes:
   answers to it
 - a place's claimant and what is found there
 - a creature's place and the neighbours it rules
-- what links to a place or creature (**Linked from**)
+- what links to a neighbour, place or creature (**Linked from**), and
+  the stories that involve it (**In stories**)
 - a character's, covenant's or laboratory's
   [Connections](help:section-connections)
 
 Click an underlined name to open its record's page. **Back** returns to
 the page you came from. In Standing, **Open** in Links opens the record
-the chosen link points at.
+the chosen link points at; on a story, **Open** in Involves.
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
 

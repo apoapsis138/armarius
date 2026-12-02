@@ -76,8 +76,14 @@ def test_any_story_under_way_is_taken_up_a_threat_too():
     assert crown is not None and stories.is_story(crown)
     _write(story_chapters.take_up(saga, crown), words="We rode to the ford.")
     assert crown.details["diary"][-1]["chapter"] is True
+    assert covenant.diary[-1].category == CHAPTER
     assert covenant.diary[-1].story_id == crown.id
     assert [c.words for c in story_chapters.chapters(crown)] == ["We rode to the ford."]
+    shown = strip_markup(
+        covenant_diary.info_text(covenant, len(covenant.diary) - 1, saga)
+    )
+    # Any story is taken up, so the line names it a story, of whatever kind.
+    assert f"Chapter of: {crown.name} (the Region's Stories)" in shown
 
 
 def test_a_told_or_dormant_story_is_not_taken_up():

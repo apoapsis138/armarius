@@ -57,12 +57,16 @@ _Avoid_: Entity, item, object
 
 **Connections**:
 The records a record is tied to, as its sheet lists them, each under a
-heading that says why (Located in, Member of, Rules, Linked from).
+heading that says why (Located in, Member of, Rules, Linked from, In
+stories).
 _Avoid_: References, backlinks
 
 **Link**:
-A tie between two records that a person typed in, with a note. Linked
-from on a sheet lists the Links made to it.
+A tie between two records that a person typed in, with a note: to a
+character, covenant, laboratory, book, possession, familiar, neighbour,
+place or creature. Linked from on a character's, covenant's,
+laboratory's, neighbour's or creature's page lists the Links made to
+it, In stories the ones a story made.
 
 **Hosted saga**:
 A saga the storyguide opens to the troupe, so each player reads and changes
@@ -519,6 +523,18 @@ How a story's stages come: it waits for the troupe, or moves on its own
 by dates, along a track or by an omen count. A story moving on its own
 has a clock, comes due and can be delayed.
 _Avoid_: Speed, pace, "moves by"
+
+**Involves**:
+The records a story is about, each a Link on the story: a character,
+covenant, laboratory, neighbour, place, creature, familiar, book or
+possession. A familiar, book or possession shows no In stories. Its page
+heads its Links section Involves.
+_Avoid_: Concerns, cast, participants
+
+**In stories**:
+The stories that involve a record, as its Connections or its page's facts
+list them: the way back from Involves, worked out when the page is drawn
+and never stored. A story's Link is listed here, not under Linked from.
 
 **Stage**:
 One step of a story, with when it comes and the clues that show it.

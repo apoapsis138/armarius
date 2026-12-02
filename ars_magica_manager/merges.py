@@ -25,7 +25,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from . import memberships, places, references
+from . import memberships, places, record_links, references
 from .commands import Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -95,9 +95,12 @@ def brings(saga: Saga, double: Double) -> str:
 # -- the move --
 
 
+def _link_kind(record: Character | Creature) -> str:
+    return "characters" if isinstance(record, Character) else "creatures"
+
+
 def _points_at(link: Any, record: Character | Creature) -> bool:
-    kind = "characters" if isinstance(record, Character) else "creatures"
-    return link.kind == kind and link.target_id == record.id
+    return link.kind == _link_kind(record) and link.target_id == record.id
 
 
 def _written(old: str, new: str) -> str:
@@ -157,10 +160,12 @@ def _move_place(n: Neighbour, record: Character | Creature) -> None:
 
 
 def _move_ties(saga: Saga, n: Neighbour, record: Character | Creature) -> None:
-    """The factions it belongs to, the neighbours it rules, and a
-    creature's pins, now the record's; those that answered to it answer
-    to no one."""
+    """The factions it belongs to, the neighbours it rules, the Links to
+    it, and a creature's pins, now the record's; those that answered to it
+    answer to no one."""
     was, now = memberships.who_of(n), memberships.who_of(record)
+    for pointer in record_links.links_naming(saga, "neighbours", n.id):
+        pointer.entry.kind, pointer.entry.target_id = _link_kind(record), record.id
     for faction in saga.neighbours:
         for member in faction.details.get("roster") or []:
             if member.get("who") == was:
