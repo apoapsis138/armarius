@@ -1989,7 +1989,8 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    plays is named there as **Away**: keep it for another evening.
    The Troupe shows the Session as Next Session.
 4. **After the game,** edit the Session and tick **Played**, changing
-   Who Played Whom if the evening went differently.
+   Who Played Whom if the evening went differently. A Session played
+   at the Virtual Tabletop is marked Played by **End Session** instead.
 5. **Pooled grogs.** In a grog's Biographical Detail, choose a
    **Steward**: the Player who keeps them between Sessions and plans
    their seasons, even from their own computer.

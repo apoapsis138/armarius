@@ -3,8 +3,17 @@ and the Needs You line for an Away Player's character."""
 
 from dataclasses import asdict
 
-from ars_magica_manager import attention, commands, deletion, sessions, story_lines
+from ars_magica_manager import (
+    attention,
+    chronicle,
+    commands,
+    deletion,
+    sessions,
+    story_lines,
+    virtual_tabletop,
+)
 from ars_magica_manager import players as pl
+from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import sessions as session_forms
 from ars_magica_manager.models import (
@@ -175,6 +184,99 @@ def test_needs_you_names_a_story_whose_characters_players_are_all_away():
     assert [i.title for i in away] == ["Aelfric: The Black Tower"]
     saga.sessions = [Session("n")]
     assert not [i for i in attention.items(saga) if i.need == attention.AWAY]
+
+
+# -- Played follows the Chronicle: End Session owns it once begun --
+
+
+def _solo_tonight() -> tuple[Saga, Session]:
+    """A Solo saga (the form saves in one step) with one Session planned."""
+    saga = _troupe()
+    saga.players = []
+    saga.sessions = [Session("tonight", solo=True)]
+    return saga, saga.sessions[0]
+
+
+def _the_played_field(saga: Saga, session: Session) -> DialogField:
+    return next(
+        f for f in session_forms.first_fields(saga, session) if f.key == "played"
+    )
+
+
+def test_played_cannot_be_ticked_while_the_session_is_under_way():
+    saga, session = _solo_tonight()
+    chronicle.begin(saga, session, by=chronicle.here())
+
+    field = _the_played_field(saga, session)
+    assert field.kind == "info"
+    assert "End Session" in field.hint
+    _answer(session_forms.session_form(saga, session), {"played": True})
+    assert not session.played and not session.kept
+
+
+def test_played_cannot_be_unticked_once_the_session_has_ended():
+    saga, session = _solo_tonight()
+    chronicle.begin(saga, session, by=chronicle.here())
+    chronicle.end(saga, session, by=chronicle.here())
+
+    field = _the_played_field(saga, session)
+    assert field.kind == "info" and "End Session" in field.hint
+    _answer(session_forms.session_form(saga, session), {"played": False})
+    assert session.played
+
+
+def test_an_ended_session_left_unplayed_can_still_be_ticked_without_asking():
+    """End Session wrote its Chronicle, but the saga wasn't saved after
+    (or an older save came back): the Session can still be marked Played."""
+    virtual_tabletop.set_on(True)
+    saga, session = _solo_tonight()
+    chronicle.begin(saga, session, by=chronicle.here())
+    chronicle.end(saga, session, by=chronicle.here())
+    session.played = False
+
+    assert _the_played_field(saga, session).kind == "check"
+    assert _answer(session_forms.session_form(saga, session), {"played": True}) == []
+    assert session.played
+
+
+def test_a_session_never_begun_keeps_its_played_tick():
+    saga, session = _solo_tonight()
+    assert _the_played_field(saga, session).kind == "check"
+    assert _answer(session_forms.session_form(saga, session), {"played": True}) == []
+    assert session.played
+
+
+def test_with_the_preview_on_ticking_played_by_hand_asks_first():
+    virtual_tabletop.set_on(True)
+    saga, session = _solo_tonight()
+
+    asked = _answer(session_forms.session_form(saga, session), {"played": True})
+
+    assert isinstance(asked, commands.Confirm)
+    assert "without a Chronicle" in asked.question
+    assert not session.played
+    asked.apply()
+    assert session.played
+
+
+def test_with_the_preview_on_a_session_already_played_saves_without_asking():
+    virtual_tabletop.set_on(True)
+    saga, session = _solo_tonight()
+    session.played = True
+
+    assert _answer(session_forms.session_form(saga, session), {"played": True}) == []
+
+
+def test_with_the_preview_on_asking_comes_before_who_played_whom():
+    virtual_tabletop.set_on(True)
+    saga = _troupe()
+    asked = _answer(session_forms.session_ops(saga).add(), {"played": True})
+
+    assert isinstance(asked, commands.Confirm) and saga.sessions == []
+    second = asked.apply()
+    assert isinstance(second, commands.Form)
+    _answer(second, {})
+    assert saga.sessions[0].played
 
 
 def test_a_players_sessions_header_counts_the_sessions_they_see():

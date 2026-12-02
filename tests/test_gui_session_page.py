@@ -10,6 +10,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import answering
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from ars_magica_manager import (
@@ -21,6 +22,7 @@ from ars_magica_manager import (
     virtual_tabletop,
 )
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.session_page import SessionPage
 from ars_magica_manager.gui.sessions_section import sessions_section
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -134,6 +136,40 @@ def test_the_preview_adds_begin_to_the_page_and_edit_edits_its_session() -> None
     [step] = ran
     assert isinstance(step, commands.Form)
     assert step.title == "Edit the Session of 21 Nov 2026"
+
+
+@pytest.mark.usefixtures("app")
+def test_edit_on_a_session_under_way_shows_played_without_a_tick_box() -> None:
+    virtual_tabletop.set_on(True)
+    window = _window()
+    assert window.saga is not None
+    session = window.saga.sessions[0]
+    chronicle.begin(window.saga, session, by=chronicle.here())
+    asked = answering(window, {}, {})
+    window.open_session("s1")
+
+    _buttons(window.page())["Edit"].click()
+
+    form = asked[0]
+    assert isinstance(form, FieldsDialog)
+    assert "played" not in form.inputs
+    assert "End Session marks it Played." in _words(form)
+    assert not session.played
+
+
+@pytest.mark.usefixtures("app")
+def test_ticking_played_by_hand_with_the_preview_on_asks_first() -> None:
+    virtual_tabletop.set_on(True)
+    window = _window()
+    assert window.saga is not None
+    asked = answering(window, {"played": True}, True, {})
+    window.open_session("s1")
+
+    _buttons(window.page())["Edit"].click()
+
+    assert isinstance(asked[1], ConfirmDialog)
+    assert "without a Chronicle" in _words(asked[1])
+    assert window.saga.sessions[0].played
 
 
 @pytest.mark.usefixtures("app")

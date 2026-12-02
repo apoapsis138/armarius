@@ -25,6 +25,7 @@ from .. import (
     scene_play,
     story_aftermath,
     viewing,
+    virtual_tabletop,
     what_changed,
 )
 from .. import players as pl
@@ -73,13 +74,7 @@ def first_fields(saga: Saga, existing: Session | None) -> list[DialogField]:
             placeholder="2026-11-14",
             hint="The real day you meet, year-month-day; blank if not set yet.",
         ),
-        DialogField(
-            "played",
-            "Played",
-            "check",
-            existing.played if existing else False,
-            hint="Tick once the evening has been played.",
-        ),
+        _played_field(saga, existing),
         DialogField(
             "season",
             "Game season",
@@ -108,6 +103,51 @@ def first_fields(saga: Saga, existing: Session | None) -> list[DialogField]:
         DialogField("notes", "Notes", "area", existing.notes if existing else "")
     )
     return fields
+
+
+def why_played_is_set(saga: Saga, session: Session | None) -> str | None:
+    """Why Played can't be changed by hand on `session`, or None when it
+    can: once a Session has been begun, End Session owns it. A Session
+    with a Chronicle that reads unplayed (End Session's save lost, or an
+    older save restored) can still be ticked, since nothing else can mark
+    it Played."""
+    if session is None:
+        return None
+    if session.under_way:
+        return "This Session is under way: End Session marks it Played."
+    if session.played and chronicle.has_chronicle(saga, session):
+        return "This Session has a Chronicle: End Session marked it Played."
+    return None
+
+
+def _played_field(saga: Saga, existing: Session | None) -> DialogField:
+    played = existing.played if existing else False
+    why = why_played_is_set(saga, existing)
+    if why:
+        return DialogField(
+            "played", "Played", "info", "Yes" if played else "No", hint=why
+        )
+    return DialogField(
+        "played",
+        "Played",
+        "check",
+        played,
+        hint="Tick once the evening has been played.",
+    )
+
+
+def _asks_first(saga: Saga, existing: Session | None, values: dict[str, Any]) -> bool:
+    """Whether ticking Played asks first: with the Virtual Tabletop preview
+    on, a Session never begun, newly marked Played by hand, has no
+    Chronicle."""
+    if existing is None:
+        return virtual_tabletop.on() and bool(values.get("played"))
+    return (
+        virtual_tabletop.on()
+        and bool(values.get("played"))
+        and not existing.played
+        and not chronicle.has_chronicle(saga, existing)
+    )
 
 
 def _attendance_fields(saga: Saga, existing: Session | None) -> list[DialogField]:
@@ -206,9 +246,10 @@ def _castings(saga: Saga, values: dict[str, Any]) -> list[Casting]:
 def session_form(saga: Saga, existing: Session | None) -> Form:
     """Add (None) or Edit a Session: the first step, whose Next goes on to
     who played whom when a Player is coming (Solo, or with no one coming,
-    it saves straight away)."""
+    it saves straight away). With the Virtual Tabletop preview on, ticking
+    Played on a Session never begun asks first."""
 
-    def apply(values: dict[str, Any]) -> Form | list[str]:
+    def save_or_cast(values: dict[str, Any]) -> Form | list[str]:
         solo = existing.solo if existing is not None else ss.is_solo(saga)
         coming = _coming(saga, values, solo)
         if solo or not (coming and cast_candidates(saga, coming)):
@@ -218,6 +259,22 @@ def session_form(saga: Saga, existing: Session | None) -> Form:
             lambda: cast_fields(saga, existing, coming),
             lambda cast: _store(saga, existing, values, coming, solo, cast),
             help_id=SESSIONS_HELP,
+        )
+
+    def apply(values: dict[str, Any]) -> Confirm | Form | list[str]:
+        if not _asks_first(saga, existing, values):
+            return save_or_cast(values)
+        which = (
+            f"the Session of {escape(ss.when(existing))}"
+            if existing is not None
+            else "this Session"
+        )
+        return Confirm(
+            f"Mark {which} played without a Chronicle? It was "
+            "never begun, so nothing rolled at the table is kept with it.",
+            lambda: save_or_cast(values),
+            yes_label="Mark Played",
+            title="Played",
         )
 
     return Form(
@@ -243,7 +300,8 @@ def _store(
     session = existing or Session(id=ss.new_id(), solo=solo)
     was_played = existing is not None and existing.played
     session.real_date = (values.get("real_date") or "").strip()
-    session.played = bool(values.get("played"))
+    if why_played_is_set(saga, existing) is None:
+        session.played = bool(values.get("played"))
     session.season = values.get("season") or ""
     session.year = values.get("year")
     session.storyguide_id = values.get("storyguide_id") or ""
