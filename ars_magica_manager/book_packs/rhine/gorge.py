@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ...arms import Arms
+from ...story_kinds import ALONG_A_TRACK, THREAT
 from ..builder import Builder, Secrets, more_secrets, paragraphs, titled
 
 if TYPE_CHECKING:
@@ -1260,8 +1261,21 @@ def _churches(rhine: Rhine, gorge: Neighbour, cologne: Neighbour) -> None:
 
 def _threat(rhine: Rhine, gorge: Neighbour) -> None:
     S = Builder.stage
-    rhine.world["rhine_gorge_curse"] = rhine.b.threat(
+    b, places = rhine.b, rhine.places
+    curse = rhine.world["rhine_gorge_curse"] = b.story(
         "The Curse of the Rhine Gorge",
+        kind=THREAT,
+        movement=ALONG_A_TRACK,
+        lead="The curse of the Gorge, whichever realm the storyguide gives it",
+        involves=[
+            gorge,
+            rhine.covenants["durenmar"],
+            rhine.magi["murion"],
+            rhine.magi["xavier"],
+            places["faerie_courts"],
+            places["treverorum_site"],
+            places["rhinefalls"],
+        ],
         summary=paragraphs(
             "After Treverorum and Rheinstein fell, the Tribunal of 1200 "
             "forbade all magic in the Gorge for twenty years. The ban has now "
@@ -1295,11 +1309,6 @@ def _threat(rhine: Rhine, gorge: Neighbour) -> None:
             "someone other than its magus's player.",
         ),
         secrets=[
-            titled(
-                "The seventy-seven years",
-                "Each lost covenant of the Gorge fell within exactly seventy-seven "
-                "years of its founding.",
-            ),
             titled(
                 "The Magic reading",
                 "The curse's Magic cause, the revenge of the Nibelungs: Siegfried "
@@ -1351,10 +1360,6 @@ def _threat(rhine: Rhine, gorge: Neighbour) -> None:
                 "to any covenant taking tolls.",
             ),
         ],
-        antagonist="The curse of the Gorge, whichever realm the storyguide gives it",
-        moves="A track",
-        position=0,
-        place=gorge,
         stages=[
             S(
                 "The Praeco's commission",
@@ -1545,6 +1550,10 @@ def _threat(rhine: Rhine, gorge: Neighbour) -> None:
             ),
         ],
     )
+    # The Gorge's own Secret (Guardians of the Forests p. 115), which the
+    # last stage gives away as the covenant's own count runs out.
+    years = b.part_of(gorge, "The seventy-seven years", curse)
+    b.gives_away(curse, "The seventy-seventh year", years)
 
 
 # -- people --

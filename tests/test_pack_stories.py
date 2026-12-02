@@ -7,14 +7,113 @@ from __future__ import annotations
 
 from typing import Any
 
-from ars_magica_manager import book_packs, packs, stories, transfer
-from ars_magica_manager.book_packs import builder, overlays, stable_ids
+import pytest
+
+from ars_magica_manager import book_packs, packs, stories, story_kinds, transfer
+from ars_magica_manager.book_packs import builder, overlays, rhine, stable_ids
 from ars_magica_manager.book_packs.builder import Builder
 from ars_magica_manager.models import Neighbour
 
 
 def _involves(story: Neighbour, kind: str, target_id: str) -> bool:
     return any(x.kind == kind and x.target_id == target_id for x in story.links)
+
+
+def test_a_story_built_with_its_ties_leads_involves_and_gives_away():
+    b = Builder("Test")
+    forest = b.place("The Black Forest", summary="Dark woods.")
+    wolf = b.neighbour("lord", "Wolfram", summary="A cruel baron.")
+    hunt = b.story(
+        "The Baron's Hunt",
+        kind=story_kinds.OPPORTUNITY,
+        summary="He offers a place in the hunt.",
+        lead=wolf,
+        involves=[forest],
+        stages=[
+            Builder.stage("The invitation", clues="A herald comes.", taken="They ride.")
+        ],
+    )
+    oath = b.tie(wolf, hunt, "His oath", "He swore to the forest's spirit.")
+    b.gives_away(hunt, "The invitation", oath)
+    b.gives_away(hunt, "The invitation", oath)
+    assert stories.kind(hunt).name == story_kinds.OPPORTUNITY
+    assert stories.lead_record(b.saga, hunt) is wolf
+    assert _involves(hunt, "neighbours", wolf.id)
+    assert _involves(hunt, "places", forest.id)
+    [kept] = [s for s in wolf.secrets if s.title == "His oath"]
+    assert kept is oath and kept.part_of == [hunt.id]
+    [stage] = hunt.details["stages"]
+    assert stage[stories.GIVES_AWAY] == [kept.id]
+    assert "ignored" not in stage
+
+
+def test_a_tie_keeps_the_record_s_storyguide_notes_last_and_refuses_their_title():
+    b = Builder("Test")
+    wolf = b.neighbour(
+        "lord",
+        "Wolfram",
+        summary="",
+        secrets=[builder.titled(builder.STORYGUIDE_NOTES, "He lies.")],
+    )
+    hunt = b.story("The Baron's Hunt", kind=story_kinds.THREAT, summary="")
+    oath = b.tie(wolf, hunt, "His oath", "He swore.")
+    assert [s.title for s in wolf.secrets] == ["His oath", builder.STORYGUIDE_NOTES]
+    assert wolf.secrets[0] is oath
+    with pytest.raises(ValueError, match="Storyguide Notes"):
+        b.tie(wolf, hunt, builder.STORYGUIDE_NOTES, "More.")
+
+
+def test_a_record_s_own_secret_is_made_part_of_a_story_once():
+    b = Builder("Test")
+    wolf = b.neighbour(
+        "lord",
+        "Wolfram",
+        summary="A cruel baron.",
+        secrets=[builder.titled("His oath", "He swore to the forest's spirit.")],
+    )
+    hunt = b.story("The Baron's Hunt", kind=story_kinds.THREAT, summary="")
+    oath = b.part_of(wolf, "His oath", hunt)
+    b.part_of(wolf, "His oath", hunt)
+    assert oath is wolf.secrets[0]
+    assert oath.part_of == [hunt.id]
+    with pytest.raises(ValueError, match="Wolfram.*No such secret"):
+        b.part_of(wolf, "No such secret", hunt)
+
+
+def test_gives_away_names_its_stage_by_title():
+    b = Builder("Test")
+    hunt = b.story(
+        "The Baron's Hunt",
+        kind=story_kinds.THREAT,
+        summary="",
+        stages=[Builder.stage("The invitation")],
+    )
+    with pytest.raises(ValueError, match="The feast"):
+        b.gives_away(hunt, "The feast")
+
+
+def test_a_built_story_keeps_only_its_own_kind_stage_words():
+    b = Builder("Test")
+    tale = b.story(
+        "A wedding",
+        kind=story_kinds.TALE,
+        summary="",
+        stages=[Builder.stage("The feast", happened="All goes well.")],
+    )
+    [stage] = tale.details["stages"]
+    assert stage["happened"] == "All goes well."
+    assert "ignored" not in stage and "taken" not in stage
+
+
+def test_a_story_stage_in_another_kind_s_words_is_refused():
+    b = Builder("Test")
+    with pytest.raises(ValueError, match="taken"):
+        b.story(
+            "A wedding",
+            kind=story_kinds.TALE,
+            summary="",
+            stages=[Builder.stage("The feast", taken="They ride.")],
+        )
 
 
 def test_a_built_story_involves_its_place_and_faction_and_names_its_lead():
@@ -71,6 +170,80 @@ def test_stable_ids_follow_where_an_id_sits_and_keep_references():
     otto_again["links"] = [{"id": "aaaaaaaaaaaa", "target_id": "x"}]
     again = stable_ids.stable({"saga": {"neighbours": [otto_again]}})
     assert again["saga"]["neighbours"][0]["links"] == otto["links"]
+
+
+def _named(records: list[Any], name: str) -> Any:
+    return next(r for r in records if r.name == name)
+
+
+def test_the_rhine_stories_carry_their_kinds_leads_and_ties():
+    saga = rhine.build()
+    story = {n.name: n for n in saga.neighbours if n.kind == story_kinds.STORY}
+    georgen = story["The destruction of St Georgen"]
+    reopening = story["Reopening St Georgen"]
+    attacks = story["Monastery attacks by the King of the Black Mountain"]
+    assert stories.kind(georgen).name == story_kinds.TALE
+    assert stories.kind(reopening).name == story_kinds.OPPORTUNITY
+    king = _named(saga.creatures, "The King Fir of the Black Forest")
+    assert stories.lead_record(saga, attacks) is king
+    forest = _named(saga.neighbours, "The Black Forest")
+    assert stories.lead_record(saga, georgen) is forest
+    dankmar = _named(saga.covenants, "Dankmar")
+    [tied] = [s for s in dankmar.secrets if georgen.id in s.part_of]
+    assert reopening.id in tied.part_of
+    given = [i for st in stories.stages(reopening) for i in stories.given_away(st)]
+    assert tied.id in given
+    assert _involves(georgen, "covenants", dankmar.id)
+
+
+def test_every_secret_part_of_a_rhine_story_is_given_away_by_a_stage():
+    saga = rhine.build()
+    records = (*saga.neighbours, *saga.characters, *saga.covenants, *saga.creatures)
+    given = {
+        i
+        for n in saga.neighbours
+        if n.kind == story_kinds.STORY
+        for st in stories.stages(n)
+        for i in stories.given_away(st)
+    }
+    never = [
+        (r.name, s.title)
+        for r in records
+        for s in r.secrets
+        if s.part_of and s.id not in given
+    ]
+    assert not never
+
+
+def test_no_rhine_story_keeps_a_copy_of_a_secret_its_records_hold():
+    saga = rhine.build()
+    others = [n for n in saga.neighbours if n.kind != story_kinds.STORY]
+    held = {
+        s.title
+        for r in (*others, *saga.characters, *saga.covenants, *saga.creatures)
+        for s in r.secrets
+    }
+    copies = [
+        (n.name, s.title)
+        for n in saga.neighbours
+        if n.kind == story_kinds.STORY
+        for s in n.secrets
+        if s.title in held and s.title != builder.STORYGUIDE_NOTES
+    ]
+    assert not copies
+
+
+def test_the_shipped_rhine_pack_keeps_its_story_ties():
+    saga = transfer.read(book_packs.path_of(book_packs.PACKS["rhine"]))["saga"]
+    reopening = next(
+        n for n in saga["neighbours"] if n["name"] == "Reopening St Georgen"
+    )
+    dankmar = next(c for c in saga["covenants"] if c["name"] == "Dankmar")
+    [tied] = [s for s in dankmar["secrets"] if reopening["id"] in s.get("part_of", [])]
+    given = [
+        i for st in reopening["details"]["stages"] for i in st.get("gives_away", [])
+    ]
+    assert tied["id"] in given
 
 
 def _shipped_neighbours() -> list[tuple[str, dict[str, Any]]]:

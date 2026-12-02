@@ -312,7 +312,10 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "551a49d530ce",
-            "part_of": []
+            "part_of": [
+              "the_destruction_of_st_georgen",
+              "reopening_st_georgen"
+            ]
           },
           {
             "title": "Vis at Dankmar",
@@ -584,7 +587,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "4ace14794fe4",
-            "part_of": []
+            "part_of": [
+              "imanitos_mendax"
+            ]
           },
           {
             "title": "The power in the graveyards",
@@ -720,7 +725,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "7e7454e3ab57",
-            "part_of": []
+            "part_of": [
+              "imanitos_mendax"
+            ]
           },
           {
             "title": "Imanitos's betrayal",
@@ -728,7 +735,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "687a5b766595",
-            "part_of": []
+            "part_of": [
+              "imanitos_mendax"
+            ]
           },
           {
             "title": "The deal with Fengheld",
@@ -872,7 +881,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "0cf37eb7864c",
-            "part_of": []
+            "part_of": [
+              "fengheld_s_hidden_ambition"
+            ]
           },
           {
             "title": "Eule's wisdom",
@@ -1144,7 +1155,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "6ff9fad9f18a",
-            "part_of": []
+            "part_of": [
+              "the_danish_occupation_of_r_gen"
+            ]
           },
           {
             "title": "The look of Stubnitz",
@@ -1483,19 +1496,11 @@
             "part_of": []
           },
           {
-            "title": "Ladislaus at the market",
-            "text": "At the Prague market Ladislaus picks out Gifted children among the slaves, who go to Coeris, the Tremere domus magna in Transylvania; the rest are traded or put to work at Roznov.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "131b3ad6e87c",
-            "part_of": []
-          },
-          {
             "title": "Vis at Roznov",
             "text": "Vis: dozens of pawns gathered every summer solstice at the Radegast festival in the summit temple, and Corpus vis from blood",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "a5e18ebd0670",
+            "id": "131b3ad6e87c",
             "part_of": []
           },
           {
@@ -1503,7 +1508,7 @@
             "text": "Or, at the storyguide's choice, the Tremere of the Fort know and hold their tongues for a hidden reason. Ladislaus uses Magic Sensitivity to pick out the Gifted children.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "96cacfcde9a1",
+            "id": "a5e18ebd0670",
             "part_of": []
           }
         ],
@@ -3225,7 +3230,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "a73df9f8c0a5",
-            "part_of": []
+            "part_of": [
+              "schwall_of_bjornaer_and_the_rhine_elemental"
+            ]
           },
           {
             "title": "Signs on the river",
@@ -3233,7 +3240,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "59fabc083172",
-            "part_of": []
+            "part_of": [
+              "schwall_of_bjornaer_and_the_rhine_elemental"
+            ]
           },
           {
             "title": "Schwall and the Tribunal",
@@ -3241,7 +3250,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "4f18dcfef9d1",
-            "part_of": []
+            "part_of": [
+              "schwall_of_bjornaer_and_the_rhine_elemental"
+            ]
           }
         ],
         "known": true,
@@ -3682,7 +3693,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "2965df19bc03",
-            "part_of": []
+            "part_of": [
+              "monastery_attacks_by_the_king_of_the_black_mountain"
+            ]
           },
           {
             "title": "The raid of 1085",
@@ -7648,481 +7661,6 @@
         "storyguide_id": ""
       },
       {
-        "id": "schwall_of_bjornaer_and_the_rhine_elemental",
-        "name": "Schwall of Bjornaer and the Rhine elemental",
-        "kind": "story",
-        "summary": "An elderly Bjornaer of the Hawthorn Gild, once of Rheinstein, lives alone at the Rhinefalls. Odd disturbances of the river would be the first sign that something is wrong.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Schwall of Bjornaer",
-          "position": 0,
-          "stages": [
-            {
-              "title": "Disturbances on the river",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Unexplained surges, eddies and floods along the Rhine.",
-              "ignored": "Schwall's preparations go on unseen in the regio.",
-              "stopped": "A search of the Rhinefalls regio finds the old magus.",
-              "turned": ""
-            },
-            {
-              "title": "The elemental released",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "The falls change; the river rises out of season.",
-              "ignored": "Floods devastate shipping, towns and cities down the whole Rhine; the Tribunal calls a March.",
-              "stopped": "The spirit stays bound and Schwall faces his Twilight.",
-              "turned": "Magi who help him share in whatever he becomes."
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_rhine_valley_and_lorraine",
-            "note": "",
-            "id": "9ebc37a5002a"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Schwall's plan",
-            "text": "Schwall, a powerful Wilderist hidden in the Rhinefalls regio, means to release the imprisoned spirit of the Rhine and merge with it to cheat Final Twilight.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "461f31ebe548",
-            "part_of": []
-          },
-          {
-            "title": "What the floods would do",
-            "text": "Schwall's floods would devastate shipping, towns and cities the length of the river, a breach of the Code the Tribunal would answer with a Wizard's March.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "0e79b90cb823",
-            "part_of": []
-          },
-          {
-            "title": "Storyguide Notes",
-            "text": "Magi may hinder him or help him.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "d0adaa43a43c",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_forest_spirits_wrath",
-        "name": "The forest spirits' wrath",
-        "kind": "story",
-        "summary": "Wholesale or repeated magical harm to a forest draws the attention of its spirit. It can grant Flaws, possess, shroud a place, drown a region in grown undergrowth, turn the weather or drive beasts as puppets, and its Might of 30 or more resists the magic used against it.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "A forest's genius locus",
-          "position": 0,
-          "stages": [
-            {
-              "title": "The spirit takes notice",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Beasts watch the offenders; paths close; the weather turns.",
-              "ignored": "The spirit acts against the covenant.",
-              "stopped": "Amends made to the forest, and the harm not repeated.",
-              "turned": ""
-            },
-            {
-              "title": "Reprisal",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "",
-              "ignored": "Flaws granted, people possessed, the covenant shrouded or swallowed in undergrowth, storms and driven beasts.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "walking_the_paths",
-        "name": "Walking the paths",
-        "kind": "story",
-        "summary": "Hermetic training does not cover the primal power of the forest. Those who walk its paths are scarred in body and mind, take permanent Flaws as sacrifices, and often lose their way or are never seen again; a regio of stasis can swallow decades, as when Alexander of Jerbiton came back too late for his mater. The paths may explain the Rhine's long record of magi who quietly vanish or retire.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "malicious_woodland_spirits",
-        "name": "Malicious woodland spirits",
-        "kind": "story",
-        "summary": "The Baumesel, the ass of the trees, and the bockman of the Black Forest attack lone travellers; the Eschenfrau, the wife of the ash, is very evil to her neighbours and must be appeased with a sacrifice on Ash Wednesday. The book gives no realm or Might for these three.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Faerie",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "pulch_of_merinita",
-        "name": "Pulch of Merinita",
-        "kind": "story",
-        "summary": "The folk of Thuringia take Pulch, who haunts the Kammerforst and punishes wood-thieves and those who harm the trees, for a spirit of the forest.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Pulch of Merinita",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "central_germany",
-            "note": "",
-            "id": "c4e21ce9eec3"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Pulch and the Code",
-            "text": "Pulch is a Merinita magus skirting the edge of the Code.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "e21fc28c14ae",
-            "part_of": []
-          },
-          {
-            "title": "Storyguide Notes",
-            "text": "Quaesitores may send characters to bring him to account.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "6bb2a8ef44ae",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_wild_hunt_and_the_holzfrau",
-        "name": "The Wild Hunt and the Holzfrau",
-        "kind": "story",
-        "summary": "A covenant in a wilderness, above all in a Faerie aura, may stand on the spot where the local wood-wife has always hidden from the Hunt. Every autumn she tries to get in, and on stormy winter nights the Wild Hunt assaults the covenant.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Faerie",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The local wood-wife and the Wild Hunt",
-          "position": 0,
-          "stages": [
-            {
-              "title": "The wood-wife comes",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "In autumn a Holzfrau of Might 20 seeks a way inside the covenant.",
-              "ignored": "She is kept out and the Hunt finds her in the open.",
-              "stopped": "",
-              "turned": "Sheltered, she repays the kindness; the Hunt comes looking."
-            },
-            {
-              "title": "The Wild Hunt",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "Storms on winter nights, and horns in the wind.",
-              "ignored": "The Hunt assaults the covenant.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "creatures",
-            "target_id": "holzfrau",
-            "note": "the hunted wood-wife",
-            "id": "7ec0d03c877d"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "pogroms",
-        "name": "Pogroms",
-        "kind": "story",
-        "summary": "Every announcement of a crusade sets off massacres of the Jews in the Rhine cities, as in 1096 at Speyer, Worms, Mainz, Cologne and Trier and again around 1147. Only the bishops hanging the ringleaders brings them to a stop.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "position": 0,
-          "stages": [
-            {
-              "title": "A crusade is preached",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Preachers and crusader bands gather in the Rhine cities.",
-              "ignored": "Mobs turn on the Jewish quarters.",
-              "stopped": "",
-              "turned": ""
-            },
-            {
-              "title": "Massacre",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "",
-              "ignored": "The Jewish quarters are sacked and their people killed.",
-              "stopped": "The bishop hangs the ringleaders and the killing ends.",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_rhine_valley_and_lorraine",
-            "note": "",
-            "id": "0ea8ba0ed3a7"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "verdun_s_underworld",
-        "name": "Verdun's underworld",
-        "kind": "story",
-        "summary": "In Verdun, a declining border city, spies and assassins can be hired to work in French or German lands by whoever pays.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_rhine_valley_and_lorraine",
-            "note": "",
-            "id": "dbd9a333341a"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_destruction_of_st_georgen",
-        "name": "The destruction of St Georgen",
-        "kind": "story",
-        "summary": "The Benedictine monastery of St Georgen, founded in 1084 as a small daughter house of Hirsau, was the Dominion's deepest incursion into the Black Forest and so the greatest threat to its ancient power; its bell was carried off to the Seven Waterfalls. The wilderness attacked it again and again, it was abandoned more than once and always refounded. In 1208 travellers found its buildings and fields in ruin, overgrown with strange dark vines in which the twisted bodies of the monks hung, their faces frozen in horror.\n\nThe Order suspected Dankmar. The matter was raised at the Tribunal of 1214, where Jiphella, Dankmar's only delegate, denied it; the deed would be lawful in the letter under the Guardians of the Forests ruling, though the Tribunal would never openly approve, and with no mundane witnesses there was no breach of the Code. A close vote refused an investigation.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Faerie",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "By dates",
-          "lead": "The wilderness of the Black Forest; Dankmar suspected",
-          "position": 2,
-          "stages": [
-            {
-              "title": "The monks found dead",
-              "year": 1208,
-              "season": "",
-              "at": null,
-              "clues": "Travellers find St Georgen in ruin, its monks hanging in dark vines.",
-              "ignored": "The Order suspects Dankmar; the house is not refounded.",
-              "stopped": "",
-              "turned": ""
-            },
-            {
-              "title": "The Tribunal declines to investigate",
-              "year": 1214,
-              "season": "",
-              "at": null,
-              "clues": "Jiphella denies Dankmar's involvement; the vote is close.",
-              "ignored": "The suspicion stays unanswered and the forest's power grows.",
-              "stopped": "",
-              "turned": "A new case brought at the next Tribunal reopens the question."
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_black_forest",
-            "note": "",
-            "id": "e8e7e931c6b4"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Dankmar's part",
-            "text": "Dankmar's part in the destruction is suspected.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "79e49d1568ab",
-            "part_of": []
-          },
-          {
-            "title": "Storyguide Notes",
-            "text": "The book does not state Dankmar's part as fact.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "b7c8307f08b0",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "monastery_attacks_by_the_king_of_the_black_mountain",
-        "name": "Monastery attacks by the King of the Black Mountain",
-        "kind": "story",
-        "summary": "The other monasteries of the Black Forest that lie inside the King of the Black Mountain's domain suffer sinister attacks and unexplained accidents: monks vanish, crops are blighted, and landslides and earthquakes strike. Hirsau alone is largely immune.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Faerie",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The King of the Black Mountain",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "creatures",
-            "target_id": "the_king_fir_of_the_black_forest",
-            "note": "the spirit behind the attacks",
-            "id": "e30082920e27"
-          },
-          {
-            "kind": "places",
-            "target_id": "the_black_forest",
-            "note": "",
-            "id": "610de986548b"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
         "id": "valdemar_ii_of_denmark",
         "name": "Valdemar II of Denmark",
         "kind": "lord",
@@ -8241,7 +7779,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "fd64be376519",
-            "part_of": []
+            "part_of": [
+              "imanitos_mendax"
+            ]
           }
         ],
         "known": true,
@@ -9880,7 +9420,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "4c5c97dcd355",
-            "part_of": []
+            "part_of": [
+              "the_holy_vehm_s_hangings"
+            ]
           },
           {
             "title": "The Vehm's hangings",
@@ -9888,7 +9430,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "743980ff24d1",
-            "part_of": []
+            "part_of": [
+              "the_holy_vehm_s_hangings"
+            ]
           },
           {
             "title": "Philippus Niger's assurance",
@@ -9896,7 +9440,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "89e7a028cf7b",
-            "part_of": []
+            "part_of": [
+              "the_holy_vehm_s_hangings"
+            ]
           }
         ],
         "known": true,
@@ -9990,19 +9536,11 @@
             "part_of": []
           },
           {
-            "title": "A prophet of Radegast",
-            "text": "Imanitos Mendax poses as Radegast's prophet to the Mecklenburgs.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "88525066119e",
-            "part_of": []
-          },
-          {
             "title": "The Roznov festival",
             "text": "At Roznov the summer-solstice festival hides human sacrifices.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "d4c9103e87d1",
+            "id": "88525066119e",
             "part_of": []
           },
           {
@@ -10010,7 +9548,7 @@
             "text": "In the saga plot Between the Devil and the Deep Blue Sea, Radegast is a demon.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "f2529c5453fc",
+            "id": "d4c9103e87d1",
             "part_of": []
           }
         ],
@@ -10172,7 +9710,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "d5f1f67b5f14",
-            "part_of": []
+            "part_of": [
+              "the_danish_occupation_of_r_gen"
+            ]
           }
         ],
         "known": true,
@@ -10431,757 +9971,6 @@
         "storyguide_id": ""
       },
       {
-        "id": "waddenzee_s_piracy",
-        "name": "Waddenzee's piracy",
-        "kind": "story",
-        "summary": "Five magically enhanced ships and nearly two hundred pirates raid North Sea shipping from Terschelling, breaking mundane law daily and skirting the Code by leaving no witnesses. Oculus Septentrionalis has lost several ships and cargoes, the Nebelk\u00f6nigin with its vis and books among them, and waits for one misstep; the Quaesitores have warned the pirates repeatedly that they will get no Tribunal support if the mundane authorities move against them. Only the nobles' failure to unite has saved the covenant so far.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The magi of Waddenzee",
-          "position": 0,
-          "stages": [
-            {
-              "title": "Ships lost",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Merchants of L\u00fcbeck and the Frisian coast count their losses; a stolen flagship sails under a new master.",
-              "ignored": "The raids grow bolder and each pirate magus edges nearer a charge of High Crimes.",
-              "stopped": "A ship recovered or a witness left alive gives Oculus Septentrionalis its case at Tribunal.",
-              "turned": ""
-            },
-            {
-              "title": "The nobles unite",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "Lords who could never agree begin to talk of the haunted island.",
-              "ignored": "A mundane army is raised against Terschelling, perhaps at Oculus Septentrionalis's secret prompting.",
-              "stopped": "",
-              "turned": "The Tribunal is asked whether Waddenzee's magi brought ruin on themselves."
-            },
-            {
-              "title": "War on the pirates",
-              "year": null,
-              "season": "",
-              "at": 3,
-              "clues": "Bigger ships sail in convoy; the merchant towns hire soldiers and court noble allies.",
-              "ignored": "With Oculus Septentrionalis at the head of the merchant league, a direct assault on Waddenzee follows; but this lies more than twenty years off.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "terschelling",
-            "note": "",
-            "id": "096ad8b2eb19"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_ash_of_nortorf_2",
-        "name": "The Ash of Nortorf",
-        "kind": "story",
-        "summary": "A small ash seedling in Nortorf's churchyard, cut down every New Year's Night by a white rider on a white horse while a black rider on a black horse tries and fails to stop him. Prophecy says that one day the black rider wins, the shoot grows into a tree, and when a horse can be tied beneath it a king comes with a great army; while his horse stays under the tree he cannot be beaten and gains fell powers. The tree spirit is Infernal, of Might 10 now and potentially 40, ambitious, and able to grant victory and the gifts of entrancement, inspiration and toughness; the white rider is Divine, the black an agent of Hell.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Infernal",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The black horseman and the spirit of the ash",
-          "position": 0,
-          "stages": [
-            {
-              "title": "A tip about a vis source",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Agents of the black rider tell the magi of a tree in a churchyard that will one day yield vis, but not of the prophecy.",
-              "ignored": "The characters are expected at Nortorf on New Year's Night to guard it.",
-              "stopped": "",
-              "turned": ""
-            },
-            {
-              "title": "New Year's Night",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "A white rider comes to cut down a seedling; a black rider rides against him.",
-              "ignored": "If the Divine rider is driven off or killed he never returns, and evil gains a foothold.",
-              "stopped": "The white rider cuts the ash as every year, and the seedling stays small.",
-              "turned": ""
-            },
-            {
-              "title": "The tree grows",
-              "year": null,
-              "season": "",
-              "at": 3,
-              "clues": "The ash leafs and thickens year on year until a horse can be tied beneath it.",
-              "ignored": "A king comes with a great army and the tree's fell gifts.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "creatures",
-            "target_id": "the_ash_of_nortorf",
-            "note": "the spirit of the ash",
-            "id": "2466d0a8a71f"
-          },
-          {
-            "kind": "places",
-            "target_id": "the_lowlands",
-            "note": "",
-            "id": "26fe64520709"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "boglins",
-        "name": "Boglins",
-        "kind": "story",
-        "summary": "Tentacled spirit-beasts of the northern bogs, Magic Might 25 of Aquam: eight slimy dark-brown tentacles twelve feet long round a carapaced sac of a body with a toothy maw, lying under murky water where a foul stench and faint murmuring betray their pools. Gluttonous, reclusive and cunning, a boglin ambushes anything that passes, chokes it with a cloud of stinking gas, paralyses it with venomous barbs and drags it to the maw within a few rounds to eat later. Each tentacle takes wounds separately and regrows over a season's hibernation; the carcass yields eight pawns of Animal vis, one per tentacle, and six of Perdo from the black nodule of its brain.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Boglins, swamp spirit-beasts of Might 25",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "creatures",
-            "target_id": "boglin",
-            "note": "their stat block",
-            "id": "dd61d727e06e"
-          },
-          {
-            "kind": "places",
-            "target_id": "the_lowlands",
-            "note": "",
-            "id": "d602e49f416c"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_holy_vehm_s_hangings",
-        "name": "The Holy Vehm's hangings",
-        "kind": "story",
-        "summary": "The secret courts of the north hang suspected witches and heretics after trials no accused can win, and leave an SSGG knife by the corpse. Their informants are everywhere, their jurisdiction covers witchcraft and sacrilege, and their courts have lately begun to sit south of their old lands.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The Holy Vehm, and Philippus Niger behind it",
-          "position": 0,
-          "stages": [
-            {
-              "title": "Courts in the south",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Hanged men with knives beside them appear where the Vehm never sat before; a hillock gathering by night.",
-              "ignored": "Cunning-folk and hedge wizards near the covenant vanish one by one.",
-              "stopped": "",
-              "turned": ""
-            },
-            {
-              "title": "A hedge wizard hanged",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "A wise-woman the covenant dealt with is found hanging in the market place.",
-              "ignored": "Informants note the covenant's own dealings; a grog or companion is summoned to appear.",
-              "stopped": "A Freigraf's men are exposed, and someone asks who he answers to.",
-              "turned": ""
-            },
-            {
-              "title": "A magus accused",
-              "year": null,
-              "season": "",
-              "at": 3,
-              "clues": "Seven witnesses are ready to swear; the accused is not expected to appear.",
-              "ignored": "A sentence of hanging on a magus, and a quarrel at Tribunal over whether the Vehm is a mundane matter.",
-              "stopped": "",
-              "turned": "The trail leads to Durenmar's archmage and a scandal before the Quaesitores."
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_lowlands",
-            "note": "",
-            "id": "971b2bf7a602"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Philippus Niger and the Vehm",
-            "text": "Philippus Niger of Durenmar turns the Vehm on hedge wizards, has had at least one Marched magus hanged by it, and spreads it southward while telling House Guernicus it is no threat to the Order.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "3cf3102a041c",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "imanitos_mendax",
-        "name": "Imanitos Mendax",
-        "kind": "story",
-        "summary": "A master of House Jerbiton at Oculus Septentrionalis in L\u00fcbeck who poses as the owner of the upmarket Goldenes Kalb tavern, with a discreet brothel upstairs for rich clients, and whose third trade is the blackmail and extortion of citizens and magi. Tall, lean and handsome, a subtle Mentem specialist with competent Imaginem for disguises; his covenant-mates find him useful despite his morals.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Imanitos Mendax of Jerbiton",
-          "position": 0,
-          "stages": [
-            {
-              "title": "Word reaches the pirates",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Waddenzee's ships always know where the richest L\u00fcbeck cargo sails; airy spirits are seen about the Goldenes Kalb.",
-              "ignored": "More ships are lost and Oculus Septentrionalis blames bad luck.",
-              "stopped": "",
-              "turned": ""
-            },
-            {
-              "title": "The prophet of Radegast",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "The Mecklenburg princes grow bold; a stranger is honoured at their secret rites.",
-              "ignored": "A pagan house with unnatural powers gains a Hermetic adviser.",
-              "stopped": "The prophet unmasked, the Mecklenburgs turn on their god's false servant or on the Order.",
-              "turned": ""
-            },
-            {
-              "title": "Tainted stones",
-              "year": null,
-              "season": "",
-              "at": 3,
-              "clues": "Greed and quarrels grow in the covenant's laboratories.",
-              "ignored": "The three magestones are copies; the Hermetic books Waddenzee stole are tainted, and Lucas von Beck's necromancy draws on infernal lore unknowing.",
-              "stopped": "",
-              "turned": "His treachery proven, Imanitos is expelled and the richest covenant in the Rhine has a new enemy."
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_lowlands",
-            "note": "",
-            "id": "c5a63540871c"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Imanitos and the pirates",
-            "text": "Imanitos Mendax feeds Eric Ribecus of Waddenzee advance word of the covenant's ship movements for a share of the plunder, perhaps by tiny Astasian messenger demons taken for airy spirits; discovery would mean expulsion and undying enmity.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "3e38c38a0bf9",
-            "part_of": []
-          },
-          {
-            "title": "Storyguide Notes",
-            "text": "Optionally he is a diabolist of a hidden dark Jerbiton lineage serving the demon Radegast, corrupting L\u00fcbeck's notables through the Goldenes Kalb, posing as the prophet of Radegast to the Mecklenburgs, able to swap the covenant's three Verditius magestones for infernally tainted copies, and perhaps planting corruption at the heart of the coming merchant league.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "2e5ccfe56788",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_wild_hunt",
-        "name": "The Wild Hunt",
-        "kind": "story",
-        "summary": "Folk memory confuses two hunts. Hellequin's Hunt is a host of the unfulfilled dead in a mobile regio centred on Hellequin, a cursed spirit whose task is to guide souls that cannot reach Heaven; its ghosts seek the grace of mortals to pass on. The Wild Hunt proper is a troupe of winter and storm faeries that rises from the Teufelsk\u00fcche and sweeps Germany on stormy winter nights: the Huntsman, a grim figure on an immense black horse in a storm-grey robe with a gleaming helm and a spear, perhaps a fragment of Woden, with ten to fifteen ghostly Horsemen of Might 20 who merge with their mounts and command fear, wind and cold, and twenty-five to thirty immense grey Hounds of Might 10 whose howls are the arctic wind. It hunts the Holzfrauen, holding that if every vegetation faerie is caught spring cannot come, and sometimes mortals; being spirits of wind and night it can only terrify, buffet and chill, unless the Huntsman talks a mortal into riding with it. Then every huntsman strikes with lethal force, and the rider is found at dawn exhausted and frozen, Enfeebled for good.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Faerie",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "By dates",
-          "lead": "The Wild Huntsman, Unseelie lord of Might 50",
-          "position": 0,
-          "stages": [
-            {
-              "title": "Stormy winter nights",
-              "year": 1220,
-              "season": "Winter",
-              "at": null,
-              "clues": "Howling like the arctic wind over the peasants' roofs; a grim rider who asks a traveller to mount up.",
-              "ignored": "A mortal who rides is found at dawn, never to recover.",
-              "stopped": "A Holzfrau sheltered or a rider refused, and winter loosens its grip a little.",
-              "turned": ""
-            },
-            {
-              "title": "Frau Holle's flight",
-              "year": 1221,
-              "season": "Spring",
-              "at": null,
-              "clues": "For nine days before Walpurgis Night a humble wood-wife in a rickety wagon begs villagers for help and shelter and checks their housekeeping, the Hunt at her heels.",
-              "ignored": "A village that turns her away hears the Hunt pass over; one that shelters her draws its attention.",
-              "stopped": "",
-              "turned": "A peasant who carves her a new linchpin finds the shavings turned to gold; a farmer who hides her in his barn finds gold in his rye."
-            },
-            {
-              "title": "Walpurgis Night",
-              "year": 1221,
-              "season": "Spring",
-              "at": null,
-              "clues": "The Harz witches climb the Brocken, fires are lit on the slopes and the auras double.",
-              "ignored": "The Hunt fights the airy spirits of summer round the Witches' Altar and loses, and at dawn Walpurga drives her wagon off across the clouds.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_lowlands",
-            "note": "",
-            "id": "9a2e24615c2b"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "bandits_of_the_bergstrasse",
-        "name": "Bandits of the Bergstrasse",
-        "kind": "story",
-        "summary": "Bandits hide in the swampy, deserted east bank of the Rhine along the western edge of the Odenwald and prey on the merchants who use the old Roman road, now the busy Bergstrasse, north to Frankfurt. Fortified way-stations are being built along the road against them.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Outlaws of the Rhine marshes",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "central_germany",
-            "note": "",
-            "id": "8518a7a0d967"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "fengheld_s_hidden_ambition",
-        "name": "Fengheld's hidden ambition",
-        "kind": "story",
-        "summary": "Fengheld commands more than forty Tribunal votes, nearly a quarter of the whole, though they are seldom all cast together, and presents itself as the Tribunal's neutral peacemaker and arbiter of disputes. The more paranoid magi already suspect a hidden agenda behind the neutrality.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The senior magi of Fengheld",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_hill_of_fengheld",
-            "note": "",
-            "id": "d5d73f928e8f"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Fengheld's real policy",
-            "text": "Fengheld's real policy is to keep every other covenant so tangled in politics that nobody notices its own growing power, and it has worked so far.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "eec6556665c9",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "balastor_s_liberation",
-        "name": "Balastor's liberation",
-        "kind": "story",
-        "summary": "A young journeyman of Fengheld, born feral, who believes enlightenment means casting off humanity and means to return himself and others, consenting or not, to a primal state. His magic releases suppressed emotion and behaviour, his face takes a savage cast when he casts, and he delights in humbling self-important mundanes.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Balastor of Criamon",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_hill_of_fengheld",
-            "note": "",
-            "id": "658d40267e8d"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_great_khan",
-        "name": "The Great Khan",
-        "kind": "story",
-        "summary": "At the foot of the tallest peak of the Kyffh\u00e4user stands a withered apple tree of Might 45, guarded by the unaging men-at-arms who failed to hang their shields on it. Whichever prince hangs his shield there rules all the West; Clovis, Charlemagne and Barbarossa each did and cut it down, and it regrows and withers with their fortunes. When it next leafs a terrible fight begins; when it fruits the king hangs his shield and the wicked are rooted out. The Mongol Khan may hear of it and come to hang his shield, and the fate of the West will turn on who stops him.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The Mongol Khan",
-          "position": 0,
-          "stages": [
-            {
-              "title": "The tree leafs",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Travellers in the Kyffh\u00e4user report the dead apple tree in full leaf.",
-              "ignored": "A terrible fight begins, as the legend says.",
-              "stopped": "",
-              "turned": ""
-            },
-            {
-              "title": "The Khan rides west",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "Word from the east of a lord of horsemen who asks after a tree where kings hang their shields.",
-              "ignored": "The Khan's host reaches the hills and the men-at-arms meet it.",
-              "stopped": "Whoever defeats the guards and fails to hang his shield is possessed and joins them.",
-              "turned": ""
-            },
-            {
-              "title": "The tree fruits",
-              "year": null,
-              "season": "",
-              "at": 3,
-              "clues": "Fruit on the branches for the first time since Barbarossa.",
-              "ignored": "A king hangs his shield, all men rally to it, and the wicked are rooted out, whoever he is.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "central_germany",
-            "note": "",
-            "id": "d287f9fc0727"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "grendel_s_kin",
-        "name": "Grendel's kin",
-        "kind": "story",
-        "summary": "Trolls still haunt the bogs of Zealand round the site of Hrothgar's hall, where the new covenant of Heorot has settled. They have killed fourteen of its grogs and taken the left arm of its leader Signum Irruptus, who believes them the degenerate descendants of gods and pursues his study of them regardless.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Magic",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The trolls of Zealand's bogs",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "heorot_on_zealand",
-            "note": "",
-            "id": "dd4777e5cc4d"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_danish_occupation_of_r_gen",
-        "name": "The Danish occupation of R\u00fcgen",
-        "kind": "story",
-        "summary": "Since Valdemar I and Bishop Absalon took the island in 1168, R\u00fcgen has had Danish rulers, the Danish-founded town of Bergen, new churches at Bergen and Altenkirchen, a Cistercian monastery whose monks now farm M\u00f6nchgut, and a church planned at Sagard, five miles from Crintera. The domus magna of House Bjornaer has been in Winter for fifty years because of it: recruiting a turb from an increasingly Christian island is hard, its magical resources were damaged, and the Dominion creeps toward the Stubnitz Forest. The Tribunal of 1186 split on whether the Guardians of the Forests ruling allowed a reprisal, and in 1194 Quaesitor Caecilius ruled that no wilderness had been invaded while Crintera's forest stood; the grievance drives the House toward the Wilderists.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "Divine",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "Valdemar II of Denmark and the Church on R\u00fcgen",
-          "position": 0,
-          "stages": [
-            {
-              "title": "The church at Sagard",
-              "year": null,
-              "season": "",
-              "at": 1,
-              "clues": "Masons and a priest arrive at Sagard; the monks' fields spread over M\u00f6nchgut.",
-              "ignored": "A Divine aura grows five miles from Crintera's regio and the covenfolk's children are baptised.",
-              "stopped": "Animal attacks and tales of witches drive the builders off, and Bjornaer magi face prosecution as after 1186.",
-              "turned": ""
-            },
-            {
-              "title": "Crintera's turb dwindles",
-              "year": null,
-              "season": "",
-              "at": 2,
-              "clues": "Empty roundhouses on the first level; the Horse clan's herd thinned by Danish requisitions.",
-              "ignored": "The Wilderists gain the council, and Urgen's covert campaigns grow open.",
-              "stopped": "",
-              "turned": "A Harmonist settlement with the Danes, if the Quaesitores and the king can both be satisfied."
-            },
-            {
-              "title": "The Gathering of 1227",
-              "year": null,
-              "season": "",
-              "at": 3,
-              "clues": "Fifty to a hundred Bjornaer converge on R\u00fcgen for the Teufelsjahr.",
-              "ignored": "The dispute between Harmonists and Wilderists comes to a head before the whole House.",
-              "stopped": "",
-              "turned": ""
-            }
-          ]
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "the_stubnitz_regio",
-            "note": "",
-            "id": "2b6cea112d80"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "the_slave_trade_of_prague",
-        "name": "The slave trade of Prague",
-        "kind": "story",
-        "summary": "Prague holds a large slave market, and the word for a slave is the word for a Slav; the Church forbids only the enslavement of Christians. The Knights of the Sword control the trade, which pays for their corrupt expansion in Pomerania and beyond: they bring slaves to Prague and sell them to Jewish merchants who resell them in Muslim lands. An ordinary slave costs a few shillings, less than a good horse; the exceptional ten times that, and the young, healthy and strong fetch more. Owning slaves is legal in Germany and frowned on by the Church.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The Knights of the Sword and the slave merchants of Prague",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "bohemia_and_moravia",
-            "note": "",
-            "id": "faae5da32afb"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Who Ladislaus is",
-            "text": "Ladislaus, a shady-looking man at the market, is a trusted companion of Roznov; he picks out Gifted children among the slaves, who are delivered to Coeris, the domus magna of House Tremere in Transylvania.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "0272ec4b075e",
-            "part_of": []
-          },
-          {
-            "title": "Where the other slaves go",
-            "text": "The other slaves Ladislaus buys are traded or used by Roznov, and some become the victims of its summer-solstice sacrifices.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "f60d46f41c7f",
-            "part_of": []
-          },
-          {
-            "title": "Storyguide Notes",
-            "text": "Ladislaus has Magic Sensitivity.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "4dd189576240",
-            "part_of": []
-          }
-        ],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
-        "id": "giants_of_the_bohemian_forest",
-        "name": "Giants of the Bohemian Forest",
-        "kind": "story",
-        "summary": "Giants haunt the Bohemian Forest, nearly as large as the Black Forest and kept free of men by its climate and its peat bogs, swamps and marshes. They gathered the great broken rocks of Obri Hrad, the Giants' Castle, on its hilltop above the Losenice at the forest's southern edge, and may still visit it, though its Magic aura of 3 makes it a possible covenant site. R\u00fcgen's giants were long ago driven out to Pomerania after an epic battle, leaving only the out-of-place boulders of that island.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Threat",
-          "movement": "Along a track",
-          "lead": "The giants of the forest",
-          "position": 0,
-          "stages": []
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "places",
-            "target_id": "bohemia_and_moravia",
-            "note": "",
-            "id": "2b3e842cf61c"
-          }
-        ],
-        "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
-      },
-      {
         "id": "the_rhine_gorge",
         "name": "The Rhine Gorge",
         "kind": "place",
@@ -11211,7 +10000,9 @@
             "revealed_year": null,
             "revealed_season": "",
             "id": "b2b31b046ce0",
-            "part_of": []
+            "part_of": [
+              "the_curse_of_the_rhine_gorge"
+            ]
           },
           {
             "title": "Storyguide Notes",
@@ -12510,7 +11301,6 @@
         "details": {
           "story_kind": "Threat",
           "movement": "Along a track",
-          "lead": "The curse of the Gorge, whichever realm the storyguide gives it",
           "position": 0,
           "stages": [
             {
@@ -12591,9 +11381,13 @@
               "clues": "As the covenant nears its eleventh Tribunal the signs of its predecessors' falls return: malefic rumours and famine as at Rudiaria, powerful Hermetic enemies as at Oakdell, trouble with town and Church as at Treverorum, an army at the gates as at Rheinstein; the Rhine League, if history holds, is tearing down robber castles. The chosen cause shows its hand: the river spirit stirring, the Courts clearing their board, the devil of Rudiaria calling in its debt, or the Order's works withering where humble, pious wizards prosper.",
               "ignored": "The covenant falls within seventy-seven years, like the four before it.",
               "stopped": "The curse is broken at its root: the Rhinegold found and the river untamed, the game of the Courts ended, the devil defeated, or grace won through humility and the counsel of Albertus Magnus; the covenant endures as a lasting power.",
-              "turned": "The covenant survives by a bargain with the curse's source, and inherits its debt."
+              "turned": "The covenant survives by a bargain with the curse's source, and inherits its debt.",
+              "gives_away": [
+                "b2b31b046ce0"
+              ]
             }
-          ]
+          ],
+          "lead": "The curse of the Gorge, whichever realm the storyguide gives it"
         },
         "attitudes": [],
         "favours": [],
@@ -12603,24 +11397,52 @@
             "target_id": "the_rhine_gorge",
             "note": "",
             "id": "90cb4ff27216"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "durenmar",
+            "note": "",
+            "id": "53c8e9965295"
+          },
+          {
+            "kind": "characters",
+            "target_id": "murion",
+            "note": "",
+            "id": "a2805f47adae"
+          },
+          {
+            "kind": "characters",
+            "target_id": "xavier",
+            "note": "",
+            "id": "028be893cb7e"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_courts_of_dark_summer_and_bright_winter",
+            "note": "",
+            "id": "83fd14634f70"
+          },
+          {
+            "kind": "places",
+            "target_id": "treverorum",
+            "note": "",
+            "id": "708e484aad9a"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_rhinefalls",
+            "note": "",
+            "id": "4354d21de915"
           }
         ],
         "arms": {},
         "secrets": [
           {
-            "title": "The seventy-seven years",
-            "text": "Each lost covenant of the Gorge fell within exactly seventy-seven years of its founding.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "12202d457011",
-            "part_of": []
-          },
-          {
             "title": "The Magic reading",
             "text": "The curse's Magic cause, the revenge of the Nibelungs: Siegfried cheated the dwarves and giants who first tamed the Rhine, dooming his line and every kingdom or wise man who follows him to fall within seven decades, as the Burgundians fell to Attila, the Merovingians, and Charlemagne's empire to the Norse. Breaking it may uncover the lost Rhinegold and may require the untaming of the river's elemental spirit.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "150c6d1b6c46",
+            "id": "12202d457011",
             "part_of": []
           },
           {
@@ -12628,7 +11450,7 @@
             "text": "The curse's Faerie cause, the rivalry of the Courts: Dark Summer and Bright Winter play a game more than a thousand years old with the Gorge's nobles as pawns, and its rules clear the board every seventy-seven years, sweeping away nobles, covenants and kingdoms alike; the Romans were Dark Summer's pieces and the barbarians Bright Winter's, then Burgundians against Huns as the Nibelungenlied records.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "e9c93e25c486",
+            "id": "150c6d1b6c46",
             "part_of": []
           },
           {
@@ -12636,7 +11458,7 @@
             "text": "The curse's Infernal cause, the pact of Rudiaria: the first covenant sold its souls to a powerful devil for gifts falling due after seventy years, grew mighty, held Archbishop Hatto II in thrall, and when payment came tried to cheat and was destroyed battling Hell in a great fire; the devil has since lured each later covenant to the same fall on the same schedule.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "abfbf09f5733",
+            "id": "e9c93e25c486",
             "part_of": []
           },
           {
@@ -12644,7 +11466,7 @@
             "text": "The curse's Divine cause, the corruption of the Merovingians: the Christian wizard-kings, Merovech descended from David and keeper of the Grail, rose by God's plan and fell within seven decades to corruption and infighting; God blessed the Carolingians and cursed every wizard's work in the region to fail in the same span, the Order's included, and only humble pious wizards prosper. The counsel of Albertus Magnus may show the path.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "f11658541152",
+            "id": "abfbf09f5733",
             "part_of": []
           },
           {
@@ -12652,7 +11474,7 @@
             "text": "The saga can climax about seven decades in, when the curse's forces gather and the covenant meets its predecessors' fate unless it breaks the curse and founds a lasting Hermetic power. The storyguide chooses one cause, or none but self-inflicted misfortune. The Magic cause ties to Schwall of Bjornaer's schemes and the Path of the Heartbeast; the Infernal cause ties to the Gymir and Radegast arc. If history holds, the Rhine League of the 1250s is a further threat to any covenant taking tolls.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "01bb7bab2120",
+            "id": "f11658541152",
             "part_of": []
           }
         ],
@@ -13071,6 +11893,1774 @@
             "part_of": []
           }
         ],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "schwall_of_bjornaer_and_the_rhine_elemental",
+        "name": "Schwall of Bjornaer and the Rhine elemental",
+        "kind": "story",
+        "summary": "An elderly Bjornaer of the Hawthorn Gild, once of Rheinstein, lives alone at the Rhinefalls. Odd disturbances of the river would be the first sign that something is wrong.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Disturbances on the river",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Unexplained surges, eddies and floods along the Rhine.",
+              "ignored": "Schwall's preparations go on unseen in the regio.",
+              "stopped": "A search of the Rhinefalls regio finds the old magus.",
+              "turned": "",
+              "gives_away": [
+                "59fabc083172",
+                "a73df9f8c0a5"
+              ]
+            },
+            {
+              "title": "The elemental released",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "The falls change; the river rises out of season.",
+              "ignored": "Floods devastate shipping, towns and cities down the whole Rhine; the Tribunal calls a March.",
+              "stopped": "The spirit stays bound and Schwall faces his Twilight.",
+              "turned": "Magi who help him share in whatever he becomes.",
+              "gives_away": [
+                "4f18dcfef9d1"
+              ]
+            }
+          ],
+          "lead": "Schwall of Bjornaer"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_rhinefalls",
+            "note": "",
+            "id": "9ebc37a5002a"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_rhine_valley_and_lorraine",
+            "note": "",
+            "id": "c30265f7ec68"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "Magi may hinder him or help him.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "461f31ebe548",
+            "part_of": []
+          }
+        ],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_forest_spirits_wrath",
+        "name": "The forest spirits' wrath",
+        "kind": "story",
+        "summary": "Wholesale or repeated magical harm to a forest draws the attention of its spirit. It can grant Flaws, possess, shroud a place, drown a region in grown undergrowth, turn the weather or drive beasts as puppets, and its Might of 30 or more resists the magic used against it.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "The spirit takes notice",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Beasts watch the offenders; paths close; the weather turns.",
+              "ignored": "The spirit acts against the covenant.",
+              "stopped": "Amends made to the forest, and the harm not repeated.",
+              "turned": ""
+            },
+            {
+              "title": "Reprisal",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "",
+              "ignored": "Flaws granted, people possessed, the covenant shrouded or swallowed in undergrowth, storms and driven beasts.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "A forest's genius locus"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "walking_the_paths",
+        "name": "Walking the paths",
+        "kind": "story",
+        "summary": "Hermetic training does not cover the primal power of the forest. Those who walk its paths are scarred in body and mind, take permanent Flaws as sacrifices, and often lose their way or are never seen again; a regio of stasis can swallow decades, as when Alexander of Jerbiton came back too late for his mater. The paths may explain the Rhine's long record of magi who quietly vanish or retire.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "movement": "Waits for the troupe",
+          "position": 0,
+          "stages": []
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_glade_of_the_seven_waterfalls",
+            "note": "",
+            "id": "8fe5485d4d99"
+          },
+          {
+            "kind": "characters",
+            "target_id": "g_nther_lupus",
+            "note": "",
+            "id": "b88913661f42"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "hedge_wizards_of_the_forest_paths",
+            "note": "",
+            "id": "627ca050cd76"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "malicious_woodland_spirits",
+        "name": "Malicious woodland spirits",
+        "kind": "story",
+        "summary": "The Baumesel, the ass of the trees, and the bockman of the Black Forest attack lone travellers; the Eschenfrau, the wife of the ash, is very evil to her neighbours and must be appeased with a sacrifice on Ash Wednesday. The book gives no realm or Might for these three.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Faerie",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": []
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "bockman",
+            "note": "",
+            "id": "83739eda79eb"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "bockmen",
+            "note": "",
+            "id": "1cdf30b2d5bf"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_black_forest",
+            "note": "",
+            "id": "6efc09c7c73f"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "pulch_of_merinita",
+        "name": "Pulch of Merinita",
+        "kind": "story",
+        "summary": "The folk of Thuringia take Pulch, who haunts the Kammerforst and punishes wood-thieves and those who harm the trees, for a spirit of the forest.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [],
+          "lead": "Pulch of Merinita"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "central_germany",
+            "note": "",
+            "id": "c4e21ce9eec3"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_thuringian_forest",
+            "note": "",
+            "id": "db6d3830eda8"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Pulch and the Code",
+            "text": "Pulch is a Merinita magus skirting the edge of the Code.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "e21fc28c14ae",
+            "part_of": []
+          },
+          {
+            "title": "Storyguide Notes",
+            "text": "Quaesitores may send characters to bring him to account.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "6bb2a8ef44ae",
+            "part_of": []
+          }
+        ],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_wild_hunt_and_the_holzfrau",
+        "name": "The Wild Hunt and the Holzfrau",
+        "kind": "story",
+        "summary": "A covenant in a wilderness, above all in a Faerie aura, may stand on the spot where the local wood-wife has always hidden from the Hunt. Every autumn she tries to get in, and on stormy winter nights the Wild Hunt assaults the covenant.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Faerie",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "The wood-wife comes",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "In autumn a Holzfrau of Might 20 seeks a way inside the covenant.",
+              "ignored": "She is kept out and the Hunt finds her in the open.",
+              "stopped": "",
+              "turned": "Sheltered, she repays the kindness; the Hunt comes looking."
+            },
+            {
+              "title": "The Wild Hunt",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "Storms on winter nights, and horns in the wind.",
+              "ignored": "The Hunt assaults the covenant.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "creatures:holzfrau"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "holzfrau",
+            "note": "",
+            "id": "7ec0d03c877d"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_teufelsk_che",
+            "note": "",
+            "id": "857a0dee54e5"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "pogroms",
+        "name": "Pogroms",
+        "kind": "story",
+        "summary": "Every announcement of a crusade sets off massacres of the Jews in the Rhine cities, as in 1096 at Speyer, Worms, Mainz, Cologne and Trier and again around 1147. Only the bishops hanging the ringleaders brings them to a stop.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "A crusade is preached",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Preachers and crusader bands gather in the Rhine cities.",
+              "ignored": "Mobs turn on the Jewish quarters.",
+              "stopped": "",
+              "turned": ""
+            },
+            {
+              "title": "Massacre",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "",
+              "ignored": "The Jewish quarters are sacked and their people killed.",
+              "stopped": "The bishop hangs the ringleaders and the killing ends.",
+              "turned": ""
+            }
+          ]
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_rhine_valley_and_lorraine",
+            "note": "",
+            "id": "0ea8ba0ed3a7"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "speyer",
+            "note": "",
+            "id": "473e43ac15c3"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "worms",
+            "note": "",
+            "id": "ed3e51fd9412"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "mainz",
+            "note": "",
+            "id": "85869427fcb9"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "cologne",
+            "note": "",
+            "id": "3524d641a49b"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "trier",
+            "note": "",
+            "id": "75a822c1df04"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "bishop_of_speyer",
+            "note": "",
+            "id": "57d41fc63998"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "jewish_academy_of_mainz",
+            "note": "",
+            "id": "e1fb3607701e"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "verdun_s_underworld",
+        "name": "Verdun's underworld",
+        "kind": "story",
+        "summary": "In Verdun, a declining border city, spies and assassins can be hired to work in French or German lands by whoever pays.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "movement": "Waits for the troupe",
+          "position": 0,
+          "stages": [],
+          "lead": "neighbours:verdun"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "verdun",
+            "note": "",
+            "id": "dbd9a333341a"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_rhine_valley_and_lorraine",
+            "note": "",
+            "id": "24963c8601e7"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_destruction_of_st_georgen",
+        "name": "The destruction of St Georgen",
+        "kind": "story",
+        "summary": "The Benedictine monastery of St Georgen, founded in 1084 as a small daughter house of Hirsau, was the Dominion's deepest incursion into the Black Forest and so the greatest threat to its ancient power; its bell was carried off to the Seven Waterfalls. The wilderness attacked it again and again, it was abandoned more than once and always refounded. In 1208 travellers found its buildings and fields in ruin, overgrown with strange dark vines in which the twisted bodies of the monks hung, their faces frozen in horror.\n\nThe Order suspected Dankmar. The matter was raised at the Tribunal of 1214, where Jiphella, Dankmar's only delegate, denied it; the deed would be lawful in the letter under the Guardians of the Forests ruling, though the Tribunal would never openly approve, and with no mundane witnesses there was no breach of the Code. A close vote refused an investigation.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Faerie",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Tale",
+          "movement": "By dates",
+          "position": 2,
+          "stages": [
+            {
+              "title": "The monks found dead",
+              "year": 1208,
+              "season": "",
+              "at": null,
+              "clues": "Travellers find St Georgen in ruin, its monks hanging in dark vines.",
+              "happened": "The Order suspects Dankmar; the house is not refounded."
+            },
+            {
+              "title": "The Tribunal declines to investigate",
+              "year": 1214,
+              "season": "",
+              "at": null,
+              "clues": "Jiphella denies Dankmar's involvement; the vote is close.",
+              "happened": "The suspicion stays unanswered and the forest's power grows.",
+              "otherwise": "A new case brought at the next Tribunal reopens the question."
+            }
+          ],
+          "lead": "neighbours:the_black_forest"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_black_forest",
+            "note": "",
+            "id": "e8e7e931c6b4"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dankmar",
+            "note": "",
+            "id": "962d6a120bc3"
+          },
+          {
+            "kind": "characters",
+            "target_id": "jiphella",
+            "note": "",
+            "id": "034577ee6333"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "hirsau",
+            "note": "",
+            "id": "5c910e804523"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "the_king_fir_of_the_black_forest",
+            "note": "",
+            "id": "de5579974642"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The book does not state Dankmar's part as fact.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "79e49d1568ab",
+            "part_of": []
+          }
+        ],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "reopening_st_georgen",
+        "name": "Reopening St Georgen",
+        "kind": "story",
+        "summary": "The Tribunal of 1214 refused, by a close vote, to look into the destruction of St Georgen. The magi who lost that vote, or anyone with a grievance against Dankmar, would welcome the troupe taking up the question and bringing a case to the next Tribunal.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Faerie",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "movement": "Waits for the troupe",
+          "position": 0,
+          "stages": [
+            {
+              "title": "The ruins",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "St Georgen's buildings and fields lie in ruin, overgrown with dark vines.",
+              "missed": "The vines claim what is left, and the trail goes cold.",
+              "taken": "The troupe finds what the ruins hold.",
+              "gives_away": [
+                "551a49d530ce"
+              ]
+            },
+            {
+              "title": "A case for the Tribunal",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "Jiphella's denial and the close vote of 1214 are on record.",
+              "missed": "The question stays closed.",
+              "taken": "The case is brought, and the Tribunal must hear it."
+            }
+          ],
+          "lead": "The magi who voted for an investigation in 1214"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "the_destruction_of_st_georgen",
+            "note": "",
+            "id": "bc7277eb1a02"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dankmar",
+            "note": "",
+            "id": "b3072701c47d"
+          },
+          {
+            "kind": "characters",
+            "target_id": "jiphella",
+            "note": "",
+            "id": "5447df56149f"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "hirsau",
+            "note": "",
+            "id": "89dc32a2e0d7"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_black_forest",
+            "note": "",
+            "id": "0f8a9dbef440"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The book never says who destroyed St Georgen: Dankmar, the King of the Black Mountain, the forest itself, or another. Decide before play, and add what the ruins and witnesses reveal as Secrets of your own.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "680683dd2ede",
+            "part_of": []
+          }
+        ],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "monastery_attacks_by_the_king_of_the_black_mountain",
+        "name": "Monastery attacks by the King of the Black Mountain",
+        "kind": "story",
+        "summary": "The other monasteries of the Black Forest that lie inside the King of the Black Mountain's domain suffer sinister attacks and unexplained accidents: monks vanish, crops are blighted, and landslides and earthquakes strike. Hirsau alone is largely immune.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Faerie",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Unexplained accidents",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Monks go missing and crops fail at the forest monasteries; Hirsau is spared.",
+              "ignored": "Landslides and earthquakes strike the houses.",
+              "stopped": "",
+              "turned": ""
+            },
+            {
+              "title": "The road to the Feldberg",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "Woodsmen speak of the King of the Black Mountain on the Feldberg, reached only by the haunted H\u00f6llental; strays vanish into his dungeon.",
+              "ignored": "The monasteries empty, and the King's domain spreads.",
+              "stopped": "",
+              "turned": "His aim is learned before he can reach it.",
+              "gives_away": [
+                "2965df19bc03"
+              ]
+            },
+            {
+              "title": "Against Durenmar",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "",
+              "ignored": "The King turns his malice on Durenmar, whose fall would end the rite at the Fane.",
+              "stopped": "Durenmar is warned, and the rite at the Fane is kept.",
+              "turned": ""
+            }
+          ],
+          "lead": "creatures:the_king_fir_of_the_black_forest"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "the_king_fir_of_the_black_forest",
+            "note": "",
+            "id": "e30082920e27"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_black_forest",
+            "note": "",
+            "id": "610de986548b"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "hirsau",
+            "note": "",
+            "id": "2478d857e579"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "dark_fae_of_the_deep_black_forest",
+            "note": "",
+            "id": "425fbf94cb8c"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_feldberg_and_the_hoellental",
+            "note": "",
+            "id": "5cf06115f01e"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "durenmar",
+            "note": "",
+            "id": "8f00f2654581"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "waddenzee_s_piracy",
+        "name": "Waddenzee's piracy",
+        "kind": "story",
+        "summary": "Five magically enhanced ships and nearly two hundred pirates raid North Sea shipping from Terschelling, breaking mundane law daily and skirting the Code by leaving no witnesses. Oculus Septentrionalis has lost several ships and cargoes, the Nebelk\u00f6nigin with its vis and books among them, and waits for one misstep; the Quaesitores have warned the pirates repeatedly that they will get no Tribunal support if the mundane authorities move against them. Only the nobles' failure to unite has saved the covenant so far.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Ships lost",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Merchants of L\u00fcbeck and the Frisian coast count their losses; a stolen flagship sails under a new master.",
+              "ignored": "The raids grow bolder and each pirate magus edges nearer a charge of High Crimes.",
+              "stopped": "A ship recovered or a witness left alive gives Oculus Septentrionalis its case at Tribunal.",
+              "turned": ""
+            },
+            {
+              "title": "The nobles unite",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "Lords who could never agree begin to talk of the haunted island.",
+              "ignored": "A mundane army is raised against Terschelling, perhaps at Oculus Septentrionalis's secret prompting.",
+              "stopped": "",
+              "turned": "The Tribunal is asked whether Waddenzee's magi brought ruin on themselves."
+            },
+            {
+              "title": "War on the pirates",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "Bigger ships sail in convoy; the merchant towns hire soldiers and court noble allies.",
+              "ignored": "With Oculus Septentrionalis at the head of the merchant league, a direct assault on Waddenzee follows; but this lies more than twenty years off.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "covenants:waddenzee"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "covenants",
+            "target_id": "waddenzee",
+            "note": "",
+            "id": "096ad8b2eb19"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "oculus_septentrionalis",
+            "note": "",
+            "id": "ed6afaf1aced"
+          },
+          {
+            "kind": "places",
+            "target_id": "terschelling",
+            "note": "",
+            "id": "013aecb4819e"
+          },
+          {
+            "kind": "characters",
+            "target_id": "eric_ribecus",
+            "note": "",
+            "id": "cf479a4e57ac"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "l_beck",
+            "note": "",
+            "id": "aae7de724f69"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_lowlands",
+            "note": "",
+            "id": "dee446f19ccb"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_ash_of_nortorf_2",
+        "name": "The Ash of Nortorf",
+        "kind": "story",
+        "summary": "A small ash seedling in Nortorf's churchyard, cut down every New Year's Night by a white rider on a white horse while a black rider on a black horse tries and fails to stop him. Prophecy says that one day the black rider wins, the shoot grows into a tree, and when a horse can be tied beneath it a king comes with a great army; while his horse stays under the tree he cannot be beaten and gains fell powers. The tree spirit is Infernal, of Might 10 now and potentially 40, ambitious, and able to grant victory and the gifts of entrancement, inspiration and toughness; the white rider is Divine, the black an agent of Hell.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Infernal",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "A tip about a vis source",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Agents of the black rider tell the magi of a tree in a churchyard that will one day yield vis, but not of the prophecy.",
+              "ignored": "The characters are expected at Nortorf on New Year's Night to guard it.",
+              "stopped": "",
+              "turned": ""
+            },
+            {
+              "title": "New Year's Night",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "A white rider comes to cut down a seedling; a black rider rides against him.",
+              "ignored": "If the Divine rider is driven off or killed he never returns, and evil gains a foothold.",
+              "stopped": "The white rider cuts the ash as every year, and the seedling stays small.",
+              "turned": ""
+            },
+            {
+              "title": "The tree grows",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "The ash leafs and thickens year on year until a horse can be tied beneath it.",
+              "ignored": "A king comes with a great army and the tree's fell gifts.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "creatures:the_ash_of_nortorf"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "the_ash_of_nortorf",
+            "note": "",
+            "id": "2466d0a8a71f"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_ash_of_nortorf",
+            "note": "",
+            "id": "26fe64520709"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "nortorf",
+            "note": "",
+            "id": "3776c2d934c1"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_lowlands",
+            "note": "",
+            "id": "98aff0633b86"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "boglins",
+        "name": "Boglins",
+        "kind": "story",
+        "summary": "Tentacled spirit-beasts of the northern bogs, Magic Might 25 of Aquam: eight slimy dark-brown tentacles twelve feet long round a carapaced sac of a body with a toothy maw, lying under murky water where a foul stench and faint murmuring betray their pools. Gluttonous, reclusive and cunning, a boglin ambushes anything that passes, chokes it with a cloud of stinking gas, paralyses it with venomous barbs and drags it to the maw within a few rounds to eat later. Each tentacle takes wounds separately and regrows over a season's hibernation; the carcass yields eight pawns of Animal vis, one per tentacle, and six of Perdo from the black nodule of its brain.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [],
+          "lead": "creatures:boglin"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "boglin",
+            "note": "",
+            "id": "dd61d727e06e"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_northern_swamps",
+            "note": "",
+            "id": "d602e49f416c"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_lowlands",
+            "note": "",
+            "id": "cfe6d2cd585a"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_holy_vehm_s_hangings",
+        "name": "The Holy Vehm's hangings",
+        "kind": "story",
+        "summary": "The secret courts of the north hang suspected witches and heretics after trials no accused can win, and leave an SSGG knife by the corpse. Their informants are everywhere, their jurisdiction covers witchcraft and sacrilege, and their courts have lately begun to sit south of their old lands.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Courts in the south",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Hanged men with knives beside them appear where the Vehm never sat before; a hillock gathering by night.",
+              "ignored": "Cunning-folk and hedge wizards near the covenant vanish one by one.",
+              "stopped": "",
+              "turned": "",
+              "gives_away": [
+                "743980ff24d1"
+              ]
+            },
+            {
+              "title": "A hedge wizard hanged",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "A wise-woman the covenant dealt with is found hanging in the market place.",
+              "ignored": "Informants note the covenant's own dealings; a grog or companion is summoned to appear.",
+              "stopped": "A Freigraf's men are exposed, and someone asks who he answers to.",
+              "turned": "",
+              "gives_away": [
+                "4c5c97dcd355"
+              ]
+            },
+            {
+              "title": "A magus accused",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "Seven witnesses are ready to swear; the accused is not expected to appear.",
+              "ignored": "A sentence of hanging on a magus, and a quarrel at Tribunal over whether the Vehm is a mundane matter.",
+              "stopped": "",
+              "turned": "The trail leads to Durenmar's archmage and a scandal before the Quaesitores.",
+              "gives_away": [
+                "89e7a028cf7b"
+              ]
+            }
+          ],
+          "lead": "neighbours:the_holy_vehm"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "the_holy_vehm",
+            "note": "",
+            "id": "971b2bf7a602"
+          },
+          {
+            "kind": "characters",
+            "target_id": "philippus_niger",
+            "note": "",
+            "id": "64881d369914"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "archbishop_of_cologne",
+            "note": "",
+            "id": "f181e7b722b6"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_lowlands",
+            "note": "",
+            "id": "c2757c08b2ef"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "imanitos_mendax",
+        "name": "Imanitos Mendax",
+        "kind": "story",
+        "summary": "A master of House Jerbiton at Oculus Septentrionalis in L\u00fcbeck who poses as the owner of the upmarket Goldenes Kalb tavern, with a discreet brothel upstairs for rich clients, and whose third trade is the blackmail and extortion of citizens and magi. Tall, lean and handsome, a subtle Mentem specialist with competent Imaginem for disguises; his covenant-mates find him useful despite his morals.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Word reaches the pirates",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Waddenzee's ships always know where the richest L\u00fcbeck cargo sails; airy spirits are seen about the Goldenes Kalb.",
+              "ignored": "More ships are lost and Oculus Septentrionalis blames bad luck.",
+              "stopped": "",
+              "turned": "",
+              "gives_away": [
+                "20bccd1ee17b",
+                "4ace14794fe4"
+              ]
+            },
+            {
+              "title": "The prophet of Radegast",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "The Mecklenburg princes grow bold; a stranger is honoured at their secret rites.",
+              "ignored": "A pagan house with unnatural powers gains a Hermetic adviser.",
+              "stopped": "The prophet unmasked, the Mecklenburgs turn on their god's false servant or on the Order.",
+              "turned": "",
+              "gives_away": [
+                "fd64be376519"
+              ]
+            },
+            {
+              "title": "Tainted stones",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "Greed and quarrels grow in the covenant's laboratories.",
+              "ignored": "The three magestones are copies; the Hermetic books Waddenzee stole are tainted, and Lucas von Beck's necromancy draws on infernal lore unknowing.",
+              "stopped": "",
+              "turned": "His treachery proven, Imanitos is expelled and the richest covenant in the Rhine has a new enemy.",
+              "gives_away": [
+                "7e7454e3ab57",
+                "687a5b766595"
+              ]
+            }
+          ],
+          "lead": "characters:imanitos_mendax"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "characters",
+            "target_id": "imanitos_mendax",
+            "note": "",
+            "id": "c5a63540871c"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "oculus_septentrionalis",
+            "note": "",
+            "id": "7e42fd812648"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "waddenzee",
+            "note": "",
+            "id": "afdb6819ff1d"
+          },
+          {
+            "kind": "characters",
+            "target_id": "eric_ribecus",
+            "note": "",
+            "id": "1e7248e0f2bc"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "the_princes_of_mecklenburg",
+            "note": "",
+            "id": "8740c7bded6b"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "radegast",
+            "note": "",
+            "id": "4a62398939c6"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "cult_of_radegast",
+            "note": "",
+            "id": "62122312d371"
+          },
+          {
+            "kind": "characters",
+            "target_id": "lucas_von_beck",
+            "note": "",
+            "id": "ae856ba79d39"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_lowlands",
+            "note": "",
+            "id": "7d387200c490"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_wild_hunt",
+        "name": "The Wild Hunt",
+        "kind": "story",
+        "summary": "Folk memory confuses two hunts. Hellequin's Hunt is a host of the unfulfilled dead in a mobile regio centred on Hellequin, a cursed spirit whose task is to guide souls that cannot reach Heaven; its ghosts seek the grace of mortals to pass on. The Wild Hunt proper is a troupe of winter and storm faeries that rises from the Teufelsk\u00fcche and sweeps Germany on stormy winter nights: the Huntsman, a grim figure on an immense black horse in a storm-grey robe with a gleaming helm and a spear, perhaps a fragment of Woden, with ten to fifteen ghostly Horsemen of Might 20 who merge with their mounts and command fear, wind and cold, and twenty-five to thirty immense grey Hounds of Might 10 whose howls are the arctic wind. It hunts the Holzfrauen, holding that if every vegetation faerie is caught spring cannot come, and sometimes mortals; being spirits of wind and night it can only terrify, buffet and chill, unless the Huntsman talks a mortal into riding with it. Then every huntsman strikes with lethal force, and the rider is found at dawn exhausted and frozen, Enfeebled for good.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Faerie",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Stormy winter nights",
+              "year": 1220,
+              "season": "Winter",
+              "at": null,
+              "clues": "Howling like the arctic wind over the peasants' roofs; a grim rider who asks a traveller to mount up.",
+              "ignored": "A mortal who rides is found at dawn, never to recover.",
+              "stopped": "A Holzfrau sheltered or a rider refused, and winter loosens its grip a little.",
+              "turned": ""
+            },
+            {
+              "title": "Frau Holle's flight",
+              "year": 1221,
+              "season": "Spring",
+              "at": null,
+              "clues": "For nine days before Walpurgis Night a humble wood-wife in a rickety wagon begs villagers for help and shelter and checks their housekeeping, the Hunt at her heels.",
+              "ignored": "A village that turns her away hears the Hunt pass over; one that shelters her draws its attention.",
+              "stopped": "",
+              "turned": "A peasant who carves her a new linchpin finds the shavings turned to gold; a farmer who hides her in his barn finds gold in his rye."
+            },
+            {
+              "title": "Walpurgis Night",
+              "year": 1221,
+              "season": "Spring",
+              "at": null,
+              "clues": "The Harz witches climb the Brocken, fires are lit on the slopes and the auras double.",
+              "ignored": "The Hunt fights the airy spirits of summer round the Witches' Altar and loses, and at dawn Walpurga drives her wagon off across the clouds.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "The Wild Huntsman"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_teufelsk_che",
+            "note": "",
+            "id": "9a2e24615c2b"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_brocken",
+            "note": "",
+            "id": "8a3568b893b5"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "holzfrau",
+            "note": "",
+            "id": "89e45e3ad17c"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "the_witches_of_the_harz",
+            "note": "",
+            "id": "23b7cce05ec0"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_lowlands",
+            "note": "",
+            "id": "778891ca6204"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "bandits_of_the_bergstrasse",
+        "name": "Bandits of the Bergstrasse",
+        "kind": "story",
+        "summary": "Bandits hide in the swampy, deserted east bank of the Rhine along the western edge of the Odenwald and prey on the merchants who use the old Roman road, now the busy Bergstrasse, north to Frankfurt. Fortified way-stations are being built along the road against them.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [],
+          "lead": "Outlaws of the Rhine marshes"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_odenwald",
+            "note": "",
+            "id": "8518a7a0d967"
+          },
+          {
+            "kind": "places",
+            "target_id": "central_germany",
+            "note": "",
+            "id": "f82951e6fb14"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "fengheld_s_hidden_ambition",
+        "name": "Fengheld's hidden ambition",
+        "kind": "story",
+        "summary": "Fengheld commands more than forty Tribunal votes, nearly a quarter of the whole, though they are seldom all cast together, and presents itself as the Tribunal's neutral peacemaker and arbiter of disputes. The more paranoid magi already suspect a hidden agenda behind the neutrality.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "The peacemaker",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Fengheld magi offer to judge a quarrel between covenants.",
+              "ignored": "The covenants stay caught up in each other's disputes.",
+              "stopped": "The quarrel is settled without Fengheld's help.",
+              "turned": ""
+            },
+            {
+              "title": "A chapter house nearby",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "A Fengheld chapter house is founded near the covenant, as the Tribunal once refused them daughter covenants; another is planned at Durenmar.",
+              "ignored": "Fengheld's reach and votes grow without anyone remarking it.",
+              "stopped": "",
+              "turned": "The troupe sees the pattern behind the chapters.",
+              "gives_away": [
+                "0cf37eb7864c"
+              ]
+            },
+            {
+              "title": "One vote",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "Fengheld's members, scattered across the Tribunal, start voting together.",
+              "ignored": "Nearly a quarter of the Tribunal's votes move as one, and Fengheld gets its way.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "covenants:fengheld"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "covenants",
+            "target_id": "fengheld",
+            "note": "",
+            "id": "d5d73f928e8f"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_hill_of_fengheld",
+            "note": "",
+            "id": "d064e98049b1"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "balastor_s_liberation",
+        "name": "Balastor's liberation",
+        "kind": "story",
+        "summary": "A young journeyman of Fengheld, born feral, who believes enlightenment means casting off humanity and means to return himself and others, consenting or not, to a primal state. His magic releases suppressed emotion and behaviour, his face takes a savage cast when he casts, and he delights in humbling self-important mundanes.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [],
+          "lead": "characters:balastor"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "characters",
+            "target_id": "balastor",
+            "note": "",
+            "id": "658d40267e8d"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "fengheld",
+            "note": "",
+            "id": "82480e8ea8dc"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_hill_of_fengheld",
+            "note": "",
+            "id": "0b04bca30cba"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_great_khan",
+        "name": "The Great Khan",
+        "kind": "story",
+        "summary": "At the foot of the tallest peak of the Kyffh\u00e4user stands a withered apple tree of Might 45, guarded by the unaging men-at-arms who failed to hang their shields on it. Whichever prince hangs his shield there rules all the West; Clovis, Charlemagne and Barbarossa each did and cut it down, and it regrows and withers with their fortunes. When it next leafs a terrible fight begins; when it fruits the king hangs his shield and the wicked are rooted out. The Mongol Khan may hear of it and come to hang his shield, and the fate of the West will turn on who stops him.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "The tree leafs",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Travellers in the Kyffh\u00e4user report the dead apple tree in full leaf.",
+              "ignored": "A terrible fight begins, as the legend says.",
+              "stopped": "",
+              "turned": ""
+            },
+            {
+              "title": "The Khan rides west",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "Word from the east of a lord of horsemen who asks after a tree where kings hang their shields.",
+              "ignored": "The Khan's host reaches the hills and the men-at-arms meet it.",
+              "stopped": "Whoever defeats the guards and fails to hang his shield is possessed and joins them.",
+              "turned": ""
+            },
+            {
+              "title": "The tree fruits",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "Fruit on the branches for the first time since Barbarossa.",
+              "ignored": "A king hangs his shield, all men rally to it, and the wicked are rooted out, whoever he is.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "The Mongol Khan"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "the_apple_of_the_kyffh_user",
+            "note": "",
+            "id": "d287f9fc0727"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_apple_of_the_kyffh_user",
+            "note": "",
+            "id": "e36742b1c446"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_kyffh_user_mountains",
+            "note": "",
+            "id": "86872a9a71ca"
+          },
+          {
+            "kind": "places",
+            "target_id": "central_germany",
+            "note": "",
+            "id": "2c56dfa9e73a"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "grendel_s_kin",
+        "name": "Grendel's kin",
+        "kind": "story",
+        "summary": "Trolls still haunt the bogs of Zealand round the site of Hrothgar's hall, where the new covenant of Heorot has settled. They have killed fourteen of its grogs and taken the left arm of its leader Signum Irruptus, who believes them the degenerate descendants of gods and pursues his study of them regardless.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Magic",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [],
+          "lead": "The trolls of Zealand's bogs"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "covenants",
+            "target_id": "heorot",
+            "note": "",
+            "id": "dd4777e5cc4d"
+          },
+          {
+            "kind": "places",
+            "target_id": "heorot_on_zealand",
+            "note": "",
+            "id": "38203fd585e4"
+          },
+          {
+            "kind": "characters",
+            "target_id": "signum_irruptus",
+            "note": "",
+            "id": "672628b6ecaf"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_danish_occupation_of_r_gen",
+        "name": "The Danish occupation of R\u00fcgen",
+        "kind": "story",
+        "summary": "Since Valdemar I and Bishop Absalon took the island in 1168, R\u00fcgen has had Danish rulers, the Danish-founded town of Bergen, new churches at Bergen and Altenkirchen, a Cistercian monastery whose monks now farm M\u00f6nchgut, and a church planned at Sagard, five miles from Crintera. The domus magna of House Bjornaer has been in Winter for fifty years because of it: recruiting a turb from an increasingly Christian island is hard, its magical resources were damaged, and the Dominion creeps toward the Stubnitz Forest. The Tribunal of 1186 split on whether the Guardians of the Forests ruling allowed a reprisal, and in 1194 Quaesitor Caecilius ruled that no wilderness had been invaded while Crintera's forest stood; the grievance drives the House toward the Wilderists.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "Divine",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "The church at Sagard",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "Masons and a priest arrive at Sagard; the monks' fields spread over M\u00f6nchgut.",
+              "ignored": "A Divine aura grows five miles from Crintera's regio and the covenfolk's children are baptised.",
+              "stopped": "Animal attacks and tales of witches drive the builders off, and Bjornaer magi face prosecution as after 1186.",
+              "turned": ""
+            },
+            {
+              "title": "Crintera's turb dwindles",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "Empty roundhouses on the first level; the Horse clan's herd thinned by Danish requisitions.",
+              "ignored": "The Wilderists gain the council, and Urgen's covert campaigns grow open.",
+              "stopped": "",
+              "turned": "A Harmonist settlement with the Danes, if the Quaesitores and the king can both be satisfied.",
+              "gives_away": [
+                "6ff9fad9f18a",
+                "d5f1f67b5f14"
+              ]
+            },
+            {
+              "title": "The Gathering of 1227",
+              "year": null,
+              "season": "",
+              "at": 3,
+              "clues": "Fifty to a hundred Bjornaer converge on R\u00fcgen for the Teufelsjahr.",
+              "ignored": "The dispute between Harmonists and Wilderists comes to a head before the whole House.",
+              "stopped": "",
+              "turned": ""
+            }
+          ],
+          "lead": "neighbours:valdemar_ii_of_denmark"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "valdemar_ii_of_denmark",
+            "note": "",
+            "id": "2b6cea112d80"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "crintera",
+            "note": "",
+            "id": "7ef10ade1519"
+          },
+          {
+            "kind": "places",
+            "target_id": "r_gen",
+            "note": "",
+            "id": "f9bae0f82498"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "cistercian_monastery_of_r_gen",
+            "note": "",
+            "id": "e9e0bcaaeabd"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "bishop_absalon_of_roskilde",
+            "note": "",
+            "id": "9f76eaa9c44a"
+          },
+          {
+            "kind": "characters",
+            "target_id": "caecilius",
+            "note": "",
+            "id": "f14c4df7da98"
+          },
+          {
+            "kind": "characters",
+            "target_id": "urgen",
+            "note": "",
+            "id": "ca45a7e85532"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "wilderists_of_house_bjornaer",
+            "note": "",
+            "id": "8878cd00af8d"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "the_slave_trade_of_prague",
+        "name": "The slave trade of Prague",
+        "kind": "story",
+        "summary": "Prague holds a large slave market, and the word for a slave is the word for a Slav; the Church forbids only the enslavement of Christians. The Knights of the Sword control the trade, which pays for their corrupt expansion in Pomerania and beyond: they bring slaves to Prague and sell them to Jewish merchants who resell them in Muslim lands. An ordinary slave costs a few shillings, less than a good horse; the exceptional ten times that, and the young, healthy and strong fetch more. Owning slaves is legal in Germany and frowned on by the Church.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [
+            {
+              "title": "Slaves for the market",
+              "year": null,
+              "season": "",
+              "at": 1,
+              "clues": "The Knights of the Sword bring captives from Pomerania to sell at Prague.",
+              "ignored": "The trade goes on, and its profits pay for the Knights' campaigns.",
+              "stopped": "The trade is checked, and the Knights lose a source of funds.",
+              "turned": ""
+            },
+            {
+              "title": "A dubious fellow",
+              "year": null,
+              "season": "",
+              "at": 2,
+              "clues": "A man called Ladislaus picks over the slave children at the market.",
+              "ignored": "Gifted children vanish from the market, bound east.",
+              "stopped": "",
+              "turned": "Ladislaus is followed, and the trail leads to Roznov.",
+              "gives_away": [
+                "ad45fcfe5fd9",
+                "3b12dcfc7ce9"
+              ]
+            }
+          ],
+          "lead": "neighbours:the_knights_of_the_sword"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "the_knights_of_the_sword",
+            "note": "",
+            "id": "faae5da32afb"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "prague",
+            "note": "",
+            "id": "067ae551e143"
+          },
+          {
+            "kind": "characters",
+            "target_id": "ladislaus",
+            "note": "",
+            "id": "95d00b4d8582"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "roznov",
+            "note": "",
+            "id": "8954a82a4627"
+          },
+          {
+            "kind": "places",
+            "target_id": "bohemia_and_moravia",
+            "note": "",
+            "id": "ab5ac2bb5f9e"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
+        "known": true,
+        "storyguide_id": ""
+      },
+      {
+        "id": "giants_of_the_bohemian_forest",
+        "name": "Giants of the Bohemian Forest",
+        "kind": "story",
+        "summary": "Giants haunt the Bohemian Forest, nearly as large as the Black Forest and kept free of men by its climate and its peat bogs, swamps and marshes. They gathered the great broken rocks of Obri Hrad, the Giants' Castle, on its hilltop above the Losenice at the forest's southern edge, and may still visit it, though its Magic aura of 3 makes it a possible covenant site. R\u00fcgen's giants were long ago driven out to Pomerania after an epic battle, leaving only the out-of-place boulders of that island.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "position": 0,
+          "stages": [],
+          "lead": "The giants of the forest"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_bohemian_forest",
+            "note": "",
+            "id": "2b3e842cf61c"
+          },
+          {
+            "kind": "places",
+            "target_id": "obri_hrad",
+            "note": "",
+            "id": "7ba71afca9b3"
+          }
+        ],
+        "arms": {},
+        "secrets": [],
         "known": true,
         "storyguide_id": ""
       },
@@ -31922,8 +32512,10 @@
             "text": "He sells Oculus Septentrionalis's ship movements to Eric Ribecus of Waddenzee for a share of the plunder.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "930908c6cc4d",
-            "part_of": []
+            "id": "20bccd1ee17b",
+            "part_of": [
+              "imanitos_mendax"
+            ]
           },
           {
             "title": "Storyguide Notes",
@@ -55692,16 +56284,20 @@
             "text": "He picks out Gifted children among the slaves, who are sent to Coeris, the domus magna of House Tremere in the Transylvanian Tribunal.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "791b8f6e79a7",
-            "part_of": []
+            "id": "ad45fcfe5fd9",
+            "part_of": [
+              "the_slave_trade_of_prague"
+            ]
           },
           {
             "title": "The other slaves",
             "text": "The other slaves he buys are traded or put to work by Roznov.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "c5678601339b",
-            "part_of": []
+            "id": "3b12dcfc7ce9",
+            "part_of": [
+              "the_slave_trade_of_prague"
+            ]
           },
           {
             "title": "Storyguide Notes",

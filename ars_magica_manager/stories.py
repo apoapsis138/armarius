@@ -259,6 +259,11 @@ def link_typed_lead(saga: Saga, story: Neighbour) -> None:
     if len(named) != 1:
         return
     [record] = named
+    lead_by(story, record)
+
+
+def lead_by(story: Neighbour, record: Any) -> None:
+    """The story's lead is `record`, which it Involves."""
     story.details[LEAD] = _lead_ref(record)
     involve_record(story, record)
 

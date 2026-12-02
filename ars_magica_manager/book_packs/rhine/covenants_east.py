@@ -832,12 +832,6 @@ def _roznov(rhine: Rhine, tribunal: Tribunal) -> None:
                 "command the single pass, are joined by tunnels through the mountain.",
             ),
             titled(
-                "Ladislaus at the market",
-                "At the Prague market Ladislaus picks out Gifted children among the "
-                "slaves, who go to Coeris, the Tremere domus magna in Transylvania; "
-                "the rest are traded or put to work at Roznov.",
-            ),
-            titled(
                 "Storyguide Notes",
                 "Or, at the storyguide's choice, the Tremere of the Fort know and "
                 "hold their tongues for a hidden reason. Ladislaus uses Magic "
