@@ -7,6 +7,7 @@ from __future__ import annotations
 import socket
 import sys
 from collections.abc import Iterator
+from types import SimpleNamespace
 
 import pytest
 
@@ -124,6 +125,64 @@ def test_the_host_runs_the_seats_listener_until_stop_hosting_ends_it(
     assert not host.running and host.plan is None
     with pytest.raises(OSError):
         socket.create_connection(("127.0.0.1", port), timeout=2).close()
+
+
+def _hosted(host: hosting.Host, monkeypatch: pytest.MonkeyPatch) -> RemotePlan:
+    """`host` running the stand-in on a free port."""
+    monkeypatch.setattr(
+        hosting.launch,
+        "command",
+        lambda _word, *arguments: [sys.executable, "-c", _STAND_IN, *arguments],
+    )
+    plan = RemotePlan("test", "Test", "https://saga.example.com", _free_port())
+    assert host.start(plan) is None
+    return plan
+
+
+def test_stop_hosting_waits_until_the_port_lets_go(
+    host: hosting.Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows can keep a killed host's port taken for a moment after the
+    process has ended: Stop Hosting returns only once Host for Players
+    could have the port again."""
+    plan = _hosted(host, monkeypatch)
+    answers = iter(["Port in use.", "Port in use.", None])
+    asked: list[tuple[str, int]] = []
+
+    def listen_problem(address: str, port: int) -> str | None:
+        asked.append((address, port))
+        return next(answers)
+
+    monkeypatch.setattr(hosting, "_listen_problem", listen_problem)
+    host.stop()
+    assert asked == [(plan.address, plan.port)] * 3
+    assert not host.running
+
+
+def test_stop_hosting_gives_up_waiting_on_a_port_that_stays_taken(
+    host: hosting.Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another program may take the port the moment the host lets it go."""
+    _hosted(host, monkeypatch)
+    asked: list[int] = []
+
+    def listen_problem(_address: str, port: int) -> str:
+        asked.append(port)
+        return "Port in use."
+
+    clock = [0.0]
+
+    def sleep(seconds: float) -> None:
+        clock[0] += seconds
+
+    monkeypatch.setattr(
+        hosting, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep)
+    )
+    monkeypatch.setattr(hosting, "PORT_TIMEOUT", 0.2)
+    monkeypatch.setattr(hosting, "_listen_problem", listen_problem)
+    host.stop()
+    assert len(asked) == 5  # at 0, 0.05, 0.1, 0.15 and the deadline
+    assert not host.running
 
 
 @pytest.mark.usefixtures("host")
