@@ -151,7 +151,7 @@ def _threats(saga: Saga, within: Span) -> Part | None:
             continue
         for stage in stories.stages(neighbour):
             order = stories.stage_order(stage)
-            outcome = stage.get("outcome") or stories.PENDING
+            outcome = stories.outcome_of(stage)
             if order is None or order < within.start or outcome == stories.PENDING:
                 continue
             lines.append(

@@ -20,7 +20,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import viewing
+from .markup import escape
 from .models import Neighbour, Saga, Secret
+from .revealing import state_text, title_of
+from .tables import Table
 
 #: The Tied lines chapter's title.
 TITLE = "Tied lines"
@@ -117,6 +120,23 @@ def hidden_text(found: TiedLines) -> list[str]:
         f"{count} more line{'s' if count != 1 else ''}, run by {name}"
         for name, count in found.hidden
     ]
+
+
+def shown(found: TiedLines, story: Neighbour) -> bool:
+    """Whether the story's page has a Tied lines chapter: a line or a
+    count to show the reader, or the story's own storyguide (to say none
+    is tied yet)."""
+    return bool(found.groups or found.hidden) or viewing.storyguide_reads(story)
+
+
+def table(group: TiedGroup) -> Table:
+    """A record's lines as the chapter lists them: each line's title and
+    when it was revealed."""
+    return Table(
+        ["Line", "Revealed"],
+        [[escape(title_of(ln.secret)), state_text(ln.secret)] for ln in group.lines],
+        markup=True,
+    )
 
 
 def closing_lines(found: TiedLines) -> list[str]:

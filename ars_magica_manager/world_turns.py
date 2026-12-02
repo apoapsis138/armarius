@@ -306,7 +306,7 @@ def _clock(saga: Saga, place: Any, trigger: Any, threat: Any) -> Proposal:
     reaches = [
         s["title"]
         for s in stories.stages(threat)
-        if (s.get("outcome") or stories.PENDING) == stories.PENDING
+        if stories.outcome_of(s) == stories.PENDING
         and (at := s.get("at")) is not None
         and now < at <= after
     ]
@@ -422,7 +422,7 @@ def _threats(saga: Saga, year: int) -> list[Proposal]:
         if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
         for index, stage in enumerate(stories.stages(threat)):
-            if (stage.get("outcome") or stories.PENDING) != stories.PENDING:
+            if stories.outcome_of(stage) != stories.PENDING:
                 continue
             when = stories.stage_when(threat, stage)
             if when is None or when > end:

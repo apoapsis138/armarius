@@ -39,7 +39,6 @@ from ..forms import neighbour as neighbour_forms
 from ..forms import reveal as reveal_forms
 from ..forms import secrets as secret_forms
 from ..forms import threshold as threshold_forms
-from ..markup import escape
 from ..models import Covenant, Neighbour, Saga
 from ..models.hermetic_projects import BURNING_CITY, INTANGIBLE_ASSASSIN, LIVING_CORPSE
 from ..neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
@@ -62,7 +61,6 @@ from ..sections import (
     TOWER_SECTION,
 )
 from ..sheets import region as region_sheet
-from ..tables import Table
 from .bookmark import with_bookmark
 from .character_sheet import (
     TextBlock,
@@ -174,7 +172,7 @@ class NeighbourPage(QWidget):
         if stories.is_story(neighbour):
             viewer = viewing.current()
             found = tied_lines.of(saga, neighbour, viewer)
-            if found.groups or found.hidden or viewing.storyguide_reads(neighbour):
+            if tied_lines.shown(found, neighbour):
                 self.codex.add(
                     tied_lines.TITLE,
                     "secrets",
@@ -278,17 +276,6 @@ def tied_lines_chapter(
     parts: list[QWidget] = []
     for group in found.groups:
         lines = group.lines
-        table = Table(
-            ["Line", "Revealed"],
-            [
-                [
-                    escape(secret_forms.title_of(ln.secret)),
-                    secret_forms.state_text(ln.secret),
-                ]
-                for ln in lines
-            ],
-            markup=True,
-        )
         ops = SectionOps(
             rows=lambda lines=lines: [secret_forms.title_of(ln.secret) for ln in lines]
         )
@@ -311,7 +298,7 @@ def tied_lines_chapter(
                 group.record.name,
                 p,
                 *([prose(group.in_the_saga, p)] if group.in_the_saga else []),
-                table_view(table, p, chooser.choose),
+                table_view(tied_lines.table(group), p, chooser.choose),
                 TextBlock(
                     "\n\n".join(secret_forms.secret_text(ln.secret) for ln in lines),
                     p,

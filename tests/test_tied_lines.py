@@ -162,6 +162,32 @@ def test_a_line_deleted_since_the_page_was_drawn_reveals_nothing():
     assert isinstance(step, Refuse) and "no longer" in step.why
 
 
+def test_the_chapter_shows_to_its_storyguide_and_to_a_player_with_a_line():
+    saga = _saga()
+    tale = saga.neighbour("tale")
+    assert tale is not None
+    empty = Neighbour(id="empty", name="Untied", kind="story", known=True)
+    saga.neighbours.append(empty)
+    for story, viewer, shown in (
+        (empty, viewing.STORYGUIDE_VIEWER, True),  # to say none is tied yet
+        (empty, viewing.TABLE_VIEWER, False),
+        (tale, viewing.TABLE_VIEWER, True),  # Otto's revealed Heir
+    ):
+        with viewing.reading_as(viewer, saga):
+            found = tied_lines.of(saga, story, viewer)
+            assert tied_lines.shown(found, story) is shown, (story.id, viewer)
+
+
+def test_a_records_lines_are_a_table_of_each_line_and_when_it_was_revealed():
+    saga = _saga()
+    tale = saga.neighbour("tale")
+    assert tale is not None
+    [_, otto, _] = tied_lines.of(saga, tale, viewing.STORYGUIDE_VIEWER).groups
+    table = tied_lines.table(otto)
+    assert table.columns == ["Line", "Revealed"]
+    assert table.rows == [["Debt", "Not revealed"], ["Heir", "Revealed Winter 1219"]]
+
+
 def test_the_chapter_says_none_yet_only_when_it_has_nothing_to_count():
     assert tied_lines.closing_lines(tied_lines.TiedLines([], [])) == [
         tied_lines.NONE_YET

@@ -50,8 +50,7 @@ def _fact_targets(saga: Saga, record: Any) -> list[tuple[str, Ref]]:
 def link_ref(saga: Saga, link: Any) -> Ref | None:
     """A Ref to what a Link points at, or None for one no page shows (a
     book, a possession) or one gone."""
-    kind = references.LINK_KINDS.get(link.kind)
-    found = references.find(saga, kind, link.target_id) if kind else None
+    found = references.find(saga, references.page_kind(link.kind), link.target_id)
     return references.ref(found)
 
 

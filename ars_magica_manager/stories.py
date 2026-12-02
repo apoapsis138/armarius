@@ -42,6 +42,7 @@ Pattern: State, Open or Told held on the one record."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Required, TypedDict, TypeIs, cast
 
@@ -221,10 +222,9 @@ def involve(story: Neighbour, link_kind: str, record_id: str) -> None:
     """The story Involves the record (`link_kind`, a models.LINK_KINDS
     word, and its id): a Link added unless one to that record is there
     already (a place's as "places" or "neighbours")."""
-    target = references.LINK_KINDS.get(link_kind, link_kind)
+    target = references.page_kind(link_kind)
     if not any(
-        references.LINK_KINDS.get(link.kind, link.kind) == target
-        and link.target_id == record_id
+        references.page_kind(link.kind) == target and link.target_id == record_id
         for link in story.links
     ):
         story.links.append(Link(link_kind, record_id))
@@ -340,8 +340,7 @@ def begin(saga: Saga, neighbour: Neighbour) -> None:
     pending = [
         when
         for s in stages(neighbour)
-        if (s.get("outcome") or PENDING) == PENDING
-        and (when := stage_when(neighbour, s)) is not None
+        if outcome_of(s) == PENDING and (when := stage_when(neighbour, s)) is not None
     ]
     if not pending:
         return
@@ -524,6 +523,12 @@ def stages(neighbour: Neighbour) -> list[Stage]:
     return cast(list[Stage], details_list(neighbour, "stages"))
 
 
+def outcome_of(stage: Mapping[str, object]) -> str:
+    """What became of a stage (or the stage form's values): PENDING
+    while it is still to come."""
+    return str(stage.get("outcome") or PENDING)
+
+
 # -- worked out --
 
 
@@ -539,7 +544,7 @@ def stage_when(neighbour: Neighbour, stage: Stage) -> int | None:
     """When a dated stage comes, its story's delay counted: a stage
     still to come moves with the delay, one already settled stays."""
     when = stage_order(stage)
-    if when is None or (stage.get("outcome") or PENDING) != PENDING:
+    if when is None or outcome_of(stage) != PENDING:
         return when
     return when + delay(neighbour)
 
@@ -563,7 +568,7 @@ def has_come(saga: Saga, neighbour: Neighbour, stage: Stage) -> bool:
     """Whether `stage` has come: marked as come (happened, missed), or
     (still pending, on a story moving on its own) its date or its place
     on the track reached."""
-    outcome = stage.get("outcome") or PENDING
+    outcome = outcome_of(stage)
     if outcome != PENDING:
         return outcome in CAME
     if stage.get(REACHED):
@@ -587,7 +592,7 @@ def reached(saga: Saga, neighbour: Neighbour) -> Reached:
     for stage in stages(neighbour):
         if has_come(saga, neighbour, stage):
             current = stage
-        elif upcoming is None and (stage.get("outcome") or PENDING) == PENDING:
+        elif upcoming is None and outcome_of(stage) == PENDING:
             upcoming = stage
     return Reached(current, upcoming)
 
@@ -743,9 +748,7 @@ def involved(saga: Saga, neighbour: Neighbour) -> list[Any]:
     each once, as linked."""
     found: list[Any] = []
     for link in neighbour.links:
-        record = references.find(
-            saga, references.LINK_KINDS.get(link.kind, ""), link.target_id
-        )
+        record = references.find(saga, references.page_kind(link.kind), link.target_id)
         if record is not None and record is not neighbour and record not in found:
             found.append(record)
     return found
@@ -824,7 +827,7 @@ def fields(saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
             "movement",
             "Movement",
             "select",
-            d.get("movement") if d.get("movement") in MOVEMENTS else WAITS,
+            movement(neighbour) if neighbour is not None else WAITS,
             options=pairs(MOVEMENTS),
             required=True,
             hint="It waits until you mark its stages, or each stage comes "
@@ -875,7 +878,7 @@ def shows_stage(saga: Saga, neighbour: Neighbour, stage: Stage) -> bool:
     """Whether whoever is looking may read `stage`: the storyguide any; the
     players one once it has come or been marked (viewing.py)."""
     return viewing.storyguide_reads(neighbour) or (
-        (stage.get("outcome") or PENDING) != PENDING or has_come(saga, neighbour, stage)
+        outcome_of(stage) != PENDING or has_come(saga, neighbour, stage)
     )
 
 
@@ -887,7 +890,7 @@ def stages_title(saga: Saga, neighbour: Neighbour) -> str:
 def state_text(saga: Saga, neighbour: Neighbour, stage: Stage) -> str:
     """What became of `stage`: its outcome, or for one still pending
     whether it has been reached."""
-    outcome = stage.get("outcome") or PENDING
+    outcome = outcome_of(stage)
     if outcome != PENDING:
         return outcome
     return "Reached" if has_come(saga, neighbour, stage) else "To come"
@@ -1102,7 +1105,7 @@ def _reveal_fields(
 ) -> list[DialogField]:
     """The ticked list of what the stage gives away, shown once an outcome
     other than Pending is chosen for a stage still pending."""
-    if stage is None or (stage.get("outcome") or PENDING) != PENDING:
+    if stage is None or outcome_of(stage) != PENDING:
         return []
     return [
         DialogField(
@@ -1111,7 +1114,7 @@ def _reveal_fields(
             "check",
             True,
             hint="Revealed on Save, with a line in the troupe's Diary.",
-            show_if=lambda v: (v.get("outcome") or PENDING) != PENDING,
+            show_if=lambda v: outcome_of(v) != PENDING,
         )
         for record, secret in to_reveal(saga, story, stage, viewing.current())
     ]
@@ -1153,7 +1156,7 @@ def stage_fields(
         for key, label in _words(neighbour, stage)
     ]
     found.append(_gives_away_field(saga, neighbour, stage))
-    outcome = s.get("outcome") or PENDING
+    outcome = outcome_of(s)
     found += [
         DialogField(
             "outcome",
@@ -1232,7 +1235,7 @@ def _reveal_ticked(saga: Saga, story: Neighbour, stage: Stage) -> None:
     ticked = {k.removeprefix(REVEAL) for k in keys if stage.get(k)}
     for key in keys:
         stage.pop(key, None)
-    if (stage.get("outcome") or PENDING) == PENDING:
+    if outcome_of(stage) == PENDING:
         return
     for record, secret in to_reveal(saga, story, stage, viewing.current()):
         if secret.id in ticked:
@@ -1240,7 +1243,7 @@ def _reveal_ticked(saga: Saga, story: Neighbour, stage: Stage) -> None:
 
 
 def stage_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
-    before = {id(s): s.get("outcome") or PENDING for s in stages(neighbour)}
+    before = {id(s): outcome_of(s) for s in stages(neighbour)}
     given = {id(s): given_away(s) for s in stages(neighbour)}
     offered = {s.id: (r, s) for r, s in givable(saga, neighbour, viewing.current())}
 
@@ -1257,7 +1260,7 @@ def stage_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
                     saga.current_season,
                     f"{stage['title']}: {words}",
                 )
-            outcome = stage.get("outcome") or PENDING
+            outcome = outcome_of(stage)
             if outcome != PENDING and before.get(id(stage), PENDING) == PENDING:
                 record_outcome(saga, neighbour, stage)
 
@@ -1276,7 +1279,7 @@ def record_outcome(saga: Saga, neighbour: Neighbour, stage: Stage) -> str:
     """What a stage marked as come (or kept from coming) does: its
     consequence, as the stage says it, written in the story's Diary and
     each troupe covenant's, so the troupe sees what follows. Returns it."""
-    outcome = stage.get("outcome") or PENDING
+    outcome = outcome_of(stage)
     key = consequence(neighbour, outcome)
     words = str(stage.get(key) or "").strip() if key else ""
     if not words:

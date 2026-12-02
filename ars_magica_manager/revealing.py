@@ -27,6 +27,13 @@ def title_of(secret: Secret) -> str:
     return fit(first, TITLE_WIDTH) if first else "(untitled)"
 
 
+def state_text(secret: Secret) -> str:
+    """ "Revealed Spring 1221", or "Not revealed"."""
+    if not secret.revealed:
+        return "Not revealed"
+    return f"Revealed {world.when_text(secret.revealed_year, secret.revealed_season)}"
+
+
 def secret_name(record: Any, secret: Secret) -> str:
     """The secret named with its record: "Lord Otto: Debt"."""
     return f"{record.name}: {title_of(secret)}"

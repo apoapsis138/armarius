@@ -372,7 +372,7 @@ def _overdue(saga: Saga) -> list[Item]:
         if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
         for stage in stories.stages(threat):
-            if (stage.get("outcome") or stories.PENDING) != stories.PENDING:
+            if stories.outcome_of(stage) != stories.PENDING:
                 continue
             when = stories.comes(threat, stage)
             if when is None or when >= now:

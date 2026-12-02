@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .. import record_links, story_filter, viewing, world
+from .. import record_links, story_filter, viewing
 from ..commands import (
     Choice,
     Choose,
@@ -36,7 +36,7 @@ from ..form_spec import EMPHASIS_HINT, DialogField, ListEditor
 from ..markup import add_title, escape, fit, markdown_text
 from ..models import Neighbour, Saga, Secret
 from ..revealing import TITLE_WIDTH as _TITLE_WIDTH
-from ..revealing import title_of
+from ..revealing import state_text, title_of
 from ..sections import SECRETS_SECTION
 
 #: What a Secrets chapter says while nothing is written in it.
@@ -46,13 +46,6 @@ NONE_KNOWN = "Nothing revealed yet."
 SPLIT_TITLE = "Split by Paragraph"
 
 _PARAGRAPH = re.compile(r"\n[ \t]*\n")
-
-
-def state_text(secret: Secret) -> str:
-    """ "Revealed Spring 1221", or "Not revealed"."""
-    if not secret.revealed:
-        return "Not revealed"
-    return f"Revealed {world.when_text(secret.revealed_year, secret.revealed_season)}"
 
 
 def revealed(record: Any) -> list[Secret]:

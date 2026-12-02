@@ -299,7 +299,7 @@ def _threats(saga: Saga, start: int, stop: int) -> list[Entry]:
             continue
         clock = stories.clock_squares(saga, threat)
         for stage in stories.stages(threat):
-            if (stage.get("outcome") or stories.PENDING) != stories.PENDING:
+            if stories.outcome_of(stage) != stories.PENDING:
                 continue
             when = stories.comes(threat, stage)
             if when is None:
