@@ -23,6 +23,7 @@ reads every entry through the core's audience filter."""
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, Signal
@@ -2018,7 +2019,8 @@ class ChroniclePane(QWidget):
         fits = chronicle_commands.listing(at, words)
         self.command_list.setText(
             "<br>".join(
-                f"<b>{escape(c.usage)}</b>: {escape(c.description)}" for c in fits
+                f"<b>{html.escape(c.usage)}</b>: {html.escape(c.description)}"
+                for c in fits
             )
         )
         self.command_list.setVisible(bool(fits))

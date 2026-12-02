@@ -15,12 +15,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QTextDocumentFragment
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 
 from ars_magica_manager import (
     chronicle,
+    chronicle_commands,
     commands,
     references,
     settings,
@@ -957,6 +958,16 @@ def test_typing_slash_lists_the_commands_with_a_line_on_each() -> None:
 
     _type(pane, "/as Ae")
     assert not pane.command_list.isVisibleTo(pane)
+
+
+@pytest.mark.usefixtures("app")
+def test_the_command_list_shows_roll_written_as_typed() -> None:
+    pane, *_rest = _messages_pane("ana")
+
+    _type(pane, "/r")
+
+    shown = QTextDocumentFragment.fromHtml(pane.command_list.text()).toPlainText()
+    assert chronicle_commands.ROLL_USAGE in shown
 
 
 @pytest.mark.usefixtures("app")
