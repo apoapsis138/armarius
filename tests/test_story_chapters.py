@@ -127,7 +127,8 @@ def test_a_threat_is_taken_up_in_its_diary_and_the_troupe_s():
     shown = strip_markup(
         covenant_diary.info_text(covenant, len(covenant.diary) - 1, saga)
     )
-    assert f"Chapter of: {crown.name} (a threat)" in shown
+    # Any story is taken up, so the line names it a story, of whatever kind.
+    assert f"Chapter of: {crown.name} (a story)" in shown
 
 
 def test_a_stage_s_outcome_can_take_a_chapter_not_kept_on_the_stage():
@@ -172,7 +173,7 @@ def test_one_thread_runs_from_the_story_into_its_threat():
     shown = strip_markup(
         covenant_diary.info_text(covenant, covenant.diary.index(story), saga)
     )
-    assert "Grew into: The Silence Spreads" in shown
+    assert "Grew into: The Silence Spreads (the Region's Stories)" in shown
 
 
 def test_take_up_is_offered_on_an_open_story_s_row_in_each_list():

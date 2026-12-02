@@ -384,7 +384,7 @@ def take_up_story(saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry) -> 
         return Refuse(
             TAKE_UP,
             f"{escape(entry.name)} grew into {escape(where)}: take up the tale "
-            "on the threat (the Region's Threats).",
+            "on the threat (the Region's Stories).",
         )
     if not is_open(entry):
         return Refuse(TAKE_UP, f"{escape(entry.name)} is already told.")
