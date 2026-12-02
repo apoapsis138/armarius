@@ -25,7 +25,14 @@ from PySide6.QtWidgets import (
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
-from ars_magica_manager import catalog, neighbours, saga_index, settings, stores
+from ars_magica_manager import (
+    catalog,
+    neighbours,
+    saga_index,
+    settings,
+    stores,
+    story_filter,
+)
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.gui import pictures
@@ -639,4 +646,13 @@ def test_a_kind_chip_clicked_keeps_the_focus_and_opens_no_story() -> None:
         assert QApplication.focusWidget() is chip, words
         assert chip.isChecked(), words
         assert [c for c in chips.values() if c.isChecked()] == [chip], words
+    # Offered the same kinds again, and cleared, the same chips are lit
+    # again in place.
+    bar.offer(story_filter.entries(saga))
+    assert [c.text() for c in chips.values() if c.isChecked()] == ["Tale"]
+    bar.clear_filters()
+    assert not any(c.isChecked() for c in chips.values())
+    kept = bar.controls[pls.KIND].findChildren(QPushButton)
+    assert set(kept) == set(chips.values())
+    assert opened == []
     part.close()
