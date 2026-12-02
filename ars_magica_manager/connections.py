@@ -20,7 +20,6 @@ from . import (
     places,
     record_links,
     references,
-    story_lines,
     viewing,
 )
 from .models import (
@@ -216,7 +215,6 @@ QUERIES: tuple[Callable[[Saga, Any], list[Fact]], ...] = (
     rules_facts,
     linked_from,
     in_stories,
-    story_lines.record_facts,
 )
 
 

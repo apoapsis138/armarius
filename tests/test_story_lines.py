@@ -12,6 +12,7 @@ from ars_magica_manager.models import (
     GROWN_INTO_A_THREAT,
     STORY_EVENT,
     CovenantDiaryEntry,
+    Neighbour,
     Saga,
     Scene,
 )
@@ -130,7 +131,60 @@ def test_a_deleted_story_is_not_made_again_on_load() -> None:
     assert story.name not in [n.name for n in again.neighbours]
 
 
-def test_a_character_s_connections_name_their_open_stories() -> None:
+def _involves(story: Neighbour) -> list[tuple[str, str]]:
+    return [(link.kind, link.target_id) for link in story.links]
+
+
+def test_who_a_story_concerns_it_involves_once_loaded_and_only_once() -> None:
+    saga = _old_saga()
+    magus, covenant = saga.characters[0], saga.covenants[0]
+    salamander = story_lines.story_of(saga, _entry(saga, "old-open"))
+    wolf = story_lines.story_of(saga, _entry(saga, "old-grown"))
+    assert salamander is not None and wolf is not None
+    assert _involves(salamander) == [("characters", magus.id)]
+    assert _involves(wolf) == [("covenants", covenant.id)]
+    # Loading again adds none, and a link taken off stays off.
+    salamander.links.clear()
+    again = storage.saga_from_data(storage.checked(saga))
+    story = again.neighbour(salamander.id)
+    assert story is not None and _involves(story) == []
+
+
+def _old_threat(antagonist: str, story_id: str) -> dict[str, Any]:
+    return {
+        "id": story_id,
+        "name": f"The {story_id}",
+        "kind": "threat",
+        "details": {"antagonist": antagonist, "moves": "A track"},
+    }
+
+
+def test_an_old_threat_s_antagonist_naming_one_record_becomes_it() -> None:
+    saga = everything_saga()
+    data = storage.checked(saga)
+    data["neighbours"] += [
+        _old_threat("Aeolus", "storm"),
+        _old_threat("Nobody we know", "rumour"),
+    ]
+    loaded = storage.saga_from_data(data)
+    storm, rumour = loaded.neighbour("storm"), loaded.neighbour("rumour")
+    assert storm is not None and rumour is not None
+    assert stories.lead_value(storm) == "creatures:aeolus"
+    assert _involves(storm) == [("creatures", "aeolus")]
+    assert (stories.lead_value(rumour), rumour.links) == ("Nobody we know", [])
+
+
+def test_a_lead_typed_since_stays_a_name_whatever_records_share_it() -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.details["lead"] = "Aeolus"
+    again = storage.saga_from_data(storage.checked(saga))
+    crown = again.neighbour("crown")
+    assert crown is not None and stories.lead_value(crown) == "Aeolus"
+
+
+def test_a_story_made_concerning_a_character_involves_them_once() -> None:
     saga = everything_saga()
     covenant = saga.covenants[0]
     leandro = saga.character("mag1")
@@ -141,12 +195,11 @@ def test_a_character_s_connections_name_their_open_stories() -> None:
         "A salamander in the lab",
         concerning=[story_lines.concerns_of(leandro)],
     )
-    found = {f.label: f for f in connections.facts(saga, leandro)}
-    fact = found["Open stories"]
-    assert fact.value == "A salamander in the lab"
-    assert [r.id for r in fact.refs] == [story.id]
-    alys = saga.character("comp1")
-    assert "Open stories" not in {f.label for f in connections.facts(saga, alys)}
+    assert _involves(story) == [("characters", "mag1")]
+    found = [f for f in connections.facts(saga, leandro) if story.name in f.value]
+    assert [(f.label, [r.id for r in f.refs]) for f in found] == [
+        ("In stories", [story.id])
+    ]
 
 
 def test_the_concerns_field_offers_the_covenant_its_people_and_labs() -> None:

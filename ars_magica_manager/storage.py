@@ -21,12 +21,14 @@ from . import (
     laboratories,
     paths,
     shapes,
+    stories,
     story_lines,
 )
 from .files import held_lock, write_atomic
 from .merge import merge
 from .models import Saga
 from .rules import siege as siege_rules
+from .story_kinds import old_threat_ids
 
 #: The record makers name ids through storage (the rules are in ids.py).
 slugify = ids.slugify
@@ -450,6 +452,7 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
     ValueError, naming the field, for data of the wrong shape."""
     shapes.check_raw(data, Saga, strict=strict)
     assert isinstance(data, dict)  # check_raw refuses anything else
+    threats = old_threat_ids(data.get("neighbours"))
     saga = Saga.from_dict(
         cast(dict[str, Any], data), lab_feature_names=catalog.lab_feature_names()
     )
@@ -462,6 +465,11 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
         siege_rules.migrate(siege)
     # Open Story Events saved before stories were records start stories.
     story_lines.convert(saga)
+    # A threat saved before stories were records: its antagonist, typed,
+    # becomes the record of that name, if one alone has it.
+    for story in saga.neighbours:
+        if story.id in threats:
+            stories.link_typed_lead(saga, story)
     shapes.check_built(saga)
     return saga
 

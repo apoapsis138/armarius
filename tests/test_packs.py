@@ -293,6 +293,49 @@ def test_an_overlay_adds_to_its_tribunal_and_remembers_the_rest():
     assert saga.overlays == ["TtA"]
 
 
+def test_an_overlay_naming_an_old_threat_still_changes_its_story():
+    saga = Saga(id="dst", name="Target")
+    packs.start_from(saga, packs.SHIPPED_DIR / "provence.amm.json")
+    story = next(n for n in saga.neighbours if n.kind == "story")
+    overlay = transfer.read(packs.SHIPPED_DIR / "through_the_aegis.amm.json")
+    section = next(s for s in overlay["overlay"] if "Proven" in s["tribunal"])
+    # Written when stories were threats: its kind and details the old ones.
+    old_details = {"antagonist": "The Huntsman", "moves": "A track", "position": 2}
+    section["changes"] = [
+        {
+            "list": "neighbours",
+            "name": story.name,
+            "kind": "threat",
+            "field": "summary",
+            "was": story.summary,
+            "value": "Rewritten by the supplement.",
+        },
+        {
+            "list": "neighbours",
+            "name": story.name,
+            "kind": "threat",
+            "field": "details",
+            "was": None,
+            "value": old_details,
+        },
+    ]
+    labels = [f.label for f in packs.overlay_fields(overlay, saga)]
+    assert labels == [
+        f"Overwrite {story.name}: summary",
+        f"Overwrite {story.name}: details",
+    ]
+    packs.apply_overlay(saga, overlay)
+    changed = next(n for n in saga.neighbours if n.name == story.name)
+    assert changed.kind == "story"
+    assert changed.summary == "Rewritten by the supplement."
+    assert changed.details == {
+        "story_kind": "Threat",
+        "movement": "Along a track",
+        "lead": "The Huntsman",
+        "position": 2,
+    }
+
+
 def test_an_overlay_is_not_offered_as_a_pack_to_start_from():
     found = packs.available(packs.SHIPPED_DIR)
     assert not any(packs.is_overlay(data) for _label, _path, data in found)

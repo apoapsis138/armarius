@@ -16,7 +16,7 @@ from ..commands import Confirm, Form, SectionOps, confirm_delete
 from ..form_spec import EMPHASIS_HINT, DialogField
 from ..markup import escape
 from ..models import Neighbour, Saga
-from ..story_kinds import STORY
+from ..story_kinds import KINDS, STORY
 
 NEW_STORY = "New Story"
 
@@ -49,6 +49,9 @@ def _apply(saga: Saga, story: Neighbour, values: dict[str, Any]) -> None:
     """Keep what the form says: its kind's and movement's fields in the
     story's details, its name and In the Saga on the record."""
     detailed = {f.key for f in stories.fields(saga, story)}
+    if values.get("story_kind") in KINDS:
+        # Its stages' words follow it to the new kind's fields.
+        stories.rekind(story, values["story_kind"])
     for key, value in values.items():
         value = value.strip() if isinstance(value, str) else value
         if key in detailed:
