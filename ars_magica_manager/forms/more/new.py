@@ -7,6 +7,7 @@ from ...actions import NodeKind
 from .. import creation as creation_forms
 from .. import creature as creature_forms
 from .. import neighbour as neighbour_forms
+from .. import story as story_forms
 from .. import tribunal as tribunal_forms
 from ..menu_refresh import makes
 from ..menu_steps import covenant_id, default_magus
@@ -87,6 +88,15 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=makes("neighbours"),
         menu="new",
         places=((NodeKind.SAGA, "Neighbours"),),
+    ),
+    MoreAction(
+        "create_story",
+        "s",
+        story_forms.NEW_STORY,
+        step=lambda page: story_forms.new_story_form(page.saga),
+        refresh=makes("neighbours"),
+        menu="new",
+        places=((NodeKind.SAGA, "Stories"),),
     ),
     MoreAction(
         "create_creature",

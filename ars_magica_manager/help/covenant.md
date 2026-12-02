@@ -152,12 +152,18 @@ open until a season it was repaid in is set. Then it shows dimmed.
 ### Links
 <!-- help: section-links -->
 
-Links to other records of the saga, each with a short note. A link can
-point at a character, covenant, book, possession, familiar, place or
-creature. The record linked to lists this one in its own
+Links to other records of the saga, each with a short note. **Add** asks
+what to link to: a character, covenant, laboratory, book, possession,
+familiar, neighbour, place or creature. **Neighbour** offers the region's
+lords, towns, churches and factions; **Place** its places. The record
+linked to lists this one in its own
 [Connections](help:section-connections), or under **Linked from** on a
-place's or creature's page. So a link is made once and shows from both
-ends.
+neighbour's, place's or creature's page. So a link is made once and
+shows from both ends.
+
+On a story's page this section is headed **Involves**: the records the
+story is about. Each of them lists the story under **In stories**, not
+under Linked from.
 **Open** opens the record the chosen link points at. A book or a
 possession has no page of its own to open.
 
@@ -181,14 +187,16 @@ out from those records, so nothing is entered here.
 - **Member of**: each faction whose [Members](help:section-nb-members)
   include this record, with its role.
 - **Rules**: each neighbour whose Ruler or leader this is.
-- **Linked from**: any other record whose Links include this one.
-- **Open stories**: a character's or laboratory's open Story Events,
-  and the covenant whose Diary keeps them.
+- **Linked from**: any other record whose Links include this one, but
+  the stories.
+- **In stories**: each story whose [Involves](help:section-links)
+  includes this one, with its note. A story the players don't know of is
+  left out of what they see. A story started concerning a character,
+  laboratory or covenant involves it from the start.
 
 A connection is changed where it's made. That's the faction's Members, a
 place's Tribunal's lands, the neighbour's Ruler or leader, the covenant's
-or laboratory's place, the Tribunal's gilds, or the Story Event's
-Concerns in the covenant's Diary.
+or laboratory's place, the Tribunal's gilds, or the story's Involves.
 Click an underlined name to open its record. **Back** returns here.
 
 **See also:** [Following a record's links](help:record-links),
@@ -312,9 +320,11 @@ takes one of the covenant's Hooks and proposes a story from it. Its title
 is drawn from the Hook's name and the detail typed on it. The panel shows
 what the Hook says, from its description as typed or the catalogue's.
 Change the title as you like, and choose the season it's set for (the
-next by default). **Accept** makes it an open Story Event in the
-covenant's Diary, linked to the Hook, and an entry on Ahead in that
-season. Cancel leaves nothing. The app writes no story of its own.
+next by default). **Accept** makes it a Tale in the Region's
+[Stories](help:section-region-stories), concerning the covenant, with its
+Story Event in the covenant's Diary linked to the Hook, and an entry on
+Ahead in that season. Cancel leaves nothing. The app writes no story of
+its own.
 
 ## Charter
 <!-- help: tab-cov-charter -->
@@ -2088,39 +2098,41 @@ has a Year, Season, Category and Name, and can carry pounds, vis and
 Loyalty points. Only the Loyalty points change the sheet. They're added
 into Actions and events under Loyalty. Pounds and vis are a record.
 
-A Story Event also has:
-
-- a Status: Open, Resolved, or Grown into a threat
-- what it **Concerns**: the covenant, the Region, or one of the
-  covenant's characters or laboratories
-- a year to revisit it
-- optionally, a link to one of the covenant's Boons or Hooks.
-
-Every open Story Event of the troupe's covenants is listed together on
-the Region's [Open Stories](help:section-region-stories). One that
-concerns a character or laboratory shows on its
-[Connections](help:section-connections).
+A Story Event is where a story starts. Saving a new one makes the story,
+a Tale in the Region's [Stories](help:section-region-stories), named and
+described by the line, and the line names it from then on. Before it is
+saved, a new Story Event also asks what it **Concerns**: the covenant,
+the Region, or one of the covenant's characters or laboratories. A
+story that concerns a character, a laboratory or a covenant shows on its
+[Connections](help:section-connections). A Story Event can also have a
+year to revisit it, and a link to one of the covenant's Boons or Hooks.
 
 The app adds entries of its own too:
 
 - vis harvests, and vis moved in or out
 - contested resources that went unsecured
-- an open Story Event for an experiment's story event, concerning the
-  magus
-- an open Story Event for a Disaster's covenant story, concerning the
-  covenant.
+- a Story Event and its Tale for an experiment's story event,
+  concerning the magus
+- a Story Event and its Threat for a Disaster's covenant story,
+  concerning the covenant
+- a Story Event and its Tale for a story a Hook suggests
+  ([Suggest a Story](help:hook-story)).
 
 A story's **chapters** are entries of their own, of the category
 Chapter. Each says what the troupe did when it took the story up.
-[Take Up the Tale](help:take-up-tale) on an open story writes one, and
-resolving a story asks for a last chapter, how it ended. A story's
-details list its chapters, oldest first. A story grown into a threat
-names the threat and goes on with the threat's chapters. Its covenant's
-[Connections](help:section-connections) link to the threat. A chapter's
-own details name its story, or the threat it took up. Deleting a story
-that has chapters asks a question: **Delete Both** deletes the chapters
-with it, and **Keep Chapters** keeps them in the Diary. Deleting a
-chapter leaves its story.
+[Take Up the Tale](help:take-up-tale) writes one in each troupe
+covenant's Diary and in the story's own. **Resolve** on the story marks
+it told and asks how it ended, written the same way. A Story Event's
+details name its story, and a chapter's name the story it is a chapter
+of. With a line of a story chosen, **Open the Story** opens the story's
+page, and **Take Up the Tale** takes it up.
+
+Stories from before stories were records are moved when the saga opens:
+each open Story Event starts a Tale with its words, who it concerned and
+its chapters, and a resolved one stays as history. Deleting such an old
+story that has chapters asks a question: **Delete Both** deletes the
+chapters with it, and **Keep Chapters** keeps them in the Diary.
+Deleting a chapter leaves its story.
 
 A Story Event linked to a Hidden Resources Boon also has **Build Points
 unlocked**, the points of that Boon's 250 that the story opened up. They

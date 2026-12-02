@@ -437,9 +437,9 @@ STORYGUIDE_ONLY_ACTIONS: frozenset[str] = frozenset(
         "edit_saga",
         "begin_story",
         "delay_threat",
-        "grow_story",
         "take_up_tale",
         "take_up_story",
+        "resolve_story",
         # A written Handout, unshown: the storyguide's alone.
         "preview_handout",
     }
@@ -457,6 +457,7 @@ PLAYER_BARRED_ACTIONS: frozenset[str] = frozenset(
         "create_covenant",
         "create_tribunal",
         "create_neighbour",
+        "create_story",
         "create_creature",
         "roll_fair",
         "court_roll",
@@ -485,7 +486,6 @@ PLAYER_BARRED_ACTIONS: frozenset[str] = frozenset(
         "found_covenant",
         "begin_story",
         "delay_threat",
-        "grow_story",
         "merge_doubles",
         "reveal",
         "conceal",
@@ -494,6 +494,7 @@ PLAYER_BARRED_ACTIONS: frozenset[str] = frozenset(
         "player_view",
         "take_up_tale",
         "take_up_story",
+        "resolve_story",
         "create_laboratory",
         "create_familiar",
         "advance_season",
@@ -753,14 +754,14 @@ def diary_readable(
     saga: Saga, entry: CovenantDiaryEntry, viewer: Viewer | None = None
 ) -> bool:
     """Whether the viewer may read a covenant's Diary line: a line the
-    app wrote about an unknown record (or a threat's chapter) is the
-    storyguide's until it is revealed."""
+    app wrote about an unknown record (or a line of a story the viewer
+    can't read) is the storyguide's until it is revealed."""
     looking = viewer or _in_use
     if reads_everything(looking, saga):
         return True
-    if entry.threat_id:
-        threat = saga.neighbour(entry.threat_id)
-        if threat is not None and not readable(looking, threat, saga):
+    if entry.story_id:
+        story = saga.neighbour(entry.story_id)
+        if story is not None and not readable(looking, story, saga):
             return False
     return about_known(saga, entry.about, looking)
 

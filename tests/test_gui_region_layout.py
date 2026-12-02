@@ -1,6 +1,7 @@
 """The desktop Region chapter fits the window: no sideways scroll bar at
-1366x768, with its Neighbour cards two across and its Open Stories one to
-a row; and its view chips leave the page where it was."""
+1366x768, with its Neighbour cards two across and its Stories in a table
+no wider than the chapter; and its view chips leave the page where it
+was."""
 
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
+    QTableView,
     QWidget,
 )
 from sagas import everything_saga
@@ -148,11 +150,28 @@ def test_the_region_chapter_fits_a_laptop_window_without_scrolling_sideways(
     assert not area.horizontalScrollBar().isVisible()
 
 
-def test_neighbour_cards_sit_two_across_and_open_stories_one(region: QWidget) -> None:
+def test_neighbour_cards_sit_two_across(region: QWidget) -> None:
     assert _columns_of_card_titled(region, "The Free Imperial Town of Long Name 0") == 2
     assert _columns_of_card_titled(region, "Show ") == 2
     assert _columns_of_card_titled(region, "New Neighbour") == 2
-    assert _columns_of_card_titled(region, "A very long story name") == 1
+
+
+def _table_holding(inner: QWidget, start: str) -> QTableView:
+    """The table with a cell whose words start with `start`."""
+    for table in inner.findChildren(QTableView):
+        model = table.model()
+        for row in range(model.rowCount()):
+            for column in range(model.columnCount()):
+                if str(model.index(row, column).data() or "").startswith(start):
+                    return table
+    raise AssertionError(f"no table holds {start!r}")
+
+
+def test_stories_with_long_names_sit_in_a_table_inside_the_chapter(
+    region: QWidget,
+) -> None:
+    table = _table_holding(region, "A very long story name")
+    assert table.width() <= region.width()
 
 
 def test_a_view_chip_keeps_the_page_where_it_was(

@@ -352,7 +352,6 @@
  "tests/test_no_pickle.py": 5.2,
  "tests/test_normandy_meeting.py": 0.0,
  "tests/test_notes_goals.py": 0.5,
- "tests/test_open_stories.py": 0.0,
  "tests/test_own_abilities.py": 0.0,
  "tests/test_own_cults.py": 0.3,
  "tests/test_pack_pins.py": 0.1,

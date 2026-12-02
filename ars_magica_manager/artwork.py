@@ -249,6 +249,8 @@ ICON_NAMES: dict[str, str] = {
     # A custom: the land's lore, a scroll of it.
     "custom": "scroll",
     "threat": "skull",
+    # A story (a tale, a threat or an opportunity): a quill that writes it.
+    "story": "feather",
     "place": "sparkle",
     "enchanted_item": "magic-wand",
     # Time and resources

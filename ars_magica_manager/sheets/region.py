@@ -1,7 +1,7 @@
 """What the Region and a neighbour's sheet show, worked out from the
 saga's records for either front-end: the Region's facts, a list per
-group of neighbours and the covenants the troupe doesn't play, and a
-neighbour's own facts and details."""
+group of neighbours, its Stories and the covenants the troupe doesn't
+play, and a neighbour's own facts and details."""
 
 from __future__ import annotations
 
@@ -14,7 +14,8 @@ from .. import (
     neighbours,
     places,
     references,
-    threats,
+    stories,
+    story_filter,
     tribunal_packages,
     tribunals,
     viewing,
@@ -80,7 +81,7 @@ def facts(saga: Saga, showing: bool = True) -> list[Fact]:
         Fact("Neighbours", standing),
         Fact("Other covenants", str(len(others(saga)))),
         Fact("Next Tribunal", _next_meeting(tribunal)),
-        Fact("Threat due", threat_due(saga)),
+        Fact("Story due", story_due(saga)),
         *(_filter_fact(saga) if showing else []),
     ]
 
@@ -96,23 +97,23 @@ def _soonest(saga: Saga) -> tuple[Neighbour, str] | None:
     due = [
         (found, n)
         for n in saga.neighbours
-        if n.kind == "threat" and (found := threats.due(saga, n)) is not None
+        if stories.is_story(n) and (found := stories.due(saga, n)) is not None
     ]
     if not due:
         return None
-    (_when, words), threat = min(due, key=lambda pair: pair[0])
-    return threat, words
+    (_when, words), story = min(due, key=lambda pair: pair[0])
+    return story, words
 
 
-def threat_due(saga: Saga) -> str:
-    """The threat whose next stage comes soonest: "The Hollow Crown,
+def story_due(saga: Saga) -> str:
+    """The story whose next stage comes soonest: "The Hollow Crown,
     Winter 1220"; "" if none has a dated stage to come."""
     soonest = _soonest(saga)
     return soonest[1] if soonest else ""
 
 
-def due_threat(saga: Saga) -> Neighbour | None:
-    """The threat Threat due names, to open from the Region."""
+def due_story(saga: Saga) -> Neighbour | None:
+    """The story Story due names, to open from the Region."""
     soonest = _soonest(saga)
     return soonest[0] if soonest else None
 
@@ -164,7 +165,7 @@ def kind_text(neighbour: Neighbour) -> str:
     covenant's site, "Dormant" for a threat not yet begun."""
     if places.is_ruin(neighbour):
         return "Ruin"
-    if threats.is_dormant(neighbour):
+    if stories.is_dormant(neighbour):
         return "Dormant"
     return neighbours.kind_of(neighbour).name
 
@@ -218,42 +219,40 @@ def places_grid(saga: Saga) -> Grid:
     )
 
 
-def threats_grid(saga: Saga) -> Grid:
-    """The threats: each one's clock, its next stage and when, and its
-    attitude toward the home covenant (no Detail: the clock takes its
-    room)."""
-    rows = []
-    styles: dict[tuple[int, int], str] = {}
-    for index, found in enumerate(neighbour_filter.shown(saga, "threats")):
-        words, colour = _attitude_cell(saga, found)
-        if colour:
-            styles[(index, 4)] = colour
-        upcoming = (
-            threats.reached(saga, found).next
-            if viewing.storyguide_reads(found)
-            else None
-        )
-        rows.append(
-            [
-                found.name,
-                kind_text(found),
-                threats.clock_text(saga, found),
-                ""
-                if upcoming is None
-                else f"{upcoming['title']}, {threats.when_text(found, upcoming)}".rstrip(
-                    ", "
-                ),
-                words,
-            ]
-        )
+def stories_title(saga: Saga) -> str:
+    """ "Stories (5)", the open ones, or "(2 of 5)" while filtered: of
+    those the list chooses among (the told ones only when asked for)."""
+    shown = len(story_filter.shown(saga))
+    if not story_filter.active(saga):
+        return f"Stories ({shown})"
+    return f"Stories ({shown} of {len(story_filter.pool(saga))})"
+
+
+def stories_grid(saga: Saga) -> Grid:
+    """The Region's Stories the filter lets through: each one's kind,
+    name, state and its next stage due."""
+    rows = [
+        [
+            stories.kind(found).name,
+            found.name,
+            stories.state(found),
+            stories.next_text(saga, found),
+        ]
+        for found in story_filter.shown(saga)
+    ]
+    held = bool(story_filter.every(saga))
+    filtered = story_filter.active(saga) and held
     return Grid(
-        ["Name", "Kind", "Clock", "Next", "Attitude"],
+        ["Kind", "Name", "State", "Next stage due"],
         rows,
         list(range(len(rows))),
-        _empty(saga, "threats", "None yet: add a threat here."),
-        styles,
-        caps=[24, 8, 14, 26, 0],
-        filtered=_filtered(saga, "threats"),
+        NOTHING_MATCHES
+        if filtered
+        else "Every story here is told: the State filter shows them."
+        if held
+        else "None yet: add a tale, a threat or an opportunity here.",
+        caps=[12, 28, 8, 0],
+        filtered=filtered,
     )
 
 
@@ -287,8 +286,6 @@ def group_grid(saga: Saga, group_key: str) -> Grid:
     covenant and detail."""
     if group_key == "places":
         return places_grid(saga)
-    if group_key == "threats":
-        return threats_grid(saga)
     if group_key == "customs":
         return customs_grid(saga)
     rows = []
@@ -362,19 +359,27 @@ def below_fact(saga: Saga, neighbour: Neighbour) -> list[Fact]:
     ]
 
 
+def _unless(hidden: bool, fact: Fact) -> list[Fact]:
+    """`fact`, unless its kind hides it."""
+    return [] if hidden else [fact]
+
+
 def neighbour_facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
     kind = neighbours.kind_of(neighbour)
     where = places.where_text(saga, neighbour.place_id, neighbour.place_level)
     if not kind.attitude:
+        # A kind's facts leave out what its form hides (a story has no
+        # realm, place or keeper; a place no keeper).
         return [
             Fact("Kind", kind.name),
-            Fact("Realm", neighbour.realm or "none"),
-            inside_fact(saga, neighbour, "nowhere entered"),
+            *_unless("realm" in kind.hides, Fact("Realm", neighbour.realm or "none")),
+            *_unless(
+                "where" in kind.hides, inside_fact(saga, neighbour, "nowhere entered")
+            ),
             *connections.lands_fact(saga, neighbour),
-            *(
-                []
-                if sites.is_place(neighbour)
-                else [ruler_fact(saga, neighbour, "Kept by", "(not named)")]
+            *_unless(
+                "ruler" in kind.hides or sites.is_place(neighbour),
+                ruler_fact(saga, neighbour, "Kept by", "(not named)"),
             ),
             Fact("Book", kind.book or "core rules"),
             *connections.links_back(saga, neighbour),
@@ -470,8 +475,6 @@ def card_facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
         ]
     words, _colour = _attitude_cell(saga, neighbour)
     facts = [Fact("Attitude", words)] if words else []
-    if threats.is_threat(neighbour) and (clock := threats.clock_text(saga, neighbour)):
-        facts.append(Fact("Clock", clock))
     ruler = ruler_fact(saga, neighbour, "Ruler", "")
     if ruler.value:
         facts.append(ruler)
@@ -566,7 +569,7 @@ def by_place(saga: Saga) -> list[PlaceRow]:
         inside.setdefault(parent, []).append(found)
     resting: dict[str, list[Neighbour | Covenant | Creature]] = {}
     nowhere: list[Neighbour | Covenant | Creature] = []
-    for record in viewing.shown(saga.neighbours):
+    for record in viewing.shown(neighbours.listed(saga.neighbours)):
         if sites.is_place(record):
             continue
         if record.place_id in known:

@@ -5,27 +5,39 @@ from __future__ import annotations
 
 import json
 import os
-import re
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, is_dataclass
 from dataclasses import fields as dataclass_fields
 from pathlib import Path
 from typing import Any, cast
 
-from . import __version__, catalog, evening, incoming, laboratories, paths, shapes
+from . import (
+    __version__,
+    catalog,
+    evening,
+    ids,
+    incoming,
+    laboratories,
+    paths,
+    shapes,
+    stories,
+    story_lines,
+)
 from .files import held_lock, write_atomic
 from .merge import merge
 from .models import Saga
 from .rules import siege as siege_rules
+from .story_kinds import old_threat_ids
+
+#: The record makers name ids through storage (the rules are in ids.py).
+slugify = ids.slugify
+generate_unique_id = ids.generate_unique_id
 
 
 def sagas_dir() -> Path:
     """The folder of saga files, in the data folder in use."""
     return paths.data_dir() / paths.SAGAS
-
-
-_SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
 def exports_dir() -> Path:
@@ -42,35 +54,6 @@ def portraits_dir() -> Path:
 def maps_dir() -> Path:
     """Where a map's picture is copied when it is chosen (atlas.py)."""
     return paths.data_dir() / paths.MAPS
-
-
-#: The most of a name an id made from it keeps: more than any shipped id
-#: needs, and short enough that an id built around one
-#: ("labtext_longevity_<id>_<hex>") stays a plain id (shapes.PLAIN_ID).
-SLUG_LENGTH = 120
-
-
-def slugify(text: str) -> str:
-    slug = _SLUG_RE.sub("_", text.strip().lower()).strip("_")
-    return slug[:SLUG_LENGTH].rstrip("_") or "id"
-
-
-def generate_unique_id(name: str, existing_ids: Iterable[str]) -> str:
-    """A slug derived from `name`, disambiguated against `existing_ids`.
-
-    Used for saga ids (checked against ids on disk) and for covenant/
-    character/laboratory/book ids (checked against ids already in that
-    saga) -- anywhere we need a filesystem- and JSON-key-safe id from a
-    human-entered name.
-    """
-    base = slugify(name)
-    existing = set(existing_ids)
-    if base not in existing:
-        return base
-    suffix = 2
-    while f"{base}_{suffix}" in existing:
-        suffix += 1
-    return f"{base}_{suffix}"
 
 
 def generate_saga_id(name: str) -> str:
@@ -469,6 +452,7 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
     ValueError, naming the field, for data of the wrong shape."""
     shapes.check_raw(data, Saga, strict=strict)
     assert isinstance(data, dict)  # check_raw refuses anything else
+    threats = old_threat_ids(data.get("neighbours"))
     saga = Saga.from_dict(
         cast(dict[str, Any], data), lab_feature_names=catalog.lab_feature_names()
     )
@@ -479,6 +463,13 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
         # A whole wall's measure and the next supplies roll's day, for
         # sieges saved before either was kept.
         siege_rules.migrate(siege)
+    # Open Story Events saved before stories were records start stories.
+    story_lines.convert(saga)
+    # A threat saved before stories were records: its antagonist, typed,
+    # becomes the record of that name, if one alone has it.
+    for story in saga.neighbours:
+        if story.id in threats:
+            stories.link_typed_lead(saga, story)
     shapes.check_built(saga)
     return saga
 

@@ -77,6 +77,7 @@ from .models import (
 )
 from .picture_files import HANDOUTS, MAPS, PORTRAITS, kind, safe_name
 from .seat_view import seat_view
+from .story_kinds import STORY
 
 FORMAT = "armarius-export"
 #: The labels an import accepts: exports made before the app was Armarius
@@ -1126,6 +1127,9 @@ _MAPPED_BY_HAND: frozenset[tuple[type, str]] = frozenset(
         (Character, "lab_text_access"),
         (Possession, "lab_id"),
         (Possession, "location_id"),
+        # A Handout's story, which may name an older Story Event's line
+        # (_plan_handouts).
+        (Handout, "story_id"),
     }
 )
 
@@ -1167,6 +1171,11 @@ def _plan_covenants(job: _Import) -> None:
         # whose magus isn't here goes (a seal is a magus's, not a name), an
         # inhabitant stays as a person with no sheet.
         _relink(job, covenant)
+        # A Diary line's story, kept as history (record_links): one the
+        # file brings follows its new id; any other (an older line's Story
+        # Event id) stays as it was.
+        for entry in covenant.diary:
+            entry.story_id = job.link(NEIGHBOUR, entry.story_id) or entry.story_id
         for held in covenant.boons_hooks:
             held.vf_id = job.entry(held.vf_id)
         kept = []
@@ -1430,10 +1439,13 @@ def _plan_calendar(job: _Import) -> None:
         job.plan.calendar.append(entry)
 
 
-def _story_ids(saga: Saga, covenants: Iterable[Covenant]) -> set[str]:
-    """The ids of the stories in the covenants' Diaries, the saga's own
-    and those the import adds."""
-    return {
+def _story_ids(
+    saga: Saga, covenants: Iterable[Covenant], neighbours: Iterable[Neighbour]
+) -> set[str]:
+    """The ids of the stories, the saga's own and those the import adds:
+    story records, and lines told before stories were records in the
+    covenants' Diaries."""
+    return {n.id for n in [*saga.neighbours, *neighbours] if n.kind == STORY} | {
         entry.id
         for covenant in [*saga.covenants, *covenants]
         for entry in covenant.diary
@@ -1447,7 +1459,7 @@ def _plan_handouts(job: _Import) -> None:
     when that story is here. A pack's Handout the saga already has one of
     the same title of is skipped."""
     ids = _Ids(h.id for h in job.target.handouts)
-    stories = _story_ids(job.target, job.plan.covenants)
+    stories = _story_ids(job.target, job.plan.covenants, job.plan.neighbours)
     for handout in job.source.handouts:
         title = handout.title or "(untitled)"
         if job.match and any(h.title == handout.title for h in job.target.handouts):
@@ -1462,8 +1474,10 @@ def _plan_handouts(job: _Import) -> None:
         where = {n.id for n in [*job.target.neighbours, *job.plan.neighbours]}
         if handout.place_id not in where:
             handout.place_id = ""
-        if handout.story_id not in stories:
-            handout.story_id = ""
+        # Its story follows a new id; an older one naming a Story Event's
+        # line is kept while that line is here.
+        story = job.link(NEIGHBOUR, handout.story_id) or handout.story_id
+        handout.story_id = story if story in stories else ""
         job.plan.handouts.append(handout)
 
 

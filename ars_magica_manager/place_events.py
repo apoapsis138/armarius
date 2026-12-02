@@ -37,7 +37,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Required, TypedDict, cast
 
-from . import places, table_rolls, threats, viewing, vis_sites
+from . import places, stories, table_rolls, viewing, vis_sites
 from .commands import Command, Confirm, Refuse, SectionOps
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -90,7 +90,7 @@ def threat_of(saga: Saga, trigger: Trigger) -> Neighbour | None:
     if not wanted:
         return None
     found = saga.neighbour(wanted)
-    return found if found is not None and threats.tied(found) else None
+    return found if found is not None and stories.tied(found) else None
 
 
 def steps(trigger: Trigger) -> int:
@@ -220,7 +220,7 @@ def trigger_fields(
     saga: Saga, _place: Neighbour, entry: Trigger | None
 ) -> list[DialogField]:
     e = entry or {}
-    clocks = [(n.name, n.id) for n in saga.neighbours if threats.tied(n)]
+    clocks = [(n.name, n.id) for n in saga.neighbours if stories.tied(n)]
     return [
         DialogField(
             "name",
@@ -483,9 +483,9 @@ def _roll(die: str, rng: random.Random, saga: Saga) -> tuple[int, bool, str]:
 def _threat_stage(saga: Saga, record: Neighbour) -> str | None:
     """The title of the stage a threat has reached, which a roll on its
     table colours; None for another kind, or a threat at no stage yet."""
-    if not threats.is_threat(record):
+    if not stories.is_story(record):
         return None
-    stage = threats.reached(saga, record).current
+    stage = stories.reached(saga, record).current
     return stage["title"] if stage is not None else None
 
 

@@ -1602,7 +1602,17 @@ class CovenantPage(QWidget):
                             lambda row: take_up_forms.offered(
                                 self.saga, COV_DIARY_TAB, row, covenant
                             ),
-                        )
+                        ),
+                        (
+                            take_up_forms.OPEN_STORY,
+                            "story",
+                            lambda row: take_up_forms.open_story(
+                                self.saga, covenant, row
+                            ),
+                            lambda row: take_up_forms.opens_story(
+                                self.saga, covenant, row
+                            ),
+                        ),
                     ],
                 ),
             ),

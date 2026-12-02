@@ -182,7 +182,6 @@ MENU_GLOSSES = {
     "world-turns": "the yearly step",
     "take-up-tale": "pick a story up again",
     "close-chapter": "what a story chapter gave",
-    "grow-story": "turn a story into a threat",
     "threat-delay": "move a threat's timing",
     "region": "the world beyond the covenants",
     "saga-atlas": "maps",

@@ -38,6 +38,7 @@ from typing import Any
 
 from ...models import Creature, Neighbour
 from ...rules.sites import PLACE
+from ...story_kinds import STORY
 from ..builder import (
     Builder,
     characteristics,
@@ -1322,7 +1323,7 @@ def _link_saga(b: Builder) -> None:
         **{c.name: ("characters", c) for c in b.saga.characters},
         **{c.name: ("creatures", c) for c in b.saga.creatures},
     }
-    stories = {n.name: n for n in b.saga.neighbours if n.kind == "threat"}
+    stories = {n.name: n for n in b.saga.neighbours if n.kind == STORY}
     for story, cast in CAST:
         for name in cast:
             kind, person = people[name]

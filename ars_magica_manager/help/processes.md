@@ -422,11 +422,11 @@ Before anything is applied, Advance Season asks the storyguide about each experi
 - A modified effect can also change the creation's **Range**, **Duration** or **Target**, or its **Potency** in steps. The level never changes and no requisite is added. A fatal flaw is marked on the creation.
 - **Discovery**: the Ability (15 xp) or Art the experience goes to.
 - **A special result or story event** (a 9):
-  - **A story event** is written in the laboratory's and the covenant's Diaries as an open story.
+  - **A story event** is written in the laboratory's Diary, and becomes a Tale concerning the magus in the Region's [Stories](help:section-region-stories), its Story Event in the covenant's Diary.
   - **The creation changed** is described and kept with the creation's experimental effects.
   - **Extra vis** asks for the effect's magnitude plus the risk modifier in pawns of the project's Technique or Form vis. Without them, or with more than the magus can handle in a season, the season is a Complete Failure.
   - **A spell as well** opens a spell form next, for a spell of the same Technique and Form up to half the Lab Total, which the magus learns with a Lab Text.
-- **The Disaster** with 5 or more zeroes: the laboratory destroyed (Deformed and Unstable, and the magus Incapacitated), or a story threatening the whole covenant.
+- **The Disaster** with 5 or more zeroes: the laboratory destroyed (Deformed and Unstable, and the magus Incapacitated), or a story threatening the whole covenant, a Threat concerning the covenant in the Region's Stories.
 - **Take the Discovery**: when seeking an Arcane Discovery, the risk modifier could move the roll onto 10. A roll card then shows the die and the risk, where the roll landed on the chart, and the chance a stabilization would then succeed, since it repeats the same move. The roll's own result stands either way.
 
 Every chart roll of 0 rolls botch dice: 1, plus the risk modifier, plus the laboratory's aura (the one its Lab Total uses), less Cautious Sorcerer's, less the laboratory's Safety. A negative Safety adds dice. On a 12 or more, each further roll is a stress die plus the risk modifier, with the same botch dice, stabilizing too. After ten 12s in a row the storyguide rolls the rest.
@@ -1153,7 +1153,7 @@ A pack's Tribunals and covenants always come in, since they're what the rest han
 - **Code, cases and fines**: each Tribunal's Peripheral Code, docket and fines.
 - **The history**: each Tribunal's Diary, each covenant's Diary (where a pack with no Tribunal keeps its history), and the calendar entries.
 
-Then each of the pack's stories (its threats) that this saga doesn't already have is a **Begin** tick, shown while the mundane world is ticked. A story left unticked comes in **dormant**. It's listed among the Region's Threats as Dormant, reaches no stage, and nothing of it comes due until **Begin This Story**, on its page, starts it.
+Then each of the pack's stories (its threats) that this saga doesn't already have is a **Begin** tick, shown while the mundane world is ticked. A story left unticked comes in **dormant**. It's listed among the Region's Stories as Dormant, reaches no stage, and nothing of it comes due until **Begin This Story**, on its page, starts it.
 
 If the saga already has one of the pack's stories, told differently, as the Fifth Crusade is in the Cradle and Nile packs, a **Use this book's** tick asks which to keep. Left unticked, the saga keeps its own.
 
@@ -1205,31 +1205,30 @@ Open it from **Import** in the saga page's Saga Management chapter, then Spells.
 # Delay or Hasten
 <!-- help: threat-delay -->
 
-Something the troupe did, or failed to do, pushes a threat later or brings it sooner, without editing each stage.
+Something the troupe did, or failed to do, pushes a story moving on its own later or brings it sooner, without editing each stage. A story that waits for the troupe has nothing to delay.
 
-- **A threat moving by fixed dates**: give the seasons later, or below 0 for sooner. Every stage still to come moves by that much. The dates you typed stay as they are, and the threat's Edit shows the delay so far in Delayed by. A stage already marked Happened, Stopped or Turned doesn't move.
-- **A threat moving along a track or an omen count**: give the steps back, or below 0 to move it on. Its position can't go below 0.
+- **A story moving by dates**: give the seasons later, or below 0 for sooner. Every stage still to come moves by that much. The dates you typed stay as they are, and the story's Edit shows the delay so far in Delayed by. A stage already marked as come or kept doesn't move.
+- **A story moving along a track or by an omen count**: give the steps back, or below 0 to move it on. Its position can't go below 0.
 
 **You type:** how far, and why.
 
-**The app works out:** the new dates or position, and a line in the threat's [Diary](help:tab-nb-threat-diary) saying what moved it and why. To undo it, Delay or Hasten again the other way, or Edit the threat.
+**The app works out:** the new dates or position, and a line in the story's [Diary](help:tab-nb-threat-diary) saying what moved it and why. To undo it, Delay or Hasten again the other way, or Edit the story.
 
-**See also:** [A threat](help:tab-nb-threat), [How to set up a threat's clock](help:guide-threat-clock)
+**See also:** [A story](help:tab-nb-story), [How to set up a story's clock](help:guide-threat-clock)
 
 # Take Up the Tale
 <!-- help: take-up-tale -->
 
 The troupe picks a story up again. Each chapter records what the troupe did, met or avoided, dated by season, so the Diary keeps a record of each time.
 
-- **On an open story**, from a covenant's Diary, the Region's [Open Stories](help:section-region-stories) or [Needs You](help:section-attention). The chapter is an entry of its own in the same covenant's Diary, of the category Chapter, naming its story. A story grown into a threat is taken up on the threat instead.
-- **On a threat**, from its page's More or a threat's row on Needs You. The chapter goes in the threat's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
-- **How the Tale Ended**: marking an open story Resolved asks for its last chapter, on the same form. Cancel leaves it resolved with none.
+- **On a story**, from its page's More, its row in the Region's [Stories](help:section-region-stories), a covenant's Diary line naming it, or its row on [Needs You](help:section-attention). A dormant story is begun first (Begin This Story), and a told one is taken up no more.
+- **How the Tale Ended**: **Resolve**, on a story's page's More, marks the story **Told** and asks for its last chapter, on the same form. Cancel leaves it told with none. A told story leaves the Region's Stories unless its State filter asks for told stories.
 
-**You type:** the year and season, this one unless you change it, and what the troupe did. On a story, also give who **Went** and the **Days it took**. Who went is ticked for you from who played whom at the [Session](help:tab-content-sessions) at hand. A threat's chapter asks for neither.
+**You type:** the year and season, this one unless you change it, what the troupe did, who **Went** and the **Days it took**. Who went is ticked for you from who played whom at the [Session](help:tab-content-sessions) at hand.
 
-**The app works out:** the chapter's Diary entry. The story's or threat's details then list its chapters, oldest first, with who went each time, and a grown story's chapters go on into its threat's. A chapter with a cast goes on to its aftermath, [Close the Chapter](help:close-chapter). Cancel there leaves it open, to close later from Needs You.
+**The app works out:** the chapter, in the story's [Diary](help:tab-nb-threat-diary) and in each troupe covenant's Diary, of the category Chapter, naming its story. Who went is kept on the chapter in the story's home covenant, the one whose Diary started it. A chapter with a cast goes on to its aftermath, [Close the Chapter](help:close-chapter), asked once. Cancel there leaves it open, to close later from Needs You. Resolve marks the story's Story Event lines Resolved too, so a Hook's or Boon's Build Points count.
 
-**See also:** [How to follow a story from its start to a threat](help:guide-story-hook), [Diary tab](help:tab-cov-diary), [Close the Chapter](help:close-chapter)
+**See also:** [How to run a story](help:guide-story-hook), [Diary tab](help:tab-cov-diary), [Close the Chapter](help:close-chapter)
 
 # Close the Chapter
 <!-- help: close-chapter -->
@@ -1251,17 +1250,6 @@ What a chapter of a story gave the characters who went (DE pp. 376-377, Adventur
 Confidence and noteworthy deeds stay with each character's End of Session. Marking a Session Played reminds you of its chapters not yet closed.
 
 **See also:** [Take Up the Tale](help:take-up-tale), [Sessions](help:tab-content-sessions)
-
-# Grow into a Threat
-<!-- help: grow-story -->
-
-An open story the troupe left alone becomes a threat of the Region, a story that grows on its own (see [A threat](help:tab-nb-threat)).
-
-**You type:** the threat's name (the story's, unless you change it), its antagonist, and how it moves, by fixed dates, a track or an omen count. Say too whether it begins now or waits, dormant, until Begin This Story.
-
-**The app works out:** the threat, with the story's words as its summary and a link to the covenant whose Diary kept the story. The story is marked **Grown into a threat**, so it leaves Open Stories, and the threat's Diary says where it came from. Add its stages on its page.
-
-**See also:** [Open Stories](help:section-region-stories), [How to follow a story from its start to a threat](help:guide-story-hook)
 
 # Host for Players
 <!-- help: host-for-players-window -->

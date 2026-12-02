@@ -13,15 +13,14 @@ from ars_magica_manager import (
     references,
     scenes,
     section_verbs,
+    story_lines,
     viewing,
 )
 from ars_magica_manager.models import (
-    STORY_EVENT,
     AtlasMap,
     Casting,
     Character,
     Covenant,
-    CovenantDiaryEntry,
     Creature,
     Neighbour,
     Player,
@@ -61,11 +60,7 @@ def _saga() -> Saga:
         Neighbour(id="otto", name="Count Otto", kind="lord"),
     ]
     saga.maps = [AtlasMap(id="m", name="The Rhine", picture="rhine.png")]
-    saga.covenants[0].diary = [
-        CovenantDiaryEntry(
-            1220, name="The Black Tower", category=STORY_EVENT, status="Open"
-        )
-    ]
+    story_lines.make(saga, saga.covenants[0], "The Black Tower", when=(1220, "Spring"))
     tonight = Session(
         "tonight", real_date="2026-11-21", castings=[Casting("ana", "aelfric")]
     )
@@ -162,6 +157,8 @@ def test_regulars_are_actors_characters_creatures_and_lords():
         "characters:gus",
         "creatures:wolf",
         "neighbours:otto",
+        # A story is an actor as a threat was.
+        "neighbours:the_black_tower",
     ]
     scene = _add_scene(saga, regulars=["characters:gus", "creatures:wolf"])
     assert scenes.actor_names(saga, scene.regulars) == ["Gus", "Grey Wolf"]
@@ -202,7 +199,7 @@ def test_a_scene_takes_a_story_a_map_and_what_to_show():
         saga, story=story, picture="rhine.png", to_show=["maps:m", "neighbours:otto"]
     )
     entry = saga.covenants[0].diary[0]
-    assert entry.id and scene.story_id == entry.id
+    assert entry.story_id and scene.story_id == entry.story_id
     assert scene.picture == "rhine.png"
     assert scene.to_show == ["maps:m", "neighbours:otto"]
     assert (record_links.MAPS, "rhine.png") in record_links.pictures(saga)

@@ -145,6 +145,7 @@ from .covenant import CLAUSE_BROKEN as CLAUSE_BROKEN
 from .covenant import CLAUSE_IN_FORCE as CLAUSE_IN_FORCE
 from .covenant import CLAUSE_STATUSES as CLAUSE_STATUSES
 from .covenant import COVENANT_DIARY_CATEGORIES as COVENANT_DIARY_CATEGORIES
+from .covenant import GROWN_INTO_A_THREAT as GROWN_INTO_A_THREAT
 from .covenant import PERSONAL_PRIVILEGES as PERSONAL_PRIVILEGES
 from .covenant import PRIVILEGES as PRIVILEGES
 from .covenant import STANDING_ASSOCIATE as STANDING_ASSOCIATE

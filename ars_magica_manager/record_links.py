@@ -35,7 +35,7 @@ import copy
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import MISSING, dataclass, field, fields, is_dataclass
 from functools import cache
-from typing import Any, get_args, get_origin, get_type_hints
+from typing import Any, cast, get_args, get_origin, get_type_hints
 
 from .models import (
     Agent,
@@ -87,6 +87,7 @@ from .models import (
     SceneUse,
     SeasonPlan,
     SeasonRecordLine,
+    Secret,
     Session,
     Ship,
     Siege,
@@ -120,6 +121,8 @@ PICTURES = "pictures"
 PICTURE_FOLDERS: tuple[str, ...] = (PORTRAITS, MAPS, HANDOUTS)
 #: The saga's Scenes library (scenes.py).
 SCENES = "scenes"
+#: A record's Secret, by its id (Secret.id): it goes with its record.
+SECRETS = "secrets"
 #: What a Scene's actors may be, as "kind:id": who can rule a neighbour
 #: (references.RULER_KINDS, which sits a layer above; a test keeps the
 #: two the same).
@@ -135,6 +138,17 @@ SHOWABLE: tuple[str, ...] = (
     NEIGHBOURS,
     CREATURES,
     MAPS_KIND,
+)
+
+#: What a story's lead may name, as "kind:id": a record a story's
+#: Involves can link that has a page (references.LINK_KINDS's kinds).
+LEADS: tuple[str, ...] = (
+    CHARACTERS,
+    COVENANTS,
+    LABORATORIES,
+    FAMILIARS,
+    NEIGHBOURS,
+    CREATURES,
 )
 
 #: What becomes of a field when the record it names is deleted.
@@ -153,7 +167,9 @@ SINGULAR: Mapping[str, str] = {
 LINK_KIND: Mapping[str, str] = {
     "characters": CHARACTERS,
     "covenants": COVENANTS,
+    "laboratories": LABORATORIES,
     "familiars": FAMILIARS,
+    "neighbours": NEIGHBOURS,
     "places": NEIGHBOURS,
     "creatures": CREATURES,
     "books": BOOKS,
@@ -306,6 +322,9 @@ def _dict_key_slots(values: dict[str, Any]) -> list[Slot]:
 
 def _key_slot(values: dict[str, Any], key: str) -> list[Slot]:
     found = values.get(key)
+    if isinstance(found, list):
+        # A list kept under the key (a story's concerns): each goes alone.
+        return _list_slots(cast(list[Any], found))
     if not isinstance(found, str) or not found:
         return []
     return [
@@ -325,11 +344,17 @@ def _row_slots(rows: list[Any], key: str) -> list[Slot]:
     def take(row: dict[str, Any]) -> Callable[[], None]:
         return lambda: rows.__setitem__(slice(None), [r for r in rows if r is not row])
 
-    return [
-        Slot(row[key], put(row), take(row), alone=False)
-        for row in rows
-        if isinstance(row, dict) and isinstance(row.get(key), str) and row[key]
-    ]
+    found: list[Slot] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        value = row.get(key)
+        if isinstance(value, list):
+            # A row naming several (a stage's Secrets): each goes alone.
+            found += _list_slots(value)
+        elif isinstance(value, str) and value:
+            found.append(Slot(value, put(row), take(row), alone=False))
+    return found
 
 
 def _f(name: str, *kinds: str, noun: str | tuple[str, str], **how: Any) -> LinkField:
@@ -479,6 +504,16 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
         ),
         _f("cast", CHARACTERS, noun=_of("diary line", "diary lines", "cast", "casts")),
         _f("session_id", SESSIONS, noun=_of("Chapter", "Chapters", "Session")),
+        # The story a Story Event starts or a Chapter is of: history, kept
+        # when the story goes (so the load move never makes it again); an
+        # import maps it itself (transfer), as an older line's may name a
+        # Story Event's id rather than a story.
+        _f(
+            "story_id",
+            NEIGHBOURS,
+            noun=_of("diary line", "diary lines", "story", "stories"),
+            on_delete=KEEP,
+        ),
     ),
     # -- laboratories, books, devices --
     Laboratory: (
@@ -543,6 +578,32 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             "details", COVENANTS, noun=_of(*_NEIGHBOUR, "claimant"), within="claimed_by"
         ),
         _f("details", TRIBUNALS, noun=_of(*_NEIGHBOUR, "Tribunal"), within="tribunal"),
+        # A story's lead: "kind:id" of a record, or a name typed.
+        _f(
+            "details",
+            *LEADS,
+            noun=_of("story", "stories", "lead"),
+            on_delete=NAME,
+            prefixed=True,
+            within="lead",
+        ),
+        # Who a story concerns ("kind:id", or "region": no record) and the
+        # covenant whose Diary started it (stories.CONCERNS, stories.HOME).
+        _f(
+            "details",
+            CHARACTERS,
+            LABORATORIES,
+            COVENANTS,
+            noun=_of("story", "stories", "concern"),
+            prefixed=True,
+            within="concerns",
+        ),
+        _f(
+            "details",
+            COVENANTS,
+            noun=_of("story", "stories", "home covenant"),
+            within="covenant",
+        ),
         _f(
             "details",
             CHARACTERS,
@@ -555,8 +616,19 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             within="roster",
             row_key="who",
         ),
+        # The Secrets a story's stage Gives away (stories.GIVES_AWAY).
+        _f(
+            "details",
+            SECRETS,
+            noun=("Secret a stage gives away", "Secrets stages give away"),
+            on_delete=DROP,
+            within="stages",
+            row_key="gives_away",
+        ),
     ),
     Creature: (_place("creature", "creatures"), _storyguide("creature", "creatures")),
+    # A Secret's stories: it stops being a tied line of one deleted.
+    Secret: (_f("part_of", NEIGHBOURS, noun="tied line", on_delete=DROP),),
     Agent: (_f("neighbour_id", NEIGHBOURS, noun=_of("agent", "agents", "neighbour")),),
     Attitude: (_f("covenant_id", COVENANTS, noun="attitude", on_delete=DROP),),
     Favour: (
@@ -753,6 +825,7 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             prefixed=True,
         ),
         _f("picture", PICTURES, noun="Scene picture", on_delete=KEEP, folder=MAPS),
+        _f("story_id", NEIGHBOURS, noun=_of("Scene", "Scenes", "story", "stories")),
     ),
     # -- a written Handout: who found it and where keep their names --
     Handout: (
@@ -770,6 +843,7 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             on_delete=NAME,
             name_into="place_name",
         ),
+        _f("story_id", NEIGHBOURS, noun=_of("Handout", "Handouts", "story")),
     ),
     HandoutPicture: (
         _f(
@@ -989,12 +1063,15 @@ def pointing_at(saga: Saga, kind: str, record_id: str) -> list[Pointer]:
 def links_naming(saga: Saga, link_kind: str, record_id: str) -> list[Pointer]:
     """The Links a person typed in to the record `record_id`, of the Link
     kind `link_kind` ("places" for a place), each with the record keeping
-    it. Only a Link saying that kind counts: one with no kind, or some
-    other word, isn't to this record, whatever its id."""
+    it. Only a Link saying a kind kept in the same saga list counts (a
+    place's Links may say "places" or "neighbours", both neighbours): one
+    with no kind, or some other word, isn't to this record, whatever its
+    id."""
+    kind = LINK_KIND[link_kind]
     return [
         p
-        for p in pointing_at(saga, LINK_KIND[link_kind], record_id)
-        if isinstance(p.entry, Link) and p.entry.kind == link_kind
+        for p in pointing_at(saga, kind, record_id)
+        if isinstance(p.entry, Link) and LINK_KIND.get(p.entry.kind) == kind
     ]
 
 
@@ -1026,11 +1103,20 @@ Delete = Callable[[Saga, Any], list[Change]]
 def forget(saga: Saga, kind: str, *records: Any) -> list[Change]:
     """Once `records` (of `kind`) are taken out of the saga: every value
     that names one is dropped, cleared or turned into its name, as LINKS
-    says; history stays. One walk of the saga, however many. Returns
-    what it changed."""
+    says; history stays. One walk of the saga, however many, and one
+    more for the records' Secrets, which go with them. Returns what it
+    changed."""
     names = {r.id: getattr(r, "name", "") for r in records if r.id}
     if not names:
         return []
+    changes = _forget(saga, kind, names)
+    secrets = [s for r in records for s in getattr(r, "secrets", None) or ()]
+    if secrets and kind != SECRETS:
+        changes += forget(saga, SECRETS, *secrets)
+    return changes
+
+
+def _forget(saga: Saga, kind: str, names: dict[str, str]) -> list[Change]:
     todo = list(_naming(saga, kind, set(names)))
     dropped: list[Any] = []
     changes: list[Change] = []

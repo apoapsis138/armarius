@@ -17,11 +17,9 @@ from typing import Any
 
 from . import (
     memberships,
-    open_stories,
     places,
     record_links,
     references,
-    story_chapters,
     viewing,
 )
 from .models import (
@@ -35,6 +33,7 @@ from .models import (
 )
 from .references import Fact, Ref
 from .rules import sites
+from .stories import is_story
 from .tribunal_packages import rhine
 
 #: The sheets that show a Connections section.
@@ -45,10 +44,11 @@ def link_kind(record: Any) -> str | None:
     """The kind a Link to `record` has (models.LINK_KINDS), or None for
     a record no Link points at."""
     if isinstance(record, Neighbour):
-        return "places" if sites.is_place(record) else None
+        return "places" if sites.is_place(record) else "neighbours"
     return {
         Character: "characters",
         Covenant: "covenants",
+        Laboratory: "laboratories",
         Creature: "creatures",
         Familiar: "familiars",
     }.get(type(record))
@@ -87,8 +87,29 @@ def member_of(saga: Saga, record: Any) -> list[Fact]:
 
 
 def linked_from(saga: Saga, record: Any) -> list[Fact]:
-    """Every other record whose Links include `record`."""
-    return _named("Linked from", _linking(saga, record))
+    """Every other record whose Links include `record`, but the stories:
+    those are In stories."""
+    found = [(r, note) for r, note in _linking(saga, record) if not is_story(r)]
+    return _named("Linked from", found)
+
+
+def in_stories(saga: Saga, record: Any) -> list[Fact]:
+    """Every story that Involves `record` (a Link on the story), each
+    with that Link's note; a story the reader doesn't know of is left
+    out. Only the stories' own Links are read, not the whole saga."""
+    kind = link_kind(record)
+    if kind is None:
+        return []
+    saga_kind = record_links.LINK_KIND[kind]
+    found = [
+        (story, link.note)
+        for story in saga.neighbours
+        if is_story(story) and story is not record
+        for link in story.links
+        if link.target_id == record.id
+        and record_links.LINK_KIND.get(link.kind) == saga_kind
+    ]
+    return _named("In stories", found)
 
 
 def storyguide_fact(saga: Saga, record: Any) -> list[Fact]:
@@ -102,12 +123,13 @@ def storyguide_fact(saga: Saga, record: Any) -> list[Fact]:
 
 def links_back(saga: Saga, record: Any) -> list[Fact]:
     """Who runs it as storyguide, the factions `record` is a member of,
-    then every other record whose Links include it: a neighbour's or
-    creature's page."""
+    every other record whose Links include it, then the stories it is
+    in: a neighbour's or creature's page."""
     return (
         storyguide_fact(saga, record)
         + member_of(saga, record)
         + linked_from(saga, record)
+        + in_stories(saga, record)
     )
 
 
@@ -192,8 +214,7 @@ QUERIES: tuple[Callable[[Saga, Any], list[Fact]], ...] = (
     member_of,
     rules_facts,
     linked_from,
-    open_stories.facts,
-    story_chapters.facts,
+    in_stories,
 )
 
 

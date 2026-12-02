@@ -17,16 +17,15 @@ from ars_magica_manager import (
     references,
     show_copy,
     shows,
+    story_lines,
     table_rules,
     viewing,
 )
 from ars_magica_manager.models import (
-    STORY_EVENT,
     AtlasMap,
     Casting,
     Character,
     Covenant,
-    CovenantDiaryEntry,
     Player,
     Saga,
     Secret,
@@ -62,12 +61,10 @@ def _begun() -> tuple[Saga, Session, chronicle.Chronicle]:
         ),
         Covenant(id="f", saga_id="fengheld", name="Fengheld", played=True),
     ]
-    saga.covenants[1].diary = [
-        CovenantDiaryEntry(
-            1220, name="The Black Tower", category=STORY_EVENT, status="Open"
-        )
-    ]
-    saga.covenants[1].diary[0].id = "tower"
+    tower, line = story_lines.make(
+        saga, saga.covenants[1], "The Black Tower", when=(1220, "Spring")
+    )
+    tower.id = line.story_id = "tower"
     saga.characters = [
         Character(id="aelfric", name="Aelfric", type="magus"),
         Character(id="brigit", name="Brigit", type="companion"),
@@ -373,12 +370,8 @@ def test_a_story_of_a_covenant_the_troupe_doesnt_play_isnt_offered() -> None:
     """The host's rule is the form's: open stories of the troupe's
     covenants only."""
     saga, session, _book = _begun()
-    hidden = saga.covenants[0]
-    hidden.diary = [
-        CovenantDiaryEntry(1220, name="Their Plot", category=STORY_EVENT, status="Open")
-    ]
-    hidden.diary[0].id = "plot"
-    call = chronicle.ShowCall("Hilda", _hilda_ref(), story_id="plot")
+    plot, _line = story_lines.make(saga, saga.covenants[0], "Their Plot")
+    call = chronicle.ShowCall("Hilda", _hilda_ref(), story_id=plot.id)
 
     assert shows.why_not_show(saga, session, call, HOST) == "That story isn't open."
 

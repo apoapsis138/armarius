@@ -15,7 +15,7 @@ The eras are the covenant's own list (a name and the year each begins);
 with none, the history is told before and after its founding. The rows
 from the current season on are always "Now and ahead".
 
-Pattern: Adapter + Iterator, as open_stories gathers Story Events: each
+Pattern: Adapter + Iterator: each
 source's entries are turned into one Row, and one function gathers and
 sorts them; the tab is a KindTab (the kind tabs' Strategy), drawn by
 each front-end's kind-tab code, as the covenant's Manors and Projects

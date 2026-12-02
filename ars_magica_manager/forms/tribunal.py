@@ -955,5 +955,5 @@ def tribunal_ops(saga: Saga, tribunal: Tribunal) -> dict[str, SectionOps]:
     for extra in tribunal_packages.of(tribunal).lists:
         ops[extra.section_id] = extra.ops(saga, tribunal)
     ops.update(meeting.ops(saga, tribunal))
-    ops.update(secrets_ops(tribunal))
+    ops.update(secrets_ops(saga, tribunal))
     return ops

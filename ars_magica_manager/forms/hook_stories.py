@@ -1,7 +1,8 @@
 """More's Suggest a Story on a covenant's Hooks: a Hook proposes a story
-drawn from it, which the storyguide accepts or not. Accepted, it is an
-open Story Event in the covenant's Diary, linked to the Hook, and an entry
-on Ahead in the season it is set for.
+drawn from it, which the storyguide accepts or not. Accepted, it is a
+Tale in the Region's Stories, with its Story Event line in the
+covenant's Diary linked to the Hook, and an entry on Ahead in the season
+it is set for.
 
 The suggestion is made from the Hook as the saga records it (its name,
 the detail and description typed on it, else the catalog's text): the
@@ -13,16 +14,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import catalog
+from .. import catalog, story_lines
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import (
     SEASONS,
-    STORY_EVENT,
     CalendarEntry,
     Covenant,
-    CovenantDiaryEntry,
     Saga,
     VirtueFlawInstance,
     next_season,
@@ -102,8 +101,8 @@ def live(covenant: Covenant) -> Any:
         _, said = suggestion(hook)
         return (
             f"[$label]From the Hook[/] {escape(_name(hook))}\n{escape(said)}\n\n"
-            "[dim]Accepted, it is an open Story Event in the Diary, linked to the "
-            "Hook, and on Ahead in its season.[/]"
+            "[dim]Accepted, it is a Tale in the Region's Stories, its Story "
+            "Event in the Diary linked to the Hook, and on Ahead in its season.[/]"
         )
 
     return inspect
@@ -116,23 +115,22 @@ def apply(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> list[str]:
     _, said = suggestion(hook)
     season = str(values.get("season") or saga.current_season)
     year = int(values.get("year") or saga.current_year)
-    covenant.diary.append(
-        CovenantDiaryEntry(
-            year,
-            season,
-            title,
-            f"{said}\nRules: {SOURCE}",
-            category=STORY_EVENT,
-            status="Open",
-            boon_hook_id=hook.id,
-        )
+    story, entry = story_lines.make(
+        saga,
+        covenant,
+        title,
+        said,
+        concerning=[story_lines.concerns_of(covenant)],
+        hook_id=hook.id,
+        when=(year, season),
     )
+    entry.details = f"{said}\nRules: {SOURCE}"
     saga.calendar.append(
         CalendarEntry(title, year, season, note=said, covenant_id=covenant.id)
     )
     return notes(
-        f"{escape(title)}: an open Story Event in {escape(covenant.name)}'s Diary, "
-        f"and on Ahead in {season} {year}."
+        f"{escape(story.name)}: a Tale in the Region's Stories, its Story Event "
+        f"in {escape(covenant.name)}'s Diary, and on Ahead in {season} {year}."
     )
 
 

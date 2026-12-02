@@ -105,10 +105,10 @@ ALLOWED_SECTIONS: dict[tuple[str, str], str] = {
     ("help/region.md", "End a Marriage"): MARRIAGE,
     ("help/region.md", "The Terms"): MARRIAGE,
     ("help/guides-4.md", "How to find a record"): NAMED,
-    ("help/guides-4.md", "How to follow a story from its start to a threat"): NAMED,
     ("help/guides-4.md", "How to invite a player to a Remote seat"): NAMED,
     ("help/guides-4.md", "How to keep a covenant on the move"): SHIP,
     ("help/guides-4.md", "How to roll at the table"): NAMED,
+    ("help/guides-4.md", "How to run a story"): NAMED,
     ("help/guides-4.md", "How to run a saga with several storyguides"): NAMED,
     ("help/guides-4.md", "How to stay at another covenant"): NAMED,
 }

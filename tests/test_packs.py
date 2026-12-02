@@ -15,7 +15,7 @@ from ars_magica_manager import (
     character_templates,
     packs,
     storage,
-    threats,
+    stories,
     transfer,
 )
 from ars_magica_manager.book_packs import templates
@@ -291,6 +291,49 @@ def test_an_overlay_adds_to_its_tribunal_and_remembers_the_rest():
     packs.start_from(saga, packs.SHIPPED_DIR / "theban.amm.json")
     assert "Didyma" in {c.name for c in saga.covenants}
     assert saga.overlays == ["TtA"]
+
+
+def test_an_overlay_naming_an_old_threat_still_changes_its_story():
+    saga = Saga(id="dst", name="Target")
+    packs.start_from(saga, packs.SHIPPED_DIR / "provence.amm.json")
+    story = next(n for n in saga.neighbours if n.kind == "story")
+    overlay = transfer.read(packs.SHIPPED_DIR / "through_the_aegis.amm.json")
+    section = next(s for s in overlay["overlay"] if "Proven" in s["tribunal"])
+    # Written when stories were threats: its kind and details the old ones.
+    old_details = {"antagonist": "The Huntsman", "moves": "A track", "position": 2}
+    section["changes"] = [
+        {
+            "list": "neighbours",
+            "name": story.name,
+            "kind": "threat",
+            "field": "summary",
+            "was": story.summary,
+            "value": "Rewritten by the supplement.",
+        },
+        {
+            "list": "neighbours",
+            "name": story.name,
+            "kind": "threat",
+            "field": "details",
+            "was": None,
+            "value": old_details,
+        },
+    ]
+    labels = [f.label for f in packs.overlay_fields(overlay, saga)]
+    assert labels == [
+        f"Overwrite {story.name}: summary",
+        f"Overwrite {story.name}: details",
+    ]
+    packs.apply_overlay(saga, overlay)
+    changed = next(n for n in saga.neighbours if n.name == story.name)
+    assert changed.kind == "story"
+    assert changed.summary == "Rewritten by the supplement."
+    assert changed.details == {
+        "story_kind": "Threat",
+        "movement": "Along a track",
+        "lead": "The Huntsman",
+        "position": 2,
+    }
 
 
 def test_an_overlay_is_not_offered_as_a_pack_to_start_from():
@@ -657,8 +700,10 @@ def test_legends_of_hermes_imports_with_its_stories_asleep():
     assert not data["saga"]["tribunals"] and not data["saga"]["covenants"]
     target = Saga(id="dst", name="Target")
     transfer.apply(target, transfer.plan_import(target, data))
-    held = [n for n in target.neighbours if n.kind == "threat"]
-    assert len(held) == 34 and all(threats.is_dormant(n) for n in held)
+    # The pack's threats come in as stories of the kind Threat.
+    held = [n for n in target.neighbours if stories.is_story(n)]
+    assert len(held) == 34 and all(stories.is_dormant(n) for n in held)
+    assert all(stories.kind(n).name == "Threat" for n in held)
 
 
 def test_the_nile_and_africa_packs_share_their_spirits_when_both_come_in():
@@ -750,8 +795,9 @@ def test_the_iceland_pack_holds_vindolanda_with_no_tribunal():
     assert not data["saga"]["tribunals"]
     vindolanda = next(c for c in data["saga"]["covenants"] if c["name"] == "Vindolanda")
     assert vindolanda["place_id"] and not vindolanda["tribunal_id"]
-    stories = [n for n in data["saga"]["neighbours"] if n["kind"] == threats.THREAT]
-    assert all(n["details"].get(threats.DORMANT) for n in stories)
+    # The pack keeps its threats in their old shape; they load as stories.
+    held = [n for n in data["saga"]["neighbours"] if n["kind"] == "threat"]
+    assert held and all(n["details"].get(stories.DORMANT) for n in held)
 
 
 def _story_pack() -> dict:
@@ -784,10 +830,16 @@ def test_ticking_a_dormant_story_begins_it_and_unticking_puts_one_to_sleep():
     assert awake["details"]["dormant"] and chosen[packs.BEGIN_STORIES] == ["asleep"]
     saga = Saga(id="s", name="S")
     saga.neighbours.append(
-        Neighbour("asleep", "Asleep", kind="threat", details={"dormant": True})
+        Neighbour(
+            "asleep",
+            "Asleep",
+            kind="story",
+            details={"story_kind": "Threat", "dormant": True},
+        )
     )
+    assert stories.is_dormant(saga.neighbours[0])
     packs.after_import(saga, chosen)
-    assert not threats.is_dormant(saga.neighbours[0])
+    assert not stories.is_dormant(saga.neighbours[0])
 
 
 def test_the_import_form_hands_what_was_chosen_to_what_follows_the_import():
@@ -795,5 +847,5 @@ def test_the_import_form_hands_what_was_chosen_to_what_follows_the_import():
     pack = transfer.read(packs.SHIPPED_DIR / "iceland.amm.json")
     step = import_forms._import_pack(saga, pack)
     step.apply({"story_the_lean_year": True}).apply()
-    held = {n.name: threats.is_dormant(n) for n in saga.neighbours}
+    held = {n.name: stories.is_dormant(n) for n in saga.neighbours}
     assert not held["The Lean Year"] and held["The Storgodar Feud"]

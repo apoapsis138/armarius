@@ -188,13 +188,12 @@ REGION_UNIVERSITIES_SECTION = "section-region-universities"
 REGION_FACTIONS_SECTION = "section-region-factions"
 #: The Region by place: the land, and what rests on each place.
 REGION_BY_PLACE_SECTION = "section-region-by-place"
-REGION_THREATS_SECTION = "section-region-threats"
 REGION_PLACES_SECTION = "section-region-places"
 #: The Region's customs and lore (customs.py).
 REGION_CUSTOMS_SECTION = "section-region-customs"
 #: A covenant's Diary, a flat tab whose list a / e / d act on.
 COV_DIARY_TAB = "tab-cov-diary"
-#: The troupe's covenants' open Story Events, together (open_stories).
+#: The Region's Stories: every story record (stories.py).
 REGION_STORIES_SECTION = "section-region-stories"
 #: A neighbour's sheet's top panel.
 NEIGHBOUR_INFO_SECTION = "section-nb-info"
@@ -415,10 +414,9 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     REGION_CHURCH_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_UNIVERSITIES_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_FACTIONS_SECTION: frozenset({"add", "edit", "remove"}),
-    REGION_THREATS_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_PLACES_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_CUSTOMS_SECTION: frozenset({"add", "edit", "remove"}),
-    REGION_STORIES_SECTION: frozenset({"edit"}),
+    REGION_STORIES_SECTION: frozenset({"add", "edit", "remove"}),
     NEIGHBOUR_INFO_SECTION: frozenset({"edit"}),
     CASTLES_SECTION: frozenset({"add", "edit", "remove"}),
     GRATITUDE_SECTION: frozenset({"add", "edit", "remove"}),

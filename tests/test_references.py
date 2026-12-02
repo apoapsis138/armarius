@@ -47,13 +47,13 @@ def _fact(facts, label):
 
 def _court() -> Saga:
     """The sample saga, with the Black Pool Coven led by Aeolus (a
-    creature) and the Hollow Crown answering to it."""
+    creature) and the town of Soest answering to it."""
     saga = everything_saga()
     coven = saga.neighbour("coven")
-    crown = saga.neighbour("crown")
-    assert coven is not None and crown is not None
+    soest = saga.neighbour("soest")
+    assert coven is not None and soest is not None
     coven.ruler = "aeolus"
-    crown.answers_to = "coven"
+    soest.answers_to = "coven"
     return saga
 
 
@@ -80,19 +80,19 @@ def test_a_ruler_is_a_record_by_id_or_by_its_one_name():
 def test_a_neighbour_s_facts_name_its_ruler_liege_place_and_who_answer_to_it():
     saga = _court()
     coven = saga.neighbour("coven")
-    crown = saga.neighbour("crown")
-    assert coven is not None and crown is not None
-    crown.place_id = "drachenfels"
+    soest = saga.neighbour("soest")
+    assert coven is not None and soest is not None
+    soest.place_id = "drachenfels"
     facts = region_sheet.neighbour_facts(saga, coven)
     assert _fact(facts, "Ruler or leader").refs == (
         Ref("creatures", "aeolus", "Aeolus"),
     )
     below = _fact(facts, "Answer to it")
     assert (below.value, below.refs) == (
-        "The Hollow Crown",
-        (Ref("neighbours", "crown", "The Hollow Crown"),),
+        "Soest",
+        (Ref("neighbours", "soest", "Soest"),),
     )
-    shown = region_sheet.neighbour_facts(saga, crown)
+    shown = region_sheet.neighbour_facts(saga, soest)
     assert _fact(shown, "Answers to").refs == (
         Ref("neighbours", "coven", "The Black Pool Coven"),
     )
