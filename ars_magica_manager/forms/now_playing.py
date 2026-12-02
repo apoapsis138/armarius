@@ -23,7 +23,7 @@ from ..actions import NodeKind
 from ..commands import Command
 from ..models import Saga, Session
 from ..sections import SESSION_SCENES_SECTION
-from . import scene_fight, scene_verbs, show
+from . import menu, scene_fight, scene_verbs, show
 from . import scenes as scene_forms
 from .more import LABELS, PLACES, STEPS
 from .more.saga import NOW_PLAYING
@@ -66,11 +66,7 @@ class NowVerb:
 
 
 def _placed() -> list[str]:
-    return [
-        action
-        for action, places in PLACES.items()
-        if (NodeKind.SESSION, NOW_PLAYING) in places
-    ]
+    return [a for a in PLACES if menu.lives_at(a, NodeKind.SESSION, NOW_PLAYING)]
 
 
 def verbs(saga: Saga, session: Session) -> list[NowVerb]:
