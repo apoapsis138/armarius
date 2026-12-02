@@ -141,6 +141,7 @@ from .bestiary import CreaturePage
 from .character_sheet import CharacterSheet
 from .closing import confirm_close_while_hosting
 from .note import NoteStrip
+from .style.pieces import own_sheet
 from .style.tokens import XS, M, S
 
 #: How often the window looks for another copy's save (ms); for a
@@ -1063,8 +1064,10 @@ class MainWindow(QMainWindow):
         verb = "is" if len(others) == 1 else "are"
         self.here_label.setText(f"  ◉ {escape(names)} {verb} also viewing")
         self.here_label.setStyleSheet(
-            f"color:{self.palette_['heading']}; background:transparent;"
-            "font-style:italic;"
+            own_sheet(
+                f"color:{self.palette_['heading']}; background:transparent;"
+                "font-style:italic;"
+            )
         )
         self.here_label.show()
 
@@ -2362,7 +2365,7 @@ class MainWindow(QMainWindow):
                         "Opened from the page before it: click that crumb, press "
                         "Esc or c to go back"
                     )
-                arrow.setStyleSheet(f"color:{label}; background:transparent")
+                arrow.setStyleSheet(own_sheet(f"color:{label}; background:transparent"))
                 self.crumbs.addWidget(arrow)
             crumb = QPushButton(self._name(place))
             crumb.setObjectName("crumb")

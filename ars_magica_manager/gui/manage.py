@@ -34,6 +34,7 @@ from ..picture_files import PictureSource
 from . import pictures
 from .bookmark import Ribbon, Seal, with_seal
 from .markup_html import plain
+from .style.pieces import own_sheet
 from .style.tokens import HEADING, VALUE, XS, L, M
 from .themes import Palette
 from .widgets import (
@@ -191,7 +192,7 @@ def manage_chapter(
         if deleting:
             button.setIcon(pictures.icon("delete", p["text-error"], 16))
             button.setStyleSheet(
-                f"color:{p['text-error']}; border-color:{p['text-error']}"
+                own_sheet(f"color:{p['text-error']}; border-color:{p['text-error']}")
             )
             if row:
                 grid.addWidget(rule(p), 2 * row - 1, 0, 1, 2)

@@ -52,7 +52,7 @@ from . import motion, pictures
 from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
 from .style.paper import lift, shade
-from .style.pieces import initial_letter
+from .style.pieces import initial_letter, own_sheet
 from .style.tokens import HEADING, HINT, LABEL, VALUE, XL, XS, L, M, S
 from .themes import Palette
 from .widgets import FlowLayout, mix, serif, text
@@ -269,7 +269,9 @@ class FactPair(QLabel):
         )
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setFont(serif(VALUE))
-        self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
+        self.setStyleSheet(
+            own_sheet(f"color:{p['foreground']}; background:transparent")
+        )
         self.setWordWrap(True)
         self._measured: tuple[tuple[str, str], int] = (("", ""), 0)
 
@@ -774,7 +776,9 @@ class FatigueLadder(QWidget):
                 )
             else:
                 style = f"color:{p['label']}; background:{p['panel']};"
-            step.setStyleSheet(style + " border-radius:4px; padding:3px 8px;")
+            step.setStyleSheet(
+                own_sheet(style + " border-radius:4px; padding:3px 8px;")
+            )
             row.addWidget(step)
             self._chips[name] = step
         row.addStretch(1)

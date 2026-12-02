@@ -42,7 +42,7 @@ from . import motion, pictures
 from .style.gilding import worked
 from .style.paper import shade
 from .style.pieces import heading as heading_font
-from .style.pieces import serif
+from .style.pieces import own_sheet, serif
 from .style.tokens import HEADING, HINT, VALUE, XS
 from .themes import Palette
 
@@ -56,7 +56,7 @@ def plain_label(words: str, colour: str, font: QFont, *, wrap: bool = False) -> 
     label = QLabel()
     label.setTextFormat(Qt.TextFormat.PlainText)
     label.setText(words)
-    label.setStyleSheet(f"color:{colour}; background:transparent")
+    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
     label.setFont(font)
     label.setWordWrap(wrap)
     return label
@@ -366,7 +366,7 @@ class UpdateRow(QWidget):
         if notice is None:
             self.headline.setText(f"Armarius {__version__} is the version you have.")
             self.headline.setStyleSheet(
-                f"color:{p['foreground']}; background:transparent"
+                own_sheet(f"color:{p['foreground']}; background:transparent")
             )
             for widget in (
                 self.lines,
@@ -382,7 +382,9 @@ class UpdateRow(QWidget):
         dated = f" ({notice.date})" if notice.date else ""
         skipped = ", skipped" if faint else ""
         self.headline.setText(f"! {notice.headline}{dated}{skipped}")
-        self.headline.setStyleSheet(f"color:{colour}; background:transparent")
+        self.headline.setStyleSheet(
+            own_sheet(f"color:{colour}; background:transparent")
+        )
         self.lines.setText("\n".join(notice.lines))
         self.lines.setVisible(bool(notice.lines))
         extra = [line for line in (notice.remote,) if line]

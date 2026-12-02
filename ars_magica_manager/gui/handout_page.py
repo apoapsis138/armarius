@@ -52,7 +52,7 @@ from .style.gilding import gilt_frame, gilt_word
 from .style.illumination import IlluminatedInitial
 from .style.ornaments import Headpiece, ShortRule, corner_flourishes
 from .style.paper import paper, shade
-from .style.pieces import serif
+from .style.pieces import own_sheet, serif
 from .style.window_frame import Window
 from .themes import SCRIPTORUM, Palette
 
@@ -89,7 +89,7 @@ def _label(words: str, font: QFont, align: str, colour: str) -> QLabel:
     label.setTextFormat(Qt.TextFormat.RichText)
     label.setWordWrap(True)
     label.setFont(font)
-    label.setStyleSheet(f"color:{colour}; background:transparent")
+    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
     label.setAlignment(_ALIGN[align] | Qt.AlignmentFlag.AlignTop)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
     return label
@@ -118,7 +118,7 @@ def _table(block: Placed) -> QLabel:
     label.setTextFormat(Qt.TextFormat.RichText)
     label.setWordWrap(True)
     label.setFont(serif(12.5))
-    label.setStyleSheet(f"color:{INK['foreground']}; background:transparent")
+    label.setStyleSheet(own_sheet(f"color:{INK['foreground']}; background:transparent"))
     label.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
     return label
 
@@ -198,8 +198,10 @@ class _Placeholder(QLabel):
         self.setMinimumHeight(90)
         self.setWordWrap(True)
         self.setStyleSheet(
-            f"color:{INK['label']}; background:transparent;"
-            f" border:1px dashed {INK['rule']}"
+            own_sheet(
+                f"color:{INK['label']}; background:transparent;"
+                f" border:1px dashed {INK['rule']}"
+            )
         )
 
 
@@ -253,7 +255,9 @@ class HandoutPage(QWidget):
             docket.setTextFormat(Qt.TextFormat.PlainText)
             docket.setFont(serif(11, italic=True))
             docket.setWordWrap(True)
-            docket.setStyleSheet(f"color:{INK['label']}; background:transparent")
+            docket.setStyleSheet(
+                own_sheet(f"color:{INK['label']}; background:transparent")
+            )
             docket.setObjectName("handout-title")
             column.addWidget(docket)
             column.addSpacing(8)
@@ -265,7 +269,9 @@ class HandoutPage(QWidget):
             heading.setFont(_display(20))
             heading.setAlignment(Qt.AlignmentFlag.AlignHCenter)
             heading.setWordWrap(True)
-            heading.setStyleSheet(f"color:{INK['heading']}; background:transparent")
+            heading.setStyleSheet(
+                own_sheet(f"color:{INK['heading']}; background:transparent")
+            )
             heading.setObjectName("handout-title")
             column.addWidget(heading)
             column.addWidget(ShortRule(INK))
