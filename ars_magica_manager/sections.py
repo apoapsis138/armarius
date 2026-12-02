@@ -193,8 +193,8 @@ REGION_PLACES_SECTION = "section-region-places"
 REGION_CUSTOMS_SECTION = "section-region-customs"
 #: A covenant's Diary, a flat tab whose list a / e / d act on.
 COV_DIARY_TAB = "tab-cov-diary"
-#: The Region's Stories: every story record (stories.py).
-REGION_STORIES_SECTION = "section-region-stories"
+#: The saga's Stories chapter: every story record (stories.py).
+STORIES_SECTION = "section-stories"
 #: A neighbour's sheet's top panel.
 NEIGHBOUR_INFO_SECTION = "section-nb-info"
 #: The lists a kind of neighbour adds: a lord's castles, Gratitude and
@@ -416,7 +416,7 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     REGION_FACTIONS_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_PLACES_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_CUSTOMS_SECTION: frozenset({"add", "edit", "remove"}),
-    REGION_STORIES_SECTION: frozenset({"add", "edit", "remove"}),
+    STORIES_SECTION: frozenset({"add", "edit", "remove"}),
     NEIGHBOUR_INFO_SECTION: frozenset({"edit"}),
     CASTLES_SECTION: frozenset({"add", "edit", "remove"}),
     GRATITUDE_SECTION: frozenset({"add", "edit", "remove"}),

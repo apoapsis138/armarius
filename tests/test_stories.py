@@ -1,7 +1,7 @@
 """Stories: a threat becomes a story of kind Threat on load; each kind's
 words for its stages; a story's movement (waiting for the troupe, or
 moving on its own by dates, along a track or by an omen count); and the
-Region's Stories, kept apart from its neighbours."""
+saga's Stories chapter, kept apart from the Region's neighbours."""
 
 from __future__ import annotations
 
@@ -26,8 +26,9 @@ from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.page_lists import KIND
 from ars_magica_manager.references import Fact, Ref
-from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, REGION_STORIES_SECTION
+from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, STORIES_SECTION
 from ars_magica_manager.sheets import region as region_sheet
+from ars_magica_manager.sheets import stories as stories_sheet
 from tests.sagas import everything_saga
 
 
@@ -69,14 +70,14 @@ def _with_tale(saga: Saga) -> Saga:
 
 def test_the_region_lists_each_story_by_kind_name_state_and_next_stage() -> None:
     saga = _with_tale(everything_saga())
-    grid = region_sheet.stories_grid(saga)
+    grid = stories_sheet.grid(saga)
     assert grid.columns == ["Kind", "Name", "State", "Next stage due"]
     # The saga stands past Spring 1219, so the ford is the next to come.
     assert grid.rows == [
         ["Threat", "The Hollow Crown", "Moving", "The ford floods, Winter 1220"],
         ["Tale", "The Miller's Daughter", "Waiting", "She is betrothed"],
     ]
-    assert region_sheet.stories_title(saga) == "Stories (2)"
+    assert stories_sheet.title(saga) == "Stories (2)"
 
 
 def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
@@ -85,7 +86,7 @@ def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
     saga = _with_tale(everything_saga())
     viewing.use(viewing.TABLE_VIEWER, saga)
     try:
-        grid = region_sheet.stories_grid(saga)
+        grid = stories_sheet.grid(saga)
         story_filter.choose(saga, {}, "faerie king")
         searched = story_filter.shown(saga)
     finally:
@@ -97,11 +98,35 @@ def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
     assert searched == []  # nor its lead, by searching
 
 
+def test_story_due_names_the_sagas_soonest_story_whatever_the_filters() -> None:
+    saga = _with_tale(everything_saga())
+    story_filter.choose(saga, {KIND: "Tale"})
+    assert stories_sheet.story_due(saga) == "The Hollow Crown, Winter 1220"
+    assert stories_sheet.due_story(saga) is saga.neighbour("crown")
+    assert stories_sheet.facts(saga) == [
+        Fact("Story due", "The Hollow Crown, Winter 1220")
+    ]
+
+
+def test_a_player_is_told_of_no_story_due() -> None:
+    # What is still to come is the storyguide's, even of a story known.
+    saga = _with_tale(everything_saga())
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.known = True
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        due, story = stories_sheet.story_due(saga), stories_sheet.due_story(saga)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert (due, story) == ("", None)
+
+
 def test_the_stories_filter_narrows_by_kind() -> None:
     saga = _with_tale(everything_saga())
     story_filter.choose(saga, {KIND: "Tale"})
     assert [n.name for n in story_filter.shown(saga)] == ["The Miller's Daughter"]
-    assert region_sheet.stories_title(saga) == "Stories (1 of 2)"
+    assert stories_sheet.title(saga) == "Stories (1 of 2)"
 
 
 def test_edit_story_asks_name_kind_movement_lead_and_in_the_saga() -> None:
@@ -159,9 +184,9 @@ def test_edit_story_s_lead_offers_the_records_it_involves_or_a_name() -> None:
     assert stories.lead_record(saga, crown) is saga.creature("aeolus")
 
 
-def test_new_story_from_the_regions_stories_makes_a_waiting_tale() -> None:
+def test_new_story_from_the_stories_chapter_makes_a_waiting_tale() -> None:
     saga = everything_saga()
-    ops = neighbour_forms.region_ops(saga)[REGION_STORIES_SECTION]
+    ops = neighbour_forms.region_ops(saga)[STORIES_SECTION]
     assert ops.add is not None
     step = ops.add()
     assert isinstance(step, Form)

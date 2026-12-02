@@ -302,7 +302,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(NEIGHBOUR_INFO_SECTION, DIARY_SECTION),
         on_record=on_story_under_way,
     ),
-    # A story told: it leaves the Region's Stories, and its ending follows.
+    # A story told: it leaves the saga's Stories, and its ending follows.
     MoreAction(
         "resolve_story",
         "l",

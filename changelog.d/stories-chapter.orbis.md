@@ -1,0 +1,1 @@
+**Stories get a chapter of their own.** The saga page's Stories chapter, after The Region, holds Story due (the story whose next stage comes soonest, whatever the filters) and the stories' list with its filter bar and New Story card. The Region keeps its Tribunals and neighbours. Filters you kept on the stories stay kept.

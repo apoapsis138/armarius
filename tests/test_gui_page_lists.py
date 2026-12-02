@@ -591,12 +591,14 @@ def test_a_region_of_only_stories_has_no_neighbours_to_filter() -> None:
     words = [label.text() for label in page.findChildren(QLabel)]
     assert pls.NOTHING_MATCHES not in words
     assert "None yet." in words
-    # The Stories' bar only: no Neighbours' bar over nothing.
-    assert len(page.findChildren(FilterBar)) == 1
+    # No Neighbours' bar over nothing, and the story is the Stories
+    # chapter's, with its own bar there.
+    assert page.findChildren(FilterBar) == []
+    assert "The Miller's Daughter" not in words
 
 
 @pytest.mark.usefixtures("app")
-def test_the_regions_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
+def test_the_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
     saga = everything_saga()
     tale = neighbours.add(saga, "story", "The Miller's Daughter")
     tale.details = {"story_kind": "Tale"}

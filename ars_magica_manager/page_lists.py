@@ -143,10 +143,11 @@ REGION_NEIGHBOURS = PageList(
     ),
 )
 
-#: The Region's Stories' filter of how a story stands (story_kinds.STATES).
+#: The Stories chapter's filter of how a story stands (story_kinds.STATES).
 STATE = "State"
 
-#: The Region's Stories: by kind and by how each stands.
+#: The Stories chapter: by kind and by how each stands. Its key is the
+#: one the filters kept in the settings were written under.
 REGION_STORIES = PageList(
     "region_stories",
     "stories",

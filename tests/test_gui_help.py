@@ -105,6 +105,16 @@ def test_a_chapter_named_otherwise_opens_help_on_its_tab(app):
     assert _help(window).topic_id == "tab-cov-inhabitants"
 
 
+def test_help_on_the_sagas_stories_opens_their_topic(app):
+    window = _window()
+    window.open_saga(window.saga.id)
+    window.page().codex.open_chapter("Stories")
+    window.help.click()
+    page = _help(window)
+    assert page.topic_id == "saga-stories"
+    assert "Story due" in page.shown_text()
+
+
 def test_the_covenants_attributes_and_charter_open_help_on_their_tabs(app):
     window = _window()
     window.open_covenant(window.saga.covenants[0].id)

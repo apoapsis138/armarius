@@ -95,7 +95,7 @@ class Scene:
     #: The actors usually there: "characters:<id>", "creatures:<id>",
     #: "neighbours:<id>".
     regulars: list[str] = field(default_factory=list)
-    #: The story it plays: a story record's id in the Region's Stories
+    #: The story it plays: a story record's id in the saga's Stories
     #: (story_lines.named); a Story Event's id in an older save.
     story_id: str = ""
     #: A map's picture already in the saga, by file name (paths.MAPS).

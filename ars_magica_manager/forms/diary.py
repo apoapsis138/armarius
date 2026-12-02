@@ -214,7 +214,7 @@ def covenant_entry_fields(
             attr(existing, "status", "") or STORY_EVENT_STATUSES[0],
             options=pairs(STORY_EVENT_STATUSES),
             show_if=form.old_line,
-            hint="Open starts a story (a Tale) in the Region's Stories; its "
+            hint="Open starts a story (a Tale) in the saga's Stories; its "
             "Status then follows the story's.",
         ),
         DialogField(
@@ -382,7 +382,7 @@ def covenant_diary_ops(saga: Saga, covenant: Covenant) -> SectionOps:
             ):
                 story = story_lines.start(saga, covenant, entry)
                 return notes(
-                    escape(f"{story.name} is a Tale in the Region's Stories now.")
+                    escape(f"{story.name} is a Tale in the saga's Stories now.")
                 )
             return None
 

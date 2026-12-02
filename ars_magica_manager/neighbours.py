@@ -1,7 +1,7 @@
 """The saga's neighbours: the lords, towns, churches, universities and
 factions of the region, its places, and its customs and lore, each a
 Neighbour record of one kind. Its stories are Neighbour records too, of
-the kind "story" (ADR 0037), listed in the Region's Stories rather than
+the kind "story" (ADR 0037), listed in the saga's Stories rather than
 among the neighbours (listed).
 
 Pattern: Strategy, as a registry (KINDS), the way rules/activities.py
@@ -66,7 +66,7 @@ class Group:
     section_id: str
 
 
-#: The group a story is of: the Region's Stories, not one of GROUPS.
+#: The group a story is of: the saga's Stories, not one of GROUPS.
 STORIES = "stories"
 
 #: The Region's lists of neighbours, in the order shown.
@@ -177,7 +177,7 @@ for _kind in (
         factions.TAB,
         (place_events.TABLES_TAB, factions.DIARY_TAB),
     ),
-    # A story is a record of its own, in the Region's Stories: its group
+    # A story is a record of its own, in the saga's Stories: its group
     # is none of GROUPS, and New Neighbour never offers it (offered).
     NeighbourKind(
         STORY,

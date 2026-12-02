@@ -68,6 +68,7 @@ from ..sheets import creature as crs
 from ..sheets import familiar as fs
 from ..sheets import region as region_sheet
 from ..sheets import saga_content as scs
+from ..sheets import stories as stories_sheet
 from ..sheets import tribunal as tribunal_sheet
 from . import pictures
 from .atlas import AtlasChapter
@@ -540,21 +541,37 @@ def group_cards(
     return card_grid(cards, 2)
 
 
-def _region_facts(saga: Saga, p: Palette, open_neighbour: Open) -> QWidget:
-    """The Region's facts, Story due with a leaf that opens the story."""
+def _story_due(saga: Saga, p: Palette, open_neighbour: Open) -> list[QWidget]:
+    """Story due, with a leaf that opens the story it names; nothing for
+    the players, who never see what is still to come."""
+    facts = stories_sheet.facts(saga)
+    if not facts:
+        return []
     beside: dict[str, QWidget] = {}
-    story = region_sheet.due_story(saga)
+    story = stories_sheet.due_story(saga)
     if story is not None:
         leaf = FleuronButton(p, f"Open {story.name}")
         leaf.clicked.connect(lambda: open_neighbour(story.id))
         beside["Story due"] = leaf
-    return fact_grid(region_sheet.facts(saga, showing=False), p, 3, beside)
+    return [fact_grid(facts, p, 3, beside)]
+
+
+def stories_chapter(
+    saga: Saga, p: Palette, open_neighbour: Open, new: QWidget | None
+) -> QWidget:
+    """The saga's Stories chapter: Story due, then the stories' list
+    (story_list_part) and the New card that adds one."""
+    return scrolling_page(
+        p,
+        *_story_due(saga, p, open_neighbour),
+        story_list_part(saga, p, open_neighbour, new),
+    )
 
 
 def story_list_part(
     saga: Saga, p: Palette, open_neighbour: Open, new: QWidget | None
 ) -> QWidget:
-    """The Region's Stories: their heading, the filter bar (by kind and
+    """The saga's stories: their heading, the filter bar (by kind and
     state) while there are any, a row for each the bar lets through that
     opens its page, and the New card that adds one."""
     part = QWidget()
@@ -578,9 +595,9 @@ def story_list_part(
 
     def fill() -> None:
         clear_layout(heading_column)
-        heading_column.addWidget(chapter_title(region_sheet.stories_title(saga), p))
+        heading_column.addWidget(chapter_title(stories_sheet.title(saga), p))
         clear_layout(rows_column)
-        grid = region_sheet.stories_grid(saga)
+        grid = stories_sheet.grid(saga)
         rows_column.addWidget(
             table_view(grid.table(), p, choose)
             if grid.rows
@@ -699,18 +716,16 @@ def region_chapter(
     new_tribunal: QWidget | None,
     buttons: Sequence[QWidget] = (),
     follow: Callable[[Ref], None] | None = None,
-    new_story: QWidget | None = None,
 ) -> QWidget:
     """The Region: its Tribunals as cards, ending in the New card that
-    adds one; its facts (Story due with a leaf that opens the story),
-    under the Neighbours heading with `buttons` (More's actions on the
-    Region) at its right,
+    adds one; its facts, under the Neighbours heading with `buttons`
+    (More's actions on the Region) at its right,
     then a line of chips that turns the groups into the Region by place,
     each name a link `follow` opens; the filter bar (page_lists, while
     there are neighbours and the groups show); each group's neighbours
-    the bar lets through as cards, and the New card that adds one; then
-    its Stories (story_list_part, with `new_story`)."""
-    facts = _region_facts(saga, p, open_neighbour)
+    the bar lets through as cards, and the New card that adds one. Its
+    stories are the Stories chapter's (stories_chapter)."""
+    facts = fact_grid(region_sheet.facts(saga, showing=False), p, 3)
     opened = follow or (
         lambda found: open_neighbour(found.id) if found.kind == "neighbours" else None
     )
@@ -735,7 +750,7 @@ def region_chapter(
     groups, groups_column = holder()
     #: The groups whose every card was asked for.
     every: set[str] = set()
-    # Stories are listed on their own below, never as neighbours.
+    # Stories are listed in their own chapter, never as neighbours.
     any_neighbours = bool(neighbours.listed(saga.neighbours))
 
     def fill_groups() -> None:
@@ -788,9 +803,7 @@ def region_chapter(
         parts.append(card_grid(with_new([], new), 2))
     elif not any_neighbours:
         parts.append(text("None yet.", p["dim"], serif(VALUE, italic=True)))
-    return scrolling_page(
-        p, *parts, story_list_part(saga, p, open_neighbour, new_story)
-    )
+    return scrolling_page(p, *parts)
 
 
 def creature_card(
@@ -1302,7 +1315,8 @@ class SagaPage(QWidget):
     covenants and what the reader has bookmarked), The Covenants (its
     covenants, and the characters and laboratories that belong to none,
     each list ending in a New card), The Region (its Tribunals and
-    neighbours), The Atlas (its maps and the records pinned on them),
+    neighbours), Stories (Story due and its tales, threats and
+    opportunities), The Atlas (its maps and the records pinned on them),
     Compendium (the Armarium and the Custodia Mirabilium for the
     storyguide, then the Bestiary's creatures), its Conflicts (fights and
     sieges), its Seasons, its Saga Settings (Saga Content among them, as
@@ -1361,7 +1375,7 @@ class SagaPage(QWidget):
             troupe_chapter(saga, p, opens, self.read, self._new, run),
         )
         self.codex.add("The Covenants", "covenant", self._covenants())
-        # The Region and Compendium are built when first opened: a
+        # The Region, Stories and Compendium are built when first opened: a
         # pack's Tribunal brings hundreds of neighbours and dozens of
         # creatures, too many cards to draw each time the saga opens.
         self.codex.add(
@@ -1376,8 +1390,12 @@ class SagaPage(QWidget):
                 self._new("Tribunals"),
                 self._buttons("The Region"),
                 lambda found: self._follow(opens, found),
-                self._new("Stories"),
             ),
+        )
+        self.codex.add(
+            "Stories",
+            "story",
+            lambda: stories_chapter(saga, p, self.open_neighbour, self._new("Stories")),
         )
         # The Atlas is built when first opened: its maps are large pictures.
         run_ended = hooks.get("run_ended", lambda command, _ended: run(command))
