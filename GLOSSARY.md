@@ -467,7 +467,9 @@ _Avoid_: Task, project (alone)
 
 **Region**:
 The saga's world beyond the troupe's covenants: its Tribunals, the covenants
-the troupe doesn't play, and its neighbours.
+the troupe doesn't play, and its neighbours. On a filter of neighbours or
+stories, a region is a place that sits inside no other (the Black Forest),
+with everything in it.
 _Avoid_: World, setting, map
 
 **Neighbour**:

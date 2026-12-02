@@ -1,0 +1,1 @@
+**Find stories by region and by what they involve.** The Stories chapter's filter bar adds Region (where anything a story Involves lies, such as the Black Forest) and Involves (any one record a story Involves, such as a lord or a covenant), and Clear filters clears them too.

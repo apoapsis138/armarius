@@ -214,11 +214,29 @@ A player sees every story they know of, not yet told, as Waiting, with
 no next stage: how a story moves, and what is still to come, are the
 storyguide's.
 
-The filter bar narrows the list by kind and by state, or by a name or
-lead typed. The title counts the stories shown. The filters, not the
-search, are kept on this computer and come back the next time the app
-opens. **New Story** adds one, which waits for the troupe until its Edit
-gives it a movement.
+The filter bar's search looks in the stories' names and leads, and its
+filters are:
+
+- **Kind**: Tale, Threat or Opportunity.
+- **State**: Waiting, Moving, Dormant or Told.
+- **Region**: a place that sits inside no other, such as the Black
+  Forest. It shows each story that Involves something there: a place
+  inside it, or the region itself; a neighbour or creature at such a
+  place; a covenant there now; a character whose covenant is there; a
+  laboratory placed there, or one placed nowhere whose covenant is. A
+  book, a possession or a familiar lies in no region, so a story that
+  Involves only those is under none. A player is offered a region only
+  where they know of everything on the way there.
+- **Involves**: one record a story Involves, such as a lord, a covenant
+  or a place. A player is offered only the records they know of.
+
+With nothing chosen, a filter lets every story through; **Clear
+filters** puts them all back to that. Two regions or records of one
+name are numbered, such as "Fengheld (2)". A filter with only one
+choice to offer is left off the bar. The title counts the stories
+shown. The filters, not the search, are kept on this computer and come
+back the next time the app opens. **New Story** adds one, which waits
+for the troupe until its Edit gives it a movement.
 
 Stories start in other places too: an experiment's story event, a
 Disaster's covenant story, Suggest a Story on a Hook, and a Story Event
