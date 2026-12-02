@@ -21,6 +21,7 @@ from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
     CREATURE_FIGHTER,
+    Character,
     Combatant,
     Creature,
     Fight,
@@ -130,6 +131,7 @@ def test_the_fight_posts_its_end_once_with_its_outcome() -> None:
     fight = _fight(saga)
     fight.sides[1].combatants[0].soak = -50  # Aelfric's every hit lands
     fight.sides[1].combatants[0].defence = -50
+    session.castings = []  # Aelfric is the storyguide's, so Next Round runs on
 
     for _ in range(30):
         if fight.over:
@@ -330,3 +332,103 @@ def test_entered_dice_try_the_blow_in_the_scenes_aura(
     drive(fights.next_blow(saga, fight), table)
 
     assert auras and set(auras) == {5}
+
+
+def _round(saga: Saga, fight: Fight) -> list[str]:
+    step = fights.next_round(saga, fight, random.Random(3))
+    assert isinstance(step, Act)
+    return step.apply()
+
+
+def _blows(saga: Saga, session: Session) -> list[chronicle.Entry]:
+    return [e for e in _posted(saga, session) if e.kind == chronicle.BLOW]
+
+
+def test_next_round_plays_the_storyguides_units_and_stops_at_a_players() -> None:
+    """Aelfric is Ana's tonight: Next Round plays the Wyrm's turn, then
+    stops at his, and stays stopped until his turn is played."""
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40  # the Wyrm acts first
+
+    said = _round(saga, fight)
+
+    assert len(_blows(saga, session)) == 1
+    aelfric = fight.sides[0].combatants[0].id
+    assert fight.order[fight.turn] == aelfric
+    assert said[-1] == "Next Round stops at Aelfric: Ana acts for them."
+    assert _round(saga, fight)[-1] == said[-1]
+    assert len(_blows(saga, session)) == 1
+
+
+def test_next_round_on_a_new_fight_rolls_initiative_before_stopping() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = -40  # Aelfric acts first
+
+    said = _round(saga, fight)
+
+    assert fight.round == 1
+    posted = _posted(saga, session)
+    assert [e.kind for e in posted] == [chronicle.FIGHT_BEGUN]
+    # The Initiative dice go to the table with the fight's start.
+    assert posted[0].body["dice"]
+    assert "Dice:" in chronicle.fight_begun_line(posted[0].body)
+    assert said[-1] == "Next Round stops at Aelfric: Ana acts for them."
+
+
+def _field(saga: Saga, fight: Fight | None, key: str) -> Any:
+    return next((f for f in fights.fields(saga, fight) if f.key == key), None)
+
+
+def test_the_fight_form_hands_shared_grogs_to_a_coming_player() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ben"]
+    fight = _fight(saga)
+
+    handed = _field(saga, fight, "grogs_to")
+
+    assert handed is not None
+    assert handed.options == [("(their Steward)", ""), ("Ben", "ben")]
+    values = {f.key: f.value for f in fights.fields(saga, fight)}
+    fights.write(fight, {**values, "grogs_to": "ben"})
+    assert fight.grogs_to == "ben"
+
+
+def test_without_a_session_the_form_keeps_the_hand_over_unasked() -> None:
+    saga, session, _book = begun()
+    fight = _fight(saga)
+    fight.grogs_to = "ben"
+    chronicle.end(saga, session, by=HOST)
+
+    assert _field(saga, fight, "grogs_to") is None
+    values = {f.key: f.value for f in fights.fields(saga, fight)}
+    fights.write(fight, values)
+    assert fight.grogs_to == "ben"
+
+
+def test_next_round_outside_a_session_plays_every_turn() -> None:
+    saga = Saga(id="solo", name="Solo")
+    saga.characters = [Character(id="aelfric", name="Aelfric", type="magus")]
+    fight = _fight(saga)
+
+    said = _round(saga, fight)
+
+    assert fight.round == 2 or fight.over
+    struck = [e for e in fight.log if e.text.startswith("Aelfric")]
+    assert struck, "Aelfric's turn was played"
+    assert not any("Next Round stops" in line for line in said)
+
+
+def test_the_form_keeps_a_hand_over_to_a_player_not_coming() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.grogs_to = "ben"
+
+    handed = _field(saga, fight, "grogs_to")
+
+    assert handed.value in [v for _label, v in handed.options]
+    assert ("Ben (not here)", "ben") in handed.options

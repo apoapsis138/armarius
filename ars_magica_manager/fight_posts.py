@@ -85,12 +85,19 @@ def session_of(saga: Saga, fight: Fight) -> Session | None:
     return session if session is not None and session.id == fight.session_id else None
 
 
+def played_at(saga: Saga, fight: Fight | None) -> Session | None:
+    """The Session `fight` is played at: the one it began in while it is
+    Under way, or, for a fight not yet begun (None: one being added), the
+    one Under way here."""
+    if fight is None or fight.round == 0:
+        return None if at_table.seat() is not None else chronicle.under_way(saga)
+    return session_of(saga, fight)
+
+
 def posts(saga: Saga, fight: Fight) -> bool:
     """Whether the next blow of `fight` posts: it belongs to the Session
     Under way, or it hasn't begun and one is Under way here."""
-    if fight.round == 0:
-        return at_table.seat() is None and chronicle.under_way(saga) is not None
-    return session_of(saga, fight) is not None
+    return played_at(saga, fight) is not None
 
 
 def join(saga: Saga, fight: Fight) -> None:
@@ -118,10 +125,12 @@ def post(
     *,
     began: bool,
     blind: bool = False,
+    opening: Sequence[Die] = (),
 ) -> str | None:
     """Post `blows` to the fight's Session (its start first when it
-    `began`, its end when it is over): nothing outside one. Why it
-    couldn't be written, or None."""
+    `began`, with the Initiative dice in `opening` when they were rolled
+    apart from its first blow; its end when it is over): nothing outside
+    one. Why it couldn't be written, or None."""
     session = session_of(saga, fight)
     if session is None:
         return None
@@ -133,7 +142,9 @@ def post(
     try:
         if began:
             order = [_said(n, hidden, sentence=False) for n in _order(saga, fight)]
-            body = {"fight_id": fight.id, "fight": name, "order": order}
+            body: dict[str, Any] = {"fight_id": fight.id, "fight": name, "order": order}
+            if wholes := _wholes(opening):
+                body["dice"] = wholes
             book.add(chronicle.FIGHT_BEGUN, by, chronicle.table(), body)
         audience = chronicle.storyguide_only() if blind else chronicle.table()
         said = {} if blind else hidden
@@ -176,12 +187,16 @@ def _blow(
     ):
         if total is not None and (blind or unit_id in seen.own):
             body[key] = total
-    wholes = [dict(d) for d in struck.dice if "face" not in d]
-    if wholes:
+    if wholes := _wholes(struck.dice):
         body["dice"] = wholes
     if blind:
         body["blind"] = True
     return body
+
+
+def _wholes(dice: Sequence[Die]) -> list[dict[str, Any]]:
+    """The whole dice of a roll, as an entry keeps them."""
+    return [dict(d) for d in dice if "face" not in d]
 
 
 def _hidden(saga: Saga, fight: Fight) -> dict[str, str]:

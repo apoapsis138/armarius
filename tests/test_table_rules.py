@@ -11,11 +11,16 @@ from ars_magica_manager.forms import free_roll
 from ars_magica_manager.models import (
     Casting,
     Character,
+    Combatant,
     Creature,
+    Fight,
+    FightGroup,
+    FightSide,
     Player,
     Saga,
     Session,
 )
+from ars_magica_manager.models.conflicts import CHARACTER_FIGHTER, CREATURE_FIGHTER
 
 HOST = viewing.HOST
 PUBLIC, PRIVATE, BLIND = table_rules.PUBLIC, table_rules.PRIVATE, table_rules.BLIND
@@ -225,3 +230,135 @@ def test_who_plays_whom_tonight() -> None:
     assert table_rules.plays(session, "ben") == set()
     assert table_rules.player_of(session, "aelfric") == "ana"
     assert table_rules.player_of(session, "gus") == ""
+
+
+# -- Who acts for each unit in a fight --
+
+
+def _fight(saga: Saga) -> Fight:
+    """Aelfric (Ana's tonight), Gus (a shared grog Ben Stewards) and Bran
+    (Ben's, not cast tonight) against a wolf and a typed bandit."""
+    saga.characters.append(Character(id="bran", name="Bran", type="companion"))
+    saga.characters[2].background.player_ids = ["ben"]
+    ours = [
+        Combatant("Aelfric", CHARACTER_FIGHTER, "aelfric", id="c-aelfric"),
+        Combatant("Gus", CHARACTER_FIGHTER, "gus", id="c-gus"),
+        Combatant("Bran", CHARACTER_FIGHTER, "bran", id="c-bran"),
+    ]
+    theirs = [
+        Combatant("Grey Wolf", CREATURE_FIGHTER, "wolf", id="c-wolf"),
+        Combatant("Bandit", id="c-bandit"),
+    ]
+    fight = Fight("At the ford", sides=[FightSide("Us", combatants=ours)])
+    fight.sides.append(FightSide("Them", combatants=theirs))
+    saga.fights = [fight]
+    return fight
+
+
+@pytest.mark.parametrize(
+    ("unit", "expected"),
+    [
+        ("c-aelfric", "ana"),  # cast tonight
+        ("c-gus", "ben"),  # a shared grog no one plays: its Steward
+        ("c-bran", HOST),  # a player's character not cast tonight
+        ("c-wolf", HOST),  # a creature
+        ("c-bandit", HOST),  # a typed fighter
+    ],
+)
+def test_who_acts_for_a_lone_fighter(unit: str, expected: str) -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    assert table_rules.acts_for(saga, saga.sessions[0], fight, unit) == expected
+
+
+def test_a_shared_grog_handed_over_for_the_fight_is_that_players() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    fight.grogs_to = "ana"
+    assert table_rules.acts_for(saga, session, fight, "c-gus") == "ana"
+    # Bran is Ben's own, never a shared grog to hand over.
+    assert table_rules.acts_for(saga, session, fight, "c-bran") == HOST
+    # Handed to someone no longer in the saga: back to its Steward.
+    fight.grogs_to = "gone"
+    assert table_rules.acts_for(saga, session, fight, "c-gus") == "ben"
+    # A Steward not at the Session tonight: the storyguide's.
+    session.coming = ["ana"]
+    assert table_rules.acts_for(saga, session, fight, "c-gus") == HOST
+
+
+def test_a_grog_cast_tonight_is_its_players_whoever_it_was_handed_to() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.castings.append(Casting(player_id="ana", character_id="gus"))
+    fight.grogs_to = "ben"
+    assert table_rules.acts_for(saga, session, fight, "c-gus") == "ana"
+
+
+@pytest.mark.parametrize(
+    ("members", "leader", "expected"),
+    [
+        # Led by Aelfric: Ana's, whoever is in front.
+        (["c-bran", "c-aelfric"], "c-aelfric", "ana"),
+        # A leader no player acts for: its vanguard's player.
+        (["c-aelfric", "c-bran"], "c-bran", "ana"),
+        (["c-gus", "c-bran"], "", "ben"),
+        # Neither leader nor vanguard a player's: the storyguide's.
+        (["c-bran", "c-aelfric"], "", HOST),
+    ],
+)
+def test_a_group_is_its_leaders_player_else_its_vanguards(
+    members: list[str], leader: str, expected: str
+) -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    group = FightGroup("The shield wall", members, leader=leader, id="g-wall")
+    fight.sides[0].groups = [group]
+    assert table_rules.acts_for(saga, saga.sessions[0], fight, "g-wall") == expected
+
+
+def test_only_the_troupes_shared_grogs_are_handed_over() -> None:
+    """A character no Player plays and no one Stewards, such as a foe the
+    storyguide plays, stays theirs; one the whole troupe plays is handed."""
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    hugo = Character(id="hugo", name="Hugo", type="magus")
+    wat = Character(id="wat", name="Wat", type="grog")
+    wat.background.everyone_plays = True
+    saga.characters += [hugo, wat]
+    fight.sides[1].combatants.append(
+        Combatant("Hugo", CHARACTER_FIGHTER, "hugo", id="c-hugo")
+    )
+    fight.sides[0].combatants.append(
+        Combatant("Wat", CHARACTER_FIGHTER, "wat", id="c-wat")
+    )
+    fight.grogs_to = "ana"
+    assert table_rules.acts_for(saga, session, fight, "c-hugo") == HOST
+    assert table_rules.acts_for(saga, session, fight, "c-wat") == "ana"
+
+
+def test_a_character_cast_to_a_player_not_here_is_the_storyguides() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.coming = ["ben"]
+    assert table_rules.acts_for(saga, session, fight, "c-aelfric") == HOST
+
+
+def test_a_group_whose_leader_is_down_is_its_vanguards() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    group = FightGroup("The wall", ["c-gus", "c-aelfric"], leader="c-aelfric", id="g")
+    fight.sides[0].groups = [group]
+    fight.sides[0].combatants[0].out = True  # Aelfric has fallen
+    assert table_rules.acts_for(saga, saga.sessions[0], fight, "g") == "ben"
+
+
+def test_a_named_storyguide_acts_for_whatever_no_player_does() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.storyguide_id = "ben"
+    assert table_rules.acts_for(saga, session, fight, "c-wolf") == "ben"

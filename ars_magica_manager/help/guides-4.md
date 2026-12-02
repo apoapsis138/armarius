@@ -1090,7 +1090,7 @@ Bandits rush the magus and two grogs on the road home, and you want the blows wo
 3. **Group the grogs.** To make grogs fight together, click **Form a Group**, tick its members, and choose the vanguard, and for a trained group the leader.
 4. **Take the first blow.** Click **Next Blow**. The first one rolls Initiative, and the ribbon at the top then shows the order of blows, as medallions in the saga's set. Choose an action and a target. **The Blow to Come** at the foot of the form says what it will roll.
 5. **Strike.** Click **Strike**. The Blow shows the working, and the chronicle below grows a line. A magus can **Cast a spell** there, and anyone holding a device can **Use a device**.
-6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing.
+6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing. During a Session, it plays only your turns and stops when a player's character is next, so they can choose their own blow. To let a player fight the shared grogs, choose them in **Shared grogs fought by** on Edit Fight.
 
 A few fighters need one more setting:
 
