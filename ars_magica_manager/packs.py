@@ -47,7 +47,7 @@ from .models import (
 )
 from .neighbours import kind_of
 from .rules import sites
-from .story_kinds import STORY, moved_threat
+from .story_kinds import OLD_THREAT, STORY, moved_threat
 
 PACK = transfer.PACK
 
@@ -1047,6 +1047,26 @@ def _sections(saga: Saga, data: dict[str, Any]) -> list[dict[str, Any]]:
     return [s for s in data[OVERLAY] if s["tribunal"].strip().casefold() in held]
 
 
+def _moved(change: dict[str, Any]) -> dict[str, Any]:
+    """A change written when stories were threats, as it is to the story
+    now: kind "story", and a details value (and what it was) moved as a
+    threat's details are on load. Any other change comes back as it is."""
+    if change.get("list") != "neighbours" or change.get("kind") != OLD_THREAT:
+        return change
+    moved = {**change, "kind": STORY}
+    if change.get("field") == "details":
+        for key in ("value", "was"):
+            if isinstance(change.get(key), dict):
+                old = {"kind": OLD_THREAT, "details": change[key]}
+                moved[key] = moved_threat(old)["details"]
+    return moved
+
+
+def _changes(section: dict[str, Any]) -> list[dict[str, Any]]:
+    """A section's changes, each as it is to the saga's records now."""
+    return [_moved(change) for change in section["changes"]]
+
+
 def _record(saga: Saga, change: dict[str, Any]) -> Any:
     """The saga's record a change is to, or None."""
     return next(
@@ -1079,7 +1099,7 @@ def overlay_fields(data: dict[str, Any], saga: Saga) -> list[DialogField]:
     check_overlay(data)
     fields = []
     for section in _sections(saga, data):
-        for index, change in enumerate(section["changes"]):
+        for index, change in enumerate(_changes(section)):
             record = _record(saga, change)
             if record is None:
                 continue
@@ -1105,7 +1125,7 @@ def _apply_section(
     `values` (all, with none given). The number of records added."""
     plan = transfer.plan_import(saga, section["pack"])
     transfer.apply(saga, plan)
-    for index, change in enumerate(section["changes"]):
+    for index, change in enumerate(_changes(section)):
         if values is not None and not values.get(change_key(section, index)):
             continue
         record = _record(saga, change)
@@ -1137,7 +1157,7 @@ def _check_section(saga: Saga, section: dict[str, Any], index: int) -> None:
         plan = transfer.plan_import(saga, section["pack"])
     except (KeyError, ValueError) as problem:
         raise ValueError(f"overlay[{index}].pack: {problem}") from None
-    for change in section["changes"]:
+    for change in _changes(section):
         record = _record(saga, change) or next(
             (
                 r

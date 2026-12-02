@@ -36,7 +36,7 @@ def entries(saga: Saga) -> list[Choice]:
             story.name,
             story.id,
             # Its lead is the storyguide's, as on its page.
-            search=stories.lead(story) if viewing.storyguide_reads(story) else "",
+            search=stories.lead(saga, story) if viewing.storyguide_reads(story) else "",
             facets=(
                 (pls.KIND, stories.kind(story).name),
                 (pls.STATE, stories.state(story)),

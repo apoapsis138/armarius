@@ -518,6 +518,12 @@ _Avoid_: Clock, front, villain
 A story kind: a chance that closes if it is not taken. Its lead is
 Offered by; a stage is missed or taken.
 
+**Lead**:
+Who drives a story, named as its kind calls it (Who, Antagonist, Offered
+by): one of the records it involves, or a name typed. Optional. Deleting
+the record keeps its name.
+_Avoid_: Villain, patron, owner
+
 **Movement**:
 How a story's stages come: it waits for the troupe, or moves on its own
 by dates, along a track or by an omen count. A story moving on its own

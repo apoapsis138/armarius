@@ -12,8 +12,8 @@ kind is one entry of labels and words, with no class per kind. Movement
 is a State kept on the record, so a waiting story that starts to move is
 the same record with its movement changed.
 
-Kept in Neighbour.details: "story_kind", "movement" and "lead" (a name
-typed), beside the stages (stories.py)."""
+Kept in Neighbour.details: "story_kind", "movement" and "lead" ("kind:id"
+of a record, or a name typed), beside the stages (stories.py)."""
 
 from __future__ import annotations
 
@@ -113,6 +113,16 @@ def kind_named(name: Any) -> StoryKind:
     return KINDS.get(name) or KINDS[TALE]
 
 
+def counterparts(old: StoryKind, new: StoryKind) -> dict[str, str]:
+    """Each of `old`'s stage-text keys with `new`'s of the same role: by
+    position, what follows if it came by itself (ignored, happened,
+    missed), then if the troupe acted (stopped, otherwise, taken). A key
+    with no counterpart (a Threat's turned) is left out."""
+    return {
+        was: now for (was, _old), (now, _new) in zip(old.words, new.words, strict=False)
+    }
+
+
 def moved_threat(data: dict[str, Any]) -> dict[str, Any]:
     """A neighbour's saved data with an older save's threat made a story
     of kind Threat: its "moves" a movement (by dates if it had none), its
@@ -128,6 +138,18 @@ def moved_threat(data: dict[str, Any]) -> dict[str, Any]:
     if antagonist:
         details.setdefault("lead", antagonist)
     return {**data, "kind": STORY, "details": details}
+
+
+def old_threat_ids(neighbours: object) -> set[str]:
+    """The ids of the threats among a save's raw neighbours: the ones
+    saved before stories were records."""
+    if not isinstance(neighbours, list):
+        return set()
+    return {
+        str(n.get("id"))
+        for n in neighbours
+        if isinstance(n, dict) and n.get("kind") == OLD_THREAT
+    }
 
 
 def place_involved(data: dict[str, Any]) -> dict[str, Any]:

@@ -7,14 +7,25 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from ars_magica_manager import battles, neighbours, stories, story_filter, viewing
+from ars_magica_manager import (
+    battles,
+    creatures,
+    neighbours,
+    record_links,
+    stories,
+    story_filter,
+    story_kinds,
+    viewing,
+)
 from ars_magica_manager.actions import NodeKind
-from ars_magica_manager.commands import Form
+from ars_magica_manager.commands import Choose, Form, Picked
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.forms import page as page_forms
+from ars_magica_manager.forms import story as story_forms
 from ars_magica_manager.forms.more import available
-from ars_magica_manager.models import Neighbour, Saga
+from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.page_lists import KIND
+from ars_magica_manager.references import Fact, Ref
 from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, REGION_STORIES_SECTION
 from ars_magica_manager.sheets import region as region_sheet
 from tests.sagas import everything_saga
@@ -117,12 +128,35 @@ def test_edit_story_asks_name_kind_movement_lead_and_in_the_saga() -> None:
         | {"story_kind": "Opportunity", "movement": "Waits for the troupe"}
         | {"summary": "A crown offered, not taken.", "lead": " The Pretender "}
     )
-    assert stories.lead(crown) == "The Pretender"
+    assert stories.lead(saga, crown) == "The Pretender"
     assert crown.kind == "story"
     assert crown.details["story_kind"] == "Opportunity"
     assert crown.details["movement"] == "Waits for the troupe"
     assert crown.summary == "A crown offered, not taken."
     assert stories.state(crown) == "Waiting"
+
+
+def test_edit_story_s_lead_offers_the_records_it_involves_or_a_name() -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.links.append(Link("places", "drachenfels"))
+    step = story_forms.edit_story_form(saga, crown)
+    [lead] = [f for f in step.fields() if f.key == "lead"]
+    assert lead.kind == "picker" and lead.choose is not None
+    chooser = lead.choose(lead.value)
+    assert isinstance(chooser, Choose)
+    offered = [(c.value, c.label) for c in chooser.choices()]
+    assert offered[1:] == [
+        ("creatures:aeolus", "Aeolus"),
+        ("neighbours:drachenfels", "The Drachenfels"),
+    ]
+    assert offered[0][1] == "Type a name..."
+    assert chooser.apply("creatures:aeolus") == Picked("creatures:aeolus")
+    assert lead.display is not None
+    assert lead.display("creatures:aeolus") == "Aeolus"
+    step.apply({f.key: f.value for f in step.fields()} | {"lead": "creatures:aeolus"})
+    assert stories.lead_record(saga, crown) is saga.creature("aeolus")
 
 
 def test_new_story_from_the_regions_stories_makes_a_waiting_tale() -> None:
@@ -153,12 +187,153 @@ def test_a_waiting_story_is_taken_up_but_not_delayed() -> None:
 
 def test_only_a_threat_among_the_stories_can_be_a_battles_army() -> None:
     saga = _with_tale(everything_saga())
-    form = battles.ops(saga).add()
+    add = battles.ops(saga).add
+    assert add is not None
+    form = add()
     assert isinstance(form, Form)
     [army] = [f for f in form.fields() if f.key == "army_0"]
     labels = [label for label, _value in army.options or []]
     assert "The Hollow Crown (threat)" in labels
     assert not any("Miller" in label for label in labels)
+
+
+def _antagonist(saga: Saga, story: Neighbour) -> Fact:
+    return next(f for f in stories.facts(saga, story) if f.label == "Antagonist")
+
+
+def test_a_story_s_lead_names_a_record_it_involves_and_keeps_the_name_once_gone() -> (
+    None
+):
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    aeolus = saga.creature("aeolus")
+    assert crown is not None and aeolus is not None
+    crown.details["lead"] = "creatures:aeolus"
+    fact = _antagonist(saga, crown)
+    assert (fact.value, fact.refs) == (
+        "Aeolus",
+        (Ref("creatures", "aeolus", "Aeolus"),),
+    )
+    # Deleting the record keeps its name as the lead, typed.
+    creatures.delete(saga, aeolus)
+    assert stories.lead_value(crown) == "Aeolus"
+    assert (_antagonist(saga, crown).value, _antagonist(saga, crown).refs) == (
+        "Aeolus",
+        (),
+    )
+
+
+def test_an_import_maps_a_story_s_lead_or_keeps_its_name() -> None:
+    story = Neighbour("s", "The Storm", "story", details={"lead": "creatures:aeolus"})
+    record_links.map_ids(
+        story,
+        lambda kind, old: (
+            "aeolus_2" if (kind, old) == ("creatures", "aeolus") else None
+        ),
+        frozenset({"creatures"}),
+    )
+    assert stories.lead_value(story) == "creatures:aeolus_2"
+    record_links.map_ids(
+        story,
+        lambda _kind, _old: None,
+        frozenset({"creatures"}),
+        name_of=lambda _kind, _old: "Aeolus",
+    )
+    assert stories.lead_value(story) == "Aeolus"
+
+
+def test_a_typed_lead_is_shown_as_typed() -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    fact = _antagonist(saga, crown)
+    assert (fact.value, fact.refs) == ("A faerie king without a court", ())
+
+
+#: Every kind's stage-text keys.
+WORD_KEYS = {key for k in story_kinds.KINDS.values() for key, _label in k.words}
+
+
+def test_changing_a_story_s_kind_keeps_its_stage_text_by_role() -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    ford = stories.stages(crown)[1]
+    ford.update(stopped="The mill stands", turned="The miller joins us")
+    step = story_forms.edit_story_form(saga, crown)
+    step.apply({f.key: f.value for f in step.fields()} | {"story_kind": "Opportunity"})
+    # Came by itself (ignored to missed), the troupe acted (stopped to
+    # taken); a Threat's "turned" has no counterpart and stays.
+    assert {k: v for k, v in ford.items() if k in WORD_KEYS} == {
+        "missed": "The mill is lost",
+        "taken": "The mill stands",
+        "turned": "The miller joins us",
+    }
+    shown = [(f.key, f.label) for f in stories.stage_fields(saga, crown, ford)]
+    assert ("turned", "If turned") in shown and ("missed", "If missed") in shown
+    assert "[$label]If turned:[/] The miller joins us" in stories.stage_text(
+        saga, crown, 1
+    )
+    # A stage with no such words shows only its kind's own.
+    cattle = stories.stages(crown)[0]
+    assert "turned" not in [f.key for f in stories.stage_fields(saga, crown, cattle)]
+    # Back to a Threat, each comes home.
+    step = story_forms.edit_story_form(saga, crown)
+    step.apply({f.key: f.value for f in step.fields()} | {"story_kind": "Threat"})
+    assert {k: v for k, v in ford.items() if k in WORD_KEYS} == {
+        "ignored": "The mill is lost",
+        "stopped": "The mill stands",
+        "turned": "The miller joins us",
+    }
+
+
+def test_a_stage_marked_under_its_old_kind_reads_its_text_by_role() -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    ford = stories.stages(crown)[1]
+    ford.update(outcome="Stopped", stopped="The mill stands")
+    step = story_forms.edit_story_form(saga, crown)
+    step.apply({f.key: f.value for f in step.fields()} | {"story_kind": "Tale"})
+    assert ford.get("outcome") == "Stopped"
+    assert stories.consequence(crown, "Stopped") == "otherwise"
+    assert stories.record_outcome(saga, crown, ford).endswith("The mill stands")
+
+
+def test_a_story_s_page_shows_no_realm_place_or_keeper() -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    labels = [f.label for f in region_sheet.neighbour_facts(saga, crown)]
+    assert labels[0] == "Kind"
+    assert not {"Realm", "Inside", "Kept by"} & set(labels)
+
+
+def test_edit_neighbour_keeps_a_lord_s_liege_that_is_a_story() -> None:
+    saga = everything_saga()
+    lord = neighbours.add(saga, "noble", "Count Otto")
+    lord.answers_to = "crown"
+    step = neighbour_forms.edit_neighbour_form(saga, lord)
+    [liege] = [f for f in step.fields() if f.key == "answers_to"]
+    # The story isn't offered to a lord without one, but stays this one's.
+    assert ("The Hollow Crown", "crown") in (liege.options or [])
+    step.apply({f.key: f.value for f in step.fields()})
+    assert lord.answers_to == "crown"
+    other = neighbours.add(saga, "noble", "Countess Ida")
+    [fresh] = [
+        f
+        for f in neighbour_forms.edit_neighbour_form(saga, other).fields()
+        if f.key == "answers_to"
+    ]
+    assert "crown" not in [v for _label, v in fresh.options or []]
+
+
+def test_a_story_s_page_says_edit_story() -> None:
+    saga = everything_saga()
+    crown, drachenfels = saga.neighbour("crown"), saga.neighbour("drachenfels")
+    assert crown is not None and drachenfels is not None
+    assert neighbour_forms.edit_label(crown) == "Edit Story"
+    assert neighbour_forms.edit_label(drachenfels) == "Edit Neighbour"
 
 
 def test_stories_are_not_among_the_neighbours() -> None:

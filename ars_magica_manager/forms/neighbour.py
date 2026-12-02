@@ -50,10 +50,13 @@ def neighbour_fields(
     known = neighbours.KINDS.get(kind)
     own = known.fields if known is not None else None
     hides = known.hides if known is not None else frozenset()
+    # Stories aren't offered as a liege, but one already chosen (a threat
+    # a lord answered to before threats were stories) stays.
     liege = [
         (escape(other.name), other.id)
-        for other in neighbours.listed(saga.neighbours)
+        for other in saga.neighbours
         if other is not neighbour
+        and (other.id == n.answers_to or not stories.is_story(other))
     ]
     fields = [
         DialogField("name", "Name", "text", n.name, required=True),
@@ -266,6 +269,16 @@ def new_neighbour_form(saga: Saga, kind: str) -> Form:
         validate=neighbours.KINDS[kind].problem,
         save_label="Create",
     )
+
+
+def noun(neighbour: Neighbour) -> str:
+    """What its page calls it: "story" for a story, else "neighbour"."""
+    return "story" if stories.is_story(neighbour) else "neighbour"
+
+
+def edit_label(neighbour: Neighbour) -> str:
+    """What its page's Edit opens: Edit Story for a story."""
+    return f"Edit {noun(neighbour).capitalize()}"
 
 
 def edit_neighbour_form(saga: Saga, neighbour: Neighbour) -> Form:

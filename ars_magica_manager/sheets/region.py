@@ -358,19 +358,27 @@ def below_fact(saga: Saga, neighbour: Neighbour) -> list[Fact]:
     ]
 
 
+def _unless(hidden: bool, fact: Fact) -> list[Fact]:
+    """`fact`, unless its kind hides it."""
+    return [] if hidden else [fact]
+
+
 def neighbour_facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
     kind = neighbours.kind_of(neighbour)
     where = places.where_text(saga, neighbour.place_id, neighbour.place_level)
     if not kind.attitude:
+        # A kind's facts leave out what its form hides (a story has no
+        # realm, place or keeper; a place no keeper).
         return [
             Fact("Kind", kind.name),
-            Fact("Realm", neighbour.realm or "none"),
-            inside_fact(saga, neighbour, "nowhere entered"),
+            *_unless("realm" in kind.hides, Fact("Realm", neighbour.realm or "none")),
+            *_unless(
+                "where" in kind.hides, inside_fact(saga, neighbour, "nowhere entered")
+            ),
             *connections.lands_fact(saga, neighbour),
-            *(
-                []
-                if sites.is_place(neighbour)
-                else [ruler_fact(saga, neighbour, "Kept by", "(not named)")]
+            *_unless(
+                "ruler" in kind.hides or sites.is_place(neighbour),
+                ruler_fact(saga, neighbour, "Kept by", "(not named)"),
             ),
             Fact("Book", kind.book or "core rules"),
             *connections.links_back(saga, neighbour),
