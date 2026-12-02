@@ -531,13 +531,13 @@ def group_cards(
     open_neighbour: Open,
     redraw: Callable[[], None],
 ) -> QWidget:
-    """A group's neighbours as cards: the first few, and a card that
-    draws the rest, until `every` holds the group."""
+    """A group's neighbours as cards, two across: the first few, and a
+    card that draws the rest, until `every` holds the group."""
     drawn, held_back = region_sheet.cards_shown(members, group_key in every)
     cards: list[QWidget] = [neighbour_card(saga, n, p, open_neighbour) for n in drawn]
     if held_back:
         cards.append(more_card(group_key, held_back, p, every, redraw))
-    return card_grid(cards)
+    return card_grid(cards, 2)
 
 
 def _region_facts(saga: Saga, p: Palette, open_neighbour: Open) -> QWidget:
@@ -615,7 +615,9 @@ def story_card(
 
 
 def stories_part(saga: Saga, p: Palette, run: Callable[[Command], None]) -> QWidget:
-    """The Region's Open Stories: their heading, and a card for each."""
+    """The Region's Open Stories: their heading, and a card for each, one
+    to a row (a card's three buttons side by side are too wide for two
+    such cards to fit a laptop's window)."""
     part = QWidget()
     column = QVBoxLayout(part)
     column.setContentsMargins(0, 0, 0, 0)
@@ -623,7 +625,9 @@ def stories_part(saga: Saga, p: Palette, run: Callable[[Command], None]) -> QWid
     column.addWidget(chapter_title(open_stories.title(saga), p))
     count = len(open_stories.stories(saga))
     if count:
-        column.addWidget(card_grid([story_card(saga, i, p, run) for i in range(count)]))
+        column.addWidget(
+            card_grid([story_card(saga, i, p, run) for i in range(count)], 1)
+        )
     else:
         column.addWidget(
             text(open_stories.grid(saga).empty, p["dim"], serif(VALUE, italic=True))
@@ -811,7 +815,7 @@ def region_chapter(
     fill()
     parts += [chips, *([bar] if bar is not None else []), groups]
     if new is not None:
-        parts.append(card_grid(with_new([], new)))
+        parts.append(card_grid(with_new([], new), 2))
     elif not saga.neighbours:
         parts.append(text("None yet.", p["dim"], serif(VALUE, italic=True)))
     return scrolling_page(p, *parts, stories_part(saga, p, run))
