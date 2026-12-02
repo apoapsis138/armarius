@@ -539,6 +539,27 @@ class RollRequest:
     sheet: SheetRoll | None = None
 
 
+#: The most botch dice a roll takes (DE p. 8's table goes to ten).
+MOST_BOTCH_DICE = 10
+#: The largest modifier, either way, and Ease Factor a roll takes (as a
+#: Remote seat may send them).
+MOST_MODIFIER = 99
+MOST_EASE_FACTOR = 99
+
+
+def out_of_range(request: RollRequest) -> str | None:
+    """Why `request`'s numbers can't be rolled, or None when they can."""
+    if not 0 <= request.botch_dice <= MOST_BOTCH_DICE:
+        return f"Botch dice: from 0 to {MOST_BOTCH_DICE}."
+    if not -MOST_MODIFIER <= request.modifier <= MOST_MODIFIER:
+        return f"Modifier: from -{MOST_MODIFIER} to +{MOST_MODIFIER}."
+    if request.ease_factor is not None and not (
+        0 <= request.ease_factor <= MOST_EASE_FACTOR
+    ):
+        return f"Ease Factor: from 0 to {MOST_EASE_FACTOR}."
+    return None
+
+
 #: One part of a roll's modifier, as the roll shows it: its label and
 #: its amount.
 Term = tuple[str, int]
@@ -638,8 +659,9 @@ def why_not_roll(
     """Why `who` may not make `request` at `session`, or None when they may:
     a player rolls only for a character they play tonight, the Session's
     storyguide for any character or none; only the storyguide rolls Blind."""
-    if request.botch_dice < 0:
-        return "Botch dice can't be fewer than none."
+    numbers = out_of_range(request)
+    if numbers:
+        return numbers
     words = typed_problem(ROLL, {"for": request.for_what})
     if words:
         return words

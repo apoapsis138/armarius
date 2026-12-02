@@ -69,6 +69,13 @@ def _placed() -> list[str]:
     return [a for a in PLACES if menu.lives_at(a, NodeKind.SESSION, NOW_PLAYING)]
 
 
+def verb(saga: Saga, session: Session, action: str) -> NowVerb | str:
+    """Now playing's verb `action` at `session`, or why it isn't offered
+    (the step's own rule), for a Chronicle command that opens it."""
+    found = next((v for v in verbs(saga, session) if v.action == action), None)
+    return found or _WHY_NOT[action](saga, session) or "It isn't offered here."
+
+
 def verbs(saga: Saga, session: Session) -> list[NowVerb]:
     """The verbs Now playing offers at `session` now, in the registry's
     order, with Load another… after Set Scene."""

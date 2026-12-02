@@ -84,6 +84,8 @@ NOT_YOURS = "Only the record's own storyguide sends its Secrets."
 WITHDRAWN_NOTE = "This Show was withdrawn."
 #: Why a Show isn't opened while the Chronicle can't be read to check it.
 UNREAD_NOTE = "This Show can't be opened just now: try again in a moment."
+#: What only the Session's storyguide does (table_rules.why_not_lead).
+ACT = "shows something"
 
 
 def secret_mark(secret: Secret) -> str:
@@ -274,7 +276,7 @@ def why_not_ask(
     Session's storyguide while it is Under way (table_rules), of a record
     that may be shown, a picture already in the saga or one of its written
     Handouts, to Players at the Session (none: the Table)."""
-    problem = table_rules.why_not_lead(saga, session, who, "shows something")
+    problem = table_rules.why_not_lead(saga, session, who, ACT)
     if problem:
         return problem
     if not call.title.strip():
