@@ -288,6 +288,13 @@ def test_buttresses_count_up_to_the_masons_craft():
     assert hp.stress_check(saga, project).total == 5 + 6
 
 
+def test_no_buttresses_add_nothing_to_the_stress_check():
+    saga = tower_saga()
+    project = _project(saga)
+    # Craft 6, shoddy -1.
+    assert hp.stress_check(saga, project, buttress_count=0).total == 5
+
+
 def test_stress_damage_one_level_and_one_more_a_botch():
     assert hp.stress_damage(True, 0) == 0
     assert hp.stress_damage(False, 0) == 1

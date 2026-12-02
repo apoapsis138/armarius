@@ -48,6 +48,12 @@ def test_each_virtue_gives_its_levels_and_problems_say_when_over():
     assert powers.problems(c) == []
 
 
+def test_powers_without_their_virtue_are_a_problem():
+    c = person()
+    c.powers = [CharacterPower("A", "Lesser Power", level=5)]
+    assert powers.problems(c) == ["No Lesser Power Virtue for its powers (DE p. 90)."]
+
+
 def test_a_personal_power_must_be_personal_or_constant():
     c = person("vf_personal_power")
     c.powers = [CharacterPower("Grow", "Personal Power", level=10, range="Touch")]

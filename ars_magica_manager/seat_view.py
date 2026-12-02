@@ -13,8 +13,9 @@ functions, asked with the reader as the viewer): one rule for the screen and
 the data, not two.
 
 What it keeps, it keeps whole: drawn as the same reader, the copy shows
-exactly what the full saga shows (tests/test_seat_view.py draws every sheet
-both ways). The Players stay as names and roles only, so "Played by" still
+exactly what the full saga shows. tests/test_seat_view.py seeds a marked
+word in every place the pages hide something and checks none reaches the
+copy. The Players stay as names and roles only, so "Played by" still
 reads; their passcode hashes never leave.
 
 Pattern: Protection Proxy, at the data's edge rather than the page's.

@@ -148,6 +148,13 @@ def test_the_quest_tracks_quiets_and_judges_against_nine():
     assert done.found and done.judged and done.read
 
 
+def test_a_huntsman_who_cant_track_finds_no_beast():
+    novice = hr.Huntsman("Konrad")
+    done = hr.quest([novice], [], Fixed())
+    assert not done.found
+    assert done.lines[0].startswith("Konrad finds no fit beast (")
+
+
 def test_a_beast_on_its_own_ground_escapes_a_steady_pack():
     hart = hr.Quarry("stag", "Stag", 0, 4, 3, (0, -1, -3, -5))
     # Pursuit 9 + 5 = 14 against Evasion 4 + 6 + 5 = 15: the hart wins
