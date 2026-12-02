@@ -551,20 +551,34 @@ def pill(
         button = QPushButton(words)
         button.setObjectName("chip")
         button.setCheckable(True)
-        button.setChecked(chosen)
-        fill = heading_ink(p) if chosen else "transparent"
-        ink = p["background"] if chosen else colour
-        edge = heading_ink(p) if chosen else colour
-        button.setStyleSheet(
-            f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
-            f" padding:1px {S + XS // 2}px; background:{fill}"
-        )
+        light_chip(button, chosen, colour, p)
         # Qt toggles it on a click; it says what it's drawn as until the page
-        # chooses it and draws it again.
-        button.toggled.connect(lambda _on: button.setChecked(chosen))
+        # chooses it and draws it again, or lights it (light_chip).
+        button.toggled.connect(
+            lambda _on: button.setChecked(bool(button.property(_CHOSEN)))
+        )
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())
     return button
+
+
+#: The property a FILTER pill keeps whether it is lit in.
+_CHOSEN = "chosen"
+
+
+def light_chip(button: QPushButton, chosen: bool, colour: str, p: Palette) -> None:
+    """Draw a FILTER pill (`pill`) lit, filled in heading ink, or not,
+    outlined in `colour`: as it is made, and again by a page that keeps its
+    chips when the choice changes."""
+    button.setProperty(_CHOSEN, chosen)
+    button.setChecked(chosen)
+    fill = heading_ink(p) if chosen else "transparent"
+    ink = p["background"] if chosen else colour
+    edge = heading_ink(p) if chosen else colour
+    button.setStyleSheet(
+        f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
+        f" padding:1px {S + XS // 2}px; background:{fill}"
+    )
 
 
 def badge(words: str, colour: str, p: Palette) -> QLabel:

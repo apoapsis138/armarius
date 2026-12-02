@@ -93,6 +93,7 @@ from .widgets import (
     chip_row,
     clear_layout,
     edit_button,
+    relight_chips,
     scrolling_page,
     serif,
     set_anchor,
@@ -636,24 +637,23 @@ def _heading_with(
 
 
 def _view_chips(saga: Saga, p: Palette, then: Callable[[], None]) -> QWidget:
-    """By kind or by place: the two ways into the Region."""
+    """By kind or by place: the two ways into the Region. A click lights
+    the chip in place (the row is never drawn again) and runs `then`."""
+    views = ((region_sheet.BY_KIND, "By kind"), (region_sheet.BY_PLACE, "By place"))
 
     def show(chosen: str) -> Callable[[], None]:
         def flip() -> None:
             region_sheet.choose_view(saga, chosen)
+            relight_chips(row, [view == chosen for view, _words in views], p)
             then()
 
         return flip
 
     shown = region_sheet.view(saga)
-    return chip_row(
-        "Show",
-        [
-            ("By kind", shown == region_sheet.BY_KIND, show(region_sheet.BY_KIND)),
-            ("By place", shown == region_sheet.BY_PLACE, show(region_sheet.BY_PLACE)),
-        ],
-        p,
+    row = chip_row(
+        "Show", [(words, shown == view, show(view)) for view, words in views], p
     )
+    return row
 
 
 def _by_place(saga: Saga, p: Palette, follow: Callable[[Ref], None]) -> QWidget:
@@ -728,9 +728,10 @@ def region_chapter(
         column.setSpacing(M)
         return widget, column
 
-    # The chips and the groups are drawn again as they change; the bar
-    # between them stays, so typing in its search keeps its place.
-    chips, chips_column = holder()
+    # The groups are drawn again as they change; the chips and the bar
+    # above them stay, so the chip clicked keeps the focus (were it drawn
+    # again, the focus would fall to the New card below and the page
+    # scroll down to it) and typing in the search keeps its place.
     groups, groups_column = holder()
     #: The groups whose every card was asked for.
     every: set[str] = set()
@@ -772,8 +773,6 @@ def region_chapter(
     )
 
     def fill() -> None:
-        clear_layout(chips_column)
-        chips_column.addWidget(_view_chips(saga, p, fill))
         # Only the groups are filtered, not the Region by place. (Shown
         # only once on the page: a widget shown with no parent is a window.)
         if bar is not None and region_sheet.view(saga) == region_sheet.BY_PLACE:
@@ -783,6 +782,7 @@ def region_chapter(
         fill_groups()
 
     fill()
+    chips = _view_chips(saga, p, fill)
     parts += [chips, *([bar] if bar is not None else []), groups]
     if new is not None:
         parts.append(card_grid(with_new([], new), 2))

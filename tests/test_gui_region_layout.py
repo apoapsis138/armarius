@@ -1,6 +1,7 @@
 """The desktop Region chapter fits the window: no sideways scroll bar at
 1366x768, with its Neighbour cards two across and its Stories in a table
-no wider than the chapter."""
+no wider than the chapter; and its view chips leave the page where it
+was."""
 
 from __future__ import annotations
 
@@ -12,10 +13,13 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QGridLayout,
     QLabel,
+    QPushButton,
     QScrollArea,
     QTableView,
     QWidget,
@@ -28,6 +32,7 @@ from ars_magica_manager.gui.pages import SagaPage
 from ars_magica_manager.gui.widgets import Card
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import STORY_EVENT, CovenantDiaryEntry, Neighbour, Saga
+from ars_magica_manager.sheets import region as region_sheet
 
 #: The laptop at the table.
 LAPTOP = (1366, 768)
@@ -167,3 +172,29 @@ def test_stories_with_long_names_sit_in_a_table_inside_the_chapter(
 ) -> None:
     table = _table_holding(region, "A very long story name")
     assert table.width() <= region.width()
+
+
+def test_a_view_chip_keeps_the_page_where_it_was(
+    region: QWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clicking By place, then By kind, leaves the page where it was and the
+    focus on the chip clicked (not on a New card further down)."""
+    bar = _scroll_area(region).verticalScrollBar()
+    # There is room to jump: the New Neighbour card is out of sight.
+    assert bar.maximum() > 0
+    # Scrolled a little, the chips still in sight.
+    bar.setValue(40)
+    # The view chosen is the app's while it runs: not left to later tests.
+    monkeypatch.setattr(region_sheet, "_VIEW", {})
+    for words in ("By place", "By kind"):
+        chip = next(
+            b
+            for b in region.findChildren(QPushButton)
+            if b.text() == words and b.isVisible()
+        )
+        QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
+        for _ in range(8):
+            QApplication.processEvents()
+        assert bar.value() == 40, words
+        assert QApplication.focusWidget() is chip, words
+        assert chip.isChecked(), words
