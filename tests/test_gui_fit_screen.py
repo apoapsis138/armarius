@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QApplication, QWidget
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
 from ars_magica_manager import title_page as tp

@@ -12,7 +12,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication, QPushButton, QTableView
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet

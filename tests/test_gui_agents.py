@@ -16,7 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, section_buttons
 from PySide6.QtWidgets import QApplication, QLabel, QTableView
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures

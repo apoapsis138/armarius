@@ -3,7 +3,6 @@ points and colour, the rows, and the details panel."""
 
 import pytest
 from support import strip_markup
-from textual.content import Content
 
 from ars_magica_manager.boon_hook_text import (
     boon_hook_info_text,
@@ -11,8 +10,6 @@ from ars_magica_manager.boon_hook_text import (
     boon_hook_title,
 )
 from ars_magica_manager.models import (
-    BOON_HOOK_DESCRIPTION,
-    BOON_HOOK_DETAIL,
     BOON_HOOK_UNKNOWN,
     Covenant,
     VirtueFlawInstance,
@@ -129,33 +126,3 @@ def test_rows_keep_their_index_into_the_whole_list():
     )
     assert [i for i, _ in boon_hook_rows(covenant, "Boon")] == [0, 2]
     assert [i for i, _ in boon_hook_rows(covenant, "Hook")] == [1]
-
-
-def test_the_detail_is_named_and_its_brackets_stay_literal():
-    covenant = _covenant("covbh_boon_minor_edifice")
-    covenant.boons_hooks[0].params = {BOON_HOOK_DETAIL: "The [Tower] of Iris"}
-    shown = Content.from_markup(boon_hook_info_text(covenant, 0)).plain
-    assert "Name: Edifice - The [Tower] of Iris" in shown
-
-
-def test_the_description_leads_with_emphasis_and_the_rules_text_is_literal():
-    covenant = _covenant("covbh_boon_minor_hidden_resources")
-    covenant.boons_hooks[0].params = {
-        BOON_HOOK_DESCRIPTION: (
-            "**Accessible Value:** 250 Build Points\n\n"
-            "**Location:** sealed *behind* a wall in [The Tower]"
-        )
-    }
-    content = Content.from_markup(boon_hook_info_text(covenant, 0))
-    plain = content.plain
-    assert "**" not in plain and "*behind*" not in plain  # markers consumed
-    assert "Accessible Value: 250 Build Points" in plain
-    assert "[The Tower]" in plain  # brackets still literal
-    assert plain.index("Description:") < plain.index("Rules:")
-    styled = {(plain[s.start : s.end], str(s.style)) for s in content.spans}
-    assert ("Accessible Value:", "b") in styled
-    assert ("Location:", "b") in styled
-    assert ("behind", "i") in styled
-    # The official rules text is NOT interpreted as Markdown.
-    rules = plain.index("Rules:")
-    assert not any(str(s.style) == "i" and s.start > rules for s in content.spans)

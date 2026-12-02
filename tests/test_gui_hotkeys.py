@@ -15,7 +15,7 @@ from gui_steps import section_buttons
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import hotkeys, storage
 from ars_magica_manager.gui import pictures

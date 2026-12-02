@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QWidget,
 )
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import page_summary, storage
 from ars_magica_manager.gui import pictures, sheet_header

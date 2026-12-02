@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from support import wait_until
-from textual.widgets import Button, Static, Tree
-
-from ars_magica_manager import catalog, covenants, sourcebooks, storage
+from ars_magica_manager import catalog, covenants, sourcebooks
 from ars_magica_manager.models import (
     Covenant,
     IncomeSource,
@@ -13,11 +10,6 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import creation as rules
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import ConfirmScreen, WorkspaceScreen
-from ars_magica_manager.tui.screens.creation_worksheet import CreationWorksheetScreen
-from ars_magica_manager.tui.screens.steps import ChooseScreen
-from ars_magica_manager.tui.screens.workspace.base import NodeKind
 
 BY_ID = catalog.load_covenant_boon_hook_catalog_by_id()
 
@@ -105,97 +97,6 @@ def test_boons_may_cost_less_than_the_hooks_give_but_not_more():
         "warn",
         "2 Boon, 1 Hook points, 1 too many",
     )
-
-
-async def test_the_worksheet_adds_a_covenant_situation_and_the_sheet_warns():
-    covenant = _covenant("covbh_boon_minor_wealth")
-    saga = Saga(id="test_saga", name="S", covenants=[covenant], books_in_play=[])
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-
-        def node():
-            stack = [tree.root]
-            while stack:
-                n = stack.pop()
-                if n.data == (NodeKind.COVENANT, "cov1"):
-                    return n
-                stack.extend(n.children)
-            return None
-
-        assert await wait_until(pilot, lambda: node() is not None)
-        tree.select_node(node())
-        assert await wait_until(
-            pilot, lambda: workspace._covenant_sheet_view is not None
-        )
-        view = workspace._covenant_sheet_view
-        workspace.query_one("#btn-worksheet", Button).press()
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, CreationWorksheetScreen)
-        )
-        await pilot.pause()  # let the worksheet mount and choose its first step
-        screen = app.screen
-        # A Situation is a starting point, on the Baseline step.
-        assert screen.step == "power"
-
-        # Winter Ruins, the last of them: it has Poverty (Minor).
-        await _choose_situation(pilot, app, screen, 5)
-        await pilot.press("y")
-        assert await wait_until(
-            pilot,
-            lambda: len(storage.load_saga("test_saga").covenants[0].boons_hooks) == 13,
-        )
-        # Its Poverty doesn't go with the Wealth the covenant already had.
-        assert await wait_until(
-            pilot,
-            lambda: (
-                "Poverty (Minor Hook) can't be taken with Wealth (Minor Boon)."
-                in str(view.query_one("#cov-bh-warnings", Static).render())
-            ),
-        )
-        # A second Situation warns, then replaces the first one's entries.
-        assert await wait_until(pilot, lambda: app.screen is screen)
-        await _choose_situation(pilot, app, screen, 0)
-        message = str(app.screen.query_one("#confirm-message", Static).render())
-        assert "Winter Ruins is already applied" in message
-        assert "Boons and Hooks you added yourself stay" in message
-        await pilot.press("y")
-        first = catalog.load_covenant_situation_catalog()[0]
-        assert await wait_until(
-            pilot,
-            lambda: (
-                covenants.situation_in_use(storage.load_saga("test_saga").covenants[0])
-                == (first.id, len(covenants.situation_instances(first)))
-            ),
-        )
-
-
-async def _choose_situation(pilot, app, screen, index: int) -> None:
-    """Press the worksheet's Use a Covenant Situation, choose the
-    `index`th of the six core ones, and wait for the confirmation."""
-
-    def button():
-        return next(
-            (
-                b
-                for b in screen.query("#ws-actions Button")
-                if str(b.label) == "Use a Covenant Situation"
-            ),
-            None,
-        )
-
-    assert await wait_until(pilot, lambda: button() is not None)
-    button().press()
-    assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-    await pilot.pause()
-    # Only the core book's six are offered with no supplements in play.
-    assert len(app.screen.choices) == 6
-    app.screen.dismiss(index)
-    assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
 
 
 def test_a_second_situation_replaces_the_first_but_not_the_users_own():

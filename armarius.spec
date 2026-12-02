@@ -1,7 +1,7 @@
 # PyInstaller spec for a Build of Armarius: one folder holding two programs
 # over one set of files. `Armarius` is the desktop (no console window);
-# `armarius-terminal` is the terminal version, which hosting also runs with
-# a word (host, seats, play) in place of Python (docs/adr/0017).
+# `armarius-terminal` is the console program, which hosting runs with a
+# word (seats, admin) in place of Python (docs/adr/0017).
 #
 #     uv run --group build pyinstaller armarius.spec --noconfirm
 #
@@ -9,7 +9,7 @@
 # listed in APP_FILES; tests/test_build_spec.py fails if the app reads one
 # that isn't.
 
-from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 #: The app's own files outside the package, kept at the same place in the
 #: Build as in the repo (ars_magica_manager.ROOT finds them in either).
@@ -46,12 +46,6 @@ hiddenimports = collect_submodules("ars_magica_manager")
 if not package_files or not hiddenimports:
     raise SystemExit("armarius.spec: the ars_magica_manager package wasn't found")
 datas += package_files
-# Textual loads its widgets by name.
-for package in ("textual", "rich"):
-    found = collect_all(package)
-    datas += found[0]
-    binaries += found[1]
-    hiddenimports += found[2]
 
 #: What neither program needs: the tests' and tools' libraries.
 EXCLUDES = ["pytest", "pyright", "ruff", "_pytest", "tkinter"]

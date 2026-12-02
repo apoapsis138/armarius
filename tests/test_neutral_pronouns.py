@@ -148,7 +148,7 @@ ALLOWED_TEXT: dict[tuple[str, str], str] = {
     ("help/region.md", "Her words for auras"): NAMED,
     ("help/region.md", "Tomb of Cleopatra prints"): NAMED,
     ("help/region.md", "her tomb's curses come"): NAMED,
-    ("help/workspace.md", "for as long as she is"): NAMED,
+    ("help/processes.md", "for as long as she is"): NAMED,
 }
 
 #: The longest a Deeds-chapter description may be: one line beside its button.

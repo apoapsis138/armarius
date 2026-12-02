@@ -7,7 +7,7 @@ from __future__ import annotations
 import os
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import creation
 from ars_magica_manager import worksheet_feedback as feedback

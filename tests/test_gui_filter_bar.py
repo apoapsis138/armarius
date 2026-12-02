@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QWidget,
 )
-from screen_helpers import _fray, _saga_with_people, _sample_saga_with_covenant
+from sagas import _fray, _saga_with_people, _sample_saga_with_covenant
 
 from ars_magica_manager import arts, commands, fights, sourcebooks
 from ars_magica_manager import catalog_filters as cf

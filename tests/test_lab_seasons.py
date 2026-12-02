@@ -4,10 +4,9 @@ what finishing gives."""
 
 import random
 
-from support import strip_markup, wait_until
-from textual.widgets import Button, Input, Select, Static, Tree
+from support import strip_markup
 
-from ars_magica_manager import seasons, storage
+from ars_magica_manager import seasons
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -27,8 +26,6 @@ from ars_magica_manager.rules import activities as rules
 from ars_magica_manager.rules import lab_seasons
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from ars_magica_manager.seasons import pairs
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.invent_spell import OTHER, InventSpellScreen
 
 
 def _saga() -> Saga:
@@ -292,157 +289,6 @@ def test_the_character_sheet_shows_a_lab_plan_as_lab_work():
     assert "Lab work, planned on Tower's Planning tab." in text
 
 
-def _find(tree, data):
-    pending = [tree.root]
-    while pending:
-        node = pending.pop()
-        if node.data == data:
-            return node
-        pending.extend(node.children)
-    return None
-
-
-async def _open_invent(pilot, app, *, key="e"):
-    ws = app.screen
-    tree = ws.query_one("#nav-tree", Tree)
-    tree.select_node(_find(tree, ("laboratory", "lab")))
-    await wait_until(pilot, lambda: ws._laboratory_sheet_view is not None)
-    view = ws._laboratory_sheet_view
-    await wait_until(pilot, lambda: view.initial_tab_seen)
-    await wait_until(pilot, lambda: ws._active_section() == "tab-lab-planning")
-    await pilot.press(key)
-    assert await wait_until(pilot, lambda: isinstance(app.screen, InventSpellScreen))
-    screen = app.screen
-    await wait_until(pilot, lambda: bool(screen.query("#inv-name")))
-    await pilot.pause()
-    return ws, screen
-
-
-def _text(screen, selector):
-    return strip_markup(str(screen.query_one(selector, Static).content))
-
-
-async def test_e_on_the_lab_planning_tab_invents_a_spell_started_from_one():
-    saga = _saga()
-    saga.spells.append(
-        Spell(
-            "ward",
-            "Hot Ward",
-            "Creo",
-            "Ignem",
-            level=5,
-            base_level=5,
-            range="Personal",
-            duration="Momentary",
-            target="Individual",
-        )
-    )
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        ws, screen = await _open_invent(pilot, app)
-        # A free season opens with no lab work chosen.
-        assert screen.activity is None
-        assert (
-            _text(screen, "#inv-header") == "Lab work — Tiberius in Tower, Spring 1220"
-        )
-        assert not screen.query_one("#inv-design").display
-        screen.query_one("#btn-save", Button).press()
-        await pilot.pause()
-        assert _text(screen, "#inv-error") == "Choose the lab work."
-        screen.set_activity(lab_seasons.INVENT)
-        await pilot.pause()
-        header = _text(screen, "#inv-header")
-        assert header == "Invent a spell — Tiberius in Tower, Spring 1220"
-        screen._start_from("ward")
-        await pilot.pause()
-        assert screen.query_one("#inv-name", Input).value == "Hot Ward"
-        assert _text(screen, "#inv-level").startswith("Level 5")
-        # Changing a parameter changes the level, and so the seasons needed.
-        screen.query_one("#inv-range", Select).value = "Voice"
-        screen.query_one("#inv-name", Input).value = "Distant Ward"
-        await pilot.pause()
-        assert _text(screen, "#inv-level").startswith("Level 15")
-        assert "isn't above" in _text(screen, "#inv-error")
-        screen.query_one("#inv-range", Select).value = "Touch"
-        await pilot.pause()
-        assert "Invented Summer 1220 (projected: 2 seasons)" in _text(
-            screen, "#inv-when"
-        )
-        screen.query_one("#btn-save", Button).press()
-        assert await wait_until(pilot, lambda: app.screen is ws)
-        await pilot.pause()
-    saved = storage.load_saga("s")
-    assert [(p.season, p.design.name, p.design.range) for p in saved.season_plans] == [
-        ("Spring", "Distant Ward", "Touch"),
-        ("Summer", "Distant Ward", "Touch"),
-    ]
-
-
-async def test_reset_and_new_spell_clear_the_form_without_closing_it():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        _, screen = await _open_invent(pilot, app, key="a")  # a new spell
-        screen._start_from("bolt")
-        await pilot.pause()
-        assert screen.query_one("#inv-name", Input).value == "Bolt"
-        screen.query_one("#btn-reset", Button).press()
-        await pilot.pause()
-        assert screen.query_one("#inv-name", Input).value == ""
-        assert app.screen is screen
-        screen._start_from("bolt")
-        await pilot.pause()
-        screen.query_one("#inv-new", Button).press()
-        await pilot.pause()
-        assert screen.query_one("#inv-name", Input).value == ""
-        screen.query_one("#btn-save", Button).press()
-        await pilot.pause()
-        assert _text(screen, "#inv-error") == "Name the spell."
-        assert app.screen is screen
-
-
-async def test_a_number_that_isnt_one_refuses_the_plan():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        _ws, screen = await _open_invent(pilot, app)
-        screen.set_activity(lab_seasons.EXTRACT)
-        screen.query_one("#inv-days", Input).value = "a week"
-        await pilot.pause()
-        screen.query_one("#btn-save", Button).press()
-        await pilot.pause()
-        assert _text(screen, "#inv-error") == "Days away must be a whole number."
-        assert app.screen is screen
-    assert storage.load_saga("s").season_plans == []
-
-
-async def test_the_invent_spell_screen_offers_parameters_from_virtues():
-    saga = _saga()
-    saga.character("m").virtues_flaws = [VirtueFlawInstance("vf_spell_timing")]
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        _, screen = await _open_invent(pilot, app, key="a")
-        durations = [v for _, v in screen.parameter_options["duration"]]
-        # Other... only with the saga's optional rule, off by default.
-        assert "Held" in durations and OTHER not in durations
-        ranges = [v for _, v in screen.parameter_options["range"]]
-        assert "Adelphixis" not in ranges
-        # Everything that matters fits a 120x45 terminal.
-        for selector in ("#inv-dialog", "#inv-buttons"):
-            region = screen.query_one(selector).region
-            assert region.right <= 120 and region.bottom <= 45, selector
-
-
 def _texts(saga, *spell_ids):
     for spell_id in spell_ids:
         saga.books.append(
@@ -680,34 +526,6 @@ def test_a_general_spell_known_at_no_level_cant_be_taught():
     pairs.make_pairs(saga, saga.character("m"), plan)
     found, _ = _work(saga, plan)
     assert found == ["Valeria knows Flame Ward at no recorded level: set it first."]
-
-
-async def test_the_lab_work_screen_plans_spells_from_a_teacher():
-    saga = _saga()
-    _teacher(saga)
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        _, screen = await _open_invent(pilot, app, key="a")
-        screen.set_activity(lab_seasons.TAUGHT_SPELLS)
-        await pilot.pause()
-        assert screen.query_one("#inv-taught-row").display
-        assert not screen.query_one("#inv-more-texts-row").display
-        screen.query_one("#inv-teacher", Select).value = "t"
-        screen.query_one("#inv-taught", Button).press()
-        # The list screen opens; its entries are added through the entry
-        # form, which this test skips by setting the list as it would.
-        assert await wait_until(pilot, lambda: app.screen is not screen)
-        await pilot.press("escape")
-        assert await wait_until(pilot, lambda: app.screen is screen)
-        screen._lists["taught_spells"] = ["bolt"]
-        screen._refresh()
-        plan = screen.current_plan()
-        assert (plan.teacher_id, plan.taught_spell_ids) == ("t", ["bolt"])
-        region = screen.query_one("#inv-taught-row").region
-        assert region.right <= 120
 
 
 def test_a_focus_that_records_its_arts_applies_by_them():

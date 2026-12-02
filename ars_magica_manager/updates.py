@@ -162,8 +162,7 @@ class Checkout:
 
 @dataclass(frozen=True)
 class Quiet:
-    """A copy that never checks: a host, a player's copy a host runs, the
-    admin word, or any copy while ARMARIUS_UPDATES is off."""
+    """A copy that never checks: any copy while ARMARIUS_UPDATES is off."""
 
     checks: bool = False
     download: str = ""

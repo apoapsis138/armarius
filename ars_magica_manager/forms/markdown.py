@@ -1,8 +1,8 @@
 """Export as Markdown, as the core's command steps (commands.py): a
 character's, covenant's, laboratory's or familiar's sheet written as a
 Markdown file (markdown_sheet.py), in the same copy and, for a
-character, the same play sheet or full record as Print to PDF. Both
-front-ends offer it: the terminal in More (`m`), the desktop in Manage.
+character, the same play sheet or full record as Print to PDF. The
+desktop offers it in Manage.
 
 The copy follows print_layout.reader_for, as printing does: only someone
 who reads the whole saga is asked, and anyone else gets the Player copy.
@@ -10,7 +10,6 @@ who reads the whole saga is asked, and anyone else gets the Player copy.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -25,10 +24,6 @@ from . import printing as print_forms
 #: A Markdown file's suffix.
 SUFFIX = ".md"
 
-#: Hands the written words to a browser to download (a hosted copy's
-#: player), by file name; what to tell.
-Deliver = Callable[[str, str], list[str]]
-
 
 def markdown_path(values: dict[str, Any]) -> Path:
     """The form's file, with .md on the end if it has none."""
@@ -39,12 +34,9 @@ def markdown_path(values: dict[str, Any]) -> Path:
     return path
 
 
-def export_markdown(
-    saga: Saga, record: Any, folder: Path, deliver: Deliver | None = None
-) -> Form | Refuse:
+def export_markdown(saga: Saga, record: Any, folder: Path) -> Form | Refuse:
     """Export `record`'s sheet as Markdown: its copy and sheet, then the
-    file (in the exports `folder`), or with `deliver` straight to a
-    browser."""
+    file (in the exports `folder`)."""
     kind = print_records.kind_of(record)
     if kind is None:
         return Refuse("Export as Markdown", "This page has no sheet to export.")
@@ -61,22 +53,18 @@ def export_markdown(
             )
             if f.key in ("copy", "sheet")
         ]
-        if deliver is None:
-            found.append(
-                DialogField(
-                    "file",
-                    "File",
-                    "text",
-                    str(default),
-                    hint="A Markdown file: any text editor, wiki or notes app "
-                    "reads it.",
-                )
+        found.append(
+            DialogField(
+                "file",
+                "File",
+                "text",
+                str(default),
+                hint="A Markdown file: any text editor, wiki or notes app reads it.",
             )
+        )
         return found
 
     def problem(values: dict[str, Any]) -> str | None:
-        if deliver is not None:
-            return None
         if not (values.get("file") or "").strip():
             return "Give the file to write."
         if markdown_path(values).is_dir():
@@ -84,7 +72,7 @@ def export_markdown(
         return None
 
     def live(values: dict[str, Any]) -> str:
-        if deliver is not None or problem(values):
+        if problem(values):
             return ""
         path = markdown_path(values)
         if path.exists():
@@ -95,8 +83,6 @@ def export_markdown(
         options: PrintOptions = print_forms.options_from(values, asks_copy=asks_copy)
         doc = print_records.document(saga, kind, record, options, viewing.current())
         words = markdown_sheet.render(doc)
-        if deliver is not None:
-            return deliver(default.name, words)
         path = markdown_path(values)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)

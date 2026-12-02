@@ -237,18 +237,6 @@ def test_nothing_moves_when_the_data_folder_is_the_repos(tmp_path):
     assert paths.move_legacy_data(old, old) == []
 
 
-async def test_the_app_says_what_moved_on_start():
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-
-    app = ArsMagicaManagerApp()
-    app.startup_notes = ("Moved sagas/a.json",)
-    async with app.run_test():
-        shown = [(n.title, n.message) for n in app._notifications]
-    assert len(shown) == 1
-    assert shown[0][0].startswith("Your data folder: ")
-    assert shown[0][1] == "Moved sagas/a.json"
-
-
 @pytest.fixture
 def blocked(no_choice, monkeypatch):
     """The default app data folder can't be written to (as Controlled

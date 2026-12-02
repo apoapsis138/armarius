@@ -526,7 +526,7 @@ lords are yours alone too. A player doesn't see them and can't roll. A
 row's "(SG: ...)" note shows on your roll but never in the Diary line it
 writes.
 
-**See also:** [Players](help:tab-content-players), [Signing in](help:sign-in), [Saga picker](help:saga-picker)
+**See also:** [Players](help:tab-content-players), [Saga picker](help:saga-picker)
 
 # How to host for Remote seats
 <!-- help: guide-hosting-internet; gui -->
@@ -540,7 +540,7 @@ The app on your computer listens to **this computer only**, on port 8790 unless 
 
 1. **Add the players.** Add each player on Saga Management's [Players](help:section-players) and say who plays whom, as in [Before the first session](help:guide-hosting-setup). Their passcodes need at least 14 characters.
 2. **Set up a tunnel.** Choose one from [Choosing a tunnel](help:guide-hosting-tunnels) and point it at `http://localhost:8790`.
-3. **Host.** In Saga Management click **Host for Players**, choose **Remote seats**, and click **Host**. Give the **Tunnel address**, which **Tunnel** it is, and the **Port** (see [Host for Remote Seats](help:host-remote-seats)).
+3. **Host.** In Saga Management click **Host for Players**, then **Host**. Give the **Tunnel address**, which **Tunnel** it is, and the **Port** (see [Host for Remote Seats](help:host-remote-seats)).
 4. **Issue Invites.** **Issue Invite** to each player and send it by chat or email (see [Issue Invite](help:issue-invite)).
 5. **Check the words on the call.** Each player pastes the Invite into **Join a Saga** on their title page or Sagas shelf, and checks your six words. They read you their device's three words.
 6. **Approve.** If the three words match your screen, **Approve** the device under Requests.

@@ -14,7 +14,7 @@ pytest.importorskip("PySide6")
 
 from gui_steps import answering, buttons, click, section_buttons
 from PySide6.QtWidgets import QApplication, QDialog, QPushButton, QWidget
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import storage

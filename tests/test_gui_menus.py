@@ -22,7 +22,7 @@ from gui_steps import (
 )
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
-from screen_helpers import _saga_with_familiar, _sample_saga_with_covenant
+from sagas import _saga_with_familiar, _sample_saga_with_covenant
 
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures

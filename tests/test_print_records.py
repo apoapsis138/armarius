@@ -3,7 +3,7 @@
 tables set for paper, with no UI library."""
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import markdown_sheet, viewing

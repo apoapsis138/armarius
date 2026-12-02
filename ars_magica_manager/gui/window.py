@@ -12,10 +12,9 @@ of a character, laboratory or covenant drops a switcher to the others at
 its level; My sheet (the Playing button, or c) opens the reader's own
 character below the page on show, a jump the trail marks ↪.
 
-A sheet's Edit buttons open the same forms the terminal shows
-(forms/character.py); saving one saves the saga, merged with whatever the
-terminal app (or the hosted copies players use) saved meanwhile, so the
-two are safe to run side by side.
+A sheet's Edit buttons open the core's forms (forms/character.py); saving
+one saves the saga, merged with whatever another copy (or a Remote seat
+through the host) saved meanwhile.
 """
 
 from __future__ import annotations
@@ -144,8 +143,8 @@ from .closing import confirm_close_while_hosting
 from .note import NoteStrip
 from .style.tokens import XS, M, S
 
-#: How often the window looks for another copy's save (ms), as the
-#: terminal does; for a Joined game, how often it asks the host.
+#: How often the window looks for another copy's save (ms); for a
+#: Joined game, how often it asks the host.
 SHARED_TICK_MS = 2000
 REMOTE_TICK_MS = 5000
 from .conflicts import FightPage, SiegePage
@@ -301,7 +300,7 @@ _TAB_PREFIX = {
 _OTHER_TABS = tuple(v for k, v in _TAB_PREFIX.items() if k != CHARACTER)
 
 #: The chapters whose help is a tab named otherwise, by page and the
-#: chapter's name (folded): the terminal's tabs are cut differently.
+#: chapter's name (folded): the help's tabs are cut differently.
 _CHAPTER_TABS = {
     (COVENANT, "people"): "tab-cov-inhabitants",
     (COVENANT, "covenfolk"): "tab-cov-inhabitants",
@@ -919,7 +918,7 @@ class MainWindow(QMainWindow):
             # Playing (ADR 0015).
             viewing.set_player_view(saga.id, True)
         self._use_viewer()
-        # Its user-made entries join the shared catalogs, as in the terminal.
+        # Its user-made entries join the shared catalogs.
         catalog.use_saga(saga)
         title_page.remember_saga(saga.id)
         self.go([Place(SHELF), Place(SAGA)])
@@ -1000,7 +999,7 @@ class MainWindow(QMainWindow):
         self._unreadable = True
 
     def shared_tick(self) -> None:
-        """Pick up another copy's save, as the terminal does: the page
+        """Pick up another copy's save: the page
         drawn again with a note saying who changed what. Waits while a
         form or question is open, so nothing being typed is touched. A
         Joined game's talk with its host runs in the background
@@ -1071,7 +1070,7 @@ class MainWindow(QMainWindow):
 
     def _local_presence(self) -> None:
         """While the saga has players, say which record this window has
-        open, and show who else has it open, as the terminal does."""
+        open, and show who else has it open."""
         saga = self.saga
         if saga is None or not saga.players:
             return

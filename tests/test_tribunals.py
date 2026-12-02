@@ -7,30 +7,20 @@ from __future__ import annotations
 import os
 
 import pytest
-from screen_helpers import _focus_section, _show_tab
-from support import everything_saga, wait_until
-from textual.widgets import Collapsible, Tree
+from support import everything_saga
 
 from ars_magica_manager import storage, transfer, tribunal_packages
 from ars_magica_manager import tribunals as trib
-from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
 from ars_magica_manager.forms import menu_steps
 from ars_magica_manager.forms import tribunal as tribunal_forms
-from ars_magica_manager.models import Covenant, Saga, Tribunal, TribunalDiaryEntry
+from ars_magica_manager.models import Saga, Tribunal, TribunalDiaryEntry
 from ars_magica_manager.sheets import tribunal as tribunal_sheet
 from ars_magica_manager.tribunal_packages.normandy import lapsed, prize
 from ars_magica_manager.tribunal_packages.normandy import tenures as normandy_tenures
 from ars_magica_manager.tribunal_packages.rhine import gilds as rhine_gilds
 from ars_magica_manager.tribunal_packages.theban import magi as theban_magi
 from ars_magica_manager.tribunal_packages.theban import standing as tokens_standing
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import (
-    ConfirmScreen,
-    SelectableList,
-    WorkspaceScreen,
-)
-from ars_magica_manager.tui.screens.prompts import MenuScreen
 
 
 def _old_save() -> dict:
@@ -465,166 +455,6 @@ def test_an_exported_covenant_brings_its_tribunal_where_there_is_none():
 # -- the terminal --
 
 
-def _walk(node):
-    yield node
-    for child in node.children:
-        yield from _walk(child)
-
-
-async def _workspace(pilot, app) -> WorkspaceScreen:
-    await pilot.press("enter")
-    assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-    return app.screen
-
-
-async def test_the_region_holds_each_tribunal_and_the_covenants_not_played():
-    saga = everything_saga()
-    saga.covenants.append(
-        Covenant(id="lone", saga_id="s", name="Lone", played=False, detail="Line")
-    )
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _workspace(pilot, app)
-        tree = workspace.query_one("#nav-tree", Tree)
-        top = [n.data for n in tree.root.children]
-        assert top[0] == (NodeKind.COVENANT, "cov1")
-        assert top[1] == (NodeKind.REGION,)
-        region = tree.root.children[1]
-        assert [n.data for n in region.children] == [
-            (NodeKind.TRIBUNAL, "rhine"),
-            (NodeKind.TRIBUNAL, "thebes"),
-            (NodeKind.TRIBUNAL, "normandy"),
-            (NodeKind.TRIBUNAL, "transylvania"),
-            (NodeKind.TRIBUNAL, "alps"),
-            (NodeKind.TRIBUNAL, "hibernia"),
-            (NodeKind.COVENANT, "lone"),
-            (NodeKind.NEIGHBOUR_GROUP, "lords"),
-            (NodeKind.NEIGHBOUR_GROUP, "church"),
-            (NodeKind.NEIGHBOUR_GROUP, "universities"),
-            (NodeKind.NEIGHBOUR_GROUP, "factions"),
-            (NodeKind.NEIGHBOUR_GROUP, "threats"),
-            (NodeKind.NEIGHBOUR_GROUP, "places"),
-            (NodeKind.NEIGHBOUR_GROUP, "customs"),
-        ]
-        assert [n.data for n in region.children[0].children] == [
-            (NodeKind.COVENANT, "cov_sketch")
-        ]
-        assert region.children[6].allow_expand is False  # a line with nothing
-
-
-async def test_new_tribunal_opens_it_and_d_deletes_it():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _workspace(pilot, app)
-        workspace._run_more("create_tribunal")
-        await pilot.pause()
-        app.screen.query_one("#fld-name").value = "Provence"
-        app.screen.query_one("#btn-save").press()
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (view := workspace._tribunal_sheet_view) is not None
-                and view.tribunal.name == "Provence"
-            ),
-        )
-        workspace.query_one("#nav-tree", Tree).focus()
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot,
-            lambda: (
-                [t.name for t in storage.load_saga("test_saga").tribunals]
-                == [
-                    "Rhine",
-                    "Theban",
-                    "Normandy",
-                    "Transylvania",
-                    "Greater Alps",
-                    "Hibernia",
-                ]
-            ),
-        )
-
-
-async def test_the_docket_keys_act_on_the_chosen_case():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _workspace(pilot, app)
-        tree = workspace.query_one("#nav-tree", Tree)
-        node = next(
-            n for n in _walk(tree.root) if n.data == (NodeKind.TRIBUNAL, "rhine")
-        )
-        tree.select_node(node)
-        assert await wait_until(
-            pilot, lambda: workspace._tribunal_sheet_view is not None
-        )
-        view = workspace._tribunal_sheet_view
-        # The sheet's own first focus can land after the switch and take the
-        # tab back: the helpers wait for it and refocus.
-        await _show_tab(pilot, app, "tab-trib-docket")
-        await _focus_section(
-            pilot,
-            app,
-            view.query_one("#section-trib-cases", Collapsible),
-            "section-trib-cases",
-        )
-        await pilot.press("down")
-        # More offers Withdraw and War's End for a chosen case.
-        await pilot.press("m")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
-        await pilot.press("w")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot,
-            lambda: (
-                [c.status for c in storage.load_saga("test_saga").tribunals[0].cases]
-                == ["open", "withdrawn", "decided"]
-            ),
-        )
-        assert await wait_until(
-            pilot,
-            lambda: "Gild dues" in str(view.query_one("#trib-past")._rows),
-        )
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        assert "Fengheld v. Keep" in str(
-            app.screen.query_one("#confirm-message").render()
-        )
-
-
-async def test_switching_customs_redraws_the_sheets_tabs():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _workspace(pilot, app)
-        tree = workspace.query_one("#nav-tree", Tree)
-        node = next(
-            n for n in _walk(tree.root) if n.data == (NodeKind.TRIBUNAL, "rhine")
-        )
-        tree.select_node(node)
-        assert await wait_until(
-            pilot, lambda: workspace._tribunal_sheet_view is not None
-        )
-        assert workspace._tribunal_sheet_view.query("#tab-trib-gilds")
-        workspace._core_verb("section-trib-info", "edit")
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-package")))
-        app.screen.query_one("#fld-package").value = "core"
-        app.screen.query_one("#btn-save").press()
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (view := workspace._tribunal_sheet_view) is not None
-                and view.package.key == "core"
-                and not view.query("#tab-trib-gilds")
-            ),
-        )
-
-
 # -- the desktop --
 
 
@@ -781,44 +611,3 @@ def test_the_sheet_shows_in_the_saga_s_first_paragraph_and_the_rest_with_history
         "",
     )
     assert tribunal_sheet.summary_parts(Tribunal(id="t", name="T")) == ("", "")
-
-
-async def test_hold_tribunal_opens_each_step_after_the_one_saved():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _workspace(pilot, app)
-        tree = workspace.query_one("#nav-tree", Tree)
-        node = next(
-            n for n in _walk(tree.root) if n.data == (NodeKind.TRIBUNAL, "rhine")
-        )
-        tree.select_node(node)
-        assert await wait_until(
-            pilot, lambda: workspace._tribunal_sheet_view is not None
-        )
-        view = workspace._tribunal_sheet_view
-        await view.build_all_tabs()
-        rows = view.query_one("#meeting-business", SelectableList)
-        rows.select_data_index(0)
-        assert await wait_until(pilot, lambda: rows.selected_data_index == 0)
-        workspace._core_verb("section-meeting-business", "edit")
-        assert await wait_until(
-            pilot, lambda: "Hold Tribunal" in str(getattr(app.screen, "title_text", ""))
-        )
-        roll = app.screen
-        assert await wait_until(pilot, lambda: bool(roll.query("#btn-save")))
-        roll.query_one("#btn-save").press()
-        # Saved, the roll call opens the meeting and the Opening follows.
-        assert await wait_until(
-            pilot,
-            lambda: (
-                app.screen is not roll
-                and "Opening and the oaths"
-                in str(getattr(app.screen, "title_text", ""))
-            ),
-        )
-        assert storage.load_saga("test_saga").tribunals[0].meeting is not None
-        opening = app.screen
-        assert await wait_until(pilot, lambda: bool(opening.query("#btn-cancel")))
-        opening.query_one("#btn-cancel").press()
-        assert await wait_until(pilot, lambda: app.screen is workspace)

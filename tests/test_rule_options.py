@@ -5,11 +5,6 @@ import pytest
 from ars_magica_manager import storage
 from ars_magica_manager.models import Saga
 from ars_magica_manager.rules import options, rounding
-from ars_magica_manager.tui.screens.forms import (
-    RULE_OPTION_PREFIX,
-    _saga_fields,
-    saga_rule_options,
-)
 
 
 def test_every_option_starts_off():
@@ -29,21 +24,6 @@ def test_turning_an_option_on_is_saved(tmp_path, monkeypatch):
     loaded = storage.load_saga("s")
     assert options.is_on(loaded, "simple_dice_only")
     assert options.summary(loaded) == "Simple dice only"
-
-
-def test_the_saga_form_offers_each_option_and_keeps_only_those_on():
-    saga = Saga(id="s", name="S")
-    keys = [f.key for f in _saga_fields(saga)]
-    assert RULE_OPTION_PREFIX + "simple_dice_only" in keys
-    assert not any(
-        k.startswith(RULE_OPTION_PREFIX) for k in [f.key for f in _saga_fields(None)]
-    )
-
-    values = {"name": "S", RULE_OPTION_PREFIX + "simple_dice_only": False}
-    assert saga_rule_options(values) == {}
-    assert values == {"name": "S"}  # the option keys are taken out
-    values = {RULE_OPTION_PREFIX + "simple_dice_only": True}
-    assert saga_rule_options(values) == {"simple_dice_only": True}
 
 
 def test_a_removed_option_is_dropped():

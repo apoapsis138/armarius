@@ -12,7 +12,7 @@ pytest.importorskip("PySide6")
 from gui_steps import answering, section_buttons
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import catalog, deeds, storage
 from ars_magica_manager.forms import ability as ability_forms

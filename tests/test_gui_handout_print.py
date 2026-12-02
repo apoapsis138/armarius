@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QPushButton,
 )
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import markdown_sheet, shows
 from ars_magica_manager import print_handouts as ph

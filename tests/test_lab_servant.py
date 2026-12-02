@@ -5,7 +5,7 @@ grogs), Greater Guardian and Greater Horde (the creature's)."""
 from __future__ import annotations
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import catalog
 from ars_magica_manager import laboratories as labs

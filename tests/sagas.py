@@ -7,7 +7,9 @@ from ars_magica_manager.models import (
     CHARGED,
     SKETCH,
     Ability,
+    ArtScore,
     Attitude,
+    Background,
     Battle,
     BattleEvent,
     BattleSide,
@@ -31,10 +33,12 @@ from ars_magica_manager.models import (
     Favour,
     Fight,
     FightSide,
+    HermeticBackground,
     IncomeSource,
     Inhabitant,
     InstilledEffect,
     KnownSpell,
+    LabCharacteristics,
     LabFeature,
     Laboratory,
     LabSpecialtyEntry,
@@ -787,3 +791,199 @@ def quiet(saga: Saga) -> Saga:
     saga.unplanned_magi = saga.unplanned_companions = "nothing"
     saga.unplanned_grogs = "nothing"
     return saga
+
+
+def _sample_saga_with_covenant() -> Saga:
+    return Saga(
+        id="test_saga",
+        name="Test Saga",
+        storyguide="Alex",
+        covenants=[
+            Covenant(
+                id="cov1",
+                saga_id="test_saga",
+                name="Test Covenant",
+                notes="A nice place",
+                aura=3,
+                possessions=[
+                    Possession(
+                        id="vis_store_ignem",
+                        kind="vis_store",
+                        name="Ignem Vis",
+                        art="Ignem",
+                        pawns=5,
+                    )
+                ],
+            )
+        ],
+        characters=[
+            Character(
+                id="char1",
+                name="Leandro",
+                type="magus",
+                covenant_id="cov1",
+                characteristics=Characteristics(intelligence=3, stamina=1),
+                arts={
+                    "creo": ArtScore(xp=55),
+                    "ignem": ArtScore(xp=15),
+                },
+                abilities=[
+                    Ability(
+                        name="Magic Theory",
+                        category="Academic",
+                        xp=75,
+                        specialty="Lab Totals",
+                    )
+                ],
+                virtues_flaws=[
+                    VirtueFlawInstance(
+                        vf_id="vf_affinity_with_art", params={"art": "creo"}
+                    )
+                ],
+                spells_known=[KnownSpell(spell_id="spell1")],
+                assigned_lab_id="lab1",
+            )
+        ],
+        laboratories=[
+            Laboratory(
+                id="lab1",
+                covenant_id="cov1",
+                name="Leandro's Sanctum",
+                owner_id="char1",
+                characteristics=LabCharacteristics(size=1),
+                features=[LabFeature("feat1", "Well-Stocked")],
+                virtues_flaws=[VirtueFlawInstance(vf_id="labvf_superior_construction")],
+            )
+        ],
+        books=[
+            Book(
+                id="book1",
+                name="On the Theory of Magic",
+                type="Ability Summa",
+                ability="Magic Theory",
+                quality=6,
+                level=8,
+                author="Bonisagus",
+                owner_kind="covenant",
+                owner_id="cov1",
+            ),
+            Book(
+                id="book2",
+                name="Ball of Abysmal Flame",
+                type="Lab Text",
+                spell_name="Ball of Abysmal Flame",
+                level=20,
+                owner_kind="covenant",
+                owner_id="cov1",
+            ),
+        ],
+        spells=[
+            Spell(
+                id="spell1",
+                name="Ball of Abysmal Flame",
+                technique="Creo",
+                form="Ignem",
+                level=20,
+            )
+        ],
+    )
+
+
+def _saga_with_bare_character() -> Saga:
+    return Saga(
+        id="test_saga",
+        name="Test Saga",
+        storyguide="Alex",
+        covenants=[Covenant(id="cov1", saga_id="test_saga", name="Test Covenant")],
+        characters=[
+            Character(id="char1", name="Leandro", type="magus", covenant_id="cov1")
+        ],
+    )
+
+
+def _saga_with_bare_laboratory() -> Saga:
+    saga = _saga_with_bare_character()
+    saga.laboratories.append(
+        Laboratory(id="lab1", covenant_id="cov1", name="Test Lab", owner_id="char1")
+    )
+    return saga
+
+
+def _saga_with_familiar() -> Saga:
+    saga = _saga_with_bare_character()
+    saga.familiars.append(Familiar(id="fam1", character_id="char1", name="Ashwing"))
+    return saga
+
+
+def _saga_with_configured_covenant() -> Saga:
+    saga = _saga_with_bare_laboratory()
+    saga.name = "Pushing the Bounds"
+    saga.storyguide = "Hedda"
+    saga.current_season = "Spring"
+    saga.current_year = 1220
+    cov = saga.covenants[0]
+    saga.tribunals.append(Tribunal(id="rhine", name="Rhine"))
+    cov.tribunal_id = "rhine"
+    cov.year_founded = 1100
+    cov.aegis_of_the_hearth = 2
+    cov.aegis_penetration = 1
+    cov.living_conditions_magi = 3
+    cov.living_conditions_mundane = -1
+    cov.aura = 4
+    cov.covenant_season = "Summer"
+    return saga
+
+
+def _saga_with_people() -> Saga:
+    """Covenant cov1 with a listed magus and companion and three grogs (two
+    unassigned + one in another covenant), so both sources of inhabitants exist."""
+    saga = _saga_with_bare_character()
+    saga.characters = [
+        Character(
+            id="mag1",
+            name="Corvinus",
+            type="magus",
+            covenant_id="cov1",
+            background=Background(year_born=1195),
+            hermetic=HermeticBackground(house="house_bonisagus"),
+        ),
+        Character(id="comp1", name="Alys", type="companion", covenant_id="cov1"),
+        Character(
+            id="grog1",
+            name="Old Thomae",
+            type="grog",
+            covenant_id="cov1",
+            background=Background(year_born=1193),
+            abilities=[Ability(name="Athletics"), Ability(name="Brawl")],
+        ),
+        Character(id="grog2", name="Dieter", type="grog", covenant_id="cov1"),
+        Character(id="grog3", name="Not Ours", type="grog", covenant_id=None),
+    ]
+    return saga
+
+
+def _fray(saga: Saga) -> Fight:
+    """A fight of _saga_with_people's magus and a grog against a Bestiary
+    creature and a figure typed in, the creature added to the saga."""
+    saga.creatures.append(Creature(id="dog", name="Black Dog"))
+    fight = Fight(
+        "Fray at the ford",
+        sides=[
+            FightSide(
+                "Ours",
+                combatants=[
+                    Combatant("Corvinus", "character", "mag1"),
+                    Combatant("Old Thomae", "character", "grog1"),
+                ],
+            ),
+            FightSide(
+                "Theirs",
+                combatants=[
+                    Combatant("Black Dog", "creature", "dog"),
+                    Combatant("Bandit"),
+                ],
+            ),
+        ],
+    )
+    saga.fights.append(fight)
+    return fight

@@ -2,7 +2,7 @@
 
     import sys; sys.path.insert(0, "<repo>/tools")
     import probe_kit            # before any ars_magica_manager import
-    from probe_kit import temp_saga, tui_dump, window_png
+    from probe_kit import temp_saga, window_png
 
 Importing it makes a probe safe to run: sounds and motion off, Qt offscreen, UTF-8
 output (a bare print of a glyph like the eye crashes the Windows console),
@@ -13,9 +13,6 @@ the repo and tests/ on sys.path.
   `saga_id`) or an in-memory `Saga`, so the real files are never written.
 * `real_saves()` -- each real save's id and parsed data, read-only, for a
   scan over every save (`for saga_id, data in real_saves(): ...`).
-* `await tui_dump(app, pilot, label, out)` -- appends `===== label` and the
-  screen's lines to the UTF-8 file `out`; slice it afterwards with
-  `awk '/=====/{keep=($0 ~ /label/)} keep'`.
 * `desktop(theme=0)` -- dresses Qt as the desktop window does (fonts, app
   font, style sheet, gilding) in that palette, saved as the theme so a
   MainWindow opens in it; inside `temp_saga()` only. Returns the palette.
@@ -23,15 +20,13 @@ the repo and tests/ on sys.path.
   as a PNG, after `desktop()`.
 * `contact_sheet(pngs, out)` -- one scaled PNG of many: look at that.
 
-`uv run python tools/probe_kit.py` dumps the workspace at 140x60 and 120x45
-into `probe_out.txt` in the current folder.
+`uv run python tools/probe_kit.py` saves the desktop window on the first
+real save as `probe_out.png` in the current folder.
 """
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
-import importlib
 import json
 import os
 import sys
@@ -92,16 +87,6 @@ def real_saves() -> Generator[tuple[str, dict[str, Any]]]:
         yield path.stem, json.loads(path.read_text(encoding="utf-8"))
 
 
-async def tui_dump(app: Any, pilot: Any, label: str, out: Path) -> None:
-    """Append the screen as it renders, under a `===== label` line."""
-    support = importlib.import_module("support")  # tests/support.py
-
-    await pilot.pause()
-    with out.open("a", encoding="utf-8") as handle:
-        handle.write(f"===== {label}\n")
-        handle.write("\n".join(support.screen_lines(app)) + "\n")
-
-
 def desktop(theme: int | str = 0) -> Any:
     """The QApplication, dressed as the desktop window dresses it (fonts,
     app font, style sheet, gilding) in a theme: themes.THEMES[theme], or
@@ -109,7 +94,7 @@ def desktop(theme: int | str = 0) -> Any:
     MainWindow made afterwards opens in it. Call it inside temp_saga() (or
     another temp data folder): it writes the settings. Returns the
     palette."""
-    # start-up: Qt loads only for desktop probes, not terminal ones.
+    # start-up: Qt loads only for probes that draw.
     from PySide6.QtWidgets import QApplication
 
     from ars_magica_manager.gui import pictures, themes
@@ -174,25 +159,12 @@ def contact_sheet(
     return out
 
 
-async def _demo(out: Path) -> None:
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens import WorkspaceScreen
-
-    for size in ((140, 60), (120, 45)):
-        app = ArsMagicaManagerApp()
-        async with app.run_test(size=size) as pilot:
-            await pilot.pause()
-            await pilot.press("enter")
-            for _ in range(100):
-                if isinstance(app.screen, WorkspaceScreen):
-                    break
-                await pilot.pause(0.05)
-            await tui_dump(app, pilot, f"workspace {size[0]}x{size[1]}", out)
-
-
 if __name__ == "__main__":
-    target = Path("probe_out.txt")
-    target.unlink(missing_ok=True)
-    with temp_saga():
-        asyncio.run(_demo(target))
+    target = Path("probe_out.png")
+    with temp_saga() as saga_id:
+        desktop()
+        # start-up: the window loads only for the demo.
+        from ars_magica_manager.gui.window import MainWindow
+
+        window_png(MainWindow(saga_ids=[saga_id]), target, (1400, 900))
     print(f"wrote {target.resolve()}")

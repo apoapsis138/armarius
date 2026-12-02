@@ -6,14 +6,10 @@ from __future__ import annotations
 import json
 
 import pytest
-from support import wait_until
-from textual.widgets import Button, Tree
 
 from ars_magica_manager import creation, storage
 from ars_magica_manager.models import Character, Covenant, Laboratory, Saga
 from ars_magica_manager.rules import creation as rules
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import ConfirmScreen, WorkspaceScreen
 
 
 def _saga() -> Saga:
@@ -91,83 +87,3 @@ def test_summary_counts_warnings_and_advice():
     assert rules.summary([]) == "no checks yet"
     found = [check("warn"), check("warn"), check("advice"), check("pass")]
     assert rules.summary(found) == "2 warnings, 1 advice"
-
-
-async def _open_character(pilot, app) -> WorkspaceScreen:
-    await pilot.press("enter")
-    assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-    workspace = app.screen
-    tree = workspace.query_one("#nav-tree", Tree)
-
-    def node():
-        stack = [tree.root]
-        while stack:
-            n = stack.pop()
-            if n.data is not None and n.data[1:] == ("mag1",):
-                return n
-            stack.extend(n.children)
-        return None
-
-    assert await wait_until(pilot, lambda: node() is not None)
-    tree.select_node(node())
-    assert await wait_until(pilot, lambda: workspace._character_sheet_view is not None)
-    return workspace
-
-
-def _tree_labels(workspace) -> list[str]:
-    tree = workspace.query_one("#nav-tree", Tree)
-    labels, stack = [], [tree.root]
-    while stack:
-        n = stack.pop()
-        labels.append(str(n.label))
-        stack.extend(n.children)
-    return labels
-
-
-async def test_the_switch_asks_then_changes_the_mode_and_the_tree_mark():
-    saga = _saga()
-    saga.characters[0].in_creation = True
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _open_character(pilot, app)
-        button = workspace.query_one("#btn-mode", Button)
-        assert str(button.label) == "In Creation"
-        assert "Leandro (magus) (creating)" in _tree_labels(workspace)
-
-        button.press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("n")
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        assert storage.load_saga("test_saga").characters[0].in_creation
-
-        button.press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot, lambda: not storage.load_saga("test_saga").characters[0].in_creation
-        )
-        button = workspace.query_one("#btn-mode", Button)
-        assert await wait_until(pilot, lambda: str(button.label) == "In Play")
-        assert "Leandro (magus)" in _tree_labels(workspace)
-
-        button.press()  # back to In Creation also asks
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot, lambda: storage.load_saga("test_saga").characters[0].in_creation
-        )
-
-
-async def test_strict_rules_keep_a_broken_record_in_creation(failing_check):
-    saga = _saga()
-    saga.characters[0].in_creation = True
-    saga.rule_options["strict_creation"] = True
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _open_character(pilot, app)
-        workspace.query_one("#btn-mode", Button).press()
-        await pilot.pause()
-        assert app.screen is workspace  # refused, nothing asked
-        assert storage.load_saga("test_saga").characters[0].in_creation

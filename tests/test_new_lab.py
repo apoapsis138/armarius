@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import random
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import advance as advance_forms

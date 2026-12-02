@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import random
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 from support import literate
 from test_lab_seasons import _plan as _lab_plan
 from test_lab_seasons import _saga as _lab_saga
@@ -215,35 +215,3 @@ def test_work_finished_early_clears_the_seasons_left():
     _, played = _advance(saga)
     assert saga.season_plans == []
     assert "is done" in played.message
-
-
-async def test_the_terminal_clear_offers_the_later_seasons():
-    from support import wait_until
-    from test_list_flows import _open, _press
-    from test_seasons_ahead import AHEAD
-    from textual.widgets import Button, Checkbox
-
-    from ars_magica_manager import storage
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens import FieldsDialog
-
-    saga, magus = _reader()
-    magus.id = "mag1"
-    seasons.set_plan(saga, SeasonPlan("mag1", 1220, "Spring", rules.PRACTICE))
-    values = {**READ_UNTIL_DONE, repeat.FOR: "3", "when": "Summer 1220"}
-    season_forms.save_season(saga, magus, values)
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 70)) as pilot:
-        workspace, _ = await _open(pilot, app, AHEAD)
-        await _press(pilot, app, "d", FieldsDialog)
-        assert app.screen.query_one("#fld-rest", Checkbox).value is True
-        app.screen.query_one("#btn-save", Button).press()
-        assert await wait_until(
-            pilot,
-            lambda: (
-                [p.activity for p in storage.load_saga("test_saga").season_plans]
-                == [rules.PRACTICE]
-            ),
-        )
-        assert app.screen is workspace

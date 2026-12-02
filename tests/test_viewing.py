@@ -28,7 +28,6 @@ from ars_magica_manager.models import (
     as_secrets,
 )
 from ars_magica_manager.references import Fact, Ref
-from ars_magica_manager.tui.screens.widgets import HIDDEN_MARK, KNOWN_MARK, marked_title
 
 
 def _saga() -> Saga:
@@ -271,42 +270,3 @@ def test_player_view_is_remembered_per_saga():
 def test_an_old_save_loads_every_record_known():
     assert Neighbour.from_dict({"id": "x", "name": "X"}).known
     assert Creature.from_dict({"id": "x", "name": "X"}).known
-
-
-def test_the_terminal_marks_a_records_name_known_or_hidden():
-    saga = _saga()
-    grove, lord, home = (
-        saga.neighbour("grove"),
-        saga.neighbour("lord"),
-        saga.covenant("home"),
-    )
-    assert marked_title(grove).endswith(HIDDEN_MARK)
-    assert marked_title(lord).endswith(KNOWN_MARK)
-    assert marked_title(home) == "Home"
-    _as_table(saga)
-    assert marked_title(lord) == "Lord Odo"
-
-
-def test_the_barred_and_looking_actions_name_real_actions_and_do_not_overlap():
-    from textual.app import App
-
-    from ars_magica_manager.forms.menu import _COMMANDS
-    from ars_magica_manager.tui.screens.workspace.screen import WorkspaceScreen
-
-    def real(name: str) -> bool:
-        return (
-            name in _COMMANDS
-            or hasattr(WorkspaceScreen, f"action_{name}")
-            or hasattr(App, f"action_{name}")
-            or any(
-                b.action == name
-                for b in WorkspaceScreen.BINDINGS
-                if hasattr(b, "action")
-            )
-        )
-
-    named = viewing.PLAYER_BARRED_ACTIONS | viewing.LOOKING_ACTIONS
-    gone = sorted(n for n in named if not real(n))
-    assert not gone, f"no such action: {gone}"
-    both = viewing.PLAYER_BARRED_ACTIONS & viewing.LOOKING_ACTIONS
-    assert not both, f"barred and looking: {sorted(both)}"

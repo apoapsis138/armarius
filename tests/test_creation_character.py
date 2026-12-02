@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-from screen_helpers import _find_node, _is_form
-from support import NODES, everything_saga, wait_until
-from textual.widgets import Input, Static, Tree
-
-from ars_magica_manager import catalog, storage
+from ars_magica_manager import catalog
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import creation as rules
 from ars_magica_manager.rules import creation_character as cc
 from ars_magica_manager.rules import creation_characteristics as cch
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import FieldsDialog, WorkspaceScreen
-from ars_magica_manager.tui.screens.forms import _characteristics_dialog
 
 
 def _saga() -> Saga:
@@ -832,73 +825,3 @@ def test_points_text_follows_the_scores_being_typed():
     assert lines[2].startswith("[$text-warning]☞ Intelligence: bought from -3 to +3")
     # The sheet's own scores are untouched by what is typed.
     assert character.characteristics.intelligence == 0
-
-
-async def test_the_characteristics_form_shows_points_as_they_are_typed():
-    saga = Saga(id="test_saga", name="S")
-    creating = Character(id="c1", name="Ana", type="companion", in_creation=True)
-    playing = Character(id="c2", name="Bo", type="companion")
-    saga.characters += [creating, playing]
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-
-        def live() -> str:
-            # "" until the dialog has composed.
-            found = app.screen.query("#fields-live")
-            return str(found.first(Static).render()) if found else ""
-
-        workspace.app.push_screen(_characteristics_dialog(workspace.saga, creating))
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        assert await wait_until(pilot, lambda: "0 of 7 spent, 7 left" in live())
-        app.screen.query_one("#fld-intelligence", Input).value = "3"
-        assert await wait_until(pilot, lambda: "6 of 7 spent, 1 left" in live())
-        app.screen.query_one("#fld-strength", Input).value = "2"
-        assert await wait_until(pilot, lambda: "9 of 7 spent, 2 too many" in live())
-        assert "Str +3" in live()
-        # Fits the screen with the live lines showing.
-        region = app.screen.query_one("#fields-dialog").region
-        assert region.bottom <= 45 and region.right <= 120
-        await pilot.press("escape", "y")
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        # A character In Play has no budget to show.
-        workspace.app.push_screen(_characteristics_dialog(workspace.saga, playing))
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-strength")))
-        assert isinstance(app.screen, FieldsDialog)
-        assert not app.screen.query("#fields-live")
-
-
-async def test_the_terminals_edit_opens_the_characteristics_form_in_play():
-    """The desktop hides the all-in-one Edit In Play (its cards are
-    edited one at a time); the terminal has no cards, so `e` keeps it."""
-    saga = everything_saga()
-    leandro = next(c for c in saga.characters if c.id == NODES["character"][1])
-    leandro.in_creation = False
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-        assert await wait_until(
-            pilot, lambda: _find_node(tree, NODES["character"]) is not None
-        )
-        node = _find_node(tree, NODES["character"])
-        tree.move_cursor(node)
-        tree.select_node(node)
-        assert await wait_until(pilot, lambda: workspace._current_sheet_view())
-        view = workspace._current_sheet_view()
-        assert await wait_until(pilot, lambda: view.initial_tab_seen)
-        await pilot.press("tab")
-        assert await wait_until(
-            pilot,
-            lambda: workspace._active_section() == "section-char-characteristics",
-        )
-        await pilot.press("e")
-        assert await wait_until(
-            pilot, lambda: _is_form(app.screen, "Edit Characteristics")
-        )

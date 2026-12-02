@@ -2,12 +2,11 @@
 
     uv run python tools/story_check.py          # a slice
     uv run python tools/story_check.py --full   # once per story
-    uv run python tools/story_check.py --goldens  # regenerate the goldens
 
 Runs, in order: the tests (the slice's from `slice_tests.py`, or with
 --full the whole suite), ruff's import sorting (applied), `ruff format`,
-`ruff check` and `pyright`, and with --full last `boot_smoke.py` (both
-front-ends start). Each
+`ruff check` and `pyright`, and with --full last `boot_smoke.py` (the
+desktop starts). Each
 prints one line (ok, or the failing test names / the first lines of the
 tool's output), and the exit code is nonzero if any failed.
 
@@ -25,7 +24,7 @@ A test that fails in the parallel run is run again once, alone, by its
 exact id (tools/rerun_once.py, shared with CI). One that then passes is
 flaky: it is named, noted (with the date) in FLAKY_LOG, the list of flaky
 tests to fix, and the check still fails, since a flaky test is a bug in
-its waits (CONTRIBUTING.md, "Textual and Pilot gotchas"). One that fails
+its waits (CONTRIBUTING.md). One that fails
 again is real, and printed with why (its first `E ` line: a broken help
 file or a failed assertion, in full).
 """
@@ -33,8 +32,6 @@ file or a failed assertion, in full).
 from __future__ import annotations
 
 import datetime
-import os
-import subprocess
 import sys
 
 import runner_turns
@@ -135,60 +132,7 @@ def tests_step(command: list[str], limit: float) -> tuple[bool, str]:
     return LocalRerun(lambda c, lim, env: run(c, lim, env)).check(command, limit)
 
 
-#: Regenerating the golden files: the sheet text in parallel, and the
-#: dispatch matrix in one process (its shards write one file), side by
-#: side. The matrix takes about ten minutes; run this in the background.
-GOLDENS = (
-    [*UV, "python", "-m", "pytest", *PARALLEL, "tests/test_sheet_text.py"],
-    [
-        *UV,
-        "python",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:xdist",
-        "tests/test_dispatch_matrix.py",
-    ],
-)
-
-
-def goldens() -> int:
-    """Regenerate both golden files at once; then show what changed."""
-    env = {**os.environ, "UPDATE_GOLDEN": "1"}
-    bad = 0
-    # They run tests across the cores, so they take the computer's turn too.
-    with runner_turns.turn(f"story_check --goldens in {ROOT.name}", every=TURN_EVERY):
-        processes = [
-            subprocess.Popen(
-                command,
-                cwd=ROOT,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-            )
-            for command in GOLDENS
-        ]
-        for command, process in zip(GOLDENS, processes, strict=True):
-            output, _ = process.communicate()
-            name = command[-1]
-            if process.returncode == 0:
-                print(f"ok    {name}")
-            else:
-                bad += 1
-                print(f"FAIL  {name}\n{output.strip()[-800:]}")
-    _code, diff = run(["git", "diff", "--stat", "--", "tests/golden"])
-    print(diff.strip() or "No golden changed.")
-    print("Review the diff of tests/golden before committing.")
-    return 1 if bad else 0
-
-
 def main(argv: list[str]) -> int:
-    if "--goldens" in argv:
-        return goldens()
     full = "--full" in argv
     if full:
         tests = [*UV, "python", "-m", "pytest", *PARALLEL]
@@ -219,7 +163,7 @@ def main(argv: list[str]) -> int:
         ("pyright", [*UV, "pyright"], 800),
     ]
     if full:
-        # Both front-ends start, as a person would start them.
+        # The desktop starts, as a person would start it.
         tools.append(("boot", [*UV, "python", "tools/boot_smoke.py"], 1600))
     for name, command, keep in tools:
         code, output = run(command)

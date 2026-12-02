@@ -39,8 +39,9 @@ def lock_of(path: Path) -> Path:
 
 
 #: Every kind of file a saga keeps here, as remote_file names them: its
-#: Invites, devices, passcodes noted, Log, tunnel plan, and the browser
-#: host's sign-in lockouts.
+#: Invites, devices, passcodes noted, Log and tunnel plan, and the sign-in
+#: lockouts older versions kept for a browser host (still cleared with the
+#: rest).
 KINDS = (
     "invites.json",
     "devices.json",

@@ -5,27 +5,10 @@ from __future__ import annotations
 import os
 
 import pytest
-from support import screen_lines
-from textual.app import App, ComposeResult
 
 from ars_magica_manager.models import Attitude, Reason
-from ars_magica_manager.tui.screens.widgets import AttitudeSeal
 
 WARY = Attitude("arnhaven", 0, [Reason("Took the ford source", -1)])
-
-
-class _SealApp(App[None]):
-    def compose(self) -> ComposeResult:
-        yield AttitudeSeal(WARY, id="seal")
-
-
-async def test_the_terminal_draws_the_seal_on_one_line():
-    app = _SealApp()
-    async with app.run_test(size=(40, 3)) as pilot:
-        assert "◉ −1 Wary" in screen_lines(app)[0]
-        app.query_one("#seal", AttitudeSeal).show(None)
-        await pilot.pause()
-        assert "◉ 0 Neutral" in screen_lines(app)[0]
 
 
 def test_the_desktop_draws_the_seal_with_its_reasons():

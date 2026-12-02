@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
 )
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import catalog, storage, virtual_tabletop
 from ars_magica_manager.gui import pictures

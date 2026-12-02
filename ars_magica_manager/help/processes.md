@@ -1482,6 +1482,11 @@ A player needn't play a character to join. Once in, they can make their own with
 
 The line under the fields says what to point the tunnel at (`http://localhost:PORT`) and the address the Invites will carry. The app listens on this computer alone, and only the tunnel reaches it. The choices are kept for the saga, outside the saga file.
 
+### Several people at once
+<!-- help: hosted-together; gui -->
+
+While several people have the saga open, each one's saves keep everyone else's changes, and within a few seconds the others' screens show them. The sheet on show updates where it is, with a note such as "Ana changed Corvinus; reloaded". If two people open the same character, whether at the storyguide's own desktop or a Remote seat, both are told: "◉ Ana is here too" shows beside the trail for as long as she is. If the record you have open is deleted elsewhere, the saga is shown instead.
+
 ### The Chronicle at a Remote seat
 <!-- help: chronicle-seats; gui -->
 

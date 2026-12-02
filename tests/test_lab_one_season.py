@@ -1,10 +1,9 @@
 """One-season lab work: extracting vis, fixing an Arcane
 Connection and Longevity Rituals, planned on the laboratory's Planning tab."""
 
-from support import strip_markup, wait_until
-from textual.widgets import Button, Checkbox, Input, Select, Static, Tree
+from support import strip_markup
 
-from ars_magica_manager import laboratories, seasons, storage
+from ars_magica_manager import laboratories, seasons
 from ars_magica_manager.models import (
     Ability,
     ArcaneConnection,
@@ -21,8 +20,6 @@ from ars_magica_manager.models import (
 from ars_magica_manager.rules import book_seasons as bs
 from ars_magica_manager.rules import lab_seasons
 from ars_magica_manager.rules.xp import ability_xp, art_xp
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.invent_spell import InventSpellScreen
 
 
 def _saga() -> Saga:
@@ -354,98 +351,3 @@ def test_the_planning_tab_shows_one_season_work():
     ]
     assert rows[0].startswith("Spring 1220")
     assert rows[0].endswith("Extract vis: Vim vis  +2 Vim")
-
-
-def _find(tree, data):
-    pending = [tree.root]
-    while pending:
-        node = pending.pop()
-        if node.data == data:
-            return node
-        pending.extend(node.children)
-    return None
-
-
-async def test_the_lab_work_screen_plans_a_longevity_ritual():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        ws = app.screen
-        tree = ws.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("laboratory", "lab")))
-        await wait_until(pilot, lambda: ws._laboratory_sheet_view is not None)
-        view = ws._laboratory_sheet_view
-        await wait_until(pilot, lambda: view.initial_tab_seen)
-        await wait_until(pilot, lambda: ws._active_section() == "tab-lab-planning")
-        await pilot.press("e")
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, InventSpellScreen)
-        )
-        screen = app.screen
-        await wait_until(pilot, lambda: bool(screen.query("#inv-activity")))
-        screen.set_activity(lab_seasons.LONGEVITY)
-        screen.query_one("#inv-vis-from", Select).value = "character"
-        await pilot.pause()
-        header = strip_markup(str(screen.query_one("#inv-header", Static).content))
-        assert header.startswith("Longevity Ritual — Tiberius")
-        assert not screen.query_one("#inv-design").display
-        when = strip_markup(str(screen.query_one("#inv-when", Static).content))
-        assert "aging rolls -3 for Tiberius" in when
-        screen.query_one("#inv-extra-vis", Input).value = "1"
-        screen.query_one("#btn-save", Button).press()
-        assert await wait_until(pilot, lambda: app.screen is ws)
-        await pilot.pause()
-    (plan,) = storage.load_saga("s").season_plans
-    assert (plan.activity, plan.vis_art, plan.extra_vis, plan.vis_from) == (
-        lab_seasons.LONGEVITY,
-        "Creo",
-        1,
-        "character",
-    )
-    assert plan.design is None
-
-
-async def test_the_lab_work_screen_offers_the_magus_s_lab_virtues():
-    saga = _saga()
-    saga.character("m").virtues_flaws = [
-        VirtueFlawInstance("vf_potent_magic", params={"field": "fire"}),
-        VirtueFlawInstance("vf_hermetic_alchemy"),
-    ]
-    saga.covenants[0].aura = 1  # vis is extracted only in a Magic aura
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        ws = app.screen
-        tree = ws.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("laboratory", "lab")))
-        await wait_until(pilot, lambda: ws._laboratory_sheet_view is not None)
-        view = ws._laboratory_sheet_view
-        await wait_until(pilot, lambda: view.initial_tab_seen)
-        await wait_until(pilot, lambda: ws._active_section() == "tab-lab-planning")
-        await pilot.press("e")
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, InventSpellScreen)
-        )
-        screen = app.screen
-        await wait_until(pilot, lambda: bool(screen.query("#inv-activity")))
-        assert not screen.query("#inv-v-horoscope")  # not the magus's
-        screen.set_activity(lab_seasons.EXTRACT)
-        screen.query_one("#inv-vis-from", Select).value = "laboratory"
-        screen.query_one("#inv-v-potent", Checkbox).value = True
-        screen.query_one("#inv-v-extract_form", Select).value = "Ignem"
-        await pilot.pause()
-        total = strip_markup(str(screen.query_one("#inv-total", Static).content))
-        assert "Potent Magic" in total
-        screen.query_one("#btn-save", Button).press()
-        assert await wait_until(pilot, lambda: app.screen is ws)
-        await pilot.pause()
-    (plan,) = storage.load_saga("s").season_plans
-    assert (plan.activity, plan.potent, plan.extract_form) == (
-        lab_seasons.EXTRACT,
-        True,
-        "Ignem",
-    )

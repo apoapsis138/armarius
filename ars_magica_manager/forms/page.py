@@ -1,7 +1,7 @@
 """The page on show as the core's actions ask about it (actions.ActionFacts):
 the saga, what kind of page and whose (a where.Where), the section asked
 about, and what only the front-end knows (where focus is, who may act, the
-chosen rows, where a download goes). Built with page_at.
+chosen rows). Built with page_at.
 """
 
 from __future__ import annotations
@@ -29,12 +29,6 @@ from ..where import Where
 Record = Covenant | Character | Laboratory | Familiar | Tribunal | Neighbour | Creature
 
 
-#: Sends a file straight to the reader (a file name, its bytes and media
-#: type): a browser copy of the terminal downloads it instead of writing
-#: it to a folder on the host.
-Deliver = Callable[[str, bytes, str], None]
-
-
 #: The covenant's Income list, whose chosen source Improve Income acts on.
 INCOME_SECTION = "section-eco-income"
 
@@ -59,19 +53,17 @@ class Page:
     section: str | None = None
     #: The book chosen in the Library or Lab Texts list on show, if any.
     chosen_book: str | None = None
-    #: The row chosen in `section`'s list, when the front-end knows it (the
-    #: terminal does; the desktop's row buttons act on their own row).
+    #: The row chosen in `section`'s list, when the front-end knows it
+    #: (the desktop's row buttons act on their own row).
     row: int | None = None
-    #: Where an export goes instead of a file, when the front-end has one.
-    deliver: Deliver | None = None
-    # -- what only the front-end knows (the terminal's; the desktop sets
-    # each action out where it applies) --
+    # -- what only the front-end knows (the desktop sets each action out
+    # where it applies) --
     #: Focus is on the record itself (its tree node or top panel), not on
     #: one of its sections.
     on_the_record: bool = True
     #: Whether whoever is reading may run an action here, when the
-    #: front-end knows better than the seat (the terminal's signed-in
-    #: player, a Steward planning seasons).
+    #: front-end knows better than the seat (a Steward planning
+    #: seasons).
     may: Callable[[str], bool] | None = None
     #: What More's Give would give: the chosen row's gift.
     gift: Callable[[], giving.Gift | None] | None = None

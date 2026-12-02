@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import commands, form_spec, seasons
 from ars_magica_manager.forms import lab_plan as lpf
@@ -82,7 +82,7 @@ def test_a_season_is_planned_changed_and_cleared():
     assert seasons.plan_for(saga, magus) is None
 
 
-def test_the_plan_form_refuses_what_the_terminal_refuses():
+def test_the_plan_form_refuses_an_unexplained_other_season():
     saga = _sample_saga_with_covenant()
     form = sf.plan_season(saga, saga.characters[0])
     assert (
@@ -121,7 +121,7 @@ def test_a_grog_plans_the_yearly_update():
     assert grog.grog_year.vocational_xp == 7
 
 
-def test_the_initiation_virtue_is_chosen_by_the_cores_list_or_the_terminals():
+def test_the_initiation_virtue_is_chosen_by_the_cores_list_or_a_picker():
     saga = _sample_saga_with_covenant()
     magus = saga.characters[0]
     by_key = {f.key: f for f in sf.season_plan_fields(saga, magus, None)}
@@ -137,7 +137,7 @@ def test_the_initiation_virtue_is_chosen_by_the_cores_list_or_the_terminals():
     assert chosen == commands.Picked(
         VirtueFlawInstance("vf_affinity_with_art", {"art": "ignem"})
     )
-    # With the terminal's picker it is that picker field.
+    # Given a picker, it is that picker field.
     picked = {
         f.key: f
         for f in sf.season_plan_fields(

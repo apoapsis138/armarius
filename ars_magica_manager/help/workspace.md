@@ -122,8 +122,6 @@ The default is Armarius in your app data folder (C:\Users\you\AppData\Local\Arma
 <!-- tui -->
 - `q` quits the app.
 
-In a browser opened on a hosted saga, the list only opens sagas. New and Delete are left to the storyguide's own window, and opening a saga first asks who you are. See [Signing in](help:sign-in).
-
 The app's version is shown under the list.
 <!-- /tui -->
 
@@ -1900,7 +1898,7 @@ To see it as a player does, click the **Play as** icon (two people) in the title
 While the player you sit as has characters, the button is split. "Playing as" and the name opens their sheet (My sheet, or `c`), and its ▾ is the seat menu, with their characters at the top. A player's own desktop has the same button: their character's name, with a ▾ listing their characters (see [Jump to your sheet and back](help:guide-my-sheet)).
 <!-- /gui -->
 
-**See also:** [Signing in](help:sign-in), [How to host a saga](help:guide-hosting), [The saga](help:saga)
+**See also:** [How to host a saga](help:guide-hosting), [The saga](help:saga)
 
 ## The Scenes library
 <!-- help: tab-content-scenes -->
@@ -2221,24 +2219,3 @@ Hide from the Players on the saga page's The Region chapter hides a whole list a
 A chapter of the saga's page. It holds Import, Export Saga, Export a Cult, Export Pack and Host for Players, each with a line on what it does, then the [Players](help:section-players) and the [Sessions](help:section-sessions). Host for Players opens the [Host for Players](help:host-for-players-window) window, where you host the saga and manage Remote seats. While the saga is hosted, its line says how. It's the storyguide's alone, and [Player view](help:player-view) leaves it out.
 
 **See also:** [Import Data](help:import-data), [How to host a saga](help:guide-hosting), [Host for Players](help:host-for-players-window)
-
-# Signing in
-<!-- help: sign-in -->
-
-When the storyguide hosts the app, opening a saga in a browser or over SSH first asks who you are. Type your Name and the Passcode the storyguide gave you, then Sign in. The Name isn't case-sensitive, but the passcode is.
-
-Three wrong passcodes for a name are free. After that each try must wait, longer each time (30 seconds, then 2 minutes, 10 minutes, then an hour), and the dialog says how long. The wait holds for that name wherever it signs in. A right passcode starts the count again.
-
-A passcode needs at least 14 characters. If yours is shorter, set before that rule, signing in asks you to **Choose a new passcode**. Type it twice and Save. **Not Now** lets you in this once. Next time, the short passcode is refused until you choose a new one here or the storyguide sets one. A new passcode you choose here also lets you join from a Remote seat.
-
-<!-- tui -->
-If the saga has no players yet, it can't be opened from a browser. The storyguide adds them on Saga Content's [Players](help:tab-content-players) tab.
-<!-- /tui -->
-<!-- gui -->
-If the saga has no players yet, it can't be opened from a browser. The storyguide adds them as [Players](help:tab-content-players) in the saga page's Saga Management.
-<!-- /gui -->
-While you're signed in, your name is shown in the header beside the saga's date. Going back to the saga list (Escape) signs you out.
-
-While several people have the saga open, each one's saves keep everyone else's changes, and within a few seconds the others' screens show them. The sheet on show updates where it is, with a note such as "Ana changed Corvinus; reloaded". If two people open the same character, both are told, whether they're in a browser, the storyguide's own desktop or a Remote seat. The note reads "Ana is also on Corvinus", or on the desktop "◉ Ana is here too" beside the trail, for as long as she is. If the record you have open is deleted elsewhere, the saga is shown instead.
-
-**See also:** [Players](help:tab-content-players), [How to host a saga](help:guide-hosting), [Saga picker](help:saga-picker)

@@ -5,7 +5,6 @@ import pytest
 from ars_magica_manager import spells
 from ars_magica_manager.models import Spell
 from ars_magica_manager.rules import spell_levels as sl
-from ars_magica_manager.tui.screens.forms import _level_fill
 
 
 @pytest.mark.parametrize(
@@ -67,19 +66,6 @@ def test_the_design_line_in_the_spell_details():
     )
     spell.base_level = None
     assert spells.design_text(spell) == ""
-
-
-def test_the_spell_form_fills_the_level():
-    values = {
-        "base_level": 5,
-        "range": "Voice",
-        "duration": "Sun",
-        "target": "Group",
-        "ritual": False,
-    }
-    assert _level_fill(values) == {"level": 35}
-    assert _level_fill({**values, "base_level": None}) == {}
-    assert _level_fill({**values, "range": "__other__", "range_other": "Dream"}) == {}
 
 
 def test_a_virtues_extra_parameter_costs_as_its_standard_one():
