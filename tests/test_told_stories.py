@@ -1,6 +1,6 @@
 """A story told: Resolve asks for the ending, writes it in each troupe
 covenant's Diary and marks the story Told; told stories leave the
-Region's Stories unless the filter asks for them."""
+Stories chapter unless the filter asks for them."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from ars_magica_manager import (
 from ars_magica_manager.commands import Confirm, Form, Then
 from ars_magica_manager.models import CHAPTER, Neighbour, Saga
 from ars_magica_manager.page_lists import KIND, STATE
-from ars_magica_manager.sheets import region as region_sheet
+from ars_magica_manager.sheets import stories as stories_sheet
 from tests.sagas import everything_saga
 
 
@@ -57,7 +57,6 @@ def test_a_told_story_leaves_the_stories_list_until_the_filter_asks() -> None:
     tale = _tale(saga)
     _resolve(saga, tale)
     assert tale.name not in [n.name for n in story_filter.shown(saga)]
-    assert tale.name not in [r[1] for r in region_sheet.stories_grid(saga).rows]
     story_filter.choose(saga, {STATE: "Told"})
     assert [n.name for n in story_filter.shown(saga)] == [tale.name]
 
@@ -70,10 +69,10 @@ def test_the_stories_title_counts_no_hidden_told_story() -> None:
     untold = len([n for n in story_filter.every(saga) if not stories.is_told(n)])
     story_filter.choose(saga, {KIND: "Threat"})
     threats = len(story_filter.shown(saga))
-    assert region_sheet.stories_title(saga) == f"Stories ({threats} of {untold})"
+    assert stories_sheet.title(saga) == f"Stories ({threats} of {untold})"
     story_filter.choose(saga, {STATE: "Told"})
     every = len(story_filter.every(saga))
-    assert region_sheet.stories_title(saga) == f"Stories (1 of {every})"
+    assert stories_sheet.title(saga) == f"Stories (1 of {every})"
 
 
 def test_a_told_story_is_not_resolved_again_nor_taken_up() -> None:
@@ -99,7 +98,7 @@ def test_a_told_threat_moves_no_more() -> None:
 
 
 def test_a_told_story_is_never_due_nor_counted_under_way() -> None:
-    """The Hollow Crown, told, leaves the Region's Story due and the
+    """The Hollow Crown, told, leaves Story due and the
     Tribunal's count of stories under way."""
     saga = everything_saga()
     crown = saga.neighbour("crown")

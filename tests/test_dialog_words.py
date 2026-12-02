@@ -38,7 +38,7 @@ ACTION_ADDS: dict[str, str] = {
     "section-region-church": "New Neighbour",
     "section-region-universities": "New Neighbour",
     "section-region-factions": "New Neighbour",
-    "section-region-stories": "New Story",
+    "section-stories": "New Story",
     "section-region-places": "New Neighbour",
     "section-region-customs": "New Neighbour",
 }

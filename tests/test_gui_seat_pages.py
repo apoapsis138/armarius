@@ -15,14 +15,21 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QSpinBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+)
 from support import everything_saga
 
 from ars_magica_manager import players, seat, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.figures import FatigueLadder, WoundTrack
 from ars_magica_manager.gui.sheet_header import Caption, SheetHeader
-from ars_magica_manager.gui.widgets import ClickableCard
+from ars_magica_manager.gui.style.ornaments import FleuronButton
+from ars_magica_manager.gui.widgets import ClickableCard, NewCard
 from ars_magica_manager.gui.window import SAGA, MainWindow
 from ars_magica_manager.models import Player, Saga, Session
 
@@ -114,6 +121,46 @@ def test_a_player_reads_every_page_and_changes_nothing(
     assert not [figure for figure in figures if figure.clickable], kind
     if reads is not None:
         assert reads in shown
+
+
+def test_a_player_reads_the_stories_chapter_with_no_new_card_or_story_due(
+    window: MainWindow,
+) -> None:
+    """The Stories chapter is everyone's, but a player has no New Story,
+    no story due and no next stage."""
+    assert window.saga is not None
+    crown = window.saga.neighbour("crown")
+    assert crown is not None
+    crown.known = True
+    window.go(window._up_to(SAGA))
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Stories")  # type: ignore[attr-defined]
+    assert not [c for c in page.findChildren(NewCard) if c.isVisibleTo(page)]
+    assert page.findChild(FleuronButton) is None
+    labels = [w.text() for w in page.findChildren(QLabel) if w.isVisibleTo(page)]
+    assert not [t for t in labels if "story due" in t.lower()]
+    (card,) = [
+        c
+        for c in page.findChildren(ClickableCard)
+        if c.isVisibleTo(page)
+        and "The Hollow Crown" in [w.text() for w in c.findChildren(QLabel)]
+    ]
+    # Its kind and state, and no lead or Next under them.
+    assert [w.text() for w in card.findChildren(QLabel) if w.text()] == [
+        "The Hollow Crown",
+        "Threat · Waiting",
+    ]
+    # No empty box over the list where Story due would be.
+    (chapter,) = [
+        a
+        for a in page.findChildren(QScrollArea)
+        if a.isVisibleTo(page)
+        and a.widget() is not None
+        and card in a.widget().findChildren(ClickableCard)
+    ]
+    first = chapter.widget().layout().itemAt(0).widget()
+    assert card in first.findChildren(ClickableCard)
 
 
 def _strength(window: MainWindow, kind: str) -> tuple[SheetHeader, ClickableCard]:

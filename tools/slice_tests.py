@@ -315,7 +315,17 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/tribunal_packages/rhine_library.py": ("test_great_library.py",),
     "ars_magica_manager/gui/ledger_rows.py": ("test_tribunals.py",),
     # The saga page's chapters: the Region must fit a laptop's window.
-    "ars_magica_manager/gui/pages.py": ("test_gui_region_layout.py",),
+    "ars_magica_manager/gui/pages.py": (
+        "test_gui_region_layout.py",
+        "test_gui_menus.py",
+        "test_gui_seat_pages.py",
+    ),
+    # The saga's Stories chapter: Story due, its title and its list.
+    "ars_magica_manager/sheets/stories.py": (
+        "test_stories.py",
+        "test_told_stories.py",
+        "test_neighbours.py",
+    ),
     # A cleric's career: the Church tab, its forms and lists (The Church).
     "ars_magica_manager/forms/church.py": (
         "test_clergy.py",

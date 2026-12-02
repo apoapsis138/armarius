@@ -101,3 +101,32 @@ def test_other_bookmarks_leave_out_what_the_troupe_shows_and_what_is_gone():
         ("covenant", ["Durenmar"]),
         ("neighbour", ["The Bishop"]),
     ]
+
+
+def test_a_bookmarked_story_is_grouped_under_stories_after_neighbours():
+    """A story is saved as a "neighbour" bookmark, as ever; it is grouped
+    under Stories when drawn, so an old bookmark of one needs nothing
+    redone. A place stays under Neighbours."""
+    saga = _saga()
+    saga.neighbours += [
+        Neighbour(id="tale", name="The Hollow King", kind="story"),
+        Neighbour(id="glade", name="The Black Glade", kind="place"),
+    ]
+    settings.update_settings(
+        bookmarks={
+            "s": [
+                ["neighbour", "tale"],
+                ["creature", "gone"],
+                ["neighbour", "glade"],
+                ["neighbour", "n1"],
+            ]
+        }
+    )
+    assert [
+        (troupe.GROUP_TITLES[group], [r.name for r in records])  # type: ignore[attr-defined]
+        for group, records in troupe.other_bookmarks(saga)
+    ] == [
+        ("Neighbours", ["The Black Glade", "The Bishop"]),
+        ("Stories", ["The Hollow King"]),
+    ]
+    assert troupe.bookmarks("s")[0] == Bookmark("neighbour", "tale")

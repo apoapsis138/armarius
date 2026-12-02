@@ -37,6 +37,7 @@ from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import Attitude, Neighbour, Reason, Saga
 from ars_magica_manager.rules import dice
 from ars_magica_manager.sheets import region as region_sheet
+from ars_magica_manager.sheets import stories as stories_sheet
 
 
 def test_new_neighbour_offers_the_kinds_whose_book_is_in_play():
@@ -100,6 +101,8 @@ def test_the_region_counts_the_warm_and_the_wary():
     assert facts["Neighbours"] == "5, 1 warm, 1 wary"
     assert facts["Player covenant"] == "Keep"
     assert facts["Next Tribunal"] == "Summer 1228"
+    # Story due is the Stories chapter's.
+    assert "Story due" not in facts
     grid = region_sheet.group_grid(saga, "lords")
     assert grid.rows[0][3] == "◉ −1 Wary"
     assert grid.styles[(0, 3)] == "$text-warning"
@@ -326,10 +329,11 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     assert any("Lords and Towns (1 of 2)" in t for t in titles(page))
 
 
-def test_the_desktop_opens_the_threat_that_is_due():
+def test_the_desktop_opens_the_threat_that_is_due_from_the_stories_chapter():
+    """Story due is the Stories chapter's, not the Region's."""
     pytest.importorskip("PySide6")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QLabel
 
     from ars_magica_manager.gui.pages import SagaPage
     from ars_magica_manager.gui.style.ornaments import FleuronButton
@@ -340,6 +344,9 @@ def test_the_desktop_opens_the_threat_that_is_due():
     opened: list[str] = []
     page = SagaPage(saga, PALETTES[0], lambda _id: None, open_neighbour=opened.append)
     page.codex.open_chapter("The Region")
+    assert page.findChild(FleuronButton) is None
+    assert "Story due" not in [label.text() for label in page.findChildren(QLabel)]
+    page.codex.open_chapter("Stories")
     leaf = page.findChild(FleuronButton)
     assert leaf is not None and leaf.toolTip() == "Open The Hollow Crown"
     leaf.click()
@@ -539,8 +546,8 @@ def test_a_threats_stage_is_worked_out_from_the_date():
     at = stories.reached(saga, crown)
     assert at.current is not None and at.current["title"] == "Cattle go missing"
     assert at.next is not None and at.next["title"] == "The ford floods"
-    assert region_sheet.story_due(saga) == "The Hollow Crown, Winter 1220"
-    assert region_sheet.due_story(saga) is crown
+    assert stories_sheet.story_due(saga) == "The Hollow Crown, Winter 1220"
+    assert stories_sheet.due_story(saga) is crown
     saga.current_season = "Winter"
     assert stories.reached(saga, crown).current["title"] == "The ford floods"
     stages = stories.stages(crown)
@@ -551,8 +558,8 @@ def test_a_threats_stage_is_worked_out_from_the_date():
     stages[2]["outcome"] = "Happened"  # before its date
     assert stories.reached(saga, crown).current["title"] == "The crowning"
     assert stories.reached(saga, crown).next is None
-    assert region_sheet.story_due(saga) == ""
-    assert region_sheet.due_story(saga) is None
+    assert stories_sheet.story_due(saga) == ""
+    assert stories_sheet.due_story(saga) is None
 
 
 def test_a_threat_on_a_track_moves_with_its_position():

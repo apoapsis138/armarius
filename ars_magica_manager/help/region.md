@@ -3,15 +3,15 @@
 
 The Region is the saga's world beyond the troupe's covenants. It holds
 the Tribunals and the neighbours around them, such as lords, towns and
-the Church, and the saga's stories. Each neighbour has its attitude
-toward the troupe.
+the Church. Each neighbour has its attitude toward the troupe.
 
 On the saga's page, The Region chapter opens with the Tribunals as
 cards, each opening its own page, and a New card that adds one. Under
 them come the Region's facts, then each group's neighbours as cards with
 their own New card, or the Region [by place](help:tab-region-by-place).
-Then come its [Stories](help:section-region-stories). The covenants are
-in The Covenants, whether the troupe plays them or not.
+The saga's stories have a chapter of their own, after The Region:
+[Stories](help:saga-stories). The covenants are in The Covenants,
+whether the troupe plays them or not.
 
 A group with more than a dozen neighbours shows its first twelve and a
 **Show more** card that draws the rest. A Tribunal book brings hundreds,
@@ -31,8 +31,6 @@ bar over the groups to narrow them.
 - How many neighbours there are, and how many are warm or wary toward
   it.
 - How many other covenants there are.
-- **Story due** names the story whose next stage comes soonest.
-  The leaf after it (❧) opens that story's page.
 
 ## Merge Doubled Records
 <!-- help: merge-doubles -->
@@ -129,39 +127,6 @@ one.
 The gilds, hedge covens, families and other factions of the region
 (the core rules). Add, edit or delete one.
 
-### Stories
-<!-- help: section-region-stories -->
-
-The saga's stories, apart from its neighbours: each a tale, a threat or
-an opportunity (see [A story](help:tab-nb-story)). A row for each shows
-its kind, its name, its state and its next stage due. Choosing a row
-opens the story's page.
-
-- **Waiting**: it waits for the troupe.
-- **Moving**: it moves on its own, by dates, along a track or by an
-  omen count.
-- **Dormant**: not yet begun. Open it and choose **Begin This Story** on
-  its page to start it.
-- **Told**: the troupe has finished it (**Resolve**, on its page's
-  More). Told stories are left off the list unless the State filter
-  asks for them.
-
-A player sees every story they know of, not yet told, as Waiting, with
-no next stage: how a story moves, and what is still to come, are the
-storyguide's.
-
-The filter bar narrows the list by kind and by state, or by a name or
-lead typed. The title counts the stories shown. **New Story** adds one,
-which waits for the troupe until its Edit gives it a movement.
-
-Stories start in other places too: an experiment's story event, a
-Disaster's covenant story, Suggest a Story on a Hook, and a Story Event
-added by hand in a covenant's Diary each make one, with its line in
-that Diary. **Take Up the Tale** on a chosen row writes a chapter of
-what the troupe did (see [Take Up the Tale](help:take-up-tale)). The
-Seasons page's [Needs You](help:section-attention) lists the stories
-waiting for the troupe too, those whose Revisit year has come first.
-
 ### Places
 <!-- help: section-region-places -->
 
@@ -214,6 +179,83 @@ roads, a treaty or a legend. Each says where it belongs and the first
 line of the rules it brings, such as hof and ohof among the Icelanders,
 or the Baqt between Egypt and Nubia. Add, edit or delete one; see [A custom](help:tab-nb-custom).
 
+# Stories
+<!-- help: saga-stories -->
+
+The saga's stories have a chapter of their own on the saga's page,
+after The Region: each a tale, a threat or an opportunity (see
+[A story](help:tab-nb-story)). It's built the first time you open it.
+
+- **Story due** names the story whose next stage comes soonest, of
+  every story the saga holds, whatever the filters below show. The
+  leaf after it (❧) opens that story's page. A player has none: what is
+  still to come is the storyguide's.
+- Under it come the stories themselves as cards, with their filter
+  bar, and the **New Story** card.
+
+**See also:** [The Region](help:region), [How to run a story](help:guide-story-hook)
+
+## The stories
+<!-- help: section-stories -->
+
+Each story is a card, two across, in the order the stories were
+entered. A card shows the story's name, with its kind and state under
+it ("Threat · Moving"), its lead under its kind's word for one
+(Antagonist, Offered by, Who) when it has one, and **Next**, its next
+stage and when it comes. Its icon is its kind's: a feather for a Tale,
+a skull for a Threat, an open door for an Opportunity. Click a card to
+open the story's page, where Edit, Delete and the rest are. The first
+12 cards are drawn, then a **Show n more** card that draws the rest: a
+pack can bring dozens of stories.
+
+The states are:
+
+- **Waiting**: it waits for the troupe.
+- **Moving**: it moves on its own, by dates, along a track or by an
+  omen count.
+- **Dormant**: not yet begun. Open it and choose **Begin This Story** on
+  its page to start it.
+- **Told**: the troupe has finished it (**Resolve**, on its page's
+  More). Told stories are left off the list unless the State filter
+  asks for them.
+
+A player sees every story they know of, not yet told, as Waiting, with
+no lead and no Next: who is behind a story, how it moves, and what is
+still to come are the storyguide's.
+
+The filter bar's search looks in the stories' names and leads, and its
+filters are:
+
+- **Kind**: Tale, Threat or Opportunity.
+- **State**: Waiting, Moving, Dormant or Told.
+- **Region**: a place that sits inside no other, such as the Black
+  Forest. It shows each story that Involves something there: a place
+  inside it, or the region itself; a neighbour or creature at such a
+  place; a covenant there now; a character whose covenant is there; a
+  laboratory placed there, or one placed nowhere whose covenant is. A
+  book, a possession or a familiar lies in no region, so a story that
+  Involves only those is under none. A player is offered a region only
+  where they know of everything on the way there.
+- **Involves**: one record a story Involves, such as a lord, a covenant
+  or a place. A player is offered only the records they know of.
+
+With nothing chosen, a filter lets every story through; **Clear
+filters** puts them all back to that. Two regions or records of one
+name are numbered, such as "Fengheld (2)". A filter with only one
+choice to offer is left off the bar. The title counts the stories
+shown. The filters, not the search, are kept on this computer and come
+back the next time the app opens. **New Story** adds one, which waits
+for the troupe until its Edit gives it a movement.
+
+Stories start in other places too: an experiment's story event, a
+Disaster's covenant story, Suggest a Story on a Hook, and a Story Event
+added by hand in a covenant's Diary each make one, with its line in
+that Diary. Open a story's card, then **Take Up the Tale** on its
+page's More writes a chapter of what the troupe did (see
+[Take Up the Tale](help:take-up-tale)). The
+Seasons page's [Needs You](help:section-attention) lists the stories
+waiting for the troupe too, those whose Revisit year has come first.
+
 # A custom
 <!-- help: tab-nb-custom -->
 
@@ -241,7 +283,7 @@ shows the favours and links that name it.
 A neighbour is a lord, a town, a church, a university, a faction, a
 place or a custom of the saga's region. Only its name is needed. The
 rest can be filled in later, or never. A story is kept apart from the
-neighbours, under the Region's [Stories](help:section-region-stories).
+neighbours, in the saga's [Stories](help:saga-stories).
 
 **New Neighbour** asks for its kind first, offering the kinds whose
 book is in play. Show everything lists the others, with the book each
@@ -1484,8 +1526,8 @@ edit or delete an entry.
 # A story
 <!-- help: tab-nb-story -->
 
-A story is one of the saga's tales, kept in the Region's
-[Stories](help:section-region-stories), apart from its neighbours. Its
+A story is one of the saga's tales, kept in the saga's
+[Stories](help:saga-stories), apart from its neighbours. Its
 **kind** sorts it and gives its stages their words:
 
 - **Tale**: a story the troupe takes part in. Its lead is **Who**; a
@@ -1524,8 +1566,9 @@ name if exactly one has it (and the story Involves it), else the name
 as typed.
 
 Its **Stages** shows the stage it has reached and the next to come,
-worked out from the saga's date or its position. The Region's facts
-name the story whose next stage is due soonest.
+worked out from the saga's date or its position. Story due, at the top
+of the [Stories](help:saga-stories) chapter, names the story whose next
+stage is due soonest.
 
 Its **Clock** shows how far a moving story has come, as filled squares
 (■■■□□ 3 of 5). A dated story has one for each stage, filled as each
@@ -1552,7 +1595,7 @@ the story shows under **In stories** on their Connections. Deleting a
 record it concerns takes it off the story.
 
 **Resolve**, in the story's More, marks it **Told**: it leaves the
-Region's Stories (the State filter shows it again), its Story Event
+saga's Stories (the State filter shows it again), its Story Event
 lines are marked Resolved, and its last chapter, how it ended, is asked
 next.
 

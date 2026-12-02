@@ -1,7 +1,7 @@
 """The desktop Region chapter fits the window: no sideways scroll bar at
-1366x768, with its Neighbour cards two across and its Stories in a table
-no wider than the chapter; and its view chips leave the page where it
-was."""
+1366x768, with its Neighbour cards two across, and the Stories chapter's
+cards two across, no wider than the chapter; and the Region's view chips
+leave the page where it was."""
 
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QScrollArea,
-    QTableView,
     QWidget,
 )
 from sagas import everything_saga
@@ -29,9 +28,9 @@ from sagas import everything_saga
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.pages import SagaPage
-from ars_magica_manager.gui.widgets import Card
+from ars_magica_manager.gui.widgets import Card, NewCard
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import STORY_EVENT, CovenantDiaryEntry, Neighbour, Saga
+from ars_magica_manager.models import Neighbour, Saga
 from ars_magica_manager.sheets import region as region_sheet
 
 #: The laptop at the table.
@@ -48,7 +47,8 @@ def app() -> QApplication:
 
 def _saga() -> Saga:
     """A tribunal, a group of more than a dozen towns with long names and
-    a long Ruler, and three open stories with long names."""
+    a long Ruler, and more than a dozen stories with long names and a
+    long lead."""
     saga = everything_saga()
     assert saga.tribunals
     saga.neighbours += [
@@ -60,17 +60,14 @@ def _saga() -> Saga:
         )
         for n in range(14)
     ]
-    covenant = saga.covenants[0]
-    covenant.played = True
-    covenant.diary += [
-        CovenantDiaryEntry(
-            1220,
-            "Summer",
+    saga.neighbours += [
+        Neighbour(
+            f"moor{n}",
             f"A very long story name about lights on the moor, number {n}",
-            category=STORY_EVENT,
-            status="Open",
+            kind="story",
+            details={"lead": "Archbishop Engelbert of Berg, Duke of Westphalia"},
         )
-        for n in range(3)
+        for n in range(14)
     ]
     return saga
 
@@ -96,16 +93,19 @@ def _visible_saga_page(window: MainWindow) -> SagaPage | None:
 
 
 def _shown_chapter(page: SagaPage) -> QWidget | None:
-    """The visible scroll area's page that holds cards, once there is
-    just one."""
+    """The visible scroll area's page that holds cards (or a New card),
+    once there is just one."""
     insides = [a.widget() for a in page.findChildren(QScrollArea) if a.isVisible()]
-    shown = [w for w in insides if w is not None and w.findChildren(Card)]
+    shown = [
+        w
+        for w in insides
+        if w is not None and (w.findChildren(Card) or w.findChildren(NewCard))
+    ]
     return shown[0] if len(shown) == 1 else None
 
 
-@pytest.fixture
-def region(app: QApplication) -> Iterator[QWidget]:
-    """The Region chapter's page, opened on the saga page of a laptop-sized
+def _chapter(chapter: str) -> Iterator[QWidget]:
+    """That chapter's page, opened on the saga page of a laptop-sized
     main window."""
     saga = _saga()
     storage.save_saga(saga)
@@ -114,9 +114,19 @@ def region(app: QApplication) -> Iterator[QWidget]:
     window.show()
     window.open_saga(saga.id)
     page = _wait_for(lambda: _visible_saga_page(window), "the saga page")
-    page.codex.open_chapter("The Region")
-    yield _wait_for(lambda: _shown_chapter(page), "the Region chapter")
+    page.codex.open_chapter(chapter)
+    yield _wait_for(lambda: _shown_chapter(page), f"the {chapter} chapter")
     window.close()
+
+
+@pytest.fixture
+def region(app: QApplication) -> Iterator[QWidget]:
+    yield from _chapter("The Region")
+
+
+@pytest.fixture
+def stories(app: QApplication) -> Iterator[QWidget]:
+    yield from _chapter("Stories")
 
 
 def _scroll_area(inner: QWidget) -> QScrollArea:
@@ -156,22 +166,14 @@ def test_neighbour_cards_sit_two_across(region: QWidget) -> None:
     assert _columns_of_card_titled(region, "New Neighbour") == 2
 
 
-def _table_holding(inner: QWidget, start: str) -> QTableView:
-    """The table with a cell whose words start with `start`."""
-    for table in inner.findChildren(QTableView):
-        model = table.model()
-        for row in range(model.rowCount()):
-            for column in range(model.columnCount()):
-                if str(model.index(row, column).data() or "").startswith(start):
-                    return table
-    raise AssertionError(f"no table holds {start!r}")
-
-
-def test_stories_with_long_names_sit_in_a_table_inside_the_chapter(
-    region: QWidget,
+def test_stories_with_long_names_sit_two_across_inside_their_chapter(
+    stories: QWidget,
 ) -> None:
-    table = _table_holding(region, "A very long story name")
-    assert table.width() <= region.width()
+    assert _columns_of_card_titled(stories, "A very long story name") == 2
+    assert _columns_of_card_titled(stories, "Show ") == 2
+    area = _scroll_area(stories)
+    assert stories.width() <= area.viewport().width()
+    assert not area.horizontalScrollBar().isVisible()
 
 
 def test_a_view_chip_keeps_the_page_where_it_was(

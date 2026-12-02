@@ -311,7 +311,7 @@ def tell(neighbour: Neighbour, year: int, season: str) -> None:
 
 def state(neighbour: Neighbour) -> str:
     """ "Waiting", "Moving", "Dormant" or "Told": how it stands, for the
-    Region's Stories list. The players never see what is still to come,
+    Stories chapter's list. The players never see what is still to come,
     so to them each open story waits."""
     if is_told(neighbour):
         return TOLD_STATE
@@ -630,7 +630,7 @@ def when_text(neighbour: Neighbour, stage: Stage) -> str:
 
 def due(saga: Saga, neighbour: Neighbour) -> tuple[int, str] | None:
     """The next dated stage's date (sortable) and "Title, Winter 1220",
-    for the Region's Story due; None if no dated stage is to come, and
+    for the Stories chapter's Story due; None if no dated stage is to come, and
     for a story not under way (dormant or told), and for the players, who
     never see what is still to come."""
     if not is_under_way(neighbour) or not viewing.storyguide_reads(neighbour):

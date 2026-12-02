@@ -1,5 +1,5 @@
-"""New Story and Edit Story, and the Region's Stories' Add, Edit and
-Delete (commands.SectionOps), for either front-end.
+"""New Story and Edit Story, and the Stories chapter's Add
+(commands.SectionOps).
 
 A story is a neighbour record of the kind "story" (ADR 0037), but its
 form is its own: a name, its kind, movement and lead (stories.fields),
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import neighbours, stories, story_filter
-from ..commands import Confirm, Form, SectionOps, confirm_delete
+from .. import neighbours, stories
+from ..commands import Form, SectionOps
 from ..form_spec import EMPHASIS_HINT, DialogField
 from ..markup import escape
 from ..models import Neighbour, Saga
@@ -87,22 +87,7 @@ def edit_story_form(saga: Saga, story: Neighbour) -> Form:
     )
 
 
-def _delete(saga: Saga, story: Neighbour) -> Confirm:
-    return confirm_delete(
-        saga, story, neighbours.delete, f"Delete {escape(story.name)}?"
-    )
-
-
 def stories_ops(saga: Saga) -> SectionOps:
-    """The Region's Stories: Add a story, Edit or Delete the chosen one
-    of those the filter lets through."""
-
-    def shown() -> list[Neighbour]:
-        return story_filter.shown(saga)
-
-    return SectionOps(
-        add=lambda: new_story_form(saga),
-        edit=lambda index: edit_story_form(saga, shown()[index]),
-        remove=lambda index: _delete(saga, shown()[index]),
-        rows=lambda: [n.name for n in shown()],
-    )
+    """The Stories chapter: Add a story. Its cards open each story's
+    page, where Edit and Delete are, so the list has no chosen row."""
+    return SectionOps(add=lambda: new_story_form(saga))

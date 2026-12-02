@@ -42,7 +42,7 @@ any Virtue's."""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -159,6 +159,45 @@ def inside_of(saga: Saga, record: Neighbour) -> Iterator[Neighbour]:
         above = place(saga, above.place_id)
 
 
+def lies_in(saga: Saga, record: object) -> list[Neighbour]:
+    """The places `record` lies in, nearest first, outward: a place
+    starts with itself; a neighbour or creature lies at its place; a
+    covenant where it is now (a mobile one's stop in force); a laboratory
+    where it is placed, else where its covenant is; a character where
+    their covenant is. Anything else (a book, a possession, a familiar)
+    lies nowhere."""
+    start: Neighbour | None = None
+    if isinstance(record, Character):
+        return lies_in(saga, saga.covenant(record.covenant_id))
+    if isinstance(record, Laboratory):
+        start = place(saga, record.place_id)
+        if start is None:
+            return lies_in(saga, saga.covenant(record.covenant_id))
+    elif isinstance(record, Covenant):
+        at = covenant_place(saga, record)
+        start = at[0] if at is not None else None
+    elif isinstance(record, Neighbour) and record.kind == PLACE:
+        start = record
+    elif isinstance(record, (Neighbour, Creature)):
+        start = place(saga, record.place_id)
+    if start is None:
+        return []
+    return [start, *inside_of(saga, start)]
+
+
+def regions(saga: Saga, records: Iterable[object]) -> list[Neighbour]:
+    """The regions `records` lie in, as entered: each place that sits
+    inside no other and holds one of them (a place given holds itself
+    only when something else given lies in it)."""
+    held = {
+        outer.id
+        for record in records
+        for outer in lies_in(saga, record)
+        if outer is not record
+    }
+    return [p for p in all_places(saga) if not p.place_id and p.id in held]
+
+
 #: The Tribunal whose lands a place is, kept in its details by id.
 LANDS = "tribunal"
 
@@ -170,26 +209,8 @@ def lands_of(
     the record (when it is a place) outward, that names one. This is
     geography, not membership: a covenant's own Tribunal (tribunal_id)
     is the council it belongs to, which a covenant petitioning to join,
-    or one that left, may not be. A character lies where his covenant
-    does; a covenant where it is now (a mobile one's stop in force); a
-    laboratory where it is placed, else where its covenant is."""
-    if isinstance(record, Character):
-        home = saga.covenant(record.covenant_id)
-        return lands_of(saga, home) if home is not None else None
-    start: Neighbour | None
-    if isinstance(record, Covenant):
-        at = covenant_place(saga, record)
-        start = at[0] if at is not None else None
-    elif isinstance(record, Neighbour) and record.kind == "place":
-        start = record
-    else:
-        start = place(saga, record.place_id)
-        if start is None and isinstance(record, Laboratory):
-            home = saga.covenant(record.covenant_id)
-            return lands_of(saga, home) if home is not None else None
-    if start is None:
-        return None
-    for found in (start, *inside_of(saga, start)):
+    or one that left, may not be. Where a record lies is lies_in's."""
+    for found in lies_in(saga, record):
         tribunal = saga.tribunal(found.details.get(LANDS))
         if tribunal is not None:
             return tribunal

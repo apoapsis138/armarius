@@ -1,6 +1,6 @@
 """More's Suggest a Story on a covenant's Hooks: a Hook proposes a story
 drawn from it, which the storyguide accepts or not. Accepted, it is a
-Tale in the Region's Stories, with its Story Event line in the
+Tale in the saga's Stories, with its Story Event line in the
 covenant's Diary linked to the Hook, and an entry on Ahead in the season
 it is set for.
 
@@ -101,7 +101,7 @@ def live(covenant: Covenant) -> Any:
         _, said = suggestion(hook)
         return (
             f"[$label]From the Hook[/] {escape(_name(hook))}\n{escape(said)}\n\n"
-            "[dim]Accepted, it is a Tale in the Region's Stories, its Story "
+            "[dim]Accepted, it is a Tale in the saga's Stories, its Story "
             "Event in the Diary linked to the Hook, and on Ahead in its season.[/]"
         )
 
@@ -129,7 +129,7 @@ def apply(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> list[str]:
         CalendarEntry(title, year, season, note=said, covenant_id=covenant.id)
     )
     return notes(
-        f"{escape(story.name)}: a Tale in the Region's Stories, its Story Event "
+        f"{escape(story.name)}: a Tale in the saga's Stories, its Story Event "
         f"in {escape(covenant.name)}'s Diary, and on Ahead in {season} {year}."
     )
 

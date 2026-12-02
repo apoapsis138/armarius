@@ -296,7 +296,7 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
         lines.append(f"[b]Status:[/] {entry.status or 'Open'}")
         story = saga.neighbour(entry.story_id) if saga and entry.story_id else None
         if story is not None:
-            lines.append(f"[b]Story:[/] {escape(story.name)} (the Region's Stories)")
+            lines.append(f"[b]Story:[/] {escape(story.name)} (the saga's Stories)")
         if entry.revisit_year is not None:
             lines.append(f"[b]Revisit:[/] {entry.revisit_year}")
         if linked := boon_hook_label(covenant, entry.boon_hook_id):
@@ -324,13 +324,13 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
 def _chapter_of(
     covenant: Covenant, entry: CovenantDiaryEntry, saga: Saga | None
 ) -> list[str]:
-    """What a chapter is a chapter of: its story (a record in the Region's
+    """What a chapter is a chapter of: its story (a record in the saga's
     Stories, or a line told before stories were records)."""
     if not entry.story_id:
         return []
     record = saga.neighbour(entry.story_id) if saga is not None else None
     if record is not None:
-        return [f"[b]Chapter of:[/] {escape(record.name)} (the Region's Stories)"]
+        return [f"[b]Chapter of:[/] {escape(record.name)} (the saga's Stories)"]
     story = next((e for e in covenant.diary if e.id == entry.story_id), None)
     name = story.name if story is not None else "a story since deleted"
     return [f"[b]Chapter of:[/] {escape(name or '(unnamed)')}"]

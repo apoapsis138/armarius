@@ -467,7 +467,9 @@ _Avoid_: Task, project (alone)
 
 **Region**:
 The saga's world beyond the troupe's covenants: its Tribunals, the covenants
-the troupe doesn't play, and its neighbours.
+the troupe doesn't play, and its neighbours. On a filter of neighbours or
+stories, a region is a place that sits inside no other (the Black Forest),
+with everything in it.
 _Avoid_: World, setting, map
 
 **Neighbour**:
@@ -580,7 +582,7 @@ _Avoid_: Plot hook, quest
 **Told**:
 Said of a story the troupe has finished: Resolve marks it told and
 writes its ending in each troupe covenant's Diary. A told story leaves
-the Region's Stories unless the filter asks for it.
+the saga's Stories chapter unless the filter asks for it.
 _Avoid_: Closed, done, finished
 
 **Story chapter**:

@@ -1,13 +1,14 @@
 """Stories: a threat becomes a story of kind Threat on load; each kind's
 words for its stages; a story's movement (waiting for the troupe, or
 moving on its own by dates, along a track or by an omen count); and the
-Region's Stories, kept apart from its neighbours."""
+saga's Stories chapter, kept apart from the Region's neighbours."""
 
 from __future__ import annotations
 
 from dataclasses import asdict
 
 from ars_magica_manager import (
+    artwork,
     battles,
     creatures,
     neighbours,
@@ -17,7 +18,7 @@ from ars_magica_manager import (
     story_kinds,
     viewing,
 )
-from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.actions import SECTION_VERBS, NodeKind
 from ars_magica_manager.commands import Choose, Form, Picked
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.forms import page as page_forms
@@ -26,8 +27,9 @@ from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.page_lists import KIND
 from ars_magica_manager.references import Fact, Ref
-from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, REGION_STORIES_SECTION
+from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, STORIES_SECTION
 from ars_magica_manager.sheets import region as region_sheet
+from ars_magica_manager.sheets import stories as stories_sheet
 from tests.sagas import everything_saga
 
 
@@ -67,16 +69,57 @@ def _with_tale(saga: Saga) -> Saga:
     return saga
 
 
-def test_the_region_lists_each_story_by_kind_name_state_and_next_stage() -> None:
+def test_a_story_card_reads_kind_and_state_its_lead_and_next_stage() -> None:
     saga = _with_tale(everything_saga())
-    grid = region_sheet.stories_grid(saga)
-    assert grid.columns == ["Kind", "Name", "State", "Next stage due"]
-    # The saga stands past Spring 1219, so the ford is the next to come.
-    assert grid.rows == [
-        ["Threat", "The Hollow Crown", "Moving", "The ford floods, Winter 1220"],
-        ["Tale", "The Miller's Daughter", "Waiting", "She is betrothed"],
+    # The chapter lists them as entered.
+    assert [n.name for n in story_filter.shown(saga)] == [
+        "The Hollow Crown",
+        "The Miller's Daughter",
     ]
-    assert region_sheet.stories_title(saga) == "Stories (2)"
+    assert stories_sheet.title(saga) == "Stories (2)"
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    assert stories_sheet.card_subtitle(crown) == "Threat · Moving"
+    # The saga stands past Spring 1219, so the ford is the next to come.
+    assert stories_sheet.card_facts(saga, crown) == [
+        Fact("Antagonist", "A faerie king without a court"),
+        Fact("Next", "The ford floods, Winter 1220"),
+    ]
+    # A tale with no lead shows only what comes next.
+    [tale] = [n for n in story_filter.shown(saga) if n.name == "The Miller's Daughter"]
+    assert stories_sheet.card_subtitle(tale) == "Tale · Waiting"
+    assert stories_sheet.card_facts(saga, tale) == [Fact("Next", "She is betrothed")]
+
+
+def test_each_story_kind_has_its_own_icon() -> None:
+    saga = _with_tale(everything_saga())
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    chance = neighbours.add(saga, "story", "The Abbot's Offer")
+    chance.details = {"story_kind": "Opportunity"}
+    [tale] = [n for n in story_filter.shown(saga) if n.name == "The Miller's Daughter"]
+    icons = [
+        artwork.icon(stories_sheet.icon_concept(s)).name for s in (tale, crown, chance)
+    ]
+    assert icons == ["feather.svg", "skull.svg", "door-open.svg"]
+
+
+def test_a_players_story_card_has_no_lead_nor_next_stage() -> None:
+    # Both are the storyguide's, as on the story's own page.
+    saga = _with_tale(everything_saga())
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.known = True
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        subtitle, facts = (
+            stories_sheet.card_subtitle(crown),
+            stories_sheet.card_facts(saga, crown),
+        )
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert subtitle == "Threat · Waiting"
+    assert facts == []
 
 
 def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
@@ -85,23 +128,47 @@ def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
     saga = _with_tale(everything_saga())
     viewing.use(viewing.TABLE_VIEWER, saga)
     try:
-        grid = region_sheet.stories_grid(saga)
+        cards = [
+            (stories_sheet.card_subtitle(n), stories_sheet.card_facts(saga, n))
+            for n in story_filter.shown(saga)
+        ]
         story_filter.choose(saga, {}, "faerie king")
         searched = story_filter.shown(saga)
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER)
-    assert grid.rows == [
-        ["Threat", "The Hollow Crown", "Waiting", ""],
-        ["Tale", "The Miller's Daughter", "Waiting", ""],
-    ]
+    assert cards == [("Threat · Waiting", []), ("Tale · Waiting", [])]
     assert searched == []  # nor its lead, by searching
+
+
+def test_story_due_names_the_sagas_soonest_story_whatever_the_filters() -> None:
+    saga = _with_tale(everything_saga())
+    story_filter.choose(saga, {KIND: "Tale"})
+    assert stories_sheet.story_due(saga) == "The Hollow Crown, Winter 1220"
+    assert stories_sheet.due_story(saga) is saga.neighbour("crown")
+    assert stories_sheet.facts(saga) == [
+        Fact("Story due", "The Hollow Crown, Winter 1220")
+    ]
+
+
+def test_a_player_is_told_of_no_story_due() -> None:
+    # What is still to come is the storyguide's, even of a story known.
+    saga = _with_tale(everything_saga())
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.known = True
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        due, story = stories_sheet.story_due(saga), stories_sheet.due_story(saga)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert (due, story) == ("", None)
 
 
 def test_the_stories_filter_narrows_by_kind() -> None:
     saga = _with_tale(everything_saga())
     story_filter.choose(saga, {KIND: "Tale"})
     assert [n.name for n in story_filter.shown(saga)] == ["The Miller's Daughter"]
-    assert region_sheet.stories_title(saga) == "Stories (1 of 2)"
+    assert stories_sheet.title(saga) == "Stories (1 of 2)"
 
 
 def test_edit_story_asks_name_kind_movement_lead_and_in_the_saga() -> None:
@@ -159,9 +226,9 @@ def test_edit_story_s_lead_offers_the_records_it_involves_or_a_name() -> None:
     assert stories.lead_record(saga, crown) is saga.creature("aeolus")
 
 
-def test_new_story_from_the_regions_stories_makes_a_waiting_tale() -> None:
+def test_new_story_from_the_stories_chapter_makes_a_waiting_tale() -> None:
     saga = everything_saga()
-    ops = neighbour_forms.region_ops(saga)[REGION_STORIES_SECTION]
+    ops = neighbour_forms.region_ops(saga)[STORIES_SECTION]
     assert ops.add is not None
     step = ops.add()
     assert isinstance(step, Form)
@@ -171,6 +238,15 @@ def test_new_story_from_the_regions_stories_makes_a_waiting_tale() -> None:
     assert (made.name, made.kind) == ("The Miller's Daughter", "story")
     assert stories.kind(made).name == "Tale"
     assert stories.state(made) == "Waiting"
+
+
+def test_the_stories_chapter_only_adds_its_cards_open_each_story() -> None:
+    """The chapter draws cards that open each story's page, where Edit
+    and Delete are; the list itself has no chosen row to act on."""
+    saga = everything_saga()
+    ops = neighbour_forms.region_ops(saga)[STORIES_SECTION]
+    assert (ops.edit, ops.remove) == (None, None)
+    assert SECTION_VERBS[STORIES_SECTION] == {"add"}
 
 
 def test_a_waiting_story_is_taken_up_but_not_delayed() -> None:
