@@ -8,6 +8,7 @@ from support import everything_saga
 
 from ars_magica_manager import connections, record_links, viewing
 from ars_magica_manager.commands import Choose, Form
+from ars_magica_manager.forms import go_to
 from ars_magica_manager.forms import world as world_forms
 from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.references import Ref
@@ -68,7 +69,19 @@ def test_a_link_row_names_what_it_points_at_whatever_its_kind_says():
     assert isinstance(edit, Form)
     assert edit.fields()[0].label == "Neighbour"
     edit.apply({"target_id": "coven", "note": "rivals"})
-    assert keep.links[-2].kind == "neighbours"
+    assert (keep.links[-2].kind, keep.links[-2].note) == ("places", "rivals")
+
+
+def test_editing_a_link_to_a_story_keeps_the_story_to_choose():
+    saga = _saga()
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    keep.links.append(Link("places", "crown"))
+    edit = world_forms.link_ops(saga, keep).edit(len(keep.links) - 1)
+    assert isinstance(edit, Form)
+    assert ("The Hollow Crown", "crown") in edit.fields()[0].options
+    edit.apply({"target_id": "crown", "note": "their doom"})
+    assert (keep.links[-1].kind, keep.links[-1].target_id) == ("places", "crown")
 
 
 def _story(saga: Saga, *links: Link, known: bool = True) -> Neighbour:
@@ -83,6 +96,8 @@ def test_a_story_s_links_are_headed_involves():
     saga = _saga()
     story = _story(saga)
     assert world_forms.links_title(story) == "Involves"
+    story.links.append(Link("places", "drachenfels"))
+    assert [label for label, _ in go_to.targets(saga, story)] == ["Involves"]
     assert world_forms.links_title(saga.neighbour("coven")) == "Links"
 
 

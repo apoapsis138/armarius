@@ -54,8 +54,9 @@ ticked:
   record's is kept.
 - Its summary, rules, wants, offers and diary are added to the
   character's summary or the creature's notes. Its Secrets join theirs.
-- The factions it was a member of, and the neighbours it ruled, now name
-  the character or creature.
+- The factions it was a member of, the neighbours it ruled, and every
+  link to it (a story's Involves among them) now name the character or
+  creature.
 - A creature takes its place and its map pins. A character's pins are
   left off, since the Atlas shows a character at their covenant's pin.
 - The faction itself is deleted.
@@ -1458,7 +1459,7 @@ of the gild.
 Older saves made a faction that belonged to another answer to it, such
 as a court's courtiers. It's moved to the other's roster when the saga
 is opened. A faction's links stay links, under **Linked from** on the
-record they point at (a story's are under **In stories**). Add a member here to say they belong to it.
+record they point at. Add a member here to say they belong to it.
 
 **See also:** [A neighbour](help:neighbour)
 

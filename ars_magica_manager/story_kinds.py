@@ -137,7 +137,12 @@ def place_involved(data: dict[str, Any]) -> dict[str, Any]:
     place_id = data.get("place_id")
     if data.get("kind") != STORY or not place_id:
         return data
-    links = [x for x in data.get("links") or [] if isinstance(x, dict)]
-    if not any(x.get("target_id") == place_id for x in links):
+    links = list(data.get("links") or [])
+    if not any(
+        isinstance(x, dict)
+        and x.get("target_id") == place_id
+        and x.get("kind") in ("places", "neighbours")
+        for x in links
+    ):
         links.append({"kind": "places", "target_id": place_id, "note": ""})
     return {**data, "links": links, "place_id": None, "place_level": 0}

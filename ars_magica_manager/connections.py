@@ -35,7 +35,7 @@ from .models import (
 )
 from .references import Fact, Ref
 from .rules import sites
-from .story_kinds import STORY
+from .stories import is_story
 from .tribunal_packages import rhine
 
 #: The sheets that show a Connections section.
@@ -83,10 +83,6 @@ def _linking(saga: Saga, record: Any) -> list[tuple[Any, str]]:
     ]
 
 
-def _is_story(record: Any) -> bool:
-    return isinstance(record, Neighbour) and record.kind == STORY
-
-
 def member_of(saga: Saga, record: Any) -> list[Fact]:
     """The factions whose members include `record`, each with its role."""
     return _named("Member of", list(memberships.factions_of(saga, record)))
@@ -95,7 +91,7 @@ def member_of(saga: Saga, record: Any) -> list[Fact]:
 def linked_from(saga: Saga, record: Any) -> list[Fact]:
     """Every other record whose Links include `record`, but the stories:
     those are In stories."""
-    found = [(r, note) for r, note in _linking(saga, record) if not _is_story(r)]
+    found = [(r, note) for r, note in _linking(saga, record) if not is_story(r)]
     return _named("Linked from", found)
 
 
@@ -110,7 +106,7 @@ def in_stories(saga: Saga, record: Any) -> list[Fact]:
     found = [
         (story, link.note)
         for story in saga.neighbours
-        if _is_story(story) and story is not record
+        if is_story(story) and story is not record
         for link in story.links
         if link.target_id == record.id
         and record_links.LINK_KIND.get(link.kind) == saga_kind

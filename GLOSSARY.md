@@ -64,8 +64,9 @@ _Avoid_: References, backlinks
 **Link**:
 A tie between two records that a person typed in, with a note: to a
 character, covenant, laboratory, book, possession, familiar, neighbour,
-place or creature. Linked from on a sheet lists the Links made to it,
-In stories the ones a story made.
+place or creature. Linked from on a character's, covenant's,
+laboratory's, neighbour's or creature's page lists the Links made to
+it, In stories the ones a story made.
 
 **Hosted saga**:
 A saga the storyguide opens to the troupe, so each player reads and changes
@@ -525,7 +526,8 @@ _Avoid_: Speed, pace, "moves by"
 
 **Involves**:
 The records a story is about, each a Link on the story: a character,
-covenant, laboratory, neighbour, place, creature or familiar. Its page
+covenant, laboratory, neighbour, place, creature, familiar, book or
+possession. A familiar, book or possession shows no In stories. Its page
 heads its Links section Involves.
 _Avoid_: Concerns, cast, participants
 

@@ -55,7 +55,7 @@ from ..sections import (
     WHAT_MATTERS_SECTION,
 )
 from ..sheets.character import house_name
-from ..story_kinds import STORY
+from ..stories import is_story
 from ..tables import Table
 from .secrets import secrets_ops
 from .tribunal import package_fields, save_package_fields, tribunal_field
@@ -431,13 +431,20 @@ def link_noun(saga: Saga, link: Link) -> str:
 def link_fields(
     saga: Saga, record: Any, kind: str, link: Link | None
 ) -> list[DialogField]:
+    """A link's target and note. Editing keeps its target among the
+    choices, even one Add wouldn't offer (an older link to a story)."""
+    options = link_candidates(saga, record, kind)
+    if link is not None and link.target_id not in {i for _, i in options}:
+        target = world.link_target(saga, link)
+        if target is not None:
+            options.insert(0, (world.link_label(saga, link), link.target_id))
     return [
         DialogField(
             "target_id",
             LINK_NOUNS.get(kind, kind.title()),
             "select",
             attr(link, "target_id", None),
-            options=link_candidates(saga, record, kind),
+            options=options,
             required=True,
         ),
         DialogField(
@@ -453,7 +460,7 @@ def link_fields(
 def links_title(record: Any) -> str:
     """The heading of `record`'s Links section: a story's is Involves,
     the records it involves (each lists it under In stories)."""
-    return "Involves" if getattr(record, "kind", None) == STORY else "Links"
+    return "Involves" if is_story(record) else "Links"
 
 
 #: The anchor of the Links section's Add and of the menu it asks.
@@ -468,7 +475,8 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             if existing is None:
                 links.append(Link(kind, values["target_id"], values.get("note", "")))
             else:
-                existing.kind = kind
+                if LINK_KIND.get(existing.kind) != LINK_KIND.get(kind):
+                    existing.kind = kind
                 existing.target_id = values["target_id"]
                 existing.note = values.get("note", "")
 

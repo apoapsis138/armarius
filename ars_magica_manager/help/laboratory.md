@@ -344,7 +344,8 @@ laboratory's Warping.
 
 The laboratory's Specializations, its Features, its magic items and its
 rooms, then its [Connections](help:section-connections) (what links to
-it, and the stories that involve it), its covenant and where it is. They're in the laboratory's **Specializations** chapter.
+it, and the stories that involve it), its covenant and where it is.
+They're in the laboratory's **Specializations** chapter.
 
 **You type:** the Features and where their points go, what each magic item
 gives, Specialization points from other sources, and the rooms.
