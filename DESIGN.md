@@ -12,8 +12,8 @@ A storyguide's tool for the paperwork of an *Ars Magica 5th Edition* saga:
 characters, covenants, laboratories, familiars, books and spells and the
 links between them; the seasons they spend; creating them by the book; and
 the world around them (Tribunals, neighbours, places, threats, what lies
-ahead). The storyguide can host it for the troupe: players open the same
-saga in a browser or over SSH, from the storyguide's computer.
+ahead). The storyguide can host it for the troupe: players join the same
+saga from their own copy of the app (Remote seats).
 
 **Principles**
 
@@ -27,10 +27,9 @@ saga in a browser or over SSH, from the storyguide's computer.
 - **Nothing changes unasked.** A season or a year proposes; the storyguide
   ticks what happens, and each change is a diary entry that can be undone.
 
-## 2. Architecture: one core, two front-ends
+## 2. Architecture: one core, one front-end
 
 ```
-          tui/  (Textual, Rich, textual-serve, asyncssh)
           gui/  (PySide6)
              |  draw sheets, forms, lists; bind keys, buttons, menus
              v
@@ -41,14 +40,14 @@ saga in a browser or over SSH, from the storyguide's computer.
          models/  storage + merge  paths  settings
 ```
 
-**Pattern: Ports and Adapters (hexagonal).** Everything outside `tui/` and
-`gui/` is the core, and the core never imports a UI library. Each
-front-end is an adapter that draws what the core describes: a sheet as
-rows (`sheets/`), a form as fields (`form_spec`), a list as cells
-(`grids`), what can be done where (`actions`). This is why the desktop
-reached parity with the terminal without a second copy of the rules, and
-why a third front-end would only draw. `tests/test_core_boundary.py`
-enforces the line, including that neither front-end imports the other.
+**Pattern: Ports and Adapters (hexagonal).** Everything outside `gui/` is
+the core, and the core never imports a UI library. The desktop is the one
+adapter, and draws what the core describes: a sheet as rows (`sheets/`), a
+form as fields (`form_spec`), a list as cells (`grids`), what can be done
+where (`actions`). The seam stays although only one adapter is left (ADR
+0036): a later front-end, a web one say, would only draw.
+`tests/test_core_boundary.py` enforces the line, and that nothing imports
+the libraries of the terminal front-end that has gone.
 
 | Package | What lives there |
 | --- | --- |
@@ -60,10 +59,10 @@ enforces the line, including that neither front-end imports the other.
 | `book_packs/`, `packs.py` | The Tribunal and region books as importable packs |
 | `tribunal_packages/` | Each Tribunal's customs |
 | `help/` | The help, as Markdown pages keyed by widget id |
-| `tui/` | The terminal app, its screens (`tui/screens/`), themes, and the hosting server |
 | `gui/` | The desktop app, its pages, artwork and printing |
+| `remote/` | Remote seats: the host's listener and a seat's connection |
 | `data/` | The shared catalogs (`*_catalog.json`) and the shipped packs (`packs/`) |
-| `tools/` | Catalog and pack builders, the host launcher, the perf probe, the test slicer |
+| `tools/` | Catalog and pack builders, the site builder, the probes, the test slicer |
 
 ### How a desktop page runs a command
 
@@ -128,11 +127,9 @@ When the steps finish, `run` saves the saga and redraws the page.
   add / edit / delete each section supports, and `section_verbs.py` says
   what they do: a plain dict of builders keyed by the record's type (a
   Strategy; Python needs no class for it) gives, per record, each sheet
-  section's id and its `SectionOps` (the three commands). Both front-ends
-  read it, so a key or button does the same in the terminal and on the
-  desktop. A key looks its section up instead of branching on it, which
-  keeps "one verb per key" true everywhere; `tests/test_dispatch_matrix.py`
-  is the golden record. A list whose rows count into what its sheet has
+  section's id and its `SectionOps` (the three commands). The desktop's
+  Add, Edit and Delete buttons look their section up instead of branching
+  on it, so each section offers the same verbs wherever it is drawn. A list whose rows count into what its sheet has
   chosen (Mystery Cults' cult, the Spells list's filters, a Tribunal's
   argument) is given by the sheet itself (`state_ops`), ahead of the table.
   Edit and Delete rows are the section's own list index, except Virtues and
@@ -146,8 +143,10 @@ When the steps finish, `run` saves the saga and redraws the page.
   app has no code per book beyond its builder and its Tribunal package.
 - **One effect model (Interpreter over data).** Catalog entries carry their
   effects as data; see section 5.
-- **Facade: hosting.** `hosting.HOST` starts and stops the player server as
-  a separate process, so neither front-end knows how the server is built.
+- **Facade: hosting.** `hosting.HOST` starts and stops the Remote seats
+  listener (`remote/serve.py`) as a separate process, from a checkout or
+  a Build (`launch.py` names the program, `armarius-host` in a Build), so
+  Host for Players never knows how the listener is run.
 - **Composite: the widget tree.** Sheets are tabs of collapsible sections
   of lists, each part drawn and focused the same way.
 
@@ -160,9 +159,9 @@ When the steps finish, `run` saves the saga and redraws the page.
 - **Migrations run on load**, so old saves, exports and packs keep
   working; a renamed or moved field needs one. A save from a newer version
   keeps the fields this one doesn't know.
-- **Saving merges.** When the app is hosted, each player's copy saves
-  through a three-way merge (`merge.py`) against the file, record by
-  record, so two people changing different things both keep them.
+- **Saving merges.** A save that finds the file changed since this copy
+  read it goes through a three-way merge (`merge.py`), record by record,
+  so two copies changing different things both keep them.
 - **Backups**: the saga is backed up just before a season is applied.
 - **Exports and packs** are small sagas of the same format (`transfer.py`),
   so importing one runs the same migrations.
@@ -231,37 +230,35 @@ Moving it **In Play** puts the values on its sheet. A book's "must" warns
 The standing decisions.
 
 **No generative-AI art.** Every image, icon, symbol, texture or font the
-app ships or draws, in either front-end, is drawn in code or taken from a
+app ships or draws is drawn in code or taken from a
 source under a free licence, with its licence beside it and a credit in
 NOTICE.md. Never art from an image generator, nor its mockups.
 
-**Both front-ends** (decided in the core, so they can't drift apart)
+**Decided in the core** (so a page can't drift from the rest)
 
 - **The same verbs in the same places.** Each section's Add / Edit /
   Delete come from `actions.SECTION_VERBS` and `section_verbs`, and the
   More and New menus from `actions.available`; Delete always confirms,
-  and Edit and Delete act on the chosen row. Only how they are reached
-  differs (below).
+  and Edit and Delete act on the chosen row.
 - **The same forms.** Every add/edit form is `form_spec` fields, drawn by
-  each front-end's `FieldsDialog`.
+  the desktop's `FieldsDialog`.
 - **In Creation / In Play** and the Creation Worksheet behave the same:
   the mode changes only when asked, and the worksheet's buttons open the
   record's own forms.
 - **Colour comes only from the theme**: `$text-error` for problems and
   penalties, `$text-success` for met targets and bonuses, `$text-warning`,
-  `$text-muted`. The desktop's palettes are the terminal themes' own, and
+  `$text-muted`. The palettes are `style/palettes.py`'s, and
   `gui/markup_html.py` reads the same names; named and hex colours appear
   only in the theme modules (`tests/test_theme_colours.py`).
 - **User text** goes through `markup.py` for escaping and emphasis.
-- **Help** is the same Markdown in `help/`, a topic per tab, section and
-  process dialog, opened on what has focus with `?` or F1. Text true of
-  one front-end only is marked `tui` or `gui`; `tests/test_help.py` fails
-  on a missing topic.
+- **Help** is Markdown in `help/`, a topic per tab, section and process
+  dialog, opened on what has focus with `?` or F1. It has no front-end
+  markers; `tests/test_help.py` fails on a missing topic.
 - **Global keys** (`hotkeys.py`): `?`/F1 Help, Esc cancels or goes back,
-  `q` quits, and on the desktop alone (`desktop_only`) `c` My sheet; a
-  typed key never acts while a field is being filled in.
+  `q` quits, `c` My sheet; a typed key never acts while a field is being
+  filled in.
 
-**Colour vision** (every new screen, in both front-ends)
+**Colour vision** (every new screen)
 
 About 1 man in 12 and 1 woman in 200 sees colour differently, its
 maintainer among them. Design for them from the first sketch, not as a
@@ -300,26 +297,11 @@ fix afterwards.
   have not been audited against it yet, so the app doesn't claim WCAG
   conformance as a whole; a screen found to break the rule is a bug.
 
-**Terminal only** (Textual)
-
-- **One verb per key**: `a` add, `e` edit, `d` delete; rare actions in
-  More (`m`), creation in New (`n`). Don't bind a new letter. A focused
-  list always has a row chosen.
-- Each tab has one details panel docked at the bottom, 12 rows; every
-  collapsible section starts expanded; the sheet's summary sits above its
-  tabs.
-- Section titles carry the list's figure: `(n of m)` against a limit,
-  `(X pts)` on a balance (in `$text-success` or `$text-error`), `(n)`
-  otherwise.
-- Sheets target 140x60 and are checked at 120x45; 80x24 is not a target.
-- `refresh_bindings()` only when the keys on offer can change (the
-  Footer recomposes each time).
-
-**Desktop only** (PySide6)
+**The desktop** (PySide6)
 
 - **One page at a time**, like a book: a trail across the top back to the
-  pages above, a rail of chapters on a record's page, and an inspector in
-  place of the details panel.
+  pages above, a rail of chapters on a record's page, and an inspector
+  for the chosen row.
 - **One type scale and one spacing scale** (`gui/style/tokens.py`): six
   type roles, each one size in one face (page title 24 pt, heading 14,
   label 12, value 12.5, data 10, hint 11), EB Garamond for all but data

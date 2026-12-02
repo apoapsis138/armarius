@@ -1,13 +1,11 @@
-"""How long wrong passcodes make someone wait: one rule for every sign-in.
+"""How long wrong passcodes make someone wait.
 
-A Remote seat (remote/devices.py) and a hosted copy's sign-in dialog
-(hosted_signin.py) both count wrong passcodes and ask this module how long
-the next try must wait. Three are free; then the waits grow, the last
-repeating, and a right passcode clears the count.
+A Remote seat's sign-in (remote/devices.py) counts wrong passcodes and
+asks this module how long the next try must wait. Three are free; then the
+waits grow, the last repeating, and a right passcode clears the count.
 
-Pattern: the one policy both sign-ins call (a Strategy with a single
-implementation, which in Python is a pair of plain functions), so the two
-roads in can't drift apart.
+Pattern: a Strategy with a single implementation, which in Python is a
+pair of plain functions.
 """
 
 from __future__ import annotations

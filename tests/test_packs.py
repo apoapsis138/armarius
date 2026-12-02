@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from support import everything_saga, menu
+from support import everything_saga
 
 from ars_magica_manager import (
     book_packs,
@@ -190,36 +190,6 @@ def test_a_bad_pack_is_refused_on_import(tmp_path):
     refused = import_forms.import_file(saga, "pack", path)
     assert isinstance(refused, Refuse)
     assert "choose A Whole Saga in the Import list" in refused.why
-
-
-async def test_the_terminal_exports_a_pack_from_more():
-    from support import wait_until
-    from textual.widgets import Checkbox, Tree
-
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens import FieldsDialog, WorkspaceScreen
-
-    source = everything_saga()
-    source.id = "test_saga"
-    storage.save_saga(source)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-        tree.select_node(tree.root)
-        assert await wait_until(pilot, lambda: workspace.selected_kind.value == "saga")
-        await menu(pilot, app, "m", "Export Pack")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        rhine = [t.id for t in source.tribunals].index("rhine")
-        box = app.screen.query_one(f"#fld-{packs.tick('tribunal', rhine)}", Checkbox)
-        box.value = True
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#btn-save")))
-        app.screen.query_one("#btn-save").press()
-        target = storage.exports_dir() / packs.file_name(f"{source.name} pack")
-        assert await wait_until(pilot, lambda: target.is_file())
-        assert transfer.read(target)["kind"] == transfer.PACK
 
 
 def test_narrowing_a_pack_leaves_out_what_is_unticked():

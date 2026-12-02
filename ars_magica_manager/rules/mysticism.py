@@ -235,7 +235,7 @@ def ascent_lines(character: Character, gloom_points: int = 0) -> list[str]:
     if chosen == MONISTIC:
         return [
             "As a monistic mystic their Ascent is the Divine Gloom (TC p. 23). They may"
-            " try to integrate a Revelation: More's Monistic Revelation (Intelligence +"
+            " try to integrate a Revelation: Monistic Revelation (Intelligence +"
             " Concentration + stress die against their Warping Score + stress die, TC "
             "p. 24).",
             "Pious adds to overcoming Celestial Disorientation; they're a beacon to "

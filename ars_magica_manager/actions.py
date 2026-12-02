@@ -83,8 +83,7 @@ if TYPE_CHECKING:
 
 
 class NodeKind(StrEnum):
-    """What the selected item of the saga's navigation stands for (in the
-    Textual front-end, a nav-tree node)."""
+    """What the selected item of the saga's navigation stands for."""
 
     SAGA = "saga"
     COVENANT = "covenant"
@@ -424,7 +423,7 @@ _THEN: dict[str, str] = {
         "and mews must be built (LoM p. 58)."
     ),
     "section-trib-code": "The Peripheral Code's rulings go here.",
-    "section-nb-tables": "More's Roll rolls one.",
+    "section-nb-tables": "Roll rolls one.",
     "section-nb-members": "A member is a character, a creature or a neighbour.",
     "section-nb-charter-lords": "Whoever claims the land grants it (C&G p. 9).",
     "section-nb-vis-sites": (
@@ -489,11 +488,10 @@ EMPTY_WORDS: dict[str, EmptyWords] = _empty_words()
 
 def empty_sentence(section: str, adds: str = "") -> str:
     """ "No Clauses yet: Add adds the first.": what `section` says with
-    no rows, `adds` naming the control that adds one as the front-end
-    shows it (the desktop its button, EmptyWords.button; the terminal its
-    key), or "" where nothing on offer adds one ("No Clauses yet."). A
-    second sentence follows, if the section has one. A section with no
-    button (EmptyWords.button "") names no control either way."""
+    no rows, `adds` naming the button that adds one (EmptyWords.button),
+    or "" where nothing on offer adds one ("No Clauses yet."). A second
+    sentence follows, if the section has one. A section with no button
+    (EmptyWords.button "") names no control either way."""
     words = EMPTY_WORDS[section]
     adds = adds if words.button else ""
     first = f"No {words.things} yet" + (f": {adds} adds the first." if adds else ".")
@@ -622,10 +620,6 @@ class ActionFacts(Protocol):
         | Creature
         | None
     ): ...
-
-    def can_send_files(self) -> bool:
-        """Whether an exported file has somewhere to go (not over SSH)."""
-        ...
 
     def chosen_row(self, section: str) -> int | None:
         """The row chosen in `section`'s list (its index in the list the

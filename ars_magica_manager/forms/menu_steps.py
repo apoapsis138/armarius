@@ -5,7 +5,6 @@ last step's apply, so cancelling any step changes nothing.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
@@ -85,7 +84,6 @@ from . import library as library_forms
 from . import markdown as markdown_forms
 from . import sheet_roll as sheet_roll_forms
 from .page import (
-    Deliver,
     Page,
     Record,
 )
@@ -243,7 +241,7 @@ def export_fields(record: transfer.Record, folder: Path) -> list[DialogField]:
             "text",
             str(folder / transfer.default_file_name(record)),
             hint="Its contents travel with it: a character's familiar, devices, books "
-            "and Diary; a lab's books and devices. Import it with More's Import.",
+            "and Diary; a lab's books and devices. Import it with Import.",
         ),
     ]
     if kind == transfer.COVENANT:
@@ -284,31 +282,17 @@ def export_live(values: dict[str, Any]) -> str:
     return f"[dim]Writes {escape(str(path))}[/]"
 
 
-def downloaded(
-    deliver: Deliver, name: str, data: dict[str, Any], what: str
-) -> list[str]:
-    """Send `data` as a JSON file called `name` with `deliver`, and say so."""
-    deliver(name, json.dumps(data, indent=2).encode("utf-8"), "application/json")
-    return notes(f"Exported {escape(what)}: your browser downloads it.")
-
-
 def export_record(
     saga: Saga,
     record: transfer.Record,
     folder: Path,
-    deliver: Deliver | None = None,
 ) -> Form:
     """Export a covenant, laboratory or character to a file another saga
-    can import; with `deliver`, straight to a browser."""
+    can import."""
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
         path = export_path(values)
         with_members = bool(values.get("with_members"))
-        if deliver is not None:
-            data = transfer.export_data(saga, record, with_members=with_members)
-            return downloaded(
-                deliver, path.name, transfer.for_reader(data), record.name
-            )
         try:
             written = transfer.export_to(path, saga, record, with_members=with_members)
         except OSError as problem:
@@ -978,15 +962,11 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
     )
 
 
-def export_saga(saga: Saga, folder: Path, deliver: Deliver | None = None) -> Form:
-    """Export the whole saga to a file Import reads back (A Whole Saga);
-    with `deliver`, straight to a browser."""
+def export_saga(saga: Saga, folder: Path) -> Form:
+    """Export the whole saga to a file Import reads back (A Whole Saga)."""
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
         path = export_path(values)
-        if deliver is not None:
-            data = transfer.for_reader(transfer.export_saga_data(saga))
-            return downloaded(deliver, path.name, data, saga.name)
         try:
             written = transfer.export_saga_to(path, saga)
         except OSError as problem:
@@ -1039,33 +1019,17 @@ def export_command(page: Page) -> Command:
     record = page.record_to_export()
     if record is None:
         return Refuse("Export", "Nothing here to export.")
-    return export_record(page.saga, record, storage.exports_dir(), page.deliver)
+    return export_record(page.saga, record, storage.exports_dir())
 
 
 def markdown_command(page: Page) -> Command:
-    deliver = page.deliver
-    record = page.record_to_delete()
-
-    def download(name: str, words: str) -> list[str]:
-        assert deliver is not None
-        deliver(name, words.encode("utf-8"), "text/markdown")
-        return notes(f"Exported {escape(name)}: your browser downloads it.")
-
     return markdown_forms.export_markdown(
-        page.saga, record, storage.exports_dir(), download if deliver else None
+        page.saga, page.record_to_delete(), storage.exports_dir()
     )
 
 
 def pack_command(page: Page) -> Command:
-    deliver = page.deliver
-
-    def download(name: str, data: dict[str, Any]) -> list[str]:
-        assert deliver is not None
-        return downloaded(deliver, name, data, data["name"])
-
-    return packs.export_pack(
-        page.saga, storage.exports_dir(), download if deliver else None
-    )
+    return packs.export_pack(page.saga, storage.exports_dir())
 
 
 def update_command(page: Page) -> Command:
@@ -1118,7 +1082,7 @@ def character(page: Page) -> Character | None:
 
 def sheet_roll_step(page: Page) -> Command:
     """Roll from the sheet: the chosen Ability or Characteristic (the
-    terminal knows the row; the desktop's button asks)."""
+    row when the page knows it; else the desktop's button asks)."""
     character = page.character
     if character is None:
         return Refuse("Roll", "That isn't available here.")

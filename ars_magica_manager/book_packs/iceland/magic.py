@@ -242,7 +242,7 @@ def _traditional_galdramen(b: Builder) -> Neighbour:
         ),
         rules=joined_lines(
             RULES_ARE_THE_CATALOGS,
-            "The tradition's chapter is Galdor; its More has Conjure a Spirit, "
+            "The tradition's chapter is Galdor, with Conjure a Spirit, "
             "Bargain with a Lord and Bind an Item (pp. 45-50, 54).",
             "Health (pp. 48-49): no Instant effects. Lim- and biarg-galdor "
             "spirits add the magnitude to recovery rolls, attending at least "

@@ -2,10 +2,9 @@
 hosts the saga and manages who connects.
 
 At the top, how players join: with Armarius on their own computers, over
-the internet through the Storyguide's tunnel (Remote seats), or in a
-browser or terminal on a private network. Under it, whether the saga is
-hosted, with Host and Stop Hosting. For Remote seats it also shows the
-host's six words, read aloud on the group's call, and three tabs: Requests
+the internet through the Storyguide's tunnel (Remote seats). Under it,
+whether the saga is hosted, with Host and Stop Hosting, the host's six
+words, read aloud on the group's call, and three tabs: Requests
 (Issue Invite, then Approve or Reject each device that redeems one), Seats
 (Revoke, the idle-expiry setting, Rotate Host Key) and Log.
 
@@ -27,7 +26,6 @@ from PySide6.QtGui import (
     QTextOption,
 )
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -53,12 +51,11 @@ from ..commands import (
 from ..forms import hosting as hosting_forms
 from ..forms.remote_seats import NEW_PASSCODE, IssuedInvite, SeatsDesk
 from ..remote.identity import NoKeychainError
-from ..remote.plan import RemotePlan
 from . import pictures, sounds
 from .forms import Ask, FormWindow, NoticeDialog, ask_question
 from .pictures import SERIF
-from .style.tokens import HEADING, HINT, LABEL, VALUE, XS, M, S
-from .themes import Palette, wash_style
+from .style.tokens import HEADING, HINT, VALUE, S
+from .themes import Palette
 from .widgets import (
     RailRows,
     edit_button,
@@ -70,58 +67,10 @@ from .widgets import (
 )
 
 TITLE = "Host for Players"
-REMOTE, BROWSER = "remote", "browser"
 #: How often the window looks for new requests while it is shown (ms).
 REFRESH_EVERY = 2000
 #: The narrowest the window may be drawn: the rail and a table beside it.
 NARROWEST = 680
-
-
-class ModeCard(QPushButton):
-    """One way players join, as a card like the title page's ways on: its
-    name over a line saying what it is. The chosen one is edged in the
-    rubric colour and says "✓ Chosen", so it never rests on colour alone."""
-
-    def __init__(self, name: str, detail: str, p: Palette) -> None:
-        super().__init__()
-        self.p = p
-        self.setObjectName("modeCard")
-        self.setCheckable(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setAccessibleName(name)
-        self.setFixedHeight(80)
-        self.setStyleSheet(
-            f"""
-            QPushButton#modeCard {{
-                background: {p["surface"]};
-                border: 1px solid {p["accent"]};
-                border-radius: 3px;
-            }}
-            QPushButton#modeCard:checked {{
-                border: 2px solid {p["heading"]};
-                background: {wash_style(p)};
-            }}
-            QPushButton#modeCard:hover, QPushButton#modeCard:focus {{
-                border: 2px solid {p["accent"]};
-            }}
-            """
-        )
-        column = QVBoxLayout(self)
-        column.setContentsMargins(M, S, M, S)
-        column.setSpacing(XS)
-        self.name = text(name, p["heading"], serif(HEADING))
-        # One line each (short enough at the narrowest window): a button
-        # doesn't grow for a label that wraps.
-        self.detail = text(detail, p["label"], serif(HINT, italic=True))
-        self.mark = text("✓ Chosen", p["heading"], serif(LABEL, bold=True))
-        for label in (self.name, self.detail, self.mark):
-            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            column.addWidget(label)
-        self.toggled.connect(self._marked)
-        self._marked(False)
-
-    def _marked(self, on: bool) -> None:
-        self.mark.setVisible(on)
 
 
 class RailPages(QWidget):
@@ -260,23 +209,14 @@ class HostingWindow(FormWindow):
         self.ask: Ask = ask or (lambda dialog: dialog.exec())
         self.changed = changed or (lambda: None)
         self.column.addWidget(
-            text("Players join with", p["label"], serif(VALUE, italic=True))
+            text(
+                "Players join with Remote seats: their own Armarius, over the "
+                "internet, through your tunnel.",
+                p["label"],
+                serif(VALUE, italic=True),
+                wrap=True,
+            )
         )
-        self.modes = QButtonGroup(self)
-        self.modes.setExclusive(True)
-        self.remote_choice = ModeCard(
-            "Remote seats", "Their own Armarius, over the internet", p
-        )
-        self.browser_choice = ModeCard(
-            "Browser or terminal", "On your private network", p
-        )
-        cards = QHBoxLayout()
-        cards.setSpacing(M)
-        for choice in (self.remote_choice, self.browser_choice):
-            self.modes.addButton(choice)
-            cards.addWidget(choice, 1)
-            choice.toggled.connect(lambda _on: self.refresh())
-        self.column.addLayout(cards)
         status_row = QHBoxLayout()
         self.status = text("", p["foreground"], serif(VALUE), wrap=True)
         status_row.addWidget(self.status, 1)
@@ -287,16 +227,11 @@ class HostingWindow(FormWindow):
         self.column.addLayout(status_row)
         self.remote = self._remote_panel()
         self.column.addWidget(self.remote, 1)
-        self.browser = self._browser_panel()
-        self.column.addWidget(self.browser, 1)
         self.save.clicked.connect(self.close)
         self.cancel.hide()
         self.finish()
         self.setMinimumWidth(NARROWEST)
         self.resize(820, 680)
-        plan = hosting.HOST.plan if hosting.HOST.running else None
-        browser = plan is not None and not isinstance(plan, RemotePlan)
-        (self.browser_choice if browser else self.remote_choice).setChecked(True)
         self.timer = QTimer(self)
         self.timer.setInterval(REFRESH_EVERY)
         self.timer.timeout.connect(self.refresh)
@@ -330,26 +265,6 @@ class HostingWindow(FormWindow):
         self.tabs.addTab(self._seats_tab(), "Seats", "character")
         self.tabs.addTab(self._log_tab(), "Log", "history")
         column.addWidget(self.tabs, 1)
-        return panel
-
-    def _browser_panel(self) -> QWidget:
-        """What the browser way is, in a few words, with room under it."""
-        panel = QWidget()
-        column = QVBoxLayout(panel)
-        column.setContentsMargins(0, S, 0, 0)
-        column.addWidget(
-            text(
-                "Players open the saga in a web browser (or over SSH) on their "
-                "own computers and sign in with the name and passcode you gave "
-                "them on Saga Management's Players. Host on your private network's "
-                "address (Tailscale or ZeroTier), never one the internet can "
-                "reach. Invites and seats are for Remote seats only.",
-                self.p["label"],
-                serif(VALUE, italic=True),
-                wrap=True,
-            )
-        )
-        column.addStretch(1)
         return panel
 
     def _buttons(self, *buttons: QPushButton) -> QHBoxLayout:
@@ -448,23 +363,12 @@ class HostingWindow(FormWindow):
         self.timer.stop()
         super().hideEvent(event)
 
-    def mode(self) -> str:
-        return REMOTE if self.remote_choice.isChecked() else BROWSER
-
     def refresh(self) -> None:
         """Draw the status and every list again from the files."""
         running = hosting.HOST.running
-        remote = self.mode() == REMOTE
-        for choice in (self.remote_choice, self.browser_choice):
-            choice.setEnabled(not running)
         self.status.setText(_status())
         self.start.setVisible(not running)
         self.stop.setVisible(running)
-        self.remote.setVisible(remote)
-        self.browser.setVisible(not remote)
-        if not remote:
-            self.setWindowTitle(TITLE)
-            return
         try:
             words, pin = self.desk.words()
         except NoKeychainError as error:
@@ -561,10 +465,7 @@ class HostingWindow(FormWindow):
         self.ask(NoticeDialog(title, words, self.p, self))
 
     def _host(self) -> None:
-        if self.mode() == REMOTE:
-            self.run(self.desk.host_form())
-        else:
-            self.run(hosting_forms.host_form())
+        self.run(self.desk.host_form())
 
     def _stop_hosting(self) -> None:
         self.run(hosting_forms.stop_hosting())

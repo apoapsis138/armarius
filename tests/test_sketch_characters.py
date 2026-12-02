@@ -6,10 +6,8 @@ from __future__ import annotations
 import os
 
 import pytest
-from support import screen_lines, wait_until
-from textual.widgets import Collapsible, Tree
 
-from ars_magica_manager import storage, world
+from ars_magica_manager import world
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Confirm
 from ars_magica_manager.forms import character as character_forms
@@ -28,9 +26,6 @@ from ars_magica_manager.models import (
     ScoredTrait,
 )
 from ars_magica_manager.sheets import character as cs
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import ConfirmScreen, WorkspaceScreen
-from ars_magica_manager.tui.screens.prompts import MenuScreen
 
 
 def _saga(detail: str = SKETCH) -> Saga:
@@ -138,72 +133,6 @@ def test_promoting_a_sketch_to_full_starts_its_creation():
 
 
 # -- the terminal --
-
-
-async def _open(pilot, app) -> WorkspaceScreen:
-    await pilot.press("enter")
-    assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-    workspace = app.screen
-    tree = workspace.query_one("#nav-tree", Tree)
-
-    def node():
-        stack = [tree.root]
-        while stack:
-            n = stack.pop()
-            if n.data == (NodeKind.CHARACTER, "mag1"):
-                return n
-            stack.extend(n.children)
-        return None
-
-    assert await wait_until(pilot, lambda: node() is not None)
-    tree.select_node(node())
-    assert await wait_until(
-        pilot,
-        lambda: (
-            workspace._character_sheet_view is not None
-            and workspace._character_sheet_view.initial_tab_seen
-        ),
-    )
-    return workspace
-
-
-async def test_the_terminal_opens_a_sketch_on_its_statblock_and_promotes_it():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _open(pilot, app)
-        view = workspace._character_sheet_view
-        assert view.tab_ids == [
-            "tab-statblock",
-            "tab-description",
-            "tab-abilities",
-            "tab-vf",
-            "tab-hermetic",
-            "tab-diary",
-            "tab-secrets",
-        ]
-        text = "\n".join(screen_lines(app))
-        assert "Abilities not listed count as 0." in text
-        assert "Code of Hermes 6 (Rhine customs)" in text
-
-        view.query_one("#section-char-info", Collapsible).focus_section()
-        await pilot.pause()
-        await pilot.press("m")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
-        await pilot.press("p")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot, lambda: storage.load_saga("test_saga").characters[0].detail == FULL
-        )
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (v := workspace._character_sheet_view) is not None
-                and "tab-planning" in v.tab_ids
-            ),
-        )
-        assert storage.load_saga("test_saga").characters[0].in_creation
 
 
 # -- the desktop --

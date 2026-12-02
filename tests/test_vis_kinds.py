@@ -7,8 +7,6 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from dialog_contract_support import Contract, covenant, run_contract
-from textual.widgets import Select
 
 from ars_magica_manager import possessions as pos
 from ars_magica_manager import seasons, vis
@@ -358,35 +356,3 @@ def test_a_magic_creatures_sheet_shows_its_might_recovery():
 
 
 # -- the form --
-
-
-async def test_the_vis_store_form_takes_a_dedicated_pair():
-    await run_contract(
-        "add vis store",
-        Contract(
-            prefill={"Name": "", "Kind of vis": Select.NULL},
-            edits={
-                "Name": "Ember",
-                "Art": "Ignem",
-                "Pawns": "2",
-                "Kind of vis": "dedicated",
-                "Dedicated with": "Creo",
-            },
-            saved=lambda s: [
-                (p.vis_kind, p.paired_art, p.virtue_thing)
-                for p in covenant(s).possessions
-                if p.name == "Ember"
-            ],
-            expected=[("dedicated", "Creo", "")],
-            invalid=[
-                {"Name": "Ember", "Art": "Ignem", "Kind of vis": "dedicated"},
-                {
-                    "Name": "Ember",
-                    "Art": "Ignem",
-                    "Kind of vis": "dedicated",
-                    "Dedicated with": "Aquam",
-                },
-            ],
-            shown={"#pos-vis_store-list": "Ember"},
-        ),
-    )

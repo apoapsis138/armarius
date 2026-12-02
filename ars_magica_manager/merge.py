@@ -1,9 +1,10 @@
 """Merging a saga's changes into the file other copies of the app also save
 to.
 
-When the storyguide hosts the app, each browser tab runs its own copy, each
-with the saga in memory. Saving the whole saga from one copy would wipe
-whatever another copy saved since. Instead a save is a three-way merge of
+When the storyguide hosts the app, their window and each Remote seat's
+changes (seat_changes.py) save to the one file, each from a saga held in
+memory. Saving the whole saga from one would wipe whatever another saved
+since. Instead a save is a three-way merge of
 plain saga data (the dicts dataclasses.asdict makes):
 
 - `base`: the saga as this copy last loaded or saved it,

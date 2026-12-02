@@ -539,7 +539,7 @@ def invoke_form(
             if dv.devoted(character, name) and the_church(saga):
                 lines.append(
                     "Witnessing it is worth 5 to 10 Devotion Points (The "
-                    "Church p. 14): More's Devotion Points."
+                    "Church p. 14): Devotion Points."
                 )
             title = f"Miracle of {name}"
         else:

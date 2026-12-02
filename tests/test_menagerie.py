@@ -307,6 +307,17 @@ def test_breeding_roll_modifiers_for_the_goats():
     }
 
 
+def test_a_handler_without_the_skills_adds_nothing():
+    saga = menagerie_saga()
+    bock, geiss = _project(saga).beasts[:2]
+    novice = Character(id="n", name="Novice", type="grog")
+    mods = dict(
+        mg.breeding_modifiers(saga, bock, geiss, mg.Conditions(handler=novice), 1220)
+    )
+    alone = dict(mg.breeding_modifiers(saga, bock, geiss, mg.Conditions(), 1220))
+    assert mods == alone
+
+
 def test_a_carnivore_an_only_pair_and_ferocity():
     saga = menagerie_saga()
     lion = Beast(name="Lion", might=0, diet=CARNIVORE, ferocity=2, sex=MALE)

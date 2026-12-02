@@ -1045,14 +1045,14 @@ def morale_due(saga: Saga, target: Unit) -> list[str]:
         return [
             f"{target.name} must make a Morale check against "
             f"{group_morale.LEADER_DOWN_EASE}: its leader or vanguard is down "
-            "(More, Discipline or Morale)."
+            "(Discipline or Morale)."
         ]
     standing = target.standing()
     if standing and all(f.wound_penalty() <= -3 for f in standing):
         return [
             f"{target.name} must make a Morale check against "
             f"{group_morale.ALL_WOUNDED_EASE}: every member is at -3 or worse "
-            "(More, Discipline or Morale)."
+            "(Discipline or Morale)."
         ]
     return []
 

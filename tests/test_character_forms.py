@@ -3,7 +3,7 @@ what each Edit asks for and what saving it changes."""
 
 from __future__ import annotations
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import form_spec
 from ars_magica_manager.commands import Form

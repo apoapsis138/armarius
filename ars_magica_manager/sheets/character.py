@@ -227,9 +227,7 @@ def aging_text(character: Character, saga: Saga | None = None) -> str:
         lines.append(f"Recovering from an Aging Crisis: {a.recovering}")
     if a.aging_due:
         lines.append(
-            "Aging Points to place: "
-            + "; ".join(a.aging_due)
-            + " (More: Place Aging Points)"
+            "Aging Points to place: " + "; ".join(a.aging_due) + " (Place Aging Points)"
         )
     return "\n".join(
         [

@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.15.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Land of Fire and Ice",
   "from_saga": "Land of Fire and Ice",
@@ -4570,79 +4570,79 @@
             "kind": "places",
             "target_id": "thverar",
             "note": "A spring assembly site",
-            "id": "4f169612056a"
+            "id": "fa171e093f58"
           },
           {
             "kind": "places",
             "target_id": "thorsnes",
             "note": "A spring assembly site",
-            "id": "989a99d63854"
+            "id": "b9a1cc4f73e2"
           },
           {
             "kind": "places",
             "target_id": "thorskafjardar",
             "note": "A spring assembly site",
-            "id": "c97c9f7ce831"
+            "id": "9afc98e25aef"
           },
           {
             "kind": "places",
             "target_id": "rangar",
             "note": "A spring assembly site",
-            "id": "ffd7f6dc1cf9"
+            "id": "70d12a94300e"
           },
           {
             "kind": "places",
             "target_id": "arnes",
             "note": "A spring assembly site",
-            "id": "3811c2d4b88a"
+            "id": "dcc2efbbd2a3"
           },
           {
             "kind": "places",
             "target_id": "kjarlarnes",
             "note": "A spring assembly site",
-            "id": "1fdae685b620"
+            "id": "659b3da8fae0"
           },
           {
             "kind": "places",
             "target_id": "sunnudals",
             "note": "A spring assembly site",
-            "id": "6de058433212"
+            "id": "a13bfc9e329b"
           },
           {
             "kind": "places",
             "target_id": "mula",
             "note": "A spring assembly site",
-            "id": "f4ec9b68229b"
+            "id": "84f43474a032"
           },
           {
             "kind": "places",
             "target_id": "skaftafells",
             "note": "A spring assembly site",
-            "id": "0ecd7f25d1f3"
+            "id": "1fd9db0d4daa"
           },
           {
             "kind": "places",
             "target_id": "hunavatns",
             "note": "A spring assembly site",
-            "id": "0fd86089d75e"
+            "id": "53c7ca2bbe50"
           },
           {
             "kind": "places",
             "target_id": "hegranes",
             "note": "A spring assembly site",
-            "id": "48c2af8d3c29"
+            "id": "f31718058aca"
           },
           {
             "kind": "places",
             "target_id": "vadla",
             "note": "A spring assembly site",
-            "id": "f3332c9f0d5b"
+            "id": "dc5d7f05955a"
           },
           {
             "kind": "places",
             "target_id": "thingeyjar",
             "note": "A spring assembly site",
-            "id": "8adb3b7e4f0e"
+            "id": "32c28bb4642f"
           }
         ],
         "arms": {},
@@ -4676,7 +4676,7 @@
             "kind": "places",
             "target_id": "the_fall_things",
             "note": "Reports the Althing to the districts",
-            "id": "b00a40c11e08"
+            "id": "bc57ec30794c"
           }
         ],
         "arms": {},
@@ -5048,7 +5048,7 @@
             "kind": "places",
             "target_id": "holar",
             "note": "The bishop's see",
-            "id": "331266276a0d"
+            "id": "58602f960ecd"
           }
         ],
         "arms": {},
@@ -5455,7 +5455,7 @@
             "kind": "places",
             "target_id": "skalholt",
             "note": "Under its control",
-            "id": "a9191e9577d3"
+            "id": "59072bb06d35"
           }
         ],
         "arms": {},
@@ -5683,7 +5683,7 @@
           "faction": "Hedge coven",
           "decides": "",
           "members": null,
-          "rules": "The rules are on the sheet of anyone who belongs to the tradition; Help has How to play a galdraman.\nThe tradition's chapter is Galdor; its More has Conjure a Spirit, Bargain with a Lord and Bind an Item (pp. 45-50, 54).\nHealth (pp. 48-49): no Instant effects. Lim- and biarg-galdor spirits add the magnitude to recovery rolls, attending at least 12 hours in 24; a ritual conjuring with vis can rival Hermetic cures.\nLongevity (pp. 49-50): with biarg-galdor, a lord grants it for a service besides vis, by anyone's hand. He then drinks mead with a pawn per decade of age and conjures a biarg spirit by ritual: a longevity potion of the conjuring total. Yearly mead renews it; it never fails, even on an aging result. Typical services: pull down a Christian shrine on magical ground, free a captive spirit, drive out a diabolist who tortures spirits, make a charm to clean a stream.\nHermetic Potential (p. 51): one who joins the Order learns Parma Magica but no Arts. Optionally, with the Mysteries, a crippled theurgic magic may be shared with a Hermetic theurgist.",
+          "rules": "The rules are on the sheet of anyone who belongs to the tradition; Help has How to play a galdraman.\nThe tradition's chapter is Galdor, with Conjure a Spirit, Bargain with a Lord and Bind an Item (pp. 45-50, 54).\nHealth (pp. 48-49): no Instant effects. Lim- and biarg-galdor spirits add the magnitude to recovery rolls, attending at least 12 hours in 24; a ritual conjuring with vis can rival Hermetic cures.\nLongevity (pp. 49-50): with biarg-galdor, a lord grants it for a service besides vis, by anyone's hand. He then drinks mead with a pawn per decade of age and conjures a biarg spirit by ritual: a longevity potion of the conjuring total. Yearly mead renews it; it never fails, even on an aging result. Typical services: pull down a Christian shrine on magical ground, free a captive spirit, drive out a diabolist who tortures spirits, make a charm to clean a stream.\nHermetic Potential (p. 51): one who joins the Order learns Parma Magica but no Arts. Optionally, with the Mysteries, a crippled theurgic magic may be shared with a Hermetic theurgist.",
           "wants": "Good standing with the landvaettir lords, whose servants do their work, and their old lore left unmolested",
           "offers": "Spirits called by song for healing, weather, sight of far places, wards on a path or a farm, and curses",
           "tradition": "trad_galdramen"
@@ -5695,19 +5695,19 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Sits in the hreppur at Eldborg",
-            "id": "b5529ee13ab9"
+            "id": "3beb03a38e22"
           },
           {
             "kind": "places",
             "target_id": "icelandic_magicians",
             "note": "The Virtues and limits they share",
-            "id": "d13b490af872"
+            "id": "3326b940d7ce"
           },
           {
             "kind": "places",
             "target_id": "volur",
             "note": "Its women are galdrakona",
-            "id": "03b4778d3828"
+            "id": "4a51118c149c"
           }
         ],
         "arms": {},
@@ -5742,31 +5742,31 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Sits in the hreppur at Eldborg",
-            "id": "41ffba941bf6"
+            "id": "c8e41c4e37d9"
           },
           {
             "kind": "places",
             "target_id": "icelandic_magicians",
             "note": "The Virtues and limits they share",
-            "id": "66908ef3d311"
+            "id": "ec7ba0b76baf"
           },
           {
             "kind": "places",
             "target_id": "traditional_galdramen",
             "note": "Their model and their rivals",
-            "id": "191e09cea28d"
+            "id": "926e757c67c3"
           },
           {
             "kind": "places",
             "target_id": "holar_cathedral_school",
             "note": "Trains schooled galdramen",
-            "id": "fe1599a4cdb0"
+            "id": "d6bd037b6f13"
           },
           {
             "kind": "places",
             "target_id": "skalholt_cathedral_school",
             "note": "Trains schooled galdramen",
-            "id": "e78bbe5164ca"
+            "id": "dc20639280c6"
           }
         ],
         "arms": {},
@@ -5808,13 +5808,13 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Sits in the hreppur at Eldborg",
-            "id": "5b7aa6578921"
+            "id": "2cbe6a3ce1f8"
           },
           {
             "kind": "places",
             "target_id": "icelandic_magicians",
             "note": "The Virtues and limits they share",
-            "id": "cb3615655963"
+            "id": "8a53f6a4e472"
           }
         ],
         "arms": {},
@@ -5849,7 +5849,7 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Sits in the hreppur at Eldborg",
-            "id": "a2cf3b6d80e4"
+            "id": "d6e9e7a181ad"
           }
         ],
         "arms": {},
@@ -5883,7 +5883,7 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Admitted in the Interdiction",
-            "id": "7c43c4e67ea6"
+            "id": "d3c47ccecc41"
           }
         ],
         "arms": {},
@@ -5917,7 +5917,7 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Admitted in the Interdiction",
-            "id": "163f136e5005"
+            "id": "629beb5aa9bb"
           }
         ],
         "arms": {},
@@ -5952,13 +5952,13 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "Sits in the hreppur at Eldborg",
-            "id": "815c4211f473"
+            "id": "64a122ce01e5"
           },
           {
             "kind": "places",
             "target_id": "volur",
             "note": "Among the women called volur",
-            "id": "45a3f36f7c89"
+            "id": "82c99fcf281e"
           }
         ],
         "arms": {},
@@ -5992,7 +5992,7 @@
             "kind": "places",
             "target_id": "galdramen_hreppur",
             "note": "What the Order would mistake for it",
-            "id": "180fdb0e13e6"
+            "id": "c6f017187db2"
           }
         ],
         "arms": {},
@@ -6271,7 +6271,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_de_panne",
             "note": "Its harbour",
-            "id": "5c26ec2a9239"
+            "id": "7446b48c0cd4"
           }
         ],
         "arms": {},
@@ -6411,7 +6411,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_exeter",
             "note": "Its harbour",
-            "id": "4c6b427927f2"
+            "id": "9d878723b2cf"
           }
         ],
         "arms": {},
@@ -6828,19 +6828,19 @@
             "kind": "characters",
             "target_id": "einar_gamlisson",
             "note": "",
-            "id": "170e36f95f7d"
+            "id": "e6c7cbfb2ea4"
           },
           {
             "kind": "creatures",
             "target_id": "pan_caudarax_dragon_of_hekla",
             "note": "",
-            "id": "7cfb6b93833b"
+            "id": "b4cfecb3ad3b"
           },
           {
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "",
-            "id": "aa3f0e9aa7dd"
+            "id": "361ac332630d"
           }
         ],
         "arms": {},
@@ -6951,61 +6951,61 @@
             "kind": "creatures",
             "target_id": "damhan_allaidh_the_spider",
             "note": "",
-            "id": "adbc731c86ab"
+            "id": "54acee88fdc7"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "",
-            "id": "f335f9f71861"
+            "id": "c5f67c103709"
           },
           {
             "kind": "characters",
             "target_id": "victor_filius_pralix",
             "note": "",
-            "id": "1751a28d40cb"
+            "id": "d221d43263d4"
           },
           {
             "kind": "characters",
             "target_id": "brighde_scot",
             "note": "",
-            "id": "90b6e9b04a87"
+            "id": "3e0fa63f422e"
           },
           {
             "kind": "characters",
             "target_id": "iain_the_scot",
             "note": "",
-            "id": "3f2f4d1c363f"
+            "id": "6137be39063b"
           },
           {
             "kind": "creatures",
             "target_id": "liam_the_shapeless",
             "note": "",
-            "id": "acd00914b4b6"
+            "id": "a818c672e422"
           },
           {
             "kind": "creatures",
             "target_id": "setna",
             "note": "",
-            "id": "fd9d6bd48af1"
+            "id": "777ce8fa1882"
           },
           {
             "kind": "characters",
             "target_id": "pralix",
             "note": "",
-            "id": "f5d2bb49f96a"
+            "id": "3df8bec80ff8"
           },
           {
             "kind": "characters",
             "target_id": "ealasaid_lady_of_the_waters",
             "note": "",
-            "id": "0dc56607f543"
+            "id": "59e95da3f20d"
           },
           {
             "kind": "characters",
             "target_id": "macomb",
             "note": "",
-            "id": "ad5a12c70abb"
+            "id": "44a7179cc5c0"
           }
         ],
         "arms": {},
@@ -7194,91 +7194,91 @@
             "kind": "characters",
             "target_id": "lord_peter",
             "note": "",
-            "id": "4401798a9d67"
+            "id": "14a917a00b44"
           },
           {
             "kind": "creatures",
             "target_id": "whisper",
             "note": "",
-            "id": "a8b35374573d"
+            "id": "a0be88f937cf"
           },
           {
             "kind": "creatures",
             "target_id": "lord_peter_s_men",
             "note": "",
-            "id": "2054a354f701"
+            "id": "2c58c36787d9"
           },
           {
             "kind": "characters",
             "target_id": "brighde_scot",
             "note": "",
-            "id": "522b6f9125d3"
+            "id": "b3394eae1e87"
           },
           {
             "kind": "characters",
             "target_id": "iain_the_scot",
             "note": "",
-            "id": "76adfb1efd83"
+            "id": "d00e062c8b95"
           },
           {
             "kind": "characters",
             "target_id": "donncadh_scot",
             "note": "",
-            "id": "07ec49c523ba"
+            "id": "3e1afcd70a8d"
           },
           {
             "kind": "characters",
             "target_id": "eleanor_iain_s_wife",
             "note": "",
-            "id": "8ed05249713d"
+            "id": "22e7cc8e23dc"
           },
           {
             "kind": "characters",
             "target_id": "mari_donncadh_s_wife",
             "note": "",
-            "id": "dbb1465ecb9a"
+            "id": "fb07aa2ddce7"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "",
-            "id": "a2ab7ef44654"
+            "id": "0110ab25603f"
           },
           {
             "kind": "characters",
             "target_id": "victor_filius_pralix",
             "note": "",
-            "id": "ad5630e46bc4"
+            "id": "1d446eaa4167"
           },
           {
             "kind": "characters",
             "target_id": "markus_of_verditius",
             "note": "",
-            "id": "e28a4fcd12ab"
+            "id": "6c092beab4d9"
           },
           {
             "kind": "characters",
             "target_id": "cornelius_of_verditius",
             "note": "",
-            "id": "78b4bd1bd2b3"
+            "id": "ca13b9ec8c32"
           },
           {
             "kind": "characters",
             "target_id": "thord_sturluson",
             "note": "",
-            "id": "d6fd26292017"
+            "id": "b29feb5322f9"
           },
           {
             "kind": "creatures",
             "target_id": "thingmen",
             "note": "",
-            "id": "637fc899b4c6"
+            "id": "47685823a40d"
           },
           {
             "kind": "creatures",
             "target_id": "walking_corpses",
             "note": "",
-            "id": "aa6087c63754"
+            "id": "98a524327d7c"
           }
         ],
         "arms": {},
@@ -7336,7 +7336,7 @@
             "kind": "creatures",
             "target_id": "pan_caudarax_dragon_of_hekla",
             "note": "",
-            "id": "0064451821ea"
+            "id": "2f0d473af7e7"
           }
         ],
         "arms": {},
@@ -9214,7 +9214,7 @@
             "kind": "creatures",
             "target_id": "ammon_master_of_the_hidden_revels",
             "note": "",
-            "id": "23cc937b80e8"
+            "id": "24db77b2c02b"
           }
         ],
         "arms": {},
@@ -9548,55 +9548,55 @@
             "kind": "characters",
             "target_id": "thord_sturluson",
             "note": "",
-            "id": "70a26e72cd35"
+            "id": "1ca2bf1471d7"
           },
           {
             "kind": "characters",
             "target_id": "blund_thorgilsson",
             "note": "",
-            "id": "0bf351ab22c4"
+            "id": "5683132669cd"
           },
           {
             "kind": "characters",
             "target_id": "una",
             "note": "",
-            "id": "9d6aca232c1a"
+            "id": "ed759154012f"
           },
           {
             "kind": "characters",
             "target_id": "vifil_halldorson",
             "note": "",
-            "id": "ff7ba6c966c0"
+            "id": "a04776389f40"
           },
           {
             "kind": "characters",
             "target_id": "iain_the_scot",
             "note": "",
-            "id": "e3288eac70f8"
+            "id": "75dc97139660"
           },
           {
             "kind": "characters",
             "target_id": "einar_gamlisson",
             "note": "",
-            "id": "dfc950aa4236"
+            "id": "30aaf8dc2d34"
           },
           {
             "kind": "creatures",
             "target_id": "hlokk",
             "note": "",
-            "id": "8bb6dadbbb74"
+            "id": "97f4e34048f4"
           },
           {
             "kind": "creatures",
             "target_id": "disease_spirits",
             "note": "",
-            "id": "96b7227d7486"
+            "id": "d8d48e6ffbaf"
           },
           {
             "kind": "creatures",
             "target_id": "unhatched_dragon_of_pan_caudarax",
             "note": "",
-            "id": "72c8fa2041cd"
+            "id": "30c5f3eb1a08"
           }
         ],
         "arms": {},
@@ -9812,73 +9812,73 @@
             "kind": "creatures",
             "target_id": "pan_caudarax_dragon_of_hekla",
             "note": "",
-            "id": "beba90cce88f"
+            "id": "330e502b54fa"
           },
           {
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "",
-            "id": "e50cb42ad594"
+            "id": "6d5315fe2c5c"
           },
           {
             "kind": "characters",
             "target_id": "vifil_halldorson",
             "note": "",
-            "id": "8765854f7e01"
+            "id": "ec51267766cf"
           },
           {
             "kind": "characters",
             "target_id": "biorn_egilsson",
             "note": "",
-            "id": "5c724d17ac93"
+            "id": "81120920c5fd"
           },
           {
             "kind": "characters",
             "target_id": "blund_thorgilsson",
             "note": "",
-            "id": "e9c8882b2b6b"
+            "id": "16d993715088"
           },
           {
             "kind": "characters",
             "target_id": "signy_grettisdottir",
             "note": "",
-            "id": "150ee66ec716"
+            "id": "17582d0d0a17"
           },
           {
             "kind": "characters",
             "target_id": "arnor_arngeirsson",
             "note": "",
-            "id": "502060f2b3e3"
+            "id": "b89474ed9401"
           },
           {
             "kind": "characters",
             "target_id": "leif_beogart",
             "note": "",
-            "id": "e03fa0e9fe37"
+            "id": "30c6d17e6bc3"
           },
           {
             "kind": "characters",
             "target_id": "father_halldor_ormsson",
             "note": "",
-            "id": "b7f913845d72"
+            "id": "80aa14cd6904"
           },
           {
             "kind": "characters",
             "target_id": "father_vebrand_thoroddson",
             "note": "",
-            "id": "df71a69ccbc1"
+            "id": "6b6e9b70a298"
           },
           {
             "kind": "characters",
             "target_id": "aldis_kolbeinsdottir",
             "note": "",
-            "id": "209b28a732c1"
+            "id": "8919f623a071"
           },
           {
             "kind": "characters",
             "target_id": "helga_grimsdottir",
             "note": "",
-            "id": "4de086683b70"
+            "id": "290f514724c9"
           }
         ],
         "arms": {},
@@ -10396,43 +10396,43 @@
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "",
-            "id": "d8d866203108"
+            "id": "a7993ff4c60f"
           },
           {
             "kind": "characters",
             "target_id": "solrun",
             "note": "",
-            "id": "912ea178fb37"
+            "id": "c19d34231b1e"
           },
           {
             "kind": "characters",
             "target_id": "thordis",
             "note": "",
-            "id": "ec1e11844bb8"
+            "id": "f99420366d72"
           },
           {
             "kind": "creatures",
             "target_id": "kollbjorn",
             "note": "",
-            "id": "45f6ad236cfb"
+            "id": "388ae7eec898"
           },
           {
             "kind": "creatures",
             "target_id": "skrukka",
             "note": "",
-            "id": "f11515d46926"
+            "id": "9242071f3d4f"
           },
           {
             "kind": "creatures",
             "target_id": "thorkel_red_cloak_s_son",
             "note": "",
-            "id": "a7d3c9926d8a"
+            "id": "4123d6e76560"
           },
           {
             "kind": "creatures",
             "target_id": "vindsvall",
             "note": "",
-            "id": "1d022796df39"
+            "id": "3afa055a795a"
           }
         ],
         "arms": {},
@@ -10484,25 +10484,25 @@
             "kind": "creatures",
             "target_id": "kollbjorn",
             "note": "",
-            "id": "086f82ec65c6"
+            "id": "8f625ab4b844"
           },
           {
             "kind": "creatures",
             "target_id": "skrukka",
             "note": "",
-            "id": "e644ec8b410c"
+            "id": "77eddadfc386"
           },
           {
             "kind": "creatures",
             "target_id": "drit",
             "note": "",
-            "id": "b979408f2cb6"
+            "id": "ba1a9f65ff75"
           },
           {
             "kind": "characters",
             "target_id": "solrun",
             "note": "",
-            "id": "5067e0da41d0"
+            "id": "ee0c4502eb84"
           }
         ],
         "arms": {},
@@ -10593,13 +10593,13 @@
             "kind": "creatures",
             "target_id": "the_gray_bull",
             "note": "",
-            "id": "2fd0b4096e71"
+            "id": "49ce78995d86"
           },
           {
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "",
-            "id": "bd9c724e52e3"
+            "id": "25bad6dc2422"
           }
         ],
         "arms": {},
@@ -11039,49 +11039,49 @@
             "kind": "characters",
             "target_id": "einar_gamlisson",
             "note": "",
-            "id": "e609a9ff700f"
+            "id": "f8cbd1e5c58b"
           },
           {
             "kind": "characters",
             "target_id": "blund_thorgilsson",
             "note": "",
-            "id": "a6558f98d0e1"
+            "id": "0543cb33ca7d"
           },
           {
             "kind": "characters",
             "target_id": "una",
             "note": "",
-            "id": "9ead5ec937eb"
+            "id": "c92756f6451a"
           },
           {
             "kind": "characters",
             "target_id": "kar_liefsson",
             "note": "",
-            "id": "bfe5c87b50e3"
+            "id": "44a2576cf5b0"
           },
           {
             "kind": "characters",
             "target_id": "thorodd_gamlisson",
             "note": "",
-            "id": "2ff5986ead09"
+            "id": "ac0192745851"
           },
           {
             "kind": "creatures",
             "target_id": "gudmund_of_glasvellir",
             "note": "",
-            "id": "307ed210e68d"
+            "id": "3195b3651adc"
           },
           {
             "kind": "creatures",
             "target_id": "geirrod",
             "note": "",
-            "id": "0b8812fe9590"
+            "id": "3b41a1d55caf"
           },
           {
             "kind": "characters",
             "target_id": "jarl_agdi",
             "note": "",
-            "id": "fc0be3c7b817"
+            "id": "586893ba31d8"
           }
         ],
         "arms": {},
@@ -11190,43 +11190,43 @@
             "kind": "characters",
             "target_id": "brighde_scot",
             "note": "",
-            "id": "5b24e77d8669"
+            "id": "6fff57075d87"
           },
           {
             "kind": "characters",
             "target_id": "victor_filius_pralix",
             "note": "",
-            "id": "d1c53c8029ab"
+            "id": "c5e76d1badfd"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "",
-            "id": "edbbc7c4e08d"
+            "id": "50ee1e52786f"
           },
           {
             "kind": "creatures",
             "target_id": "damhan_allaidh_the_spider",
             "note": "",
-            "id": "c9c3ab1263e7"
+            "id": "6ff2c83b99dd"
           },
           {
             "kind": "creatures",
             "target_id": "whisper",
             "note": "",
-            "id": "833063f304cd"
+            "id": "5e9efad2466f"
           },
           {
             "kind": "creatures",
             "target_id": "ammon_master_of_the_hidden_revels",
             "note": "",
-            "id": "a89702bfbe37"
+            "id": "e4f12c09754c"
           },
           {
             "kind": "creatures",
             "target_id": "liam_the_shapeless",
             "note": "",
-            "id": "cf0646c08e03"
+            "id": "46b187c24259"
           }
         ],
         "arms": {},
@@ -11325,25 +11325,25 @@
             "kind": "creatures",
             "target_id": "damhan_allaidh_the_spider",
             "note": "",
-            "id": "b9b5f4af18ba"
+            "id": "9e9810e3a946"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "",
-            "id": "5072ccb66d13"
+            "id": "e790bbd7155d"
           },
           {
             "kind": "creatures",
             "target_id": "geirrod",
             "note": "",
-            "id": "a5ca0e0ea461"
+            "id": "ca70c1420bd3"
           },
           {
             "kind": "creatures",
             "target_id": "setna",
             "note": "",
-            "id": "4dc114fc8c48"
+            "id": "627b5ff733b8"
           }
         ],
         "arms": {},
@@ -11591,61 +11591,61 @@
             "kind": "creatures",
             "target_id": "damhan_allaidh_the_spider",
             "note": "",
-            "id": "e48311c67961"
+            "id": "b463d79a3625"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "",
-            "id": "69371ff6caea"
+            "id": "bc6a1d0650df"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_s_undead_form",
             "note": "",
-            "id": "db9fc7981a9b"
+            "id": "6f6eb7b65b1a"
           },
           {
             "kind": "creatures",
             "target_id": "setna",
             "note": "",
-            "id": "8f9461dc735b"
+            "id": "17dad8120f52"
           },
           {
             "kind": "creatures",
             "target_id": "the_golden_sphinxes",
             "note": "",
-            "id": "a144ec1d034f"
+            "id": "8ab79c6cf0b7"
           },
           {
             "kind": "creatures",
             "target_id": "geirrod",
             "note": "",
-            "id": "28956104bf62"
+            "id": "330ad124518c"
           },
           {
             "kind": "creatures",
             "target_id": "gudmund_of_glasvellir",
             "note": "",
-            "id": "c635a6a5ad43"
+            "id": "2f0675233d3e"
           },
           {
             "kind": "characters",
             "target_id": "einar_gamlisson",
             "note": "",
-            "id": "26694284ce6b"
+            "id": "ea474fbdec73"
           },
           {
             "kind": "characters",
             "target_id": "iain_the_scot",
             "note": "",
-            "id": "cd9f85f84d57"
+            "id": "aa96a19701b0"
           },
           {
             "kind": "characters",
             "target_id": "victor_filius_pralix",
             "note": "",
-            "id": "c52dd6520f7d"
+            "id": "88a52b98448d"
           }
         ],
         "arms": {},
@@ -11701,7 +11701,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_bergen",
             "note": "Its harbour",
-            "id": "edd4c0056a9b"
+            "id": "c341ec38ee62"
           }
         ],
         "arms": {},
@@ -11917,19 +11917,19 @@
             "kind": "characters",
             "target_id": "julius_of_flambeau",
             "note": "Leads it",
-            "id": "b01559dde56e"
+            "id": "2c5fe0485cae"
           },
           {
             "kind": "characters",
             "target_id": "lavinia_of_guernicus",
             "note": "Leads it",
-            "id": "f27f20439923"
+            "id": "1645a354bcc2"
           },
           {
             "kind": "neighbours",
             "target_id": "the_order_of_odin",
             "note": "Their pretext",
-            "id": "bf20944ce967"
+            "id": "b2ec0b8ba94b"
           }
         ],
         "arms": {},
@@ -12171,145 +12171,145 @@
             "kind": "characters",
             "target_id": "hadrianus_of_flambeau",
             "note": "His death begins it",
-            "id": "732964c08d93"
+            "id": "b11a08563bf1"
           },
           {
             "kind": "characters",
             "target_id": "julius_of_flambeau",
             "note": "Leads the crusade",
-            "id": "85111018e7a1"
+            "id": "c53358131ffe"
           },
           {
             "kind": "characters",
             "target_id": "lavinia_of_guernicus",
             "note": "Leads the crusade",
-            "id": "9207f5eb99df"
+            "id": "d5a187ff47c4"
           },
           {
             "kind": "characters",
             "target_id": "albinus_of_ex_miscellanea",
             "note": "The crusade's spirit master, or its enemy",
-            "id": "ba8892f3860a"
+            "id": "2f1c56cf77af"
           },
           {
             "kind": "characters",
             "target_id": "vigdis",
             "note": "Warns of the attack on Scartaris",
-            "id": "d9144dbb4323"
+            "id": "ad4b05548a47"
           },
           {
             "kind": "creatures",
             "target_id": "vindsvall",
             "note": "The second guardian",
-            "id": "8f1c3aa367ec"
+            "id": "4115fe128e2a"
           },
           {
             "kind": "creatures",
             "target_id": "the_gray_bull",
             "note": "The third guardian",
-            "id": "fc270fb135b5"
+            "id": "642beefec7d3"
           },
           {
             "kind": "creatures",
             "target_id": "the_guardian_host",
             "note": "Fights for each guardian",
-            "id": "a6f027c829e3"
+            "id": "c99a19e2066d"
           },
           {
             "kind": "creatures",
             "target_id": "gull_hellirsson",
             "note": "Breaks the crusaders' Aegis",
-            "id": "ea0abd7f0f51"
+            "id": "366b7b8565e0"
           },
           {
             "kind": "places",
             "target_id": "bergen",
             "note": "Hadrianus sailed from here",
-            "id": "b7194712209d"
+            "id": "b1b978b41ea7"
           },
           {
             "kind": "places",
             "target_id": "the_haunted_scottish_island",
             "note": "Where his ghost walks",
-            "id": "1758d7593aaf"
+            "id": "4c191f0fcca0"
           },
           {
             "kind": "places",
             "target_id": "the_southeastern_harbor",
             "note": "Where the armada anchors",
-            "id": "10c4f46aa0e0"
+            "id": "713f78b2a625"
           },
           {
             "kind": "places",
             "target_id": "the_crusaders_mystic_tower",
             "note": "The crusaders' base",
-            "id": "ab1f37eb4748"
+            "id": "85c573fac620"
           },
           {
             "kind": "neighbours",
             "target_id": "the_hermetic_crusaders",
             "note": "The invaders",
-            "id": "b1277a75b2f2"
+            "id": "6b04338dee64"
           },
           {
             "kind": "neighbours",
             "target_id": "the_magi_against_the_crusade",
             "note": "Argue against it",
-            "id": "b12094fdb03f"
+            "id": "58a22a32bd19"
           },
           {
             "kind": "neighbours",
             "target_id": "the_order_of_odin",
             "note": "The pretext",
-            "id": "2aa9c5823f26"
+            "id": "2877d1dd709e"
           },
           {
             "kind": "neighbours",
             "target_id": "the_loch_leglean_tribunal",
             "note": "Finds the ghost",
-            "id": "1874fdf1097c"
+            "id": "4b795073de01"
           },
           {
             "kind": "creatures",
             "target_id": "pan_caudarax_dragon_of_hekla",
             "note": "The first guardian",
-            "id": "ae1e73c2a31f"
+            "id": "82a93d3ac523"
           },
           {
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "The fourth guardian",
-            "id": "a18ea83a1aa6"
+            "id": "a1944141c6aa"
           },
           {
             "kind": "characters",
             "target_id": "biorn_egilsson",
             "note": "Leader of the hreppur, slain",
-            "id": "a69c53d27f20"
+            "id": "e17e34d93a12"
           },
           {
             "kind": "neighbours",
             "target_id": "skalholt",
             "note": "Bishop Magnus's seat; the Gray Bull's pasture",
-            "id": "859a6d084a50"
+            "id": "b672f450e3a1"
           },
           {
             "kind": "places",
             "target_id": "scartaris",
             "note": "Julius's target, and a trap",
-            "id": "2d5a499ed58b"
+            "id": "01a825627439"
           },
           {
             "kind": "neighbours",
             "target_id": "the_norn_landvaettir",
             "note": "Coordinate the Icelandic assault",
-            "id": "2bf541f0f2c3"
+            "id": "8def53d96d12"
           },
           {
             "kind": "neighbours",
             "target_id": "galdramen_hreppur",
             "note": "The war's target",
-            "id": "a56d3f9ebf5a"
+            "id": "7558c7e8ae20"
           }
         ],
         "arms": {},
@@ -13458,7 +13458,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Meticulous",
@@ -13468,7 +13469,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -13478,7 +13480,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -13526,6 +13529,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13710,7 +13714,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Considered",
@@ -13720,7 +13725,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Uncompromising",
@@ -13730,7 +13736,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -13778,6 +13785,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13956,7 +13964,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Judgmental",
@@ -13966,7 +13975,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -13976,7 +13986,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -14024,6 +14035,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14196,7 +14208,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Patient",
@@ -14206,7 +14219,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Practical",
@@ -14216,7 +14230,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -14264,6 +14279,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14634,7 +14650,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Loyal (to Victor)",
@@ -14644,7 +14661,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Devoted to Family",
@@ -14654,7 +14672,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Fair-minded",
@@ -14664,7 +14683,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -14676,7 +14696,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -14723,6 +14744,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14777,25 +14799,25 @@
             "kind": "creatures",
             "target_id": "liam_the_shapeless",
             "note": "His father and parens",
-            "id": "19c24624df2a"
+            "id": "1c477c9495b3"
           },
           {
             "kind": "characters",
             "target_id": "victor_filius_pralix",
             "note": "Serves him",
-            "id": "9dfd1e03dbbb"
+            "id": "82194998f362"
           },
           {
             "kind": "characters",
             "target_id": "eleanor_iain_s_wife",
             "note": "His wife",
-            "id": "68306bfabd0f"
+            "id": "8838ef22a25c"
           },
           {
             "kind": "characters",
             "target_id": "donncadh_scot",
             "note": "His son",
-            "id": "c18e159189d1"
+            "id": "5315909c21d6"
           }
         ],
         "attitudes": [],
@@ -14955,7 +14977,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Otherworldly",
@@ -14965,7 +14988,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Patient",
@@ -14975,7 +14999,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Obsessed with destroying Damhan-Allaidh",
@@ -14985,7 +15010,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -14997,7 +15023,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -15044,6 +15071,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15104,13 +15132,13 @@
             "kind": "characters",
             "target_id": "pralix",
             "note": "His parens",
-            "id": "3c01e9845bf2"
+            "id": "35812def4aaa"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "His prisoner",
-            "id": "988cf4c3ef7f"
+            "id": "93c80c4ec996"
           }
         ],
         "attitudes": [],
@@ -15435,7 +15463,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Sadistic",
@@ -15445,7 +15474,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Reckless",
@@ -15455,7 +15485,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Sly",
@@ -15465,7 +15496,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -15477,7 +15509,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Refined (Devon nobility)",
@@ -15487,7 +15520,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -15534,6 +15568,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15582,7 +15617,7 @@
             "kind": "creatures",
             "target_id": "whisper",
             "note": "His familiar",
-            "id": "f03f8e9b69cf"
+            "id": "d19cc26275c3"
           }
         ],
         "attitudes": [],
@@ -15818,7 +15853,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Curious",
@@ -15828,7 +15864,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -15840,7 +15877,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -15887,6 +15925,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15929,13 +15968,13 @@
             "kind": "characters",
             "target_id": "victor_filius_pralix",
             "note": "Her master, who possesses her",
-            "id": "8c9cbcf7df8f"
+            "id": "299bd47e0bb1"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "The demon held in her",
-            "id": "ad2b84eac869"
+            "id": "a25b84988646"
           }
         ],
         "attitudes": [],
@@ -16115,6 +16154,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16324,6 +16364,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16545,6 +16586,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16575,7 +16617,7 @@
             "kind": "characters",
             "target_id": "ealasaid_lady_of_the_waters",
             "note": "His parens",
-            "id": "c85818909cbe"
+            "id": "cf75e9e08694"
           }
         ],
         "attitudes": [],
@@ -16718,7 +16760,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Quick Tempered",
@@ -16728,7 +16771,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Honorable",
@@ -16738,7 +16782,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -16750,7 +16795,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Independent (baendur)",
@@ -16760,7 +16806,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -16807,6 +16854,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16849,7 +16897,7 @@
             "kind": "characters",
             "target_id": "una",
             "note": "His wife",
-            "id": "fd0a52faab4a"
+            "id": "1cbb89374205"
           }
         ],
         "attitudes": [],
@@ -16992,7 +17040,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Frightened",
@@ -17002,7 +17051,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Protective of Family",
@@ -17012,7 +17062,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -17024,7 +17075,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -17071,6 +17123,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17107,7 +17160,7 @@
             "kind": "creatures",
             "target_id": "hlokk",
             "note": "Her cat",
-            "id": "7dc7f76e4188"
+            "id": "82af8ded1956"
           }
         ],
         "attitudes": [],
@@ -17252,7 +17305,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Distrustful",
@@ -17262,7 +17316,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Boorish",
@@ -17272,7 +17327,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cautious",
@@ -17282,7 +17338,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -17330,6 +17387,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17514,7 +17572,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Honorable",
@@ -17524,7 +17583,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Narrow minded",
@@ -17534,7 +17594,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cautious",
@@ -17544,7 +17605,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -17592,6 +17654,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17776,7 +17839,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Loyal to the Beogarts",
@@ -17786,7 +17850,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Warlike",
@@ -17796,7 +17861,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -17844,6 +17910,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18024,7 +18091,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Fair",
@@ -18034,7 +18102,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Respectful",
@@ -18044,7 +18113,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -18092,6 +18162,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18282,7 +18353,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Calculating",
@@ -18292,7 +18364,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Curious",
@@ -18302,7 +18375,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Pragmatic",
@@ -18312,7 +18386,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -18360,6 +18435,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18550,7 +18626,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Pious",
@@ -18560,7 +18637,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Kind",
@@ -18570,7 +18648,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Tolerant",
@@ -18580,7 +18659,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -18628,6 +18708,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18806,7 +18887,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Otherworldly",
@@ -18816,7 +18898,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Patient",
@@ -18826,7 +18909,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -18874,6 +18958,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19046,7 +19131,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Polite",
@@ -19056,7 +19142,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Forthright",
@@ -19066,7 +19153,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -19114,6 +19202,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19323,6 +19412,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19365,7 +19455,7 @@
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "Her father",
-            "id": "15a80998c7be"
+            "id": "3b53330bd23b"
           }
         ],
         "attitudes": [],
@@ -19545,6 +19635,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19581,7 +19672,7 @@
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "Her father",
-            "id": "08ce6ddfa07e"
+            "id": "2bec40920d14"
           }
         ],
         "attitudes": [],
@@ -19761,6 +19852,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19797,7 +19889,7 @@
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "Her father",
-            "id": "d5f0ae98aa2e"
+            "id": "ab34f7776304"
           }
         ],
         "attitudes": [],
@@ -19977,6 +20069,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20180,6 +20273,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20383,6 +20477,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20605,7 +20700,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Insecure",
@@ -20615,7 +20711,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -20663,6 +20760,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21056,7 +21154,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -21066,7 +21165,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -21078,7 +21178,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -21125,6 +21226,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21167,13 +21269,13 @@
             "kind": "characters",
             "target_id": "mari_donncadh_s_wife",
             "note": "His wife",
-            "id": "1c694e212340"
+            "id": "826e33f744dd"
           },
           {
             "kind": "characters",
             "target_id": "brighde_scot",
             "note": "His daughter",
-            "id": "b66bba3b55b7"
+            "id": "c71f927d3835"
           }
         ],
         "attitudes": [],
@@ -21373,7 +21475,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -21383,7 +21486,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Judgmental",
@@ -21393,7 +21497,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -21405,7 +21510,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -21452,6 +21558,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21972,7 +22079,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -21982,7 +22090,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Level Headed",
@@ -21992,7 +22101,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -22004,7 +22114,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -22051,6 +22162,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22117,7 +22229,7 @@
             "kind": "characters",
             "target_id": "thorodd_gamlisson",
             "note": "His brother",
-            "id": "346354acd3f9"
+            "id": "ad68f4163f1d"
           }
         ],
         "attitudes": [],
@@ -22420,7 +22532,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Ambitious",
@@ -22430,7 +22543,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Conciliatory",
@@ -22440,7 +22554,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -22452,7 +22567,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Ambitious (Icelanders)",
@@ -22462,7 +22578,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -22509,6 +22626,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22545,7 +22663,7 @@
             "kind": "characters",
             "target_id": "vifil_halldorson",
             "note": "His guide for the magi",
-            "id": "ac91794c5993"
+            "id": "8118b15a9aea"
           }
         ],
         "attitudes": [],
@@ -22984,7 +23102,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -22994,7 +23113,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Honorable",
@@ -23004,7 +23124,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -23016,7 +23137,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -23063,6 +23185,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23284,6 +23407,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23517,6 +23641,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23720,6 +23845,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23929,6 +24055,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24132,6 +24259,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24335,6 +24463,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24538,6 +24667,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -26381,7 +26511,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cowardly",
@@ -26391,7 +26522,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26402,7 +26534,7 @@
             "attack": 10,
             "defense": 15,
             "damage": -2,
-            "id": "9653c8e505e9"
+            "id": "318c61b6da60"
           }
         ],
         "soak": 1,
@@ -26461,7 +26593,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReAu 20. Flies ten times as fast as a normal bird and never tires.",
-            "id": "991321ca3f11"
+            "id": "6e7533cf6409"
           },
           {
             "name": "Mythic Perception",
@@ -26475,7 +26607,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "InVi 40. Sees through any disguise or illusion, and hears talk perfectly up to a mile away.",
-            "id": "60be95c45b1e"
+            "id": "97920fe0d1f6"
           },
           {
             "name": "Eye Peck",
@@ -26489,7 +26621,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "PeCo 30. A hit scratches an eye, the Might being spent after the attack lands. An infection sets in next day and lasts seven days, blinding that eye; a Medicine or Herbalism roll of 15+ saves it, or Restoration of the Defiled Body stops the infection and restores sight.",
-            "id": "2f3758df40e3"
+            "id": "dcabf634eb54"
           }
         ],
         "vis": [
@@ -26497,7 +26629,7 @@
             "pawns": 4,
             "art": "Intellego",
             "where": "in its eyes",
-            "id": "9027da038aaf"
+            "id": "35a05cd41f16"
           }
         ],
         "equipment": "",
@@ -26571,7 +26703,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26582,7 +26715,7 @@
             "attack": 9,
             "defense": 9,
             "damage": 2,
-            "id": "0eb871d306a6"
+            "id": "16432e9a73d3"
           },
           {
             "name": "Longsword and Round Shield",
@@ -26590,7 +26723,7 @@
             "attack": 13,
             "defense": 12,
             "damage": 8,
-            "id": "268de5f9f70c"
+            "id": "5bce453eb694"
           }
         ],
         "soak": 3,
@@ -26710,7 +26843,7 @@
             "attack": 8,
             "defense": 8,
             "damage": 0,
-            "id": "67b2bf4cfb2f"
+            "id": "bb6f19a16253"
           },
           {
             "name": "Club",
@@ -26718,7 +26851,7 @@
             "attack": 9,
             "defense": 8,
             "damage": 3,
-            "id": "dc6322b231c0"
+            "id": "a0e4543dc2de"
           }
         ],
         "soak": 7,
@@ -26763,7 +26896,7 @@
             "pawns": 1,
             "art": "Corpus",
             "where": "in the body; infernally tainted",
-            "id": "feec2ec0d89a"
+            "id": "2badba829679"
           }
         ],
         "equipment": "",
@@ -26831,7 +26964,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Loyal",
@@ -26841,7 +26975,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26852,7 +26987,7 @@
             "attack": 8,
             "defense": 8,
             "damage": 1,
-            "id": "b41bd7e3d469"
+            "id": "484a3c0f4cfa"
           },
           {
             "name": "Longsword and Round Shield",
@@ -26860,7 +26995,7 @@
             "attack": 12,
             "defense": 11,
             "damage": 7,
-            "id": "db9a92e600ba"
+            "id": "6650fc055f39"
           },
           {
             "name": "Long Spear",
@@ -26868,7 +27003,7 @@
             "attack": 11,
             "defense": 9,
             "damage": 8,
-            "id": "ca55fb65642e"
+            "id": "4ec00a671d04"
           },
           {
             "name": "Dagger",
@@ -26876,7 +27011,7 @@
             "attack": 10,
             "defense": 8,
             "damage": 4,
-            "id": "fbc50c8b12b2"
+            "id": "56f07a0661d4"
           }
         ],
         "soak": 3,
@@ -27010,7 +27145,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Secretive",
@@ -27020,7 +27156,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cautious",
@@ -27030,7 +27167,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -27041,7 +27179,7 @@
             "attack": 16,
             "defense": 11,
             "damage": 12,
-            "id": "0816653dac60"
+            "id": "8692de2e5659"
           }
         ],
         "soak": 10,
@@ -27086,7 +27224,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrMe 25, as the Hermetic spell (ArM4 p. 145).",
-            "id": "88513c260d5a"
+            "id": "84e0dadcb38e"
           },
           {
             "name": "Control Regio",
@@ -27100,7 +27238,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReVi 40. Decides who enters or leaves his regio; spells to travel between its levels must defeat his Infernal Might of 40.",
-            "id": "7a4e344900e8"
+            "id": "1863a367a081"
           },
           {
             "name": "The Unblinking Eye",
@@ -27114,7 +27252,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "InIm 30. Moves his sight to any point within the regio; neither Parma nor any Hermetic effect detects it.",
-            "id": "528ad2fbda20"
+            "id": "328f312ec69f"
           },
           {
             "name": "Sow Discord",
@@ -27128,7 +27266,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrMe, MuMe 10. Quietly makes or changes the emotions of people in his regio, to steer his visitors. An Int roll of 9+, modified by relevant Personality Traits, recognizes the urge as unnatural.",
-            "id": "6cf2dfc08717"
+            "id": "0939f32a9063"
           },
           {
             "name": "Ill Fortune",
@@ -27142,7 +27280,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrVi 30. The victim botches automatically on any stress roll of 0.",
-            "id": "e52965d20027"
+            "id": "a5c13d4875db"
           }
         ],
         "vis": [
@@ -27150,19 +27288,19 @@
             "pawns": 8,
             "art": "Corpus",
             "where": "body",
-            "id": "7803b681f4f0"
+            "id": "19542397e976"
           },
           {
             "pawns": 4,
             "art": "Perdo",
             "where": "heart",
-            "id": "34b9be8030c0"
+            "id": "deabc510a279"
           },
           {
             "pawns": 4,
             "art": "Mentem",
             "where": "brain",
-            "id": "24b7fa1f4d32"
+            "id": "be6e5f96490c"
           }
         ],
         "equipment": "",
@@ -27236,7 +27374,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Greedy",
@@ -27246,7 +27385,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Vicious",
@@ -27256,7 +27396,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -27295,7 +27436,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Bites all exposed flesh. The storyguide rules on protection; armor does not add to Soak. Damage roll each round: loose clothes 9 + stress die; sturdy clothing 6; winter garb or hauberk 3; half armor 0; full armor -3; full armor with helm and gauntlets -6.",
-            "id": "5bada87748ca"
+            "id": "8921c2456c83"
           }
         ],
         "vis": [],
@@ -27374,7 +27515,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Curious",
@@ -27384,7 +27526,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Aloof",
@@ -27394,7 +27537,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -27405,7 +27549,7 @@
             "attack": 13,
             "defense": 15,
             "damage": -2,
-            "id": "72e3bae62579"
+            "id": "63c1f563cfcd"
           },
           {
             "name": "Spiritual Form",
@@ -27413,7 +27557,7 @@
             "attack": 7,
             "defense": 6,
             "damage": 8,
-            "id": "a3020ebabb46"
+            "id": "cb733ffc42ac"
           }
         ],
         "soak": 1,
@@ -27493,7 +27637,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Sees in near-darkness.",
-            "id": "e8cfe9a05d54"
+            "id": "447454fc6ca1"
           },
           {
             "name": "Grant Fertility",
@@ -27507,7 +27651,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrCo 30. A woman of childbearing age who lets her sleep in her lap for over a quarter of an hour conceives, provided the conception would not be immaculate. Fourth Edition: 1 points.",
-            "id": "ad14b8638487"
+            "id": "94c82c38cfba"
           },
           {
             "name": "Hamfaring",
@@ -27521,7 +27665,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReVi 30, 1 point an hour. While she seems asleep, her spirit form hunts whatever spirits threaten her mistress. Fourth Edition: 1 points.",
-            "id": "882bf06d36bc"
+            "id": "543459b69e10"
           }
         ],
         "vis": [
@@ -27529,7 +27673,7 @@
             "pawns": 4,
             "art": "Creo",
             "where": "in her body",
-            "id": "637e06371279"
+            "id": "9b41f9cb0b55"
           }
         ],
         "equipment": "",
@@ -27637,7 +27781,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "PeCo 10, costing 10 permanent Might. The victim makes a Sta stress roll of 6+ or miscarries. Against the dragon eggs success takes extraordinary luck, but given time one spirit gets through. Fourth Edition: 10 points.",
-            "id": "5890263454c9"
+            "id": "c426908a30ae"
           }
         ],
         "vis": [],
@@ -27812,7 +27956,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Scheming",
@@ -27822,7 +27967,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Aggressive",
@@ -27832,7 +27978,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -27844,7 +27991,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -27854,7 +28002,7 @@
             "attack": 7,
             "defense": 6,
             "damage": 8,
-            "id": "4ef7ab4abe73"
+            "id": "925dba6d3bed"
           },
           {
             "name": "Club",
@@ -27862,7 +28010,7 @@
             "attack": 9,
             "defense": 7,
             "damage": 11,
-            "id": "d97445adc68d"
+            "id": "bc76c850fdcc"
           },
           {
             "name": "Rock",
@@ -27870,7 +28018,7 @@
             "attack": 8,
             "defense": 6,
             "damage": 10,
-            "id": "13c5890ef5c2"
+            "id": "1906bc0528b6"
           }
         ],
         "soak": 12,
@@ -27922,7 +28070,7 @@
             "pawns": 5,
             "art": "Corpus",
             "where": "at least; more in a powerful troll (p. 30)",
-            "id": "f77184db54a2"
+            "id": "48a1fbf5a98d"
           }
         ],
         "equipment": "A staff of rusted iron.",
@@ -27937,13 +28085,13 @@
             "kind": "creatures",
             "target_id": "skrukka",
             "note": "His mother",
-            "id": "c3e42fff3131"
+            "id": "272708c79349"
           },
           {
             "kind": "creatures",
             "target_id": "drit",
             "note": "His daughter",
-            "id": "9015eadc0a62"
+            "id": "28928b716e22"
           }
         ],
         "attitudes": [],
@@ -28015,7 +28163,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Hostile to Humans",
@@ -28025,7 +28174,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -28035,7 +28185,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -28047,7 +28198,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [],
@@ -28085,7 +28237,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Approximates any Hermetic spell at 1 Might per 5 spell levels, to level 25 alone; trolls in a group share the cost of higher spells, at about a minute per 5 levels (p. 30). Fourth Edition: 1 points.",
-            "id": "ebdbf80b3ce7"
+            "id": "820c0c1e274b"
           }
         ],
         "vis": [
@@ -28093,7 +28245,7 @@
             "pawns": 5,
             "art": "Corpus",
             "where": "at least; more in a powerful troll (p. 30)",
-            "id": "8c1886d08dd6"
+            "id": "47616bc7aded"
           }
         ],
         "equipment": "A short walking stick, the thighbone of a human priest.",
@@ -28173,7 +28325,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Territorial",
@@ -28183,7 +28336,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -28194,7 +28348,7 @@
             "attack": 7,
             "defense": 6,
             "damage": 6,
-            "id": "6e914405479f"
+            "id": "515be6c6123e"
           },
           {
             "name": "Club",
@@ -28202,7 +28356,7 @@
             "attack": 9,
             "defense": 7,
             "damage": 9,
-            "id": "d0f82bac7747"
+            "id": "21c7ee500732"
           },
           {
             "name": "Rock",
@@ -28210,7 +28364,7 @@
             "attack": 8,
             "defense": 6,
             "damage": 8,
-            "id": "8c6e96ebcea8"
+            "id": "7449c3bfe982"
           }
         ],
         "soak": 11,
@@ -28262,7 +28416,7 @@
             "pawns": 5,
             "art": "Corpus",
             "where": "in her body (p. 30)",
-            "id": "9d0da54b95a1"
+            "id": "77cf654071be"
           }
         ],
         "equipment": "",
@@ -28336,7 +28490,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Hot-Headed",
@@ -28346,7 +28501,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -28358,7 +28514,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [],
@@ -28389,7 +28546,7 @@
             "pawns": 12,
             "art": "Corpus",
             "where": "a giant's (p. 31)",
-            "id": "a87c3b892fbb"
+            "id": "64ffe628fce0"
           }
         ],
         "equipment": "",
@@ -28404,7 +28561,7 @@
             "kind": "creatures",
             "target_id": "bard_snaefellsass_dumbson",
             "note": "His half-brother",
-            "id": "e50acdfd1fed"
+            "id": "ad03b619bcfa"
           }
         ],
         "attitudes": [],
@@ -28511,7 +28668,7 @@
             "kind": "creatures",
             "target_id": "geirrod",
             "note": "His brother",
-            "id": "da18f6b592c2"
+            "id": "73354c164ecc"
           }
         ],
         "attitudes": [],
@@ -28612,7 +28769,7 @@
             "kind": "characters",
             "target_id": "jarl_agdi",
             "note": "His lieutenant",
-            "id": "c5eccc3b5eb2"
+            "id": "f177684147f6"
           }
         ],
         "attitudes": [],
@@ -28690,7 +28847,7 @@
             "attack": 28,
             "defense": 21,
             "damage": 19,
-            "id": "25a955d53312"
+            "id": "3d0f5ca6ea69"
           }
         ],
         "soak": 26,
@@ -28735,7 +28892,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrTe 30. Heals up to three wound levels a round at a Might point each, needing no action. Fourth Edition: 1 points.",
-            "id": "c67f4882dfcb"
+            "id": "1a0ebcc9f10c"
           },
           {
             "name": "Sense Intents",
@@ -28749,7 +28906,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "InVi 100. Senses the presence of benign or malevolent forces.",
-            "id": "e8b7fc2a544a"
+            "id": "18c14a4cec93"
           },
           {
             "name": "Binding Word",
@@ -28763,7 +28920,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReCo 30. Holds any person or group to its word by controlling their bodies. Fourth Edition: 5 points.",
-            "id": "0e47251dfb11"
+            "id": "bbeebcdf5c82"
           },
           {
             "name": "Thoughts Within the Babble",
@@ -28777,7 +28934,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "InMe 20. Speaks and understands any language.",
-            "id": "88d955dfb253"
+            "id": "6ebd2574db25"
           }
         ],
         "vis": [
@@ -28785,7 +28942,7 @@
             "pawns": 50,
             "art": "Vim",
             "where": "in each, if destroyed",
-            "id": "dfbd0c97a833"
+            "id": "dc4158a56fe4"
           }
         ],
         "equipment": "",
@@ -28859,7 +29016,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Patient",
@@ -28869,7 +29027,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Suffers Fools Gladly",
@@ -28879,7 +29038,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -28918,7 +29078,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Any spell effect the storyguide likes, up to half his current Might. Effects that would need vis cost 1 Might per magnitude; others cost nothing.",
-            "id": "1e80bd4c05c7"
+            "id": "5e5556458e68"
           }
         ],
         "vis": [],
@@ -29017,7 +29177,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Secretive",
@@ -29027,7 +29188,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Capricious",
@@ -29037,7 +29199,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -29048,7 +29211,7 @@
             "attack": 17,
             "defense": 17,
             "damage": 16,
-            "id": "bef61c5681d3"
+            "id": "b2d1d00bf415"
           },
           {
             "name": "Claw",
@@ -29056,7 +29219,7 @@
             "attack": 18,
             "defense": 19,
             "damage": 14,
-            "id": "7dee9569d107"
+            "id": "d3d4a0deba52"
           }
         ],
         "soak": 18,
@@ -29101,7 +29264,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "PeVi 50. As Hetep's own power of that name: a landed blow wounds the victim's Gift, against Magic Resistance with Vim added to Parma.",
-            "id": "59b20a2fa8f2"
+            "id": "3745015ed76b"
           },
           {
             "name": "Shapechange",
@@ -29115,7 +29278,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "MuCo(An) 40. Gives a host he possesses his own beast shape.",
-            "id": "aafb06610568"
+            "id": "8da728cb4211"
           },
           {
             "name": "Raise Corpse",
@@ -29129,7 +29292,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReCo 25. Raises anyone he slays as walking dead.",
-            "id": "9e0f4be2af68"
+            "id": "e05b2b35d2b3"
           },
           {
             "name": "Infernal Spell",
@@ -29143,7 +29306,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "The equivalent of spontaneous spells to level 30, at 1 Might per magnitude.",
-            "id": "d6244468b800"
+            "id": "02e754f1f3ec"
           }
         ],
         "vis": [],
@@ -29159,13 +29322,13 @@
             "kind": "creatures",
             "target_id": "damhan_allaidh_the_spider",
             "note": "His body",
-            "id": "f0a4af8e3099"
+            "id": "5dd667115092"
           },
           {
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "The same demon",
-            "id": "a6e8b7f23687"
+            "id": "5fbbe64b7342"
           }
         ],
         "attitudes": [],
@@ -29288,7 +29451,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Irritable",
@@ -29298,7 +29462,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Suicidal",
@@ -29308,7 +29473,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -29320,7 +29486,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -29330,7 +29497,7 @@
             "attack": 3,
             "defense": 3,
             "damage": 7,
-            "id": "128f070fa437"
+            "id": "dce37bb74167"
           },
           {
             "name": "Grapple",
@@ -29338,7 +29505,7 @@
             "attack": 3,
             "defense": 3,
             "damage": null,
-            "id": "be7b4812f7b5"
+            "id": "35c030fb4c84"
           },
           {
             "name": "Smother",
@@ -29346,7 +29513,7 @@
             "attack": null,
             "defense": 0,
             "damage": 10,
-            "id": "b41ef8d7a3b4"
+            "id": "811593bfaf72"
           }
         ],
         "soak": 21,
@@ -29581,7 +29748,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Capricious",
@@ -29591,7 +29759,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Ambitious",
@@ -29601,7 +29770,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -29612,7 +29782,7 @@
             "attack": 15,
             "defense": 18,
             "damage": 10,
-            "id": "94fd9f65b667"
+            "id": "9607265ab40a"
           }
         ],
         "soak": 13,
@@ -29657,7 +29827,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "PeVi. A landed blow wounds the victim's Gift, against Magic Resistance with Vim added to Parma. Hermetic magic has no cure while he remains in the mortal realm, and elsewhere he alone can give one, as a rule for a cardinal pact.",
-            "id": "b6474877452f"
+            "id": "daa06d3530d2"
           },
           {
             "name": "Shapechange",
@@ -29671,7 +29841,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "MuCo(An). Turns one he possesses into his natural body.",
-            "id": "2e92cf578181"
+            "id": "c6d1b3b20607"
           },
           {
             "name": "Raise Corpse",
@@ -29685,7 +29855,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReCo. Raises anyone he kills as one of the walking dead.",
-            "id": "bebcbcff985a"
+            "id": "439317578a21"
           },
           {
             "name": "Infernal Spell",
@@ -29699,7 +29869,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works the like of spontaneous spells to level 30, at 1 Might a magnitude.",
-            "id": "f7fca9a6345b"
+            "id": "835c1aebc5a3"
           },
           {
             "name": "Possession",
@@ -29713,7 +29883,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "ReMe. Any human in line of sight. Entry costs Might equal to the victim's Confidence + Stamina (+3 if Strong-Willed) + twice any True Faith. Parma resists, using the highest of Corpus, Mentem or Vim, against his penetration of 65 + stress die; a Natural Resistance roll (Stamina + stress die) of 60 also stops it. He can stay indefinitely. Hermetic magic cannot detect him; detection and exorcism are resisted by twice his current Might.",
-            "id": "26d90a46eead"
+            "id": "a99c7c6a8b1a"
           },
           {
             "name": "Corrupt Knowledge",
@@ -29727,7 +29897,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "PeVi, 1 point a day. Slowly corrupts a written work on magic he touches: a summa takes days equal to the experience it holds (55 for a level 10 summa), a libri quaestionum or tractatus days equal to its quality, an Authority a year and a day. A reader then gains an Occult Lore experience point a season, taken out of the study total, and a Personality Trait for the dark arts at the score those points give. Only Sense Holiness and Unholiness or a like divine gift shows the change.",
-            "id": "68eed5724375"
+            "id": "9a15c2b92896"
           }
         ],
         "vis": [
@@ -29735,7 +29905,7 @@
             "pawns": 18,
             "art": "Vim",
             "where": "in his heart, Infernally tainted",
-            "id": "405f9f60ca17"
+            "id": "62a3f07f848e"
           }
         ],
         "equipment": "",
@@ -29916,7 +30086,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Insane (megalomaniac)",
@@ -29926,7 +30097,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Suicidal",
@@ -29936,7 +30108,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -29948,7 +30121,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Evil",
@@ -29958,7 +30132,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -29968,7 +30143,7 @@
             "attack": 17,
             "defense": 17,
             "damage": 16,
-            "id": "4b63d836d7e3"
+            "id": "4d336c830e69"
           },
           {
             "name": "Claw",
@@ -29976,7 +30151,7 @@
             "attack": 18,
             "defense": 19,
             "damage": 14,
-            "id": "c4db6c455b88"
+            "id": "3d7a04bd3f10"
           }
         ],
         "soak": 11,
@@ -30218,7 +30393,7 @@
             "kind": "creatures",
             "target_id": "hetep_the_corrupter",
             "note": "His demon",
-            "id": "a0af730af094"
+            "id": "c4af301bf174"
           }
         ],
         "attitudes": [],
@@ -30302,7 +30477,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -30312,7 +30488,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cunning",
@@ -30322,7 +30499,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -30334,7 +30512,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Harbinger of Doom (De Panne)",
@@ -30344,7 +30523,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -30354,7 +30534,7 @@
             "attack": 8,
             "defense": 0,
             "damage": 40,
-            "id": "2647825426b0"
+            "id": "4e1c97289fcd"
           },
           {
             "name": "Bite",
@@ -30362,7 +30542,7 @@
             "attack": 12,
             "defense": 9,
             "damage": 29,
-            "id": "e21475fe8c1c"
+            "id": "46345eb154ac"
           },
           {
             "name": "1st Claw",
@@ -30370,7 +30550,7 @@
             "attack": 13,
             "defense": 11,
             "damage": 24,
-            "id": "736c1c88e648"
+            "id": "894e4deb2135"
           },
           {
             "name": "2nd Claw",
@@ -30378,7 +30558,7 @@
             "attack": 13,
             "defense": 11,
             "damage": 24,
-            "id": "44b8eaefbad5"
+            "id": "2734ffcd3957"
           }
         ],
         "soak": 18,
@@ -30430,7 +30610,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrIg. A gout of fire over an area 10 paces wide and 30 long: intensely hot but with little force, so any cover blocks it.",
-            "id": "8fc15d5bc6a4"
+            "id": "e94e9ae272cc"
           },
           {
             "name": "Spellcasting",
@@ -30444,7 +30624,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Casts a range of spells as if he had the Arts Creo 20, Rego 10, Animal 20 and Imaginem 10.",
-            "id": "8f6ca79d1e52"
+            "id": "b942c2d10d48"
           }
         ],
         "vis": [],
@@ -30548,7 +30728,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Unworldly",
@@ -30558,7 +30739,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Boastful",
@@ -30568,7 +30750,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -30580,7 +30763,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Dangerous to cross (trolls)",
@@ -30590,7 +30774,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Leader (giants of Iceland)",
@@ -30600,7 +30785,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [],
@@ -30681,7 +30867,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Jotunn Affinity with Frost 17, as the book prints the Talent: at its cost in Might as the storyguide sets it.",
-            "id": "32eb37a2aad5"
+            "id": "b01775636736"
           },
           {
             "name": "Transform",
@@ -30695,7 +30881,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Transform 16, as the book prints the Talent: at its cost in Might as the storyguide sets it.",
-            "id": "f8f88937e144"
+            "id": "2efe1c578d74"
           },
           {
             "name": "Gift",
@@ -30709,7 +30895,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Gift 5, as the book prints the Talent: at its cost in Might as the storyguide sets it.",
-            "id": "c7dfa1a99d60"
+            "id": "b1b66a982954"
           }
         ],
         "vis": [],
@@ -30802,7 +30988,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -30812,7 +30999,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cunning",
@@ -30822,7 +31010,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -30834,7 +31023,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -30844,7 +31034,7 @@
             "attack": 27,
             "defense": 24,
             "damage": 22,
-            "id": "90c6840bf347"
+            "id": "5051e3e2fb3e"
           },
           {
             "name": "First Claw",
@@ -30852,7 +31042,7 @@
             "attack": 28,
             "defense": 26,
             "damage": 14,
-            "id": "5f0d839113b3"
+            "id": "6461b373c81f"
           },
           {
             "name": "Second Claw",
@@ -30860,7 +31050,7 @@
             "attack": 28,
             "defense": 26,
             "damage": 14,
-            "id": "b18a83d95187"
+            "id": "4833f1fca432"
           }
         ],
         "soak": 23,
@@ -30905,7 +31095,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Makes any weather up to 12th magnitude. CrAu, ReAu.",
-            "id": "d5966a067619"
+            "id": "ebdef7987ab4"
           },
           {
             "name": "Spiritual Form",
@@ -30919,7 +31109,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Takes solid form or none at will, and travels at a hundred times its speed while immaterial.",
-            "id": "987126dc6fb9"
+            "id": "79257e590f69"
           }
         ],
         "vis": [],
@@ -30981,7 +31171,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -30991,7 +31182,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Single Minded",
@@ -31001,7 +31193,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -31013,7 +31206,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -31023,7 +31217,7 @@
             "attack": 16,
             "defense": 15,
             "damage": 45,
-            "id": "8c07fbba4ea9"
+            "id": "e7a640d8eb45"
           },
           {
             "name": "First Kick",
@@ -31031,7 +31225,7 @@
             "attack": 15,
             "defense": 15,
             "damage": 40,
-            "id": "0922d54bc86a"
+            "id": "a94a9436e033"
           },
           {
             "name": "Second Kick",
@@ -31039,7 +31233,7 @@
             "attack": 15,
             "defense": 15,
             "damage": 40,
-            "id": "7f867eb76714"
+            "id": "b69b55d4e534"
           }
         ],
         "soak": 36,
@@ -31084,7 +31278,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Changes its size at will from +2 to +8; away from its duty it roams the highlands at +2.",
-            "id": "5a29c258b01f"
+            "id": "8fd0965ecd1c"
           },
           {
             "name": "Spiritual Form",
@@ -31098,7 +31292,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Takes solid form or none at will, and travels at a hundred times its speed while immaterial.",
-            "id": "7b0371742752"
+            "id": "efd9b7a83540"
           }
         ],
         "vis": [],
@@ -31160,7 +31354,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -31199,7 +31394,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Each spirit can make a spell effect of a level equal to its permanent Might. Art and cost vary.",
-            "id": "7e597bb18b14"
+            "id": "8390fc6591bb"
           },
           {
             "name": "Grant Might",
@@ -31213,7 +31408,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Gives the guardian temporary Might points. CrVi.",
-            "id": "547c1dc20e36"
+            "id": "902828083f09"
           },
           {
             "name": "Heal Guardian",
@@ -31227,7 +31422,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Heals the guardian one Health level for every 10 Might spent, by touch. CrAn or CrCo.",
-            "id": "cebb7139706e"
+            "id": "88a3279661a5"
           },
           {
             "name": "Spiritual Form",
@@ -31241,7 +31436,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Takes solid form or none at will, and travels at a hundred times its speed while immaterial.",
-            "id": "3365449c233c"
+            "id": "0d47f94078c5"
           },
           {
             "name": "Shapeshift",
@@ -31255,7 +31450,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Takes any form it likes, fighting while solid as a Beast of Virtue of that kind; a landvaettir of Might 40 or more can become a fantastic beast of like Might.",
-            "id": "d1f64dca65f1"
+            "id": "3cefeb590418"
           }
         ],
         "vis": [],
@@ -31317,7 +31512,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Calculating",
@@ -31327,7 +31523,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Violent",
@@ -31337,7 +31534,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -31349,7 +31547,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Suicidal to cross (trolls)",
@@ -31359,7 +31558,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -31369,7 +31569,7 @@
             "attack": 22,
             "defense": 19,
             "damage": 35,
-            "id": "40614511f2f6"
+            "id": "0d112bdbf713"
           },
           {
             "name": "Thrown Molten Gold",
@@ -31377,7 +31577,7 @@
             "attack": 13,
             "defense": 0,
             "damage": 50,
-            "id": "dbb33660edb5"
+            "id": "41537b5dd188"
           }
         ],
         "soak": 20,
@@ -31450,7 +31650,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works some fire effects directly, without calling on Jotunn spirits, with Stamina in place of Communication in his Jotunn Affinity casting total. CrIg, Te varies. His favourite conjures molten gold that he handles unharmed and throws.",
-            "id": "a6296ed6c146"
+            "id": "93626cd338a4"
           },
           {
             "name": "Immunity to Fire",
@@ -31464,7 +31664,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "His Jotunn Affinity has made him proof against all heat and flame.",
-            "id": "410c3c7ac916"
+            "id": "6b805fac4c73"
           },
           {
             "name": "Break Wards",
@@ -31478,7 +31678,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A power of the hammer, which must strike the target. The first blow dispels wards of 8th magnitude or less and breaks any barrier they guard; each later blow reaches a magnitude higher, to 20th. PeVi, Te.",
-            "id": "9b80a4e33682"
+            "id": "91fd517bf96c"
           }
         ],
         "vis": [],
@@ -31494,7 +31694,7 @@
             "kind": "neighbours",
             "target_id": "the_clan_of_geirrod",
             "note": "Speaks its Jotunn; leads the fire giants",
-            "id": "222786558ebe"
+            "id": "1411fc453f4f"
           }
         ],
         "attitudes": [],
@@ -31577,7 +31777,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Territorial",
@@ -31587,7 +31788,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -31598,7 +31800,7 @@
             "attack": 7,
             "defense": 6,
             "damage": 6,
-            "id": "fef3750ac640"
+            "id": "9fd65c8a7abc"
           },
           {
             "name": "Club",
@@ -31606,7 +31808,7 @@
             "attack": 9,
             "defense": 7,
             "damage": 9,
-            "id": "513e11183311"
+            "id": "671c5d4cc92b"
           },
           {
             "name": "Rock",
@@ -31614,7 +31816,7 @@
             "attack": 8,
             "defense": 6,
             "damage": 8,
-            "id": "25f01fbc0c3f"
+            "id": "d1c774ac5423"
           }
         ],
         "soak": 11,
@@ -31694,7 +31896,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "CrVi. Anyone fighting a troll has exceedingly bad luck: a stress die botches on a 0 or a 2, twice the chance, and always with two extra botch dice.",
-            "id": "7a0ee212103e"
+            "id": "83e78ab9e98a"
           },
           {
             "name": "Gift of the Magic Arts",
@@ -31708,7 +31910,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "About one troll in 100, usually female and with Intelligence +1. Though they do not study the Hermetic Arts, they can approximate any Hermetic spell for 1 Might per 5 levels (the cost shown), up to level 25. Groups can share the Might of a higher spell, taking about a minute per 5 levels to cast it.",
-            "id": "1e74677d3bc6"
+            "id": "045ecd6ca9a7"
           }
         ],
         "vis": [
@@ -31716,7 +31918,7 @@
             "pawns": 5,
             "art": "Corpus",
             "where": "in the body; more if particularly powerful",
-            "id": "ea6605cded91"
+            "id": "d6b33e8ca59f"
           }
         ],
         "equipment": "",
@@ -31777,7 +31979,7 @@
             "attack": 7,
             "defense": 7,
             "damage": 15,
-            "id": "bf106139c289"
+            "id": "70cedfdcf87d"
           },
           {
             "name": "Club",
@@ -31785,7 +31987,7 @@
             "attack": 9,
             "defense": 8,
             "damage": 18,
-            "id": "d7754905ba41"
+            "id": "4fa7dd0f1f8b"
           },
           {
             "name": "Boulder",
@@ -31793,7 +31995,7 @@
             "attack": 8,
             "defense": 7,
             "damage": 17,
-            "id": "45fe70ee60bb"
+            "id": "1a0908900544"
           }
         ],
         "soak": 9,
@@ -31852,7 +32054,7 @@
             "pawns": 12,
             "art": "Corpus",
             "where": "in the body",
-            "id": "99451825e96b"
+            "id": "97fc701388a2"
           }
         ],
         "equipment": "",
@@ -31913,7 +32115,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Touchy",
@@ -31923,7 +32126,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Knowledgeable",
@@ -31933,7 +32137,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -31972,7 +32177,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Carries itself to any point in the Mundane, Magic or Faerie Realms.",
-            "id": "f41b3da1a2c0"
+            "id": "253f8b4fc392"
           },
           {
             "name": "Gateway",
@@ -31986,7 +32191,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Bridges the mundane and magical realms, swallowing or bringing up people and things while it stays incorporeal. With a magical archway, trilithon or the like this costs nothing; without one, 5 Might.",
-            "id": "a6a9d4f12a4a"
+            "id": "e9af5ba0b38c"
           },
           {
             "name": "Knowledge of the Subterranean",
@@ -32000,7 +32205,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "InTe 40. Sees or hears whatever happens under the earth, or knows where anything buried lies. Fourth Edition: 3 points.",
-            "id": "38fdcb288bc1"
+            "id": "8211ec251865"
           },
           {
             "name": "Strong Willed",
@@ -32014,7 +32219,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "No magic can compel it to act against its will.",
-            "id": "3251cc479c55"
+            "id": "affc7aba9742"
           }
         ],
         "vis": [],

@@ -432,18 +432,13 @@ def _data(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
 def export_pack(
     saga: Saga,
     folder: Path,
-    deliver: Callable[[str, dict[str, Any]], list[str]] | None = None,
 ) -> Form:
     """Export Pack: write the ticked records, and what goes with them, to
-    a pack. `deliver` (a file name and the pack's data -> notes) sends it
-    another way than writing it to the file named, as a browser copy
-    does."""
+    a pack."""
 
     def apply(values: dict[str, Any]) -> Any:
         data = _data(saga, values)
         path = _path(values)
-        if deliver is not None:
-            return deliver(path.name, data)
         try:
             # A zip with its maps when its Tribunals have pictures.
             written = transfer.write_export(path, data)
@@ -787,8 +782,8 @@ def story_fields(
             f"Begin: {escape(str(n.get('name') or ''))}",
             "check",
             not (n.get("details") or {}).get(threats.DORMANT),
-            hint="Unticked, it comes in dormant: Begin This Story, in its "
-            "More, starts it later.",
+            hint="Unticked, it comes in dormant: Begin This Story, on its "
+            "page, starts it later.",
             show_if=show_if,
         )
         for n in stories(data, saga)

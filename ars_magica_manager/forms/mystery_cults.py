@@ -368,7 +368,7 @@ def degree_info(saga: Saga, cult: MysteryCult, index: int) -> str:
         )
         lines += script_extras(degree.script)
     else:
-        lines.append("[$label]Script:[/] none yet: More's Experiment on a Script")
+        lines.append("[$label]Script:[/] none yet: Experiment on a Script")
     lines += [
         f"[$label]Target Level:[/] {mc.degree_target(saga, degree)}",
         f"[$label]The Initiate needs:[/] {cult.lore} {FIRST_LORE} (typically "
@@ -447,7 +447,7 @@ def script_rows(
         return [
             (
                 None,
-                "[dim]No Script: a writes one, or More's Experiment on a Script "
+                "[dim]No Script: Add writes one, or Experiment on a Script "
                 f"finds it ({T} p. 18).[/]",
             )
         ]
@@ -1176,7 +1176,9 @@ def script_ops(saga: Saga, cult: Chosen, degree: Chosen) -> SectionOps:
     def edit(_row: int) -> Form | Refuse:
         found = chosen_degree(saga, cult, degree)
         if found is None or found[1].script is None:
-            return Refuse("Edit Script", "The degree has no Script yet: a writes one.")
+            return Refuse(
+                "Edit Script", "The degree has no Script yet: Add writes one."
+            )
         return script_form(saga, found[0], found[1], found[1].script)
 
     def remove(index: int) -> Confirm | Refuse:

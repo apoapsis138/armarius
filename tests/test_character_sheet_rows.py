@@ -3,7 +3,7 @@ desktop sheet draws (sheets/character.py)."""
 
 from __future__ import annotations
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager.models import Ability, VirtueFlawInstance
 from ars_magica_manager.sheets import character as cs

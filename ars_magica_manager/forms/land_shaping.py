@@ -304,7 +304,7 @@ LAND_WORKS_SECTION = "section-eco-land"
 def land_works_text(saga: Saga, covenant: Covenant) -> str:
     """The covenant's land projects, each Ritual ticked as cast (markup)."""
     if not covenant.land_projects:
-        return "[dim]None planned: More's Shape the Land plans one.[/]"
+        return "[dim]None planned: Shape the Land plans one.[/]"
     found: list[str] = []
     for project in covenant.land_projects:
         works = ls.works(project)

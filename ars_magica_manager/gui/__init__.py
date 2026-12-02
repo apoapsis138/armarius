@@ -1,3 +1,3 @@
-"""The desktop front-end (PySide6), the second adapter around the shared
-core. PySide6 comes with the optional "gui" dependency group
-(`uv sync --group gui`), so the terminal install stays without it."""
+"""The desktop front-end (PySide6), the app's one adapter around the
+shared core. PySide6 comes with the "gui" dependency group, which the
+dev group includes; the core imports none of it."""

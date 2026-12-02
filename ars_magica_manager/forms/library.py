@@ -3,9 +3,8 @@ shows as it is filled in, the book it builds, and a book list's Add, Edit
 and Delete (commands.SectionOps); and the covenant library's research
 bonuses, as one form or a walkthrough of a step per subject.
 
-The form's Spell is a "picker" field: the front-end's own chooser when it
-gives a `spell_picker` (the terminal's searchable spell chooser), else a
-searchable list of every spell there is."""
+The form's Spell is a "picker" field: a searchable list of every spell
+there is."""
 
 from __future__ import annotations
 
@@ -155,7 +154,6 @@ def _book_subject_fields(
     saga: Saga,
     book: Book | None,
     shows: _BookShows,
-    spell_picker: Callable[[Any], Any] | None = None,
 ) -> list[DialogField]:
     """What the book is about: its Art, Ability or spell, or a Lab Text's own
     Technique and Form."""
@@ -221,7 +219,7 @@ def _book_subject_fields(
             placeholder="fills the blank, e.g. Rhine Tribunal",
             show_if=shows.templated,
         ),
-        _spell_field(saga, book, spell_id, spell_display, shows, spell_picker),
+        _spell_field(saga, book, spell_id, spell_display, shows),
         DialogField(
             "technique",
             "Technique",
@@ -251,11 +249,9 @@ def _spell_field(
     spell_id: str | None,
     spell_display: Callable[[str], str],
     shows: _BookShows,
-    spell_picker: Callable[[Any], Any] | None,
 ) -> DialogField:
     """The spell a Lab Text or Casting Tablet records, chosen from every
-    spell there is: by the front-end's own `spell_picker` when it has one,
-    else by a searchable list (spell_forms.spell_choices)."""
+    spell there is, by a searchable list (spell_forms.spell_choices)."""
     unknown = spell_id is None and attr(book, "spell_name", "")
 
     def choose(_current: Any) -> Choose:
@@ -282,7 +278,6 @@ def _spell_field(
             if unknown
             else "(choose the spell...)"
         ),
-        picker=spell_picker,
         choose=choose,
         display=spell_display,
         show_if=shows.of_spell,
@@ -739,20 +734,17 @@ def book_fields(
     book: Book | None,
     default_owner: str,
     default_type: str = "",
-    *,
-    spell_picker: Callable[[Any], Any] | None = None,
 ) -> list[DialogField]:
     """The add/edit form for a book. Which of Art/Ability/Spell, Level and
     Quality are shown follows the Type (and a Tractatus's Subject) live; a
     Lab Text's follow its Kind too: a spell's text names the
     spell, any other its own Technique, Form and Level, with an
     enchantment's effect and device or a Longevity Ritual's subject. A new
-    book starts as `default_type` (the Lab Texts list adds Lab Texts).
-    `spell_picker`: the front-end's spell chooser, for the Spell field."""
+    book starts as `default_type` (the Lab Texts list adds Lab Texts)."""
     shows = _BookShows(saga, book)
     return [
         *_book_identity_fields(book, default_type, shows),
-        *_book_subject_fields(saga, book, shows, spell_picker),
+        *_book_subject_fields(saga, book, shows),
         *_book_level_fields(book, shows),
         *_book_kind_fields(saga, book, shows),
         *_lab_text_fields(book, shows),
@@ -1045,7 +1037,6 @@ def book_form(
     default_owner: str,
     default_type: str = "",
     *,
-    spell_picker: Callable[[Any], Any] | None = None,
     like: Book | None = None,
 ) -> Form:
     """Add (`book` None) or edit a book; a new one is kept by
@@ -1061,9 +1052,7 @@ def book_form(
 
     return Form(
         book_title(book),
-        lambda: book_fields(
-            saga, book or like, default_owner, default_type, spell_picker=spell_picker
-        ),
+        lambda: book_fields(saga, book or like, default_owner, default_type),
         apply,
         validate=bk.form_problem,
         live=lambda values: book_live(values, saga, book),

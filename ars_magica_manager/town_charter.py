@@ -580,7 +580,7 @@ def _strength_fields(saga: Saga, e: CharterLord | dict[str, Any]) -> list[Dialog
             "Lord's Charter Strength",
             "optint",
             e.get("superior_strength"),
-            hint="Blank until drafted: More's Draft the Charter rolls it.",
+            hint="Blank until drafted: Draft the Charter rolls it.",
         ),
         DialogField(
             "subordinate_strength",

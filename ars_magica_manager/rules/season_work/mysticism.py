@@ -43,7 +43,7 @@ def _outcome(key: str):
         result.progress.append((my.SPIRITUAL_PATH, record.name, 0, component.value))
         reached = record.points + component.value
         claim = (
-            " (reached: claim it with More's Spiritual Path)."
+            " (reached: claim it with Spiritual Path)."
             if reached >= record.target
             else "."
         )
@@ -68,7 +68,10 @@ def _check(key: str):
             return ["Only a contemplative mystic walks a Spiritual Path (TC p. 22)."]
         record = _path(character, plan)
         if record is None:
-            return ["Name the Spiritual Path (the Revelation sought), begun with More."]
+            return [
+                "Name the Spiritual Path (the Revelation sought): Spiritual Path "
+                "begins one."
+            ]
         problem = my.component_problem(character, record, key)
         if (
             problem is None

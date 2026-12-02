@@ -1,6 +1,6 @@
-"""Go To: the records a page names, to open one, for either front-end.
-The terminal offers it in More; the desktop draws each name as a link
-instead, and gives a Links row an Open button (open_link).
+"""Go To: the records a page names, to open one. No page opens it as a
+form: the desktop draws each name as a link instead, and gives a Links
+row an Open button (open_link).
 
 What a page names comes from its facts' references (references.Ref):
 a neighbour's ruler, liege and place, who answers to it, and what its

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ... import merges, storage, undo_season
 from ...actions import NodeKind
+from ...commands import Command
 from ...sections import (
     HANDOUTS_SECTION,
     PLAYERS_SECTION,
@@ -28,6 +29,7 @@ from ..menu_steps import (
     pack_command,
     set_date,
 )
+from ..page import Page
 from .entry import MoreAction
 from .rules import (
     begins_session,
@@ -53,6 +55,16 @@ from .rules import (
     stops_hosting,
     withdraws_show,
 )
+
+
+def _host_for_players(page: Page) -> Command:
+    """Host for Players: the saga is hosted for Remote seats, the one way
+    players join."""
+    # start-up: the Remote seats desk loads the keychain and crypto libraries.
+    from ..remote_seats import SeatsDesk
+
+    return SeatsDesk(page.saga).host_form()
+
 
 #: This area's actions, in the order More lists them.
 ENTRIES: tuple[MoreAction, ...] = (
@@ -231,7 +243,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "export_saga",
         "x",
         "Export Saga",
-        step=lambda page: export_saga(page.saga, storage.exports_dir(), page.deliver),
+        step=lambda page: export_saga(page.saga, storage.exports_dir()),
         refresh=calculator(),
         places=((NodeKind.SAGA, "Saga Management"),),
         on_record=exports_saga,
@@ -258,7 +270,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "host_saga",
         "h",
         "Host for Players",
-        step=lambda _page: hosting_forms.host_form(),
+        step=_host_for_players,
         refresh=calculator(),
         places=((NodeKind.SAGA, "Saga Management"),),
         on_record=hosts,

@@ -12,7 +12,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import QApplication
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import help_text as ht
 from ars_magica_manager import storage
@@ -66,7 +66,7 @@ def test_the_filter_lists_what_matches_and_links_show_their_topic(app):
     assert "HOW-TO GUIDES" in page.entries()
     page.filter.setText("vis")
     assert page.entries()[0].startswith("FOUND (")
-    assert page.topic_id == ht.book(ht.GUI).search("vis")[0].id
+    assert page.topic_id == ht.book().search("vis")[0].id
     page._link(QUrl("help:advance-season"))
     assert page.topic_id == "advance-season"
     assert "Advance" in page.shown_text()
@@ -82,13 +82,11 @@ def test_about_and_whats_new_come_from_the_core(app):
     assert "Armarius v" in page.shown_text()
 
 
-def test_every_desktop_page_has_help_written_for_the_desktop():
-    """Each page opens Help on a page the desktop's help has, and none
-    of it is the terminal's own."""
-    book = ht.book(ht.GUI)
+def test_every_page_has_its_help():
+    """Each page opens Help on a page the help has."""
+    book = ht.book()
     for kind, ids in _HELP_IDS.items():
         assert ids[0] in book.pages, kind
-    assert not [t.id for t in book.topics.values() if t.front_end == ht.TUI]
 
 
 def test_help_on_the_saga_shows_the_desktop_workspace(app):

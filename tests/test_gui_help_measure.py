@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import QApplication
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
@@ -101,7 +101,7 @@ def test_the_wheel_scrolls_over_the_bands_beside_the_column() -> None:
 @pytest.mark.usefixtures("app")
 def test_a_code_block_keeps_its_monospace_face() -> None:
     window, page = _help_at_1366x768()
-    page.show_topic("guide-hosting-zerotier")
+    page.show_topic("guide-self-hosting-files")
     for _ in range(6):
         QApplication.processEvents()
     faces: set[str] = set()

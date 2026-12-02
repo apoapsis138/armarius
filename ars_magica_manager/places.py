@@ -718,7 +718,7 @@ def fields(saga: Saga, place: Neighbour | None) -> list[DialogField]:
             "check",
             bool(d.get(RUINED)),
             hint="A fallen covenant's site: it shows a ruin, and Found a "
-            "Covenant Here (More) raises a new one on it.",
+            "Covenant Here raises a new one on it.",
         ),
         DialogField(
             "aura",

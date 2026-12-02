@@ -57,7 +57,6 @@ STILL_NUMBERED: set[str] = {
     "tests/test_hermetic_projects.py",
     "tests/test_hostile_files.py",
     "tests/test_lab_families.py",
-    "tests/test_menu_items.py",
     "tests/test_mystic_paths.py",
     "tests/test_record_links.py",
     "tests/test_remote_records.py",

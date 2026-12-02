@@ -26,7 +26,7 @@ from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import catalog, hosting, neighbours, settings, stores
+from . import catalog, neighbours, settings, stores
 from . import lab_texts as lt
 from . import spells as spl
 from .arts import FORMS, TECHNIQUES
@@ -399,10 +399,7 @@ def let_through(
 
 def _saved() -> dict[str, Any]:
     """Every page list's saved filters, by key ({} for none or a damaged
-    entry, and in a copy hosted for a player, whose settings file is the
-    storyguide's)."""
-    if hosting.is_hosted_copy():
-        return {}
+    entry)."""
     every = settings.load_settings().get(SETTING)
     return every if isinstance(every, dict) else {}
 
@@ -423,11 +420,9 @@ def keep(
     in the settings file, keeping every other setting; nothing is written
     when they are as saved, so opening a page writes nothing. A filter
     left off the bar's row (not in `shown`, by name: a facet with one
-    value) keeps what was saved for it, as a picker's memory does. A copy
-    hosted for a player keeps nothing, and a file that can't be written (held by another program) leaves them
-    unkept: they are conveniences."""
-    if hosting.is_hosted_copy():
-        return
+    value) keeps what was saved for it, as a picker's memory does. A file
+    that can't be written (held by another program) leaves them unkept:
+    they are conveniences."""
     every = _saved()
     before = every.get(page.key)
     before = before if isinstance(before, dict) else {}

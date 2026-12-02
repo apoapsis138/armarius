@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from support import everything_saga, wait_until
+from support import everything_saga
 
 from ars_magica_manager import __version__, storage
 from ars_magica_manager.models import Saga
@@ -120,19 +120,6 @@ def test_the_note_names_both_versions():
     note = storage.newer_save_note(Saga(id="s", name="S", app_version=NEWER))
     assert note is not None
     assert NEWER in note and __version__ in note
-
-
-async def test_the_terminal_warns_on_opening_a_newer_save():
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens import WorkspaceScreen
-
-    _from_newer_app()
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await app.push_screen(WorkspaceScreen(storage.load_saga("test_saga")))
-        assert await wait_until(
-            pilot, lambda: any(NEWER in n.message for n in app._notifications)
-        )
 
 
 def test_the_desktop_warns_on_opening_a_newer_save():

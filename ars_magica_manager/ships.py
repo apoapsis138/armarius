@@ -119,7 +119,7 @@ def detail_lines(record: Possession, saga: Saga | None) -> list[str]:
         when = f" in {ship.fate_when}" if ship.fate_when else ""
         lines.append(
             f"[$text-error]{ship.fate}{escape(by)}{when}: she counts in no fleet "
-            "(More: Sunk or Taken to undo it).[/]"
+            "(Sunk or Taken undoes it).[/]"
         )
     elif rules.wrecked(ship):
         lines.append(

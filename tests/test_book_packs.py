@@ -1461,12 +1461,11 @@ def test_every_pack_names_a_help_page_of_its_assumptions():
     from ars_magica_manager import help_text
 
     shipped_packs = list(book_packs.PACKS.values())
-    for front_end in help_text.FRONT_ENDS:
-        pages = help_text.load(front_end).pages
-        for pack in shipped_packs:
-            topic = book_packs.assumptions_topic(pack)
-            assert topic in pages, (front_end, topic)
-            assert pages[topic].title.startswith("Assumptions made for ")
+    pages = help_text.load().pages
+    for pack in shipped_packs:
+        topic = book_packs.assumptions_topic(pack)
+        assert topic in pages, topic
+        assert pages[topic].title.startswith("Assumptions made for ")
     for pack in shipped_packs:
         shipped = json.loads(book_packs.path_of(pack).read_text(encoding="utf-8"))
         assert shipped[packs.ASSUMPTIONS] == book_packs.assumptions_topic(pack)

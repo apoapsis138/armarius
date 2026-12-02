@@ -1,11 +1,10 @@
 """The shared core never imports a UI library.
 
 The rules, models, seasons, storage, catalogs, form specs and actions are
-shared by every front-end; only the front-ends, tui/ (Textual) and gui/
-(PySide6), may import a UI library. A core module that imported one, or
-imported a front-end module, would tie the core to that UI and break the
-other front-end; and neither front-end imports the other or the other's
-libraries. Read from the source, so an import inside a function or under
+the core; only the front-end, gui/ (PySide6), may import a UI library. A
+core module that imported one, or imported the front-end, would tie the
+core to that UI, and a later front-end would have to start by untying it.
+Read from the source, so an import inside a function or under
 TYPE_CHECKING counts too."""
 
 import ast
@@ -15,14 +14,16 @@ import pytest
 
 PACKAGE = "ars_magica_manager"
 ROOT = Path(__file__).resolve().parent.parent / PACKAGE
+REPO = ROOT.parent
 
 #: Each front-end package, with the UI libraries (and the libraries only
 #: that front-end uses) that it alone may import.
 FRONT_ENDS = {
-    "tui": frozenset({"textual", "textual_serve", "rich", "asyncssh"}),
     "gui": frozenset({"PySide6", "shiboken6"}),
 }
-UI_LIBRARIES = frozenset().union(*FRONT_ENDS.values())
+#: Libraries of a front-end that has gone: nothing anywhere imports them.
+GONE = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
+UI_LIBRARIES = frozenset().union(*FRONT_ENDS.values(), GONE)
 
 
 def _module_name(path: Path, root: Path = ROOT) -> str:
@@ -83,7 +84,32 @@ def _breaks_the_boundary(module: str, front_end: str | None = None) -> bool:
 def test_the_core_is_most_of_the_package():
     # A guard against the walk finding nothing (a moved package).
     assert len(_files(None)) > 50
-    assert len(_files("tui")) > 30
+    assert len(_files("gui")) > 30
+
+
+def _all_python() -> list[Path]:
+    """Every Python file of the app, its tests and its tools."""
+    return sorted(
+        [*REPO.glob("*.py")]
+        + [
+            path
+            for folder in (ROOT, REPO / "tests", REPO / "tools")
+            for path in folder.rglob("*.py")
+        ]
+    )
+
+
+def test_nothing_imports_the_terminal_front_end_or_its_libraries():
+    """The terminal app has gone: no file of the app, its tests or its
+    tools imports Textual, rich or a package of its own."""
+    bad = sorted(
+        f"{path.relative_to(REPO).as_posix()} imports {module}"
+        for path in _all_python()
+        for module in set(_imports(path, ROOT))
+        if module.split(".")[0] in GONE or module.startswith(f"{PACKAGE}.tui")
+    )
+    assert not bad, "; ".join(bad)
+    assert not (ROOT / "tui").exists()
 
 
 def test_no_core_module_imports_a_ui():
@@ -112,27 +138,29 @@ def test_the_check_catches_a_ui_import(tmp_path: Path):
     (root / "rules").mkdir(parents=True)
     module = root / "rules" / "leaky.py"
     module.write_text(
-        "from textual.widgets import Static\n"
+        "from PySide6.QtWidgets import QLabel\n"
         "def f():\n"
-        "    from ..tui.screens import fields\n"
-        "    from ..tui import hosting\n"
+        "    from ..gui.style import paper\n"
+        "    from ..gui import window\n"
     )
     bad = {m for m in _imports(module, root) if _breaks_the_boundary(m)}
     assert {
-        "textual.widgets",
-        f"{PACKAGE}.tui.screens",
-        f"{PACKAGE}.tui.hosting",
+        "PySide6.QtWidgets",
+        f"{PACKAGE}.gui.style",
+        f"{PACKAGE}.gui.window",
     } <= bad
 
 
-def test_the_check_catches_one_front_end_importing_the_other():
-    assert _breaks_the_boundary("PySide6.QtWidgets", "tui")
-    assert _breaks_the_boundary(f"{PACKAGE}.tui.screens", "gui")
+def test_the_check_catches_the_front_end_importing_a_gone_library():
     assert _breaks_the_boundary("textual.app", "gui")
-    assert not _breaks_the_boundary("textual.app", "tui")
+    assert _breaks_the_boundary("rich.text", "gui")
+    assert _breaks_the_boundary("textual.app")
+    # Its browser and SSH hosting went with it.
+    assert _breaks_the_boundary("textual_serve.server", "gui")
+    assert _breaks_the_boundary("asyncssh")
+    assert not _breaks_the_boundary("PySide6.QtWidgets", "gui")
     assert not _breaks_the_boundary(f"{PACKAGE}.form_spec", "gui")
-    assert _breaks_the_boundary(f"{PACKAGE}.gui.style.paper", "tui")
-    assert _breaks_the_boundary(f"{PACKAGE}.tui.style")
+    assert _breaks_the_boundary(f"{PACKAGE}.gui.style.paper")
     assert not _breaks_the_boundary(f"{PACKAGE}.style.palettes")
 
 

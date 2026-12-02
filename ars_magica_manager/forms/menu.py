@@ -159,7 +159,7 @@ MANAGE: dict[str, str] = {
     "edit_interests": "Tick the kinds of deed this character takes up: an "
     "interest left unticked (Knightly for a magus, Scholarly for a "
     "blacksmith) takes its actions off the Deeds chapter, A Season's Work "
-    "and More.",
+    "and the page's other buttons.",
     "promote": "Write more of it down: a line becomes a sketch with a "
     "statblock, and a sketch a full record, In Creation, keeping everything "
     "it had.",
@@ -258,9 +258,9 @@ SAGA_MANAGEMENT: dict[str, str] = {
     "export_pack": "Write chosen Tribunals, covenants, places and neighbours, "
     "with what goes with them, to a content pack another saga can import or "
     "start from.",
-    "host_saga": "Let the players open the saga in a web browser on their own "
-    "computers, over your private network, each signing in as one of Saga "
-    "Content's Players.",
+    "host_saga": "Host the saga for Remote seats, so the players join from "
+    "Armarius on their own computers, over the internet, each as one of the "
+    "saga's Players.",
 }
 
 

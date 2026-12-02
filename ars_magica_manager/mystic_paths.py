@@ -149,7 +149,7 @@ def path_lines(character: Character, values: dict[str, Any]) -> list[str]:
             "repentance of sin; no sinful trait (RoP: The Divine p. 40).",
             "Warping: the Divine Ascent at 2 Warping Points from one event, "
             "its form the Divine Form (TC p. 21).",
-            "Revelations by Spiritual Paths: More's Spiritual Path, and the "
+            "Revelations by Spiritual Paths: Spiritual Path, and the "
             "Spiritual path seasons (TC p. 22).",
         ]
     elif chosen == my.MONISTIC:
@@ -160,7 +160,7 @@ def path_lines(character: Character, values: dict[str, Any]) -> list[str]:
             "A season practising a Holy Ability gives their Concentration in "
             f"experience ({my.practice_xp(character, holy_[0]) if holy_ else 4}), "
             "not 4: type it as the practice's Source Quality.",
-            "Revelations from their Ascents: More's Monistic Revelation (TC p. 24).",
+            "Revelations from their Ascents: Monistic Revelation (TC p. 24).",
         ]
     if ds.divine_form(character):
         found.append(

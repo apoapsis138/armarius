@@ -4,7 +4,7 @@ its headings and the character's recent activities."""
 
 from __future__ import annotations
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import commands
 from ars_magica_manager.commands import Choice, Picked

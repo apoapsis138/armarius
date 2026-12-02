@@ -1,5 +1,5 @@
 """The desktop version's Character sheet builds, offscreen, from a sample
-saga, and shows the same core text as the terminal sheet."""
+saga, and shows the core's text."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
     QTableView,
     QWidget,
 )
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import familiars as fam
 from ars_magica_manager import library_holding, settings, storage
@@ -196,7 +196,7 @@ def test_the_desktop_opens_in_the_theme_chosen_last(app):
     assert reopened.palette_ is PALETTES[1]
     body = reopened.stack.widget(0)
     assert isinstance(body, Paper) and body.p is PALETTES[1]
-    # The terminal's own theme setting is left alone.
+    # The old "theme" setting (once the terminal app's) is left alone.
     assert "theme" not in settings.load_settings()
 
 
@@ -974,7 +974,7 @@ def test_saga_content_opens_from_the_saga_page_with_its_chapters(app):
     ]  # the Players are in the saga page's Saga Management
 
 
-def test_the_spells_filter_as_on_the_terminal_and_show_in_the_inspector(app):
+def test_the_spells_filter_and_show_in_the_inspector(app):
     page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
     every = page.spell_model.rowCount()
     assert every == len(page.all_spells) > 100

@@ -2,7 +2,7 @@
 that the last choices are kept in the settings, and that only a reader of
 everything is asked who the copy is for."""
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import print_layout as pl
 from ars_magica_manager import settings, viewing

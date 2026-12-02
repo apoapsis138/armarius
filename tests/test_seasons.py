@@ -7,9 +7,7 @@ import json
 import random
 from dataclasses import asdict
 
-from screen_helpers import _focus_section, _show_tab
-from support import build_all_tabs, everything_saga, strip_markup, wait_until
-from textual.widgets import Button, Collapsible, Select, Static, TabbedContent, Tree
+from support import everything_saga, strip_markup
 
 from ars_magica_manager import seasons, storage
 from ars_magica_manager.models import (
@@ -33,9 +31,6 @@ from ars_magica_manager.rules import experiment
 from ars_magica_manager.rules import laboratory_seasons as ls
 from ars_magica_manager.rules import supplement_seasons as sup
 from ars_magica_manager.rules.xp import ability_xp
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import ConfirmScreen, FieldsDialog, WorkspaceScreen
-from ars_magica_manager.tui.screens.widgets import section_stop
 
 
 def _magus() -> Character:
@@ -419,149 +414,6 @@ def test_backups_rotate_keeping_the_last_five():
 # -- the character sheet and Advance Season ---------------------------------------
 
 
-def _find(tree, data):
-    pending = [tree.root]
-    while pending:
-        node = pending.pop()
-        if node.data == data:
-            return node
-        pending.extend(node.children)
-    return None
-
-
-async def _open_season(pilot, app) -> None:
-    await pilot.press("enter")  # saga picker -> workspace
-    await pilot.pause()
-    tree = app.screen.query_one("#nav-tree", Tree)
-    tree.select_node(_find(tree, ("character", "mag1")))
-    await wait_until(pilot, lambda: app.screen._character_sheet_view is not None)
-    view = app.screen._character_sheet_view
-    await _show_tab(pilot, app, "tab-planning")
-    section_stop(view.query_one("#section-char-season", Collapsible)).focus()
-    await wait_until(
-        pilot, lambda: app.screen._active_section() == "section-char-season"
-    )
-
-
-async def test_plan_a_season_then_advance_applies_it():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open_season(pilot, app)
-        view = app.screen._character_sheet_view
-        await build_all_tabs(pilot, view)
-        text = str(view.query_one("#char-season-content", Static).content)
-        assert "Nothing planned for Spring 1220" in text
-
-        await pilot.press("e")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        dialog = app.screen
-        dialog._picked["activity"] = rules.PRACTICE
-        dialog._react()
-        await pilot.pause()
-        dialog.query_one("#fld-subject_1", Select).value = "ability:Latin"
-        await pilot.pause()
-        live = strip_markup(str(dialog.query_one("#fields-live", Static).content))
-        assert "Latin: Advancement Total 4, +4 xp" in live
-        dialog.query_one("#btn-save", Button).press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        text = strip_markup(str(view.query_one("#char-season-content", Static).content))
-        assert text.splitlines()[0] == "Practice: Latin"
-
-        workspace = app.screen
-        await pilot.press("t")
-        await pilot.pause()
-        plans = strip_markup(
-            str(app.screen.query_one("#advance-plans", Static).content)
-        )
-        assert "1 planned season(s) will be applied." in plans
-        assert "Alys" not in plans  # a non-player character takes the default
-        app.screen.query_one("#btn-advance", Button).press()
-        assert await wait_until(
-            pilot, lambda: workspace.saga.current_season == "Summer"
-        )
-        await pilot.pause()
-
-        saga = storage.load_saga("test_saga")
-        magus = saga.character("mag1")
-        assert magus.abilities[0].xp == ability_xp(4) + 4
-        assert [e.name for e in magus.diary] == ["Latin (+4 xp)"]
-        assert saga.season_plans == []
-        assert storage.backup_path("test_saga").exists()
-        text = str(view.query_one("#char-season-content", Static).content)
-        assert "Nothing planned for Summer 1220" in text
-
-
-async def test_a_grogs_planning_tab_says_they_update_yearly():
-    saga = everything_saga()
-    saga.characters.append(
-        Character(id="grog1", name="Hob", type="grog", covenant_id="cov1")
-    )
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        saga = app.screen.saga
-        grog = next(c for c in saga.characters if c.type == "grog")
-        tree = app.screen.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("character", grog.id)))
-        await wait_until(
-            pilot,
-            lambda: (
-                app.screen._character_sheet_view is not None
-                and app.screen._character_sheet_view.character is grog
-            ),
-        )
-        view = app.screen._character_sheet_view
-        await build_all_tabs(pilot, view)
-        text = str(view.query_one("#char-season-content", Static).content)
-        assert "updated once a year" in text
-
-
-async def test_clear_a_plan_after_confirming():
-    saga = everything_saga()
-    seasons.set_plan(
-        saga, SeasonPlan("mag1", 1220, "Spring", rules.OTHER, details="Tribunal")
-    )
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open_season(pilot, app)
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        await pilot.pause()
-    assert storage.load_saga("test_saga").season_plans == []
-
-
-async def test_lab_totals_live_on_the_laboratory_sheet():
-    """The magus's sheet has no Laboratory tab; the laboratory
-    sheet has a Lab Totals tab after Planning."""
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open_season(pilot, app)
-        view = app.screen._character_sheet_view
-        assert not view.query("#tab-lab")
-        tree = app.screen.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("laboratory", "lab1")))
-        await wait_until(pilot, lambda: app.screen._laboratory_sheet_view is not None)
-        lab_view = app.screen._laboratory_sheet_view
-        await build_all_tabs(pilot, lab_view)
-        tabs = [pane.id for pane in lab_view.query_one(TabbedContent).query("TabPane")]
-        assert tabs[:2] == ["tab-lab-planning", "tab-lab-totals"]
-        totals = str(
-            lab_view.query_one("#section-lab-totals-grid-content", Static).content
-        )
-        assert "Leandro working here" in totals
-        planning = strip_markup(
-            str(lab_view.query_one("#lab-planning-heading", Static).content)
-        )
-        assert planning.startswith("Leandro's seasons")
-
-
 # -- the covenant's Seasons tab ---------------------------------------
 
 
@@ -606,47 +458,6 @@ def test_seasons_lists_the_covenants_people_by_kind():
     assert seasons.season_title(saga, covenant, "grog", "Grogs") == "Grogs (1)"
 
 
-async def test_plan_a_season_from_the_covenant_seasons_tab():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        tree = app.screen.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("covenant", "cov1")))
-        await wait_until(pilot, lambda: app.screen._covenant_sheet_view is not None)
-        view = app.screen._covenant_sheet_view
-        # The sheet's and the tab's own focus can land after ours and take
-        # 'e' to the wrong list: the helpers wait for them and refocus.
-        await _show_tab(pilot, app, "tab-cov-seasons")
-        await _focus_section(
-            pilot,
-            app,
-            view.query_one("#section-cov-seasons-companion", Collapsible),
-            "section-cov-seasons-companion",
-        )
-        workspace = app.screen
-        await pilot.press("e")  # the first Companion is chosen: Alys
-        assert await wait_until(pilot, lambda: app.screen is not workspace)
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        dialog = app.screen
-        assert dialog.title_text == "Plan Alys's Season (Spring 1220)"
-        dialog._picked["activity"] = rules.OTHER
-        dialog._react()
-        await pilot.pause()
-        from textual.widgets import TextArea
-
-        dialog.query_one("#fld-details", TextArea).text = "Visiting family"
-        dialog.query_one("#btn-save", Button).press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        await pilot.pause()
-        rows = view.query_one("#cov-seasons-companion-list")
-        text = " ".join(str(o.prompt) for o in rows.options)
-        assert "Alys  Other" in text and "0 of 2" in text
-    saga = storage.load_saga("test_saga")
-    assert [p.details for p in saga.season_plans] == ["Visiting family"]
-
-
 # -- season records ----------------------------------------------------
 
 
@@ -683,88 +494,6 @@ def test_a_plan_that_cant_be_carried_out_is_recorded_as_such():
     )
     record = seasons.make_record(saga, seasons.resolve(saga))
     assert record.lines[0].result.startswith("not carried out: Arts can't be practised")
-
-
-async def _advance(pilot, app):
-    await pilot.press("enter")  # saga picker -> workspace
-    await pilot.pause()
-    workspace = app.screen
-    await pilot.press("t")
-    await pilot.pause()
-    app.screen.query_one("#btn-advance", Button).press()
-    assert await wait_until(
-        pilot,
-        lambda: (
-            type(app.screen).__name__ == "SeasonSummaryScreen"
-            and bool(app.screen.query("#summary-text"))
-        ),
-    )
-    return workspace
-
-
-async def test_advancing_shows_the_seasons_results_and_keeps_them():
-    saga = everything_saga()
-    seasons.set_plan(
-        saga,
-        SeasonPlan(
-            "mag1", 1220, "Spring", rules.PRACTICE, [XpAllocation("ability:Latin")]
-        ),
-    )
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _advance(pilot, app)
-        text = strip_markup(str(app.screen.query_one("#summary-text", Static).content))
-        assert "Leandro: Practice: Latin — Latin +4 xp" in text
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        tree = workspace.query_one("#nav-tree", Tree)
-        node = _find(tree, ("seasons",))
-        assert str(node.label) == "Seasons (1)"
-        tree.select_node(node)
-        assert await wait_until(
-            pilot, lambda: bool(workspace.query("#season-record-text"))
-        )
-        shown = strip_markup(
-            str(workspace.query_one("#season-record-text", Static).content)
-        )
-        assert shown.splitlines()[0] == "Spring 1220"
-    assert len(storage.load_saga("test_saga").season_records) == 1
-
-
-async def test_with_records_off_the_summary_shows_but_nothing_is_kept():
-    saga = everything_saga()
-    saga.keep_season_records = False
-    seasons.set_plan(
-        saga, SeasonPlan("mag1", 1220, "Spring", rules.OTHER, details="Rest")
-    )
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _advance(pilot, app)
-        note = str(app.screen.query_one("#summary-note", Static).content)
-        assert "Season records are off" in note
-    assert storage.load_saga("test_saga").season_records == []
-
-
-async def test_a_season_with_nothing_planned_is_neither_summarised_nor_kept():
-    from support import quiet
-
-    storage.save_saga(quiet(everything_saga()))
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        workspace = app.screen
-        await pilot.press("t")
-        await pilot.pause()
-        app.screen.query_one("#btn-advance", Button).press()
-        assert await wait_until(
-            pilot, lambda: workspace.saga.current_season == "Summer"
-        )
-        await pilot.pause()
-        assert app.screen is workspace
-    assert storage.load_saga("test_saga").season_records == []
 
 
 def test_finishing_a_winter_season_runs_the_year_end_in_order():

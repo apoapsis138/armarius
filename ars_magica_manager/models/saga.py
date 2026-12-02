@@ -40,7 +40,7 @@ from .world import Neighbour
 
 @dataclass
 class Player:
-    """Someone who can sign in to the saga from a browser: a
+    """Someone who can sign in to the saga from a Remote seat: a
     name, a role (players.PLAYER or players.STORYGUIDE) and the passcode,
     kept only as a salted hash (players.hash_passcode)."""
 
@@ -108,8 +108,8 @@ class Scene:
         return cls(**known_fields(cls, data))
 
 
-#: A written Handout's Stationery (ADR 0021): what each front-end draws
-#: its text on.
+#: A written Handout's Stationery (ADR 0021): what the desktop draws its
+#: text on.
 VELLUM, SEALED_LETTER, PROCLAMATION = "vellum", "sealed letter", "proclamation"
 STATIONERY: tuple[str, ...] = (VELLUM, SEALED_LETTER, PROCLAMATION)
 
@@ -404,7 +404,7 @@ class Saga:
     season_records: list[SeasonRecord] = field(default_factory=list)
     #: How many years Ahead looks (0: to the next Tribunal); see ahead.
     ahead_span: int = 2
-    #: Which of Ahead's entries the terminal shows (ahead.SHOWS).
+    #: Which of Ahead's entries it shows (ahead.SHOWS).
     ahead_show: str = "Everything"
     #: The storyguide's own entries in the saga's calendar, for Ahead.
     calendar: list[CalendarEntry] = field(default_factory=list)
@@ -445,7 +445,7 @@ class Saga:
     #: tradition catalog's: their Lore, degrees and Initiation Scripts (The
     #: Mysteries Revised Edition pp. 13-19).
     custom_cults: list[MysteryCult] = field(default_factory=list)
-    #: Who can sign in to the saga from a browser when it is hosted;
+    #: Who can sign in to the saga from a Remote seat when it is hosted;
     #: the storyguide's own window needs no sign-in.
     players: list[Player] = field(default_factory=list)
     #: Story Flaw spotlight (spotlight.py): Needs You names a player

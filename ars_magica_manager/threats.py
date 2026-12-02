@@ -405,7 +405,7 @@ def facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
         Fact("Moves by", moves(neighbour).lower()),
     ]
     if is_dormant(neighbour):
-        return [*found, Fact("Dormant", "not begun: More, Begin This Story")]
+        return [*found, Fact("Dormant", "not begun: Begin This Story starts it")]
     if not by_date(neighbour):
         found.append(Fact("Position", str(position(neighbour))))
     elif delay(neighbour):

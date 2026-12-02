@@ -2,9 +2,7 @@
 which tunnel it is, and the port on this computer the tunnel points at.
 
 The listener (remote/serve.py) runs as a process of its own, started by
-hosting.HOST from a RemotePlan as the browser host is started from a
-hosting.Plan: two ways of hosting behind one Host (Strategy), so whatever
-starts or stops it needn't know which is running.
+hosting.HOST from a RemotePlan.
 
 The plan is remembered per saga in the host's remote folder, not the saga.
 """
@@ -14,10 +12,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
 from urllib.parse import urlsplit
 
-from .. import launch
 from ..files import write_atomic
 from .folder import remote_file
 
@@ -70,8 +66,6 @@ class RemotePlan:
     port: int = DEFAULT_PORT
     tunnel: str = CLOUDFLARE
 
-    word: ClassVar[str] = launch.SEATS
-
     @property
     def address(self) -> str:
         """Where the listener listens: this computer only."""
@@ -87,9 +81,6 @@ class RemotePlan:
             "--tunnel",
             self.tunnel,
         ]
-
-    def ports(self) -> list[int]:
-        return [self.port]
 
     def invite_url(self) -> str:
         """The address an Invite carries: the tunnel's, as a secure

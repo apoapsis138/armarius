@@ -10,12 +10,9 @@ import os
 from pathlib import Path
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
-from support import wait_until
-from test_lab_one_season import _find
-from textual.widgets import Button, Input, Select, Tree
+from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import catalog, commands, sourcebooks, storage
+from ars_magica_manager import catalog, commands, sourcebooks
 from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.commands import Picked
 from ars_magica_manager.forms import spell_guideline as guideline_forms
@@ -23,9 +20,6 @@ from ars_magica_manager.forms.lab_plan import LabPlanForm, level_text
 from ars_magica_manager.models import SpellDesign, SpellGuidelineDef
 from ars_magica_manager.rules import lab_seasons
 from ars_magica_manager.rules import spell_guidelines as sg
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.invent_spell import InventSpellScreen
-from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 REPAIR = "gl_moh_crte_repair"  # CrTe 15, MoH p. 31 (DE p. 359 too)
 ANAMORPH = "gl_hohs_crim_anamorph"  # CrIm 1, HoH:S p. 66 only
@@ -278,42 +272,6 @@ def test_a_design_from_a_guideline_reopens_with_it_and_works_out_its_level():
 def test_starting_from_a_spell_clears_the_guideline():
     form = _form()
     assert form.design_values({"start_from": None})["guideline"] is None
-
-
-async def test_the_terminal_guideline_button_fills_the_design():
-    saga = _sample_saga_with_covenant()
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        ws = app.screen
-        tree = ws.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("laboratory", "lab1")))
-        await wait_until(pilot, lambda: ws._laboratory_sheet_view is not None)
-        view = ws._laboratory_sheet_view
-        await wait_until(pilot, lambda: view.initial_tab_seen)
-        await wait_until(pilot, lambda: ws._active_section() == "tab-lab-planning")
-        await pilot.press("a")
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, InventSpellScreen)
-        )
-        screen = app.screen
-        await wait_until(pilot, lambda: bool(screen.query("#inv-guideline")))
-        screen.query_one("#inv-guideline", Button).press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        # The picker is on top before it has built its search box.
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#picker-search")))
-        app.screen.query_one("#picker-search", Input).value = "Repair a crafted"
-        await pilot.pause()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: app.screen is screen)
-        await pilot.pause()
-        assert screen.query_one("#inv-base", Input).value == "15"
-        assert screen.query_one("#inv-technique", Select).value == "Creo"
-        assert screen.query_one("#inv-form", Select).value == "Terram"
-        assert "CrTe 15" in str(screen.query_one("#inv-guideline", Button).label)
-        assert screen.values()["guideline"] == REPAIR
 
 
 def test_the_desktop_guideline_fills_the_design():

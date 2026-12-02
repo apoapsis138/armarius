@@ -2,10 +2,7 @@
 them, what's left behind unassigned, and the workspace's confirmed
 d key."""
 
-from support import wait_until
-from textual.widgets import Tree
-
-from ars_magica_manager import deletion, storage
+from ars_magica_manager import deletion
 from ars_magica_manager import familiars as fam
 from ars_magica_manager.models import (
     Book,
@@ -21,8 +18,6 @@ from ars_magica_manager.models import (
     SeasonPlan,
     Spell,
 )
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import ConfirmScreen, WorkspaceScreen
 
 
 def _saga() -> Saga:
@@ -262,95 +257,3 @@ def test_covenant_consequences_say_what_happens():
 
 
 # ------------------------------------------------------------------ workspace
-
-
-async def _open(pilot, app, data) -> None:
-    await pilot.press("enter")  # picker -> workspace
-    await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-    tree = app.screen.query_one("#nav-tree", Tree)
-    node = next(n for n in _walk(tree.root) if n.data == data)
-    tree.select_node(node)
-    await wait_until(pilot, lambda: app.screen.selected_kind == data[0])
-    await pilot.pause()
-
-
-def _walk(node):
-    yield node
-    for child in node.children:
-        yield from _walk(child)
-
-
-async def test_d_deletes_the_selected_character_after_confirming():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open(pilot, app, ("character", "magus1"))
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        await wait_until(pilot, lambda: app.screen.selected_kind == "saga")
-
-        saved = storage.load_saga("s")
-        assert [c.id for c in saved.characters] == ["comp1", "grog1"]
-        assert saved.familiars == []
-        tree = app.screen.query_one("#nav-tree", Tree)
-        assert not any(n.data == ("character", "magus1") for n in _walk(tree.root))
-
-
-async def test_answering_no_keeps_the_covenant():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open(pilot, app, ("covenant", "cov1"))
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("n")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-
-        assert [c.id for c in storage.load_saga("s").covenants] == ["cov1"]
-
-
-async def test_d_deletes_the_selected_familiar_and_shows_its_magus():
-    storage.save_saga(_bonded())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open(pilot, app, ("familiar", "ashwing"))
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        await wait_until(pilot, lambda: app.screen.selected_kind == "character")
-
-        saved = storage.load_saga("s")
-        assert saved.familiars == []
-        assert [c.id for c in saved.characters] == ["magus1", "comp1", "grog1"]
-        assert app.screen.selected_character.id == "magus1"
-        tree = app.screen.query_one("#nav-tree", Tree)
-        assert await wait_until(
-            pilot,
-            lambda: (
-                tree.cursor_node is not None
-                and tree.cursor_node.data == ("character", "magus1")
-            ),
-        )
-        assert not any(n.data[0] == "familiar" for n in _walk(tree.root) if n.data)
-
-
-async def test_deleting_is_offered_for_records_but_not_the_saga():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open(pilot, app, ("familiar", "fam1"))
-        assert app.screen.check_action("delete_record", ()) is True
-        await _select(app, pilot, ("laboratory", "lab1"))
-        assert app.screen.check_action("delete_record", ()) is True
-        await _select(app, pilot, ("saga",))
-        assert not app.screen.check_action("delete_record", ())
-
-
-async def _select(app, pilot, data) -> None:
-    tree = app.screen.query_one("#nav-tree", Tree)
-    tree.select_node(next(n for n in _walk(tree.root) if n.data == data))
-    await wait_until(pilot, lambda: app.screen.selected_kind == data[0])
-    await pilot.pause()

@@ -77,8 +77,6 @@ CHRONICLES = "chronicles"
 #: Each Show's frozen copy, by saga (shows.py).
 SHOWS = "shows"
 SETTINGS = "app_settings.json"
-#: The hosted app's SSH host key (tui/hosting.py).
-HOST_KEY = "ssh_host_key"
 
 
 #: Where Windows says OneDrive is, in order: the user's own OneDrive is set
@@ -230,15 +228,14 @@ def settle_data_dir(legacy: Path = DATA_DIR) -> str | None:
             return (
                 f"Couldn't save in {wanted} (on Windows, Controlled folder "
                 "access in Windows Security may be blocking it). Choose "
-                "another folder with Change save folder, in More (m) on the "
-                "saga picker."
+                "another folder with Change Save Folder on the Sagas page."
             )
         _fallback = app_data
     return (
         f"Couldn't use {wanted} (on Windows, Controlled folder access in "
         f"Windows Security may be blocking it). Using {_fallback} instead; "
-        "nothing was moved. Change save folder, in More (m) on the saga "
-        "picker, chooses another."
+        "nothing was moved. Change Save Folder on the Sagas page chooses "
+        "another."
     )
 
 
@@ -294,7 +291,8 @@ def move_user_data(old: Path, new: Path) -> list[str]:
                 if p.is_file()
                 and not any(part.startswith(".") for part in p.relative_to(old).parts)
             )
-    sources += [old / name for name in (SETTINGS, HOST_KEY) if (old / name).is_file()]
+    if (old / SETTINGS).is_file():
+        sources.append(old / SETTINGS)
     for source in sources:
         relative = source.relative_to(old)
         target = new / relative

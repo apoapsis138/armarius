@@ -245,14 +245,13 @@ def test_the_form_asks_the_kind_crises_and_cap():
     assert "Total: 8 Aging Points" in form.live({"kind": "average", "crises": True})
 
 
-def test_the_form_has_its_help_topic_in_both_front_ends():
+def test_the_form_has_its_help_topic():
     from ars_magica_manager import help_text as ht
 
     grog = _grog()
     form = wf.grog_aging_chart(_saga(grog), grog)
     assert isinstance(form, Form)
-    for front_end in (ht.TUI, ht.GUI):
-        assert ht.load(front_end).topic(form.help_id) is not None
+    assert ht.book().topic(form.help_id) is not None
 
 
 def test_the_form_offers_only_the_kind_a_virtue_requires():

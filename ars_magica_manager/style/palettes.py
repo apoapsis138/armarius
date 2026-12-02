@@ -3,8 +3,8 @@ ink, and a candle in a stone scriptorium, each with its drafting vellum, and
 the pigments that are the same in either.
 
 No UI library is imported here. A palette is a dict of the names the
-markup and the drawing code use ($label, $text-error...); terminal.py
-holds the same colours as Textual themes, and desktop/ draws with them.
+markup and the drawing code use ($label, $text-error...), and desktop/
+draws with them.
 """
 
 from __future__ import annotations

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableView,
 )
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import catalog, saga_index, settings, stores

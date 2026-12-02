@@ -29,8 +29,7 @@ Versions are `MAJOR.MINOR.PATCH`: MAJOR marks a finished phase of the
 plan (1.0.0: Phase 1, the core tracker; 2.0.0: Phase 4, creation by the
 book; 3.0.0: Phase 5, the Saga World), a new or changed feature bumps MINOR, and a bug fix or
 behind-the-scenes improvement bumps PATCH. The version is shown on the
-desktop app's title page, in the terminal app's title bar and saga
-picker, and on Help's About page in both; it is recorded in every saga file that
+desktop app's title page and on Help's About page; it is recorded in every saga file that
 version saves, and tagged in git (`v0.2.0`, ...). Changes made since the
 last release wait until the next release gives them a version and
 lists them here; the version goes up once per release, by the largest
@@ -45,7 +44,7 @@ change in it.
 | Book of Hours | Seasons | Seasons planned and played out: study, lab work, books and gifts |
 | Florilegium | Catalogs | The catalogs and what a saga offers from them |
 | Gauntlet | Creation | Creating covenants, laboratories and characters by the book |
-| Scriptorum | Terminal version | The terminal version: its keys, colours and readability |
+| Scriptorum | Terminal version, removed | The terminal version: its keys, colours and readability. Removed, with browser and SSH hosting; the desktop is the one version |
 | Glossa | Help | Help, its guides and this page |
 | Fundamenta | Your data and upkeep | Your data, packaging, and the app's upkeep and checks |
 | Sodales | Playing together | Sharing a saga with the troupe |

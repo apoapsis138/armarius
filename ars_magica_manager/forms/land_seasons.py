@@ -49,7 +49,7 @@ def fields(
             (plan.title if plan and ours else "") or None,
             options=_options(saga),
             allow_blank=True,
-            placeholder="(none: plan one with More's Shape the Land)",
+            placeholder="(none: plan one with Shape the Land)",
             show_if=activity_is(lw.SHAPE_LAND),
             hint="Its Rituals are cast in order, as far as the vis goes "
             "(TME pp. 54-77).",

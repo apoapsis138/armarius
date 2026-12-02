@@ -2,9 +2,7 @@
 saga's own spells, House Rules, players and sources, which books are in
 play, whether a shared catalog is offered, and the single catalog entries
 the saga hides. Each section's Add, Edit and Delete are a
-commands.SectionOps; the terminal's dialogs build their fields from here
-too (except the spell form, whose terminal copy is in
-tui/screens/forms/spells.py).
+commands.SectionOps.
 
 An Edit or Delete the rules refuse (a House Rule a record holds, a
 source an entry cites, a catalog spell) is a commands.Refuse saying why.
@@ -672,8 +670,8 @@ def player_title(existing: Player | None) -> str:
 
 
 def player_fields(existing: Player | None) -> list[DialogField]:
-    """Someone who can sign in to the saga from a browser: their name, role
-    and passcode. Editing leaves the passcode blank, which keeps the old
+    """Someone who can sign in to the saga from a Remote seat: their name,
+    role and passcode. Editing leaves the passcode blank, which keeps the old
     one."""
     return [
         DialogField(

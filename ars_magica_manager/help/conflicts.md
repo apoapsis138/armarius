@@ -14,13 +14,6 @@ They belong to the whole saga, not to a covenant. A battle or siege that
 names a lord shows in that lord's Fief too, so lords can fight and
 besiege one another.
 
-<!-- tui -->
-In the navigation tree Conflicts sits after the Bestiary. Selecting it
-shows its facts, then the Battles, Fights and Sieges lists, each over the
-chosen row in full. In each list, `a` adds one, `e` edits the chosen one
-and `d` deletes it. More (`m`) holds what plays them.
-<!-- /tui -->
-<!-- gui -->
 On the saga's page, the Conflicts chapter lists the battles, the fights
 and the sieges as cards, each list with its Add. Every card has Edit and
 Delete. A battle is played from its card. Clicking a fight or siege opens
@@ -29,7 +22,6 @@ Edit and Delete. A fight's shows its order of blows and the two sides under
 their arms. A siege's shows its castle's plan, the season medallions and
 both armies. Deleting from its page takes you back to Conflicts. A player
 sees the cards and pages without these buttons.
-<!-- /gui -->
 
 **See also:** [How to run a fight](help:guide-fights), [How to run a siege](help:guide-sieges)
 
@@ -64,14 +56,6 @@ how it ended. The panel below shows the chosen fight in full:
 - the last blow, worked out line by line
 - the chronicle
 
-<!-- tui -->
-More on a fight: **Combat Options**, **Next Blow**, **Next Round**,
-**Add Combatant**, **Edit Combatant**, **Remove Combatant**, **Form a
-Group**, **Break up a Group** and **Restart the Fight**. With Morale and
-Discipline on, also **Discipline or Morale** and **Rally a Group** (see
-[Discipline, Morale and rallying](help:group-morale)).
-<!-- /tui -->
-
 ### Sieges
 <!-- help: section-sieges -->
 
@@ -83,11 +67,6 @@ panel below shows the chosen siege in full:
 - each wall's damage levels
 - the besiegers' miners, engines and soldiers
 - the chronicle
-
-<!-- tui -->
-More on a siege: **Next Siege Event** and **Siege Actions** (see
-[Siege Actions](help:siege-actions)).
-<!-- /tui -->
 
 # A fight
 <!-- help: fights -->
@@ -392,7 +371,6 @@ force, a spell that repairs a wall, the experts' totals, or how it ended.
 Living under siege costs Living Conditions (see **Life inside** under
 [More on a siege](help:siege-more)).
 
-<!-- gui -->
 The siege's page shows the seasons it has run as medallions, drawn in the
 set the saga chooses (the saga's settings, Medallion style). The sets are
 stained glass, an illuminated letter's adornment, a wax seal, Limoges
@@ -400,14 +378,13 @@ enamel, a Book of Hours roundel, or pen and wash. Its gauges are bound in
 cord and read off the book's own steps: the Garrison's 10, 20 and 40
 groups, the four qualities of Defenses and Supplies, and each wall's
 damage levels.
-<!-- /gui -->
 
 **See also:** [How to run a siege](help:guide-sieges), [Conflicts](help:conflicts)
 
 # Siege Actions
 <!-- help: siege-actions -->
 
-More (or the button) on a siege, for what happens besides its events
+**Siege Actions**, a button on a siege, for what happens besides its events
 (Lords of Men pp. 112-116):
 
 - **Change Deployments** (p. 113): the units at each wall. A wall the besiegers hold and the garrison leaves
@@ -436,7 +413,7 @@ A sally against the soldiers takes as many groups as you say (p. 115).
 
 With **Morale and Discipline for combat groups** on in the saga's
 settings, a fight's groups have a spirit as well as wounds (Lords of Men
-pp. 134-135). **Discipline or Morale**, in More on a fight, rolls the
+pp. 134-135). **Discipline or Morale**, a button on a fight, rolls the
 group leader's Presence + Leadership + a stress die. It adds the lowest
 Loyal (Discipline) or Brave (Morale) when every member has a positive one.
 The roll is against the cause's Ease Factor:

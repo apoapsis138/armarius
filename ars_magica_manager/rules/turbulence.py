@@ -467,5 +467,5 @@ def gift_roll_line(rolled: GiftRoll) -> str:
     return (
         f"Losing the Gift: a 0, and {zeros} of {rolled.botch_dice} botch dice "
         "show 0: the apprentice loses their Gift (the botches and their place in the "
-        "saga say whether for good: More, Lose the Gift)."
+        "saga say whether for good: Lose the Gift)."
     )

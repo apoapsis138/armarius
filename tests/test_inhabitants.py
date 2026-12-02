@@ -3,7 +3,6 @@ from fractions import Fraction
 
 import pytest
 from support import strip_markup
-from textual.content import Content
 
 from ars_magica_manager import catalog, shapes, storage
 from ars_magica_manager import inhabitants as inh
@@ -491,46 +490,6 @@ def test_row_labels_escape_user_text():
     saga, cov = _saga()
     cov.inhabitants.append(Inhabitant(id="x", kind="turb", name="[Bold] Bob"))
     assert _labels(saga, cov, "turb")[0].startswith(r"\[Bold] Bob")
-
-
-def test_detail_text_shows_the_fields_and_renders_description_emphasis():
-    saga, cov = _saga()
-    cov.inhabitants.append(
-        Inhabitant(
-            id="c",
-            kind="craftsperson",
-            name="Gerhard",
-            year_born=1187,
-            responsibility="Smith",
-            skill_value=7,
-            field_of_work="Building",
-            rare=True,
-            linked_ability="Craft: Smith",
-            quantity=2,
-            description="Master **smith**. Works *only* in iron.",
-        )
-    )
-    text = inh.detail_text(
-        covenfolk.entries_for_kind(saga, cov, "craftsperson")[0], 1220
-    )
-    plain = strip_markup(text)
-    for expected in (
-        "Name: Gerhard",
-        "Kind: Craftsperson",
-        "Year Born: 1187 (age 33)",
-        "Responsibility: Smith",
-        "Field of Work: Building",
-        "Skill Value: 7",
-        "Rare: Yes",
-        "Linked Ability: Craft: Smith",
-        "Quantity: 2",
-        "Description:",
-        "Master smith. Works only in iron.",
-    ):
-        assert expected in plain, expected
-    content = Content.from_markup(text)
-    styled = {(content.plain[s.start : s.end], str(s.style)) for s in content.spans}
-    assert ("smith", "b") in styled and ("only", "i") in styled
 
 
 def test_detail_text_for_a_listed_character_and_for_nothing():

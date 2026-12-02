@@ -1,5 +1,5 @@
-"""Opening either front-end loads none of the heavy libraries only some of
-its screens need (the network, keychain and crypto ones Remote seats and
+"""Opening the desktop loads none of the heavy libraries only some of its
+screens need (the network, keychain and crypto ones Remote seats and
 hosting use): those screens import them when first opened, with a
 '# start-up:' comment (test_function_imports.py)."""
 
@@ -10,10 +10,10 @@ import subprocess
 import sys
 
 #: Loaded only by the screens that need them.
-HEAVY = ("aiohttp", "keyring", "cryptography", "asyncssh")
+HEAVY = ("aiohttp", "keyring", "cryptography")
 
-#: Each front-end's first module, as the app opens it.
-FRONT_ENDS = ("ars_magica_manager.gui.window", "ars_magica_manager.tui.app")
+#: The desktop's first module, as the app opens it.
+FRONT_ENDS = ("ars_magica_manager.gui.window",)
 
 
 def test_opening_a_front_end_leaves_the_heavy_libraries_unloaded():

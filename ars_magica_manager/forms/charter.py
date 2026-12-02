@@ -856,7 +856,7 @@ def break_live(
                 f"[b]{escape(cc.clause_name(clause))}[/]",
                 cc.clause_text(draft),
                 cc.note_line(draft),
-                "[dim]It stays in the charter, struck through. More's "
+                "[dim]It stays in the charter, struck through. "
                 "Censure then says what the covenant does about it.[/]",
                 cc.gloss(draft, cc.binding(saga, covenant)),
             ]

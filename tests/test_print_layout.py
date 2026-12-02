@@ -3,7 +3,7 @@ and where pages break (paginate), with no UI library."""
 
 from itertools import pairwise
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import print_layout as pl
 from ars_magica_manager import print_records as pr

@@ -3,7 +3,7 @@ lines; gear and silver never go to a laboratory."""
 
 from __future__ import annotations
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import books as bk
 from ars_magica_manager import giving, vis

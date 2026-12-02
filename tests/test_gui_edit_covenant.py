@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from gui_steps import answering, section_buttons
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QApplication, QPushButton
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
 from ars_magica_manager.forms import covenant as covenant_forms

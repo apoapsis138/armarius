@@ -37,30 +37,6 @@ def test_each_drafting_palette_has_every_colour():
     assert set(pal.SCRIPTORUM.colours) == set(pal.SCRIPTORUM_DARK.colours)
 
 
-async def test_the_app_css_parses_under_both_themes():
-    pytest.importorskip("textual")
-    from textual.app import App
-
-    from ars_magica_manager.tui import style as terminal
-
-    class Sample(App[None]):
-        CSS = terminal.APP_CSS
-
-        def get_theme_variable_defaults(self) -> dict[str, str]:
-            return terminal.app_variable_defaults(self.current_theme)
-
-        def on_mount(self) -> None:
-            self.register_theme(terminal.SCRIPTORUM)
-            self.register_theme(terminal.SCRIPTORUM_DARK)
-
-    app = Sample()
-    async with app.run_test() as pilot:
-        for name in ("scriptorum", "scriptorum-dark"):
-            app.theme = name
-            await pilot.pause()
-            assert app.theme == name
-
-
 def test_every_page_piece_paints():
     pytest.importorskip("PySide6")
     from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget

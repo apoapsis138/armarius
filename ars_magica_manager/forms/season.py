@@ -6,8 +6,7 @@ character sheet's This Season and the covenant's Seasons lists
 
 Each field of the Plan Season form shows only for the activities that use
 it. The form's Virtue and Flaw fields (an Initiation's) are "picker"
-fields: the front-end's own chooser when it gives one (`VfPicker`, the
-terminal's catalog picker), else the core's searchable list.
+fields, chosen from the core's searchable list.
 """
 
 from __future__ import annotations
@@ -71,10 +70,6 @@ from . import character as character_forms
 from . import church as church_forms
 from . import script_components as script_forms
 from . import virtue as virtue_forms
-
-#: A front-end's Virtue/Flaw chooser for the form: (saga, character, side)
-#: -> the "picker" field's chooser (form_spec.DialogField.picker).
-VfPicker = Callable[[Saga, Character, str], Callable[[Any], Any]]
 
 ShowIf = Callable[[dict[str, Any]], bool]
 
@@ -547,12 +542,10 @@ def _vf_field(
     side: str,
     value: VirtueFlawInstance | None,
     show_if: ShowIf,
-    vf_picker: VfPicker | None,
 ) -> DialogField:
     """A field choosing a Virtue or Flaw (`side`) for `character`, asking
-    for anything the entry names (Delete clears it): the front-end's own
-    catalog picker when it gives one, else the core's searchable list
-    (virtue_forms.choose_virtue_flaw)."""
+    for anything the entry names (Delete clears it), from the core's
+    searchable list (virtue_forms.choose_virtue_flaw)."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
 
     def display(instance: VirtueFlawInstance) -> str:
@@ -567,7 +560,6 @@ def _vf_field(
         value,
         allow_blank=True,
         placeholder=f"(choose the {side}...)",
-        picker=vf_picker(saga, character, side) if vf_picker is not None else None,
         choose=lambda _current: virtue_forms.choose_virtue_flaw(saga, character, side),
         display=display,
         show_if=show_if,
@@ -891,7 +883,6 @@ def _initiation_fields(
     character: Character,
     plan: SeasonPlan | None,
     activity_is: ActivityIs,
-    vf_picker: VfPicker | None,
 ) -> list[DialogField]:
     """An Initiation: the Virtue initiated, and the kind of Ordeal."""
     return [
@@ -905,7 +896,6 @@ def _initiation_fields(
             if plan and plan.effect_id
             else None,
             show_if=activity_is("undergo_initiation"),
-            vf_picker=vf_picker,
         ),
         DialogField(
             "ordeal_kind",
@@ -1097,7 +1087,6 @@ def _ordeal_fields(
     character: Character,
     plan: SeasonPlan | None,
     activity_is: ActivityIs,
-    vf_picker: VfPicker | None,
 ) -> list[DialogField]:
     """An Initiation's Ordeal: the Flaw it gains or raises, or the Virtue
     it loses."""
@@ -1117,7 +1106,6 @@ def _ordeal_fields(
             if plan and plan.device_id
             else None,
             show_if=_ordeal_is(activity_is, sw.GAIN_FLAW, sw.RAISE_FLAW),
-            vf_picker=vf_picker,
         ),
         DialogField(
             "ordeal_lost_virtue",
@@ -1257,7 +1245,6 @@ def _supplement_fields(
     character: Character,
     existing: SeasonPlan | None,
     activity_is: ActivityIs,
-    vf_picker: VfPicker | None = None,
 ) -> list[DialogField]:
     """The season form's fields for the supplement sub-systems."""
     plan = existing
@@ -1266,8 +1253,8 @@ def _supplement_fields(
         *_inspeximus_fields(saga, character, plan, activity_is),
         *_supplement_bonus_fields(plan, activity_is),
         *_supplement_title_fields(plan, activity_is),
-        *_initiation_fields(saga, character, plan, activity_is, vf_picker),
-        *_ordeal_fields(saga, character, plan, activity_is, vf_picker),
+        *_initiation_fields(saga, character, plan, activity_is),
+        *_ordeal_fields(saga, character, plan, activity_is),
         *_workshop_production_fields(plan, activity_is),
         *_philosophy_fields(character, plan, activity_is),
         # Art & Academe's artists and scholars.
@@ -2053,7 +2040,6 @@ def season_plan_fields(
     character: Character,
     existing: SeasonPlan | None,
     *,
-    vf_picker: VfPicker | None = None,
     when: When | None = None,
 ) -> list[DialogField]:
     """The Plan Season form: the season, the activity, what its experience
@@ -2067,7 +2053,7 @@ def season_plan_fields(
         *_new_lab_fields(character, existing),
         *_take_over_fields(saga, character, existing),
         *_student_and_research_fields(saga, character, existing),
-        *_supplement_fields(saga, character, existing, _activity_is, vf_picker),
+        *_supplement_fields(saga, character, existing, _activity_is),
         *_correspondence_fields(saga, character, existing),
         *_closing_fields(character, existing),
         _for_field(existing),
@@ -2235,7 +2221,6 @@ def plan_season(
     saga: Saga,
     character: Character,
     *,
-    vf_picker: VfPicker | None = None,
     when: When | None = None,
     copying: bool = False,
 ) -> Form:
@@ -2253,9 +2238,7 @@ def plan_season(
 
     return Form(
         season_plan_title(saga, character, when),
-        lambda: season_plan_fields(
-            saga, character, existing, vf_picker=vf_picker, when=when
-        ),
+        lambda: season_plan_fields(saga, character, existing, when=when),
         apply,
         validate=lambda values: season_plan_problem(
             saga, character, values, existing, when

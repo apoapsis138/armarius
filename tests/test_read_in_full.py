@@ -4,17 +4,9 @@ read_in_full)."""
 
 from __future__ import annotations
 
-from typing import Any
-
-from screen_helpers import _open_section, _saga_with_bare_character, _select_character
-from support import wait_until
-from textual.app import App
-from textual.widgets import Static
-
 from ars_magica_manager import (
     catalog,
     entry_reading,
-    storage,
     viewing,
     worksheet,
 )
@@ -22,25 +14,17 @@ from ars_magica_manager import handout_markup as hm
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
-from ars_magica_manager.forms import handouts as handout_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms import read_in_full as read_forms
-from ars_magica_manager.forms.handouts import HANDOUTS_HELP
 from ars_magica_manager.forms.page import Page
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
     Character,
     Familiar,
-    Handout,
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.handout_reading import HandoutReading
-from ars_magica_manager.tui.screens.prompts import MenuScreen
-from ars_magica_manager.tui.screens.steps import run_steps
-from ars_magica_manager.tui.screens.workspace.screen import WorkspaceScreen
 
 #: A long entry (an Inner Mystery with its Initiation Script) and a short one.
 LONG_VF = "vf_verditius_elder_runes"
@@ -162,75 +146,6 @@ def test_a_familiars_long_virtue_reads_in_full_too() -> None:
 
 def test_a_player_or_a_seat_may_read_in_full() -> None:
     assert "read_in_full" in viewing.LOOKING_ACTIONS
-
-
-async def test_the_terminal_reads_the_entry_full_screen_with_its_own_help() -> None:
-    form = read_forms.read_in_full(_magus(LONG_VF), VIRTUES, 0)
-    app: App[Any] = App()
-    async with app.run_test(size=(120, 45)) as pilot:
-        run_steps(app, form, lambda _e: None)
-        await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, HandoutReading)
-        read = [_words(s) for s in screen.query(Static)]
-        help_id = screen.help_id
-        await pilot.press("escape")
-        await pilot.pause()
-        closed = not isinstance(app.screen, HandoutReading)
-
-    assert read[0] == "— Minor Virtue —"
-    assert "Verditius Elder Runes" in read
-    assert help_id == entry_reading.READ_HELP
-    assert closed
-
-
-async def test_on_the_terminal_sheet_more_reads_the_long_virtue_in_full() -> None:
-    saga = _saga_with_bare_character()
-    saga.characters[0].virtues_flaws = [
-        VirtueFlawInstance(vf_id=SHORT_FLAW),
-        VirtueFlawInstance(vf_id=LONG_VF),
-    ]
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _select_character(pilot, app)
-        await _open_section(pilot, app, "section-vf-virtues")
-        workspace = app.screen
-        assert isinstance(workspace, WorkspaceScreen)
-        details = _words(workspace.query_one("#vf-info", Static))
-        await pilot.press("m")
-        if await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen)):
-            await pilot.press("f")
-        opened = await wait_until(pilot, lambda: isinstance(app.screen, HandoutReading))
-        await pilot.pause()
-        await pilot.press("escape")
-        await wait_until(pilot, lambda: not isinstance(app.screen, HandoutReading))
-        # The panel's Read in full link runs the same action.
-        workspace.action_read_entry_in_full()
-        linked = await wait_until(pilot, lambda: isinstance(app.screen, HandoutReading))
-        await pilot.pause()
-
-    assert "Read in full" in details and "m, More" in details
-    assert opened and linked
-
-
-async def test_a_handouts_reading_keeps_the_handouts_help() -> None:
-    saga = Saga(id="quiet", name="Quiet")
-    saga.handouts = [Handout("letter", "A Letter", text="Greetings.")]
-    app: App[Any] = App()
-    async with app.run_test() as pilot:
-        run_steps(app, handout_forms.preview_handout(saga, 0), lambda _e: None)
-        await pilot.pause()
-        screen = app.screen
-        assert isinstance(screen, HandoutReading)
-        help_id = screen.help_id
-
-    assert help_id == HANDOUTS_HELP
-
-
-def _words(widget: Static) -> str:
-    drawn = widget.render()
-    return getattr(drawn, "plain", str(drawn))
 
 
 def test_a_short_virtue_shows_its_whole_text_as_before() -> None:

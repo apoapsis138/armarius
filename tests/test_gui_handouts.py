@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from ars_magica_manager import handout_layout as layout
-from ars_magica_manager import handouts, hosting
+from ars_magica_manager import handouts
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.commands import Form, search_prompt
 from ars_magica_manager.gui import pictures
@@ -163,15 +163,11 @@ def test_the_filter_bar_narrows_the_handouts_table(
     assert _titles(page) == ["Of the tower"]
 
 
-@pytest.mark.parametrize("hosted", [False, True])
 def test_the_handouts_page_drawn_again_keeps_the_search_and_story(
-    app: QApplication, monkeypatch: pytest.MonkeyPatch, hosted: bool
+    app: QApplication,
 ) -> None:
     # A save draws the page again: its bar starts from what the core has
-    # the list narrowed to, the words typed too, not from the settings
-    # file (which a copy hosted for a player never reads).
-    if hosted:
-        monkeypatch.setenv(hosting.TRANSPORT_VAR, "web")
+    # the list narrowed to, the words typed too.
     saga = _two_stories()
     page = SagaContentPage(saga, SCRIPTORUM)
     page.codex.open_chapter("Handouts")

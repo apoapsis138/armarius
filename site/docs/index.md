@@ -12,10 +12,8 @@ hide:
 ![The title page of the desktop version](assets/screenshots/gui-title.jpg){ .screenshot }
 
 It's free, it runs on your own computer, and your sagas stay there. The
-download for Windows or Linux needs nothing else installed. There are two
-versions over one shared core. The desktop version is drawn as an
-illuminated manuscript, and the terminal version does the same things from
-the keyboard.
+download for Windows or Linux needs nothing else installed. It is drawn as
+an illuminated manuscript.
 
 [Install Armarius](install.md){ .md-button .md-button--primary }
 [Getting started](help/guide-getting-started/index.md){ .md-button }
@@ -35,8 +33,7 @@ the keyboard.
   as the Rhine, Normandy or the Levant, each summarized in the app's own
   words.
 - **Sharing with the troupe**: players join from their own copy over the
-  internet, or you host the saga for their browsers. It can run day and
-  night on a server or NAS.
+  internet (Remote seats). It can run day and night on a server or NAS.
 
 ## A look inside
 
@@ -52,9 +49,6 @@ the keyboard.
 ![The Seasons page, looking two years ahead](assets/screenshots/gui-seasons.jpg){ .screenshot }
 <p class="caption">Seasons: what lies ahead for the saga.</p>
 
-![A covenant's sheet in the terminal version](assets/screenshots/tui-covenant.png){ .screenshot }
-<p class="caption">Durenmar in the terminal version.</p>
-
 ## This site
 
 - [Install](install.md) walks you through downloading Armarius and
@@ -62,7 +56,7 @@ the keyboard.
 - [FAQ and troubleshooting](faq.md) answers the questions that come up
   while setting it up.
 - The **How-to guides** and **Help** are the app's own help, the same pages
-  its Help button opens, as the desktop version shows them.
+  its Help button opens.
 
 Armarius is a personal project. Bug reports are welcome as
 [issues on GitHub](https://github.com/apoapsis138/armarius/issues).

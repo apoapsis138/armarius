@@ -1172,12 +1172,7 @@ The pack holds no Tribunal, as these lands lie outside the Order. The book refle
 
 Artanyeszame's and Ababdah's printed blocks are kept as printed, though their Virtues and Flaws run past a Mythic Companion's limits (pp. 91, 95).
 
-<!-- tui -->
-The tombs of Cleopatra and Arrakkamani have real Tomb tabs.
-<!-- /tui -->
-<!-- gui -->
 The tombs of Cleopatra and Arrakkamani have real Tomb chapters.
-<!-- /gui -->
 
 The book's example curses, wards, talismans and traps are records on four places of examples, which have no budget. Neither tomb's kind is printed. Both are a major monarch's, as only 500 Build Points hold what the book spends on them. Cleopatra's fear curse costs 10 by the rule, not the 6 printed, so her tomb spends 488, not 484. Arrakkamani's enchantments come to 50, not the 52 printed, which fits the book's total of 259. His Sovereign Ward keeps the Ease Factor 24 printed, where the rule gives 21. Projectiles, pits and puzzles stay as words, as their cost varies or the troupe plays them.
 

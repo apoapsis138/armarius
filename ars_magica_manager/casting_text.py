@@ -269,7 +269,7 @@ def option_lines(saga: Saga, magus: Character) -> list[str]:
         lines.append(
             escape(", ".join(found))
             + ": cast from a lacuna at a target outside the Dominion, a spell "
-            "meets the lacuna's aura, not the city's (More's Cast in a Lacuna)."
+            "meets the lacuna's aura, not the city's (Cast in a Lacuna)."
         )
     return lines
 

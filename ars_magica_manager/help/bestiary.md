@@ -7,20 +7,9 @@ print one. It belongs to the whole saga, not to a covenant. A creature can
 be found at a place in the Region and linked to any neighbour, such as a
 threat it serves or a lord whose woods it haunts.
 
-<!-- tui -->
-In the navigation tree the Bestiary sits after The Region, with each
-creature under it by name. Selecting the Bestiary shows its list over
-the chosen creature's stat block. Selecting a creature shows its own
-sheet.
-
-Press `n` (New) here, on a creature or on the saga, and choose **New
-Creature**, or `a` in the list.
-<!-- /tui -->
-<!-- gui -->
 On the saga's page, the Bestiary is the second part of the
 [Compendium](help:saga-compendium) chapter. Each creature is a card that
 opens its own page, and a New card adds one.
-<!-- /gui -->
 
 **New Creature** can start from the book. **Start from the book** lists
 the Definitive Edition's 64 creatures (DE pp. 428-492), from the bear and
@@ -81,11 +70,6 @@ Everything a book's stat block gives has a place here. What follows from
 it, such as its Penetration or its Wound Penalties by Size, is worked out
 for you.
 
-<!-- tui -->
-Press `1` to `4` for the tabs. `e` on the facts at the top edits them, and
-lists take the usual [keys](help:keys-acting).
-<!-- /tui -->
-<!-- gui -->
 The header lines up with the page below it, as a character's does: the
 framed creature symbol sits over the rail, its name, facts and **Edit**
 across the top with the cards' **Characteristics** button at the row's end, and the
@@ -95,7 +79,6 @@ Manage chapter sets the cards in **One row** of eight or **Two rows** of
 four, the same choice a character's and a familiar's sheet offer, kept
 for all of them. A card too narrow for its whole word shows the books'
 abbreviation.
-<!-- /gui -->
 
 **See also:** [The Bestiary](help:bestiary)
 
@@ -367,7 +350,6 @@ Traits and Reputations, and its Abilities.
 The eight Characteristics, as a stat block lists them (Int, Per, Pre,
 Com, Str, Sta, Dex, Qik). A creature with an animal mind has a
 **Cunning** score in place of Intelligence, shown as Cun.
-<!-- gui -->
 Click a card to see it in the inspector: what the Characteristic is for,
 as the book describes it, and its score; a Cunning card describes
 Cunning. The card stays outlined until something else on the page is
@@ -381,7 +363,6 @@ Shift+Tab back to the one before. Any whole number is taken: beasts go well belo
 Communication is -6, p. 436). The **Characteristics** button at the end
 of the name's row, like this section's **Edit**, stays for the whole
 stat block.
-<!-- /gui -->
 
 Then come:
 
@@ -436,7 +417,6 @@ wide), its Fatigue levels, and the wounds and Fatigue it has now. Edit
 to record the wounds it takes and how tired it is. A creature that
 can't be wounded, or never tires, says so here instead.
 
-<!-- gui -->
 Click a Fatigue level to set its Fatigue Level to it at once, with no
 form. Click the Light, Medium or Heavy box to add one wound of that
 kind; hover over a box with wounds and click the small **−** at its
@@ -446,7 +426,6 @@ A click changes only that box: not Fatigue, and nothing else on the
 page. Edit still opens the whole Health form; lowering a count there
 takes away plain injuries first (no other source, stable rolls or first
 aid), so those wounds stay.
-<!-- /gui -->
 
 ## Powers & Vis
 <!-- help: tab-cr-powers -->

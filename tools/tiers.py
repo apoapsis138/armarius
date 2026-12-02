@@ -8,12 +8,11 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent.parent / "tests"
 
-# A screen test drives the Textual app with Pilot or builds the desktop's
-# Qt widgets, itself or through a shared driver (the dialog contracts'
-# run_contract). It imports PySide6, not merely names it: the core-boundary
-# check names it as a library the core may not import.
+# A screen test builds the desktop's Qt widgets, itself or through the
+# shared driver (gui_steps). It imports PySide6, not merely names it: the
+# core-boundary check names it as a library the core may not import.
 _SCREEN_TEST_SIGNS = re.compile(
-    r"run_test\(|^\s*(?:from|import) PySide6\b|gui_steps|run_contract\(",
+    r"^\s*(?:from|import) PySide6\b|gui_steps",
     re.MULTILINE,
 )
 

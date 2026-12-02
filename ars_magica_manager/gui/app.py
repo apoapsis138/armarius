@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import MutableMapping
+from pathlib import Path
 
 #: Qt's variable naming the display system it draws on.
 QT_PLATFORM = "QT_QPA_PLATFORM"
@@ -27,16 +28,31 @@ def choose_display(env: MutableMapping[str, str], platform: str = sys.platform) 
         env[QT_PLATFORM] = X11_FIRST
 
 
+def settle_saves(legacy: Path | None = None) -> str:
+    """Settle the data folder, then keep to it: an older version's default
+    folder is kept as the chosen one, and one that can't be used falls back
+    to another. Saves an older version left in the repo's data/ folder
+    (`legacy`) then move to the data folder, once, unless it fell back.
+    Returns what the app says about it as it opens ("" for nothing)."""
+    # start-up: the data folder is settled before the app's modules load.
+    from .. import paths
+
+    legacy = paths.DATA_DIR if legacy is None else legacy
+    paths.keep_old_default_folder()
+    problem = paths.settle_data_dir(legacy)
+    paths.use_data_dir(paths.data_dir())
+    if problem:
+        return problem
+    return "; ".join(paths.move_legacy_data(legacy))
+
+
 def main() -> int:
     # Before Qt starts: it reads the display to draw on once.
     choose_display(os.environ)
-    # start-up: the data folder is settled before the app's modules load.
-    from .. import crash_log, paths
+    said = settle_saves()
+    # start-up: the crash log goes in the data folder just settled.
+    from .. import crash_log
 
-    # As main.py: the data folder is settled, then kept to.
-    paths.keep_old_default_folder()
-    problem = paths.settle_data_dir()
-    paths.use_data_dir(paths.data_dir())
     crash_log.start()
     from PySide6.QtWidgets import QApplication
 
@@ -57,8 +73,8 @@ def main() -> int:
     pictures.register_fonts()
     window = MainWindow()
     window.show_title()
-    if problem:
-        window.statusBar().showMessage(problem)
+    if said:
+        window.statusBar().showMessage(said)
     fit_to_screen(window, 1400, 900)
     window.show()
     # Once the window is up: a thread of its own asks GitHub, if a day has

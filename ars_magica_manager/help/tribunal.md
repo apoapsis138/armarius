@@ -107,17 +107,10 @@ Older sagas typed a covenant's Tribunal as a name. Each name became a
 Tribunal of its own when this version first opened the saga, and
 covenants that typed the same name share it.
 
-<!-- tui -->
-Add a Tribunal with **New Tribunal** in New (`n`). To delete one, press
-`d` on its tree node or its top panel. Its covenants then belong to no
-Tribunal, and nothing else about them changes.
-<!-- /tui -->
-<!-- gui -->
 Add a Tribunal with the **New Tribunal** card under Tribunals in the
 saga's Region chapter. To delete one, use **Delete** in its page's
 **Manage** chapter. Its covenants then belong to no Tribunal, and nothing
 else about them changes.
-<!-- /gui -->
 
 **See also:** [Covenant sheet](help:covenant), [Sketch covenants](help:tab-cov-sketch)
 
@@ -139,14 +132,8 @@ The facts under the Tribunal's name:
 - **Cases**: how many are on the docket, and how many are against the
   troupe's covenants or their magi.
 
-<!-- tui -->
-Press `e` (or Edit) to change them, and to write what the Tribunal is
-like in the saga.
-<!-- /tui -->
-<!-- gui -->
 **Edit**, beside the Tribunal's name at the top of its page, changes them,
 and what the Tribunal is like in the saga.
-<!-- /gui -->
 
 ## Roster
 <!-- help: tab-trib-roster -->
@@ -190,15 +177,9 @@ casts that vote, so count it among their covenant's proxies. Proxies
 change at every meeting, so they're kept here rather than on the
 covenant.
 
-<!-- tui -->
-Press `e` on a covenant to set the proxies it holds. Choose a covenant's
-Tribunal in its Edit Covenant to add it here.
-<!-- /tui -->
-<!-- gui -->
 Choose a covenant to read about it beside the list, and **Edit** to set
 the proxies it holds. Choose a covenant's Tribunal in its Edit Covenant
 to add it here.
-<!-- /gui -->
 
 ### Magi of Note
 <!-- help: section-trib-magi -->
@@ -389,16 +370,9 @@ Tick **Intrigue: their Gift is Blatant** for that, or give the character the
 Blatant Gift Flaw (p. 24). Folk Ken rolls through the Tribunal may give
 -3 to +3 to Intelligence + Intrigue at the storyguide's word (p. 25).
 
-<!-- tui -->
-`a` adds a case, `e` edits the chosen one and `d` deletes it. More (`m`)
-offers **Withdraw**, which takes it off the docket and keeps it among the
-past rulings. Choose a case to read all of it under the lists.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** change the cases. **Withdraw** takes the
 chosen one off the docket and keeps it among the past rulings. Choose a
 case to read all of it beside the list.
-<!-- /gui -->
 
 ### War's End
 <!-- help: wars-end -->
@@ -557,7 +531,6 @@ order of business the next one would hold. At the top:
 See [Hold Tribunal](help:hold-tribunal) for how the steps run, and [How
 to hold a Tribunal](help:guide-tribunal).
 
-<!-- gui -->
 At the top of the chapter is **The Hall**, the meeting drawn as a
 hemicycle with one seat for each vote. A covenant's seats sit together
 under its pennant, showing its arms if it bears any. Each seat shows its
@@ -568,7 +541,6 @@ one in the order of the roll, filling their seats as the Praeco calls
 them. When **Hold** opens a meeting, a card announces the year, the
 Tribunal and where it meets, the arms of its covenants, and its numbers.
 A key or a click enters the hall.
-<!-- /gui -->
 
 ### Order of Business
 <!-- help: section-meeting-business -->
@@ -588,19 +560,11 @@ At a hearing each side's argument, one at most, adds its debate bonus or
 penalty, and the form lists them. Holding the hearing marks each won or
 lost (see [The chosen argument](help:section-trib-argument)).
 
-<!-- tui -->
-`e` holds the chosen step, again if it was held already, and saving it
-opens the next. Before the meeting opens, it calls the roll, which opens
-it. `d` abandons the meeting, keeping whatever its steps changed. Choose a
-step to read what was entered at it under the lists.
-<!-- /tui -->
-<!-- gui -->
 **Hold** holds the chosen step, again if it was held already, or with
 none chosen the step in hand, and saving it opens the next. Before the
 meeting opens, it calls the roll, which opens it. **Abandon** gives up
 the meeting, keeping whatever its steps changed. Choose a step to read
 what was entered at it beside the list.
-<!-- /gui -->
 
 ### The Vote
 <!-- help: section-meeting-vote -->
@@ -626,14 +590,8 @@ The debate's winner then wins a share of the undecided votes, and a
 Triumphant Victory some of the other side's, taken from the first
 covenants called (see [Hold Tribunal](help:hold-tribunal)).
 
-<!-- tui -->
-`e` holds the vote. There you can change each covenant's leaning, each
-saying why it leans as it does, and, on a tie, how the Praeco casts.
-<!-- /tui -->
-<!-- gui -->
 **Edit** holds the vote. There you can change each covenant's leaning,
 each saying why it leans as it does, and, on a tie, how the Praeco casts.
-<!-- /gui -->
 
 ### Attendance
 <!-- help: section-meeting-attendance -->
@@ -654,12 +612,7 @@ or Severicus) has no vote of their own. The exarch's covenant carries it
 as a proxy, and the Tremere's own covenant doesn't count them (Guardians
 of the Forests pp. 84, 109). Their sheet says who casts it.
 
-<!-- tui -->
-`e` holds the roll call again.
-<!-- /tui -->
-<!-- gui -->
 **Edit** holds the roll call again.
-<!-- /gui -->
 
 ## Peripheral Code
 <!-- help: tab-trib-code -->
@@ -754,12 +707,7 @@ edit it or delete it. Editing sets:
 The roster's Gild column shows the gilds of each covenant and of its magi.
 A gild an older save gave dues keeps them as its agenda.
 
-<!-- tui -->
-More (`m`) on the Gilds list has the Rhine's ranks:
-<!-- /tui -->
-<!-- gui -->
 The Gilds list's own buttons have the Rhine's ranks:
-<!-- /gui -->
 
 - **Mark of Approval**: a master gives a journeyman their token
   (Guardians of the Forests pp. 20, 22-24).
@@ -792,12 +740,9 @@ The Gilds list's own buttons have the Rhine's ranks:
   journeyman's filius. A journeyman's sheet says so beside each apprentice
   who names them parens (p. 24).
 
-<!-- gui -->
-
 A gild named for one of the Rhine's six trees (Oak, Hawthorn, Ash, Elder,
 Linden, Apple) bears its symbol, cut like the Arts' woodblocks. It's small
 beside its name in the list, and large in the inspector when it's chosen.
-<!-- /gui -->
 
 ## Great Library
 <!-- help: tab-trib-library -->
@@ -806,13 +751,7 @@ Durenmar's Great Library, the Order's greatest, open to every magus on its
 own terms (Guardians of the Forests pp. 55-57). Only a Tribunal following
 the Rhine's customs has it.
 
-<!-- tui -->
-Choose a magus's credit or a search to see it in full in the panel below
-the lists.
-<!-- /tui -->
-<!-- gui -->
 Choose a magus's credit or a search to see it in full in the inspector.
-<!-- /gui -->
 
 ### The Great Library of Durenmar
 <!-- help: section-trib-library -->
@@ -833,12 +772,7 @@ season (about a dozen) and who is exempt. Then comes the rule of access
 Books never leave the tower. One found is only lent, and is never copied
 or traded (see [Search the Great Library](help:great-library-search)).
 
-<!-- tui -->
-More (`m`) here has **Search the Great Library**.
-<!-- /tui -->
-<!-- gui -->
 Its **Search the Great Library** button opens the search.
-<!-- /gui -->
 
 ### Credit
 <!-- help: section-trib-library-credit -->
@@ -982,12 +916,7 @@ Tokens aren't votes, since every magus present votes once. A metoikos
 holds no tokens or shards, so the form refuses them. Any polites with a
 shard may be ostracised. Add a magus, edit their entry or delete it.
 
-<!-- tui -->
-Four commands in More (`m`) work on this list.
-<!-- /tui -->
-<!-- gui -->
 Four buttons beside the list work on it.
-<!-- /gui -->
 
 - **Neutralize**, on the chosen magus, who must hold a shard. Another
   polites spends a token, and the chosen magus serves them a season, with
@@ -1237,6 +1166,4 @@ Entries newest first, each with its year and season, the numbers set in
 its margin and the first line of its details. Add one, edit it or delete
 it. A meeting writes its minutes here a step at a time, and its Acta when
 it closes (see [Hold Tribunal](help:hold-tribunal)).
-<!-- gui -->
 Print prints the chosen Acta to a PDF.
-<!-- /gui -->

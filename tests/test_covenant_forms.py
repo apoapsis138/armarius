@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import books as bk
 from ars_magica_manager import commands, form_spec
@@ -369,10 +369,6 @@ def test_the_book_forms_spell_is_chosen_from_a_searchable_list():
     assert isinstance(step, commands.Choose)
     first = step.choices()[0]
     assert step.apply(first.value) == commands.Picked(first.value)
-    picked = library_forms.book_fields(
-        saga, lab_text, "", spell_picker=lambda _current: None
-    )
-    assert next(f for f in picked if f.key == "spell_id").kind == "picker"
 
 
 def test_cancelling_a_form_changes_nothing():
