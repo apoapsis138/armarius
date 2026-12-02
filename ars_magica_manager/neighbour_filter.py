@@ -18,7 +18,6 @@ from . import neighbours, places, viewing
 from . import page_lists as pls
 from .commands import Choice, facet_words
 from .models import Neighbour, Saga
-from .rules import sites
 
 #: The Region's page list.
 PAGE = pls.REGION_NEIGHBOURS
@@ -26,13 +25,8 @@ PAGE = pls.REGION_NEIGHBOURS
 
 def regions(saga: Saga) -> list[Neighbour]:
     """The places a neighbour can be found in, at any depth: each place
-    that sits inside no other and holds something."""
-    held = {
-        outer.id
-        for record in viewing.shown(saga.neighbours)
-        for outer in places.inside_of(saga, record)
-    }
-    return [p for p in sites.all_places(saga) if not p.place_id and p.id in held]
+    that sits inside no other and holds something (places.regions)."""
+    return places.regions(saga, viewing.shown(saga.neighbours))
 
 
 def entries(saga: Saga) -> list[Choice]:
@@ -61,7 +55,7 @@ def entries(saga: Saga) -> list[Choice]:
         if lands is not None:
             facets.append((pls.TRIBUNAL, lands.id))
             labels.append((pls.TRIBUNAL, lands.id, tribunals.get(lands.id, lands.name)))
-        for place in (neighbour, *places.inside_of(saga, neighbour)):
+        for place in places.lies_in(saga, neighbour):
             if place.id in ids:
                 facets.append((pls.REGION, place.id))
                 labels.append((pls.REGION, place.id, named[place.id]))
