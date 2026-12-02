@@ -7,18 +7,12 @@ from __future__ import annotations
 import os
 
 import pytest
-from support import wait_until
-from test_list_flows import ListCase, _choose_row, _open, _press
-from textual.widgets import Select, Static
 
-from ars_magica_manager import seasons, storage
+from ars_magica_manager import seasons
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import season as season_forms
 from ars_magica_manager.models import Character, Saga, SeasonPlan
 from ars_magica_manager.rules import activities as rules
-from ars_magica_manager.sections import CHAR_AHEAD_SECTION
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import ConfirmScreen, FieldsDialog
 
 
 def _saga() -> tuple[Saga, Character]:
@@ -118,39 +112,6 @@ def test_the_current_season_is_still_planned_the_same_way():
     assert values["when"] == "Autumn 1220"
     plan = season_forms.season_plan_from(saga, magus, {"activity": rules.EXPOSURE})
     assert (plan.season, plan.year) == ("Autumn", 1220)
-
-
-AHEAD = ListCase(
-    ("character", "mag1"),
-    CHAR_AHEAD_SECTION,
-    "char-ahead-list",
-    lambda s: s.season_plans,
-)
-
-
-async def test_the_terminal_list_plans_the_chosen_season():
-    saga, magus = _saga()
-    seasons.set_plan(saga, _plan(magus, "Spring", 1221))
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 70)) as pilot:
-        workspace, view = await _open(pilot, app, AHEAD)
-        info = view.query_one("#char-ahead-info", Static)
-        await _choose_row(pilot, view, AHEAD, 1)
-        assert await wait_until(pilot, lambda: "Practice" in str(info.content))
-        await _press(pilot, app, "e", FieldsDialog)
-        dialog = app.screen
-        assert "Spring 1221" in str(dialog.title_text)
-        assert dialog.query_one("#fld-when", Select).value == "Spring 1221"
-        await pilot.press("escape")
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        await _press(pilot, app, "d", ConfirmScreen)
-        await pilot.press("y")
-        assert await wait_until(
-            pilot, lambda: not storage.load_saga("test_saga").season_plans
-        )
-        await _press(pilot, app, "a", FieldsDialog)
-        assert "Winter 1220" in str(app.screen.title_text)
 
 
 def test_the_desktop_planning_chapter_has_seasons_ahead():

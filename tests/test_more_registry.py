@@ -46,8 +46,8 @@ def test_each_entry_has_a_letter_a_label_and_a_menu():
 def test_what_an_action_changes_is_said_by_those_the_core_runs():
     """A step runs in the core, so the front-end needs its Refresh; Give
     Silver's step is finished by the page placement (it gives from the
-    purse of the section that offers it), and Restore is still the
-    terminal's own (STILL_THE_TERMINALS)."""
+    purse of the section that offers it), and Restore has a step but no
+    Refresh of its own."""
     stepped = {k for k, e in more.REGISTRY.items() if e.step is not None}
     refreshed = {k for k, e in more.REGISTRY.items() if e.refresh is not None}
     assert refreshed - stepped == {"give_silver"}

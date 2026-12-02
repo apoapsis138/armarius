@@ -23,7 +23,7 @@ from gui_steps import (
 )
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import familiars as fam
 from ars_magica_manager import storage

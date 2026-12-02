@@ -4,11 +4,8 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from support import menu, wait_until
-from test_list_flows import ListCase, _open
-
 from ars_magica_manager import possessions as pos
-from ars_magica_manager import storage, vis
+from ars_magica_manager import vis
 from ars_magica_manager.models import (
     Character,
     Covenant,
@@ -16,8 +13,6 @@ from ars_magica_manager.models import (
     Possession,
     Saga,
 )
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import FieldsDialog
 
 
 def _saga() -> Saga:
@@ -165,38 +160,3 @@ def test_a_store_whose_keeper_is_gone_falls_back_to_the_covenant():
         ("With Leandro", "character:mag1"),
         ("With Hugo", "character:grog1"),
     ]
-
-
-async def test_give_on_a_vis_store_gives_pawns_to_a_laboratory():
-    saga = _saga()
-    storage.save_saga(saga)
-    case = ListCase(
-        ("covenant", "cov1"),
-        "section-pos-vis_store",
-        "pos-vis_store-list",
-        lambda s: [p for p in s.covenants[0].possessions if p.kind == "vis_store"],
-    )
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 70)) as pilot:
-        workspace, _ = await _open(pilot, app, case)
-        assert workspace.check_action("give", ())
-        assert not workspace.check_action("share_spell", ())
-        await menu(pilot, app, "m", "Give")  # the chosen (only) store
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        dialog = app.screen
-        dialog.query_one("#fld-count").value = "2"
-        dialog.query_one("#fld-to").value = "laboratory:lab1"
-        await pilot.pause()
-        dialog.query_one("#btn-save").press()
-        assert await wait_until(
-            pilot,
-            lambda: (
-                storage.load_saga("test_saga").laboratories[0].raw_vis == {"vim": 2}
-            ),
-        )
-    saved = storage.load_saga("test_saga")
-    assert saved.covenants[0].possessions[0].pawns == 3
-    assert saved.covenants[0].diary[-1].name == "Moved 2 pawns of Vim vis to Tower"
-    assert (
-        saved.laboratories[0].diary[-1].name == "Received 2 pawns of Vim vis from Keep"
-    )

@@ -8,8 +8,7 @@ import os
 import random
 
 import pytest
-from support import everything_saga, wait_until
-from textual.widgets import Tree
+from support import everything_saga
 
 from ars_magica_manager import (
     churches,
@@ -23,7 +22,6 @@ from ars_magica_manager import (
     universities,
 )
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.catalog_filters import Facet
 from ars_magica_manager.commands import (
     Choose,
@@ -38,10 +36,7 @@ from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import Attitude, Neighbour, Reason, Saga
 from ars_magica_manager.rules import dice
-from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION
 from ars_magica_manager.sheets import region as region_sheet
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import WorkspaceScreen
 
 
 def test_new_neighbour_offers_the_kinds_whose_book_is_in_play():
@@ -133,40 +128,6 @@ def test_a_neighbour_keeps_its_standing_through_a_save():
     assert neighbours.kind_of(again).name == "Town"
     again.kind = "gone"
     assert neighbours.kind_of(again).key == "faction"
-
-
-async def test_the_tree_lists_neighbours_and_new_neighbour_opens_the_new_one():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.pause()
-        app.screen.query_one("#saga-list").focus()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-        region = tree.root.children[1]
-        lords = next(
-            n for n in region.children if n.data == (NodeKind.NEIGHBOUR_GROUP, "lords")
-        )
-        assert [n.data for n in lords.children] == [
-            (NodeKind.NEIGHBOUR, "gottfried"),
-            (NodeKind.NEIGHBOUR, "soest"),
-        ]
-        workspace.saga.books_in_play = []  # only factions and threats
-        workspace._run_more("create_neighbour")
-        await pilot.pause()
-        await pilot.press("enter")  # the first kind offered: Faction
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-name")))
-        app.screen.query_one("#fld-name").value = "The Wool Gild"
-        app.screen.query_one("#btn-save").press()
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (view := workspace._neighbour_sheet_view) is not None
-                and view.neighbour.name == "The Wool Gild"
-            ),
-        )
 
 
 def test_the_desktop_lists_neighbours_and_opens_one():
@@ -517,33 +478,6 @@ def test_a_town_shows_its_size_and_rolls_its_fairs_income():
     assert towns.fairs_grid(saga, soest).rows[0][2] == ""
 
 
-async def test_changing_a_neighbours_kind_rebuilds_its_sheet():
-    storage.save_saga(everything_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.pause()
-        app.screen.query_one("#saga-list").focus()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-        node = next(
-            n
-            for n in tree.root.children[1].children
-            if n.data == (NodeKind.NEIGHBOUR_GROUP, "lords")
-        ).children[0]
-        tree.select_node(node)
-        assert await wait_until(
-            pilot, lambda: workspace._neighbour_sheet_view is not None
-        )
-        assert workspace.query("#section-nb-castles")
-        workspace.saga.neighbour("gottfried").kind = "town"
-        workspace._commit(NEIGHBOUR_INFO_SECTION, tree=True)
-        assert await wait_until(
-            pilot, lambda: bool(workspace.query("#section-nb-fairs"))
-        )
-
-
 def test_a_church_grows_its_dominion_as_a_rule_option():
     saga = everything_saga()
     cologne = saga.neighbour("cologne")
@@ -698,50 +632,6 @@ def test_choosing_a_row_of_another_list_shows_its_columns():
     table.setCurrentIndex(table.model().index(0, 0))
     castle = lords.castles_grid(saga, gottfried).rows[0][0]
     assert page.codex.inspector.title.text() == castle
-
-
-async def test_a_name_on_the_sheet_and_go_to_open_the_record_it_names():
-    from ars_magica_manager.forms import go_to as go_to_forms
-    from ars_magica_manager.tui.screens.steps import ChooseScreen
-    from ars_magica_manager.tui.screens.widgets import fact_markup
-
-    saga = everything_saga()
-    coven = saga.neighbour("coven")
-    assert coven is not None
-    coven.ruler = "aeolus"
-    storage.save_saga(saga)
-    facts = region_sheet.neighbour_facts(saga, coven)
-    ruler = next(f for f in facts if f.label == "Ruler or leader")
-    assert (
-        fact_markup(ruler) == "[@click=screen.open_ref('creatures', 'aeolus')]Aeolus[/]"
-    )
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.pause()
-        app.screen.query_one("#saga-list").focus()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        # A click on a name runs open_ref: the record's node is chosen.
-        workspace.action_open_ref("neighbours", "coven")
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (view := workspace._neighbour_sheet_view) is not None
-                and view.neighbour.id == "coven"
-            ),
-        )
-        assert go_to_forms.targets(workspace.saga, coven)
-        workspace.action_go_to()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        await pilot.press("enter")  # its leader, first
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (view := workspace._creature_sheet_view) is not None
-                and view.creature.id == "aeolus"
-            ),
-        )
 
 
 def test_the_desktop_opens_a_name_on_the_page_and_a_link_s_record():

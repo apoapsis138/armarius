@@ -3,11 +3,9 @@ from dataclasses import asdict
 
 import pytest
 from support import strip_markup
-from textual.content import Content
 
 from ars_magica_manager import catalog, storage
 from ars_magica_manager import possessions as pos
-from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.models import (
     GEAR_POINTS,
     POSSESSION_KINDS,
@@ -18,7 +16,6 @@ from ars_magica_manager.models import (
     Possession,
     Saga,
 )
-from ars_magica_manager.tui.screens.forms import _possession_fields
 
 
 def _saga() -> tuple[Saga, Covenant]:
@@ -178,36 +175,6 @@ def test_row_labels_escape_user_text():
     saga, cov = _saga()
     cov.possessions.append(Possession(id="i", kind="item", name="[Bold] Lens"))
     assert _labels(saga, cov, "item")[0].startswith(r"\[Bold] Lens")
-
-
-def test_detail_text_shows_everything_for_a_sanctum_and_renders_emphasis():
-    saga, cov = _saga()
-    cov.possessions.append(
-        Possession(
-            id="o",
-            kind="sanctum",
-            lab_id="lab1",
-            description="Works **all** year, *never* idle.",
-        )
-    )
-    text = pos.detail_text(pos.entries_for_kind(saga, cov, "sanctum")[0])
-    plain = strip_markup(text)
-    for expected in (
-        "Name: Obsidian Crucible",
-        "Owner: Corvinus",
-        "Location: The north tower",
-        "Quality: 4",
-        "Upkeep: 12 Points",
-        "Build Points: 20",
-        "Usage: Standard (2 Seasons)",
-        "A laboratory of this covenant: Obsidian Crucible.",
-        "Description:",
-        "Works all year, never idle.",
-    ):
-        assert expected in plain, expected
-    content = Content.from_markup(text)
-    styled = {(content.plain[s.start : s.end], str(s.style)) for s in content.spans}
-    assert ("all", "b") in styled and ("never", "i") in styled
 
 
 def test_detail_text_omits_empty_optional_fields():
@@ -549,26 +516,3 @@ def test_siege_engines_only_come_expensive_and_points_follow_the_table():
         )
     ]
     assert pos.gear_points(saga, cov) == 16
-
-
-def test_the_weapon_form_offers_every_weapon_type():
-    [types] = [f for f in _possession_fields("weapon", None) if f.key == "gear_type"]
-    assert [value for _, value in types.options] == [
-        "Weapon or shield",
-        "Ballista or light catapult",
-        "Heavy catapult or trebuchet",
-    ]
-
-
-def test_vis_forms_offer_the_fifteen_arts_and_the_four_seasons():
-    fields = {f.key: f for f in _possession_fields("vis_source", None)}
-    assert [v for _, v in fields["art"].options] == [*TECHNIQUES, *FORMS]
-    assert [v for _, v in fields["season"].options] == [
-        "Spring",
-        "Summer",
-        "Autumn",
-        "Winter",
-    ]
-    # A store has no season harvested, and no description.
-    store = {f.key for f in _possession_fields("vis_store", None)}
-    assert "season" not in store and "description" not in store

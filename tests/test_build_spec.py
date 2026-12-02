@@ -73,6 +73,15 @@ def test_the_words_left_are_the_remote_seats_listener_and_the_hosts_chores() -> 
             launch.command(gone)
 
 
+def test_a_bare_start_points_to_the_desktop_app_and_starts_nothing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    main.run([])
+    said = capsys.readouterr().out
+    assert len(said.strip().splitlines()) == 1
+    assert "desktop" in said
+
+
 def test_from_a_checkout_each_word_is_a_python_command() -> None:
     seats = launch.command(launch.SEATS, "--port", "8790")
     assert seats[1:] == ["-m", "ars_magica_manager.remote.serve", "--port", "8790"]

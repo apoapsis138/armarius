@@ -243,7 +243,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "export_saga",
         "x",
         "Export Saga",
-        step=lambda page: export_saga(page.saga, storage.exports_dir(), page.deliver),
+        step=lambda page: export_saga(page.saga, storage.exports_dir()),
         refresh=calculator(),
         places=((NodeKind.SAGA, "Saga Management"),),
         on_record=exports_saga,

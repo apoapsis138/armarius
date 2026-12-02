@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 
 import pytest
-from support import menu, pick_from_menu
 
 from ars_magica_manager import catalog, storage, transfer
 from ars_magica_manager import house_rules as hr
@@ -523,118 +522,6 @@ def test_only_export_files_are_read(tmp_path):
         transfer.read(other)
 
 
-def _node(tree, data):
-    pending = [tree.root]
-    while pending:
-        node = pending.pop()
-        if node.data == data:
-            return node
-        pending.extend(node.children)
-    return None
-
-
-async def test_x_exports_a_character_and_the_saga_imports_it():  # noqa: PLR0915
-    from support import wait_until
-    from textual.widgets import Input, Static, Tree
-
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens import (
-        ConfirmScreen,
-        CsvFilePickerScreen,
-        FieldsDialog,
-        WorkspaceScreen,
-    )
-
-    source = _source()
-    source.id = "test_saga"
-    storage.save_saga(source)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-        # Nothing to export on the saga itself.
-        assert not workspace.check_action("export_record", ())
-        assert await wait_until(
-            pilot, lambda: _node(tree, ("character", "leandro")) is not None
-        )
-        tree.select_node(_node(tree, ("character", "leandro")))
-        assert await wait_until(
-            pilot, lambda: workspace._character_sheet_view is not None
-        )
-        assert workspace.check_action("export_record", ())
-        await menu(pilot, app, "m", "Export")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#fld-file")))
-        dialog = app.screen
-        region = dialog.query_one("#fields-dialog").region
-        assert region.bottom <= 45 and region.right <= 120
-        box = dialog.query_one("#fld-file", Input)
-        # Offered in the exports folder, named for the character.
-        target = storage.exports_dir() / "leandro.amm.json"
-        assert await wait_until(pilot, lambda: box.value == str(target))
-        dialog.query_one("#btn-save").press()
-        assert await wait_until(pilot, lambda: target.is_file())
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        assert transfer.read(target)["name"] == "Leandro"
-
-        # 'I' on the saga imports it back, as a second Leandro.
-        tree.select_node(tree.root)
-        assert await wait_until(pilot, lambda: workspace.selected_kind.value == "saga")
-        await menu(pilot, app, "m", "Import")
-        # One entry per kind: a character's file isn't taken as a covenant.
-        await pick_from_menu(pilot, app, "Covenants")
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, CsvFilePickerScreen)
-        )
-        wrong = app.screen.query_one("#picker-path", Input)
-        wrong.value = str(target)
-        wrong.focus()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        assert len(storage.load_saga("test_saga").characters) == 3
-        await menu(pilot, app, "m", "Import")
-        await pick_from_menu(pilot, app, "Characters")
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, CsvFilePickerScreen)
-        )
-        picker = app.screen
-        # The explorer opens in the exports folder, showing .json files.
-        path_box = picker.query_one("#picker-path", Input)
-        exports = str(storage.exports_dir())
-        assert await wait_until(pilot, lambda: path_box.value == exports)
-        path_box.value = str(target)
-        path_box.focus()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        confirm = app.screen
-        assert await wait_until(
-            pilot,
-            lambda: (
-                "Import Character: Leandro" in str(confirm.query_one(Static).render())
-            ),
-        )
-        await pilot.press("y")
-        assert await wait_until(
-            pilot,
-            lambda: (
-                [c.name for c in storage.load_saga("test_saga").characters].count(
-                    "Leandro"
-                )
-                == 2
-            ),
-        )
-        assert await wait_until(pilot, lambda: app.screen is workspace)
-        labels = []
-        pending = [tree.root]
-        while pending:
-            node = pending.pop()
-            labels.append(str(node.label))
-            pending.extend(node.children)
-        assert sum(1 for label in labels if label.startswith("Leandro")) == 2
-
-
 def test_a_whole_saga_exports_and_imports_every_record(tmp_path):
     source = _source()
     path = transfer.export_saga_to(tmp_path / "all.amm.json", source)
@@ -679,33 +566,6 @@ def test_import_names_the_entry_a_wrong_file_belongs_under(tmp_path):
     refused = import_forms.import_file(saga, "characters", path)
     assert isinstance(refused, Refuse)
     assert "choose A Whole Saga in the Import list" in refused.why
-
-
-async def test_the_terminal_exports_the_saga_from_more():
-    from support import wait_until
-    from textual.widgets import Tree
-
-    from ars_magica_manager.tui.app import ArsMagicaManagerApp
-    from ars_magica_manager.tui.screens import FieldsDialog, WorkspaceScreen
-
-    source = _source()
-    source.id = "test_saga"
-    storage.save_saga(source)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        workspace = app.screen
-        tree = workspace.query_one("#nav-tree", Tree)
-        tree.select_node(tree.root)
-        assert await wait_until(pilot, lambda: workspace.selected_kind.value == "saga")
-        await menu(pilot, app, "m", "Export Saga")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        assert await wait_until(pilot, lambda: bool(app.screen.query("#btn-save")))
-        app.screen.query_one("#btn-save").press()
-        target = storage.exports_dir() / "source_saga.amm.json"
-        assert await wait_until(pilot, lambda: target.is_file())
-        assert transfer.read(target)["kind"] == transfer.SAGA
 
 
 def test_a_laboratory_s_magic_items_follow_its_device_to_its_new_id():

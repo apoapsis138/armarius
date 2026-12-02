@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 #: The settings key the desktop's theme is remembered under, by its name
-#: (the terminal keeps its own Textual theme under "theme").
+#: (not "theme", which older versions kept for the terminal app).
 THEME = "desktop_theme"
 
 

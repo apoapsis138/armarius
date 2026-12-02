@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import atlas, fights, references, saga_content, scenes
 from ars_magica_manager.catalog_filters import (
@@ -88,15 +88,6 @@ def test_an_empty_add_virtue_or_flaw_names_the_side_it_adds(
         assert add is not None
         step = add()
         assert isinstance(step, Choose) and step.empty == said, owner
-
-
-def test_a_spell_picker_over_every_spell_does_not_blame_the_books_in_play() -> None:
-    # It lists every spell whatever its book: empty only when none exist.
-    from ars_magica_manager.tui.screens.pickers import SpellChooserScreen
-
-    assert SpellChooserScreen.EMPTY_MESSAGE == "No spells to choose."
-    source = (ROOT / "forms" / "library.py").read_text(encoding="utf-8")
-    assert "No spells are in play." not in source
 
 
 #: What a menu leaves out: it is a short fixed set, not a list to narrow.

@@ -2,22 +2,8 @@
 adds (or takes) a point, only from +3/+4 (-3/-4), and removing it gives
 the point back."""
 
-from screen_helpers import (
-    _open_section,
-    _saga_with_bare_character,
-    _select_character,
-)
-from support import choose, click_when_shown, shown, strip_markup, wait_until
-from textual.widgets import Select, Static
-
-from ars_magica_manager import storage
 from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import creation_characteristics as cch
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.fields import FieldsDialog
-from ars_magica_manager.tui.screens.prompts import ConfirmScreen
-from ars_magica_manager.tui.screens.steps import ChooseScreen
-from ars_magica_manager.tui.screens.workspace import WorkspaceScreen
 
 
 def _great(key: str = "intelligence") -> VirtueFlawInstance:
@@ -88,77 +74,3 @@ def test_great_on_a_child_counts_from_the_score_before_the_age_modifier():
     assert cch.virtue_refusal(saga, child, _great()) == ""
     cch.apply_virtue(saga, child, _great())
     assert child.characteristics.intelligence == 2
-
-
-def _bare_saga(**scores: int) -> Saga:
-    saga = _saga_with_bare_character()
-    for key, score in scores.items():
-        setattr(saga.characters[0].characteristics, key, score)
-    return saga
-
-
-async def _open_picker(pilot, app) -> ChooseScreen:
-    await _select_character(pilot, app)
-    await _open_section(pilot, app, "section-vf-virtues")
-    await pilot.press("a")
-    assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-    picker = app.screen
-    assert isinstance(picker, ChooseScreen)
-    return picker
-
-
-async def test_taking_great_raises_the_score_and_offers_only_scores_at_three():
-    storage.save_saga(_bare_saga(intelligence=3, strength=4, stamina=2))
-
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _open_picker(pilot, app)
-        await choose(pilot, app, "Great (Characteristic)")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        select = await shown(pilot, "#fld-characteristic", Select)
-        offered = [value for _, value in select._options if isinstance(value, str)]
-        assert offered == ["intelligence", "strength"]
-        select.value = "intelligence"
-        await click_when_shown(pilot, "#btn-save")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-
-    [corvinus] = storage.load_saga("test_saga").characters
-    assert corvinus.characteristics.intelligence == 4
-    assert corvinus.virtues_flaws == [_great()]
-
-
-async def test_great_is_ineligible_with_no_score_at_three():
-    storage.save_saga(_bare_saga(intelligence=2))
-
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        picker = await _open_picker(pilot, app)
-        # Not offered, and marked with why.
-        assert not any(c.value.id == "vf_great_characteristic" for c in picker.choices)
-        marked = [
-            strip_markup(c.label)
-            for c in picker.others
-            if c.value.id == "vf_great_characteristic"
-        ]
-        assert marked and "every Characteristic is refused" in marked[0]
-
-
-async def test_removing_great_gives_the_point_back():
-    saga = _bare_saga(intelligence=4)
-    saga.characters[0].virtues_flaws.append(_great())
-    storage.save_saga(saga)
-
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await _select_character(pilot, app)
-        await _open_section(pilot, app, "section-vf-virtues")
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        message = app.screen.query_one("#confirm-message", Static)
-        assert "Intelligence goes from +4 to +3" in str(message.render())
-        await pilot.press("y")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-
-    [corvinus] = storage.load_saga("test_saga").characters
-    assert corvinus.characteristics.intelligence == 3
-    assert corvinus.virtues_flaws == []

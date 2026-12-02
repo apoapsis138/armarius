@@ -2,7 +2,7 @@
 (forms/markdown.py): each kind renders, the copy rules hold, and what
 paper alone needs is left off. No UI library."""
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import markdown_sheet, viewing
 from ars_magica_manager import print_layout as pl
@@ -94,18 +94,9 @@ def test_export_writes_the_file_in_the_folder(tmp_path):
     assert str(path) in said[0]
 
 
-def test_a_browser_copy_downloads_it_and_a_player_is_not_asked_the_copy(tmp_path):
+def test_a_player_is_not_asked_the_copy(tmp_path):
     saga = _saga()
     viewing.use(viewing.TABLE_VIEWER, saga)
-    got: list[tuple[str, str]] = []
-
-    def deliver(name: str, words: str) -> list[str]:
-        got.append((name, words))
-        return ["downloaded"]
-
-    form = md_forms.export_markdown(saga, saga.covenants[0], tmp_path, deliver)
+    form = md_forms.export_markdown(saga, saga.covenants[0], tmp_path)
     assert isinstance(form, Form)
-    assert [f.key for f in form.fields()] == []
-    assert form.apply({}) == ["downloaded"]
-    assert got[0][0] == "Test Covenant.md"
-    assert not list(tmp_path.iterdir())
+    assert [f.key for f in form.fields()] == ["file"]

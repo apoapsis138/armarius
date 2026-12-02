@@ -1,5 +1,4 @@
 import pytest
-from textual.content import Content
 
 from ars_magica_manager.markup import markdown_text
 
@@ -69,13 +68,6 @@ def test_multi_line_text_and_blank_lines_are_preserved():
     )
 
 
-def test_output_parses_into_the_expected_styled_spans():
-    content = Content.from_markup(markdown_text("a **bold** and *italic* [Tower]"))
-    assert content.plain == "a bold and italic [Tower]"
-    styled = {(content.plain[s.start : s.end], str(s.style)) for s in content.spans}
-    assert styled == {("bold", "b"), ("italic", "i")}
-
-
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
@@ -108,10 +100,3 @@ def test_lines_that_are_not_list_items_stay_as_written(text):
 
 def test_emphasis_never_runs_from_one_list_item_into_the_next():
     assert markdown_text("- a *stray\n- b *pair*") == "• a *stray\n• b [i]pair[/i]"
-
-
-def test_list_output_parses_with_its_strikethrough():
-    content = Content.from_markup(markdown_text("- ~~gone~~ [Tower]"))
-    assert content.plain == "• gone [Tower]"
-    styled = {(content.plain[s.start : s.end], str(s.style)) for s in content.spans}
-    assert styled == {("gone", "s")}

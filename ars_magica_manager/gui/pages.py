@@ -941,8 +941,8 @@ def card_verbs(
     ops: SectionOps, index: int, run: Callable[[Command], None], p: Palette
 ) -> list[QPushButton]:
     """Edit and Delete for the card of row `index`, from its list's `ops`
-    in the core's table (section_verbs.ops_of), so a card offers what the
-    terminal's list does. For a seat that may not change the saga the
+    in the core's table (section_verbs.ops_of), so a card offers what its
+    list's verbs allow. For a seat that may not change the saga the
     table's ops have no verbs, so the card has none."""
     buttons: list[QPushButton] = []
     if ops.edit is not None:
@@ -1582,7 +1582,7 @@ class SagaPage(QWidget):
         for item, button in placed:
             if item.action in HOSTING_ACTIONS:
                 # One Host for Players window starts, stops and manages
-                # hosting either way (gui/hosting.py).
+                # Remote seats (gui/hosting.py).
                 if not any(row[0].objectName() == "hosting" for row in rows):
                     rows.append(self._hosting_row())
                 continue

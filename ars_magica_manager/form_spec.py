@@ -1,12 +1,10 @@
 """What an add/edit form asks for, independent of how it is drawn.
 
 A form is a list of DialogField specs. The builders in the core
-(forms/character.py) and the `_*_fields` builders still in
-tui/screens/forms/ return them; a front-end draws each field and hands back
-what the user typed, and the functions here turn that into the form's
-values: parsing numbers, checking required fields, and deciding which
-fields are shown. The terminal's FieldsDialog (tui/screens/fields.py) and
-the desktop's (gui/forms.py) draw the same specs."""
+(forms/character.py) return them; the desktop (gui/forms.py) draws each
+field and hands back what the user typed, and the functions here turn
+that into the form's values: parsing numbers, checking required fields,
+and deciding which fields are shown."""
 
 from __future__ import annotations
 
@@ -41,9 +39,9 @@ class DialogField:
     value; Delete clears it when `allow_blank`) or "info" (read-only text,
     not returned).
 
-    A "picker" field's chooser comes in two forms: `picker`, the
-    terminal's own screen, and `choose` or `items`, the same choice as the
-    core's command steps (commands.py), which any front-end can draw.
+    A "picker" field's chooser comes in two forms: `picker`, a
+    callable, and `choose` or `items`, the same choice as the core's
+    command steps (commands.py), which a front-end draws.
     """
 
     key: str
@@ -62,9 +60,9 @@ class DialogField:
     #: re-checked as the user edits. A hidden field is left out of the
     #: result and isn't checked.
     show_if: Callable[[dict[str, Any]], bool] | None = None
-    #: A "picker" field's chooser (for the Textual front-end, a screen
-    #: dismissing with the new value, or None to keep the old one) and how
-    #: it shows its value on the button.
+    #: A "picker" field's chooser (a callable giving the new value, or
+    #: None to keep the old one) and how it shows its value on the
+    #: button.
     picker: Callable[[Any], Any] | None = None
     display: Callable[[Any], str] | None = None
     #: Suggested values for other fields when the user changes this one

@@ -33,10 +33,13 @@ def main() -> int:
     # start-up: the data folder is settled before the app's modules load.
     from .. import crash_log, paths
 
-    # As main.py: the data folder is settled, then kept to.
+    # The data folder is settled, then kept to.
     paths.keep_old_default_folder()
     problem = paths.settle_data_dir()
     paths.use_data_dir(paths.data_dir())
+    # Saves made by older versions move from the repo's data/ folder to the
+    # user's data folder, once.
+    moved = [] if problem else paths.move_legacy_data()
     crash_log.start()
     from PySide6.QtWidgets import QApplication
 
@@ -57,8 +60,8 @@ def main() -> int:
     pictures.register_fonts()
     window = MainWindow()
     window.show_title()
-    if problem:
-        window.statusBar().showMessage(problem)
+    if problem or moved:
+        window.statusBar().showMessage(problem or "; ".join(moved))
     fit_to_screen(window, 1400, 900)
     window.show()
     # Once the window is up: a thread of its own asks GitHub, if a day has

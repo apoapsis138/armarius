@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from screen_helpers import _saga_with_bare_laboratory, _sample_saga_with_covenant
+from sagas import _saga_with_bare_laboratory, _sample_saga_with_covenant
 
 from ars_magica_manager.sheets import laboratory as ls
 

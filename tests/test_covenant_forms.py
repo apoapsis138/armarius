@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import books as bk
 from ars_magica_manager import commands, form_spec

@@ -8,7 +8,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import form_spec
 from ars_magica_manager.commands import Choose, Confirm, Form, Refuse

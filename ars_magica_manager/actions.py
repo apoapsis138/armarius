@@ -83,8 +83,7 @@ if TYPE_CHECKING:
 
 
 class NodeKind(StrEnum):
-    """What the selected item of the saga's navigation stands for (in the
-    Textual front-end, a nav-tree node)."""
+    """What the selected item of the saga's navigation stands for."""
 
     SAGA = "saga"
     COVENANT = "covenant"
@@ -490,8 +489,7 @@ EMPTY_WORDS: dict[str, EmptyWords] = _empty_words()
 def empty_sentence(section: str, adds: str = "") -> str:
     """ "No Clauses yet: Add adds the first.": what `section` says with
     no rows, `adds` naming the control that adds one as the front-end
-    shows it (the desktop its button, EmptyWords.button; the terminal its
-    key), or "" where nothing on offer adds one ("No Clauses yet."). A
+    shows it (the desktop its button, EmptyWords.button), or "" where nothing on offer adds one ("No Clauses yet."). A
     second sentence follows, if the section has one. A section with no
     button (EmptyWords.button "") names no control either way."""
     words = EMPTY_WORDS[section]

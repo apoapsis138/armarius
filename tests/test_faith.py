@@ -1,12 +1,7 @@
 """True Faith Score and Faith Points."""
 
-from support import wait_until
-from textual.widgets import Input, Static
-
-from ars_magica_manager import faith, storage
-from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import FieldsDialog, WorkspaceScreen
+from ars_magica_manager import faith
+from ars_magica_manager.models import Character, VirtueFlawInstance
 
 
 def _believer(**background) -> Character:
@@ -51,41 +46,3 @@ def test_in_play_a_higher_score_is_no_mythic_companion_warning():
     assert (
         "saving adds the True Faith Virtue" in faith.faith_warnings(grog, 1, "grog")[0]
     )
-
-
-async def test_edit_warns_but_saves_and_the_sheet_shows_it():
-    believer = _believer(true_faith_score=1)
-    believer.in_creation = True
-    saga = Saga(id="s", name="S", characters=[believer])
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-        tree = app.screen.query_one("#nav-tree")
-        group = next(
-            n for n in tree.root.children if n.data == ("character_group", None)
-        )
-        node = next(n for n in group.children if n.data == ("character", "c1"))
-        tree.select_node(node)
-        await wait_until(pilot, lambda: app.screen._character_sheet_view is not None)
-        await pilot.pause()
-        info = app.screen._character_sheet_view
-        assert "True Faith Score" in str(
-            info.query_one("#char-info-right", Static).render()
-        )
-
-        app.screen._edit_character_info()
-        await wait_until(
-            pilot,
-            lambda: isinstance(app.screen, FieldsDialog) and app.screen.is_mounted,
-        )
-        await pilot.pause()
-        app.screen.query_one("#fld-true_faith_score", Input).value = "2"
-        await pilot.pause()
-        live = str(app.screen.query_one("#fields-live", Static).render())
-        assert "Mythic Companion" in live
-        app.screen.query_one("#btn-save").press()
-        await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-
-        assert storage.load_saga("s").characters[0].background.true_faith_score == 2

@@ -7,20 +7,14 @@ from __future__ import annotations
 import os
 
 import pytest
-from screen_helpers import _sample_saga_with_covenant
-from support import wait_until
-from test_lab_one_season import _find
-from textual.widgets import Button, Input, OptionList, Tree
+from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import commands, storage
+from ars_magica_manager import commands
 from ars_magica_manager.commands import Choose, Form, Picked
 from ars_magica_manager.forms import lab_plan as lab_plan_forms
 from ars_magica_manager.forms.lab_plan import LabPlanForm
 from ars_magica_manager.models import Spell
 from ars_magica_manager.rules import lab_seasons
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.invent_spell import InventSpellScreen
-from ars_magica_manager.tui.screens.steps import ChooseScreen
 
 KNOWN = "spell1"  # Ball of Abysmal Flame, CrIg 20, known to Leandro
 
@@ -135,47 +129,6 @@ def test_a_known_spell_must_be_changed_to_be_invented():
     variant = form.plan_of(_values(form, KNOWN, name="Ball of Lesser Flame"))
     found, work = lab_seasons.work(saga, magus, variant)
     assert found == [] and work is not None
-
-
-async def test_the_terminal_start_from_lists_known_spells_first():
-    saga, _, _ = _saga()
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        await pilot.press("enter")
-        await pilot.pause()
-        ws = app.screen
-        tree = ws.query_one("#nav-tree", Tree)
-        tree.select_node(_find(tree, ("laboratory", "lab1")))
-        await wait_until(pilot, lambda: ws._laboratory_sheet_view is not None)
-        view = ws._laboratory_sheet_view
-        await wait_until(pilot, lambda: view.initial_tab_seen)
-        await wait_until(pilot, lambda: ws._active_section() == "tab-lab-planning")
-        await pilot.press("a")
-        assert await wait_until(
-            pilot, lambda: isinstance(app.screen, InventSpellScreen)
-        )
-        screen = app.screen
-        await wait_until(pilot, lambda: bool(screen.query("#inv-start")))
-        screen.query_one("#inv-start", Button).press()
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ChooseScreen))
-        picker = app.screen
-        await pilot.pause()
-        options = picker.query_one("#choose-list", OptionList)
-        prompts = [
-            str(options.get_option_at_index(i).prompt)
-            for i in range(options.option_count)
-        ]
-        assert any("Known to Leandro" in p for p in prompts[:3])
-        picker.query_one("#picker-search", Input).value = "Abysmal"
-        await pilot.pause()
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: app.screen is screen)
-        await pilot.pause()
-        assert screen.query_one("#inv-name", Input).value == "Ball of Abysmal Flame"
-        assert "Ball of Abysmal Flame" in str(
-            screen.query_one("#inv-start", Button).label
-        )
 
 
 def test_the_desktop_form_fills_from_start_from():

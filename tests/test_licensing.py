@@ -5,13 +5,8 @@ and credits."""
 import json
 
 import pytest
-from support import screen_lines, wait_until
-from textual.widgets import OptionList
 
 from ars_magica_manager import DATA_DIR, ROOT, catalog
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens.help import HelpScreen
-from ars_magica_manager.tui.screens.saga_picker import SagaPickerScreen
 
 #: The attribution statement Atlas Games asks for, word for word.
 ATLAS = (
@@ -53,52 +48,3 @@ def test_notice_names_the_licences_and_trademarks():
     assert "GNU GENERAL PUBLIC LICENSE" in (ROOT / "LICENSE").read_text(
         encoding="utf-8"
     )
-
-
-async def test_saga_picker_footer_shows_help_at_the_right():
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await wait_until(pilot, lambda: isinstance(app.screen, SagaPickerScreen))
-        await wait_until(pilot, lambda: "? Help" in screen_lines(app)[-1])
-        footer = screen_lines(app)[-1]
-        assert footer.index("q Quit") < footer.index("? Help")
-        assert footer.index("? Help") < footer.index("^p palette")
-        # Right-justified: a gap between Quit and Help.
-        assert " " * 10 in footer[footer.index("q Quit") : footer.index("? Help")]
-
-
-async def _open_about(pilot, app) -> None:
-    """? on the saga picker, then Help's About this App (About
-    moved into Help)."""
-    await wait_until(pilot, lambda: isinstance(app.screen, SagaPickerScreen))
-    await pilot.press("question_mark")
-    await wait_until(pilot, lambda: isinstance(app.screen, HelpScreen))
-    topics = app.screen.query_one("#help-topics", OptionList)
-    topics.highlighted = topics.get_option_index("ref:about")
-    await wait_until(pilot, lambda: app.screen.topic_id == "about")
-
-
-async def test_help_holds_about_and_escape_shuts_it():
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(120, 45)) as pilot:
-        await _open_about(pilot, app)
-        await wait_until(
-            pilot,
-            lambda: "Licences, credits and trademarks" in "\n".join(screen_lines(app)),
-        )
-        assert "Armarius v" in "\n".join(screen_lines(app))
-
-        await pilot.press("escape")
-        await wait_until(pilot, lambda: isinstance(app.screen, SagaPickerScreen))
-
-
-async def test_about_shows_the_attribution_further_down():
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 70)) as pilot:
-        await _open_about(pilot, app)
-        page = app.screen.query_one("#help-scroll")
-        await wait_until(pilot, lambda: page.max_scroll_y > 0)
-        page.scroll_end(animate=False)
-        await wait_until(
-            pilot, lambda: "licensed by Trident" in "\n".join(screen_lines(app))
-        )

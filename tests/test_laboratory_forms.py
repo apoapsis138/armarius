@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from screen_helpers import _saga_with_bare_laboratory
+from sagas import _saga_with_bare_laboratory
 
 from ars_magica_manager import commands, form_spec
 from ars_magica_manager.forms import laboratory as lf

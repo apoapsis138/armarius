@@ -7,10 +7,8 @@ from __future__ import annotations
 import os
 
 import pytest
-from support import screen_lines, wait_until
-from textual.widgets import Collapsible, Tree
 
-from ars_magica_manager import connections, storage, world
+from ars_magica_manager import connections, world
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
@@ -28,14 +26,6 @@ from ars_magica_manager.models import (
     Reason,
     Saga,
 )
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import (
-    ConfirmScreen,
-    FieldsDialog,
-    SelectableList,
-    WorkspaceScreen,
-)
-from ars_magica_manager.tui.screens.prompts import MenuScreen
 
 
 def _saga(detail: str = SKETCH) -> Saga:
@@ -193,93 +183,6 @@ def test_promoting_a_sketch_covenant_starts_its_creation():
 
 
 # -- the terminal --
-
-
-async def _open(pilot, app) -> WorkspaceScreen:
-    await pilot.press("enter")
-    assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-    workspace = app.screen
-    tree = workspace.query_one("#nav-tree", Tree)
-
-    def node():
-        stack = [tree.root]
-        while stack:
-            n = stack.pop()
-            if n.data == (NodeKind.COVENANT, "fen"):
-                return n
-            stack.extend(n.children)
-        return None
-
-    assert await wait_until(pilot, lambda: node() is not None)
-    tree.select_node(node())
-    assert await wait_until(
-        pilot,
-        lambda: (
-            (view := workspace._covenant_sheet_view) is not None
-            and view.covenant.id == "fen"
-            and view.initial_tab_seen
-        ),
-    )
-    return workspace
-
-
-async def test_the_terminal_opens_a_sketch_on_its_overview_and_edits_the_chosen_favour():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _open(pilot, app)
-        view = workspace._covenant_sheet_view
-        assert view.tab_ids == [
-            "tab-cov-sketch",
-            "tab-cov-charter",
-            "tab-cov-diary",
-            "tab-secrets",
-        ]
-        text = "\n".join(screen_lines(app))
-        assert "4 (2 named, 2 unnamed)" in text
-        assert "Toward Arnhaven" in text
-        favours = view.query_one("#favours-list", SelectableList)
-        view.query_one("#section-favours", Collapsible).focus_section()
-        await pilot.pause()
-        favours.select_data_index(1)
-        await pilot.pause()
-        await pilot.press("d")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot,
-            lambda: (
-                [f.what for f in storage.load_saga("test_saga").covenants[1].favours]
-                == ["Hid a grog"]
-            ),
-        )
-        await pilot.press("a")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-
-
-async def test_the_terminal_promotes_a_sketch_covenant_to_a_full_sheet():
-    storage.save_saga(_saga())
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 60)) as pilot:
-        workspace = await _open(pilot, app)
-        workspace._covenant_sheet_view.query_one(
-            "#section-cov-info", Collapsible
-        ).focus_section()
-        await pilot.pause()
-        await pilot.press("m")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, MenuScreen))
-        await pilot.press("p")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
-        await pilot.press("y")
-        assert await wait_until(
-            pilot,
-            lambda: (
-                (v := workspace._covenant_sheet_view) is not None
-                and "tab-cov-build" in v.tab_ids
-            ),
-        )
-        saved = storage.load_saga("test_saga").covenants[1]
-        assert (saved.detail, saved.in_creation) == (FULL, True)
 
 
 # -- the desktop --

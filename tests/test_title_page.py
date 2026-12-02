@@ -3,16 +3,10 @@ the terminal's title screen in front of the saga picker."""
 
 from __future__ import annotations
 
-from support import everything_saga, screen_lines, wait_until
+from support import everything_saga
 
 from ars_magica_manager import __version__, settings, storage
 from ars_magica_manager import title_page as tp
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
-from ars_magica_manager.tui.screens import WorkspaceScreen
-from ars_magica_manager.tui.screens.fields import FieldsDialog
-from ars_magica_manager.tui.screens.help import HelpScreen
-from ars_magica_manager.tui.screens.saga_picker import SagaPickerScreen
-from ars_magica_manager.tui.screens.title import TitleScreen, banner
 
 CHANGELOG = """# Changelog
 
@@ -115,103 +109,7 @@ def test_the_only_saga_is_offered_and_a_deleted_one_is_not():
     assert tp.title_page([]).saga_id is None
 
 
-def test_banner_spells_the_name_in_four_rows():
-    rows = banner("Armarius").splitlines()
-    assert len(rows) == 4
-    assert len({len(row) for row in rows}) == 1
-
-
-async def test_the_terminal_opens_on_the_title_page_and_goes_on_to_the_picker():
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        text = "\n".join(screen_lines(app))
-        assert "A saga manager for Ars Magica" in text
-        assert "All Sagas" in text and "Open Saga" not in text
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, SagaPickerScreen))
-
-
-async def test_enter_on_the_title_page_opens_the_saga_opened_last():
-    saga = everything_saga()
-    storage.save_saga(saga)
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        assert saga.name in "\n".join(screen_lines(app))
-        await pilot.press("enter")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, WorkspaceScreen))
-    assert settings.load_settings()[tp.LAST_SAGA] == saga.id
-
-
-async def test_help_from_the_title_page():
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        await pilot.press("question_mark")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, HelpScreen))
-        assert await wait_until(pilot, lambda: app.screen.topic_id == "title-page")
-
-
 def test_learn_leads_to_the_tutorials_and_general_help():
     (learn,) = [c for c in tp.title_page([]).choices if c.key == tp.LEARN]
     assert [c.key for c in learn.then] == [tp.TUTORIAL, tp.HELP]
     assert [c.label for c in learn.then] == ["Tutorials", "General Help"]
-
-
-async def test_learn_then_general_help_opens_help_over_the_picker():
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        await pilot.press("down", "down", "enter")  # All Sagas, New Saga, Learn
-        assert await wait_until(
-            pilot, lambda: "General Help" in "\n".join(screen_lines(app))
-        )
-        await pilot.press("down", "enter")  # Tutorials, General Help
-        assert await wait_until(pilot, lambda: isinstance(app.screen, HelpScreen))
-        assert isinstance(app.screen_stack[-2], SagaPickerScreen)
-
-
-async def test_back_from_learn_lists_the_title_pages_ways_again():
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        await pilot.press("down", "down", "enter", "down", "down", "enter")
-        assert await wait_until(
-            pilot, lambda: "All Sagas" in "\n".join(screen_lines(app))
-        )
-        assert isinstance(app.screen, TitleScreen)
-
-
-async def test_the_title_pages_new_saga_opens_the_new_saga_form_over_the_picker():
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        await pilot.press("down", "enter")  # All Sagas, then New Saga
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        assert "Create a New Saga" in "\n".join(screen_lines(app))
-        assert isinstance(app.screen_stack[-2], SagaPickerScreen)
-        await pilot.press("escape")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, SagaPickerScreen))
-
-
-async def test_the_title_pages_tutorials_opens_start_a_tutorial_over_the_picker():
-    app = ArsMagicaManagerApp()
-    app.show_title = True
-    async with app.run_test(size=(120, 45)) as pilot:
-        assert await wait_until(pilot, lambda: isinstance(app.screen, TitleScreen))
-        await pilot.press("down", "down", "enter")  # All Sagas, New Saga, Learn
-        await pilot.press("enter")  # Tutorials
-        assert await wait_until(pilot, lambda: isinstance(app.screen, FieldsDialog))
-        shown = "\n".join(screen_lines(app))
-        assert "Start a Tutorial" in shown
-        assert "1. Making a Magus (Spring 1220)" in shown
-        assert isinstance(app.screen_stack[-2], SagaPickerScreen)
-        await pilot.press("escape")
-        assert await wait_until(pilot, lambda: isinstance(app.screen, SagaPickerScreen))

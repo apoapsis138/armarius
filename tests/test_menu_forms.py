@@ -7,7 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from screen_helpers import _saga_with_familiar, _sample_saga_with_covenant
+from sagas import _saga_with_familiar, _sample_saga_with_covenant
 
 from ars_magica_manager import commands, deeds, form_spec
 from ars_magica_manager.actions import NodeKind

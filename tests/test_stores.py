@@ -4,7 +4,7 @@ Delete (forms/stores.py), and Give from nobody (giving.py)."""
 
 from __future__ import annotations
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import books as bk
 from ars_magica_manager import giving, stores, viewing

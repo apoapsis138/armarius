@@ -4,7 +4,7 @@ through. Add a spell is the first catalog picker drawn from it."""
 
 from __future__ import annotations
 
-from screen_helpers import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import arts, catalog, commands, models, sourcebooks
 from ars_magica_manager import catalog_filters as cf
