@@ -25,7 +25,7 @@ from typing import Any
 
 from .. import chronicle, host_table, scene_play, scenes
 from .. import sessions as ss
-from ..catalog_filters import KIND
+from ..catalog_filters import KIND, TYPE, Facet
 from ..commands import (
     Choice,
     Choose,
@@ -92,19 +92,49 @@ def _refs_field(
     )
 
 
+#: The actor picker's filter of a character's covenant.
+COVENANT_FACET = "Covenant"
+
+#: The actor picker's filters, in bar order: a character is also
+#: filtered by its type and covenant (a covenant by id, shown by name).
+ACTOR_FILTERS = (
+    Facet(KIND, tuple(scenes.ACTOR_KINDS.values())),
+    Facet(TYPE),
+    Facet(COVENANT_FACET, alphabetical=True),
+)
+
+
+def _actor_choice(saga: Saga, actor: scenes.Actor) -> Choice:
+    facets = [(KIND, actor.kind)]
+    labels = []
+    if actor.character_type:
+        facets.append((TYPE, actor.character_type))
+    covenant = saga.covenant(actor.covenant_id) if actor.covenant_id else None
+    if covenant is not None:
+        facets.append((COVENANT_FACET, covenant.id))
+        labels.append((COVENANT_FACET, covenant.id, covenant.name))
+    return Choice(
+        escape(actor.name),
+        actor.ref,
+        facets=tuple(facets),
+        facet_labels=tuple(labels),
+    )
+
+
 def _choose_actor(saga: Saga, leave_out: set[str]) -> Command:
     """An actor not already listed as the form opened (one added twice
     while it is open is kept once on saving)."""
     return Choose(
         "Choose an Actor",
         lambda: [
-            Choice(escape(name), ref, facets=((KIND, kind),))
-            for kind, name, ref in scenes.actor_choices(saga)
-            if ref not in leave_out
+            _actor_choice(saga, actor)
+            for actor in scenes.actor_choices(saga)
+            if actor.ref not in leave_out
         ],
         Picked,
         empty="Everyone in the saga is listed already.",
         kind=PickerKind.RECORD,
+        filters=ACTOR_FILTERS,
         picker="scene_actor",
     )
 
@@ -132,6 +162,33 @@ def scene_title(existing: Scene | None) -> str:
     return f"Edit the Scene: {escape(existing.title or '(untitled)')}"
 
 
+def _choose_where(saga: Saga) -> Command:
+    """A covenant, a Place or one of its regio levels, filtered by which;
+    listed A-Z, each level under its Place (scenes.Where.sort)."""
+    return Choose(
+        "Choose a Place",
+        lambda: [
+            Choice(
+                escape(where.name),
+                where.value,
+                facets=((KIND, where.kind),),
+                sort=where.sort,
+            )
+            for where in scenes.where_choices(saga)
+        ],
+        Picked,
+        empty="The saga has no covenant or Place yet: type the place's name.",
+        kind=PickerKind.RECORD,
+        filters=(
+            Facet(
+                KIND,
+                (scenes.COVENANTS_KIND, scenes.PLACES_KIND, scenes.LEVELS_KIND),
+            ),
+        ),
+        picker="scene_place",
+    )
+
+
 def _where_fields(saga: Saga, existing: Scene | None) -> list[DialogField]:
     def fills(values: dict[str, Any]) -> dict[str, Any]:
         found = scenes.aura_of(saga, values.get("where"))
@@ -144,9 +201,10 @@ def _where_fields(saga: Saga, existing: Scene | None) -> list[DialogField]:
         DialogField(
             "where",
             "Place",
-            "select",
+            "picker",
             scenes.where_value(existing),
-            options=scenes.where_options(saga),
+            display=lambda value: escape(scenes.where_name(saga, value) or "(gone)"),
+            choose=lambda _current: _choose_where(saga),
             allow_blank=True,
             placeholder="(somewhere else: type it below)",
             fills=fills,
