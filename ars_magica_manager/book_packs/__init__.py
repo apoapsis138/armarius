@@ -63,7 +63,8 @@ PACKS: dict[str, BookPack] = {}
 
 def _finished(key: str, assemble: Callable[..., Builder]) -> Callable[..., Builder]:
     """`assemble`, with the pack's waters, its maps and base pins
-    (pins.py), and what every pack keeps out of its public text."""
+    (pins.py), what every pack keeps out of its public text, and its
+    stories as the app keeps them (builder.settle_stories)."""
 
     @wraps(assemble)
     def finished(*args: Any) -> Builder:
@@ -71,6 +72,7 @@ def _finished(key: str, assemble: Callable[..., Builder]) -> Callable[..., Build
         waters.chart(key, b, *args)
         pins.chart(key, b)
         builder.hide_holdings(b.saga)
+        builder.settle_stories(b.saga)
         return b
 
     return finished
@@ -106,14 +108,16 @@ def data(pack: BookPack) -> dict[str, Any]:
             packs.HOMES: b.homes,
             packs.REPLACES: b.replaces,
         }
-    return {
-        **found,
-        "key": pack.key,
-        "book": pack.book,
-        "source": pack.source,
-        packs.ASSUMPTIONS: assumptions_topic(pack),
-        **extra,
-    }
+    return stable_ids.stable(
+        {
+            **found,
+            "key": pack.key,
+            "book": pack.book,
+            "source": pack.source,
+            packs.ASSUMPTIONS: assumptions_topic(pack),
+            **extra,
+        }
+    )
 
 
 def assumptions_topic(pack: BookPack) -> str:
@@ -158,6 +162,7 @@ from . import (  # noqa: F401
     pins,
     provence,
     rhine,
+    stable_ids,
     stonehenge,
     templates,
     theban,

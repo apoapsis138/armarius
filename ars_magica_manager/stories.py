@@ -230,6 +230,12 @@ def involve(story: Neighbour, link_kind: str, record_id: str) -> None:
         story.links.append(Link(link_kind, record_id))
 
 
+def involve_record(story: Neighbour, record: Any) -> None:
+    """The story Involves `record`, linked as its kind (a place as
+    "places")."""
+    involve(story, _link_kind(record), record.id)
+
+
 def _link_kind(record: Any) -> str:
     """The kind a Link to `record` has: a place is "places"."""
     if isinstance(record, Neighbour) and sites.is_place(record):
@@ -254,7 +260,7 @@ def link_typed_lead(saga: Saga, story: Neighbour) -> None:
         return
     [record] = named
     story.details[LEAD] = _lead_ref(record)
-    involve(story, _link_kind(record), record.id)
+    involve_record(story, record)
 
 
 def is_dormant(record: object) -> bool:

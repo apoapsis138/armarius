@@ -184,20 +184,27 @@ def _sections(data: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _ids(data: dict[str, Any]) -> list[str]:
+    """Every sub-record id a pack holds, in order: a rebuild with nothing
+    changed keeps them all, so it rewrites nothing."""
+    return packs.RANDOM_ID.findall(json.dumps(data, sort_keys=True))
+
+
 def test_every_shipped_pack_is_what_its_module_builds():
     """data/packs holds what book_packs builds, so a fix to a book's module
     can't sit unshipped: rebuild with tools/build_packs.py."""
-    stale = [
-        key
-        for key, pack in book_packs.PACKS.items()
-        if _content(transfer.read(book_packs.path_of(pack)))
-        != _content(json.loads(json.dumps(book_packs.data(pack))))
-    ]
+    stale = []
+    for key, pack in book_packs.PACKS.items():
+        shipped = transfer.read(book_packs.path_of(pack))
+        built = json.loads(json.dumps(book_packs.data(pack)))
+        if _content(shipped) != _content(built) or _ids(shipped) != _ids(built):
+            stale.append(key)
     assert not stale, f"rebuild with tools/build_packs.py: {stale}"
     for overlay in overlays.OVERLAYS.values():
-        shipped = _sections(transfer.read(overlays.path_of(overlay)))
-        built = _sections(json.loads(json.dumps(overlays.data(overlay))))
-        assert shipped == built, overlay.key
+        shipped = transfer.read(overlays.path_of(overlay))
+        built = json.loads(json.dumps(overlays.data(overlay)))
+        assert _sections(shipped) == _sections(built), overlay.key
+        assert _ids(shipped) == _ids(built), overlay.key
 
 
 def test_the_rhine_pack_imports_clean_into_a_new_saga():

@@ -739,6 +739,30 @@ def test_a_story_told_differently_is_the_importer_s_choice():
     assert len(crusade.details["stages"]) == len(story["details"]["stages"])
 
 
+def test_a_story_taken_from_a_pack_names_its_lead_in_the_saga():
+    saga = Saga(id="dst", name="Target")
+    own = Neighbour(id="wolf-here", name="Wolfram", kind="lord")
+    hunt = Neighbour(id="hunt", name="The Hunt", kind="story")
+    saga.neighbours += [own, hunt]
+    data = {
+        "book": "GotF",
+        "saga": {
+            "neighbours": [
+                {"id": "wolf-there", "name": "Wolfram", "kind": "lord"},
+                {
+                    "id": "hunt-there",
+                    "name": "The Hunt",
+                    "kind": "story",
+                    "details": {"lead": "neighbours:wolf-there", "stages": []},
+                },
+            ]
+        },
+        packs.TAKE_STORIES: ["hunt-there"],
+    }
+    packs.after_import(saga, data)
+    assert stories.lead_record(saga, hunt) is own
+
+
 def test_some_people_with_versions_come_in_beside_those_without():
     data = book_packs.data(book_packs.PACKS["antagonists"])
     assert not packs.is_book_of_magi(data)
@@ -795,8 +819,7 @@ def test_the_iceland_pack_holds_vindolanda_with_no_tribunal():
     assert not data["saga"]["tribunals"]
     vindolanda = next(c for c in data["saga"]["covenants"] if c["name"] == "Vindolanda")
     assert vindolanda["place_id"] and not vindolanda["tribunal_id"]
-    # The pack keeps its threats in their old shape; they load as stories.
-    held = [n for n in data["saga"]["neighbours"] if n["kind"] == "threat"]
+    held = [n for n in data["saga"]["neighbours"] if n["kind"] == "story"]
     assert held and all(n["details"].get(stories.DORMANT) for n in held)
 
 
