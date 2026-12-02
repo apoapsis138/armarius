@@ -107,12 +107,15 @@ def first_fields(saga: Saga, existing: Session | None) -> list[DialogField]:
 
 def why_played_is_set(saga: Saga, session: Session | None) -> str | None:
     """Why Played can't be changed by hand on `session`, or None when it
-    can: once a Session has been begun, End Session owns it."""
+    can: once a Session has been begun, End Session owns it. A Session
+    with a Chronicle that reads unplayed (End Session's save lost, or an
+    older save restored) can still be ticked, since nothing else can mark
+    it Played."""
     if session is None:
         return None
     if session.under_way:
         return "This Session is under way: End Session marks it Played."
-    if chronicle.has_chronicle(saga, session):
+    if session.played and chronicle.has_chronicle(saga, session):
         return "This Session has a Chronicle: End Session marked it Played."
     return None
 
@@ -135,12 +138,15 @@ def _played_field(saga: Saga, existing: Session | None) -> DialogField:
 
 def _asks_first(saga: Saga, existing: Session | None, values: dict[str, Any]) -> bool:
     """Whether ticking Played asks first: with the Virtual Tabletop preview
-    on, a Session newly marked Played by hand has no Chronicle."""
+    on, a Session never begun, newly marked Played by hand, has no
+    Chronicle."""
+    if existing is None:
+        return virtual_tabletop.on() and bool(values.get("played"))
     return (
         virtual_tabletop.on()
         and bool(values.get("played"))
-        and not (existing is not None and existing.played)
-        and why_played_is_set(saga, existing) is None
+        and not existing.played
+        and not chronicle.has_chronicle(saga, existing)
     )
 
 
@@ -240,9 +246,10 @@ def _castings(saga: Saga, values: dict[str, Any]) -> list[Casting]:
 def session_form(saga: Saga, existing: Session | None) -> Form:
     """Add (None) or Edit a Session: the first step, whose Next goes on to
     who played whom when a Player is coming (Solo, or with no one coming,
-    it saves straight away)."""
+    it saves straight away). With the Virtual Tabletop preview on, ticking
+    Played on a Session never begun asks first."""
 
-    def go_on(values: dict[str, Any]) -> Form | list[str]:
+    def save_or_cast(values: dict[str, Any]) -> Form | list[str]:
         solo = existing.solo if existing is not None else ss.is_solo(saga)
         coming = _coming(saga, values, solo)
         if solo or not (coming and cast_candidates(saga, coming)):
@@ -256,7 +263,7 @@ def session_form(saga: Saga, existing: Session | None) -> Form:
 
     def apply(values: dict[str, Any]) -> Confirm | Form | list[str]:
         if not _asks_first(saga, existing, values):
-            return go_on(values)
+            return save_or_cast(values)
         which = (
             f"the Session of {escape(ss.when(existing))}"
             if existing is not None
@@ -265,7 +272,7 @@ def session_form(saga: Saga, existing: Session | None) -> Form:
         return Confirm(
             f"Mark {which} played without a Chronicle? It was "
             "never begun, so nothing rolled at the table is kept with it.",
-            lambda: go_on(values),
+            lambda: save_or_cast(values),
             yes_label="Mark Played",
             title="Played",
         )

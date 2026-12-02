@@ -197,7 +197,7 @@ def _solo_tonight() -> tuple[Saga, Session]:
     return saga, saga.sessions[0]
 
 
-def _played_field(saga: Saga, session: Session) -> DialogField:
+def _the_played_field(saga: Saga, session: Session) -> DialogField:
     return next(
         f for f in session_forms.first_fields(saga, session) if f.key == "played"
     )
@@ -207,7 +207,7 @@ def test_played_cannot_be_ticked_while_the_session_is_under_way():
     saga, session = _solo_tonight()
     chronicle.begin(saga, session, by=chronicle.here())
 
-    field = _played_field(saga, session)
+    field = _the_played_field(saga, session)
     assert field.kind == "info"
     assert "End Session" in field.hint
     _answer(session_forms.session_form(saga, session), {"played": True})
@@ -219,15 +219,29 @@ def test_played_cannot_be_unticked_once_the_session_has_ended():
     chronicle.begin(saga, session, by=chronicle.here())
     chronicle.end(saga, session, by=chronicle.here())
 
-    field = _played_field(saga, session)
+    field = _the_played_field(saga, session)
     assert field.kind == "info" and "End Session" in field.hint
     _answer(session_forms.session_form(saga, session), {"played": False})
     assert session.played
 
 
+def test_an_ended_session_left_unplayed_can_still_be_ticked_without_asking():
+    """End Session wrote its Chronicle, but the saga wasn't saved after
+    (or an older save came back): the Session can still be marked Played."""
+    virtual_tabletop.set_on(True)
+    saga, session = _solo_tonight()
+    chronicle.begin(saga, session, by=chronicle.here())
+    chronicle.end(saga, session, by=chronicle.here())
+    session.played = False
+
+    assert _the_played_field(saga, session).kind == "check"
+    assert _answer(session_forms.session_form(saga, session), {"played": True}) == []
+    assert session.played
+
+
 def test_a_session_never_begun_keeps_its_played_tick():
     saga, session = _solo_tonight()
-    assert _played_field(saga, session).kind == "check"
+    assert _the_played_field(saga, session).kind == "check"
     assert _answer(session_forms.session_form(saga, session), {"played": True}) == []
     assert session.played
 
