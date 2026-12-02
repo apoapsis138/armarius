@@ -16,13 +16,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from gui_steps import assert_framed
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView, QWidget
 from test_shows import _begun
 
 from ars_magica_manager import commands, handouts, paths, virtual_tabletop
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import step_dialog
 from ars_magica_manager.gui.handout_page import HandoutWindow
+from ars_magica_manager.gui.handouts_section import handouts_section
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.models import PROCLAMATION, Handout, HandoutPicture, Saga
@@ -53,18 +54,24 @@ def _letter(saga: Saga) -> None:
     ]
 
 
-def _page(saga: Saga, ran: list[commands.Command]) -> SagaContentPage:
+def _page(saga: Saga, ran: list[commands.Command]) -> QWidget:
+    """The Handouts: in the saga page's Chronicle chapter with the Virtual
+    Tabletop preview on, else in Saga Content's Handouts chapter."""
+    if virtual_tabletop.on():
+        shown = handouts_section(saga, SCRIPTORUM, ran.append, lambda *_: None)
+        shown.show()
+        return shown
     page = SagaContentPage(saga, SCRIPTORUM, ran.append)
     page.codex.open_chapter("Handouts")
     return page
 
 
-def _button(page: SagaContentPage, words: str) -> QPushButton:
+def _button(page: QWidget, words: str) -> QPushButton:
     [button] = [b for b in page.findChildren(QPushButton) if b.text().strip() == words]
     return button
 
 
-def _choose_first(page: SagaContentPage) -> None:
+def _choose_first(page: QWidget) -> None:
     for view in page.findChildren(QTableView):
         if view.model().headerData(1, Qt.Orientation.Horizontal) == "Stationery":
             view.selectRow(0)

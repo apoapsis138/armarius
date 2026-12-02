@@ -224,7 +224,7 @@ The gear at the right of the top bar opens the Settings window. It stays open be
   - A record In Creation is drawn on the theme's own drafting page, cooler and ruled. Printed pages stay in Scriptorum.
 - **Sounds** turns the app's sounds on or off.
 - **Reduce motion** stills the pages' movements, the season dial and the seal.
-- **Virtual Tabletop (Preview)**, under Preview, turns on the parts of the Virtual Tabletop built so far: Begin Session, End Session and a Session's [Chronicle](help:chronicle). It's off by default until the Virtual Tabletop is finished in 5.0. Remote seats work without it.
+- **Virtual Tabletop (Preview)**, under Preview, turns on the parts of the Virtual Tabletop built so far: Begin Session, End Session, a Session's [Chronicle](help:chronicle) and the saga page's [Chronicle chapter](help:chronicle-chapter). It's off by default until the Virtual Tabletop is finished in 5.0. Remote seats work without it.
 
 A House theme draws the window, its pages and its windows in its House family's form, with the House's own colours, paper and mark:
 
@@ -285,7 +285,7 @@ Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · L
 # The saga
 <!-- help: saga -->
 
-The saga's page, opened from its card on the Sagas page. It has ten chapters, and opens on the first.
+The saga's page, opened from its card on the Sagas page. It has ten chapters (eleven with the Virtual Tabletop preview on), and opens on the first.
 
 - **The Troupe** gathers the player characters, the covenants the troupe plays and the pages you've bookmarked (see [The Troupe](help:saga-troupe)).
 - **The Covenants** shows its Covenants, Unassigned Characters and Unassigned Laboratories as cards. Each heading ends in a blank card that makes one more (New Covenant, New Character, New Laboratory). A covenant's card shows its aura with its Boons and Hooks counted, the same total its page shows. Each Aura Boon adds 1 (Definitive Edition p. 183).
@@ -297,6 +297,8 @@ The saga's page, opened from its card on the Sagas page. It has ten chapters, an
 - **Seasons** sets the date (Set Date) and opens the seasons played.
 - **Saga Settings** holds its details, its seasons, the content in play (Saga Content's card), its optional rules and its ruling templates (see [Saga Settings](help:saga-settings)).
 - **Saga Management** holds Import, Export Saga, Export Pack and Host for Players.
+
+With the Virtual Tabletop preview on, a **Chronicle** chapter comes before Saga Management, with the Sessions, Scenes, Handouts, Players and Host for Players (see [Chronicle](help:chronicle-chapter)).
 
 A familiar is bound on its magus or in their laboratory.
 
@@ -351,7 +353,7 @@ The chapter is drawn the first time you open it, since a Tribunal pack can bring
 
 The saga page's first chapter, so the characters you play are a click away rather than inside their covenant's People.
 
-- **Next Session**: the next evening of play, with its storyguide, who's coming and who's Away, and who plays whom. Then come the other planned [Sessions](help:tab-content-sessions) and the three played most recently. Saga Management's Sessions adds and changes them.
+- **Next Session**: the next evening of play, with its storyguide, who's coming and who's Away, and who plays whom. Then come the other planned [Sessions](help:tab-content-sessions) and the three played most recently. Saga Management's Sessions adds and changes them (the Chronicle chapter's, with the Virtual Tabletop preview on).
 - **Your Characters**, while you're Playing or sit as a player: the characters you play, those that name you first, then those everyone plays. The Playing button, or `c`, opens the first of them, or the one you last opened from it (see [Jump to your sheet and back](help:guide-my-sheet)).
 - **Player Characters**: every character whose Biographical Detail, in their Description chapter, names their **Player**, or who is **Played by** one of the saga's [players](help:players-access). They're grouped by covenant, the troupe's covenants first, then the others, then those who belong to none. Click one to open their sheet. **Print the Troupe**, under the heading, prints every one of them into one PDF, each from a fresh page with a bookmark of their name (see [Printing a record](help:print-record)).
 - **Stewards**: each Player's stewarded characters, and whether each has a plan for the current season. A [Steward](help:players-access) keeps a character with no Player of its own between Sessions. This isn't shown while the saga has no players.
@@ -1121,7 +1123,7 @@ They become the saga's own spells. See [Import Spells](help:import-spells).
 
 The evenings of play at the table. Planned ones come first, the soonest at the top, with those that have no date yet after the dated ones. Then come the ones played, newest first. A Session need not sit in one season. A slow saga plays several in one season, and a fast one a year or more in one (DE p. 528).
 
-They're in the saga page's **Saga Management** chapter, the storyguide's. Players see the next Session and the recent ones on The Troupe.
+They're in the saga page's **Saga Management** chapter, the storyguide's, or its [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on. Players see the next Session and the recent ones on The Troupe.
 
 **You type:** with **Add** and **Edit**, in two steps. First:
 
@@ -1158,7 +1160,7 @@ A page to read aloud before the next Session, with what happened since the last 
 
 It runs from the saga's date when the last Session was marked Played. With no played Session, it covers the last four seasons.
 
-It's **Previously On** in the saga page's Seasons chapter, or on Saga Management's Sessions. **Print Previously On** there makes a PDF in the Scriptorum style, read as the Player view.
+It's **Previously On** in the saga page's Seasons chapter, or on Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tabletop preview on). **Print Previously On** there makes a PDF in the Scriptorum style, read as the Player view.
 
 Players see it too, as the [Player view](help:player-view) shows it. That leaves out what the world did, since its lines name neighbours they may not know of, and unknown threats and non-player characters' seasons. A chapter's cast names only the characters they know of, with no gap where another went. A storyguide sees all of it, except, with more than one storyguide, another storyguide's records the players don't know of yet. Switch to the Player view to read it aloud safely.
 
@@ -1176,7 +1178,7 @@ One page of the figures the storyguide reaches for during play, for each charact
 - their Personality Traits
 - chosen spells, those with a Mastery score and those ticked **Favourite** in their Known Spells' Mastery form
 
-Choose a Session in Saga Management's Sessions and click **Cast at a Glance**. **Print the Cast** makes a PDF in the Scriptorum style, asking for the paper first and then where to save it.
+Choose a Session in Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tabletop preview on) and click **Cast at a Glance**. **Print the Cast** makes a PDF in the Scriptorum style, asking for the paper first and then where to save it.
 
 **See also:** [Sessions](help:tab-content-sessions)
 
@@ -1205,7 +1207,7 @@ A **Roll request** is the storyguide's call for chosen characters to roll a Char
 
 Every die is rolled on the host's computer, and the host's computer keeps the whole Chronicle in a file beside the saga, Private and Blind rolls included. The host's own window shows only what the host may see, but anyone at that computer could open the file. A saga's backups include its Chronicles. A headless host serves Remote seats as before, but the preview needs a host with the desktop app until 5.0.
 
-Choose a Session in Saga Management's Sessions and click **Begin Session**, **End Session** or **Chronicle**. The preview is turned on in the [Settings window](help:settings-window).
+Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
 **See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows)
 
@@ -1249,7 +1251,7 @@ While a Session is under way, its storyguide can **Show** the players something 
 
 The copies are kept on the host's computer, in a folder beside the saga, never written into the saga, so an Export or a Content pack can't carry them.
 
-To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in Saga Content's Handouts and click **Show**, or choose the Session under way in Sessions and click **Show**. Click **Open** on a Show card to read its copy, in a window of its own with **Close** at its foot, as a picture opens; a written Handout's is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
+To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its copy, in a window of its own with **Close** at its foot, as a picture opens; a written Handout's is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
 
 **See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts)
 
@@ -1313,7 +1315,11 @@ Rolls the season, the year or a project calls for (Advance Season, lab work, exp
 
 Preview: turn on Virtual Tabletop in Settings.
 
-While a Session is under way, the [Chronicle](help:chronicle) is docked on the right of the saga window. It opens when you Begin Session. It sits on a gilt leaf in your theme's own frame. Each roll is a card:
+While a Session is under way, the [Chronicle](help:chronicle) is docked on the right of the saga window. It opens when you Begin Session. It sits on a gilt leaf in your theme's own frame.
+
+At its top, **Now playing** names the Scene playing, or says No Scene playing. For the Session's storyguide it also holds the evening's verbs: **Set Scene**, **Load another…**, **Show** (with a Show for each thing the Scene has to show), **End Scene** and **End Session** (see [Setting and ending a Scene](help:scenes-play)).
+
+Each roll is a card:
 
 - **Who** rolled: the character, in small capitals, and the player in smaller type.
 - **What** it's for, in italic.
@@ -1415,7 +1421,7 @@ The list of Sessions. The Inspector shows the one last clicked: when, its game d
 
 Who can sign in to this saga when you host it, so players join it from Armarius on their own computers. Each player signs in with their name and the passcode you give them. Your own window, the app run on your computer, never asks.
 
-The Players are in the saga page's **Saga Management**, beside **Host for Players** (see [How to host a saga](help:guide-hosting)) and the Sessions. The players you add there are the ones it lets in. To join over the internet from their own copy of Armarius, a Remote seat, a player's passcode needs at least 14 characters, set there. The list says whether each can (**✓ Ready**, or why not). **Issue Invite** on the chosen player opens Host for Players with their Invite (see [Issue Invite](help:issue-invite)).
+The Players are in the saga page's **Saga Management**, beside **Host for Players** (see [How to host a saga](help:guide-hosting)) and the Sessions; with the Virtual Tabletop preview on, all three are in its [Chronicle](help:chronicle-chapter) chapter. The players you add there are the ones it lets in. To join over the internet from their own copy of Armarius, a Remote seat, a player's passcode needs at least 14 characters, set there. The list says whether each can (**✓ Ready**, or why not). **Issue Invite** on the chosen player opens Host for Players with their Invite (see [Issue Invite](help:issue-invite)).
 
 Only the storyguide sees it: your own window, or someone signed in with the Storyguide role. A storyguide joined from a Remote seat doesn't, since who may join is the host's.
 
@@ -1431,7 +1437,7 @@ Leave the Passcode blank when adding someone who only sits at the table. They're
 ### The players
 <!-- help: section-players -->
 
-The list of players, in Saga Management. The Inspector shows the one last clicked. When a player last joined by Remote seat on another version of Armarius than yours, their Remote seat says so, as "4.13.1, not tested with yours". They can still play.
+The list of players, in Saga Management (in the [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on). The Inspector shows the one last clicked. When a player last joined by Remote seat on another version of Armarius than yours, their Remote seat says so, as "4.13.1, not tested with yours". They can still play.
 
 Deleting a player asks first, and counts what loses them: the characters they play or steward, and the planned Sessions they run or come to. Played Sessions keep their name.
 
@@ -1464,7 +1470,7 @@ While the player you sit as has characters, the button is split. "Playing as" an
 
 The saga's **Scenes**, built once and loaded into as many Sessions as you like: one Covenant Scene for every evening of covenant business, not a new one each time. They're the storyguide's prep: players don't see them.
 
-They're under the Sessions in the saga page's **Saga Management**. Choose one to read it in full beside the list.
+They're under the Sessions in the saga page's **Saga Management**, or its [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on. Choose one to read it in full beside the list.
 
 **See also:** [Scenes](help:section-scenes), [A Session's Scenes](help:scenes)
 
@@ -1492,7 +1498,7 @@ Deleting a Scene asks first, and takes it out of the planned Sessions it's loade
 
 The letters, proclamations and pages the players' characters find, written ahead of the Session. They're the storyguide's: players don't see one until you show it to them.
 
-They're in the saga's **Saga Content**, under **Handouts**. Choose one to read it beside the list.
+They're in the saga's **Saga Content**, under **Handouts**, or, with the Virtual Tabletop preview on, in the saga page's [Chronicle](help:chronicle-chapter) chapter. Choose one to read it beside the list.
 
 **See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written)
 
@@ -1549,7 +1555,7 @@ On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show 
 
 Each Session has a page of its own: its date, whether it's planned, under way or played, its game date, its storyguide, who's coming and who's Away, who plays whom, its notes, the Scenes loaded into it and, once it's played, [the evening](help:session-evening).
 
-On Saga Management's Sessions, choose a Session and click **Open**. The page has **Edit**, **Cast at a Glance** and **Print the Cast**, and, with the Virtual Tabletop (Preview) on, **Begin Session**, **End Session** and its **Chronicle**. Its Scenes are under its facts.
+On Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tabletop preview on), choose a Session and click **Open**. The page has **Edit**, **Cast at a Glance** and **Print the Cast**, and, with the Virtual Tabletop (Preview) on, **Begin Session**, **End Session** and its **Chronicle**. Its Scenes are under its facts.
 
 Players read a Session's page as they read the Sessions list, with nothing to change.
 
@@ -1598,9 +1604,11 @@ The players' copies of the saga don't hold the Scenes, their notes or an aura yo
 
 **While a Scene plays,** its aura and realm are where the rolls an aura touches start, and the roller can change them: the casting forms that work out a Casting Score (hedge casting, Galdor, Goetic summoning, divination, spirits), for a character present in the Scene, and a [roll from the sheet](help:sheet-roll) or a Roll request on a Supernatural Ability or hedge Art. A player's forms start on it only when the table was told it. Who is present starts a Roll request's ticks and a [Show](help:chronicle-shows)'s **To**: the players of the characters present. It never limits who may roll or be shown.
 
-On the Session's page, click **Set Scene** or **End Scene**. The banner is a card in the [Chronicle pane](help:chronicle-pane).
+Click **Set Scene** or **End Scene** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The banner is a card in the Chronicle pane.
 
-While a Scene plays, **Now playing** sits at the top of the Chronicle pane for everyone at the Session: the Scene's title and where it is. A place the players know of is a link that opens it, as they may read it. The Session's storyguide also sees there a **Show** for each thing on the Scene's **To show** list that can be shown (a record with a page, or a map), which opens the [Show](help:chronicle-shows) form on it, and **End Scene**.
+While a Scene plays, **Now playing** shows everyone at the Session the Scene's title and where it is. A place the players know of is a link that opens it, as they may read it.
+
+For the Session's storyguide, Now playing holds the evening's verbs in the order they're used, each only while it can be done: **Set Scene**, **Load another…** (a Scene from the library, or a new one, loaded into this Session), **Show**, a **Show** for each thing on the playing Scene's **To show** list that can be shown (a record with a page, or a map), which opens the [Show](help:chronicle-shows) form on it, **End Scene** and **End Session**. With no Scene playing it says "No Scene playing" above them.
 
 **See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle)
 
@@ -1651,7 +1659,7 @@ The app remembers it for each saga on this computer. A player at a Remote seat a
 - **Reveal to the Players** tells them of a record, and a dated line saying so goes in each troupe covenant's Diary. **Hide from the Players** takes it back, and takes that line out. It can also [hide many records](help:mark-unknown) at once.
   Both are in the record's Manage chapter.
 - **The seal** under a record's bookmark ribbon shows which it is. It's an eye in a ring, struck through and inked red while the record is hidden from the players, and plain once it's known. Hover over it to read Hidden or Known, and click it to reveal or hide the record. The troupe's own records have none, and Player view shows none.
-- **The storyguide's alone:** each record's [Secrets](help:tab-secrets), a place's or lord's [Roll Tables](help:tab-nb-tables), Needs You, Saga Management, Saga Settings, the Armarium, the Custodia Mirabilium and the Players list of Saga Content. The books in play, catalogs, House Rules and spells stay on show.
+- **The storyguide's alone:** each record's [Secrets](help:tab-secrets), a place's or lord's [Roll Tables](help:tab-nb-tables), Needs You, Saga Management, Saga Settings, the saga page's Chronicle chapter, the Armarium, the Custodia Mirabilium and the Players list of Saga Content. The books in play, catalogs, House Rules and spells stay on show.
   With Saga Settings hidden, Saga Content's card moves to the top of the saga page's [Compendium](help:saga-compendium), under Content in Play.
 - **Threats:** a threat's stages show only once they've come or been marked. Its clock, its position and what's still to come never show.
 - **Looking Ahead** shows only the dates anyone could know: Tribunal meetings and terms, fairs, aging rolls and your own calendar entries. It never shows a threat's stage, a place's trigger or the world's yearly turn.
@@ -1697,9 +1705,20 @@ Hide from the Players on the saga page's The Region chapter hides a whole list a
 
 **The app works out:** how many records the players know of now would be hidden, shown as you choose. Nothing is deleted. Reveal each one as the troupe learns of it.
 
+# Chronicle
+<!-- help: chronicle-chapter -->
+
+Preview: turn on Virtual Tabletop in Settings.
+
+A chapter of the saga's page, shown while the Virtual Tabletop preview is on (in the [Settings window](help:settings-window)), just before Saga Management. It holds every Session's [Chronicle](help:chronicle) and what the storyguide prepares for them: the [Sessions](help:section-sessions) with Begin Session and Chronicle on each row, the [Scenes](help:section-scenes) library, the written [Handouts](help:section-handouts), then the [Players](help:section-players) and Host for Players. A storyguide joined from a Remote seat reads why who may join is the host's alone, in place of the Players and Host for Players. It's the storyguide's alone, and [Player view](help:player-view) leaves it out.
+
+With the chapter shown, Saga Content has no Handouts chapter and Saga Management holds only import and export.
+
+**See also:** [The Chronicle pane](help:chronicle-pane), [How to host a saga](help:guide-hosting)
+
 # Saga Management
 <!-- help: saga-management -->
 
-A chapter of the saga's page. It holds Import, Export Saga, Export a Cult, Export Pack and Host for Players, each with a line on what it does, then the [Players](help:section-players) and the [Sessions](help:section-sessions). Host for Players opens the [Host for Players](help:host-for-players-window) window, where you host the saga and manage Remote seats. While the saga is hosted, its line says how. It's the storyguide's alone, and [Player view](help:player-view) leaves it out.
+A chapter of the saga's page. It holds Import, Export Saga, Export a Cult, Export Pack and Host for Players, each with a line on what it does, then the [Players](help:section-players) and the [Sessions](help:section-sessions). With the Virtual Tabletop preview on, the Players, the Sessions and Host for Players move to the [Chronicle](help:chronicle-chapter) chapter. Host for Players opens the [Host for Players](help:host-for-players-window) window, where you host the saga and manage Remote seats. While the saga is hosted, its line says how. It's the storyguide's alone, and [Player view](help:player-view) leaves it out.
 
 **See also:** [Import Data](help:import-data), [How to host a saga](help:guide-hosting), [Host for Players](help:host-for-players-window)

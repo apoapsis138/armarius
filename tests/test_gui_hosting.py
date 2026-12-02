@@ -11,9 +11,9 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QTableView
 
-from ars_magica_manager import hosting, players, settings, storage
+from ars_magica_manager import hosting, players, settings, storage, virtual_tabletop
 from ars_magica_manager.commands import (
     Choice,
     Choose,
@@ -168,6 +168,44 @@ def test_the_players_are_in_saga_management_and_invite_from_there() -> None:
     invite.click()
     assert main._hosting is not None and main._hosting.isVisible()
     assert answers.last(InviteDialog).issued.player == "Anna"  # type: ignore[attr-defined]
+
+
+def _player_tables(page: SagaPage) -> list[QTableView]:
+    return [
+        t
+        for t in page.findChildren(QTableView)
+        if t.model() is not None
+        and t.model().headerData(3, t.horizontalHeader().orientation()) == "Remote seat"
+        and t.isVisibleTo(page)
+    ]
+
+
+def _hosting_rows(page: SagaPage) -> list[QPushButton]:
+    return [
+        b
+        for b in page.findChildren(QPushButton)
+        if b.text().strip() in ("Host for Players", "Stop Hosting")
+        and b.isVisibleTo(page)
+    ]
+
+
+@pytest.mark.usefixtures("app")
+def test_with_the_preview_on_players_and_hosting_are_in_the_chronicle_chapter() -> None:
+    virtual_tabletop.set_on(True)
+    desk = _desk()
+    storage.save_saga(desk.saga)
+    main = MainWindow(saga_ids=[desk.saga.id])
+    main.show()
+    main.open_saga(desk.saga.id)
+    page = main.page()
+    assert isinstance(page, SagaPage)
+    page.codex.open_chapter("Saga Management")
+    assert _player_tables(page) == [] and _hosting_rows(page) == []
+    page.codex.open_chapter("Chronicle")
+    assert len(_player_tables(page)) == 1
+    [host] = _hosting_rows(page)
+    host.click()
+    assert main._hosting is not None and main._hosting.isVisible()
 
 
 @pytest.mark.usefixtures("app")

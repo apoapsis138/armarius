@@ -155,8 +155,9 @@ class ChronicleWiring(QObject):
         held = self._held(seat, session)
         fresh = self.pane.book is not held
         table = seat.table(held)
-        self.pane.attach(saga, session, held, player_id, table)
+        # In use first: the pane's Now playing verbs act at it as it draws.
         at_table.use_seat(table)
+        self.pane.attach(saga, session, held, player_id, table)
         if fresh:
             self.pane.set_collapsed(remembered_collapsed())
 

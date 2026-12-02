@@ -56,6 +56,20 @@ from .rules import (
     withdraws_show,
 )
 
+#: The Chronicle pane's Now playing strip, on the Session Under way: where
+#: the verbs that run the evening are set out (forms/now_playing.py).
+NOW_PLAYING = "Now playing"
+_ON_NOW_PLAYING = ((NodeKind.SESSION, NOW_PLAYING),)
+
+#: The saga page's Chronicle chapter, with the Virtual Tabletop preview on.
+CHRONICLE_CHAPTER = "Chronicle"
+#: Host for Players: in Saga Management, or in the Chronicle chapter while
+#: it is shown.
+_HOSTING_PLACES = (
+    (NodeKind.SAGA, "Saga Management"),
+    (NodeKind.SAGA, CHRONICLE_CHAPTER),
+)
+
 
 def _host_for_players(page: Page) -> Command:
     """Host for Players: the saga is hosted for Remote seats, the one way
@@ -112,6 +126,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         ),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=ends_session,
     ),
     MoreAction(
@@ -145,6 +160,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(tree=True),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=shows_at_session,
     ),
     # Show a written Handout, from the Handouts list in Saga content: its
@@ -185,6 +201,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(SESSION_SCENES_SECTION),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=sets_scene,
     ),
     MoreAction(
@@ -195,6 +212,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(SESSION_SCENES_SECTION),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=ends_scene,
     ),
     # What a Player has been Shown, from their row in Players.
@@ -272,7 +290,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Host for Players",
         step=_host_for_players,
         refresh=calculator(),
-        places=((NodeKind.SAGA, "Saga Management"),),
+        places=_HOSTING_PLACES,
         on_record=hosts,
     ),
     MoreAction(
@@ -281,7 +299,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Stop Hosting",
         step=lambda _page: hosting_forms.stop_hosting(),
         refresh=calculator(),
-        places=((NodeKind.SAGA, "Saga Management"),),
+        places=_HOSTING_PLACES,
         on_record=stops_hosting,
     ),
     MoreAction(

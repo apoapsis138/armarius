@@ -1,10 +1,11 @@
-"""The Sessions section of the saga page's Saga Management: the evenings
-of play, planned soonest first then played newest first, with Add, Edit
-and Delete (the core's SectionOps), Open (the Session's own page,
-session_page.py), Cast at a Glance and Print the Cast on
-the chosen row, and Previously On beside them. With the Virtual Tabletop
-(Preview) on, the chosen row also has Begin Session, End Session and its
-Chronicle (the core's forms)."""
+"""The Sessions section of the saga page (Saga Management, or with the
+Virtual Tabletop preview on, the Chronicle chapter): the evenings of play,
+planned soonest first then played newest first, with Add, Edit and Delete
+(the core's SectionOps), Open (the Session's own page, session_page.py),
+Cast at a Glance and Print the Cast on the chosen row, and Previously On
+beside them. With the preview on, the chosen row also has Begin Session and
+its Chronicle (the core's forms); the evening is run, and ended, from the
+Chronicle pane's Now playing."""
 
 from __future__ import annotations
 
@@ -111,8 +112,9 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
 
 
 def chronicle_verbs(saga: Saga, shown: list[Session]) -> list[RowVerb]:
-    """Begin Session, End Session and the Chronicle, each enabled on a row
-    the core allows it for (chronicle.py)."""
+    """Begin Session and the Chronicle, each enabled on a row the core
+    allows it for (chronicle.py). End Session, with the verbs that run the
+    evening, is on the Chronicle pane's Now playing (forms/now_playing.py)."""
 
     return [
         (
@@ -122,15 +124,6 @@ def chronicle_verbs(saga: Saga, shown: list[Session]) -> list[RowVerb]:
             lambda row: (
                 viewing.offers("begin_session")
                 and chronicle.why_not_begin(saga, shown[row], chronicle.here()) is None
-            ),
-        ),
-        (
-            "End Session",
-            "season",
-            lambda row: session_forms.end_session(saga, shown[row]),
-            lambda row: (
-                viewing.offers("close_session")
-                and chronicle.why_not_end(shown[row], chronicle.here(), saga) is None
             ),
         ),
         (

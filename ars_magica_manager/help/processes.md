@@ -1255,7 +1255,7 @@ Confidence and noteworthy deeds stay with each character's End of Session. Marki
 # Host for Players
 <!-- help: host-for-players-window -->
 
-Open it from **Host for Players** in the saga page's **Saga Management** chapter. It's the one place you host the saga and manage who joins. It stays open beside the game, so you can keep playing while it's open.
+Open it from **Host for Players** in the saga page's **Saga Management** chapter, or its [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on. It's the one place you host the saga and manage who joins. It stays open beside the game, so you can keep playing while it's open.
 
 Players join with **Remote seats**: each player runs their own Armarius, which connects over the internet through a tunnel you set up yourself, such as Cloudflare Tunnel. See [How to host for Remote seats](help:guide-hosting-internet).
 
@@ -1266,7 +1266,7 @@ It also shows the host's **six words**, which you read aloud on your group's cal
 ### Players
 <!-- help: remote-seats-players -->
 
-Who may sign in is on the saga page's **Saga Management**, beside the Host for Players button. The [Players](help:section-players) list shows each player's role, the characters they play, and whether they can sign in from a Remote seat (**✓ Ready**, or why not).
+Who may sign in is on the saga page's **Saga Management** (the Chronicle chapter, with the preview on), beside the Host for Players button. The [Players](help:section-players) list shows each player's role, the characters they play, and whether they can sign in from a Remote seat (**✓ Ready**, or why not).
 
 A player's form has a **Plays** tick for each of the troupe's characters, and several players may tick the same one. A passcode needs at least 14 characters (see [Changing or forgetting your passcode](help:join-game-passcode)). Choose a player there and **Issue Invite** to invite them, and this window opens with the Invite.
 
@@ -1394,7 +1394,8 @@ greeting (nothing is asked of GitHub).
   some things may behave oddly." It offers **Update** when yours is the
   older.
 
-On the storyguide's side, the Players list in Saga Management notes a
+On the storyguide's side, the Players list (Saga Management, or the
+Chronicle chapter with the preview on) notes a
 player who last joined on another version, as "4.13.1, not tested with
 yours". Nothing is ever blocked by it.
 
