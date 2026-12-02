@@ -159,10 +159,10 @@ def _west(rhine: Rhine) -> None:
 
     # p. 35.
     w["pulch"] = b.story(
-        "Pulch of Merinita",
+        "Pulch of the Kammerforst",
         kind=THREAT,
         movement=ALONG_A_TRACK,
-        lead="Pulch of Merinita",
+        lead="Pulch",
         involves=[places["central"], places["thuringian_forest"]],
         realm="Magic",
         summary="The folk of Thuringia take Pulch, who haunts the Kammerforst and "

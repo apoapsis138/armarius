@@ -12110,8 +12110,8 @@
         "storyguide_id": ""
       },
       {
-        "id": "pulch_of_merinita",
-        "name": "Pulch of Merinita",
+        "id": "pulch_of_the_kammerforst",
+        "name": "Pulch of the Kammerforst",
         "kind": "story",
         "summary": "The folk of Thuringia take Pulch, who haunts the Kammerforst and punishes wood-thieves and those who harm the trees, for a spirit of the forest.",
         "detail": "Sketch",
@@ -12125,7 +12125,7 @@
           "movement": "Along a track",
           "position": 0,
           "stages": [],
-          "lead": "Pulch of Merinita"
+          "lead": "Pulch"
         },
         "attitudes": [],
         "favours": [],
@@ -12134,13 +12134,13 @@
             "kind": "places",
             "target_id": "central_germany",
             "note": "",
-            "id": "c4e21ce9eec3"
+            "id": "18017e383586"
           },
           {
             "kind": "places",
             "target_id": "the_thuringian_forest",
             "note": "",
-            "id": "db6d3830eda8"
+            "id": "91f274b2df8d"
           }
         ],
         "arms": {},
@@ -12150,7 +12150,7 @@
             "text": "Pulch is a Merinita magus skirting the edge of the Code.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "e21fc28c14ae",
+            "id": "d4f4f592b812",
             "part_of": []
           },
           {
@@ -12158,7 +12158,7 @@
             "text": "Quaesitores may send characters to bring him to account.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "6bb2a8ef44ae",
+            "id": "b648a03cd9e4",
             "part_of": []
           }
         ],
