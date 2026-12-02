@@ -27,7 +27,7 @@ import copy
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from . import chronicle, evening, memberships, threats, viewing, world
+from . import chronicle, evening, memberships, stories, viewing, world
 from .models import Pin, Player, Saga
 from .place_events import diary as place_diary
 from .place_events import tables as place_tables
@@ -172,21 +172,21 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
 
 
 def _hide_threat_futures(view: Saga, held: set[int]) -> None:
-    """A threat as the players learn of it: the stages that have come or
-    been marked, never its antagonist, clock or what is still to come."""
+    """A story as the players learn of it: the stages that have come or
+    been marked, never its lead, clock or what is still to come."""
     for neighbour in view.neighbours:
-        if neighbour.kind != threats.THREAT or id(neighbour) in held:
+        if not stories.is_story(neighbour) or id(neighbour) in held:
             continue
-        stages = threats.stages(neighbour)
-        stages[:] = [s for s in stages if threats.shows_stage(view, neighbour, s)]
+        stages = stories.stages(neighbour)
+        stages[:] = [s for s in stages if stories.shows_stage(view, neighbour, s)]
         details = neighbour.details
-        details.pop("antagonist", None)
-        if not threats.by_date(neighbour):
+        details.pop("lead", None)
+        if not stories.by_date(neighbour):
             # Its position up to the last stage shown, so what has come
             # still has, and no further.
             reached = [s.get("at") or 0 for s in stages]
             details["position"] = min(
-                threats.position(neighbour), max(reached, default=0)
+                stories.position(neighbour), max(reached, default=0)
             )
 
 

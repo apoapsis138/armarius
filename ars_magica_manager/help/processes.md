@@ -1205,24 +1205,24 @@ Open it from **Import** in the saga page's Saga Management chapter, then Spells.
 # Delay or Hasten
 <!-- help: threat-delay -->
 
-Something the troupe did, or failed to do, pushes a threat later or brings it sooner, without editing each stage.
+Something the troupe did, or failed to do, pushes a story moving on its own later or brings it sooner, without editing each stage. A story that waits for the troupe has nothing to delay.
 
-- **A threat moving by fixed dates**: give the seasons later, or below 0 for sooner. Every stage still to come moves by that much. The dates you typed stay as they are, and the threat's Edit shows the delay so far in Delayed by. A stage already marked Happened, Stopped or Turned doesn't move.
-- **A threat moving along a track or an omen count**: give the steps back, or below 0 to move it on. Its position can't go below 0.
+- **A story moving by dates**: give the seasons later, or below 0 for sooner. Every stage still to come moves by that much. The dates you typed stay as they are, and the story's Edit shows the delay so far in Delayed by. A stage already marked as come or kept doesn't move.
+- **A story moving along a track or by an omen count**: give the steps back, or below 0 to move it on. Its position can't go below 0.
 
 **You type:** how far, and why.
 
-**The app works out:** the new dates or position, and a line in the threat's [Diary](help:tab-nb-threat-diary) saying what moved it and why. To undo it, Delay or Hasten again the other way, or Edit the threat.
+**The app works out:** the new dates or position, and a line in the story's [Diary](help:tab-nb-threat-diary) saying what moved it and why. To undo it, Delay or Hasten again the other way, or Edit the story.
 
-**See also:** [A threat](help:tab-nb-threat), [How to set up a threat's clock](help:guide-threat-clock)
+**See also:** [A story](help:tab-nb-story), [How to set up a story's clock](help:guide-threat-clock)
 
 # Take Up the Tale
 <!-- help: take-up-tale -->
 
 The troupe picks a story up again. Each chapter records what the troupe did, met or avoided, dated by season, so the Diary keeps a record of each time.
 
-- **On an open story**, from a covenant's Diary, the Region's [Open Stories](help:section-region-stories) or [Needs You](help:section-attention). The chapter is an entry of its own in the same covenant's Diary, of the category Chapter, naming its story. A story grown into a threat is taken up on the threat instead.
-- **On a threat**, from its page's More or a threat's row on Needs You. The chapter goes in the threat's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
+- **On an open story**, from a covenant's Diary, the Region's [Open Stories](help:section-region-open-stories) or [Needs You](help:section-attention). The chapter is an entry of its own in the same covenant's Diary, of the category Chapter, naming its story. A story grown into a threat is taken up on the threat instead.
+- **On a story of the Region**, such as a threat, from its page's More or its row on Needs You. The chapter goes in the story's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
 - **How the Tale Ended**: marking an open story Resolved asks for its last chapter, on the same form. Cancel leaves it resolved with none.
 
 **You type:** the year and season, this one unless you change it, and what the troupe did. On a story, also give who **Went** and the **Days it took**. Who went is ticked for you from who played whom at the [Session](help:tab-content-sessions) at hand. A threat's chapter asks for neither.
@@ -1255,13 +1255,13 @@ Confidence and noteworthy deeds stay with each character's End of Session. Marki
 # Grow into a Threat
 <!-- help: grow-story -->
 
-An open story the troupe left alone becomes a threat of the Region, a story that grows on its own (see [A threat](help:tab-nb-threat)).
+An open story the troupe left alone becomes one of the Region's Stories, of the kind Threat: a story that grows on its own (see [A story](help:tab-nb-story)).
 
-**You type:** the threat's name (the story's, unless you change it), its antagonist, and how it moves, by fixed dates, a track or an omen count. Say too whether it begins now or waits, dormant, until Begin This Story.
+**You type:** the threat's name (the story's, unless you change it), its antagonist, and its movement, by dates, along a track or by an omen count. Say too whether it begins now or waits, dormant, until Begin This Story.
 
-**The app works out:** the threat, with the story's words as its summary and a link to the covenant whose Diary kept the story. The story is marked **Grown into a threat**, so it leaves Open Stories, and the threat's Diary says where it came from. Add its stages on its page.
+**The app works out:** the threat, a story of the kind Threat, with the open story's words as its In the Saga and a link to the covenant whose Diary kept the story. The story is marked **Grown into a threat**, so it leaves Open Stories, and the threat's Diary says where it came from. Add its stages on its page.
 
-**See also:** [Open Stories](help:section-region-stories), [How to follow a story from its start to a threat](help:guide-story-hook)
+**See also:** [Open Stories](help:section-region-open-stories), [How to follow a story from its start to a threat](help:guide-story-hook)
 
 # Host for Players
 <!-- help: host-for-players-window -->

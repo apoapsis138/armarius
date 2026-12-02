@@ -468,7 +468,7 @@ _Avoid_: World, setting, map
 
 **Neighbour**:
 Anyone or anything of the Region the troupe deals with: a lord, town,
-church, university, faction, threat, place or custom. A lord neighbour is
+church, university, faction, place or custom. A lord neighbour is
 the lordship, not the man: its lands, manors, household and Diary pass from
 holder to holder at an inheritance, and the holder of the day is its ruler.
 Its name may carry the holder's name, and may change with the holder.
@@ -489,20 +489,46 @@ Any company with a will of its own, from a hedge coven to a gild to a
 noble family.
 _Avoid_: Group, organization
 
+**Story** (in the saga):
+One of the saga's tales, kept in the Region apart from its neighbours: a
+record with a story kind, a movement, a lead and stages. Not the piece of
+work of "Building the app" below.
+_Avoid_: Plot, quest, adventure
+
+**Story kind**:
+What sorts a story and gives its stages their words: Tale, Threat or
+Opportunity. A fixed list; a new kind is one more entry.
+_Avoid_: Story type, category
+
+**Tale**:
+A story kind: a story the troupe takes part in. Its lead is Who; a stage
+happens or is resolved otherwise.
+
 **Threat**:
-A story that grows if the troupe leaves it alone, through stages that come
-due by date, along a track, or by an omen count.
+A story kind: a story that grows if the troupe leaves it alone. Its lead
+is the Antagonist; a stage happens, or is stopped or turned. Before
+stories, a threat was a neighbour of its own.
 _Avoid_: Clock, front, villain
 
+**Opportunity**:
+A story kind: a chance that closes if it is not taken. Its lead is
+Offered by; a stage is missed or taken.
+
+**Movement**:
+How a story's stages come: it waits for the troupe, or moves on its own
+by dates, along a track or by an omen count. A story moving on its own
+has a clock, comes due and can be delayed.
+_Avoid_: Speed, pace, "moves by"
+
 **Stage**:
-One step of a threat, with when it comes and the clues that show it.
+One step of a story, with when it comes and the clues that show it.
 
 **Threat clock**:
-A place's trigger tied to a threat: when it comes up and the troupe fails
-it, the threat moves on.
+A place's trigger tied to a story moving along a track or by an omen
+count: when it comes up and the troupe fails it, the story moves on.
 
 **Dormant**:
-Said of a threat the storyguide hasn't begun: it reaches no stage until
+Said of a story the storyguide hasn't begun: it reaches no stage until
 it is begun.
 _Avoid_: Paused, inactive
 

@@ -11,8 +11,8 @@ from ars_magica_manager import (
     connections,
     covenant_diary,
     open_stories,
+    stories,
     story_chapters,
-    threats,
 )
 from ars_magica_manager.commands import Confirm, Form, Refuse, Then
 from ars_magica_manager.forms import diary as diary_forms
@@ -21,7 +21,7 @@ from ars_magica_manager.models import CHAPTER, STORY_EVENT, CovenantDiaryEntry
 from ars_magica_manager.sections import (
     ATTENTION_SECTION,
     COV_DIARY_TAB,
-    REGION_STORIES_SECTION,
+    REGION_OPEN_STORIES_SECTION,
 )
 
 
@@ -134,13 +134,13 @@ def test_a_stage_s_outcome_can_take_a_chapter_not_kept_on_the_stage():
     saga, _covenant, _story = _saga()
     crown = saga.neighbour("crown")
     assert crown is not None
-    ops = threats.stage_ops(saga, crown)
+    ops = stories.stage_ops(saga, crown)
     assert ops.edit is not None
     form = ops.edit(0)
     assert isinstance(form, Form)
     values = {f.key: f.value for f in form.fields()}
     form.apply({**values, "outcome": "Stopped", "chapter": "We drove the cattle home."})
-    assert "chapter" not in threats.stages(crown)[0]
+    assert "chapter" not in stories.stages(crown)[0]
     assert [c.words for c in story_chapters.threat_chapters(crown)] == [
         "Cattle go missing: We drove the cattle home."
     ]
@@ -152,7 +152,7 @@ def test_one_thread_runs_from_the_story_into_its_threat():
     threat = open_stories.grow(
         saga, open_stories.stories(saga)[0], {"name": "The Silence Spreads"}
     )
-    threats.write_chapter(saga, threat, 1220, "Spring", "The valley falls quiet")
+    stories.write_chapter(saga, threat, 1220, "Spring", "The valley falls quiet")
     story_thread = strip_markup(
         "\n".join(story_chapters.story_thread(saga, covenant, story))
     )
@@ -182,7 +182,7 @@ def test_take_up_is_offered_on_an_open_story_s_row_in_each_list():
     covenant.diary.append(CovenantDiaryEntry(1219, "Summer", "Bought a mill"))
     other = len(covenant.diary) - 1
     assert not take_up.offered(saga, COV_DIARY_TAB, other, covenant)
-    assert take_up.offered(saga, REGION_STORIES_SECTION, 0, None)
+    assert take_up.offered(saga, REGION_OPEN_STORIES_SECTION, 0, None)
     row = next(
         i for i, item in enumerate(attention.items(saga)) if item.title == story.name
     )

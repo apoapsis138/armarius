@@ -165,9 +165,7 @@ class NeighbourPage(QWidget):
             self.codex.add(
                 more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)
             )
-        self.codex.add(
-            "Standing" if kind.attitude else "Found Here", "region", self._standing()
-        )
+        self.codex.add(neighbours.standing_title(kind), "region", self._standing())
         for more in (m for m in shown if m.after_standing):
             self.codex.add(
                 more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)

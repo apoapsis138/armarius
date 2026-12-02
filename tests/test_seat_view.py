@@ -38,8 +38,8 @@ LEAKS = {
     "a covenant Diary line about an unknown record": "LEAK-COVDIARY",
     "a place's Diary line about an unknown record": "LEAK-PLACEDIARY",
     "a link to an unknown record": "LEAK-LINK",
-    "a threat's stage to come": "LEAK-STAGE",
-    "a threat's antagonist": "LEAK-ANTAGONIST",
+    "a story's stage to come": "LEAK-STAGE",
+    "a story's lead": "LEAK-LEAD",
     "a season record's line of an unknown character": "LEAK-SEASON",
     "a season record's line of an unknown place's upkeep": "LEAK-UPKEEP",
 }
@@ -74,7 +74,7 @@ def hidden_saga() -> Saga:
     saga.characters[0].links.append(Link("places", "grove", "LEAK-LINK"))
     crown = saga.neighbour("crown")
     assert crown is not None
-    crown.details["antagonist"] = "LEAK-ANTAGONIST"
+    crown.details["lead"] = "LEAK-LEAD"
     crown.details["stages"].append(
         {"title": "LEAK-STAGE", "year": 1300, "season": "Winter"}
     )

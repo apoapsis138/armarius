@@ -39,6 +39,7 @@ ORDER: tuple[str, ...] = (
     "create_familiar",
     "create_tribunal",
     "create_neighbour",
+    "create_story",
     "create_creature",
     "restore",
     "improve",

@@ -547,10 +547,12 @@ def everything_saga() -> Saga:
             Neighbour(
                 id="crown",
                 name="The Hollow Crown",
-                kind="threat",
+                kind="story",
                 links=[Link("creatures", "aeolus", "Carries its messengers")],
                 details={
-                    "antagonist": "A faerie king without a court",
+                    "story_kind": "Threat",
+                    "movement": "By dates",
+                    "lead": "A faerie king without a court",
                     "stages": [
                         {"title": "Cattle go missing", "year": 1219}
                         | {"season": "Spring", "outcome": "Pending"},

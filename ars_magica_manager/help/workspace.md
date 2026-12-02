@@ -707,7 +707,7 @@ What's waiting on you and what's coming, season by season, over the seasons alre
 What in the saga is waiting on the storyguide, gathered from every part of it. Nothing here is kept as a list. Each part of the saga is asked when the list is shown, so a row goes as soon as you deal with it.
 
 - **Revisit**: an open story whose Revisit year has come (marked).
-- **Open story**: every other open Story Event of the troupe's covenants, oldest first (see [Open Stories](help:section-region-stories)).
+- **Open story**: every other open Story Event of the troupe's covenants, oldest first (see [Open Stories](help:section-region-open-stories)).
 - **Describe**: a creation an experiment changed whose experimental effects you haven't described yet. That's a side effect or a special result with no words, or a modified effect that changes nothing the app works out.
   - A spell is opened through a magus who knows it, since its Mastery form holds its effects.
   - An enchanted item's effect is opened through its holder, and a bond power through its familiar.

@@ -21,9 +21,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from . import diaries, neighbours, story_chapters, threats, world
+from . import diaries, neighbours, story_chapters, story_kinds, world
+from . import stories as story_records
 from .commands import Form, SectionOps, notes
-from .form_spec import DialogField
+from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import (
@@ -231,7 +232,21 @@ def grow_form(saga: Saga, row: int) -> Form:
                 required=True,
                 placeholder="e.g. The Salamander's Hunger",
             ),
-            *threats.fields(saga, None)[:2],
+            DialogField(
+                "lead",
+                "Antagonist",
+                "text",
+                "",
+                placeholder="e.g. The Hollow Crown",
+            ),
+            DialogField(
+                "movement",
+                "Movement",
+                "select",
+                story_kinds.BY_DATES,
+                options=pairs(story_kinds.MOVEMENTS),
+                required=True,
+            ),
             DialogField(
                 "dormant",
                 "Begin it now",
@@ -263,12 +278,13 @@ def grow(saga: Saga, story: Story, values: dict[str, Any]) -> Any:
     """Make the threat `story` grows into, from the form's values, and
     mark the story Grown. Returns the threat."""
     entry = story.entry
-    threat = neighbours.add(saga, threats.THREAT, values["name"].strip())
+    threat = neighbours.add(saga, story_kinds.STORY, values["name"].strip())
     threat.summary = entry.details.strip() or entry.name
-    threat.details["antagonist"] = (values.get("antagonist") or "").strip()
-    threat.details["moves"] = values.get("moves") or threats.MOVES[0]
+    threat.details["story_kind"] = story_kinds.THREAT
+    threat.details["lead"] = (values.get("lead") or "").strip()
+    threat.details["movement"] = values.get("movement") or story_kinds.BY_DATES
     if values.get("dormant") == "later":
-        threat.details[threats.DORMANT] = True
+        threat.details[story_records.DORMANT] = True
     threat.links.append(
         Link("covenants", story.covenant.id, f"Grew from its story: {entry.name}")
     )

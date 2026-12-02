@@ -8,12 +8,12 @@ from types import SimpleNamespace
 
 from support import everything_saga
 
-from ars_magica_manager import connections, open_stories, place_events, threats
+from ars_magica_manager import connections, open_stories, place_events, stories
 from ars_magica_manager.forms import diary as diary_forms
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.models import STORY_EVENT, CovenantDiaryEntry
 from ars_magica_manager.seasons import lab_apply
-from ars_magica_manager.sections import REGION_STORIES_SECTION
+from ars_magica_manager.sections import REGION_OPEN_STORIES_SECTION
 
 
 def _saga():
@@ -105,7 +105,7 @@ def test_editing_a_story_keeps_the_threat_it_grew_into():
 
 def test_the_region_s_edit_opens_the_story_s_diary_entry():
     saga, _covenant = _saga()
-    ops = neighbour_forms.region_ops(saga)[REGION_STORIES_SECTION]
+    ops = neighbour_forms.region_ops(saga)[REGION_OPEN_STORIES_SECTION]
     assert ops.add is None and ops.remove is None and ops.edit is not None
     form = ops.edit(0)
     values = {f.key: f.value for f in form.fields()}
@@ -127,16 +127,18 @@ def test_growing_a_story_makes_a_threat_and_marks_it_grown():
     form.apply(
         {
             "name": "The Salamander's Hunger",
-            "antagonist": "A salamander",
-            "moves": "A track",
+            "lead": "A salamander",
+            "movement": "Along a track",
             "dormant": "later",
         }
     )
     threat = saga.neighbour(entry.threat_id)
-    assert threat is not None and threats.is_threat(threat)
+    assert threat is not None and stories.is_story(threat)
+    assert stories.kind(threat).name == "Threat"
+    assert threat.details["lead"] == "A salamander"
     assert threat.name == "The Salamander's Hunger"
     assert threat.summary == "It may want to become his familiar."
-    assert threats.moves(threat) == "A track" and threats.is_dormant(threat)
+    assert stories.movement(threat) == "Along a track" and stories.is_dormant(threat)
     assert threat.links[0].target_id == covenant.id
     assert entry.status == open_stories.GROWN
     assert "A salamander in the lab" not in [

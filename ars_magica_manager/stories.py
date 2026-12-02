@@ -1,38 +1,43 @@
-"""A threat in detail (the core rules, Dies Irae): a story that grows if
-it is left alone. It has an antagonist, a way of moving and an ordered
-list of stages, each with when it comes, the clues that warn of it, and
-what happens if it is ignored, stopped or turned; and the stage it has
-reached is worked out from the date.
+"""A story in detail: a neighbour record of the kind "story" (ADR 0037),
+of a kind (a Tale, a Threat or an Opportunity, story_kinds.KINDS) with
+an optional lead (its Antagonist, who it is Offered by, or Who) and an
+ordered list of stages, each with when it comes, the clues that warn of
+it, and what follows each of its outcomes in its kind's words (a
+Threat's if ignored, stopped or turned; an Opportunity's if missed or
+taken; a Tale's if it happens or is resolved otherwise). Threats keep
+the stages of the core rules and Dies Irae.
 
-A threat moves by fixed dates (each stage has its season and year), or
-along a track or an omen count (each stage comes at a number, and the
-storyguide moves the threat's position). A stage the troupe stopped or
-turned no longer comes; one marked as happened has come whatever the
-date.
+A story waits for the troupe (its stages come only as the storyguide
+marks them), or moves on its own: by dates (each stage has its season
+and year), or along a track or an omen count (each stage comes at a
+number, and the storyguide moves the story's position). A stage kept
+from coming (a threat stopped or turned, an opportunity taken) no longer
+comes; one marked as come (happened, missed) has come whatever the date.
 
-A threat moving by dates can be delayed (or hastened) by a number of
-seasons held on the threat, which moves every stage still to come
+A story moving by dates can be delayed (or hastened) by a number of
+seasons held on the story, which moves every stage still to come
 without editing each one: the dates typed stay as they are. One moving
 along a track can be tied to a place's trigger (place_events), whose
-answer each time it comes moves the threat on or leaves it.
+answer each time it comes moves the story on or leaves it.
 
 Either way its clock shows how far it has come: a segment for each
-stage of a dated threat, filled as each comes, or one for each step of
+stage of a dated story, filled as each comes, or one for each step of
 a track up to its last stage, filled to its position.
 
-A threat can be dormant: a story the storyguide hasn't begun (one left
+A story can be dormant: one the storyguide hasn't begun (one left
 unticked when its pack was imported). It has reached no stage, nothing
 of it comes due, and Begin This Story starts it, its first stage due
 next season at the soonest.
 
-Kept in Neighbour.details: "antagonist", "moves", "position",
-"delay" (seasons), "dormant", "diary" (as a place's) and "stages" (each {"title", "year", "season", "at", "clues",
-"ignored", "stopped", "turned", "outcome"})."""
+Kept in Neighbour.details: "story_kind", "movement", "lead",
+"position", "delay" (seasons), "dormant", "diary" (as a place's) and
+"stages" (each {"title", "year", "season", "at", "clues", its kind's
+words, "outcome"})."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Required, TypedDict, cast
+from typing import Any, Required, TypedDict, TypeIs, cast
 
 from . import diaries, viewing, world
 from .commands import Confirm, Form, SectionOps, notes
@@ -51,22 +56,32 @@ from .models import (
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
 from .sections import STAGES_SECTION
+from .story_kinds import (
+    ALONG_A_TRACK,
+    BY_DATES,
+    BY_OMENS,
+    CAME,
+    DORMANT_STATE,
+    KINDS,
+    MOVEMENTS,
+    MOVING,
+    STORY,
+    WAITING,
+    WAITS,
+    StoryKind,
+    kind_named,
+)
 
-#: The neighbour kind, and the mark of a threat not yet begun.
-THREAT = "threat"
+#: The mark of a story not yet begun.
 DORMANT = "dormant"
 
-#: How a threat moves from one stage to the next.
-MOVES: tuple[str, ...] = ("Fixed dates", "A track", "An omen count")
-
-#: What became of a stage: still to come, come, or kept from coming.
+#: A stage still to come; its kind's outcomes say what became of it.
 PENDING = "Pending"
-OUTCOMES: tuple[str, ...] = (PENDING, "Happened", "Stopped", "Turned")
 
 
 @dataclass(frozen=True)
 class Reached:
-    """The stage a threat has reached (None before its first) and the
+    """The stage a story has reached (None before its first) and the
     next one still to come (None after its last)."""
 
     current: Stage | None
@@ -76,32 +91,54 @@ class Reached:
 # -- the record --
 
 
-def moves(neighbour: Neighbour) -> str:
-    found = neighbour.details.get("moves")
-    return found if found in MOVES else MOVES[0]
+def is_story(record: object) -> TypeIs[Neighbour]:
+    return isinstance(record, Neighbour) and record.kind == STORY
+
+
+def kind(neighbour: Neighbour) -> StoryKind:
+    """The story's kind: a Tale unless it says otherwise."""
+    return kind_named(neighbour.details.get("story_kind"))
+
+
+def movement(neighbour: Neighbour) -> str:
+    """How its stages come: waiting for the troupe unless it says
+    otherwise."""
+    found = neighbour.details.get("movement")
+    return found if found in MOVEMENTS else WAITS
 
 
 def by_date(neighbour: Neighbour) -> bool:
-    return moves(neighbour) == MOVES[0]
+    return movement(neighbour) == BY_DATES
 
 
-def is_threat(record: object) -> bool:
-    return isinstance(record, Neighbour) and record.kind == THREAT
+def moves_on_its_own(neighbour: Neighbour) -> bool:
+    """Whether its stages come by themselves (by dates, along a track or
+    by an omen count) rather than waiting for the troupe."""
+    return movement(neighbour) != WAITS
+
+
+def lead(neighbour: Neighbour) -> str:
+    """Its lead (Antagonist, Offered by, Who) as a name; "" for none."""
+    return str(neighbour.details.get("lead") or "")
 
 
 def is_dormant(record: object) -> bool:
-    """A threat not yet begun."""
-    return (
-        isinstance(record, Neighbour)
-        and record.kind == THREAT
-        and bool(record.details.get(DORMANT))
-    )
+    """A story not yet begun."""
+    return is_story(record) and bool(record.details.get(DORMANT))
+
+
+def state(neighbour: Neighbour) -> str:
+    """ "Waiting", "Moving" or "Dormant": how it stands, for the Region's
+    Stories list."""
+    if is_dormant(neighbour):
+        return DORMANT_STATE
+    return MOVING if moves_on_its_own(neighbour) else WAITING
 
 
 def counts(saga: Saga) -> tuple[int, int]:
-    """How many of the saga's threats are under way, and how many
+    """How many of the saga's stories are under way, and how many
     dormant."""
-    found = [n for n in saga.neighbours if is_threat(n)]
+    found = [n for n in saga.neighbours if is_story(n)]
     dormant = sum(1 for n in found if is_dormant(n))
     return len(found) - dormant, dormant
 
@@ -113,9 +150,9 @@ def stories_text(saga: Saga) -> str:
 
 
 def begin(saga: Saga, neighbour: Neighbour) -> None:
-    """Begin a dormant threat: dated stages move later together, so the
+    """Begin a dormant story: dated stages move later together, so the
     first still to come is due next season at the soonest; a track or
-    omen count starts where it stands."""
+    omen count starts where it stands, and a waiting story waits on."""
     neighbour.details.pop(DORMANT, None)
     if not by_date(neighbour):
         return
@@ -143,7 +180,7 @@ def begin(saga: Saga, neighbour: Neighbour) -> None:
 
 
 def begin_command(saga: Saga, neighbour: Neighbour) -> Confirm:
-    """More's Begin This Story on a dormant threat."""
+    """More's Begin This Story on a dormant story."""
 
     def apply() -> list[str]:
         begin(saga, neighbour)
@@ -167,11 +204,11 @@ DELAY_TITLE = "Delay or Hasten"
 
 
 def delay_form(saga: Saga, neighbour: Neighbour) -> Form:
-    """More's Delay or Hasten on a threat under way: something the troupe
-    did (or failed to do) pushes it later or brings it sooner. A dated
-    threat's stages still to come move by the seasons given; a track's
-    position moves back or on by the steps given. The reason goes into
-    the threat's Diary."""
+    """More's Delay or Hasten on a story moving on its own: something the
+    troupe did (or failed to do) pushes it later or brings it sooner. A
+    dated story's stages still to come move by the seasons given; a
+    track's position moves back or on by the steps given. The reason
+    goes into the story's Diary."""
     dated = by_date(neighbour)
     unit = "Seasons" if dated else "Steps"
 
@@ -196,7 +233,7 @@ def delay_form(saga: Saga, neighbour: Neighbour) -> Form:
                 hint="Every stage still to come moves this many seasons later "
                 "(below 0: sooner)."
                 if dated
-                else "The threat moves back this many steps (below 0: on).",
+                else "The story moves back this many steps (below 0: on).",
             ),
             DialogField(
                 "reason",
@@ -230,7 +267,7 @@ def delay_form(saga: Saga, neighbour: Neighbour) -> Form:
 
 
 def move(saga: Saga, neighbour: Neighbour, by: int, reason: str) -> str:
-    """Push a threat later by `by` (seasons on its dates, or steps back on
+    """Push a story later by `by` (seasons on its dates, or steps back on
     its track; below 0 sooner, or on), with a line in its Diary saying
     why. Returns the line."""
     if by_date(neighbour):
@@ -259,21 +296,23 @@ def position(neighbour: Neighbour) -> int:
 
 
 def delay(neighbour: Neighbour) -> int:
-    """The seasons a dated threat's stages still to come are pushed later
+    """The seasons a dated story's stages still to come are pushed later
     (below 0: brought sooner)."""
     return int(neighbour.details.get("delay") or 0)
 
 
 def tied(neighbour: Neighbour) -> bool:
-    """Whether a place's trigger can move the threat: one moving along a
+    """Whether a place's trigger can move the story: one moving along a
     track or an omen count."""
-    return is_threat(neighbour) and not by_date(neighbour)
+    return (
+        is_story(neighbour) and moves_on_its_own(neighbour) and not by_date(neighbour)
+    )
 
 
 class Stage(TypedDict, total=False):
-    """A stage of a threat's plan: its title, the clues it leaves, what
-    happens if it is ignored, stopped or turned, how it came out, and
-    when it comes (a date, or the threat's position it is reached at).
+    """A stage of a story: its title, the clues it leaves, what follows
+    each of its outcomes in its kind's words, how it came out, and when
+    it comes (a date, or the story's position it is reached at).
     `chapter` is the form's word on what the troupe did, written as a
     chapter and never kept on the stage."""
 
@@ -282,6 +321,10 @@ class Stage(TypedDict, total=False):
     ignored: str
     stopped: str
     turned: str
+    missed: str
+    taken: str
+    happened: str
+    otherwise: str
     outcome: str
     year: int | None
     season: str
@@ -305,7 +348,7 @@ def stage_order(stage: Stage) -> int | None:
 
 
 def stage_when(neighbour: Neighbour, stage: Stage) -> int | None:
-    """When a dated stage comes, its threat's delay counted: a stage
+    """When a dated stage comes, its story's delay counted: a stage
     still to come moves with the delay, one already settled stays."""
     when = stage_order(stage)
     if when is None or (stage.get("outcome") or PENDING) != PENDING:
@@ -329,12 +372,13 @@ def _now(saga: Saga) -> int:
 
 
 def has_come(saga: Saga, neighbour: Neighbour, stage: Stage) -> bool:
-    """Whether `stage` has come: marked as happened, or (still pending)
-    its date or its place on the track reached."""
+    """Whether `stage` has come: marked as come (happened, missed), or
+    (still pending, on a story moving on its own) its date or its place
+    on the track reached."""
     outcome = stage.get("outcome") or PENDING
     if outcome != PENDING:
-        return outcome == "Happened"
-    if is_dormant(neighbour):
+        return outcome in CAME
+    if is_dormant(neighbour) or not moves_on_its_own(neighbour):
         return False
     if by_date(neighbour):
         when = stage_when(neighbour, stage)
@@ -359,7 +403,10 @@ def reached(saga: Saga, neighbour: Neighbour) -> Reached:
 
 
 def when_text(neighbour: Neighbour, stage: Stage) -> str:
-    """ "Winter 1220", or "at 3" on a track; "" when not set."""
+    """ "Winter 1220", or "at 3" on a track; "" when not set, and for a
+    story waiting for the troupe."""
+    if not moves_on_its_own(neighbour):
+        return ""
     if by_date(neighbour):
         year = stage.get("year")
         if year is None:
@@ -376,7 +423,7 @@ def when_text(neighbour: Neighbour, stage: Stage) -> str:
 
 def due(saga: Saga, neighbour: Neighbour) -> tuple[int, str] | None:
     """The next dated stage's date (sortable) and "Title, Winter 1220",
-    for the Region's Threat due; None if no dated stage is to come, and
+    for the Region's Story due; None if no dated stage is to come, and
     for the players, who never see what is still to come."""
     if not viewing.storyguide_reads(neighbour):
         return None
@@ -389,26 +436,41 @@ def due(saga: Saga, neighbour: Neighbour) -> tuple[int, str] | None:
     return when, f"{neighbour.name}, {when_text(neighbour, upcoming)}"
 
 
+def next_text(saga: Saga, neighbour: Neighbour) -> str:
+    """Its next stage and when it comes, "The ford floods, Winter 1220",
+    the title alone for a story waiting for the troupe; "" with none to
+    come, and for the players."""
+    if not viewing.storyguide_reads(neighbour):
+        return ""
+    upcoming = reached(saga, neighbour).next
+    if upcoming is None:
+        return ""
+    return f"{upcoming['title']}, {when_text(neighbour, upcoming)}".rstrip(", ")
+
+
 def facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
     at = reached(saga, neighbour)
+    own = kind(neighbour)
     if not viewing.storyguide_reads(neighbour):
-        # The players learn of a threat's stages as they come, never of
+        # The players learn of a story's stages as they come, never of
         # its clock or what is still to come (viewing.py).
         return [
+            Fact("Kind", own.name),
             Fact(
                 "Stage reached",
                 "none yet" if at.current is None else at.current["title"],
-            )
+            ),
         ]
     found = [
-        Fact("Antagonist", neighbour.details.get("antagonist", "")),
-        Fact("Moves by", moves(neighbour).lower()),
+        Fact("Kind", own.name),
+        Fact(own.lead, lead(neighbour)),
+        Fact("Movement", movement(neighbour).lower()),
     ]
     if is_dormant(neighbour):
         return [*found, Fact("Dormant", "not begun: Begin This Story starts it")]
-    if not by_date(neighbour):
+    if moves_on_its_own(neighbour) and not by_date(neighbour):
         found.append(Fact("Position", str(position(neighbour))))
-    elif delay(neighbour):
+    elif by_date(neighbour) and delay(neighbour):
         found.append(Fact("Delayed", delay_text(delay(neighbour))))
     if words := clock_text(saga, neighbour):
         found.append(Fact("Clock", words))
@@ -417,12 +479,7 @@ def facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
             "Stage reached",
             "none yet" if at.current is None else at.current["title"],
         ),
-        Fact(
-            "Next",
-            "none to come"
-            if at.next is None
-            else f"{at.next['title']}, {when_text(neighbour, at.next)}".rstrip(", "),
-        ),
+        Fact("Next", next_text(saga, neighbour) or "none to come"),
     ]
     return found
 
@@ -440,11 +497,16 @@ FILLED, EMPTY = "■", "□"
 
 
 def clock(saga: Saga, neighbour: Neighbour) -> tuple[int, int] | None:
-    """How far the threat has come, as (filled, segments): a dated
-    threat's stages come, or a track's position up to its last stage.
-    None while it is dormant or has nothing to count, and for the
-    players, who never see a threat's clock (viewing.py)."""
-    if is_dormant(neighbour) or not viewing.storyguide_reads(neighbour):
+    """How far the story has come, as (filled, segments): a dated
+    story's stages come, or a track's position up to its last stage.
+    None while it is dormant, waits for the troupe or has nothing to
+    count, and for the players, who never see a story's clock
+    (viewing.py)."""
+    if (
+        is_dormant(neighbour)
+        or not moves_on_its_own(neighbour)
+        or not viewing.storyguide_reads(neighbour)
+    ):
         return None
     every = stages(neighbour)
     if by_date(neighbour):
@@ -481,40 +543,55 @@ def clock_text(saga: Saga, neighbour: Neighbour) -> str:
 
 
 def fields(_saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
-    """What New Threat and Edit add to the common fields."""
+    """What New Story and Edit Story keep in the story's details: its
+    kind, movement, lead, and where it stands on its track or how far
+    its dates are delayed."""
     d = neighbour.details if neighbour is not None else {}
+    leads = ", ".join(f"{k.lead} ({k.name.lower()})" for k in KINDS.values())
     return [
         DialogField(
-            "antagonist",
-            "Antagonist",
-            "text",
-            d.get("antagonist", ""),
-            placeholder="e.g. The Hollow Crown",
+            "story_kind",
+            "Kind",
+            "select",
+            kind_named(d.get("story_kind")).name,
+            options=pairs(tuple(KINDS)),
+            required=True,
+            hint="; ".join(f"{k.name}: {k.blurb}" for k in KINDS.values()) + ".",
         ),
         DialogField(
-            "moves",
-            "Moves by",
+            "movement",
+            "Movement",
             "select",
-            d.get("moves", MOVES[0]),
-            options=pairs(MOVES),
+            d.get("movement") if d.get("movement") in MOVEMENTS else WAITS,
+            options=pairs(MOVEMENTS),
             required=True,
-            hint="Each stage on its date, or at a number on a track or an omen count.",
+            hint="It waits until you mark its stages, or each stage comes "
+            "on its date, or at a number on a track or an omen count.",
+        ),
+        DialogField(
+            "lead",
+            "Lead",
+            "text",
+            d.get("lead", ""),
+            placeholder="e.g. The Hollow Crown",
+            hint=f"Optional, as its kind calls it: {leads}.",
         ),
         DialogField(
             "position",
             "Position on its track",
             "int",
             d.get("position", 0),
-            hint="For a track or an omen count: where it stands now.",
+            hint="Where it stands now on its track or omen count.",
+            show_if=lambda v: v.get("movement") in (ALONG_A_TRACK, BY_OMENS),
         ),
         DialogField(
             "delay",
             "Delayed by (seasons)",
             "int",
             d.get("delay", 0),
-            hint="For fixed dates: how many seasons later every stage still to "
-            "come arrives (below 0: sooner). The dates entered stay as they are.",
-            show_if=lambda v: v.get("moves") == MOVES[0],
+            hint="How many seasons later every stage still to come arrives "
+            "(below 0: sooner). The dates entered stay as they are.",
+            show_if=lambda v: v.get("movement") == BY_DATES,
         ),
     ]
 
@@ -552,8 +629,10 @@ def state_text(saga: Saga, neighbour: Neighbour, stage: Stage) -> str:
 
 def stages_grid(saga: Saga, neighbour: Neighbour) -> Grid:
     """Each stage in order: when it comes, what became of it, and what
-    happens if it is ignored. The stage reached is marked."""
+    follows if it comes of itself, in its kind's words. The stage
+    reached is marked."""
     at = reached(saga, neighbour)
+    key, label = kind(neighbour).words[0]
     rows = []
     indices: list[int | None] = []
     styles: dict[tuple[int, int], str] = {}
@@ -570,47 +649,53 @@ def stages_grid(saga: Saga, neighbour: Neighbour) -> Grid:
                 stage["title"],
                 when_text(neighbour, stage),
                 state_text(saga, neighbour, stage),
-                stage.get("ignored", ""),
+                str(stage.get(key) or ""),
             ]
         )
     return Grid(
-        ["Stage", "When", "Now", "If ignored"],
+        ["Stage", "When", "Now", label],
         rows,
         indices,
-        "No stages yet: add each step the threat takes, in order.",
+        "No stages yet: add each step the story takes, in order.",
         styles,
         caps=[24, 12, 9, 0],
         stretch=3,
     )
 
 
-#: A stage's words, by key, as the inspector titles them.
-STAGE_WORDS: tuple[tuple[str, str], ...] = (
-    ("clues", "Clues"),
-    ("ignored", "If ignored"),
-    ("stopped", "If stopped"),
-    ("turned", "If turned"),
-)
+def stage_words(neighbour: Neighbour) -> tuple[tuple[str, str], ...]:
+    """A stage's words, by key, as the inspector titles them: its clues,
+    then what follows each outcome in its kind's words."""
+    return (("clues", "Clues"), *kind(neighbour).words)
 
 
 def stage_text(saga: Saga, neighbour: Neighbour, index: int) -> str:
     """The stage at `index` in full, for the desktop's inspector: when it
-    comes and what became of it, then its clues and what happens if it
-    is ignored, stopped or turned, each it has; "" for no such stage."""
+    comes and what became of it, then its clues and what follows each
+    outcome, each it has; "" for no such stage."""
     every = stages(neighbour)
     if not 0 <= index < len(every):
         return ""
     stage = every[index]
-    lines = [
-        f"[$label]When:[/] {escape(when_text(neighbour, stage) or 'not set')}",
-        f"[$label]Now:[/] {escape(state_text(saga, neighbour, stage))}",
-    ]
+    lines = []
+    if moves_on_its_own(neighbour):
+        lines.append(
+            f"[$label]When:[/] {escape(when_text(neighbour, stage) or 'not set')}"
+        )
+    lines.append(f"[$label]Now:[/] {escape(state_text(saga, neighbour, stage))}")
     lines += [
         f"[$label]{title}:[/] {escape(words)}"
-        for key, title in STAGE_WORDS
-        if (words := (stage.get(key) or "").strip())
+        for key, title in stage_words(neighbour)
+        if (words := str(stage.get(key) or "").strip())
     ]
     return "\n".join(lines)
+
+
+def outcomes(neighbour: Neighbour, current: str = "") -> tuple[str, ...]:
+    """What can become of one of its stages: still to come, or its kind's
+    outcomes; and `current` too, kept from before its kind changed."""
+    found = (PENDING, *(o for o, _key in kind(neighbour).outcomes))
+    return found if not current or current in found else (*found, current)
 
 
 def stage_fields(
@@ -633,7 +718,7 @@ def stage_fields(
                 placeholder="(any)",
             ),
         ]
-    else:
+    elif moves_on_its_own(neighbour):
         found.append(
             DialogField(
                 "at",
@@ -643,20 +728,25 @@ def stage_fields(
                 hint="The place on the track, or the omen count, it comes at.",
             )
         )
+    found.append(DialogField("clues", "Clues", "text", s.get("clues", "")))
     found += [
-        DialogField("clues", "Clues", "text", s.get("clues", "")),
-        DialogField("ignored", "If ignored", "text", s.get("ignored", "")),
-        DialogField("stopped", "If stopped", "text", s.get("stopped", "")),
-        DialogField("turned", "If turned", "text", s.get("turned", "")),
+        DialogField(key, label, "text", str(s.get(key) or ""))
+        for key, label in kind(neighbour).words
+    ]
+    outcome = s.get("outcome") or PENDING
+    found += [
         DialogField(
             "outcome",
             "What became of it",
             "select",
-            s.get("outcome") or PENDING,
-            options=pairs(OUTCOMES),
+            outcome,
+            options=pairs(outcomes(neighbour, outcome)),
             required=True,
-            hint="Pending comes on its date; the others say it came or was "
-            "kept from coming.",
+            hint="Pending comes on its date (or waits for you); the others "
+            "say it came or was kept from coming."
+            if moves_on_its_own(neighbour)
+            else "Pending waits for you; the others say it came or was kept "
+            "from coming.",
         ),
         DialogField(
             "chapter",
@@ -670,12 +760,13 @@ def stage_fields(
     return found
 
 
-#: What a stage's outcome makes of it: the field saying what follows.
-CONSEQUENCES: dict[str, str] = {
-    "Happened": "ignored",
-    "Stopped": "stopped",
-    "Turned": "turned",
-}
+def consequence(neighbour: Neighbour, outcome: str) -> str | None:
+    """The stage field saying what follows `outcome`: its kind's, or for
+    an outcome kept from before its kind changed, the kind it came from."""
+    own = kind(neighbour).consequence(outcome)
+    if own is not None:
+        return own
+    return next((key for k in KINDS.values() if (key := k.consequence(outcome))), None)
 
 
 def stage_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
@@ -709,10 +800,10 @@ def stage_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
 
 def record_outcome(saga: Saga, neighbour: Neighbour, stage: Stage) -> str:
     """What a stage marked as come (or kept from coming) does: its
-    consequence, as the stage says it, written in the threat's Diary and
+    consequence, as the stage says it, written in the story's Diary and
     each troupe covenant's, so the troupe sees what follows. Returns it."""
     outcome = stage.get("outcome") or PENDING
-    key = CONSEQUENCES.get(outcome)
+    key = consequence(neighbour, outcome)
     words = str(stage.get(key) or "").strip() if key else ""
     if not words:
         return ""
@@ -731,7 +822,7 @@ def record_outcome(saga: Saga, neighbour: Neighbour, stage: Stage) -> str:
 def write_chapter(
     saga: Saga, neighbour: Neighbour, year: int, season: str, words: str
 ) -> None:
-    """A chapter of the threat's tale, what the troupe did: in its Diary,
+    """A chapter of the story's tale, what the troupe did: in its Diary,
     marked a chapter, and each troupe covenant's as a Chapter naming it."""
     details_list(neighbour, "diary").append(
         {"year": year, "season": season, "text": words, "chapter": True}
@@ -751,6 +842,6 @@ def write_chapter(
 
 TAB = KindTab(
     "Stages",
-    "tab-nb-threat",
+    "tab-nb-story",
     (KindList(STAGES_SECTION, stages_title, stages_grid, stage_ops, stage_text),),
 )

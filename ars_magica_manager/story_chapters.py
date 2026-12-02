@@ -6,7 +6,7 @@ the story's id (`story_id`), given to the story when it is first taken
 up. Take Up the Tale writes one on an open story; resolving a story asks
 for a last chapter, how it ended. A story grown into a threat is taken up
 on the threat instead: its chapters go into the threat's Diary (marked
-chapters) and each troupe covenant's (threats.write_chapter), as does
+chapters) and each troupe covenant's (stories.write_chapter), as does
 what the troupe did when a stage's outcome is recorded.
 
 A story's thread reads its chapters, then the threat it grew into and
@@ -23,7 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import place_events, sessions, threats, world
+from . import place_events, sessions, stories, world
 from .commands import Answer, Command, Confirm, Form, Refuse, notes
 from .form_spec import DialogField, pairs
 from .markup import escape
@@ -435,13 +435,15 @@ def ending_form(saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry) -> Fo
 
 
 def take_up_threat(saga: Saga, threat: Neighbour) -> Command:
-    """Take Up the Tale on a threat: a chapter in its Diary and each
+    """Take Up the Tale on a story: a chapter in its Diary and each
     troupe covenant's."""
-    if not threats.is_threat(threat):
-        return Refuse(TAKE_UP, "Take Up the Tale is for a threat or an open story.")
+    if not stories.is_story(threat):
+        return Refuse(
+            TAKE_UP, "Take Up the Tale is for a story or an open Diary story."
+        )
 
     def apply(values: dict[str, Any]) -> list[str]:
-        threats.write_chapter(
+        stories.write_chapter(
             saga, threat, values["year"], values["season"], values["words"].strip()
         )
         written = len(world.player_covenants(saga))

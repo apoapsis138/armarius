@@ -44,6 +44,7 @@ from .. import (
     sieges,
     stores,
     story_chapters,
+    story_filter,
     teaching,
     troupe,
     viewing,
@@ -98,6 +99,7 @@ from .widgets import (
     scrolling_page,
     serif,
     set_anchor,
+    table_view,
     text,
 )
 
@@ -541,13 +543,13 @@ def group_cards(
 
 
 def _region_facts(saga: Saga, p: Palette, open_neighbour: Open) -> QWidget:
-    """The Region's facts, Threat due with a leaf that opens the threat."""
+    """The Region's facts, Story due with a leaf that opens the story."""
     beside: dict[str, QWidget] = {}
-    threat = region_sheet.due_threat(saga)
-    if threat is not None:
-        leaf = FleuronButton(p, f"Open {threat.name}")
-        leaf.clicked.connect(lambda: open_neighbour(threat.id))
-        beside["Threat due"] = leaf
+    story = region_sheet.due_story(saga)
+    if story is not None:
+        leaf = FleuronButton(p, f"Open {story.name}")
+        leaf.clicked.connect(lambda: open_neighbour(story.id))
+        beside["Story due"] = leaf
     return fact_grid(region_sheet.facts(saga, showing=False), p, 3, beside)
 
 
@@ -612,6 +614,59 @@ def story_card(
     line.addStretch(1)
     card.column.addLayout(line)
     return card
+
+
+def story_list_part(
+    saga: Saga, p: Palette, open_neighbour: Open, new: QWidget | None
+) -> QWidget:
+    """The Region's Stories: their heading, the filter bar (by kind and
+    state) while there are any, a row for each the bar lets through that
+    opens its page, and the New card that adds one."""
+    part = QWidget()
+    column = QVBoxLayout(part)
+    column.setContentsMargins(0, 0, 0, 0)
+    column.setSpacing(M)
+    # The heading (its count follows the filter) and the rows are drawn
+    # again as the bar changes; the bar stays, so its search keeps its place.
+    heading = QWidget()
+    heading_column = QVBoxLayout(heading)
+    heading_column.setContentsMargins(0, 0, 0, 0)
+    column.addWidget(heading)
+    rows = QWidget()
+    rows_column = QVBoxLayout(rows)
+    rows_column.setContentsMargins(0, 0, 0, 0)
+
+    def choose(row: int) -> None:
+        shown = story_filter.shown(saga)
+        if 0 <= row < len(shown):
+            open_neighbour(shown[row].id)
+
+    def fill() -> None:
+        clear_layout(heading_column)
+        heading_column.addWidget(chapter_title(region_sheet.stories_title(saga), p))
+        clear_layout(rows_column)
+        grid = region_sheet.stories_grid(saga)
+        rows_column.addWidget(
+            table_view(grid.table(), p, choose)
+            if grid.rows
+            else text(grid.empty, p["dim"], serif(VALUE, italic=True))
+        )
+
+    if story_filter.every(saga):
+        column.addWidget(
+            page_list_bar(
+                pls.REGION_STORIES,
+                lambda: story_filter.entries(saga),
+                p,
+                lambda _shown: fill(),
+                saga_id=saga.id,
+            )
+        )
+    fill()
+    column.addWidget(rows)
+    if new is not None:
+        column.addWidget(card_grid(with_new([], new)))
+    return part
 
 
 def stories_part(saga: Saga, p: Palette, run: Callable[[Command], None]) -> QWidget:
@@ -728,16 +783,18 @@ def region_chapter(
     run: Callable[[Command], None] = lambda _command: None,
     buttons: Sequence[QWidget] = (),
     follow: Callable[[Ref], None] | None = None,
+    new_story: QWidget | None = None,
 ) -> QWidget:
     """The Region: its Tribunals as cards, ending in the New card that
-    adds one; its facts (Threat due with a leaf that opens the threat),
+    adds one; its facts (Story due with a leaf that opens the story),
     under the Neighbours heading with `buttons` (More's actions on the
     Region) at its right,
     then a line of chips that turns the groups into the Region by place,
     each name a link `follow` opens; the filter bar (page_lists, while
     there are neighbours and the groups show); each group's neighbours
     the bar lets through as cards, and the New card that adds one; then
-    the troupe's open stories."""
+    its Stories (story_list_part, with `new_story`), and the troupe's
+    open stories."""
     facts = _region_facts(saga, p, open_neighbour)
     opened = follow or (
         lambda found: open_neighbour(found.id) if found.kind == "neighbours" else None
@@ -762,6 +819,8 @@ def region_chapter(
     groups, groups_column = holder()
     #: The groups whose every card was asked for.
     every: set[str] = set()
+    # Stories are listed on their own below, never as neighbours.
+    any_neighbours = bool(neighbours.listed(saga.neighbours))
 
     def fill_groups() -> None:
         clear_layout(groups_column)
@@ -780,7 +839,7 @@ def region_chapter(
                     saga, group.key, members, every, p, open_neighbour, fill_groups
                 )
             )
-        if saga.neighbours and not groups_column.count():
+        if any_neighbours and not groups_column.count():
             groups_column.addWidget(
                 text(pls.NOTHING_MATCHES, p["dim"], serif(VALUE, italic=True))
             )
@@ -793,7 +852,7 @@ def region_chapter(
             lambda _shown: fill_groups(),
             saga_id=saga.id,
         )
-        if saga.neighbours
+        if any_neighbours
         else None
     )
 
@@ -812,9 +871,14 @@ def region_chapter(
     parts += [chips, *([bar] if bar is not None else []), groups]
     if new is not None:
         parts.append(card_grid(with_new([], new)))
-    elif not saga.neighbours:
+    elif not any_neighbours:
         parts.append(text("None yet.", p["dim"], serif(VALUE, italic=True)))
-    return scrolling_page(p, *parts, stories_part(saga, p, run))
+    return scrolling_page(
+        p,
+        *parts,
+        story_list_part(saga, p, open_neighbour, new_story),
+        stories_part(saga, p, run),
+    )
 
 
 def creature_card(
@@ -1401,6 +1465,7 @@ class SagaPage(QWidget):
                 run,
                 self._buttons("The Region"),
                 lambda found: self._follow(opens, found),
+                self._new("Stories"),
             ),
         )
         # The Atlas is built when first opened: its maps are large pictures.

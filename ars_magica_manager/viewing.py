@@ -457,6 +457,7 @@ PLAYER_BARRED_ACTIONS: frozenset[str] = frozenset(
         "create_covenant",
         "create_tribunal",
         "create_neighbour",
+        "create_story",
         "create_creature",
         "roll_fair",
         "court_roll",

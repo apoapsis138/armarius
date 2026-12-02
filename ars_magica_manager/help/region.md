@@ -2,15 +2,17 @@
 <!-- help: region -->
 
 The Region is the saga's world beyond the troupe's covenants. It holds
-the Tribunals and the neighbours around them, such as lords, towns, the
-Church and threats. Each neighbour has its attitude toward the troupe.
+the Tribunals and the neighbours around them, such as lords, towns and
+the Church, and the saga's stories. Each neighbour has its attitude
+toward the troupe.
 
 On the saga's page, The Region chapter opens with the Tribunals as
 cards, each opening its own page, and a New card that adds one. Under
 them come the Region's facts, then each group's neighbours as cards with
 their own New card, or the Region [by place](help:tab-region-by-place).
-The covenants are in The Covenants, whether the troupe plays them or
-not.
+Then come its [Stories](help:section-region-stories) and the troupe's
+[Open Stories](help:section-region-open-stories). The covenants are in
+The Covenants, whether the troupe plays them or not.
 
 A group with more than a dozen neighbours shows its first twelve and a
 **Show more** card that draws the rest. A Tribunal book brings hundreds,
@@ -30,8 +32,8 @@ bar over the groups to narrow them.
 - How many neighbours there are, and how many are warm or wary toward
   it.
 - How many other covenants there are.
-- **Threat due** names the threat whose next stage comes soonest.
-  The leaf after it (❧) opens that threat's page.
+- **Story due** names the story whose next stage comes soonest.
+  The leaf after it (❧) opens that story's page.
 
 ## Merge Doubled Records
 <!-- help: merge-doubles -->
@@ -127,16 +129,26 @@ one.
 The gilds, hedge covens, families and other factions of the region
 (the core rules). Add, edit or delete one.
 
-### Threats
-<!-- help: section-region-threats -->
+### Stories
+<!-- help: section-region-stories -->
 
-The stories that grow if left alone (the core rules). Each shows its
-[Clock](help:tab-nb-threat), its next stage and when, and its attitude.
-Add, edit or delete one. A story not yet begun shows as **Dormant**.
-Open it and choose **Begin This Story** in its Manage chapter to start it.
+The saga's stories, apart from its neighbours: each a tale, a threat or
+an opportunity (see [A story](help:tab-nb-story)). A row for each shows
+its kind, its name, its state and its next stage due. Choosing a row
+opens the story's page.
+
+- **Waiting**: it waits for the troupe.
+- **Moving**: it moves on its own, by dates, along a track or by an
+  omen count.
+- **Dormant**: not yet begun. Open it and choose **Begin This Story** on
+  its page to start it.
+
+The filter bar narrows the list by kind and by state, or by a name or
+lead typed. **New Story** adds one, which waits for the troupe until its
+Edit gives it a movement.
 
 ### Open Stories
-<!-- help: section-region-stories -->
+<!-- help: section-region-open-stories -->
 
 Every open Story Event of the troupe's covenants, oldest first. Each
 shows what it concerns, the covenant whose Diary keeps it, and the
@@ -151,8 +163,8 @@ season it arose.
   story's chapters show under its words.
 - The Seasons page's [Needs You](help:section-attention) lists them
   too, those whose Revisit year has come first.
-- **Grow into a Threat** on a story's card makes it a threat of the
-  Region (see [Grow into a Threat](help:grow-story)).
+- **Grow into a Threat** on a story's card makes it one of the Region's
+  Stories, of the kind Threat (see [Grow into a Threat](help:grow-story)).
 
 ### Places
 <!-- help: section-region-places -->
@@ -231,8 +243,9 @@ shows the favours and links that name it.
 <!-- help: neighbour -->
 
 A neighbour is a lord, a town, a church, a university, a faction, a
-threat, a place or a custom of the saga's region. Only its name is
-needed. The rest can be filled in later, or never.
+place or a custom of the saga's region. Only its name is needed. The
+rest can be filled in later, or never. A story is kept apart from the
+neighbours, under the Region's [Stories](help:section-region-stories).
 
 **New Neighbour** asks for its kind first, offering the kinds whose
 book is in play. Show everything lists the others, with the book each
@@ -246,7 +259,6 @@ needs. Then comes a plain form:
   - a university's kind and fees (see [A university](help:tab-nb-studium))
   - a faction's kind, how it decides, its members, rules, wants and
     offers (see [A faction](help:tab-nb-faction))
-  - a threat's antagonist and how it moves (see [A threat](help:tab-nb-threat))
   - a place's aura, tethers and gazetteer (see [A place](help:tab-nb-place))
   - a custom's rules (see [A custom](help:tab-nb-custom))
 - **Summary**: a paragraph on who they are and what they want.
@@ -1472,53 +1484,69 @@ What befell the lord and their lands, season by season:
 It works as a place's [Diary](help:section-nb-place-diary) does. Add,
 edit or delete an entry.
 
-# A threat
-<!-- help: tab-nb-threat -->
+# A story
+<!-- help: tab-nb-story -->
 
-A threat is a story that grows if the troupe leaves it alone, such as a
-faerie king gathering a court, a plague or a heresy. New Threat and Edit
-record its antagonist and how it moves:
+A story is one of the saga's tales, kept in the Region's
+[Stories](help:section-region-stories), apart from its neighbours. Its
+**kind** sorts it and gives its stages their words:
 
-- by **fixed dates**, each stage with its season and year
-- along **a track** or **an omen count**, each stage at a number. Edit
-  moves the threat's position.
+- **Tale**: a story the troupe takes part in. Its lead is **Who**; a
+  stage either happens or is resolved otherwise.
+- **Threat**: a story that grows if left alone, such as a faerie king
+  gathering a court, a plague or a heresy. Its lead is the
+  **Antagonist**; a stage happens, or the troupe stops or turns it.
+- **Opportunity**: a chance that closes if it is not taken. Its lead is
+  **Offered by**; a stage is missed or taken.
+
+New Story asks only its name; Edit Story asks its kind, its
+**movement** and its lead, and In the Saga, what it is and how it
+touches the troupe. Its movement says how its stages come:
+
+- **Waits for the troupe**: nothing comes of itself. Its stages come as
+  the troupe meets them.
+- **By dates**: each stage with its season and year.
+- **Along a track** or **by an omen count**: each stage at a number.
+  Edit moves the story's position.
+
+A save from before stories keeps each threat as a story of the kind
+Threat, moving as it did, its antagonist the lead.
 
 Its **Stages** shows the stage it has reached and the next to come,
 worked out from the saga's date or its position. The Region's facts
-name the threat whose next stage is due soonest.
+name the story whose next stage is due soonest.
 
-Its **Clock** shows how far it has come, as filled squares (■■■□□ 3 of
-5). A dated threat has one for each stage, filled as each comes. A
-track has one for each step up to its last stage, filled to its
-position. The threat's page, its card on the Region and its lines on
-Ahead show it.
+Its **Clock** shows how far a moving story has come, as filled squares
+(■■■□□ 3 of 5). A dated story has one for each stage, filled as each
+comes. A track has one for each step up to its last stage, filled to
+its position. The story's page and its lines on Ahead show it.
 
-A threat moving along a track can be moved by a place's
+A story moving along a track can be moved by a place's
 [trigger](help:section-nb-triggers). Each time the trigger comes, its
-season asks whether the troupe **failed** it, and the threat moves on,
+season asks whether the troupe **failed** it, and the story moves on,
 or **kept** it, and it stays. See
-[How to set up a threat's clock](help:guide-threat-clock).
+[How to set up a story's clock](help:guide-threat-clock).
 
 **Take Up the Tale**
-(a button on the threat's page)
+(a button on the story's page)
 writes a chapter of what the troupe did, met or avoided. It goes in the
-threat's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
-A threat grown from a story names it under **Grew from**, a link to the
-covenant whose Diary keeps it. See [Take Up the Tale](help:take-up-tale).
+story's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
+A story grown from an open story names it under **Grew from**, a link to
+the covenant whose Diary keeps it. See [Take Up the Tale](help:take-up-tale).
 
-**Delay or Hasten**, in the threat's More, pushes it later or brings it
-sooner when something the troupe did changes it.
+**Delay or Hasten**, in the More of a story moving on its own, pushes it
+later or brings it sooner when something the troupe did changes it.
 
-- A dated threat's stages still to come all move by the seasons you
+- A dated story's stages still to come all move by the seasons you
   give. The dates typed stay as they are, and Edit shows the delay so
   far.
 - A track's position moves back or on.
 - The reason goes in its [Diary](help:tab-nb-threat-diary).
 
-A threat can be **dormant**, a story the storyguide hasn't begun, such
-as one left unticked when its pack was imported. It reaches no stage,
+A story can be **dormant**, one the storyguide hasn't begun, such as
+one left unticked when its pack was imported. It reaches no stage,
 nothing of it comes due, and the Tribunal sheet counts it under
-**Stories**. **Begin This Story**, in the threat's More, starts it.
+**Stories**. **Begin This Story**, in the story's More, starts it.
 
 - Dated stages move later together, so the first still to come is due
   next season at the soonest.
@@ -1526,27 +1554,27 @@ nothing of it comes due, and the Tribunal sheet counts it under
 
 Its [Roll Tables](help:tab-nb-tables) say how the stage it has reached
 shows itself this season. A row rolled is written in its Diary with the
-stage it colours. A roll never moves the threat. Its clock moves only by
+stage it colours. A roll never moves the story. Its clock moves only by
 date, by a tied trigger, by Delay or Hasten, or by Edit.
 
-**See also:** [A neighbour](help:neighbour)
+**See also:** [The Region](help:region)
 
 ## Stages
 <!-- help: section-nb-stages -->
 
-The threat's stages in order. Each has when it comes, the clues that
-warn of it, and what happens if it's ignored, stopped or turned.
+The story's stages in order. Each has when it comes, the clues that
+warn of it, and what follows each way it can end, in its kind's words.
 
 - A pending stage comes when its date, or its place on the track, is
-  reached.
-- Mark one **Happened** to say it came anyway, or **Stopped** or
-  **Turned** to say the troupe kept it from coming.
-- Marking it writes what the stage says follows, its If ignored, If
-  stopped or If turned. It goes in the threat's Diary and each troupe
-  covenant's, so the troupe sees what comes of it.
+  reached. A waiting story's stage comes when you mark it.
+- Mark one **Happened** to say it came, or, as its kind has it,
+  **Stopped** or **Turned**, **Resolved otherwise**, **Missed** or
+  **Taken**.
+- Marking it writes what the stage says follows. It goes in the story's
+  Diary and each troupe covenant's, so the troupe sees what comes of it.
 - The stage reached is in bold.
 - **What the troupe did**, on the stage's form, is optional. Anything
-  typed there is written as a chapter of the threat's tale, in its Diary
+  typed there is written as a chapter of the story's tale, in its Diary
   and the troupe's covenants'. It isn't kept on the stage.
 
 Add, edit or delete one.

@@ -16,19 +16,21 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QLabel,
     QPushButton,
     QTableView,
 )
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
-from ars_magica_manager import catalog, saga_index, settings, stores
+from ars_magica_manager import catalog, neighbours, saga_index, settings, stores
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.laboratory import LaboratoryPage
+from ars_magica_manager.gui.pages import region_chapter, story_list_part
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.stores import StorePage
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -568,3 +570,43 @@ def test_opening_a_magus_whose_spells_are_all_of_the_kept_book_keeps_it() -> Non
     assert not sheet.spell_bar.controls[cf.BOOK].isVisibleTo(sheet.spell_bar)
     assert _count(sheet.spell_bar) == (2, 2)
     assert settings.load_settings()["page_filters"] == kept
+
+
+@pytest.mark.usefixtures("app")
+def test_a_region_of_only_stories_has_no_neighbours_to_filter() -> None:
+    saga = Saga(id="s", name="S")
+    neighbours.add(saga, "story", "The Miller's Daughter")
+    page = region_chapter(
+        saga, SCRIPTORUM, lambda _id: None, None, lambda _id: None, None
+    )
+    words = [label.text() for label in page.findChildren(QLabel)]
+    assert pls.NOTHING_MATCHES not in words
+    assert "None yet." in words
+    # The Stories' bar only: no Neighbours' bar over nothing.
+    assert len(page.findChildren(FilterBar)) == 1
+
+
+@pytest.mark.usefixtures("app")
+def test_the_regions_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
+    saga = everything_saga()
+    tale = neighbours.add(saga, "story", "The Miller's Daughter")
+    tale.details = {"story_kind": "Tale"}
+    opened: list[str] = []
+    part = story_list_part(saga, SCRIPTORUM, opened.append, None)
+    bar = part.findChild(FilterBar)
+    assert bar is not None
+    assert _count(bar) == (2, 2)
+
+    def names() -> list[str]:
+        table = part.findChild(QTableView)
+        assert table is not None
+        model = table.model()
+        return [str(model.index(r, 1).data()) for r in range(model.rowCount())]
+
+    assert names() == ["The Hollow Crown", "The Miller's Daughter"]
+    _pick(bar, pls.KIND, "Tale")
+    assert names() == ["The Miller's Daughter"]
+    table = part.findChild(QTableView)
+    assert table is not None
+    table.selectRow(0)
+    assert opened == [tale.id]

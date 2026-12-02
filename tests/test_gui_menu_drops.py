@@ -173,7 +173,7 @@ def test_of_two_buttons_with_one_anchor_the_one_clicked_anchors_it() -> None:
 @pytest.mark.usefixtures("app")
 def test_a_neighbours_links_add_drops_what_to_link_to() -> None:
     window = _window(everything_saga())
-    window.open_neighbour("crown")
+    window.open_neighbour("coven")
     page = _page(window)
     page.codex.open_chapter("Standing")
     asked = _drop(window, section_buttons(page, "Links")["Add"], "Creature")

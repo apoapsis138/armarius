@@ -241,7 +241,7 @@ REALM_CHOICES: tuple[str, ...] = (*REALMS, LUNAR)
 # -- actors and what to show: "kind:id" --
 
 #: The kinds of neighbour that can be in a Scene as an actor.
-ACTOR_NEIGHBOURS = frozenset({"lord", "faction", "threat"})
+ACTOR_NEIGHBOURS = frozenset({"lord", "faction", "story"})
 
 
 def ref_of(kind: str, record_id: str) -> str:

@@ -41,11 +41,12 @@ from .rules import (
     goes_to,
     has_interests,
     in_full_creation,
-    on_dormant_threat,
+    on_dormant_story,
     on_ruin,
     on_saga,
     on_secret,
-    on_threat_under_way,
+    on_story_moving,
+    on_story_under_way,
     restores,
     reveals,
     shows_record,
@@ -228,7 +229,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Begin This Story",
         step=begin_command,
         refresh=changes(NEIGHBOUR_INFO_SECTION, STAGES_SECTION),
-        on_record=on_dormant_threat,
+        on_record=on_dormant_story,
     ),
     MoreAction(
         "delay_threat",
@@ -236,7 +237,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Delay or Hasten",
         step=delay_command,
         refresh=changes(NEIGHBOUR_INFO_SECTION, STAGES_SECTION),
-        on_record=on_threat_under_way,
+        on_record=on_story_moving,
     ),
     # Who may read what (viewing.py): telling the players of a record, or
     # taking it back; many at once on the Region; and the storyguide's
@@ -290,14 +291,14 @@ ENTRIES: tuple[MoreAction, ...] = (
         on_page=False,
         in_section=splits_secret,
     ),
-    # A chapter of what the troupe did: on a threat, or a chosen open story.
+    # A chapter of what the troupe did: on a story, or a chosen open story.
     MoreAction(
         "take_up_tale",
         "t",
         "Take Up the Tale",
         step=take_up_command,
         refresh=changes(NEIGHBOUR_INFO_SECTION, DIARY_SECTION),
-        on_record=on_threat_under_way,
+        on_record=on_story_under_way,
     ),
     MoreAction(
         "take_up_story",

@@ -2097,7 +2097,7 @@ A Story Event also has:
 - optionally, a link to one of the covenant's Boons or Hooks.
 
 Every open Story Event of the troupe's covenants is listed together on
-the Region's [Open Stories](help:section-region-stories). One that
+the Region's [Open Stories](help:section-region-open-stories). One that
 concerns a character or laboratory shows on its
 [Connections](help:section-connections).
 
