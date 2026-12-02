@@ -1,0 +1,1 @@
+**Tooltips you can read again.** Hovering a record link on a page, a form's fixed value or many other labels showed the tooltip in a black box with dark text. Every tooltip is now drawn on the theme's own paper and ink, in every theme.

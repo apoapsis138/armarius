@@ -102,12 +102,21 @@ def heading_ink(p: Palette) -> str:
     return p[liveries.look(p).heading_ink]
 
 
+def own_sheet(rules: str) -> str:
+    """A widget's own style sheet: `rules` (declarations, no selector) for
+    the widget and the widgets inside it, but not for the windows it opens.
+    Qt styles a tooltip or pop-up with the sheet of the widget that shows
+    it, so bare rules would reach the tooltip and beat the theme's
+    QToolTip rule (a transparent tooltip draws black)."""
+    return f"*:!window {{ {rules} }}"
+
+
 def text(
     words: str, colour: str, font: QFont | None = None, *, wrap: bool = False
 ) -> QLabel:
     """A plain label in one palette colour."""
     label = QLabel(words)
-    label.setStyleSheet(f"color:{colour}; background:transparent")
+    label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
     if font is not None:
         label.setFont(font)
     label.setWordWrap(wrap)
@@ -255,7 +264,7 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
         return PaintedInitial(letter, p, size)
     label = QLabel(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))
-    label.setStyleSheet(f"color:{p['heading']}; background:transparent")
+    label.setStyleSheet(own_sheet(f"color:{p['heading']}; background:transparent"))
     return label
 
 
@@ -281,7 +290,7 @@ class EndLine(QLabel):
         super().__init__(words)
         self.words = words
         self.cut = False
-        self.setStyleSheet(f"color:{colour}; background:transparent")
+        self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
         self.setFont(font)
 
     def set_cut(self, cut: bool) -> None:
@@ -441,7 +450,9 @@ class SettingValue(QPushButton):
         self.colour = colour
         self.setObjectName("picker")
         self.setStyleSheet(
-            f"color:{colour}; text-align:left; padding:3px {L + XS}px 3px {S}px"
+            own_sheet(
+                f"color:{colour}; text-align:left; padding:3px {L + XS}px 3px {S}px"
+            )
         )
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -538,8 +549,10 @@ def pill(
         else:
             ground, ink = status_tint(colour, p)
         label.setStyleSheet(
-            f"color:{ink}; background:{ground}; border:none; border-radius:9px;"
-            f" padding:1px {S}px; font-weight:600; {_PILL_TYPE}"
+            own_sheet(
+                f"color:{ink}; background:{ground}; border:none; border-radius:9px;"
+                f" padding:1px {S}px; font-weight:600; {_PILL_TYPE}"
+            )
         )
         return label
     if on_click is None:
@@ -556,8 +569,10 @@ def pill(
         ink = p["background"] if chosen else colour
         edge = heading_ink(p) if chosen else colour
         button.setStyleSheet(
-            f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
-            f" padding:1px {S + XS // 2}px; background:{fill}"
+            own_sheet(
+                f"color:{ink}; border:1px solid {edge}; border-radius:9px;"
+                f" padding:1px {S + XS // 2}px; background:{fill}"
+            )
         )
         # Qt toggles it on a click; it says what it's drawn as until the page
         # chooses it and draws it again.

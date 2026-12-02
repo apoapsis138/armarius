@@ -54,6 +54,7 @@ from ..remote.identity import NoKeychainError
 from . import pictures, sounds
 from .forms import Ask, FormWindow, NoticeDialog, ask_question
 from .pictures import SERIF
+from .style.pieces import own_sheet
 from .style.tokens import HEADING, HINT, VALUE, S
 from .themes import Palette
 from .widgets import (
@@ -152,7 +153,9 @@ class InviteDialog(FormWindow):
         self.line.setReadOnly(True)
         # The app's style sheet sets every input in its display face, all
         # capitals; the code is set in the body's serif instead.
-        self.line.setStyleSheet(f"font-family: '{SERIF}'; font-size: {VALUE.size}pt;")
+        self.line.setStyleSheet(
+            own_sheet(f"font-family: '{SERIF}'; font-size: {VALUE.size}pt;")
+        )
         self.line.setWordWrapMode(QTextOption.WrapMode.WrapAnywhere)
         self.line.setFixedHeight(4 * self.line.fontMetrics().lineSpacing() + 12)
         line_row.addWidget(self.line, 1)

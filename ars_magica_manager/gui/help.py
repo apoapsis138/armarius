@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
 from .. import help_text as ht
 from . import pictures
 from .pages import page_header
-from .style.pieces import data_font, serif
+from .style.pieces import data_font, own_sheet, serif
 from .style.tokens import DATA, VALUE, L, M, S
 from .themes import Palette
 
@@ -135,7 +135,7 @@ class HelpPage(QWidget):
         #: Why a Go there link can't be followed from here.
         self.note = QLabel()
         self.note.setWordWrap(True)
-        self.note.setStyleSheet(f"color:{p['text-warning']};")
+        self.note.setStyleSheet(own_sheet(f"color:{p['text-warning']};"))
         self.note.hide()
         column.addWidget(self.note)
         self.page = MeasuredPage()

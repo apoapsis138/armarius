@@ -82,7 +82,7 @@ from .style.frame import CLOSE
 from .style.ornaments import ShortRule
 from .style.paper import paper
 from .style.pieces import heading as heading_font
-from .style.pieces import heading_ink
+from .style.pieces import heading_ink, own_sheet
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, S
 from .style.window_frame import Window
 from .themes import Palette
@@ -1051,14 +1051,14 @@ class ChroniclePane(QWidget):
         #: The Scene playing, above the feed: hidden while none plays.
         self.now_strip = QWidget()
         self.now_strip.setObjectName("now-playing")
-        self.now_strip.setStyleSheet("background:transparent")
+        self.now_strip.setStyleSheet(own_sheet("background:transparent"))
         self.now_column = QVBoxLayout(self.now_strip)
         self.now_column.setContentsMargins(0, XS, 0, S)
         self.now_column.setSpacing(XS)
         self.now_strip.setVisible(False)
         column.addWidget(self.now_strip)
         self.feed = QWidget()
-        self.feed.setStyleSheet("background:transparent")
+        self.feed.setStyleSheet(own_sheet("background:transparent"))
         self.cards = QVBoxLayout(self.feed)
         self.cards.setContentsMargins(0, 0, XS, 0)
         self.cards.setSpacing(0)
@@ -1090,7 +1090,9 @@ class ChroniclePane(QWidget):
         self.p = p
         self.strip.p = p
         self.body.p = p
-        self.title.setStyleSheet(f"color:{heading_ink(p)}; background:transparent")
+        self.title.setStyleSheet(
+            own_sheet(f"color:{heading_ink(p)}; background:transparent")
+        )
         self.title.setFont(heading_font(HEADING, p, caps=True))
         self.rule.p = p
         self.roll_button.setIcon(pictures.icon("add", p["label"], 14))

@@ -93,6 +93,7 @@ from .style.pieces import (
     data_font,
     display_name,
     mix,
+    own_sheet,
     pill,
     scrolling_page,
     serif,
@@ -149,7 +150,7 @@ def rule(p: Palette) -> QWidget:
     card, or rows of a list."""
     line = QLabel()
     line.setFixedHeight(1)
-    line.setStyleSheet(f"background:{p['rule']}")
+    line.setStyleSheet(own_sheet(f"background:{p['rule']}"))
     return line
 
 
@@ -806,7 +807,7 @@ class Inspector(QFrame):
         area = QScrollArea()
         area.setWidgetResizable(True)
         area.setWidget(words)
-        area.setStyleSheet("background:transparent")
+        area.setStyleSheet(own_sheet("background:transparent"))
         column.addWidget(area, 1)
         self.ink = InkingIn(self, p)
 

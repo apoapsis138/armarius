@@ -44,7 +44,7 @@ from .. import saga_overview as ov
 from ..markup import markdown_text
 from ..models import SEASONS, Saga
 from .medallions import paint_season
-from .style.pieces import data_font
+from .style.pieces import data_font, own_sheet
 from .style.tokens import DATA, HINT, LABEL, VALUE, XS, M, S
 from .themes import Palette
 from .widgets import serif, text
@@ -159,7 +159,7 @@ def legend(p: Palette) -> QWidget:
         row.setSpacing(S)
         swatch = QLabel()
         swatch.setFixedSize(14, 14)
-        swatch.setStyleSheet(style)
+        swatch.setStyleSheet(own_sheet(style))
         row.addWidget(swatch)
         row.addWidget(text(words, p["label"]))
         row.addStretch(1)
