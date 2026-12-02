@@ -875,7 +875,7 @@ Uninspirational can't be taken while Presence or Communication is above 0. **Fil
 
 **A magus's Apprenticeship.** Skilled Parens gives 60 xp and 30 spell levels more, and Weak Parens as much less. Each spell learned is capped at its Lab Total, with an aura of 3, the Virtues that change a Lab Total, and +1 for a Magic Theory specialty in inventing spells or in one of its Arts (DE pp. 50, 168).
 
-**Finishing Touches.** The review expects Confidence 1 with 3 points, or 2 with 5 for Self-Confident or Heroic Personality, and none for Low Self-Esteem.
+**Finishing Touches.** Its list holds the character's Personality Traits and Reputations, each under its heading; choose one to Edit or Delete it, as on the character sheet. The review expects Confidence 1 with 3 points, or 2 with 5 for Self-Confident or Heroic Personality, and none for Low Self-Esteem.
 
 **Specialties.** Each step that spends xp on Abilities advises (☞) giving every Ability a specialization, Spell Mastery aside (DE p. 157). Spend xp's Specialty box sets it, and the check names any left blank.
 
