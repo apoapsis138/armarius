@@ -24,6 +24,7 @@ from ..models import Breakthrough, Character, ResearchAttempt, Saga
 from ..rules import research
 from .editing import Chooser, choose_cards, empty_line, section, verb_buttons
 from .style.ornaments import Headpiece
+from .style.pieces import own_sheet
 from .style.tokens import HEADING, HINT, VALUE, S
 from .themes import Palette
 from .widgets import (
@@ -197,7 +198,7 @@ class RollCard(Card):
         landed = rt.landed(attempt)
         words = rt.roll_words(attempt) or "No roll on the chart this season."
         self.title.setText(f"{attempt.season} {attempt.year}, {goal.name}: {words}")
-        self.title.setStyleSheet(f"color:{self.p['foreground']}")
+        self.title.setStyleSheet(own_sheet(f"color:{self.p['foreground']}"))
         self.chart.show_roll(landed)
 
 

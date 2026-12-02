@@ -97,6 +97,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
+from .style.pieces import own_sheet
 from .style.tokens import (
     HINT,
     LABEL,
@@ -373,7 +374,9 @@ class FieldsDialog(FormWindow):
         widget = self._input(spec)
         label = QLabel(plain(spec.label))
         label.setFont(serif(LABEL))
-        label.setStyleSheet(f"color:{self.p['label']}; background:transparent")
+        label.setStyleSheet(
+            own_sheet(f"color:{self.p['label']}; background:transparent")
+        )
         if spec.hint:
             cell = QWidget()
             stack = QVBoxLayout(cell)
@@ -619,7 +622,9 @@ class _Held(QLabel):
     def __init__(self, value: Any, shown: str, p: Palette) -> None:
         super().__init__(shown or "—")
         self.value = value
-        self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
+        self.setStyleSheet(
+            own_sheet(f"color:{p['foreground']}; background:transparent")
+        )
         self.setToolTip("This can't be changed here.")
 
 
@@ -636,7 +641,7 @@ class _PickerField(QWidget):
         self.button = QPushButton()
         self.button.setObjectName("picker")
         self.button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.button.setStyleSheet("text-align:left; padding:3px 8px")
+        self.button.setStyleSheet(own_sheet("text-align:left; padding:3px 8px"))
         self.button.clicked.connect(lambda _checked=False: self.pick())
         row.addWidget(self.button, 1)
         self.clear = QPushButton("Clear")

@@ -39,7 +39,7 @@ from .medallions import ROOM, Medallion, paint_season
 from .style import gilding
 from .style.ornaments import corner_flourishes
 from .style.paper import lift, shade
-from .style.pieces import serif, text
+from .style.pieces import own_sheet, serif, text
 from .style.tokens import HINT, VALUE, XS, M, S
 from .themes import Palette
 
@@ -166,7 +166,9 @@ class SeasonPanel(QAbstractButton):
                 self.hasFocus() or self.underMouse()
             )
             colour = self.p["heading"] if lit else self.p["label"]
-            self.words.setStyleSheet(f"color:{colour}; background:transparent")
+            self.words.setStyleSheet(
+                own_sheet(f"color:{colour}; background:transparent")
+            )
             self.update()
         return handled
 

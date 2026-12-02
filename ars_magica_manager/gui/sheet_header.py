@@ -74,7 +74,7 @@ from ..sheets import creature as creature_sheet
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
 from .figures import compact_figures
-from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle
+from .style.pieces import COMPACT_PICTURE, PAGE_MARGIN, NameTitle, own_sheet
 from .style.tokens import HEADING, LABEL, S
 from .themes import Palette
 from .widgets import (
@@ -124,7 +124,7 @@ class Caption(QLabel):
         self.fellows = fellows
         fellows.append(self)
         self.setFont(serif(LABEL, caps=True))
-        self.setStyleSheet(f"color:{colour}; background:transparent;")
+        self.setStyleSheet(own_sheet(f"color:{colour}; background:transparent;"))
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setText(words)
 

@@ -168,7 +168,7 @@ from .sheet_header import (
     characteristics_side,
     saved_on,
 )
-from .style.pieces import NameTitle, data_font
+from .style.pieces import NameTitle, data_font, own_sheet
 from .style.pieces import heading as heading_font
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XS, L, M, S
 from .themes import Palette
@@ -2362,8 +2362,10 @@ def _sigil(sigil: str, p: Palette) -> QWidget:
         wrap=True,
     )
     label.setStyleSheet(
-        f"color:{p['foreground']}; background:transparent;"
-        f" border-left:3px solid {p['accent']}; padding-left:10px"
+        own_sheet(
+            f"color:{p['foreground']}; background:transparent;"
+            f" border-left:3px solid {p['accent']}; padding-left:10px"
+        )
     )
     return label
 
