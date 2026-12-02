@@ -676,7 +676,7 @@
             "year": 1220,
             "season": "Spring",
             "name": "The Spinner's Court: an old pact, unpaid",
-            "details": "The Court is Wary of the Stone House. The silk pact passes with the house, and so do its arrears: about eighty secrets owed since 1200. Renewing the pact means settling, or bargaining down, that debt.",
+            "details": "The Stone House's old pact with the Spinner's Court, silk for whispered secrets, went unkept when the Founders fell apart, and the Court is wary of the house's new masters.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
@@ -689,13 +689,13 @@
             "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "the_spinner_s_court_an_old_pact_unpaid"
           },
           {
             "year": 1220,
             "season": "Spring",
             "name": "The Whispering Well silk",
-            "details": "Four pawns of Vim a year, spun on the webs since 1200 and taken only at the Spinner's pleasure. Every skein the covenant takes is Might she cannot spend, so she will want the pact renewed on her terms.",
+            "details": "Four pawns of Vim a year, spun on the Whispering Well's webs and taken only at the Spinner's pleasure. The Founders' pact for it has lapsed, and she will want any new one on her terms.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
@@ -708,13 +708,13 @@
             "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "the_whispering_well_silk"
           },
           {
             "year": 1220,
             "season": "Spring",
-            "name": "Hildegund's faerie bargains",
-            "details": "The Court still owes Hildegund's three favours, 80, 80 and 90 Build Points, and by her own law the Spinner must honour them. She won't mention them. The covenant must first learn they exist: from Bargains with the Spinner, from Mother Agathe, or from Kyrillos.",
+            "name": "Hildegund's peace with the Court",
+            "details": "Hildegund of Merinita made the Founders' peace with the Spinner's people, and that peace may have left the Stone House more than goodwill.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
@@ -727,26 +727,26 @@
             "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "hildegund_s_peace_with_the_court"
           },
           {
             "year": 1220,
             "season": "Spring",
             "name": "The serpent under the Watchtower",
-            "details": "The resin has gone ungathered since 1211 and pooled in the cellar. This winter the pool reaches the serpent's Might, and it will drink unless the resin is gathered and the pool drained before the solstice. Burning Abnoba's due at the solstice (the first drop, with the watchword) keeps it asleep even then.",
+            "details": "Shepherds say something old and coiled sleeps in the water under the Watchtower's floor, and their dogs won't go near it.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
             "vis_art": "",
             "loyalty": null,
-            "status": "Grown into a threat",
+            "status": "Open",
             "boon_hook_id": "5af4d7bdc4ab",
             "revisit_year": null,
             "build_points": null,
-            "concerns": "region",
-            "threat_id": "the_serpent_under_the_watchtower",
+            "concerns": "",
+            "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "the_serpent_under_the_watchtower"
           },
           {
             "year": 1220,
@@ -762,35 +762,35 @@
             "boon_hook_id": "4322f8a1e89d",
             "revisit_year": null,
             "build_points": null,
-            "concerns": "region",
+            "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "the_watch_on_the_ridge"
           },
           {
             "year": 1220,
             "season": "Spring",
             "name": "The baron's axes",
-            "details": "Wolfram von Schattenbach's loggers make camp at the valley mouth this summer. His grandfather's grant gives him the timber of the whole valley, and Kalb of Strassburg wants the Hochtannen as beams. If the eldest firs fall, the resin gives 1 pawn a year, not 3.",
+            "details": "Wolfram von Schattenbach's loggers make camp at the valley mouth this summer.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
             "vis_art": "",
             "loyalty": null,
-            "status": "Grown into a threat",
+            "status": "Open",
             "boon_hook_id": "e4241403b3ef",
             "revisit_year": null,
             "build_points": null,
-            "concerns": "region",
-            "threat_id": "the_schattenbach_fellings",
+            "concerns": "",
+            "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "the_schattenbach_fellings"
           },
           {
             "year": 1220,
             "season": "Spring",
             "name": "Kohlergrund pays twice",
-            "details": "The burners pay the baron a forest penny and the Stone House its rent, and can't go on paying both. Before winter is out they will stop paying whichever master looks weaker.",
+            "details": "The charcoal-burners of Kohlergrund have paid the Stone House its due all these years, and the baron's men come to the hamlet too. They are waiting to see what kind of master has come.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
@@ -803,13 +803,13 @@
             "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "kohlergrund_pays_twice"
           },
           {
             "year": 1220,
             "season": "Spring",
             "name": "Mother Agathe's silence",
-            "details": "The wise woman at the head of the valley thinks the Stone House owes her for forty years of silence. She knows something about the old pact she cannot say, and she would give a great deal to see Hildegund home.",
+            "details": "Mother Agathe, the wise woman at the head of the valley, wants things the Stone House might give her: her tongue free, the Hochtannen left standing, and Hildegund home.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
@@ -819,29 +819,29 @@
             "boon_hook_id": "cc43b8935ad2",
             "revisit_year": null,
             "build_points": null,
-            "concerns": "region",
+            "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "mother_agathe_s_silence"
           },
           {
             "year": 1220,
             "season": "Spring",
             "name": "The warden outside the gate",
-            "details": "Ilona of Tremere, the Founders' warden, has lived outside Coeris since 1212: she cannot cross a threshold uninvited, and Benedek will not invite her in. No one at the Stone House has invited her home, which is why the valley's wards lapsed. A letter from the new council, worded as an invitation, would bring her back, and she would want to know first whether Nikephoros is alive. He is at the Cave of Twisting Shadows, and if he comes north he will test the wards to see whether she is back. Bringing the two of them together again is a story the covenant could give them (Ilona's card has the whole of it).",
+            "details": "Ilona of Tremere, the Founders' warden and the author of their accord, left the Stone House in the spring of 1212, and no one has kept the valley's wards since.",
             "category": "Story Event",
             "pounds": null,
             "vis_pawns": null,
             "vis_art": "",
             "loyalty": null,
             "status": "Open",
-            "boon_hook_id": null,
+            "boon_hook_id": "342c0e145b6a",
             "revisit_year": null,
             "build_points": null,
             "concerns": "",
             "threat_id": null,
             "id": "",
-            "story_id": ""
+            "story_id": "the_warden_outside_the_gate"
           }
         ],
         "power_level": "Medium",
@@ -3079,25 +3079,41 @@
             "title": "Abnoba's due",
             "text": "The first drop of each winter's weeping from the Watchtower's inscriptions, burned on its altar at the solstice with the watchword spoken (\"Abnoba vigilat\", the lady keeps watch), is Abnoba's due; the rest is the covenant's 2 pawns. The rite is what the serpent under the tower answers to: gathering the resin keeps it hungry, and burning the due keeps it asleep.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "watchtower_abnobas_due",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           },
           {
             "title": "The Founders kept the rite",
             "text": "The Founders kept Abnoba's due at the Watchtower from 1115 to 1210, which is why the signifer's ghost saluted them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "watchtower_founders_rite",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           },
           {
             "title": "The pool",
             "text": "Since 1211 the Watchtower's resin has gone ungathered and dripped through the floor into the flooded strongroom: 2 pawns a winter, 18 pawns of Intellego vis by Spring 1220, with the serpent coiled in it around the legionaries' pay-chest.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "watchtower_pool",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           },
           {
             "title": "The pay-chest",
             "text": "In a Roman fort the shrine of the standards had a strongroom under it for the pay-chest, and the signifer kept the century's savings: at the Watchtower the altar room is the shrine and the flooded cellar is the strongroom. The chest holds about four thousand silver denarii, the savings of eighty men, worth about forty Mythic Pounds to a moneyer (nearly half of what Wolfram owes Kalb), and the century's standard, its pole and silver discs.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "watchtower_pay_chest",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           },
           {
             "title": "Whose silver it is",
@@ -3496,18 +3512,6 @@
             "revealed_season": ""
           },
           {
-            "title": "Whose resin it is",
-            "text": "Wolfram's grant names timber and game, nothing more. Resin, like honey, mast and pasture, stays with whoever holds the ground, and the Founders' charter gives the Stone House the ground. A man may not use one right to destroy another's, so the Schultheiss at Offenburg would rule that Wolfram may fell the Hochtannen's ordinary firs but not the eldest seven, because felling them destroys the Stone House's resin.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "The baron sells the covenant's resin",
-            "text": "The Hochtannen resin Mother Agathe has gathered with Wolfram's leave was never his to give leave for, and the baron has been selling the covenant's vis to the apothecaries of Strassburg since 1216. When the covenant claims it, it takes that money from him: one more grudge, and one more lever.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
             "title": "Agathe's share",
             "text": "Mother Agathe gathers the Hochtannen resin as she always has, and will gather it for the Stone House if it asks her properly. She keeps one pawn in three for her remedies and her trouble, so the covenant has 2 pawns a year from her, or all 3 if it gathers itself, breaks the rule and offends her.",
             "revealed_year": null,
@@ -3523,7 +3527,11 @@
             "title": "The axes",
             "text": "The baron's men have blazed the straightest firs as beams for the cathedral works at Strassburg. Kalb wants the Hochtannen first, and the eldest seven are the ones he means.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "hochtannen_axes",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Storyguide Notes",
@@ -3895,13 +3903,21 @@
             "title": "Kalb's offer",
             "text": "Wolfram's creditor in Strassburg, Rudolf Kalb, has promised to clear every debt for the Hochtannen firs as beams for the cathedral works.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_kalbs_offer",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Why Wolfram spares Agathe",
             "text": "Wolfram lets Mother Agathe take the Hochtannen resin because his wife's last child, little Gertrud, lived only by Agathe's hands, and because the apothecaries pay him for it; it is the one soft place in him.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_spares_agathe",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Wolfram doesn't know yet",
@@ -3919,7 +3935,11 @@
             "title": "Wolfram has no confirmed lord",
             "text": "Wolfram has had no confirmed lord since February 1218, when Duke Berthold V died without a male heir and the Z\u00e4hringen lands were divided. He hasn't noticed. He held from the duke, the duke is dead, and it has not occurred to him that his fiefs and his oath now wait on whoever has the duke's rights here, most likely the Emperor's Schultheiss at Offenburg. Nobody has come to tell him, and so nobody has stopped him: the chain at the narrows went up that autumn.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_no_lord",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "The bridge-penny is unlawful",
@@ -3931,25 +3951,41 @@
             "title": "The forest penny is partly lawful",
             "text": "The burners' clamps eat timber, and the timber is Wolfram's, so he may rightly charge for the wood they cut. But he takes a penny from every hearth in Kohlergrund, herders' too, at a rate he set himself, without asking the Founders, who hold the ground. The duke let it pass in 1213; the Schultheiss at Offenburg would split it, a fair wood-fee from the burners and nothing from the herders. A wood-fee settled with the covenant is a way to secure Kohlergrund's rents without a fight.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_forest_penny",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Whose resin it is",
             "text": "Wolfram's grant names timber and game, nothing more. Resin, like honey, mast and pasture, stays with whoever holds the ground, and the Founders' charter gives the Stone House the ground. A man may not use one right to destroy another's, so the Schultheiss at Offenburg would rule that Wolfram may fell the Hochtannen's ordinary firs but not the eldest seven, because felling them destroys the Stone House's resin.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_whose_resin",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "The baron sells the covenant's resin",
             "text": "The Hochtannen resin Mother Agathe has gathered with Wolfram's leave was never his to give leave for, and the baron has been selling the covenant's vis to the apothecaries of Strassburg since 1216. When the covenant claims it, it takes that money from him: one more grudge, and one more lever.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_sells_resin",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "The legionaries' silver",
             "text": "Under the Abnoba Watchtower is a pay-chest of about four thousand denarii, some forty Mythic Pounds, nearly half Wolfram's debt to Kalb. It lies in a serpent's coils, and by custom it belongs to the Emperor.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "wolfram_legionaries_silver",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Storyguide Notes",
@@ -3962,17 +3998,18 @@
       {
         "id": "the_schattenbach_fellings",
         "name": "The Schattenbach Fellings",
-        "kind": "threat",
+        "kind": "story",
         "summary": "The baron's axes are working up the valley, one season's felling at a time.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_hochtannen",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Wolfram von Schattenbach",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "neighbours:wolfram_von_schattenbach",
           "position": 0,
           "stages": [
             {
@@ -3983,7 +4020,11 @@
               "clues": "Smoke at the valley mouth; sawpits; strangers on the road; the toll-men riding up to Kohlergrund for the forest penny.",
               "ignored": "Kohlergrund's herders lose a sheep or two, and a burner's daughter stops walking to the spring alone.",
               "stopped": "The loggers keep to the lower valley, for now.",
-              "turned": "The loggers bring news, and a little silver, to the Stone House."
+              "turned": "The loggers bring news, and a little silver, to the Stone House.",
+              "gives_away": [
+                "wolfram_forest_penny",
+                "wolfram_no_lord"
+              ]
             },
             {
               "title": "The marks",
@@ -3993,7 +4034,15 @@
               "clues": "Kalb's factor in the valley again; fresh axe-blazes on the eldest firs.",
               "ignored": "Kalb doubles his offer and the eldest Hochtannen, the ones that weep the resin, are marked for felling next spring. Agathe begs the baron to spare them; for the first time he laughs at her, and she comes to the Stone House instead. If the eldest fall, the resin gives 1 pawn, not 3.",
               "stopped": "The eldest firs are spared, and Agathe owes the Stone House.",
-              "turned": "The covenant shows Wolfram the Founders' charter, or has it confirmed at Offenburg: the resin is the Stone House's, and his timber right can't be used to destroy it, so the eldest seven stand. Agathe brokers the rest. Wolfram fells his own lower slopes for Kalb instead, the resin is secured, and the baron owes the Stone House a grudging debt."
+              "turned": "The covenant shows Wolfram the Founders' charter, or has it confirmed at Offenburg: the resin is the Stone House's, and his timber right can't be used to destroy it, so the eldest seven stand. Agathe brokers the rest. Wolfram fells his own lower slopes for Kalb instead, the resin is secured, and the baron owes the Stone House a grudging debt.",
+              "gives_away": [
+                "wolfram_kalbs_offer",
+                "wolfram_whose_resin",
+                "wolfram_sells_resin",
+                "wolfram_spares_agathe",
+                "hochtannen_axes",
+                "agathe_barons_leave"
+              ]
             },
             {
               "title": "The Hollow, and Martinmas",
@@ -4003,7 +4052,13 @@
               "clues": "Loggers who lose their way, fall sick, wake far from camp; Kalb's factor talking of Martinmas.",
               "ignored": "The axes turn east into the edge of the Spinner's Hollow. The Spinner answers, and Kohlergrund pays for it: children who sleep and won't wake, webs across the doors. At Martinmas Wolfram cannot pay, the forest rights pass to Kalb, and the valley's next master is a man who has never seen it and will sell every tree.",
               "stopped": "The fellings turn away from the Hollow.",
-              "turned": "Before Martinmas the covenant buys Wolfram's debt from Kalb, or settles the toll and the forest rights at Offenburg: the forest stays with a lord who has to live beside the Stone House, and he owes it."
+              "turned": "Before Martinmas the covenant buys Wolfram's debt from Kalb, or settles the toll and the forest rights at Offenburg: the forest stays with a lord who has to live beside the Stone House, and he owes it.",
+              "gives_away": [
+                "kalb_martinmas",
+                "kalb_sells_debt",
+                "kalb_debt_written",
+                "wolfram_legionaries_silver"
+              ]
             }
           ],
           "tables": [
@@ -4019,48 +4074,73 @@
               "rows": "1: Hard men, short of pay, who'll talk for a jug.\n2: A foreman from the Kinzig who wants nothing to do with the old firs, and says so quietly.\n3: A logger with a burned hand who swears the bark bit him.\n4: Kalb's factor, sharing their fire and their bread, asking which trees are straightest.\n5: A girl from Kohlergrund selling bread, and the men watching her too closely.\n6: Silk across the path into the camp in the morning, and nobody will go out alone. (SG: Only once the axes near the Hollow.)",
               "last": ""
             }
-          ]
+          ],
+          "concerns": [
+            "region"
+          ],
+          "covenant": "dammerstein"
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "wolfram_von_schattenbach",
+            "note": "The baron, whose axes these are",
+            "id": "25f9e86a14ce"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_hochtannen",
+            "note": "The firs he would fell",
+            "id": "66681c27d443"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "rudolf_kalb_of_strassburg",
+            "note": "His creditor, who wants the firs",
+            "id": "6d4fbf8b7491"
+          },
+          {
+            "kind": "places",
+            "target_id": "kohlergrund",
+            "note": "Pays the forest penny",
+            "id": "c8589825a493"
+          },
+          {
+            "kind": "characters",
+            "target_id": "mother_agathe",
+            "note": "Gathers the resin by the baron's leave",
+            "id": "90ce748ddacd"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_abnoba_watchtower",
+            "note": "The legionaries' silver lies under it",
+            "id": "17f895c54738"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_spinner_s_hollow",
+            "note": "What the axes reach if they go too far",
+            "id": "1a5910986a89"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "the_spinner",
+            "note": "Whose Hollow it is",
+            "id": "583135c8d520"
+          }
+        ],
         "arms": {},
         "secrets": [
-          {
-            "title": "Why the fellings come now",
-            "text": "Wolfram's lord died in 1218 and no one has confirmed his fiefs, so no one restrains him, and Kalb's pledge falls due at Martinmas 1222.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "The forest penny is partly lawful",
-            "text": "The burners' clamps eat timber, and the timber is Wolfram's, so he may rightly charge for the wood they cut. But he takes a penny from every hearth in Kohlergrund, herders' too, at a rate he set himself, without asking the Founders, who hold the ground. The duke let it pass in 1213; the Schultheiss at Offenburg would split it, a fair wood-fee from the burners and nothing from the herders. A wood-fee settled with the covenant is a way to secure Kohlergrund's rents without a fight.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "Whose resin it is",
-            "text": "Wolfram's grant names timber and game, nothing more. Resin, like honey, mast and pasture, stays with whoever holds the ground, and the Founders' charter gives the Stone House the ground. A man may not use one right to destroy another's, so the Schultheiss at Offenburg would rule that Wolfram may fell the Hochtannen's ordinary firs but not the eldest seven, because felling them destroys the Stone House's resin.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "The baron sells the covenant's resin",
-            "text": "The Hochtannen resin Mother Agathe has gathered with Wolfram's leave was never his to give leave for, and the baron has been selling the covenant's vis to the apothecaries of Strassburg since 1216. When the covenant claims it, it takes that money from him: one more grudge, and one more lever.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "The legionaries' silver",
-            "text": "Under the Abnoba Watchtower is a pay-chest of about four thousand denarii, some forty Mythic Pounds, nearly half Wolfram's debt to Kalb. It lies in a serpent's coils, and by custom it belongs to the Emperor.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
           {
             "title": "Storyguide Notes",
             "text": "Agathe is never the target: she harvests with Wolfram's leave. The trouble is Kalb's money changing what the baron will allow. At the second stage she becomes an ally to win or lose. Wolfram contests two of the covenant's resources, and each has its Hook: the Hochtannen resin (the trees are his to fell by his grandfather's grant) and the Rents of the Kohlergrund (his forest penny). The Hollow is not his to contest; it is what happens if the axes go too far. He can be resolved, not only fought: the Founders' charter, the Schultheiss at Offenburg, the bishop and the gild on the toll, buying the debt, Agathe's word, or his daughter. Harming or charming him with magic brings the Quaesitores.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "0bb2cce00498",
+            "part_of": []
           }
         ]
       },
@@ -4324,19 +4404,31 @@
             "title": "How the debt is written",
             "text": "Christians may not lend at interest, so Kalb writes no loans: he buys. Each sum Wolfram took was written as the price of the Schattenbach forest's yield for some years ahead, with the forest rights themselves pledged as surety. The account comes to about ninety pounds of Strassburg pennies, far more than two poor manors can raise.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "kalb_debt_written",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Martinmas 1222",
             "text": "Unless Wolfram's debt to Kalb is paid by Martinmas 1222, the forest rights pass to Kalb in pledge, and his men will fell the whole valley, the Hochtannen first. His offer to clear it all for the Hochtannen beams stands until then.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "kalb_martinmas",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Kalb would sell the debt",
             "text": "Kalb would sell Wolfram's debt to anyone who paid him for it, and he doesn't care who.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "kalb_sells_debt",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           }
         ]
       },
@@ -4537,17 +4629,18 @@
       {
         "id": "the_serpent_under_the_watchtower",
         "name": "The Serpent Under the Watchtower",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Something long sleeps in the flooded cellars beneath the Abnoba Watchtower. In hard winters sheep are found at the water's edge with no mark on them, only very still.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "Magic",
-        "place_id": "the_abnoba_watchtower",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "A magical serpent",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "creatures:the_serpent_under_the_watchtower",
           "position": 0,
           "stages": [
             {
@@ -4558,7 +4651,12 @@
               "clues": "The water under the floor is warm. Dogs howl at the ridge.",
               "ignored": "It drinks the pool, and wakes enough to dream.",
               "stopped": "Abnoba's due is burned at the solstice, or the resin is gathered and the pool drained: it sleeps another year.",
-              "turned": ""
+              "turned": "",
+              "gives_away": [
+                "watchtower_pool",
+                "serpent_came_for",
+                "serpent_starving"
+              ]
             },
             {
               "title": "It dreams",
@@ -4568,7 +4666,13 @@
               "clues": "Those who sleep near the tower dream of coils, and wake knowing things they shouldn't, true things.",
               "ignored": "It wakes.",
               "stopped": "Abnoba's due is burned, and the resin gathered: it sinks back into sleep.",
-              "turned": ""
+              "turned": "",
+              "gives_away": [
+                "watchtower_abnobas_due",
+                "watchtower_founders_rite",
+                "signifer_kept_asleep",
+                "serpent_first_woke"
+              ]
             },
             {
               "title": "It wakes",
@@ -4578,7 +4682,10 @@
               "clues": "Sheep gone from the folds. A track like a dragged log across the snow.",
               "ignored": "It hunts the ridge by night, cleverer than any beast, and it has learned to speak.",
               "stopped": "It is driven back below, or slain.",
-              "turned": ""
+              "turned": "",
+              "gives_away": [
+                "watchtower_pay_chest"
+              ]
             }
           ],
           "tables": [
@@ -4594,48 +4701,43 @@
               "rows": "1: The taste of resin, and nothing more.\n2: Where something lost was hidden, and it's true.\n3: A Latin word, over and over: the watchword. (SG: \"Abnoba vigilat\".)\n4: The face of someone in Kohlergrund, and a thing they've never told.\n5: The weight of coins pressing on their chest all night.\n6: The serpent's own thought, cold and patient: that it has waited long enough.",
               "last": ""
             }
-          ]
+          ],
+          "concerns": [
+            "region"
+          ],
+          "covenant": "dammerstein"
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "the_serpent_under_the_watchtower",
+            "note": "The serpent",
+            "id": "944c7aee7f3e"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_abnoba_watchtower",
+            "note": "Its pool is under the floor",
+            "id": "a62e0fc802f5"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "the_signifer_of_the_ridge",
+            "note": "Kept it asleep once",
+            "id": "c320886ca8ce"
+          }
+        ],
         "arms": {},
         "secrets": [
-          {
-            "title": "What the serpent came for",
-            "text": "The serpent under the Abnoba Watchtower came for the Intellego resin the tower's inscriptions weep. Gathered each winter as Abnoba's due, the resin keeps it asleep; the Founders stopped around 1211.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "The pool fills",
-            "text": "Since 1211 the Watchtower's resin has dripped through the floor and pooled in the flooded cellar: 2 pawns a winter, 18 by Spring 1220. In Winter 1220 the pool reaches the serpent's Might, 20, and it drinks. Each later stage comes only if that winter's resin also goes ungathered.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "Starving the serpent",
-            "text": "Gathering the Watchtower's resin and draining the pool starves the serpent; the pool itself is 18 pawns of Intellego vis, if someone dares take it from around a sleeping serpent.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "The serpent's hoard",
-            "text": "The serpent under the Watchtower coils around the legionaries' pay-chest. The signifer's ghost on the ridge remembers how the Romans kept it asleep.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
-          {
-            "title": "Abnoba's due",
-            "text": "The first drop of each winter's weeping from the Watchtower's inscriptions, burned on its altar at the solstice with the watchword spoken (\"Abnoba vigilat\", the lady keeps watch), is Abnoba's due; the rest is the covenant's 2 pawns. The rite is what the serpent answers to: gathering the resin keeps it hungry, and burning the due keeps it asleep. The Founders kept the rite from 1115 to 1210, which is why the signifer saluted them.",
-            "revealed_year": null,
-            "revealed_season": ""
-          },
           {
             "title": "Storyguide Notes",
             "text": "A magical serpent, mostly dormant: something to be aware of rather than a constant threat. Its stat block is on its Bestiary card. How it moves: it is a track, not a calendar. It moves one place each winter that Abnoba's due goes unburned once its pool has reached its Might (20 pawns, from Winter 1220). A winter with the due burned does not move it. The Watchtower's trigger \"Abnoba's due\" asks the question each solstice. The years on the stages are when each would come if nobody did anything.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "f863a65341e6",
+            "part_of": []
           }
         ]
       },
@@ -5074,6 +5176,401 @@
         "links": [],
         "arms": {},
         "secrets": ""
+      },
+      {
+        "id": "the_spinner_s_court_an_old_pact_unpaid",
+        "name": "The Spinner's Court: an old pact, unpaid",
+        "kind": "story",
+        "summary": "The Stone House's old pact with the Spinner's Court, silk for whispered secrets, went unkept when the Founders fell apart, and the Court is wary of the house's new masters.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "lead": "creatures:the_spinner",
+          "concerns": [
+            "covenants:dammerstein"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "the_spinner_s_court",
+            "note": "The Court",
+            "id": "4f10cf35368a"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "the_spinner",
+            "note": "Its queen",
+            "id": "548a0501769b"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_spinner_s_hollow",
+            "note": "Where the Court keeps",
+            "id": "a06e8e1e9fb4"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
+            "note": "",
+            "id": "3f7ae528ff49"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The pact, its arrears and its forfeit are on the Spinner's Court's, the Spinner's and Mother Agathe's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "15330931f9c7",
+            "part_of": []
+          }
+        ]
+      },
+      {
+        "id": "the_whispering_well_silk",
+        "name": "The Whispering Well silk",
+        "kind": "story",
+        "summary": "Four pawns of Vim a year, spun on the Whispering Well's webs and taken only at the Spinner's pleasure. The Founders' pact for it has lapsed, and she will want any new one on her terms.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "lead": "creatures:the_spinner",
+          "concerns": [
+            "covenants:dammerstein"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_whispering_well",
+            "note": "Where the silk is spun",
+            "id": "d66dbd870e92"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "the_spinner",
+            "note": "Whose silk it is",
+            "id": "85d8ec060cb9"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "the_spinner_s_court",
+            "note": "Her Court",
+            "id": "768c4be7df81"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
+            "note": "",
+            "id": "f519cf6f33ad"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The silk and the pact's terms are on the Whispering Well's, the Spinner's and the Court's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "f046dc39a1eb",
+            "part_of": []
+          }
+        ]
+      },
+      {
+        "id": "hildegund_s_peace_with_the_court",
+        "name": "Hildegund's peace with the Court",
+        "kind": "story",
+        "summary": "Hildegund of Merinita made the Founders' peace with the Spinner's people, and that peace may have left the Stone House more than goodwill.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "lead": "neighbours:the_spinner_s_court",
+          "concerns": [
+            "covenants:dammerstein"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "neighbours",
+            "target_id": "the_spinner_s_court",
+            "note": "Who struck them",
+            "id": "6a7d28b25ab1"
+          },
+          {
+            "kind": "characters",
+            "target_id": "hildegund_of_merinita",
+            "note": "Who made the Founders' peace with them",
+            "id": "962a60fe1904"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_spinner_s_hollow",
+            "note": "Where the Court keeps",
+            "id": "a6f1806827d5"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
+            "note": "",
+            "id": "37a6af124643"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The favours are on the Court's and Hildegund's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "9e2e11f4ce78",
+            "part_of": []
+          }
+        ]
+      },
+      {
+        "id": "the_watch_on_the_ridge",
+        "name": "The watch on the ridge",
+        "kind": "story",
+        "summary": "A legionary keeps watch on the ridge on winter nights. He challenges those who climb to the tower, and wants to be relieved of his post.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "lead": "creatures:the_signifer_of_the_ridge",
+          "concerns": [
+            "region"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "creatures",
+            "target_id": "the_signifer_of_the_ridge",
+            "note": "The legionary on watch",
+            "id": "0ee1cdfcc9e8"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_abnoba_watchtower",
+            "note": "The tower he guards",
+            "id": "2869b25cf7b9"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "Who he is and how to relieve him are on the Signifer's and the Watchtower's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "8b8247993c12",
+            "part_of": []
+          }
+        ]
+      },
+      {
+        "id": "kohlergrund_pays_twice",
+        "name": "Kohlergrund pays twice",
+        "kind": "story",
+        "summary": "The charcoal-burners of Kohlergrund have paid the Stone House its due all these years, and the baron's men come to the hamlet too. They are waiting to see what kind of master has come.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Threat",
+          "lead": "neighbours:wolfram_von_schattenbach",
+          "concerns": [
+            "covenants:dammerstein"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "kohlergrund",
+            "note": "Who pays",
+            "id": "7936756a8e17"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "wolfram_von_schattenbach",
+            "note": "Who takes the forest penny",
+            "id": "da19edf1681d"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
+            "note": "",
+            "id": "f57f3c0bbad8"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The forest penny and the rent are on Kohlergrund's and Wolfram's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "78ce31c69ec0",
+            "part_of": []
+          }
+        ]
+      },
+      {
+        "id": "mother_agathe_s_silence",
+        "name": "Mother Agathe's silence",
+        "kind": "story",
+        "summary": "Mother Agathe, the wise woman at the head of the valley, wants things the Stone House might give her: her tongue free, the Hochtannen left standing, and Hildegund home.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "lead": "characters:mother_agathe",
+          "concerns": [
+            "region"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "characters",
+            "target_id": "mother_agathe",
+            "note": "The wise woman",
+            "id": "d642d65f76eb"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "the_spinner_s_court",
+            "note": "Whose pact she knows of",
+            "id": "528c42afef53"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_hochtannen",
+            "note": "The firs she would see left standing",
+            "id": "3a5fe5842aa7"
+          },
+          {
+            "kind": "characters",
+            "target_id": "hildegund_of_merinita",
+            "note": "Who taught her",
+            "id": "d8671d276fc8"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "Her silence, the thread and the iron shears are on her card.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "31083f3f40db",
+            "part_of": []
+          }
+        ]
+      },
+      {
+        "id": "the_warden_outside_the_gate",
+        "name": "The warden outside the gate",
+        "kind": "story",
+        "summary": "Ilona of Tremere, the Founders' warden and the author of their accord, left the Stone House in the spring of 1212, and no one has kept the valley's wards since.",
+        "detail": "Sketch",
+        "ruler": "",
+        "answers_to": null,
+        "realm": "",
+        "place_id": null,
+        "place_level": 0,
+        "details": {
+          "story_kind": "Opportunity",
+          "lead": "characters:ilona_of_tremere",
+          "concerns": [
+            "covenants:dammerstein"
+          ],
+          "covenant": "dammerstein"
+        },
+        "attitudes": [],
+        "favours": [],
+        "links": [
+          {
+            "kind": "characters",
+            "target_id": "ilona_of_tremere",
+            "note": "The Founders' warden",
+            "id": "e98075bc7f70"
+          },
+          {
+            "kind": "characters",
+            "target_id": "nikephoros_of_tytalus",
+            "note": "Her old companion",
+            "id": "aa4900a70c41"
+          },
+          {
+            "kind": "characters",
+            "target_id": "benedek_of_tremere",
+            "note": "Her parens",
+            "id": "76ea2e728d36"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
+            "note": "",
+            "id": "939690b9f994"
+          }
+        ],
+        "arms": {},
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "Where Ilona and Nikephoros are, and the whole of their story, are on Ilona's, Nikephoros's and Benedek's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "834a6676a256",
+            "part_of": []
+          }
+        ]
       }
     ],
     "characters": [
@@ -9806,7 +10303,11 @@
             "title": "The baron's leave",
             "text": "Wolfram's leave to gather the Hochtannen resin was never his to give; Agathe knows that too, and has kept quiet for Gertrud's sake.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "agathe_barons_leave",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ]
           },
           {
             "title": "Storyguide Notes",
@@ -13055,13 +13556,31 @@
             "title": "What the serpent came for",
             "text": "The serpent under the Abnoba Watchtower came for the inscriptions' resin when the Romans still held the ridge. They kept it asleep by gathering the resin each winter as Abnoba's due, and the Founders did the same until about 1211. Since then the resin has dripped through the floor into the flooded cellar, and pooled there.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "serpent_came_for",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           },
           {
             "title": "How the serpent first woke",
             "text": "The serpent came to the Watchtower in the winter of 251, up out of the springs. Gaius Vettius's century kept it asleep with Abnoba's due until the frontier fell in 260; that winter no one burned it, and it woke, killed the signifer at the altar, drank and slept. The pay-chest it coils around is the century's savings.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "serpent_first_woke",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
+          },
+          {
+            "title": "Starving the serpent",
+            "text": "Gathering the Watchtower's resin and draining the pool starves the serpent; the pool itself is 18 pawns of Intellego vis, if someone dares take it from around a sleeping serpent.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "serpent_starving",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           }
         ]
       },
@@ -13239,7 +13758,11 @@
             "title": "How the Romans kept the serpent asleep",
             "text": "Gaius Vettius's century held the Watchtower when the serpent first came, and he knows how they kept it asleep: the resin is Abnoba's tears, gathered every winter at the solstice and burned on the altar in the tower as her due. While her due is paid, the beast sleeps. He watched the Founders do it, and watched them stop.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "signifer_kept_asleep",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ]
           },
           {
             "title": "Gaius Vettius's story",
