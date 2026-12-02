@@ -39,6 +39,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from . import catalog, places, references, story_chapters, story_lines
 from . import sessions as ss
@@ -176,12 +177,55 @@ def where_value(scene: Scene | None) -> str | None:
     return f"{PLACE}:{found}" if found else None
 
 
-def where_options(saga: Saga) -> list[tuple[str, str]]:
-    """Each covenant, then each Place and each of its levels, as a choice."""
-    covenants = [(escape(c.name), f"{COVENANT}:{c.id}") for c in saga.covenants]
-    return covenants + [
-        (label, f"{PLACE}:{value}") for label, value in places.where_options(saga)
+#: What a Scene's Place picker's Kind filter calls each kind of place.
+COVENANTS_KIND, PLACES_KIND, LEVELS_KIND = "Covenants", "Places", "Regio levels"
+
+
+class Where(NamedTuple):
+    """One place a Scene may be, as its picker lists it: its kind
+    (COVENANTS_KIND...), its name as where_name names it ("The
+    Drachenfels, Level 1: The Vine Terraces"), its value, and what A-Z
+    lists it by: its name, a level's by its Place's name then its number
+    (so it stays under its Place, before "The Drachenfels Keep")."""
+
+    kind: str
+    name: str
+    value: str
+    sort: str
+
+
+def where_choices(saga: Saga) -> list[Where]:
+    """Everywhere a Scene may be: each covenant, then each Place followed
+    by its regio levels."""
+    found = [
+        Where(COVENANTS_KIND, c.name, f"{COVENANT}:{c.id}", c.name)
+        for c in saga.covenants
     ]
+    for each in places.all_places(saga):
+        found.append(Where(PLACES_KIND, each.name, f"{PLACE}:{each.id}", each.name))
+        found += [
+            Where(
+                LEVELS_KIND,
+                places.where_text(saga, each.id, level),
+                f"{PLACE}:{places.where_value(each.id, level)}",
+                f"{each.name}\0{level:04d}",
+            )
+            for level in range(1, len(levels(each)) + 1)
+        ]
+    return found
+
+
+def where_name(saga: Saga, value: str | None) -> str:
+    """The place the choice `value` names: a covenant's name, a Place's,
+    or "Place, Level n: its name"; "" for a typed place or one since
+    deleted."""
+    kind, _, rest = (value or "").partition(":")
+    if kind == COVENANT:
+        covenant = saga.covenant(rest)
+        return covenant.name if covenant is not None else ""
+    if kind == PLACE:
+        return places.where_text(saga, *places.split(rest))
+    return ""
 
 
 def put_where(scene: Scene, value: str | None) -> None:
@@ -215,13 +259,7 @@ def aura_of(saga: Saga, value: str | None) -> tuple[int, str] | None:
 def place_text(saga: Saga, scene: Scene) -> str:
     """Where `scene` is, as the storyguide reads it: "The Drachenfels,
     Level 1: The Vine Terraces", a covenant's name, or what was typed."""
-    if scene.covenant_id:
-        covenant = saga.covenant(scene.covenant_id)
-        if covenant is not None:
-            return covenant.name
-    if scene.place_id and place(saga, scene.place_id) is not None:
-        return places.where_text(saga, scene.place_id, scene.place_level)
-    return scene.place_name
+    return where_name(saga, where_value(scene)) or scene.place_name
 
 
 def aura_text(scene: Scene) -> str:
@@ -289,16 +327,46 @@ def keep_names(saga: Saga, use: SceneUse) -> None:
     use.names = {r: n for r, n in use.names.items() if r in use.present}
 
 
-def actor_choices(saga: Saga) -> list[tuple[str, str, str]]:
-    """Every actor a Scene may hold, as (kind, name, "kind:id"): the
-    saga's characters, then its creatures, then its neighbours who are
-    people, each kind named as its picker filters it ("Magi",
-    "Neighbours": references.kind_word)."""
-    word = references.kind_word
-    found = [(word(c), c.name, ref_of(CHARACTERS, c.id)) for c in saga.characters]
-    found += [(word(c), c.name, ref_of(CREATURES, c.id)) for c in saga.creatures]
+class Actor(NamedTuple):
+    """One actor a Scene may hold, as its picker lists it: its kind
+    (Characters, Creatures, Neighbours), name and "kind:id"; a character's
+    type as a record picker names it (Magi, Companions, Grogs:
+    references.kind_word) and its covenant's id."""
+
+    kind: str
+    name: str
+    ref: str
+    character_type: str = ""
+    covenant_id: str = ""
+
+
+#: What a Scene's actor picker's Kind filter calls each kind of actor.
+ACTOR_KINDS: dict[str, str] = {
+    CHARACTERS: "Characters",
+    CREATURES: references.KIND_WORDS[CREATURES],
+    NEIGHBOURS: references.KIND_WORDS[NEIGHBOURS],
+}
+
+
+def actor_choices(saga: Saga) -> list[Actor]:
+    """Every actor a Scene may hold: the saga's characters, then its
+    creatures, then its neighbours who are people."""
+    found = [
+        Actor(
+            ACTOR_KINDS[CHARACTERS],
+            c.name,
+            ref_of(CHARACTERS, c.id),
+            references.kind_word(c),
+            c.covenant_id or "",
+        )
+        for c in saga.characters
+    ]
     found += [
-        (word(n), n.name, ref_of(NEIGHBOURS, n.id))
+        Actor(ACTOR_KINDS[CREATURES], c.name, ref_of(CREATURES, c.id))
+        for c in saga.creatures
+    ]
+    found += [
+        Actor(ACTOR_KINDS[NEIGHBOURS], n.name, ref_of(NEIGHBOURS, n.id))
         for n in saga.neighbours
         if n.kind in ACTOR_NEIGHBOURS
     ]

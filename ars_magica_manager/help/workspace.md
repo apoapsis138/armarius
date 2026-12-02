@@ -1510,8 +1510,8 @@ Each Scene of the library: its title, where it is, its aura, and who is usually 
 **You type:** for each Scene:
 
 - its **Title**
-- its **Place**: a covenant, a Place, or one of a regio's levels. Choosing one fills in its **Aura** and **Realm** from the record (a regio's level gives its own), and you can change them, for a local effect. For somewhere that isn't a record, such as a passing glade, leave Place blank, type a **Place name**, and type its aura and realm.
-- its **Regulars**: the actors usually there, from the saga's characters, its Bestiary creatures and its lords, factions and threats
+- its **Place**: a covenant, a Place, or one of a regio's levels, chosen from a list by name, each level under its Place, and filtered by **Kind** (Covenants, Places, Regio levels). Choosing one fills in its **Aura** and **Realm** from the record (a regio's level gives its own), and you can change them, for a local effect. For somewhere that isn't a record, such as a passing glade, leave Place blank (**Clear**), type a **Place name**, and type its aura and realm.
+- its **Regulars**: the actors usually there, from the saga's characters, its Bestiary creatures and its lords, factions and threats, listed by name. Filter them by **Kind** (Characters, Creatures, Neighbours), and a character by **Type** (Magi, Companions, Grogs) or **Covenant**.
 - the open **Story** it plays, if any
 - a **Picture**: a map already in the saga's Atlas
 - what it has **To show**: a map, a person, a place, any record with a page
