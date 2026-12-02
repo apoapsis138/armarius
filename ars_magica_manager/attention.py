@@ -97,7 +97,7 @@ def _waiting(saga: Saga) -> list[Neighbour]:
     return [
         s
         for s in story_lines.open_stories(saga)
-        if not stories.moves_on_its_own(s) and not stories.is_dormant(s)
+        if stories.is_under_way(s) and not stories.moves_on_its_own(s)
     ]
 
 
@@ -369,12 +369,7 @@ def _overdue(saga: Saga) -> list[Item]:
     now = season_order(season=saga.current_season, year=saga.current_year)
     found = []
     for threat in saga.neighbours:
-        if (
-            not stories.is_story(threat)
-            or not stories.by_date(threat)
-            or stories.is_dormant(threat)
-            or stories.is_told(threat)
-        ):
+        if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
         for stage in stories.stages(threat):
             if (stage.get("outcome") or stories.PENDING) != stories.PENDING:

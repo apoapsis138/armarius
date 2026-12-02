@@ -121,6 +121,15 @@ def test_the_move_runs_once() -> None:
     assert story_lines.convert(again) == {}
 
 
+def test_a_deleted_story_is_not_made_again_on_load() -> None:
+    saga = _old_saga()
+    story = story_lines.story_of(saga, _entry(saga, "old-open"))
+    assert story is not None
+    saga.neighbours.remove(story)
+    again = storage.saga_from_data(storage.checked(saga))
+    assert story.name not in [n.name for n in again.neighbours]
+
+
 def test_a_character_s_connections_name_their_open_stories() -> None:
     saga = everything_saga()
     covenant = saga.covenants[0]

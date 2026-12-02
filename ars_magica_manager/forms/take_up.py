@@ -20,15 +20,9 @@ from ..sections import ATTENTION_SECTION, COV_DIARY_TAB, REGION_STORIES_SECTION
 _NONE = Refuse(story_chapters.TAKE_UP, "Choose a story under way first.")
 
 
-def _under_way(story: object) -> bool:
-    return stories.is_story(story) and not (
-        stories.is_told(story) or stories.is_dormant(story)
-    )
-
-
 def _region(saga: Saga, row: int, _covenant: Covenant | None) -> Command | None:
     found = story_filter.shown(saga)
-    if not 0 <= row < len(found) or not _under_way(found[row]):
+    if not 0 <= row < len(found) or not stories.is_under_way(found[row]):
         return None
     return story_chapters.take_up(saga, found[row])
 
@@ -37,7 +31,7 @@ def _diary(saga: Saga, row: int, covenant: Covenant | None) -> Command | None:
     if covenant is None or not 0 <= row < len(covenant.diary):
         return None
     story = story_lines.story_of(saga, covenant.diary[row])
-    if story is None or not _under_way(story):
+    if story is None or not stories.is_under_way(story):
         return None
     return story_chapters.take_up(saga, story)
 

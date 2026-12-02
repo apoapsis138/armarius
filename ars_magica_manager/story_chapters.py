@@ -266,7 +266,7 @@ def _then_close(
     open, to close later)."""
     if chapter is None or not chapter.cast or not AFTERMATH:
         return notes(said)
-    keeper = next(c for c in saga.covenants if chapter in c.diary)
+    keeper = next(c for c in saga.covenants if any(e is chapter for e in c.diary))
     return AFTERMATH[0](saga, keeper, chapter)
 
 

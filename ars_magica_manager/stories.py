@@ -157,12 +157,23 @@ def told(record: object) -> Told | None:
     if not is_story(record):
         return None
     found = record.details.get(TOLD)
-    return cast(Told, found) if isinstance(found, dict) else None
+    if not isinstance(found, dict):
+        return None
+    year, season = found.get("year"), found.get("season")
+    if not isinstance(year, int) or not isinstance(season, str):
+        return None
+    return Told(year=year, season=season)
 
 
 def is_told(record: object) -> bool:
     """A story told (resolved): it no longer waits or moves."""
     return told(record) is not None
+
+
+def is_under_way(record: object) -> bool:
+    """A story begun and not yet told: the only kind that moves, comes
+    due or is taken up."""
+    return is_story(record) and not (is_dormant(record) or is_told(record))
 
 
 def tell(neighbour: Neighbour, year: int, season: str) -> None:
@@ -423,7 +434,7 @@ def has_come(saga: Saga, neighbour: Neighbour, stage: Stage) -> bool:
     outcome = stage.get("outcome") or PENDING
     if outcome != PENDING:
         return outcome in CAME
-    if is_dormant(neighbour) or not moves_on_its_own(neighbour):
+    if not is_under_way(neighbour) or not moves_on_its_own(neighbour):
         return False
     if by_date(neighbour):
         when = stage_when(neighbour, stage)

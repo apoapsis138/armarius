@@ -4,7 +4,16 @@ Region's Stories unless the filter asks for them."""
 
 from __future__ import annotations
 
-from ars_magica_manager import neighbours, stories, story_chapters, story_filter
+import random
+
+from ars_magica_manager import (
+    ahead,
+    neighbours,
+    stories,
+    story_chapters,
+    story_filter,
+    world_turns,
+)
 from ars_magica_manager.commands import Confirm, Form, Then
 from ars_magica_manager.models import CHAPTER, Neighbour, Saga
 from ars_magica_manager.page_lists import STATE
@@ -59,3 +68,24 @@ def test_a_told_story_is_not_resolved_again_nor_taken_up() -> None:
     _resolve(saga, tale)
     assert not isinstance(story_chapters.resolve_command(saga, tale), Confirm)
     assert not isinstance(story_chapters.take_up(saga, tale), Form)
+
+
+def test_a_told_threat_moves_no_more() -> None:
+    """The Hollow Crown, told, has no stage ahead and none comes as the
+    world turns."""
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    assert any("The Hollow Crown" in e.title for e in ahead.entries(saga))
+    story_chapters.tell(saga, crown)
+    assert not any("The Hollow Crown" in e.title for e in ahead.entries(saga))
+    saga.current_season = "Winter"
+    found = world_turns.proposals(saga, random.Random(1))
+    assert not any("The Hollow Crown" in p.text for p in found)
+
+
+def test_a_damaged_told_mark_reads_as_not_told() -> None:
+    saga = everything_saga()
+    tale = _tale(saga)
+    tale.details["told"] = {"year": "soon"}
+    assert stories.told(tale) is None and not stories.is_told(tale)

@@ -388,8 +388,7 @@ def on_dormant_story(facts: ActionFacts) -> bool:
 def on_story_under_way(facts: ActionFacts) -> bool:
     """A story begun and not yet told, whether it waits for the troupe or
     moves itself."""
-    record = facts.record_to_delete()
-    return on_open_story(facts) and not stories.is_dormant(record)
+    return facts.on_record() and stories.is_under_way(facts.record_to_delete())
 
 
 def on_open_story(facts: ActionFacts) -> bool:

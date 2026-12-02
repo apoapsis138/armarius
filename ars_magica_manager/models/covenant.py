@@ -48,10 +48,10 @@ STORY_EVENT = "Story Event"
 #: story (its `story_id`).
 CHAPTER = "Chapter"
 #: A Story Event's Status: still to be told, or told. A line naming a
-#: story follows it (Told is Resolved); one from before stories were
-#: records keeps its own. "Grown into a threat" was a third, until a
-#: grown story's line came to name the story it grew into (story_lines).
+#: story follows it (Told is Resolved); a line naming none keeps its own.
 STORY_EVENT_STATUSES: tuple[str, ...] = ("Open", "Resolved")
+#: An older save's Status for a line whose story became a threat; the
+#: load move (story_lines.convert) turns it into a line naming that story.
 GROWN_INTO_A_THREAT = "Grown into a threat"
 
 

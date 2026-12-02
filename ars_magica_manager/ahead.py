@@ -295,11 +295,7 @@ def _places(saga: Saga, start: int, stop: int) -> list[Entry]:
 def _threats(saga: Saga, start: int, stop: int) -> list[Entry]:
     found = []
     for threat in saga.neighbours:
-        if (
-            not stories.is_story(threat)
-            or not stories.by_date(threat)
-            or stories.is_dormant(threat)
-        ):
+        if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
         clock = stories.clock_squares(saga, threat)
         for stage in stories.stages(threat):

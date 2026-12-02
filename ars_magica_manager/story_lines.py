@@ -25,13 +25,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from . import stories, world
+from . import stories
 from .ids import generate_unique_id
 from .markup import escape
 from .models import (
     CHAPTER,
     GROWN_INTO_A_THREAT,
-    SEASONS,
     STORY_EVENT,
     STORY_EVENT_STATUSES,
     Character,
@@ -42,13 +41,16 @@ from .models import (
     Saga,
     details_list,
 )
-from .references import Fact, refs
+from .references import KINDS, Fact, find, refs
 from .story_kinds import STORY, TALE
 
 OPEN, RESOLVED = STORY_EVENT_STATUSES
 
 #: What a story concerns when it is the Region's.
 REGION = "region"
+
+#: The kinds of record a story can concern, by their reference kind.
+_CONCERNED = frozenset(KINDS[t] for t in (Character, Covenant, Laboratory))
 
 
 # -- a line and its story --
@@ -110,11 +112,7 @@ def open_story(saga: Saga, story_id: str) -> Neighbour | None:
 
 def concerns_of(record: Character | Covenant | Laboratory) -> str:
     """The reference naming `record` among a story's concerns."""
-    if isinstance(record, Character):
-        return f"characters:{record.id}"
-    if isinstance(record, Laboratory):
-        return f"laboratories:{record.id}"
-    return f"covenants:{record.id}"
+    return f"{KINDS[type(record)]}:{record.id}"
 
 
 def concerns(story: Neighbour) -> list[str]:
@@ -125,13 +123,8 @@ def concerns(story: Neighbour) -> list[str]:
 
 def _concern(saga: Saga, reference: str) -> Character | Covenant | Laboratory | None:
     kind, _, record_id = reference.partition(":")
-    if kind == "characters":
-        return saga.character(record_id)
-    if kind == "laboratories":
-        return saga.laboratory(record_id)
-    if kind == "covenants":
-        return saga.covenant(record_id)
-    return None
+    found = find(saga, kind, record_id) if kind in _CONCERNED else None
+    return found if isinstance(found, (Character, Covenant, Laboratory)) else None
 
 
 def concerned(saga: Saga, story: Neighbour) -> list[Character | Covenant | Laboratory]:
@@ -178,7 +171,7 @@ def _add_concerns(story: Neighbour, more: Iterable[str]) -> None:
 def _line_concern(covenant: Covenant, entry: CovenantDiaryEntry) -> str:
     """What a line from before stories were records concerned: "" was its
     covenant."""
-    return entry.concerns or f"covenants:{covenant.id}"
+    return entry.concerns or concerns_of(covenant)
 
 
 def stories_concerning(saga: Saga, record: object) -> list[Neighbour]:
@@ -314,7 +307,8 @@ def convert(saga: Saga) -> dict[str, str]:
     threat is gone starts a Tale). Resolved lines are left as history.
     Returns the old line ids moved, each to its story's id, so whatever
     named the line (a Scene, a Handout) names the story.
-    Lines already naming a story are left alone, so it runs once."""
+    An open line already naming a story, even one since deleted, is left
+    alone, so it runs once."""
     moved: dict[str, str] = {}
     for covenant in saga.covenants:
         for entry in covenant.diary:
@@ -322,7 +316,7 @@ def convert(saga: Saga) -> dict[str, str]:
                 continue
             status = entry.status or OPEN
             grown = status == GROWN_INTO_A_THREAT
-            if not grown and (status != OPEN or story_of(saga, entry) is not None):
+            if not grown and (status != OPEN or entry.story_id):
                 continue
             old_id = entry.id
             story = story_of(saga, entry) if grown else None
@@ -348,19 +342,3 @@ def _rename(saga: Saga, moved: dict[str, str]) -> None:
         scene.story_id = moved.get(scene.story_id, scene.story_id)
     for handout in saga.handouts:
         handout.story_id = moved.get(handout.story_id, handout.story_id)
-
-
-def troupe_lines(saga: Saga) -> list[tuple[Covenant, CovenantDiaryEntry]]:
-    """Every Story Event line of the troupe's covenants naming an open
-    story, oldest first."""
-    found = [
-        (covenant, entry)
-        for covenant in world.player_covenants(saga)
-        for entry in covenant.diary
-        if (s := story_of(saga, entry)) is not None and not stories.is_told(s)
-    ]
-    return sorted(found, key=lambda p: (p[1].year, _season_order(p[1].season)))
-
-
-def _season_order(season: str) -> int:
-    return SEASONS.index(season) if season in SEASONS else 0
