@@ -2,8 +2,10 @@
 Initiative is rolled while a Session is Under way belongs to it (and to
 the Scene playing then, whose aura and realm it takes), and each blow
 played at the host posts: "fight begun" with the order of blows, a "blow"
-for each turn, "fight ended" with how it ended. Outside a Session, or in
-a fight begun outside the one Under way, nothing posts.
+for each turn, "fight ended" with how it ended, and, while it goes on,
+the next "turn", for whoever acts for that unit (their action card,
+fight_turns.py). Outside a Session, or in a fight begun outside the one
+Under way, nothing posts.
 
 What posts is what the players may read: a fighter drawn from a record
 they don't know of is "a creature" or "someone", and only a unit the
@@ -23,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from . import at_table, chronicle, scene_play, viewing
+from . import at_table, chronicle, scene_play, table_rules, viewing
 from .models import Character, Creature, Fight, Saga, Session
 from .recorded_dice import Die
 from .rules import fight as rules
@@ -129,36 +131,103 @@ def post(
 ) -> str | None:
     """Post `blows` to the fight's Session (its start first when it
     `began`, with the Initiative dice in `opening` when they were rolled
-    apart from its first blow; its end when it is over): nothing outside
-    one. Why it couldn't be written, or None."""
+    apart from its first blow; its end when it is over, else the next
+    turn): nothing outside one. Why it couldn't be written, or None."""
     session = session_of(saga, fight)
     if session is None:
         return None
-    book = chronicle.read(saga, session)
-    by = chronicle.here()
-    # The table's entries always hide; a Blind blow is the storyguide's own.
-    hidden = _hidden(saga, fight)
-    name = _said(fight.name, hidden, sentence=False)
     try:
-        if began:
-            order = [_said(n, hidden, sentence=False) for n in _order(saga, fight)]
-            body: dict[str, Any] = {"fight_id": fight.id, "fight": name, "order": order}
-            if wholes := _wholes(opening):
-                body["dice"] = wholes
-            book.add(chronicle.FIGHT_BEGUN, by, chronicle.table(), body)
-        audience = chronicle.storyguide_only() if blind else chronicle.table()
-        said = {} if blind else hidden
-        for struck in blows:
-            book.add(chronicle.BLOW, by, audience, _blow(fight, struck, said, blind))
-        if fight.over:
-            text = _said(fight.over, hidden)
-            ended = {"fight_id": fight.id, "fight": name, "text": text}
-            book.add(chronicle.FIGHT_ENDED, by, chronicle.table(), ended)
+        book = chronicle.read(saga, session)
+        write(
+            book,
+            saga,
+            session,
+            fight,
+            blows,
+            began=began,
+            blind=blind,
+            opening=opening,
+            by=chronicle.here(),
+        )
     except ValueError as problem:
         return f"The fight isn't in the Chronicle: {problem}"
     except OSError:
         return "The fight isn't in the Chronicle: it couldn't be saved."
     return None
+
+
+def write(
+    book: chronicle.Chronicle,
+    saga: Saga,
+    session: Session,
+    fight: Fight,
+    blows: Sequence[Struck],
+    *,
+    began: bool,
+    by: str,
+    blind: bool = False,
+    opening: Sequence[Die] = (),
+) -> chronicle.Entry | None:
+    """Write `blows` in `book`, as `post` says, then the next turn: the
+    last entry written (None for none). ValueError or OSError: not written."""
+    # The table's entries always hide; a Blind blow is the storyguide's own.
+    hidden = _hidden(saga, fight)
+    name = _said(fight.name, hidden, sentence=False)
+    last: chronicle.Entry | None = None
+    if began:
+        order = [_said(n, hidden, sentence=False) for n in _order(saga, fight)]
+        body: dict[str, Any] = {"fight_id": fight.id, "fight": name, "order": order}
+        if wholes := _wholes(opening):
+            body["dice"] = wholes
+        last = book.add(chronicle.FIGHT_BEGUN, by, chronicle.table(), body)
+    audience = chronicle.storyguide_only() if blind else chronicle.table()
+    said = {} if blind else hidden
+    for struck in blows:
+        last = book.add(chronicle.BLOW, by, audience, _blow(fight, struck, said, blind))
+    if fight.over:
+        text = _said(fight.over, hidden)
+        ended = {"fight_id": fight.id, "fight": name, "text": text}
+        last = book.add(chronicle.FIGHT_ENDED, by, chronicle.table(), ended)
+    elif (began or blows) and (turn := _turn(saga, session, fight, hidden)):
+        last = book.add(chronicle.TURN, by, *turn)
+    return last
+
+
+def _turn(
+    saga: Saga, session: Session, fight: Fight, hidden: dict[str, str]
+) -> tuple[chronicle.Audience, dict[str, Any]] | None:
+    """The turn of the unit acting next, for whoever acts for it (the
+    storyguide's own in the names they know), or None when no one is left
+    to act."""
+    who = rules.actor(saga, fight)
+    if who is None:
+        return None
+    controller = table_rules.acts_for(saga, session, fight, who.id)
+    theirs = controller == table_rules.storyguide_of(session, saga)
+    said = {} if theirs else hidden
+    every = rules.units(saga, fight).values()
+    foes = [
+        [_said(u.name, said, sentence=False), u.id]
+        for u in every
+        if u.side != who.side and not u.down() and rules.sees(fight, who, u)
+    ]
+    character = who.vanguard.character
+    body: dict[str, Any] = {
+        "fight_id": fight.id,
+        "fight": _said(fight.name, said, sentence=False),
+        "round": max(1, fight.round),
+        "unit_id": who.id,
+        "unit": _said(who.name, said, sentence=False),
+        "controller": controller,
+        "actions": list(rules.actions_for(saga, fight, who)),
+        "foes": foes,
+        "spells": [list(s) for s in rules.spells_of(saga, character)],
+        "effects": [list(e) for e in rules.device_effects(saga, character)],
+    }
+    if rules.in_battle(fight):
+        body["battle"] = True
+    audience = chronicle.storyguide_only() if theirs else chronicle.chosen(controller)
+    return audience, body
 
 
 def _order(saga: Saga, fight: Fight) -> list[str]:

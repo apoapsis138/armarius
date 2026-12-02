@@ -1,7 +1,7 @@
 """What can be done at the table while a Session is under way, as one
 interface: roll, spend Confidence, answer a Roll request, send a Message,
-open a form's roll, Show something and open a Show's copy, and set and
-end a Scene. The host's own window does each in its Chronicle
+open a form's roll, Show something and open a Show's copy, set and end
+a Scene, and take a fight's turn. The host's own window does each in its Chronicle
 (host_table.HostTable); a Remote seat asks its host (seat_session's
 SeatTable). The pane, the sheet's Roll and the Table roll forms take a
 Table and never ask which one they have.
@@ -17,9 +17,12 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from . import chronicle, handout_arrangement, handout_list, references, shows
+
+if TYPE_CHECKING:
+    from . import fight_turns
 
 
 @dataclass(frozen=True)
@@ -114,6 +117,12 @@ class Table(Protocol):
     def set_scene(self, call: chronicle.SceneCall) -> str | None: ...
 
     def end_scene(self) -> str | None: ...
+
+    def act(self, call: fight_turns.ActCall) -> str | None:
+        """Take the fight's turn `call` names, from its action card: the
+        host plays it with every die and posts the blow and the next turn
+        (whoever acts for the unit, or the storyguide, alone)."""
+        ...
 
     def held(self) -> chronicle.HasEntries | None:
         """The Chronicle as this copy holds it (None: it can't be read)."""

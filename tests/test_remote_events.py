@@ -14,12 +14,25 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from ars_magica_manager import chronicle, players, references, storage, viewing
+from ars_magica_manager import (
+    chronicle,
+    fight_turns,
+    fights,
+    players,
+    references,
+    storage,
+    viewing,
+)
+from ars_magica_manager.commands import Act
 from ars_magica_manager.models import (
+    CHARACTER_FIGHTER,
     Ability,
     Casting,
     Character,
     Characteristics,
+    Combatant,
+    Fight,
+    FightSide,
     Neighbour,
     Saga,
     Session,
@@ -39,6 +52,7 @@ from ars_magica_manager.remote.passcodes import RemotePasscodes, passcodes_path
 from ars_magica_manager.remote.plan import identity_name
 from ars_magica_manager.remote.serve import build
 from ars_magica_manager.remote.vault import DeviceVault
+from ars_magica_manager.rules import fight as rules
 
 PASSCODE = "a long enough passcode"
 HOST = viewing.HOST
@@ -306,6 +320,56 @@ async def test_a_players_whisper_sends_no_recipients_id_to_any_seat(
         assert bea_id not in repr((whisper.audience, whisper.body))
         assert whisper.body["to_names"] == ["Bea"]
     assert [got[0][1].for_you for got in (for_anna, for_bea)] == [False, True]
+
+
+async def test_a_turn_reaches_only_the_seat_that_acts_for_it(table: Table) -> None:
+    """Bea takes Brigit's turn from her seat; the next is Aelfric's, so
+    only Anna's seat is sent it, marked for her, and no foe's figures."""
+    session = table.saga.sessions[0]
+    session.coming = [table.id_of("Anna"), table.id_of("Bea")]
+    wolf = Combatant("Grey Wolf", init=-40, id="c-wolf")
+    fight = Fight(
+        "At the ford",
+        sides=[
+            FightSide(
+                "Us",
+                combatants=[
+                    Combatant(
+                        "Aelfric", CHARACTER_FIGHTER, "aelfric", init=30, id="c-a"
+                    ),
+                    Combatant("Brigit", CHARACTER_FIGHTER, "brigit", init=0, id="c-b"),
+                ],
+            ),
+            FightSide("Them", combatants=[wolf]),
+        ],
+    )
+    table.saga.fights = [fight]
+    step = fights.next_round(table.saga, fight, random.Random(3))
+    assert isinstance(step, Act)
+    step.apply()
+    storage.save_saga(table.saga)
+    first = rules.actor(table.saga, fight)
+    assert first is not None and first.id == "c-b"  # Brigit's turn first
+    bea = await table.seat("Bea")
+    try:
+        number = await bea.act(
+            fight_turns.ActCall(fight.id, "c-b", rules.Blow(rules.ATTACK, "c-wolf"))
+        )
+    finally:
+        await bea.close()
+    anna, bea = await table.seat("Anna"), await table.seat("Bea")
+    try:
+        for_anna = await _gather(anna, 1, 10)
+        for_bea = await _gather(bea, 1, 10)
+    finally:
+        await anna.close()
+        await bea.close()
+
+    turn = for_anna[-1][1]
+    assert (turn.number, turn.kind) == (number, chronicle.TURN)
+    assert turn.body["unit_id"] == "c-a" and turn.for_you is True
+    assert number not in [e.number for _s, e in for_bea]
+    assert turn.body["foes"] == [["Grey Wolf", "c-wolf"]]  # a name, no figures
 
 
 async def test_a_seat_that_reconnects_catches_up_from_what_it_holds(

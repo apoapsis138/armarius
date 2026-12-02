@@ -11,6 +11,7 @@ from collections.abc import Callable
 from . import (
     at_table,
     chronicle,
+    fight_turns,
     handout_arrangement,
     handout_list,
     references,
@@ -24,6 +25,10 @@ from .models import Saga, Session
 
 #: Why a record's Show can't be made from here: no copier was given.
 NO_COPIER = "Show from the Session's page."
+
+
+def _kept(_saga: Saga) -> None:
+    """The window's saga, saved by the window itself."""
 
 
 def _no_copier(_saga: Saga, _record: object, _ticked: tuple[int, ...]) -> str:
@@ -176,6 +181,15 @@ class HostTable:
                 book, self.saga, self.session, by=self.who
             ),
             "The Scene's end couldn't be saved.",
+        )
+
+    def act(self, call: fight_turns.ActCall) -> str | None:
+        # The window saves its own saga once the turn is taken (run_saga).
+        return self._write(
+            lambda book: fight_turns.act(
+                book, self.saga, self.session, call, by=self.who, save=_kept
+            ),
+            "The blow couldn't be saved.",
         )
 
     def held(self) -> chronicle.HasEntries | None:

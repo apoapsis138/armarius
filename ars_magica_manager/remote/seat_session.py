@@ -21,6 +21,7 @@ from typing import Any
 
 from .. import (
     chronicle,
+    fight_turns,
     handout_arrangement,
     handout_list,
     players,
@@ -33,6 +34,7 @@ from ..saga_store import NotSaved
 from ..undo_season import Undo
 from .bridge import LoopThread
 from .client import (
+    ActRefused,
     ChangeNotSaved,
     MessageRefused,
     NoCredential,
@@ -433,6 +435,19 @@ class SeatSession:
             return "The host can't be reached just now."
         return None
 
+    def act(self, call: fight_turns.ActCall) -> str | None:
+        """Ask the host to take the fight's turn `call` names; None once
+        the blow is in the Chronicle, else the host's reason (as `roll`)."""
+        try:
+            self._loop.run(self._own(lambda c: c.act(call)), timeout=ROLL_WAIT)
+        except ActRefused as refused:
+            return refused.why
+        except NeedsPasscode, NoCredential:
+            return "Sign in again to act."
+        except ChannelError, SignInError, ConnectionError, TimeoutError:
+            return "The host can't be reached just now."
+        return None
+
     def open_show(self, entry: chronicle.Entry) -> shows.Shown | str:
         """Show `entry`'s copy, from the host (its picture too), which sends
         it only while this seat's Player sees the Show; else why not."""
@@ -696,6 +711,9 @@ class SeatTable:
 
     def end_scene(self) -> str | None:
         return self.seat.end_scene()
+
+    def act(self, call: fight_turns.ActCall) -> str | None:
+        return self.seat.act(call)
 
     def held(self) -> chronicle.HasEntries | None:
         return self._held
