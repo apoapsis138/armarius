@@ -17,7 +17,7 @@ from pathlib import Path
 from sagas import everything_saga
 from test_core_boundary import FRONT_ENDS, PACKAGE, UI_LIBRARIES
 
-from ars_magica_manager import players, transfer, viewing
+from ars_magica_manager import players, stories, transfer, viewing
 from ars_magica_manager.models import (
     Character,
     CovenantDiaryEntry,
@@ -135,6 +135,31 @@ def test_a_known_story_reaches_a_seat_without_how_it_moves():
     assert copy is not None
     assert not {"movement", "delay", "dormant"} & set(copy.details)
     assert crown.details["movement"] == "By dates"  # the host's stays whole
+
+
+def test_a_seat_reads_the_stages_come_as_the_hosts_player_view_does():
+    # The Hollow Crown moves by dates: its first stage (Spring 1219,
+    # still pending) has come by its date, which the seat can't work out
+    # once it holds no movement.
+    for crown_details in ({}, {"delay": -2}):
+        saga = everything_saga()
+        saga.current_year, saga.current_season = 1219, "Summer"
+        crown = saga.neighbour("crown")
+        assert crown is not None
+        crown.details |= crown_details
+        with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+            host = stories.facts(saga, crown)
+            host_stages = stories.stages_grid(saga, crown).rows
+        copy = seat_view(saga, viewing.TABLE_VIEWER)
+        seat_crown = copy.neighbour("crown")
+        assert seat_crown is not None
+        with viewing.reading_as(viewing.TABLE_VIEWER, copy):
+            assert stories.facts(copy, seat_crown) == host
+            assert stories.stages_grid(copy, seat_crown).rows == host_stages
+        # A stage has come, with no date: that would tell how it moves.
+        assert [row[:3] for row in host_stages] == [
+            ["Cattle go missing", "", "Reached"]
+        ]
 
 
 def test_a_players_export_carries_their_seat_view():

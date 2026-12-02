@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .. import stories, viewing, world
+from .. import story_filter, viewing, world
 from ..commands import (
     Choice,
     Choose,
@@ -92,8 +92,8 @@ PART_OF = "Part of"
 
 def _stories(saga: Saga) -> dict[str, Neighbour]:
     """The stories whoever is looking may read, by id, A to Z."""
-    found = viewing.shown(n for n in saga.neighbours if stories.is_story(n))
-    return {n.id: n for n in sorted(found, key=lambda n: n.name.casefold())}
+    found = sorted(story_filter.every(saga), key=lambda n: n.name.casefold())
+    return {n.id: n for n in found}
 
 
 def _part_of_field(saga: Saga, secret: Secret | None) -> DialogField:

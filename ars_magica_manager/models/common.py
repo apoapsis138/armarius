@@ -156,8 +156,8 @@ class Secret:
     and year the storyguide revealed it to the troupe (no year: not
     revealed). Only the storyguide reads one not revealed (viewing.py).
 
-    `id` names it among its record's Secrets (a story's Tied lines Reveal
-    it by its id; the hosted merge matches it by id); it isn't compared,
+    `id` names it among its record's Secrets (the hosted merge matches it
+    by id); it isn't compared,
     like an instance's. `part_of`: the ids of the stories it is a Tied
     line of."""
 

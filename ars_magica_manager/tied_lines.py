@@ -22,9 +22,8 @@ from typing import Any
 from . import viewing
 from .models import Neighbour, Saga, Secret
 
-#: The Tied lines section's title, and its help topic.
+#: The Tied lines chapter's title.
 TITLE = "Tied lines"
-HELP = "tied-lines"
 #: What an empty Tied lines section says.
 NONE_YET = (
     "No Secret is Part of this story yet: tie one from the Secrets section "
@@ -117,6 +116,14 @@ def hidden_text(found: TiedLines) -> list[str]:
         f"{count} more line{'s' if count != 1 else ''}, run by {name}"
         for name, count in found.hidden
     ]
+
+
+def closing_lines(found: TiedLines) -> list[str]:
+    """What the chapter says under its groups: each other storyguide's
+    count, or that no line is tied yet when there is nothing at all."""
+    if not found.groups and not found.hidden:
+        return [NONE_YET]
+    return hidden_text(found)
 
 
 def reveals(line: TiedLine, viewer: viewing.Viewer, saga: Saga) -> bool:

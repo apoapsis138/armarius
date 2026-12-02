@@ -269,7 +269,10 @@ def fold(
             raise DeltaRefused(f"{key!r} is not a list of records.")
     if by:
         _refuse_others(saga, by, places, before, after)
-        after = _with_hidden_ties(saga, chronicle.viewer_of(saga, by), after)
+        # On both sides, so only a tie the seat changed reads as changed.
+        viewer = chronicle.viewer_of(saga, by)
+        before = _with_hidden_ties(saga, viewer, before)
+        after = _with_hidden_ties(saga, viewer, after)
     advancing = any(key in after for key in DATE)
     if advancing and any(before[key] != theirs[key] for key in DATE if key in before):
         now = f"{theirs['current_season']} {theirs['current_year']}"

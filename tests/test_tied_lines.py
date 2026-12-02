@@ -148,3 +148,23 @@ def test_only_the_lines_own_storyguide_reveals_it():
     assert isinstance(refused, Refuse) and not debt.secret.revealed
     assert tied_lines.reveals(debt, viewing.viewer_for(bruno), saga)
     assert not tied_lines.reveals(debt, viewing.TABLE_VIEWER, saga)
+
+
+def test_a_line_deleted_since_the_page_was_drawn_reveals_nothing():
+    saga = _saga()
+    tale = saga.neighbour("tale")
+    assert tale is not None
+    [_, otto, _] = tied_lines.of(saga, tale, viewing.STORYGUIDE_VIEWER).groups
+    debt = otto.lines[0]
+    otto.record.secrets.remove(debt.secret)
+    # Not the record's last Secret in its place, as row -1 would pick.
+    step = reveal_tied_line(saga, debt, viewing.STORYGUIDE_VIEWER)
+    assert isinstance(step, Refuse) and "no longer" in step.why
+
+
+def test_the_chapter_says_none_yet_only_when_it_has_nothing_to_count():
+    assert tied_lines.closing_lines(tied_lines.TiedLines([], [])) == [
+        tied_lines.NONE_YET
+    ]
+    found = tied_lines.TiedLines([], [("Bruno", 1)])
+    assert tied_lines.closing_lines(found) == ["1 more line, run by Bruno"]

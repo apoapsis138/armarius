@@ -86,6 +86,10 @@ DORMANT = "dormant"
 #: When a story was told (Told), kept on the story once it is.
 TOLD = "told"
 
+#: A stage's mark that it has come, set only on a seat's copy
+#: (seat_view), which holds no movement to work it out from.
+REACHED = "reached"
+
 #: Who the story is about (each "covenants:<id>", "characters:<id>",
 #: "laboratories:<id>" or "region"), as its Story Event line said before
 #: stories were records, or its maker says; the covenant whose Diary
@@ -374,7 +378,8 @@ class Stage(TypedDict, total=False):
     each of its outcomes in its kind's words, how it came out, and when
     it comes (a date, or the story's position it is reached at).
     `chapter` is the form's word on what the troupe did, written as a
-    chapter and never kept on the stage."""
+    chapter and never kept on the stage. `reached` marks one that has
+    come, on a seat's copy only (REACHED)."""
 
     title: Required[str]
     clues: str
@@ -390,6 +395,7 @@ class Stage(TypedDict, total=False):
     season: str
     at: int | None
     chapter: str
+    reached: bool
 
 
 def stages(neighbour: Neighbour) -> list[Stage]:
@@ -438,6 +444,8 @@ def has_come(saga: Saga, neighbour: Neighbour, stage: Stage) -> bool:
     outcome = stage.get("outcome") or PENDING
     if outcome != PENDING:
         return outcome in CAME
+    if stage.get(REACHED):
+        return True
     if not is_under_way(neighbour) or not moves_on_its_own(neighbour):
         return False
     if by_date(neighbour):
@@ -463,9 +471,10 @@ def reached(saga: Saga, neighbour: Neighbour) -> Reached:
 
 
 def when_text(neighbour: Neighbour, stage: Stage) -> str:
-    """ "Winter 1220", or "at 3" on a track; "" when not set, and for a
-    story waiting for the troupe."""
-    if not moves_on_its_own(neighbour):
+    """ "Winter 1220", or "at 3" on a track; "" when not set, for a story
+    waiting for the troupe, and for the players, who never learn how a
+    story moves."""
+    if not moves_on_its_own(neighbour) or not viewing.storyguide_reads(neighbour):
         return ""
     if by_date(neighbour):
         year = stage.get("year")

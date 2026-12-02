@@ -296,6 +296,13 @@ def reveal_tied_line(
             SECRET_TITLE,
             "Only the storyguide of the record that keeps it reveals that line.",
         )
+    if line.row < 0:
+        # Split, deleted or saved again since the page was drawn.
+        return Refuse(
+            SECRET_TITLE,
+            f"That line is no longer on {escape(line.record.name)}: open the "
+            "story again.",
+        )
     return reveal_secret(saga, line.record, line.row)
 
 

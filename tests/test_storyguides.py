@@ -292,6 +292,21 @@ def test_a_save_keeps_the_ties_hidden_from_the_storyguide():
     assert sorted(kept.part_of) == ["annas-tale", "leak-tie"]
 
 
+def test_a_save_not_touching_the_ties_overlaps_no_tie_made_meanwhile():
+    saga, anna, plot = _anna_ties_her_secret()
+    before, after = _changed(
+        saga,
+        viewing.viewer_for(anna),
+        lambda now: now["covenants"][0].update(name="Renamed"),
+    )
+    plot.part_of.append("annas-tale")  # tied at the host meanwhile
+    folded = fold(saga, before, after, by=anna.id)
+    kept = next(s for s in folded.saga.covenants[0].secrets if s.id == plot.id)
+    assert sorted(kept.part_of) == ["annas-tale", "leak-tie"]
+    assert folded.saga.covenants[0].name == "Renamed"
+    assert not folded.overlaps
+
+
 def test_a_save_of_the_seasons_recorded_is_refused_from_a_seat_missing_lines():
     # Anna's seat holds the season records without Bruno's spy's line, so
     # a change to them would put the shortened list over the host's.

@@ -172,10 +172,13 @@ class NeighbourPage(QWidget):
             )
         self.codex.add(neighbours.standing_title(kind), "region", self._standing())
         if stories.is_story(neighbour):
-            found = tied_lines.of(saga, neighbour, viewing.current())
+            viewer = viewing.current()
+            found = tied_lines.of(saga, neighbour, viewer)
             if found.groups or found.hidden or viewing.storyguide_reads(neighbour):
                 self.codex.add(
-                    tied_lines.TITLE, "secrets", tied_lines_chapter(saga, found, p, run)
+                    tied_lines.TITLE,
+                    "secrets",
+                    tied_lines_chapter(saga, found, viewer, p, run),
                 )
         for more in (m for m in shown if m.after_standing):
             self.codex.add(
@@ -260,13 +263,17 @@ class NeighbourPage(QWidget):
 
 
 def tied_lines_chapter(
-    saga: Saga, found: tied_lines.TiedLines, p: Palette, run: Run
+    saga: Saga,
+    found: tied_lines.TiedLines,
+    viewer: viewing.Viewer,
+    p: Palette,
+    run: Run,
 ) -> QWidget:
     """A story's Tied lines (tied_lines.py): for each record with a line
     Part of the story, its In the Saga words over its lines, each with
     Reveal for that record's own storyguide; then how many lines each
-    other storyguide keeps from the reader."""
-    viewer = viewing.current()
+    other storyguide keeps from the reader (`viewer`, as `found` was
+    read)."""
     parts: list[QWidget] = []
     for group in found.groups:
         lines = group.lines
@@ -311,9 +318,7 @@ def tied_lines_chapter(
                 buttons=verb_buttons(ops, chooser, run, p, more=verbs),
             )
         )
-    if not found.groups:
-        parts.append(hint_line(tied_lines.NONE_YET, p))
-    parts += [hint_line(words, p) for words in tied_lines.hidden_text(found)]
+    parts += [hint_line(words, p) for words in tied_lines.closing_lines(found)]
     return scrolling_page(p, *parts)
 
 

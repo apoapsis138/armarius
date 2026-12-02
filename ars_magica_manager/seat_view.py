@@ -200,6 +200,11 @@ def _hide_threat_futures(view: Saga, held: set[int]) -> None:
             details["position"] = min(
                 stories.position(neighbour), max(reached, default=0)
             )
+        # Each stage shown has come; marked so, since what worked that
+        # out goes.
+        for stage in stages:
+            if stories.has_come(view, neighbour, stage):
+                stage[stories.REACHED] = True
         for key in ("movement", "delay", stories.DORMANT):
             details.pop(key, None)
 
