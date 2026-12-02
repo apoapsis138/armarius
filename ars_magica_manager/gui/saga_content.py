@@ -27,7 +27,6 @@ from PySide6.QtWidgets import (
 
 from .. import (
     artwork,
-    handouts,
     page_summary,
     seat,
     section_verbs,
@@ -42,14 +41,11 @@ from .. import spells as spl
 from ..arts import FORMS
 from ..commands import Choice
 from ..forms import goods as goods_forms
-from ..forms import handouts as handout_forms
 from ..forms import saga_content as scf
-from ..forms import show as show_forms
 from ..models import Saga, Spell
 from ..sections import (
     CONTENT_HANDOUTS_TAB,
     GOODS_SECTION,
-    HANDOUTS_SECTION,
     HOUSE_RULES_SECTION,
     SOURCES_SECTION,
 )
@@ -58,7 +54,6 @@ from . import pictures
 from .character_sheet import TextBlock, section
 from .editing import (
     Chooser,
-    RowVerb,
     Run,
     choose_cards,
     choose_rows,
@@ -67,6 +62,7 @@ from .editing import (
 )
 from .figures import fact_grid
 from .filter_bar import page_list_bar
+from .handouts_section import handouts_section
 from .mystery_cults import CultsChapter
 from .pages import card_grid, page_header
 from .style.pieces import heading as heading_font
@@ -160,10 +156,12 @@ class SagaContentPage(QWidget):
             "Handouts": self._handouts,
         }
         # The Players are in the saga page's Saga Management on the desktop.
-        # The written Handouts are the storyguide's until Shown.
-        shown = CHAPTERS + (
-            (HANDOUTS_CHAPTER,) if viewing.reads(part=CONTENT_HANDOUTS_TAB) else ()
+        # The written Handouts are the storyguide's until Shown; with the
+        # Virtual Tabletop preview on, they are in the saga page's Chronicle.
+        handouts_here = (
+            viewing.reads(part=CONTENT_HANDOUTS_TAB) and not virtual_tabletop.on()
         )
+        shown = CHAPTERS + ((HANDOUTS_CHAPTER,) if handouts_here else ())
         for name, concept in shown:
             # The Goods ledger and the traditions' cards are long: drawn
             # when first turned to.
@@ -526,98 +524,12 @@ class SagaContentPage(QWidget):
         )
 
     def _handouts(self) -> QWidget:
-        """The written Handouts as a table under the filter bar (page_lists:
-        a search, and the Story each belongs to), which the core narrows
-        (handouts.shown) so Edit and Delete act on the rows shown; choosing
-        one reads it in the inspector."""
-        p, saga = self.p, self.saga
-        box = QWidget()
-        column = QVBoxLayout(box)
-        column.setContentsMargins(0, 0, 0, 0)
-        holder = QVBoxLayout()
-        if saga.handouts:
-            column.addWidget(
-                page_list_bar(
-                    pls.HANDOUTS,
-                    lambda: handouts.entries(saga),
-                    p,
-                    lambda _shown: self._fill_handouts(holder),
-                    saga_id=saga.id,
-                )
-            )
-        else:
-            self._fill_handouts(holder)
-        column.addLayout(holder)
-        return scrolling_page(p, box)
-
-    def _fill_handouts(self, holder: QVBoxLayout) -> None:
-        """Put the Handouts section, as narrowed now, into `holder`."""
-        while holder.count():
-            item = holder.takeAt(0)
-            old = item.widget() if item is not None else None
-            if old is not None:
-                old.setParent(None)
-                old.deleteLater()
-        p, saga = self.p, self.saga
-        shown = handouts.shown(saga)
-        chooser = Chooser()
-        rows = cells_table(
-            handouts.COLUMNS,
-            [handouts.cells(saga, h) for h in shown],
-            p,
-            lambda row: self.inspect(
-                shown[row].title or "(untitled)",
-                "Handout",
-                handouts.detail(saga, shown[row]),
-            ),
+        """The written Handouts (gui/handouts_section.py)."""
+        p = self.p
+        shown = handouts_section(
+            self.saga, p, self.run, lambda t, s, m: self.inspect(t, s, m)
         )
-        choose_rows(rows, chooser)
-        ops = section_verbs.ops_of(saga, saga)[HANDOUTS_SECTION]
-        empty = (
-            _none(pls.NOTHING_MATCHES, p)
-            if saga.handouts
-            else empty_line(ops, p, part=HANDOUTS_SECTION)
-        )
-        # Preview and Show (the More registry's preview_handout and
-        # show_handout), each offered by the same core rule the terminal's
-        # More asks; Show only while the Virtual Tabletop is on.
-        more: list[RowVerb] = [
-            (
-                "Preview",
-                "lab_text",
-                lambda row: handout_forms.preview_handout(saga, row),
-                lambda row: (
-                    viewing.offers("preview_handout")
-                    and handout_forms.offers_preview(saga, row)
-                ),
-            )
-        ]
-        if virtual_tabletop.on():
-            more.append(
-                (
-                    "Show",
-                    "lab_text",
-                    lambda row: show_forms.show_handout(saga, row),
-                    lambda row: show_forms.offers_handout(saga, row),
-                )
-            )
-        holder.addWidget(
-            section(
-                handouts.title(saga),
-                p,
-                rows if shown else empty,
-                buttons=verb_buttons(
-                    ops,
-                    chooser,
-                    self.run,
-                    p,
-                    nouns=("Add a Handout", "Edit", "Delete"),
-                    more=more,
-                    part=HANDOUTS_SECTION,
-                ),
-                part=HANDOUTS_SECTION,
-            )
-        )
+        return scrolling_page(p, shown)
 
     def _house_rules(self) -> QWidget:
         """The saga's own Virtues, Flaws, Boons and Hooks as cards, edged

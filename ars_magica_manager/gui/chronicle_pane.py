@@ -67,6 +67,7 @@ from .. import (
 from ..commands import Command, Refuse
 from ..forms import free_roll, roll_request, scene_verbs
 from ..forms import message as message_forms
+from ..forms import now_playing as now_verbs
 from ..forms import show as show_forms
 from ..markup import escape
 from ..models import Saga, Session
@@ -86,7 +87,7 @@ from .style.pieces import heading_ink, own_sheet
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, S
 from .style.window_frame import Window
 from .themes import Palette
-from .widgets import edit_button, serif, text
+from .widgets import FlowLayout, edit_button, serif, text
 
 #: The setting that remembers a collapsed pane.
 COLLAPSED = "chronicle_pane_collapsed"
@@ -983,6 +984,9 @@ class ChroniclePane(QWidget):
         super().__init__()
         self.p = p
         self.run = run
+        #: Runs a step that changes the saga (End Session, Load another…):
+        #: the window's run, which saves it and draws the page again.
+        self.run_saga: Callable[[Command], None] = run
         self.setObjectName("chronicle-pane")
         self.saga: Saga | None = None
         self.session: Session | None = None
@@ -1253,8 +1257,10 @@ class ChroniclePane(QWidget):
 
     def _draw_now(self) -> None:
         """The "Now playing" strip: the Scene's title and its place (a link
-        when the reader may open it); for the Session's storyguide, a Show
-        for each thing it has to show, and End Scene."""
+        when the reader may open it); for the Session's storyguide, while
+        it is Under way, the verbs that run the evening (Set Scene, Load
+        another…, Show, a Show for each thing the Scene has to show, End
+        Scene, End Session), with or without a Scene playing."""
         column, p = self.now_column, self.p
         while column.count():
             item = column.takeAt(0)
@@ -1266,9 +1272,22 @@ class ChroniclePane(QWidget):
         # already on show would stay hidden.
         self.now_strip.setVisible(False)
         found = self.now_playing()
-        if found is None:
+        verbs = self._now_verbs()
+        if found is None and not verbs:
             return
         column.addWidget(text("Now playing", p["label"], serif(HINT, italic=True)))
+        if found is not None:
+            self._draw_scene_playing(found)
+        else:
+            none = text("No Scene playing", p["dim"], serif(HINT, italic=True))
+            none.setObjectName("now-none")
+            column.addWidget(none)
+        if verbs:
+            self._draw_now_verbs(verbs, found.to_show if found is not None else ())
+        self.now_strip.setVisible(True)
+
+    def _draw_scene_playing(self, found: scene_verbs.NowPlaying) -> None:
+        column, p = self.now_column, self.p
         title = text(
             escape(found.title),
             heading_ink(p),
@@ -1290,38 +1309,54 @@ class ChroniclePane(QWidget):
             )
             place.setObjectName("now-place")
             column.addWidget(place)
-        if found.runs:
-            self._draw_now_verbs(found)
-        self.now_strip.setVisible(True)
 
-    def _draw_now_verbs(self, found: scene_verbs.NowPlaying) -> None:
+    def _now_verbs(self) -> list[now_verbs.NowVerb]:
+        """The verbs for whoever sits here, while they lead the Session."""
+        saga, session = self.saga, self.session
+        if saga is None or session is None or self.book is None:
+            return []
+        if table_rules.why_not_lead(saga, session, self.who, "runs it") is not None:
+            return []
+        return now_verbs.verbs(saga, session)
+
+    def _draw_now_verbs(
+        self,
+        verbs: list[now_verbs.NowVerb],
+        to_show: tuple[tuple[str, show_forms.Showable], ...],
+    ) -> None:
+        """The verbs, wrapping in the pane's width; a Show for each thing
+        the Scene has to show follows Show."""
         saga, session, p = self.saga, self.session, self.p
         if saga is None or session is None:
             return
-        row = QHBoxLayout()
-        row.setSpacing(S)
-        for name, preset in found.to_show:
-            shows_it = margin_mark(
-                "now-show",
-                f"Show {name}",
-                f"Show {name} to the table",
-                p,
-                p["foreground"],
-            )
-            shows_it.clicked.connect(
-                lambda _checked=False, preset=preset: self.run(
-                    show_forms.show_here(saga, session, preset)
-                )
-            )
-            row.addWidget(shows_it)
-        ends = margin_mark("now-end", "End Scene", "End the Scene", p, p["foreground"])
-        ends.clicked.connect(
-            lambda _checked=False: self.run(scene_verbs.end_here(saga, session))
-        )
-        row.addWidget(ends)
-        row.addStretch(1)
         holder = QWidget()
-        holder.setLayout(row)
+        row = FlowLayout(holder, spacing=S)
+        for verb in verbs:
+            name = "load" if verb.action == now_verbs.LOAD_ANOTHER else verb.action
+            mark = margin_mark(
+                f"now-{name}", verb.label, verb.label, p, p["foreground"]
+            )
+            runs = self.run_saga if verb.writes_saga else self.run
+            mark.clicked.connect(
+                lambda _checked=False, step=verb.step, runs=runs: runs(step())
+            )
+            row.addWidget(mark)
+            if verb.action != "show_at_session":
+                continue
+            for shown, preset in to_show:
+                shows_it = margin_mark(
+                    "now-show",
+                    f"Show {shown}",
+                    f"Show {shown} to the table",
+                    p,
+                    p["foreground"],
+                )
+                shows_it.clicked.connect(
+                    lambda _checked=False, preset=preset: self.run(
+                        show_forms.show_here(saga, session, preset)
+                    )
+                )
+                row.addWidget(shows_it)
         self.now_column.addWidget(holder)
 
     def _reader(self) -> chronicle.Reader | None:

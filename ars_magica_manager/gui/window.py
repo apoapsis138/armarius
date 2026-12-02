@@ -165,6 +165,7 @@ if TYPE_CHECKING:
     from .hosting import HostingWindow
 from .chronicle_pane import ChroniclePane
 from .chronicle_wiring import ChronicleWiring
+from .handouts_section import handouts_section
 from .icon import app_icon
 from .laboratory import LaboratoryPage
 from .manage import Moded, RecordControls
@@ -560,6 +561,8 @@ class MainWindow(QMainWindow):
         #: itself: nothing to save or redraw.
         self.chronicle_pane = ChroniclePane(self.palette_, self._run_on_chronicle)
         self.chronicle_pane.open_record = self.open_ref
+        # End Session and Load another… change the saga: saved and redrawn.
+        self.chronicle_pane.run_saga = self.run
         # A Scene's map: this computer's, or the host's while Joined.
         self.chronicle_pane.read_picture = lambda folder, name: self.store.picture(
             folder, name
@@ -2508,6 +2511,7 @@ class MainWindow(QMainWindow):
             players=lambda inspect: players_section(
                 saga, p, self.run, inspect, self.issue_invite
             ),
+            handouts=lambda inspect: handouts_section(saga, p, self.run, inspect),
         )
 
     def _placer(self) -> Placer:

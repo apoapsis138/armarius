@@ -82,6 +82,16 @@ def test_now_playing_links_a_known_place_for_a_player() -> None:
     assert pane.now_strip.isHidden()
 
 
+#: The storyguide's verbs on Now playing while a Scene plays.
+_RUNNING = ["Set Scene", "Load another…", "Show", "End Scene", "End Session"]
+
+
+def _click(pane: ChroniclePane, name: str) -> None:
+    found = pane.now_strip.findChild(QToolButton, name)
+    assert isinstance(found, QToolButton), name
+    found.click()
+
+
 @pytest.mark.usefixtures("app")
 def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() -> None:
     saga, session, book = _begun()
@@ -91,13 +101,50 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
     pane.attach(saga, session, book, HOST)
     _set(book, saga, session, "u-ford")
 
-    assert _strip(pane) == ["Show The Rhine", "End Scene"]
-    shows_it = pane.now_strip.findChild(QToolButton, "now-show")
-    assert isinstance(shows_it, QToolButton)
-    shows_it.click()
+    assert _strip(pane) == [
+        "Set Scene",
+        "Load another…",
+        "Show",
+        "Show The Rhine",
+        "End Scene",
+        "End Session",
+    ]
+    _click(pane, "now-show")
     [form] = ran
     assert isinstance(form, commands.Form) and form.title == "Show"
     assert form.fields()[0].value == "picture:maps:rhine.png"
+
+
+@pytest.mark.usefixtures("app")
+def test_the_storyguide_runs_the_evening_from_now_playing() -> None:
+    """With no Scene playing, the strip still carries the storyguide's
+    verbs; those that change the saga go through the window's run."""
+    saga, session, book = _begun()
+    on_chronicle: list[commands.Command] = []
+    on_saga: list[commands.Command] = []
+    pane = ChroniclePane(SCRIPTORUM, on_chronicle.append)
+    pane.run_saga = on_saga.append
+    pane.attach(saga, session, book, HOST)
+
+    assert not pane.now_strip.isHidden()
+    none = pane.now_strip.findChild(QLabel, "now-none")
+    assert isinstance(none, QLabel) and none.text() == "No Scene playing"
+    assert _strip(pane) == ["Set Scene", "Load another…", "Show", "End Session"]
+    _click(pane, "now-set_scene")
+    _click(pane, "now-show_at_session")
+    _click(pane, "now-load")
+    _click(pane, "now-close_session")
+    assert [c.title for c in on_chronicle if isinstance(c, commands.Form)] == [
+        "Set Scene",
+        "Show",
+    ]
+    load, end = on_saga
+    assert isinstance(load, commands.Choose) and load.title == "Load a Scene"
+    assert isinstance(end, commands.Confirm)
+
+    _set(book, saga, session, "u-ford")
+    _click(pane, "now-end_scene")
+    assert isinstance(on_chronicle[-1], commands.Confirm)
 
 
 @pytest.mark.usefixtures("app")
@@ -107,10 +154,10 @@ def test_attaching_the_same_chronicle_again_redraws_now_playing() -> None:
     pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
     pane.attach(saga, session, book, HOST)
     _set(book, saga, session, "u-ford")
-    assert _strip(pane) == ["End Scene"]
+    assert _strip(pane) == _RUNNING
     saga.scenes[0].to_show = ["maps:m"]
     pane.attach(saga, session, book, HOST)
-    assert _strip(pane) == ["Show The Rhine", "End Scene"]
+    assert "Show The Rhine" in _strip(pane)
 
 
 @pytest.mark.usefixtures("app")

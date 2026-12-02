@@ -46,12 +46,15 @@ from .. import (
     teaching,
     troupe,
     viewing,
+    virtual_tabletop,
     world,
 )
 from .. import page_lists as pls
 from .. import saga_overview as ov
+from ..actions import NodeKind
 from ..commands import Command, SectionOps
 from ..forms import menu as menu_forms
+from ..forms.more.saga import CHRONICLE_CHAPTER
 from ..joined_games import JoinedGame
 from ..models import Character, Creature, Neighbour, Saga, Session, Tribunal
 from ..picture_files import PictureSource
@@ -102,6 +105,8 @@ from .widgets import (
 )
 
 Open = Callable[[str], None]
+#: Draws a section of the saga page, given the inspector.
+SectionHook = Callable[[Callable[[str, str, str], None]], QWidget]
 
 #: Saga Settings' chapter id: the storyguide's alone (viewing.STORYGUIDE_ONLY).
 SAGA_SETTINGS = "saga-settings"
@@ -139,16 +144,28 @@ class SagaHooks(TypedDict, total=False):
     open_siege: Open
     #: Opens the Host for Players window.
     open_hosting: Callable[[], None]
-    #: Draws Saga Management's Sessions section, given the inspector
-    #: (gui/sessions_section.py).
-    sessions: Callable[[Callable[[str, str, str], None]], QWidget]
-    #: Draws Saga Management's Players section, given the inspector
+    #: Draws the Sessions section and the Scenes library, given the
+    #: inspector (gui/scenes_section.py).
+    sessions: SectionHook
+    #: Draws the Players section, given the inspector
     #: (gui/players_section.py).
-    players: Callable[[Callable[[str, str, str], None]], QWidget]
+    players: SectionHook
+    #: Draws the written Handouts, given the inspector
+    #: (gui/handouts_section.py).
+    handouts: SectionHook
 
 
-#: Saga Management's hosting entries, drawn as one Host for Players row.
+#: Saga Management's and the Chronicle chapter's hosting entries, drawn as
+#: one Host for Players row.
 HOSTING_ACTIONS = frozenset({"host_saga", "stop_hosting"})
+#: The Chronicle chapter's id: the storyguide's alone (viewing.STORYGUIDE_ONLY).
+CHRONICLE_PART = "chronicle-chapter"
+#: What a storyguide joined from a Remote seat reads in place of the
+#: Players and Host for Players (ADR 0014).
+HOSTS_ONLY_NOTE = (
+    "Who may join the saga, and as player or storyguide, is the host's to "
+    "change, on their own computer: the Players, and Host for Players."
+)
 HOSTING_NOTE = (
     "Let the players join the saga with Armarius on their own computers, over "
     "the internet (Remote seats). Issue their invites and manage their seats "
@@ -1469,12 +1486,26 @@ class SagaPage(QWidget):
             lambda: self._content_card(open_content),
         )
         self.codex.add("Saga Settings", "edit", self.settings.page, SAGA_SETTINGS)
+        sessions_hook, players_hook = hooks.get("sessions"), hooks.get("players")
+        #: Whether the Chronicle chapter holds what prepares and runs play
+        #: (the Virtual Tabletop preview); else Saga Management does.
+        self.plays_online = virtual_tabletop.on()
+        if self.plays_online:
+            # Built when first opened, as Saga Management is.
+            self.codex.add(
+                CHRONICLE_CHAPTER,
+                "history",
+                lambda: self._chronicle(
+                    sessions_hook, hooks.get("handouts"), players_hook
+                ),
+                CHRONICLE_PART,
+            )
         self.codex.add(
             "Saga Management",
             "manage",
             # Built when first opened, as The Region is: its Sessions list
             # and buttons are drawn only for the storyguide who looks.
-            lambda: self._management(hooks.get("sessions"), hooks.get("players")),
+            lambda: self._management(sessions_hook, players_hook),
             "saga-management",
         )
         column.addWidget(self.codex, 1)
@@ -1602,44 +1633,78 @@ class SagaPage(QWidget):
         parts += bestiary_part(saga, p, open_creature, self._new("Creatures"))
         return scrolling_page(p, *parts)
 
-    def _management(
-        self,
-        sessions: Callable[[Callable[[str, str, str], None]], QWidget] | None,
-        players: Callable[[Callable[[str, str, str], None]], QWidget] | None = None,
-    ) -> QWidget:
-        p = self.p
-        placed = self.placer.placed_buttons("Saga Management") if self.placer else []
+    def _rows(self, spot: str) -> list[tuple[QPushButton, str]]:
+        """The actions placed at `spot`, each with what it does; the
+        hosting ones as one Host for Players row (gui/hosting.py starts,
+        stops and manages Remote seats). While the Chronicle chapter is
+        shown, Saga Management leaves out what the registry places there."""
+        placed = self.placer.placed_buttons(spot) if self.placer else []
         rows: list[tuple[QPushButton, str]] = []
         for item, button in placed:
+            if spot != CHRONICLE_CHAPTER and self._in_chronicle(item.action):
+                continue
             if item.action in HOSTING_ACTIONS:
-                # One Host for Players window starts, stops and manages
-                # Remote seats (gui/hosting.py).
                 if not any(row[0].objectName() == "hosting" for row in rows):
                     rows.append(self._hosting_row())
                 continue
             rows.append((button, menu_forms.management_note(item.action)))
+        return rows
+
+    def _in_chronicle(self, action: str) -> bool:
+        return self.plays_online and menu_forms.lives_at(
+            action, NodeKind.SAGA, CHRONICLE_CHAPTER
+        )
+
+    def _who_joins(self, players: SectionHook | None) -> list[QWidget]:
+        """The Players and the hosting rows where `rows` placed them: the
+        host's alone; a storyguide joined from a Remote seat reads why not
+        (ADR 0014)."""
+        p = self.p
+        if not viewing.current().hosts:
+            return [
+                text(HOSTS_ONLY_NOTE, p["dim"], serif(VALUE, italic=True), wrap=True)
+            ]
+        if players is not None and viewing.reads(part=PLAYERS_SECTION):
+            return [players(self.codex.inspect)]
+        return []
+
+    def _chronicle(
+        self,
+        sessions: SectionHook | None,
+        handouts: SectionHook | None,
+        players: SectionHook | None,
+    ) -> QWidget:
+        """The Chronicle chapter: what the storyguide prepares and runs play
+        with. Sessions and the Scenes library, the written Handouts, then
+        the Players and Host for Players."""
+        p = self.p
+        parts: list[QWidget] = [
+            hook(self.codex.inspect) for hook in (sessions, handouts) if hook
+        ]
+        parts += self._who_joins(players)
+        rows = self._rows(CHRONICLE_CHAPTER)
+        if rows:
+            parts.append(action_rows(rows, p))
+        return scrolling_page(p, chapter_title(CHRONICLE_CHAPTER, p), *parts)
+
+    def _management(
+        self, sessions: SectionHook | None, players: SectionHook | None = None
+    ) -> QWidget:
+        """Saga Management: import and export; with the Virtual Tabletop
+        preview off, also the Players, Host for Players and the Sessions."""
+        p = self.p
+        rows = self._rows("Saga Management")
         parts: list[QWidget] = [
             action_rows(rows, p)
             if rows
             else text("Nothing to manage.", p["dim"], serif(VALUE, italic=True))
         ]
-        if players is not None and viewing.reads(part=PLAYERS_SECTION):
-            # Who may sign in, beside Host for Players (the host's only).
-            parts.append(players(self.codex.inspect))
-        if sessions is not None:
-            parts.append(sessions(self.codex.inspect))
-        if not viewing.current().hosts:
-            # A storyguide joined from a Remote seat (ADR 0014).
-            parts.append(
-                text(
-                    "Who may join the saga, and as player or storyguide, is "
-                    "the host's to change, on their own computer: the Players, "
-                    "and Host for Players.",
-                    p["dim"],
-                    serif(VALUE, italic=True),
-                    wrap=True,
-                )
-            )
+        if not self.plays_online:
+            # Who may sign in, beside Host for Players; a remote storyguide's
+            # sentence after the Sessions.
+            joins, hosts = self._who_joins(players), viewing.current().hosts
+            sessions_part = [sessions(self.codex.inspect)] if sessions else []
+            parts += joins + sessions_part if hosts else sessions_part + joins
         return scrolling_page(p, chapter_title("Saga Management", p), *parts)
 
     def _hosting_row(self) -> tuple[QPushButton, str]:

@@ -111,8 +111,9 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
 
 
 def chronicle_verbs(saga: Saga, shown: list[Session]) -> list[RowVerb]:
-    """Begin Session, End Session and the Chronicle, each enabled on a row
-    the core allows it for (chronicle.py)."""
+    """Begin Session and the Chronicle, each enabled on a row the core
+    allows it for (chronicle.py). End Session, with the verbs that run the
+    evening, is on the Chronicle pane's Now playing (forms/now_playing.py)."""
 
     return [
         (
@@ -122,15 +123,6 @@ def chronicle_verbs(saga: Saga, shown: list[Session]) -> list[RowVerb]:
             lambda row: (
                 viewing.offers("begin_session")
                 and chronicle.why_not_begin(saga, shown[row], chronicle.here()) is None
-            ),
-        ),
-        (
-            "End Session",
-            "season",
-            lambda row: session_forms.end_session(saga, shown[row]),
-            lambda row: (
-                viewing.offers("close_session")
-                and chronicle.why_not_end(shown[row], chronicle.here(), saga) is None
             ),
         ),
         (

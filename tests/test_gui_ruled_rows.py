@@ -116,8 +116,9 @@ def _button(window: MainWindow, words: str) -> QPushButton:
     return found[0]
 
 
-def _to_saga_management(window: MainWindow) -> None:
-    _saga_page(window).codex.open_chapter("Saga Management")
+def _to_the_sessions(window: MainWindow) -> None:
+    """The Sessions, in the Chronicle chapter (the preview is on)."""
+    _saga_page(window).codex.open_chapter("Chronicle")
     _swept()
     table = _sessions_table(window)
     table.setCurrentIndex(table.model().index(0, 0))
@@ -155,7 +156,7 @@ def _saga() -> Saga:
 
 
 def _after_a_session(saga: Saga) -> MainWindow:
-    """The window, once Saga Management has begun the Session and it has
+    """The window, once the Chronicle chapter has begun the Session and it has
     been opened and left by the trail, each swapping the saga's page for
     another, as left a table painting through a dead delegate."""
     virtual_tabletop.set_on(True)
@@ -165,11 +166,11 @@ def _after_a_session(saga: Saga) -> MainWindow:
     window.show()
     answering(window, True)
     _swept()
-    _to_saga_management(window)
+    _to_the_sessions(window)
     _button(window, "Begin Session").click()
     _swept()
     _painted(window)
-    _to_saga_management(window)
+    _to_the_sessions(window)
     _button(window, "Open").click()
     _swept()
     _painted(window)
