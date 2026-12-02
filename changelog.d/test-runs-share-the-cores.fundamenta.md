@@ -1,0 +1,1 @@
+**Test runs share the computer.** Checks of the code on one computer no longer take turns one at a time: each test run uses a fixed share of the processor's cores (four workers for the tests of a change, half the cores for the whole suite), so several can run at once, up to two of the whole suite.

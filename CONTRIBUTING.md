@@ -14,21 +14,24 @@ Tests run in two tiers.
   `pyright` in one call. `tools/slice_tests.py --dry-run` lists which tests
   it picks: the fast tier (every test file that isn't a screen test) plus
   the screen tests matching the files changed since the last commit.
-- **One run at a time on a computer:** story_check's tests wait while
-  another worktree's are running (it says whose), since runs sharing the
-  cores stop at their time limit and flake. The lint and type checks
-  don't wait, and neither does a single test run on its own
-  (`uv run python -m pytest -p no:xdist tests/<file>.py::<test>`). Run the
-  suite only through story_check, never a bare `pytest -n auto`, which
-  doesn't take the turn.
+- **Runs share the computer's cores:** several worktrees on one computer
+  may test at once, and runs that together ask for far more workers than
+  there are cores stop at their time limit and flake. So each run takes a
+  fixed share (`tools/runner_turns.py`): a slice uses `-n 4` and starts
+  at once; the full suite uses `-n 12` (half the cores on a smaller
+  machine), and at most two full runs go at once: a third waits
+  (story_check says whose runs it is waiting for). The lint and type
+  checks don't wait, and neither does a single test run on its own
+  (`uv run python -m pytest -p no:xdist tests/<file>.py::<test>`). On
+  your own computer never run with `-n auto`, which takes every core; run
+  the suite through story_check, or give a bare pytest those counts.
 - **Before handing a change over:** `uv run python tools/story_check.py
-  --full` runs the whole suite in parallel (`python -m pytest -q -n auto
-  --dist worksteal`, one worker per core; more workers than cores make the
-  screen tests time out). Both modes rerun each failure once alone, by its
+  --full` runs the whole suite in parallel (`python -m pytest -q -n 12
+  --dist worksteal`). Both modes rerun each failure once alone, by its
   exact test id. One that fails again is real; one that passes alone is
   flaky, and **a flaky test fails the check too**: fix its waits. Flaky
-  ones are named and added to
-  `.pytest_cache/flaky_tests.txt`, the list still to fix.
+  ones are named and added to `.pytest_cache/flaky_tests.txt`, the list
+  still to fix.
 - **pyright must report 0 errors.** It checks `ars_magica_manager/`,
   `tools/` and `main.py` in basic mode. Every parameter is annotated
   (`self`/`cls` aside); `reportMissingParameterType` is on.

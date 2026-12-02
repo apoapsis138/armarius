@@ -63,7 +63,6 @@ STILL_NUMBERED: set[str] = {
     "tests/test_research.py",
     "tests/test_sieges.py",
     "tests/test_spells.py",
-    "tests/test_story_check.py",
     "tests/test_table_roll_sorting.py",
     "tests/test_table_rolls.py",
     "tests/test_tmre_dreams.py",
