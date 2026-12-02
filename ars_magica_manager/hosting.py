@@ -31,6 +31,9 @@ if TYPE_CHECKING:
 START_TIMEOUT = 20.0
 #: How long a stopping host has to end before it is killed.
 STOP_TIMEOUT = 3.0
+#: How long a stopped host's port has to come free before Stop Hosting
+#: returns anyway (another program may have taken it).
+PORT_TIMEOUT = 2.0
 
 
 def _listen_problem(address: str, port: int) -> str | None:
@@ -126,12 +129,14 @@ class Host:
 
     def stop(self) -> None:
         """Stop hosting, ending every player's connection with the host."""
-        process = self._process
+        process, plan = self._process, self.plan
         if process is None:
             return
         if process.poll() is None:
             _end(process)
         self._forget()
+        if plan is not None:
+            _wait_until_port_free(plan.address, plan.port)
 
     def _said(self) -> str:
         """What the host wrote before it stopped (its last lines)."""
@@ -180,6 +185,15 @@ def _end(process: subprocess.Popen[bytes]) -> None:
             os.killpg(process.pid, signal.SIGKILL)
         process.kill()
         process.wait()
+
+
+def _wait_until_port_free(address: str, port: int) -> None:
+    """Wait, a while at most, until Host for Players could have the host's
+    port again: Windows can keep an ended host's port taken, still taking
+    connections, for a moment after the process is gone."""
+    deadline = time.monotonic() + PORT_TIMEOUT
+    while _listen_problem(address, port) is not None and time.monotonic() < deadline:
+        time.sleep(0.05)
 
 
 #: This copy's host. A host outlives nothing: closing the app stops it.

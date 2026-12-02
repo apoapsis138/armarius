@@ -1,0 +1,1 @@
+**Stop Hosting lets the port go.** On Windows, a stopped host's port could stay taken for a moment after Stop Hosting finished, so Host for Players straight after might say the port was in use. Stop Hosting now waits, two seconds at most, until the port is free.
