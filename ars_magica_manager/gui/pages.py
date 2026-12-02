@@ -571,9 +571,10 @@ def stories_chapter(
 def story_list_part(
     saga: Saga, p: Palette, open_neighbour: Open, new: QWidget | None
 ) -> QWidget:
-    """The saga's stories: their heading, the filter bar (by kind and
-    state) while there are any, a row for each the bar lets through that
-    opens its page, and the New card that adds one."""
+    """The saga's stories: their heading, the filter bar (by kind,
+    state, region and what each Involves) while there are any, a row
+    for each the bar lets through that opens its page, and the New card
+    that adds one."""
     part = QWidget()
     column = QVBoxLayout(part)
     column.setContentsMargins(0, 0, 0, 0)

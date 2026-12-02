@@ -1,5 +1,6 @@
 """What the Stories chapter's list is narrowed to: the filters of its page
-list (page_lists.REGION_STORIES: a story's kind and how it stands) and
+list (page_lists.REGION_STORIES: a story's kind, how it stands, the
+regions where what it Involves lies, and each record it Involves) and
 the words typed in its search.
 
 Pattern: Specification, as neighbour_filter's is: each story is an entry
@@ -13,9 +14,9 @@ from __future__ import annotations
 from typing import Any
 
 from . import page_lists as pls
-from . import stories, viewing
+from . import places, stories, viewing
 from .commands import Choice
-from .models import Neighbour, Saga
+from .models import Character, Laboratory, Neighbour, Saga
 from .story_kinds import TOLD_STATE
 
 #: The Stories chapter's page list.
@@ -27,23 +28,78 @@ def every(saga: Saga) -> list[Neighbour]:
     return [n for n in viewing.shown(saga.neighbours) if stories.is_story(n)]
 
 
+def _through(saga: Saga, record: Any) -> list[Any]:
+    """What `record` lies in, as places.lies_in walks it: those places,
+    and the covenant a character, or a laboratory placed nowhere, lies
+    in through."""
+    found: list[Any] = places.lies_in(saga, record)
+    if isinstance(record, Character) or (
+        isinstance(record, Laboratory) and places.place(saga, record.place_id) is None
+    ):
+        found.append(saga.covenant(record.covenant_id))
+    return found
+
+
+def _regions(saga: Saga, records: list[Any]) -> list[Neighbour]:
+    """The regions `records` lie in, each once: the place inside no other
+    that each lies in (places.lies_in), a region given being its own.
+    Only where whoever is looking may read the whole way there, so a
+    player never learns where a record lies from a place or covenant they
+    don't know of."""
+    found: dict[str, Neighbour] = {}
+    for record in records:
+        through = _through(saga, record)
+        if len(viewing.shown(through)) < len(through):
+            continue
+        found |= {p.id: p for p in places.lies_in(saga, record) if not p.place_id}
+    return list(found.values())
+
+
 def entries(saga: Saga) -> list[Choice]:
     """The stories as the page list's entries: each its name, its id as
     its value, its lead for the search (the storyguide's search only),
-    and its kind and state as facets."""
-    return [
-        Choice(
-            story.name,
-            story.id,
-            # Its lead is the storyguide's, as on its page.
-            search=stories.lead(saga, story) if viewing.storyguide_reads(story) else "",
-            facets=(
-                (pls.KIND, stories.kind(story).name),
-                (pls.STATE, stories.state(story)),
-            ),
+    and as facets its kind, its state, each record it Involves that
+    whoever is looking may read, and each region those records lie in.
+    A record or region is chosen by id and shown by name, told apart by
+    a number from another of that name the filter offers too: regions in
+    the order entered, as on the Neighbours bar."""
+    held = []
+    for story in every(saga):
+        records = viewing.shown(stories.involved(saga, story))
+        held.append((story, records, _regions(saga, records)))
+    involved = pls.told_apart(
+        (r.id, r.name, "") for _s, records, _p in held for r in records
+    )
+    offered = {p.id for _s, _r, lies in held for p in lies}
+    regions = pls.told_apart(
+        (p.id, p.name, "") for p in places.all_places(saga) if p.id in offered
+    )
+    found: list[Choice] = []
+    for story, records, lies in held:
+        facets = [
+            (pls.KIND, stories.kind(story).name),
+            (pls.STATE, stories.state(story)),
+        ]
+        labels = []
+        for region in lies:
+            facets.append((pls.REGION, region.id))
+            labels.append((pls.REGION, region.id, regions[region.id]))
+        for record in records:
+            facets.append((pls.INVOLVES, record.id))
+            labels.append((pls.INVOLVES, record.id, involved[record.id]))
+        found.append(
+            Choice(
+                story.name,
+                story.id,
+                # Its lead is the storyguide's, as on its page.
+                search=stories.lead(saga, story)
+                if viewing.storyguide_reads(story)
+                else "",
+                facets=tuple(facets),
+                facet_labels=tuple(labels),
+            )
         )
-        for story in every(saga)
-    ]
+    return found
 
 
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:

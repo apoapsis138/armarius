@@ -143,17 +143,22 @@ REGION_NEIGHBOURS = PageList(
     ),
 )
 
-#: The Stories chapter's filter of how a story stands (story_kinds.STATES).
-STATE = "State"
+#: The Stories chapter's filters of how a story stands (story_kinds.STATES)
+#: and of a record it Involves.
+STATE, INVOLVES = "State", "Involves"
 
-#: The Stories chapter: by kind and by how each stands. Its key is the
-#: one the filters kept in the settings were written under.
+#: The Stories chapter: by kind, by how each stands, by the region where
+#: what it Involves lies and by a record it Involves (drop-downs: a
+#: record's name is too long for chips). Its key is the one the filters
+#: kept in the settings were written under.
 REGION_STORIES = PageList(
     "region_stories",
     "stories",
     own=(
         Facet(KIND, tuple(story_kinds.KINDS)),
         Facet(STATE, story_kinds.STATES),
+        Facet(REGION, alphabetical=True, chips=False),
+        Facet(INVOLVES, alphabetical=True, chips=False, any_words="Involves anything"),
     ),
 )
 

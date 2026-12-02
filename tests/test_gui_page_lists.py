@@ -31,6 +31,7 @@ from ars_magica_manager import (
     saga_index,
     settings,
     stores,
+    stories,
     story_filter,
 )
 from ars_magica_manager import catalog_filters as cf
@@ -49,6 +50,7 @@ from ars_magica_manager.models import (
     Covenant,
     EnchantedDevice,
     KnownSpell,
+    Neighbour,
     Saga,
 )
 from ars_magica_manager.models.devices import INVESTED
@@ -621,6 +623,71 @@ def test_the_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
     assert table is not None
     table.selectRow(0)
     assert opened == [tale.id]
+
+
+def _placed_stories() -> Saga:
+    """Three tales: one involving a lord in the Black Forest, one the
+    coast, and one only a lord placed nowhere."""
+    saga = Saga(id="s", name="S")
+    forest = Neighbour(id="forest", name="The Black Forest", kind="place")
+    coast = Neighbour(id="coast", name="The Coast", kind="place")
+    lord = Neighbour(id="lord", name="Lord Ulrich", kind="lord", place_id="forest")
+    drifter = Neighbour(id="drifter", name="A Drifter", kind="faction")
+    saga.neighbours += [forest, coast, lord, drifter]
+    for name, record in (("Feud", lord), ("Wreck", coast), ("Rumour", drifter)):
+        tale = neighbours.add(saga, "story", name)
+        tale.details = {"story_kind": "Tale"}
+        stories.involve_record(tale, record)
+    return saga
+
+
+@pytest.mark.usefixtures("app")
+def test_the_stories_filter_by_region_and_involves_and_clear_them() -> None:
+    saga = _placed_stories()
+    part = story_list_part(saga, SCRIPTORUM, lambda _id: None, None)
+    bar = part.findChild(FilterBar)
+    assert bar is not None
+
+    def seen() -> tuple[str, list[str]]:
+        table = part.findChild(QTableView)
+        model = table.model() if table is not None else None
+        rows = model.rowCount() if model is not None else 0
+        names = [str(model.index(r, 1).data()) for r in range(rows)] if model else []
+        titles = [w.text() for w in part.findChildren(QLabel)]
+        return next(t for t in titles if t.startswith("Stories")), names
+
+    region = bar.controls[pls.REGION]
+    assert isinstance(region, QComboBox)
+    assert [region.itemText(i) for i in range(region.count())] == [
+        "Any region",
+        "The Black Forest",
+        "The Coast",
+    ]
+    involves = bar.controls[pls.INVOLVES]
+    assert isinstance(involves, QComboBox)
+    assert involves.itemText(0) == "Involves anything"
+    _pick(bar, pls.REGION, "forest")
+    assert seen() == ("Stories (1 of 3)", ["Feud"])
+    region.setCurrentIndex(0)
+    _pick(bar, pls.INVOLVES, "drifter")
+    assert seen() == ("Stories (1 of 3)", ["Rumour"])
+    _pick(bar, pls.REGION, "coast")
+    assert seen() == ("Stories (0 of 3)", [])
+    bar.clear_filters()
+    assert seen() == ("Stories (3)", ["Feud", "Wreck", "Rumour"])
+    assert (region.currentIndex(), involves.currentIndex()) == (0, 0)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_region_filter_of_one_region_hides_itself() -> None:
+    saga = _placed_stories()
+    wreck = next(n for n in saga.neighbours if n.name == "Wreck")
+    saga.neighbours.remove(wreck)
+    part = story_list_part(saga, SCRIPTORUM, lambda _id: None, None)
+    bar = part.findChild(FilterBar)
+    assert bar is not None
+    assert not bar.controls[pls.REGION].isVisibleTo(bar)
+    assert bar.controls[pls.INVOLVES].isVisibleTo(bar)
 
 
 @pytest.mark.usefixtures("app")
