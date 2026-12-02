@@ -14,6 +14,7 @@ from ars_magica_manager import (
     handouts,
     packs,
     section_verbs,
+    story_lines,
     transfer,
     viewing,
 )
@@ -58,11 +59,7 @@ def _saga() -> Saga:
         Neighbour(id="drachen", name="The Drachenfels", kind="place", realm="Magic")
     ]
     saga.maps = [AtlasMap(id="m", name="The Rhine", picture="rhine.png")]
-    saga.covenants[0].diary = [
-        CovenantDiaryEntry(
-            1220, name="The Black Tower", category=STORY_EVENT, status="Open"
-        )
-    ]
+    story_lines.make(saga, saga.covenants[0], "The Black Tower", when=(1220, "Spring"))
     return saga
 
 
@@ -148,9 +145,7 @@ def test_add_writes_a_handout_with_its_stationery_text_finder_place_and_story():
     assert fields["stationery"].value == VELLUM
     assert [v for _l, v in fields["found_by"].options] == ["aelfric"]
     assert [v for _l, v in fields["place"].options] == ["drachen"]
-    assert [label for label, _v in fields["story"].options] == [
-        "The Black Tower (Fengheld)"
-    ]
+    assert [label for label, _v in fields["story"].options] == ["The Black Tower"]
     _answer(
         form,
         {
@@ -167,7 +162,7 @@ def test_add_writes_a_handout_with_its_stationery_text_finder_place_and_story():
     assert handout.stationery == PROCLAMATION
     assert handout.text == "[heading] Hear ye\nThe ford is closed."
     assert (handout.found_by_id, handout.place_id) == ("aelfric", "drachen")
-    assert handout.story_id == saga.covenants[0].diary[0].id != ""
+    assert handout.story_id == saga.covenants[0].diary[0].story_id != ""
 
 
 def test_edit_opens_the_chosen_handout_as_it_is():
@@ -305,15 +300,19 @@ def test_each_handout_is_an_entry_with_its_story():
 
 
 def _two_black_towers(saga: Saga) -> None:
-    """A second covenant, Crintera, with its own Story The Black Tower,
-    and a Handout of each covenant's."""
+    """Two covenants, each with its own The Black Tower told before
+    stories were records, and a Handout of each covenant's."""
     saga.covenants.append(Covenant(id="crintera", saga_id="s", name="Crintera"))
-    saga.covenants[1].diary = [
-        CovenantDiaryEntry(
-            1220, id="t2", name="The Black Tower", category=STORY_EVENT, status="Open"
-        )
-    ]
-    saga.covenants[0].diary[0].id = "t1"
+    for covenant, line_id in zip(saga.covenants, ("t1", "t2"), strict=True):
+        covenant.diary = [
+            CovenantDiaryEntry(
+                1220,
+                id=line_id,
+                name="The Black Tower",
+                category=STORY_EVENT,
+                status="Resolved",
+            )
+        ]
     saga.handouts = [
         Handout(id="h1", title="Of Fengheld's tower", story_id="t1"),
         Handout(id="h2", title="Of Crintera's tower", story_id="t2"),
@@ -362,7 +361,7 @@ def test_a_story_since_gone_no_longer_narrows_the_list():
     saga = _saga()
     story = _two_stories(saga)
     handouts.choose(saga, {pls.STORY: story})
-    saga.covenants[0].diary = []
+    saga.neighbours = [n for n in saga.neighbours if n.id != story]
     assert len(handouts.shown(saga)) == 2
 
 

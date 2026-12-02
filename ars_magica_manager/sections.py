@@ -195,8 +195,6 @@ REGION_CUSTOMS_SECTION = "section-region-customs"
 COV_DIARY_TAB = "tab-cov-diary"
 #: The Region's Stories: every story record (stories.py).
 REGION_STORIES_SECTION = "section-region-stories"
-#: The troupe's covenants' open Story Events, together (open_stories).
-REGION_OPEN_STORIES_SECTION = "section-region-open-stories"
 #: A neighbour's sheet's top panel.
 NEIGHBOUR_INFO_SECTION = "section-nb-info"
 #: The lists a kind of neighbour adds: a lord's castles, Gratitude and
@@ -419,7 +417,6 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     REGION_PLACES_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_CUSTOMS_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_STORIES_SECTION: frozenset({"add", "edit", "remove"}),
-    REGION_OPEN_STORIES_SECTION: frozenset({"edit"}),
     NEIGHBOUR_INFO_SECTION: frozenset({"edit"}),
     CASTLES_SECTION: frozenset({"add", "edit", "remove"}),
     GRATITUDE_SECTION: frozenset({"add", "edit", "remove"}),

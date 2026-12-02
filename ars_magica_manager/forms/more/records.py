@@ -24,6 +24,7 @@ from ..menu_steps import (
     markdown_command,
     needs,
     record_command,
+    resolve_command,
     restore,
     take_up_command,
     update_command,
@@ -42,6 +43,7 @@ from .rules import (
     has_interests,
     in_full_creation,
     on_dormant_story,
+    on_open_story,
     on_ruin,
     on_saga,
     on_secret,
@@ -299,6 +301,15 @@ ENTRIES: tuple[MoreAction, ...] = (
         step=take_up_command,
         refresh=changes(NEIGHBOUR_INFO_SECTION, DIARY_SECTION),
         on_record=on_story_under_way,
+    ),
+    # A story told: it leaves the Region's Stories, and its ending follows.
+    MoreAction(
+        "resolve_story",
+        "l",
+        "Resolve",
+        step=resolve_command,
+        refresh=changes(NEIGHBOUR_INFO_SECTION, DIARY_SECTION, tree=True),
+        on_record=on_open_story,
     ),
     MoreAction(
         "take_up_story",

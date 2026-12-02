@@ -549,18 +549,24 @@ it is begun.
 _Avoid_: Paused, inactive
 
 **Story event**:
-Something that happened to a covenant, character or laboratory and gives
-rise to a story, kept as an entry in the covenant's Diary. It stays open
-until it is Resolved or grows into a threat, with a year to revisit it.
-The phrase comes from the books' laboratory results (DE p. 276).
+The dated line in a covenant's Diary where a story starts (an
+experiment's, a Disaster's, a Hook's, or one written by hand), naming
+the story it starts. The phrase comes from the books' laboratory
+results (DE p. 276).
 
 **Story seed**:
 A sourcebook's short outline of a possible story, which a content pack
-brings in as a threat or as a line on the record it belongs to.
+brings in as a dormant story or as a line on the record it belongs to.
 
 **Open story**:
-A story event of a troupe covenant that hasn't been resolved yet.
+A story not yet told.
 _Avoid_: Plot hook, quest
+
+**Told**:
+Said of a story the troupe has finished: Resolve marks it told and
+writes its ending in each troupe covenant's Diary. A told story leaves
+the Region's Stories unless the filter asks for it.
+_Avoid_: Closed, done, finished
 
 **Story chapter**:
 One dated account of what the troupe did, met or avoided when it took a

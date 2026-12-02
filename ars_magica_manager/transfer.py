@@ -77,6 +77,7 @@ from .models import (
 )
 from .picture_files import HANDOUTS, MAPS, PORTRAITS, kind, safe_name
 from .seat_view import seat_view
+from .story_kinds import STORY
 
 FORMAT = "armarius-export"
 #: The labels an import accepts: exports made before the app was Armarius
@@ -1430,10 +1431,13 @@ def _plan_calendar(job: _Import) -> None:
         job.plan.calendar.append(entry)
 
 
-def _story_ids(saga: Saga, covenants: Iterable[Covenant]) -> set[str]:
-    """The ids of the stories in the covenants' Diaries, the saga's own
-    and those the import adds."""
-    return {
+def _story_ids(
+    saga: Saga, covenants: Iterable[Covenant], neighbours: Iterable[Neighbour]
+) -> set[str]:
+    """The ids of the stories, the saga's own and those the import adds:
+    story records, and lines told before stories were records in the
+    covenants' Diaries."""
+    return {n.id for n in [*saga.neighbours, *neighbours] if n.kind == STORY} | {
         entry.id
         for covenant in [*saga.covenants, *covenants]
         for entry in covenant.diary
@@ -1447,7 +1451,7 @@ def _plan_handouts(job: _Import) -> None:
     when that story is here. A pack's Handout the saga already has one of
     the same title of is skipped."""
     ids = _Ids(h.id for h in job.target.handouts)
-    stories = _story_ids(job.target, job.plan.covenants)
+    stories = _story_ids(job.target, job.plan.covenants, job.plan.neighbours)
     for handout in job.source.handouts:
         title = handout.title or "(untitled)"
         if job.match and any(h.title == handout.title for h in job.target.handouts):

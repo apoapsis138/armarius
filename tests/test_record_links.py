@@ -847,10 +847,9 @@ NOT_RECORD_LINKS: set[tuple[str, str]] = {
     # Entries inside one record, which go with it: a covenant's diary
     # lines, a Tribunal's cases, a menagerie's beasts, a lab's connections.
     ("CovenantDiaryEntry", "boon_hook_id"),
-    ("CovenantDiaryEntry", "threat_id"),
     ("CovenantDiaryEntry", "story_id"),
-    # A story is a Diary entry, not a record of the saga's lists; a Scene
-    # names its story the way a chapter does, resolved when shown.
+    # A Scene names its story record the way a Diary line does, resolved
+    # when shown.
     ("Scene", "story_id"),
     # A Handout names its story as a Scene does.
     ("Handout", "story_id"),

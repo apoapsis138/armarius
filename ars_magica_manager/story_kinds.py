@@ -95,9 +95,10 @@ BY_OMENS = "By an omen count"
 MOVEMENTS: tuple[str, ...] = (WAITS, BY_DATES, ALONG_A_TRACK, BY_OMENS)
 
 #: How a story stands, as the Region's Stories list shows and filters it:
-#: waiting for the troupe, moving on its own, or not yet begun.
-WAITING, MOVING, DORMANT_STATE = "Waiting", "Moving", "Dormant"
-STATES: tuple[str, ...] = (WAITING, MOVING, DORMANT_STATE)
+#: waiting for the troupe, moving on its own, not yet begun, or told
+#: (resolved: off the list unless its filter asks for it).
+WAITING, MOVING, DORMANT_STATE, TOLD_STATE = "Waiting", "Moving", "Dormant", "Told"
+STATES: tuple[str, ...] = (WAITING, MOVING, DORMANT_STATE, TOLD_STATE)
 
 #: A threat's "moves" before it was a story, as a movement.
 OLD_MOVES: dict[str, str] = {

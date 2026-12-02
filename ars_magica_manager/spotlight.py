@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import catalog
+from . import catalog, stories, story_lines
 from .models import CHAPTER, STORY_EVENT, Character, Saga
 from .seasons.defaults import is_player_character
 
@@ -58,10 +58,17 @@ def calling_flaws(character: Character) -> list[str]:
 
 
 def last_told(saga: Saga, character: Character) -> int | None:
-    """The year a told story last concerned `character`: its last chapter's
-    year, else its own."""
-    wanted = f"characters:{character.id}"
-    years: list[int] = []
+    """The year a told story last concerned `character`: the year it was
+    told (a story told before stories were records: its last chapter's
+    year, else its own)."""
+    wanted = story_lines.concerns_of(character)
+    years: list[int] = [
+        when["year"]
+        for story in saga.neighbours
+        if stories.is_story(story)
+        and (when := stories.told(story)) is not None
+        and wanted in story_lines.concerns(story)
+    ]
     for covenant in saga.covenants:
         for entry in covenant.diary:
             if not (

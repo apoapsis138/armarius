@@ -173,10 +173,10 @@ MANAGE: dict[str, str] = {
     "merge_doubles": "Make one record of each faction that shares its name "
     "with a character or creature: its attitudes, favours, links, words and "
     "memberships move to the character or creature.",
-    "grow_story": "Make the chosen open story a threat of the Region, from "
-    "its words; the story is marked Grown, naming the threat.",
-    "take_up_tale": "Write a chapter of the threat's tale: what the troupe "
+    "take_up_tale": "Write a chapter of the story's tale: what the troupe "
     "did, met or avoided, in its Diary and the troupe's covenants'.",
+    "resolve_story": "Mark the story told: it leaves the Region's Stories "
+    "(the State filter shows it), and how it ended follows.",
     "reveal": "Tell the players of it: they see it in lists, Find and the "
     "Atlas, and its name where a page names it. A dated line goes in the "
     "troupe's covenants' Diary.",

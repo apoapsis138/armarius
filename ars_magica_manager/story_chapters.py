@@ -1,30 +1,25 @@
 """A story's chapters: what the troupe did each time it took up a tale.
 
-A chapter is its own dated entry in the covenant's Diary (category
-Chapter), so the Diary stays a record by season; it names its story by
-the story's id (`story_id`), given to the story when it is first taken
-up. Take Up the Tale writes one on an open story; resolving a story asks
-for a last chapter, how it ended. A story grown into a threat is taken up
-on the threat instead: its chapters go into the threat's Diary (marked
-chapters) and each troupe covenant's (stories.write_chapter), as does
-what the troupe did when a stage's outcome is recorded.
+Take Up the Tale on a story writes a chapter in the story's Diary
+(marked a chapter) and each troupe covenant's, as a dated Chapter naming
+the story (`story_id`), so the Diaries stay a record by season
+(stories.write_chapter). Resolve asks for a last chapter, how it ended,
+and marks the story Told; a told story is taken up no more.
 
-A story's thread reads its chapters, then the threat it grew into and
-that threat's chapters; a threat's, the story it grew from first.
+A Story Event line told before stories were records keeps its own
+chapters: Chapters in its covenant's Diary naming the line's own id.
 
-Pattern: an id reference resolved when shown, as a story already names
-the threat it grew into (`threat_id`); Command chaining (commands.Then)
-for Resolve's last chapter."""
+Pattern: State (a story is open or told, stories.is_told); Command
+chaining (commands.Then) for Resolve's last chapter."""
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from . import place_events, sessions, stories, world
-from .commands import Answer, Command, Confirm, Form, Refuse, notes
+from .commands import Answer, Command, Confirm, Form, Refuse, Then, notes
 from .form_spec import DialogField, pairs
 from .markup import escape
 from .models import (
@@ -39,12 +34,12 @@ from .models import (
     season_order,
 )
 from .neighbour_lists import KindList, KindTab
-from .references import Fact, refs
 from .sections import DIARY_SECTION
 
-OPEN, RESOLVED, GROWN = STORY_EVENT_STATUSES
+OPEN, RESOLVED = STORY_EVENT_STATUSES
 
 TAKE_UP = "Take Up the Tale"
+RESOLVE = "Resolve"
 ENDING = "How the Tale Ended"
 
 
@@ -55,7 +50,7 @@ class Chapter:
     year: int | None
     season: str
     words: str
-    #: Who went, by id (a story's chapter; a threat's has none).
+    #: Who went, by id.
     cast: tuple[str, ...] = ()
 
     @property
@@ -67,59 +62,42 @@ class Chapter:
         return season_order(season=self.season, year=self.year or 0)
 
 
-#: Whether a Diary entry is a story, and an open one (world.py, which the
+#: Whether a Diary entry is a Story Event line (world.py, which the
 #: modules below this one read too).
 is_story = world.is_story
-is_open = world.is_open_story
 
 
-def story_id(entry: CovenantDiaryEntry) -> str:
-    """The story's id, given it now if it has none yet."""
-    if not entry.id:
-        entry.id = uuid.uuid4().hex[:12]
-    return entry.id
+def thread_id(entry: CovenantDiaryEntry) -> str:
+    """The id a Story Event line's chapters name: the story it starts, or
+    on a line told before stories were records, the line's own id."""
+    return entry.story_id or entry.id
 
 
 # -- finding them --
 
 
 def story_chapters(covenant: Covenant, entry: CovenantDiaryEntry) -> list[Chapter]:
-    """The chapters of the story `entry`, oldest first."""
-    if not entry.id:
+    """The chapters in the covenant's Diary of the story the line `entry`
+    starts, oldest first."""
+    wanted = thread_id(entry)
+    if not wanted:
         return []
     found = [
         Chapter(e.year, e.season, e.details.strip(), tuple(e.cast))
         for e in covenant.diary
-        if e.category == CHAPTER and e.story_id == entry.id
+        if e.category == CHAPTER and e.story_id == wanted
     ]
     return sorted(found, key=lambda c: c.order)
 
 
-def threat_chapters(threat: Neighbour) -> list[Chapter]:
-    """The chapters in the threat's Diary, oldest first."""
+def chapters(story: Neighbour) -> list[Chapter]:
+    """The chapters in the story's own Diary, oldest first."""
     found = [
         Chapter(e.get("year"), e.get("season") or "", (e.get("text") or "").strip())
-        for e in place_events.diary(threat)
+        for e in place_events.diary(story)
         if e.get("chapter")
     ]
     return sorted(found, key=lambda c: c.order)
-
-
-def grown_from(
-    saga: Saga, threat: Neighbour
-) -> tuple[Covenant, CovenantDiaryEntry] | None:
-    """The covenant and story `threat` grew from, if it grew from one."""
-    for covenant in saga.covenants:
-        for entry in covenant.diary:
-            if is_story(entry) and entry.threat_id == threat.id:
-                return covenant, entry
-    return None
-
-
-def grew_into(saga: Saga, entry: CovenantDiaryEntry) -> Neighbour | None:
-    """The threat a story grew into (None: it didn't, or the threat is
-    gone)."""
-    return saga.neighbour(entry.threat_id) if entry.threat_id else None
 
 
 # -- the thread --
@@ -140,88 +118,21 @@ def _chapter_lines(chapters: list[Chapter], saga: Saga | None = None) -> list[st
 def story_thread(
     saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry
 ) -> list[str]:
-    """A story's thread (markup lines): its chapters, then the threat it
-    grew into and the threat's chapters; [] for none."""
+    """A Story Event line's thread (markup lines): its chapters in the
+    covenant's Diary; [] for none."""
     lines = _chapter_lines(story_chapters(covenant, entry), saga)
-    threat = grew_into(saga, entry)
-    if threat is not None:
-        lines.append(f"[$label]Grew into[/] [b]{escape(threat.name)}[/]")
-        lines += _chapter_lines(threat_chapters(threat))
     if not lines:
         return []
     return ["[b]Chapters[/]", *lines]
 
 
-def threat_thread(saga: Saga, threat: Neighbour, *, own: bool = True) -> list[str]:
-    """A threat's thread (markup lines): the story it grew from and that
-    story's chapters, then (`own`) its own; [] for none."""
-    lines: list[str] = []
-    origin = grown_from(saga, threat)
-    if origin is not None:
-        covenant, entry = origin
-        lines.append(
-            f"[$label]Grew from[/] [b]{escape(entry.name or '(unnamed)')}[/] "
-            f"[$label]({escape(covenant.name)}'s Diary, {entry.season} "
-            f"{entry.year})[/]"
-        )
-        lines += _chapter_lines(story_chapters(covenant, entry))
-    if own:
-        lines += _chapter_lines(threat_chapters(threat))
-    if not lines:
-        return []
-    return ["[b]Chapters[/]", *lines]
-
-
-def threat_header(saga: Saga, threat: Neighbour) -> str:
-    """Above a threat's Diary: the story it grew from and that story's
-    chapters, which come before the Diary's own (markup; "" for none)."""
-    return "\n".join(threat_thread(saga, threat, own=False)[1:])
-
-
-def threat_facts(saga: Saga, threat: Neighbour) -> list[Fact]:
-    """A threat's top panel: the story it grew from, as a link to the
-    covenant keeping it."""
-    origin = grown_from(saga, threat)
-    if origin is None:
-        return []
-    covenant, entry = origin
-    return [
-        Fact(
-            "Grew from",
-            f"{entry.name or '(unnamed)'} ({covenant.name}'s Diary)",
-            refs(covenant),
-        )
-    ]
-
-
-def facts(saga: Saga, record: Any) -> list[Fact]:
-    """A covenant's Connections: the threats its stories grew into, each
-    a link that opens it."""
-    if not isinstance(record, Covenant):
-        return []
-    grown = [
-        (entry, threat)
-        for entry in record.diary
-        if is_story(entry) and (threat := grew_into(saga, entry)) is not None
-    ]
-    if not grown:
-        return []
-    return [
-        Fact(
-            "Stories grown into threats",
-            "; ".join(f"{e.name or '(unnamed)'}: {t.name}" for e, t in grown),
-            refs(*(threat for _story, threat in grown)),
-        )
-    ]
-
-
-# -- deleting a story --
+# -- deleting an old line --
 
 
 def delete_story(covenant: Covenant, entry: CovenantDiaryEntry) -> Confirm:
-    """Delete a story that has chapters: with them (Yes), or keeping them
-    in the Diary (its other answer), each then naming a story since
-    deleted."""
+    """Delete a Story Event line told before stories were records that has
+    chapters: with them (Yes), or keeping them in the Diary (its other
+    answer), each then naming a story since deleted."""
     count = len(story_chapters(covenant, entry))
     name = escape(entry.name or "(unnamed)")
 
@@ -249,9 +160,7 @@ def delete_story(covenant: Covenant, entry: CovenantDiaryEntry) -> Confirm:
 # -- writing them --
 
 
-def _fields(
-    saga: Saga, words_label: str, hint: str, *, cast: bool = True
-) -> list[DialogField]:
+def _fields(saga: Saga, words_label: str, hint: str) -> list[DialogField]:
     return [
         DialogField("year", "Year", "int", saga.current_year, required=True),
         DialogField(
@@ -263,7 +172,7 @@ def _fields(
             required=True,
         ),
         DialogField("words", words_label, "area", "", required=True, hint=hint),
-        *(cast_fields(saga) if cast else []),
+        *cast_fields(saga),
     ]
 
 
@@ -313,46 +222,34 @@ def cast_from(saga: Saga, values: dict[str, Any]) -> list[str]:
     return [c.id for c in saga.characters if values.get(f"{WENT}{c.id}")]
 
 
-def write_story_chapter(
-    covenant: Covenant,
-    entry: CovenantDiaryEntry,
-    year: int,
-    season: str,
-    words: str,
-    cast: list[str] | None = None,
-    days: int | None = None,
-    session_id: str = "",
-) -> CovenantDiaryEntry:
-    """A chapter of the story `entry` in the covenant's Diary, with who
-    went, the days it took and the Session it was played at."""
-    chapter = CovenantDiaryEntry(
-        year,
-        season,
-        entry.name,
-        words.strip(),
-        category=CHAPTER,
-        story_id=story_id(entry),
-        cast=list(cast or []),
-        days=days,
-        session_id=session_id,
-    )
-    covenant.diary.append(chapter)
-    return chapter
-
-
 def _write(
-    saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry, values: dict[str, Any]
-) -> CovenantDiaryEntry:
+    saga: Saga, story: Neighbour, values: dict[str, Any]
+) -> CovenantDiaryEntry | None:
+    """The chapter `values` describe, in the story's Diary and the troupe
+    covenants'; the home covenant's chapter, which carries who went."""
     session = session_at_hand(saga)
-    return write_story_chapter(
-        covenant,
-        entry,
+    return stories.write_chapter(
+        saga,
+        story,
         values["year"],
         values["season"],
-        values["words"],
-        cast_from(saga, values),
-        values.get("days"),
-        session.id if session is not None else "",
+        values["words"].strip(),
+        went=cast_from(saga, values),
+        days=values.get("days"),
+        session_id=session.id if session is not None else "",
+    )
+
+
+def _written(saga: Saga, story: Neighbour) -> str:
+    """Where a chapter went, as its note says."""
+    written = len(world.player_covenants(saga))
+    return escape(
+        f"A chapter of {story.name}, in its Diary"
+        + (
+            f" and {written} covenant Diar{'y' if written == 1 else 'ies'}."
+            if written
+            else "."
+        )
     )
 
 
@@ -363,47 +260,45 @@ AFTERMATH: list[Callable[[Saga, Covenant, CovenantDiaryEntry], Command]] = []
 
 
 def _then_close(
-    saga: Saga, covenant: Covenant, chapter: CovenantDiaryEntry, said: str
+    saga: Saga, chapter: CovenantDiaryEntry | None, said: str
 ) -> Command | list[str]:
     """After writing a chapter with a cast: its aftermath (Cancel leaves it
     open, to close later)."""
-    if not chapter.cast or not AFTERMATH:
+    if chapter is None or not chapter.cast or not AFTERMATH:
         return notes(said)
-    return AFTERMATH[0](saga, covenant, chapter)
+    keeper = next(c for c in saga.covenants if any(e is chapter for e in c.diary))
+    return AFTERMATH[0](saga, keeper, chapter)
 
 
-def take_up_story(saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry) -> Command:
-    """Take Up the Tale on a story: a chapter of what the troupe did, met
-    or avoided. Only an open story; one grown into a threat is taken up on
-    the threat."""
-    if not is_story(entry):
-        return Refuse(TAKE_UP, "Take Up the Tale is for a Story Event.")
-    if (entry.status or OPEN) == GROWN:
-        threat = grew_into(saga, entry)
-        where = threat.name if threat is not None else "the threat it grew into"
+def _refused(story: Neighbour, title: str) -> Refuse | None:
+    if not stories.is_story(story):
+        return Refuse(title, f"{title} is for a story.")
+    if stories.is_told(story):
+        return Refuse(title, f"{escape(story.name)} is already told.")
+    return None
+
+
+def take_up(saga: Saga, story: Neighbour) -> Command:
+    """Take Up the Tale on a story under way: a chapter of what the troupe
+    did, met or avoided, in its Diary and each troupe covenant's."""
+    refused = _refused(story, TAKE_UP)
+    if refused is not None:
+        return refused
+    if stories.is_dormant(story):
         return Refuse(
-            TAKE_UP,
-            f"{escape(entry.name)} grew into {escape(where)}: take up the tale "
-            "on the threat (the Region's Stories).",
+            TAKE_UP, f"{escape(story.name)} hasn't begun: Begin This Story first."
         )
-    if not is_open(entry):
-        return Refuse(TAKE_UP, f"{escape(entry.name)} is already told.")
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
-        chapter = _write(saga, covenant, entry, values)
-        return _then_close(
-            saga,
-            covenant,
-            chapter,
-            escape(f"A chapter of {entry.name}, in {covenant.name}'s Diary."),
-        )
+        return _then_close(saga, _write(saga, story, values), _written(saga, story))
 
     return Form(
-        f"{TAKE_UP}: {escape(entry.name)}",
+        f"{TAKE_UP}: {escape(story.name)}",
         lambda: _fields(
             saga,
             "What the troupe did",
-            "What was done, met or avoided; written in the covenant's Diary.",
+            "What was done, met or avoided; written in the story's Diary and "
+            "the troupe's covenants'.",
         ),
         apply,
         save_label="Write",
@@ -411,22 +306,35 @@ def take_up_story(saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry) -> 
     )
 
 
-def ending_form(saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry) -> Form:
+def tell(saga: Saga, story: Neighbour) -> None:
+    """Mark the story told, now, and each Story Event line naming it
+    Resolved, as its covenant's Diary counts a story told (a Hook's Build
+    Points)."""
+    stories.tell(story, saga.current_year, saga.current_season)
+    for covenant in saga.covenants:
+        for entry in covenant.diary:
+            if is_story(entry) and entry.story_id == story.id:
+                entry.status = RESOLVED
+
+
+def ending_form(saga: Saga, story: Neighbour) -> Form:
     """Resolve's last chapter: how the tale ended (Cancel leaves the story
-    resolved, with none)."""
+    told, with none)."""
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
-        chapter = _write(saga, covenant, entry, values)
         return _then_close(
-            saga, covenant, chapter, escape(f"{entry.name}: its last chapter written.")
+            saga,
+            _write(saga, story, values),
+            escape(f"{story.name}: its last chapter written."),
         )
 
     return Form(
-        f"{ENDING}: {escape(entry.name)}",
+        f"{ENDING}: {escape(story.name)}",
         lambda: _fields(
             saga,
             "How it ended",
-            "The story's last chapter, in the covenant's Diary; Cancel writes none.",
+            "The story's last chapter, in its Diary and the troupe's covenants'; "
+            "Cancel writes none.",
         ),
         apply,
         save_label="Write",
@@ -434,61 +342,40 @@ def ending_form(saga: Saga, covenant: Covenant, entry: CovenantDiaryEntry) -> Fo
     )
 
 
-def take_up_threat(saga: Saga, threat: Neighbour) -> Command:
-    """Take Up the Tale on a story: a chapter in its Diary and each
-    troupe covenant's."""
-    if not stories.is_story(threat):
-        return Refuse(
-            TAKE_UP, "Take Up the Tale is for a story or an open Diary story."
-        )
+def resolve_command(saga: Saga, story: Neighbour) -> Command:
+    """Resolve a story: it is told, and how it ended follows."""
+    refused = _refused(story, RESOLVE)
+    if refused is not None:
+        return refused
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        stories.write_chapter(
-            saga, threat, values["year"], values["season"], values["words"].strip()
-        )
-        written = len(world.player_covenants(saga))
-        return notes(
-            escape(
-                f"A chapter of {threat.name}, in its Diary"
-                + (
-                    f" and {written} covenant Diar{'y' if written == 1 else 'ies'}."
-                    if written
-                    else "."
-                )
-            )
-        )
+    def apply() -> Then:
+        tell(saga, story)
+        return Then(ending_form(saga, story))
 
-    return Form(
-        f"{TAKE_UP}: {escape(threat.name)}",
-        lambda: _fields(
-            saga,
-            "What the troupe did",
-            "What was done, met or avoided; written in the threat's Diary and "
-            "the troupe's covenants'.",
-            cast=False,
-        ),
+    return Confirm(
+        f"Resolve {escape(story.name)}? It is told: it leaves the Region's "
+        "Stories, and how it ended is asked next.",
         apply,
-        save_label="Write",
-        help_id="take-up-tale",
+        yes_label=RESOLVE,
+        title=RESOLVE,
     )
 
 
-#: A threat's Diary: what moved it, delayed it or came of its stages, and
-#: its chapters, kept as a place's is; above it, the story it grew from.
-THREAT_DIARY_TAB = KindTab(
+#: A story's Diary: what moved it, delayed it or came of its stages, and
+#: its chapters, kept as a place's is.
+DIARY_TAB = KindTab(
     "Diary",
     "tab-nb-threat-diary",
     (
         KindList(
             DIARY_SECTION,
             place_events.diary_title,
-            lambda _saga, threat: place_events.diary_rows(
-                threat,
+            lambda _saga, story: place_events.diary_rows(
+                story,
                 "Nothing written yet: what moves it, comes of its stages, and "
                 "its chapters.",
             ),
             place_events.diary_ops,
-            header=threat_header,
         ),
     ),
 )

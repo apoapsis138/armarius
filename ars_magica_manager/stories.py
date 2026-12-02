@@ -29,10 +29,16 @@ unticked when its pack was imported). It has reached no stage, nothing
 of it comes due, and Begin This Story starts it, its first stage due
 next season at the soonest.
 
+A story is open until it is told: Resolve (story_chapters) asks how it
+ended and marks it Told, and a told story waits and moves no more.
+
 Kept in Neighbour.details: "story_kind", "movement", "lead",
-"position", "delay" (seasons), "dormant", "diary" (as a place's) and
+"position", "delay" (seasons), "dormant", "told" ({"year", "season"}),
+"concerns", "covenant" (see CONCERNS), "diary" (as a place's) and
 "stages" (each {"title", "year", "season", "at", "clues", its kind's
-words, "outcome"})."""
+words, "outcome"}).
+
+Pattern: State, Open or Told held on the one record."""
 
 from __future__ import annotations
 
@@ -47,6 +53,7 @@ from .markup import escape
 from .models import (
     CHAPTER,
     SEASONS,
+    Covenant,
     CovenantDiaryEntry,
     Neighbour,
     Saga,
@@ -66,6 +73,7 @@ from .story_kinds import (
     MOVEMENTS,
     MOVING,
     STORY,
+    TOLD_STATE,
     WAITING,
     WAITS,
     StoryKind,
@@ -74,6 +82,16 @@ from .story_kinds import (
 
 #: The mark of a story not yet begun.
 DORMANT = "dormant"
+
+#: When a story was told (Told), kept on the story once it is.
+TOLD = "told"
+
+#: Who the story is about (each "covenants:<id>", "characters:<id>",
+#: "laboratories:<id>" or "region"), as its Story Event line said before
+#: stories were records, or its maker says; the covenant whose Diary
+#: started it ("covenant"), whose chapter carries who went.
+CONCERNS = "concerns"
+HOME = "covenant"
 
 #: A stage still to come; its kind's outcomes say what became of it.
 PENDING = "Pending"
@@ -127,9 +145,47 @@ def is_dormant(record: object) -> bool:
     return is_story(record) and bool(record.details.get(DORMANT))
 
 
+class Told(TypedDict):
+    """When a story was told (resolved): kept on the story."""
+
+    year: int
+    season: str
+
+
+def told(record: object) -> Told | None:
+    """When the story was told; None while it is open."""
+    if not is_story(record):
+        return None
+    found = record.details.get(TOLD)
+    if not isinstance(found, dict):
+        return None
+    year, season = found.get("year"), found.get("season")
+    if not isinstance(year, int) or not isinstance(season, str):
+        return None
+    return Told(year=year, season=season)
+
+
+def is_told(record: object) -> bool:
+    """A story told (resolved): it no longer waits or moves."""
+    return told(record) is not None
+
+
+def is_under_way(record: object) -> bool:
+    """A story begun and not yet told: the only kind that moves, comes
+    due or is taken up."""
+    return is_story(record) and not (is_dormant(record) or is_told(record))
+
+
+def tell(neighbour: Neighbour, year: int, season: str) -> None:
+    """Mark the story told in `season` of `year`."""
+    neighbour.details[TOLD] = Told(year=year, season=season)
+
+
 def state(neighbour: Neighbour) -> str:
-    """ "Waiting", "Moving" or "Dormant": how it stands, for the Region's
-    Stories list."""
+    """ "Waiting", "Moving", "Dormant" or "Told": how it stands, for the
+    Region's Stories list."""
+    if is_told(neighbour):
+        return TOLD_STATE
     if is_dormant(neighbour):
         return DORMANT_STATE
     return MOVING if moves_on_its_own(neighbour) else WAITING
@@ -378,7 +434,7 @@ def has_come(saga: Saga, neighbour: Neighbour, stage: Stage) -> bool:
     outcome = stage.get("outcome") or PENDING
     if outcome != PENDING:
         return outcome in CAME
-    if is_dormant(neighbour) or not moves_on_its_own(neighbour):
+    if not is_under_way(neighbour) or not moves_on_its_own(neighbour):
         return False
     if by_date(neighbour):
         when = stage_when(neighbour, stage)
@@ -819,25 +875,51 @@ def record_outcome(saga: Saga, neighbour: Neighbour, stage: Stage) -> str:
     return text
 
 
+def home(saga: Saga, neighbour: Neighbour) -> Covenant | None:
+    """The troupe covenant whose chapters carry who went: the one whose
+    Diary started the story, else the first of the troupe's."""
+    troupe = world.player_covenants(saga)
+    wanted = neighbour.details.get(HOME)
+    return next((c for c in troupe if c.id == wanted), None) or next(iter(troupe), None)
+
+
 def write_chapter(
-    saga: Saga, neighbour: Neighbour, year: int, season: str, words: str
-) -> None:
+    saga: Saga,
+    neighbour: Neighbour,
+    year: int,
+    season: str,
+    words: str,
+    *,
+    went: list[str] | None = None,
+    days: int | None = None,
+    session_id: str = "",
+) -> CovenantDiaryEntry | None:
     """A chapter of the story's tale, what the troupe did: in its Diary,
-    marked a chapter, and each troupe covenant's as a Chapter naming it."""
+    marked a chapter, and each troupe covenant's as a Chapter naming it.
+    Who went, the days it took and the Session it was played at go on the
+    home covenant's chapter alone (home), so its aftermath is asked once;
+    that chapter is returned (None with no troupe covenant)."""
     details_list(neighbour, "diary").append(
         {"year": year, "season": season, "text": words, "chapter": True}
     )
+    keeper = home(saga, neighbour)
+    kept = None
     for covenant in world.player_covenants(saga):
-        covenant.diary.append(
-            CovenantDiaryEntry(
-                year,
-                season,
-                neighbour.name,
-                words,
-                category=CHAPTER,
-                threat_id=neighbour.id,
-            )
+        chapter = CovenantDiaryEntry(
+            year,
+            season,
+            neighbour.name,
+            words,
+            category=CHAPTER,
+            story_id=neighbour.id,
         )
+        if covenant is keeper:
+            chapter.cast = list(went or [])
+            chapter.days = days
+            chapter.session_id = session_id
+            kept = chapter
+        covenant.diary.append(chapter)
+    return kept
 
 
 TAB = KindTab(
