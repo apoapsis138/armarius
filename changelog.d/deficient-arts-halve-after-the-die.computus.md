@@ -1,0 +1,1 @@
+**A Deficient Art halves every Casting Total after the die.** Spells cast in a fight, Open a Tunnel, lacuna casting, Casting Tablets and Bind the Mystical Structure now halve the whole total, die included, and show the × 1/2. The die a spell needs, on the details and fight panels, comes from the halved total.

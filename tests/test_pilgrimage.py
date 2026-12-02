@@ -186,6 +186,24 @@ def test_a_deficient_art_doubles_the_die_the_lacuna_cast_needs():
     said = lacuna_forms.lines(saga, magus, _values())
     # (17 + 23) / 2 = 20; 10 short, (17 + 3) / 2 = 10.
     assert "the die must reach 23, or 3 with a Fatigue level" in said[2], said[2]
+    assert said[2].startswith("Formulaic: (score + die) × 1/2 against"), said[2]
+
+
+class _Six(random.Random):
+    """A stress die of 6, every throw."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return 6
+
+
+def test_a_deficient_lacuna_roll_says_its_halving():
+    saga, magus = _caster()
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_deficient_form", params={"form": "Ignem"})
+    )
+    said = lacuna_forms.roll(saga, magus, _values(), _Six())
+    # (17 + 6) / 2 = 11, rounded down (TtA p. 78).
+    assert "(17 + 6) × 1/2 = 11 against" in said[0], said
 
 
 def test_a_spontaneous_ceremony_in_a_lacuna():

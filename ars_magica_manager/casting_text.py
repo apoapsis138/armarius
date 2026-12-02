@@ -32,6 +32,7 @@ from .rules import (
 from .rules import hybrid_magic as hybrid
 from .rules import lab as lab_rules
 from .rules.book_seasons import language_score
+from .rules.breakdown import Breakdown
 from .rules.infernalists import hierarchy
 from .rules.realms import (
     away,
@@ -293,13 +294,13 @@ def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
             f"{TABLET_ARTES_LIBERALES} and Latin {TABLET_LATIN})"
         )
     aura, realm = present_aura(saga, magus)
-    score = int(
-        casting.tablet_casting_score(magus, spell, aura=aura, aura_realm=realm).total
-    )
+    found = casting.tablet_casting_score(magus, spell, aura=aura, aura_realm=realm)
+    score = int(found.total)
     level = spell.level or 0
     steps = []
     for floor, fatigue, warping in casting.TABLET_BANDS:
-        need = level + floor - score
+        # Through the Casting Total, so a Deficiency counts (TtA p. 78).
+        need = casting.die_needed(found, level + floor)
         text = f"{max(need, 0)}+ {fatigue} Fatigue"
         if warping:
             text += f" and {warping} Warping"
@@ -375,17 +376,12 @@ def known_spell_casting_lines(
         virtues_flaws=magus.virtues_flaws,
         magus=magus,
     )
-    # The die each shortfall needs, through the Casting Total itself, so a
-    # Deficient Art's halving after the die counts (TtA p. 78).
-    needs = {
-        slack: casting.die_needed(score, spell.level - slack) for slack in (0, 5, 10)
-    }
     if spell.ritual:
         lines += _ritual_lines(
-            saga, magus, known, spell, vis, botch, needs, aura, realm
+            saga, magus, known, spell, vis, botch, score, aura, realm
         )
     else:
-        lines.append(_formulaic_line(magus, known, needs, botch))
+        lines.append(_formulaic_line(magus, known, score, spell.level, botch))
     lines += _mastery_lines(magus, known, spell, abilities)
     lines += _adaptive_lines(saga, magus, known, spell)
     return lines
@@ -397,12 +393,13 @@ def _calm(known: KnownSpell) -> str:
 
 
 def _formulaic_line(
-    magus: Character, known: KnownSpell, needs: dict[int, int], botch: int
+    magus: Character, known: KnownSpell, score: Breakdown, level: int, botch: int
 ) -> str:
     """How a Formulaic spell is cast: the die that casts it with no Fatigue,
-    or, up to 10 short, for the Fatigue levels it costs. `needs` maps each
-    shortfall to the die it needs."""
-    need = needs[0]
+    or, up to 10 short, for the Fatigue levels it costs. Each die is found
+    through the Casting Total, so a Deficiency counts (TtA p. 78)."""
+    need = casting.die_needed(score, level)
+    fatigued = casting.die_needed(score, level - 10)
     if need <= 0:
         return (
             "Formulaic: cast without Fatigue on any die, unless a stressed die "
@@ -411,9 +408,9 @@ def _formulaic_line(
         )
     short = _levels(casting.fatigue_levels(1, magus.virtues_flaws, "formulaic"))
     return (
-        f"Formulaic: a die of {need}+ casts it; {max(needs[10], 1)}+ casts it "
+        f"Formulaic: a die of {need}+ casts it; {max(fatigued, 1)}+ casts it "
         f"for {short}."
-        if needs[10] > 0
+        if fatigued > 0
         else f"Formulaic: a die of {need}+ casts it without Fatigue; "
         f"less still casts it for {short}, unless a stressed die botches."
     )
@@ -426,7 +423,7 @@ def _ritual_lines(
     spell: Spell,
     vis: int,
     botch: int,
-    needs: dict[int, int],
+    score: Breakdown,
     aura: int,
     realm: str,
 ) -> list[str]:
@@ -435,12 +432,14 @@ def _ritual_lines(
     notes of the vis the magus holds."""
     calm = _calm(known)
     lines: list[str] = []
-    # Cast while up to 10 short: 1, 2 or 3 levels as the total falls.
+    # Cast while up to 10 short: 1, 2 or 3 levels as the total falls; each
+    # die through the Casting Total, so a Deficiency counts (TtA p. 78).
     steps = []
     for slack, levels in ((0, 1), (5, 2), (10, 3)):
         cost = casting.fatigue_levels(levels, magus.virtues_flaws, "ritual")
-        steps.append(f"{needs[slack]}+ for {cost}")
-        if needs[slack] <= 0:
+        need = casting.die_needed(score, (spell.level or 0) - slack)
+        steps.append(f"{need}+ for {cost}")
+        if need <= 0:
             break
     lines.append(
         "Ritual, stress die: "

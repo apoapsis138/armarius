@@ -281,8 +281,9 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
     Life-Linked Spontaneous Magic pays a Fatigue level more for each 5
     short.
   - A Deficient Art halves the Casting Total after the die, Formulaic or
-    Spontaneous (DE p. 125; Through the Aegis p. 78). The roll's line names
-    the Deficiency, and the panel gives the die the halved total needs.
+    Spontaneous (DE p. 125; Through the Aegis p. 78). The roll's line shows
+    the × 1/2, as in "Casting Total (15 + stress die 6) × 1/2 = 10", and
+    the panel gives the die the halved total needs.
   - Incompatible Arts forbid a spell, and Painful Magic brings a level of
     pain with each.
   - **Casting requisite** (a Technique, a Form, or both) adds the Arts this

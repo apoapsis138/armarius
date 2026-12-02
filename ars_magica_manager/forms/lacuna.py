@@ -314,10 +314,10 @@ def _aura_text(realm: str, aura: int) -> str:
 def lines(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
     """What the casting is, plain."""
     realm, aura = _aura(values)
-    found = _score(saga, magus, values, realm, aura)
-    score = int(found.total)
+    score = _score(saga, magus, values, realm, aura)
     level = _level(saga, magus, values)
-    said = [f"Casting Score {score} in {_aura_text(realm, aura)}."]
+    times = casting.times_text(score)
+    said = [f"Casting Score {int(score.total)} in {_aura_text(realm, aura)}."]
     if values.get("in_lacuna"):
         city_realm, city = _aura(values, in_lacuna=False)
         outside = int(_score(saga, magus, values, city_realm, city).total)
@@ -332,22 +332,24 @@ def lines(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
     # The die needed comes through the Casting Total itself, so a Deficient
     # Art's halving after the die counts (TtA p. 78).
     if chosen is None:
-        need = casting.die_needed(found, level, spontaneous=True)
+        need = casting.die_needed(score, level, spontaneous=True)
         said.append(
-            f"Spontaneous, fatiguing: (score + stress die) / 2 must reach {level}; "
-            f"the die must reach {need}."
+            f"Spontaneous, fatiguing: (score + stress die) / 2{times} must reach "
+            f"{level}; the die must reach {need}."
         )
     elif chosen[1].ritual:
+        sum_ = "(score + stress die)" + times if times else "score + stress die"
         said.append(
-            f"Ritual: score + stress die against {level}; the die must reach "
-            f"{casting.die_needed(found, level)} (long-term Fatigue as it falls "
+            f"Ritual: {sum_} against {level}; the die must reach "
+            f"{casting.die_needed(score, level)} (long-term Fatigue as it falls "
             "short)."
         )
     else:
+        sum_ = "(score + die)" + times if times else "score + die"
         said.append(
-            f"Formulaic: score + die against {level}; the die must reach "
-            f"{casting.die_needed(found, level)}, or "
-            f"{casting.die_needed(found, level - 10)} with a Fatigue level."
+            f"Formulaic: {sum_} against {level}; the die must reach "
+            f"{casting.die_needed(score, level)}, or "
+            f"{casting.die_needed(score, level - 10)} with a Fatigue level."
         )
     if _ceremonial(saga, magus, values):
         magnitudes = casting.magnitude(level)
@@ -362,9 +364,9 @@ def lines(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
         )
     botch = _botch_dice(saga, magus, values, realm, aura)
     said.append(f"{botch} botch {'die' if botch == 1 else 'dice'} on a stress die.")
-    found = lacunae.found_areas(magus)
-    if found:
-        said.append(f"Lacunae found: {', '.join(found)}.")
+    areas = lacunae.found_areas(magus)
+    if areas:
+        said.append(f"Lacunae found: {', '.join(areas)}.")
     return said
 
 
@@ -391,11 +393,13 @@ def roll(
             "spell botches; each 0 is a Warping Point (DE p. 227)."
         )
     chosen = _chosen(saga, magus, values)
+    times = casting.times_text(score)
     if chosen is None:
         total = casting.spontaneous_total(score, die.value)
         cast = total >= level
         return notes(
-            f"({int(score.total)} + {die.value}) / 2 = {total} against {level}: "
+            f"({int(score.total)} + {die.value}) / 2{times} = {total} against "
+            f"{level}: "
             + ("cast" if cast else "the spell fails")
             + ", for a Fatigue level."
         )
@@ -410,7 +414,12 @@ def roll(
         "ritual" if chosen[1].ritual else "formulaic",
     )
     return notes(
-        f"{int(score.total)} + {die.value} = {total} against {level}: "
+        (
+            f"({int(score.total)} + {die.value}){times}"
+            if times
+            else f"{int(score.total)} + {die.value}"
+        )
+        + f" = {total} against {level}: "
         + ("cast" if outcome.cast else "the spell fails")
         + (
             f", {cost} {'long-term ' if outcome.long_term else ''}Fatigue level(s)."

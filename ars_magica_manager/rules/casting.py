@@ -43,7 +43,8 @@
 - A talisman's attunement: the best one that applies adds to the score
   while the magus touches it (DE p. 260).
 - A Deficiency halves a total that uses its Art, as a requisite too (DE
-  pp. 125, 312). Method Caster's +3 is lost with any other words or
+  pp. 125, 312), after the die (Through the Aegis p. 78): casting_total()
+  applies it, and die_needed() finds the die through it. Method Caster's +3 is lost with any other words or
   gestures (DE p. 98).
 - A Ritual's Fatigue past unconsciousness becomes a wound: one level more
   Light, two Medium, three Heavy, four Incapacitating (DE p. 213).
@@ -57,6 +58,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any, TypedDict, Unpack
 
 from ..arts import FORMS, TECHNIQUES
@@ -475,14 +477,23 @@ def casting_total(score: Breakdown, die: int) -> int:
     return round_down(total)
 
 
-def multipliers_text(score: Breakdown) -> str:
-    """The multipliers casting_total() applies after the die, as words
-    ("Deficient Technique x0.5"); "" when there are none."""
-    return ", ".join(
-        f"{line.label} x{line.multiplier:g}"
-        for line in score.lines
-        if line.multiplier is not None
-    )
+def multiplier(score: Breakdown) -> float:
+    """What casting_total() multiplies by after the die: 1, or ½ for each
+    Deficient Art (DE p. 125; Through the Aegis p. 78)."""
+    factor = 1.0
+    for line in score.lines:
+        if line.multiplier is not None:
+            factor *= line.multiplier
+    return factor
+
+
+def times_text(score: Breakdown) -> str:
+    """The multiplier as a line shows it after the score and die: " × 1/2",
+    or "" when there is none."""
+    factor = multiplier(score)
+    if factor == 1.0:
+        return ""
+    return f" × {Fraction(factor).limit_denominator(100)}"
 
 
 #: No die needed is this high: a total that a multiplier keeps from ever

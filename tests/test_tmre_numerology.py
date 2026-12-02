@@ -25,7 +25,7 @@ from ars_magica_manager.models import (
     SeasonPlan,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import enchant_seasons
+from ars_magica_manager.rules import casting, enchant_seasons
 from ars_magica_manager.rules import tmre_numerology as tn
 from ars_magica_manager.rules.season_work import arithmetic as aw
 from ars_magica_manager.rules.season_work import base as season_base
@@ -376,6 +376,32 @@ def test_bind_season_preview_and_roll() -> None:
             assert work.vis_cost == {"Vim": 9}
             assert "Bind the Mystical Structure (level 44)" in work.notes[-1]
     assert bound
+
+
+class _Six(random.Random):
+    """A stress die of 6, every throw."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return 6
+
+
+def test_a_deficient_binding_is_halved_after_the_die() -> None:
+    # A Deficient Art halves the Casting Total after the die (DE p. 125;
+    # Through the Aegis p. 78), the binding Ritual's too.
+    magus = _numera(tn.ARCHITECTURE)
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_deficient_technique", params={"technique": "Rego"})
+    )
+    magus.characteristics.intelligence = 10  # the placing can't miss on a 6
+    magus.raw_vis = {"vim": 9}
+    saga = _saga(magus)
+    score = tn.bind_casting_score(saga, magus)
+    preview = season_base.work(saga, magus, _bind_plan(), None)
+    assert f"({int(score.total)} + stress die) × 1/2." in preview.notes[0]
+    work = season_base.work(saga, magus, _bind_plan(), _Six())
+    total = casting.casting_total(score, 6)
+    assert total < int(score.total) + 6
+    assert f"fails: {total} against level 44" in work.notes[-1], work.notes
 
 
 def test_placing_tries_again_while_the_season_lasts():

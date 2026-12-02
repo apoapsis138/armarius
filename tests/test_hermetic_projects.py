@@ -609,6 +609,8 @@ def test_a_deficient_tunnel_halves_its_casting_total_after_the_die():
     values = _values(form, level=25, lasts="Years or decades", sympathy_5=True)
     # Score Vim 20 + Stamina 2 = 22; (22 + 5) / 2 = 13; 13 + 12 - 25 = 0.
     said = form.apply(values)
-    assert "Deficient Form" in said[0] and "= 0 " in said[0], said[0]
+    assert "After the die × 1/2" in said[0] and "= 0 " in said[0], said[0]
     # Without a die it needs 2 x (25 - 12 + 1) - 22 = 6 to beat Resistance 0.
-    assert "opens on a die of 6 or more" in form.live(values)
+    live = form.live(values)
+    assert "(22 + die) × 1/2 + 12 − 25" in live, live
+    assert "opens on a die of 6 or more" in live

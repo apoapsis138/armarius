@@ -1379,23 +1379,30 @@ def casting_odds_line(odds: rules.MagicOdds) -> str:
     level; with a Deficient Art, halved after the die (DE p. 125, TtA p.
     78), the die it needs too."""
     score = odds.score or 0
-    found = odds.breakdown
-    times = casting.multipliers_text(found) if found is not None else ""
-    if odds.spontaneous:
-        without = casting.spontaneous_total(found) if found is not None else score // 5
-        line = (
-            f"Casting Score {score:+d}: with Fatigue, (score + stress die) "
-            f"/ 2 must reach {odds.level}; without, {without}"
+    breakdown = odds.breakdown
+    if breakdown is None or not (times := casting.times_text(breakdown)):
+        if odds.spontaneous:
+            without = casting.spontaneous_total(breakdown) if breakdown else score // 5
+            return (
+                f"Casting Score {score:+d}: with Fatigue, (score + stress die) "
+                f"/ 2 must reach {odds.level}; without, {without}."
+            )
+        return (
+            f"Casting Score {score:+d} (aura included) + stress die against "
+            f"level {odds.level}."
         )
-        if found is not None and times:
-            need = casting.die_needed(found, odds.level, spontaneous=True)
-            line += f"; {times} after the die: a die of {need}+ reaches it"
-        return line + "."
-    line = f"Casting Score {score:+d} (aura included) + stress die against level {odds.level}"
-    if found is not None and times:
-        need = casting.die_needed(found, odds.level)
-        line += f"; {times} after the die: a die of {need}+ casts it"
-    return line + "."
+    if odds.spontaneous:
+        need = casting.die_needed(breakdown, odds.level, spontaneous=True)
+        return (
+            f"Casting Score {score:+d}: with Fatigue, (score + stress die) / 2"
+            f"{times} must reach {odds.level}, a die of {need}+; without, "
+            f"{casting.spontaneous_total(breakdown)}."
+        )
+    need = casting.die_needed(breakdown, odds.level)
+    return (
+        f"(Casting Score {score:+d} (aura included) + stress die){times} against "
+        f"level {odds.level}: a die of {need}+ casts it."
+    )
 
 
 def _magic_lines(

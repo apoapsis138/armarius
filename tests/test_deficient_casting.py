@@ -4,9 +4,13 @@ Through the Aegis p. 78: the halving comes after the die roll)."""
 
 import random
 
-from ars_magica_manager.casting_text import known_spell_casting_lines
+from ars_magica_manager.casting_text import (
+    known_spell_casting_lines,
+    tablet_casting_line,
+)
 from ars_magica_manager.fights import casting_odds_line
 from ars_magica_manager.models import (
+    Ability,
     ArtScore,
     Character,
     Characteristics,
@@ -93,7 +97,37 @@ def test_a_formulaic_spell_cast_in_a_fight_is_halved_after_the_die():
     played = rules.play(saga, saga.fights[0], blow, Scripted(*[6] * 10))
     line = next(x for x in played.lines if x.startswith("Casting Total"))
     # (15 + 6) / 2, rounded down.
-    assert line == "Casting Total 15 + stress die 6, Deficient Technique x0.5 = 10"
+    assert line == "Casting Total (15 + stress die 6) × 1/2 = 10"
+
+
+def _spontaneous(*, fatiguing: bool) -> rules.Blow:
+    return rules.Blow(
+        rules.CAST,
+        "brigand",
+        spell=rules.SPONTANEOUS,
+        arts="Perdo Corpus",
+        level=10,
+        fatiguing=fatiguing,
+    )
+
+
+def test_a_spontaneous_spell_cast_in_a_fight_shows_its_halving():
+    magus = _deficient_perdo()
+    saga = _saga(magus)
+    played = rules.play(
+        saga, saga.fights[0], _spontaneous(fatiguing=True), Scripted(*[6] * 10)
+    )
+    line = next(x for x in played.lines if x.startswith("Casting Total"))
+    # (15 + 6) / 2 × 1/2 = 5.25, rounded down.
+    assert (
+        line == "Casting Total (15 + stress die 6) / 2 × 1/2 = 5; a Fatigue level spent"
+    )
+    saga = _saga(_deficient_perdo())
+    played = rules.play(
+        saga, saga.fights[0], _spontaneous(fatiguing=False), Scripted(*[6] * 10)
+    )
+    line = next(x for x in played.lines if x.startswith("Casting Total"))
+    assert line == "Casting Total 15 / 5 × 1/2 = 1"
 
 
 def test_the_fight_panel_names_the_halved_die_a_cast_needs():
@@ -105,18 +139,32 @@ def test_the_fight_panel_names_the_halved_die_a_cast_needs():
     odds = rules.spell_odds(saga, fight, every["marcus"], every["brigand"], blow)
     assert odds is not None
     assert casting_odds_line(odds) == (
-        "Casting Score +15 (aura included) + stress die against level 15; "
-        "Deficient Technique x0.5 after the die: a die of 15+ casts it."
+        "(Casting Score +15 (aura included) + stress die) × 1/2 against level 15: "
+        "a die of 15+ casts it."
     )
-    spont = rules.Blow(
-        rules.CAST, "brigand", spell=rules.SPONTANEOUS, arts="Perdo Corpus", level=10
-    )
+    spont = _spontaneous(fatiguing=True)
     odds = rules.spell_odds(saga, fight, every["marcus"], every["brigand"], spont)
     assert odds is not None
-    # Without Fatigue 15 / 2 / 5 = 1; with it (15 + d) / 2 / 2 >= 10: d = 25.
-    assert casting_odds_line(odds).endswith(
-        "without, 1; Deficient Technique x0.5 after the die: a die of 25+ reaches it."
+    # Without Fatigue 15 / 5 × 1/2 = 1; with it (15 + d) / 2 × 1/2 >= 10: d = 25.
+    assert casting_odds_line(odds) == (
+        "Casting Score +15: with Fatigue, (score + stress die) / 2 × 1/2 must "
+        "reach 10, a die of 25+; without, 1."
     ), casting_odds_line(odds)
+
+
+def test_a_casting_tablet_needs_the_halved_die():
+    magus = _deficient_perdo()
+    magus.abilities = [
+        Ability(name="Artes Liberales", category="Academic", xp=5),
+        Ability(name="Latin", category="Academic", xp=75),
+    ]
+    line = tablet_casting_line(_saga(magus), magus, WOUND)
+    first = line.split("; ")[1]
+    # A tablet's score differs from the spell's, so check through the rule.
+    found = casting.tablet_casting_score(magus, WOUND, aura=0, aura_realm="Magic")
+    need = casting.die_needed(found, 15 + casting.TABLET_BANDS[0][0])
+    assert need > 15 + casting.TABLET_BANDS[0][0] - int(found.total)
+    assert first.startswith(f"{need}+ "), line
 
 
 def test_the_details_panel_needs_the_halved_die():
