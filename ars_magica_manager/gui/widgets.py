@@ -92,6 +92,7 @@ from .style.pieces import (
     chapter_title,
     data_font,
     display_name,
+    light_chip,
     mix,
     pill,
     scrolling_page,
@@ -197,6 +198,15 @@ def chip_row(
         )
     line.addStretch(1)
     return row
+
+
+def relight_chips(row: QWidget, lit: Sequence[bool], p: Palette) -> None:
+    """Light a `chip_row`'s chips again, in order, without drawing the row
+    again: a page that keeps its row (so the chip clicked keeps the focus)
+    calls it as the choice changes."""
+    chips = row.findChildren(QPushButton)
+    for chip, on in zip(chips, lit, strict=True):
+        light_chip(chip, on, p["label"], p)
 
 
 def discard(widget: QWidget) -> None:
