@@ -142,6 +142,7 @@ _Avoid_: in play, live, running
 
 **Chronicle**:
 A Session's record of everything said, rolled, set and shown while it is Under way, kept with the Session afterwards.
+The saga page's Chronicle chapter holds every Session's Chronicle and what the storyguide prepares for them.
 _Avoid_: log, Session log, feed, chat, transcript
 
 **Scene**:

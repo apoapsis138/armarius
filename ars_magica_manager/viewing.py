@@ -374,6 +374,9 @@ STORYGUIDE_ONLY: frozenset[str] = frozenset(
         # Saga Management and Saga Settings (the saga page's chapters).
         "saga-management",
         "saga-settings",
+        # The Chronicle chapter (with the Virtual Tabletop preview on): the
+        # Sessions, Scenes and Handouts the storyguide prepares.
+        "chronicle-chapter",
         # The editing side of Saga Content: who plays and their
         # passcodes. The books in play, the catalogs, goods, House Rules,
         # cults and spells stay public (a player can't change them).

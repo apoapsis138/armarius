@@ -1,5 +1,5 @@
-"""The desktop's Show for a written Handout: a Show button on Saga
-Content's Handouts chapter, beside Edit, opens Show on the chosen
+"""The desktop's Show for a written Handout: a Show button on the Handouts
+(the saga page's Chronicle chapter), beside Edit, opens Show on the chosen
 Handout; its copy opens on its Stationery in the window its Preview
 draws (gui/handout_copy.py), laid out only through the tag parser."""
 
@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QTableView,
     QToolButton,
+    QWidget,
 )
 from test_shows import PICTURE, _begun
 
@@ -39,7 +40,7 @@ from ars_magica_manager.gui import handout_copy, pictures
 from ars_magica_manager.gui.chronicle_pane import ChroniclePane
 from ars_magica_manager.gui.forms import reply, step_dialog
 from ars_magica_manager.gui.handout_page import HandoutWindow
-from ars_magica_manager.gui.saga_content import SagaContentPage
+from ars_magica_manager.gui.handouts_section import handouts_section
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.models import PROCLAMATION, Handout, HandoutPicture, Saga
 
@@ -66,18 +67,19 @@ def _letter(saga: Saga) -> None:
     ]
 
 
-def _page(saga: Saga, ran: list[commands.Command]) -> SagaContentPage:
-    page = SagaContentPage(saga, SCRIPTORUM, ran.append)
-    page.codex.open_chapter("Handouts")
+def _page(saga: Saga, ran: list[commands.Command]) -> QWidget:
+    """The Handouts, as the saga page's Chronicle chapter shows them."""
+    page = handouts_section(saga, SCRIPTORUM, ran.append, lambda *_: None)
+    page.show()
     return page
 
 
-def _show_button(page: SagaContentPage) -> QPushButton:
+def _show_button(page: QWidget) -> QPushButton:
     [button] = [b for b in page.findChildren(QPushButton) if b.text().strip() == "Show"]
     return button
 
 
-def _choose_first(page: SagaContentPage) -> None:
+def _choose_first(page: QWidget) -> None:
     for view in page.findChildren(QTableView):
         if view.model().headerData(1, Qt.Orientation.Horizontal) == "Stationery":
             view.selectRow(0)

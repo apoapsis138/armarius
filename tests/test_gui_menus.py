@@ -24,7 +24,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _saga_with_familiar, _sample_saga_with_covenant
 
-from ars_magica_manager import storage
+from ars_magica_manager import storage, viewing, virtual_tabletop
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui import window as window_module
 from ars_magica_manager.gui.character_sheet import CharacterSheet
@@ -35,7 +35,9 @@ from ars_magica_manager.gui.forms import (
     FieldsDialog,
     MenuDrop,
 )
+from ars_magica_manager.gui.pages import SagaPage
 from ars_magica_manager.gui.region import NeighbourPage
+from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.tribunal import TribunalPage
 from ars_magica_manager.gui.widgets import ClickableCard, NewCard
 from ars_magica_manager.gui.window import MainWindow
@@ -140,6 +142,101 @@ def test_the_saga_page_sets_out_its_actions_in_its_chapters(app):
     # Nothing is left for New and More; Bind Familiar is on a covenant
     # or a magus.
     assert _menus(window) == {}
+
+
+def _words(window: MainWindow) -> str:
+    page = window.page()
+    assert page is not None
+    return " ".join(
+        label.text() for label in page.findChildren(QLabel) if label.isVisibleTo(page)
+    )
+
+
+def test_the_preview_adds_the_chronicle_chapter_before_saga_management(app):
+    virtual_tabletop.set_on(True)
+    window = _window(_sample_saga_with_covenant())
+    chapters = window.page().chapters()  # type: ignore[union-attr]
+    assert chapters[-3:] == ["Saga Settings", "Chronicle", "Saga Management"]
+
+    _saga_chapter(window, "Chronicle")
+    words = _words(window)
+    for heading in ("Sessions", "Scenes", "Handouts", "Players"):
+        assert heading in words, heading
+    page = window.page()
+    assert page is not None
+    [host] = [
+        b
+        for b in page.findChildren(QPushButton)
+        if b.objectName() == "hosting" and b.isVisibleTo(page)
+    ]
+    assert host.text().strip() == "Host for Players"
+    _saga_chapter(window, "Saga Management")
+    # Import and export only (Export a Cult needs a cult in the saga).
+    assert (
+        {"Import", "Export Saga"}
+        <= set(_buttons(window))
+        <= {
+            "Import",
+            "Export Saga",
+            "Export a Cult",
+            "Export Pack",
+        }
+    )
+    words = _words(window)
+    assert "Sessions" not in words and "Players" not in words
+
+
+def test_player_view_leaves_the_chronicle_chapter_out(app):
+    virtual_tabletop.set_on(True)
+    saga = _sample_saga_with_covenant()
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        page = SagaPage(saga, SCRIPTORUM, lambda _id: None)
+        assert "Chronicle" not in page.chapters()
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_turning_the_preview_on_keeps_the_chapter_on_show(app):
+    """The Chronicle chapter joins the rail ahead of Saga Management: the
+    page drawn again stays at the chapter by name, not by place."""
+    virtual_tabletop.set_on(False)
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    page = window.page()
+    assert isinstance(page, SagaPage)
+    page.codex.open_chapter("Saga Management")
+
+    virtual_tabletop.set_on(True)
+    window.redraw()
+
+    page = window.page()
+    assert isinstance(page, SagaPage) and "Chronicle" in page.chapters()
+    item = page.codex.rail.currentItem()
+    assert item is not None and item.text() == "Saga Management"
+    window.close()
+
+
+def test_a_remote_storyguide_has_the_chapter_without_players_or_hosting(app):
+    """ADR 0014: who may join is the host's alone."""
+    virtual_tabletop.set_on(True)
+    saga = _sample_saga_with_covenant()
+    viewing.use(viewing.Viewer(viewing.STORYGUIDE, hosts=False), saga)
+    try:
+        page = SagaPage(
+            saga,
+            SCRIPTORUM,
+            lambda _id: None,
+            sessions=lambda _inspect: QLabel("Sessions"),
+            players=lambda _inspect: QLabel("Players (0)"),
+        )
+        page.codex.open_chapter("Chronicle")
+        words = " ".join(label.text() for label in page.findChildren(QLabel))
+        assert "Sessions" in words and "Players (0)" not in words
+        assert "is the host's to change" in words
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
 
 
 def test_new_makes_a_record_and_opens_its_creation_worksheet(app):
