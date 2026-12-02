@@ -1,0 +1,1 @@
+**Personality Flaws give their trait's score.** Finishing Touches now reads a character's Personality Flaws: a Major Flaw's trait of +6 passes, a trait that isn't its Flaw's ±3 or ±6 gets advice, and a Flaw such as Wrathful with no trait is noted. The walkthroughs' Adelheid now has Wrathful +6.

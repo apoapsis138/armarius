@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ...models import BodyVis
+from ..builder import titled
 
 if TYPE_CHECKING:
     from . import Rhine
@@ -106,12 +107,6 @@ def _forest_spirits(rhine: Rhine) -> None:
         ),
         place=places["feldberg"],
     )
-    b.link(
-        world["king_of_the_black_mountains_attacks"],
-        "creatures",
-        king_fir,
-        "the spirit behind the attacks",
-    )
     b.link(world["dark_fae"], "creatures", king_fir, "their dread ruler")
 
     b.creature(
@@ -140,7 +135,7 @@ def _forest_spirits(rhine: Rhine) -> None:
         place=places["glade_of_seven_waterfalls"],
     )
 
-    ash = b.creature(
+    b.creature(
         "The Ash of Nortorf",
         page="p. 69",
         realm="Infernal",
@@ -159,9 +154,22 @@ def _forest_spirits(rhine: Rhine) -> None:
             "will be unbeatable in a terrible battle while the horse stays "
             "there. Grown, it would be a rich source of vis."
         ),
+        secrets=[
+            titled(
+                "The prophecy of the ash",
+                "If the black rider ever wins, the shoot will grow into a tree, and "
+                "when a horse can be tied beneath it a king will come with a great "
+                "army; while his horse stays under the tree he cannot be beaten, "
+                "and fell powers are granted him.",
+            ),
+            titled(
+                "The two riders",
+                "The white rider is Divine, come to stop the prophecy; the black "
+                "rider is an agent of Hell, and the ash's spirit is Infernal.",
+            ),
+        ],
         place=places["ash_of_nortorf"],
     )
-    b.link(world["ash_of_nortorf"], "creatures", ash, "the spirit of the ash")
 
     b.creature(
         "The Teutoburger Forest",
@@ -305,7 +313,7 @@ def _forest_spirits(rhine: Rhine) -> None:
 def _faeries(rhine: Rhine) -> None:
     b, places, world = rhine.b, rhine.places, rhine.world
 
-    holzfrau = b.creature(
+    b.creature(
         "Holzfrau",
         page="p. 36",
         tires=False,
@@ -386,9 +394,6 @@ def _faeries(rhine: Rhine) -> None:
             "Wound penalties: -1 (1-5), -3 (6-10), -5 (11-15), Incapacitated "
             "(16-20)."
         ),
-    )
-    b.link(
-        world["wild_hunt_and_holzfrau"], "creatures", holzfrau, "the hunted wood-wife"
     )
 
     bockman = b.creature(
@@ -577,7 +582,7 @@ def _faeries(rhine: Rhine) -> None:
 
 
 def _magical_beasts(rhine: Rhine) -> None:
-    b, places, world = rhine.b, rhine.places, rhine.world
+    b, places = rhine.b, rhine.places
 
     sordus = b.creature(
         "Sordus, a Basilisk",
@@ -662,7 +667,7 @@ def _magical_beasts(rhine: Rhine) -> None:
     )
     b.link(rhine.magi["philippus_niger"], "creatures", sordus, "his familiar")
 
-    boglin = b.creature(
+    b.creature(
         "Boglin",
         page="p. 79",
         cunning=True,
@@ -777,7 +782,6 @@ def _magical_beasts(rhine: Rhine) -> None:
         ),
         place=places["northern_swamps"],
     )
-    b.link(world["boglins"], "creatures", boglin, "their stat block")
 
 
 def _infernal(rhine: Rhine) -> None:

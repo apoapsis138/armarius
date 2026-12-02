@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ...arms import Arms
+from ...story_kinds import ALONG_A_TRACK, THREAT
 from ..builder import Builder, Secrets, more_secrets, paragraphs, titled
 
 if TYPE_CHECKING:
@@ -1260,8 +1261,21 @@ def _churches(rhine: Rhine, gorge: Neighbour, cologne: Neighbour) -> None:
 
 def _threat(rhine: Rhine, gorge: Neighbour) -> None:
     S = Builder.stage
-    rhine.world["rhine_gorge_curse"] = rhine.b.threat(
+    b, places = rhine.b, rhine.places
+    curse = rhine.world["rhine_gorge_curse"] = b.story(
         "The Curse of the Rhine Gorge",
+        kind=THREAT,
+        movement=ALONG_A_TRACK,
+        lead="The curse of the Gorge, whichever realm the storyguide gives it",
+        involves=[
+            gorge,
+            rhine.covenants["durenmar"],
+            rhine.magi["murion"],
+            rhine.magi["xavier"],
+            places["faerie_courts"],
+            places["treverorum_site"],
+            places["rhinefalls"],
+        ],
         summary=paragraphs(
             "After Treverorum and Rheinstein fell, the Tribunal of 1200 "
             "forbade all magic in the Gorge for twenty years. The ban has now "
@@ -1295,11 +1309,6 @@ def _threat(rhine: Rhine, gorge: Neighbour) -> None:
             "someone other than its magus's player.",
         ),
         secrets=[
-            titled(
-                "The seventy-seven years",
-                "Each lost covenant of the Gorge fell within exactly seventy-seven "
-                "years of its founding.",
-            ),
             titled(
                 "The Magic reading",
                 "The curse's Magic cause, the revenge of the Nibelungs: Siegfried "
@@ -1351,10 +1360,6 @@ def _threat(rhine: Rhine, gorge: Neighbour) -> None:
                 "to any covenant taking tolls.",
             ),
         ],
-        antagonist="The curse of the Gorge, whichever realm the storyguide gives it",
-        moves="A track",
-        position=0,
-        place=gorge,
         stages=[
             S(
                 "The Praeco's commission",
@@ -1545,6 +1550,10 @@ def _threat(rhine: Rhine, gorge: Neighbour) -> None:
             ),
         ],
     )
+    # The Gorge's own Secret (Guardians of the Forests p. 115), which the
+    # last stage gives away as the covenant's own count runs out.
+    years = b.part_of(gorge, "The seventy-seven years", curse)
+    b.gives_away(curse, "The seventy-seventh year", years)
 
 
 # -- people --
@@ -1659,19 +1668,23 @@ def _people(rhine: Rhine) -> None:
             "through the heart by a spear, and startling green eyes that "
             "captivate women (Int +3, Pre +2). A gentleman with the "
             "Entrancement Virtue, Arcane Lore, Educated, Premonitions and a "
-            "Privileged Upbringing; Avaricious, a Black Sheep, Nocturnal and "
-            "Tainted with Evil; locally reputed little more than a thug. "
-            "Entrancement 5 (women), Infernal Lore 4, Charm 4, Magic Lore 3, "
+            "Privileged Upbringing; Avaricious, a Black Sheep and Nocturnal; "
+            "locally reputed little more than a thug. "
+            "Entrancement 5 (women), Charm 4, Magic Lore 3, "
             "Philosophiae 3, Premonitions 3, Latin 3, Guile 3, Rhine Lore 3, "
             "Faerie Lore 1 (the Loreley); a useless fighter who carries a "
             "sword for show. He owns some 10 pawns of mixed vis and pouches of "
             "herbs, odd stones and animal parts.",
-            "Schooled in Cologne, where a mentor initiated him into the Dark "
-            "Arts, he was then given the Pfalz tolls by his father and runs a "
-            "gang of ruffians there in what is really piracy, gate-crashing "
-            "noble gatherings to behave disgracefully.",
+            "Schooled in Cologne, he was then given the Pfalz tolls by his "
+            "father and runs a gang of ruffians there in what is really "
+            "piracy, gate-crashing noble gatherings to behave disgracefully.",
         ),
         secrets=[
+            titled(
+                "Robert's initiation",
+                "In Cologne a mentor initiated him into the Dark Arts: he is "
+                "Tainted with Evil and has Infernal Lore 4.",
+            ),
             titled(
                 "Robert's master",
                 "A committed servant of the Devil for the gains rather than from "
@@ -1746,8 +1759,7 @@ def _people(rhine: Rhine) -> None:
         "who knows her half-brother and rival Robert for what he is. On a "
         "recent journey she was attacked by an unknown dark figure in the "
         "woods west of the castle, and her seemingly slight wounds have "
-        "left her in a coma from which nothing wakes her. The fae of Dark "
-        "Summer will reveal a cure for a price.",
+        "left her in a coma from which nothing wakes her.",
         secrets=[
             titled(
                 "Who is behind the attack",

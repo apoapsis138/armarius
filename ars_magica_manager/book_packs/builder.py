@@ -79,7 +79,8 @@ from ..rules import egyptian_tombs as et
 from ..rules.sites import PLACE, WATERS
 from ..rules.xp import ability_xp, art_xp
 from ..stories import DORMANT
-from ..story_kinds import BY_DATES, OLD_MOVES, STORY, THREAT
+from ..story_kinds import BY_DATES, OLD_MOVES, STORY, THREAT, WAITS
+from ..story_kinds import KINDS as STORY_KINDS
 from ..tombs import TombCurse, TombTrap, TombWard
 from ..tribunal_packages import rhine as rhine_package
 
@@ -97,6 +98,20 @@ def secrets(text: str, hidden: str) -> str:
 #: A record's secrets as a book's module writes them: titled secrets
 #: (`titled`), or plain words for one untitled secret.
 type Secrets = str | Sequence[Secret]
+
+
+#: Every word a stage of some kind can say what follows it in.
+STAGE_WORDS = frozenset(key for k in STORY_KINDS.values() for key, _label in k.words)
+
+
+def _in_words(story: str, kind: str, stage: dict[str, Any]) -> dict[str, Any]:
+    """`stage` (`Builder.stage`) with only `kind`'s words: another kind's
+    left blank are dropped, one filled in is refused."""
+    own = {key for key, _label in STORY_KINDS[kind].words}
+    wrong = [k for k in STAGE_WORDS - own if stage.get(k)]
+    if wrong:
+        raise ValueError(f"{story}: a {kind}'s stage has no {', '.join(sorted(wrong))}")
+    return {k: v for k, v in stage.items() if k in own or k not in STAGE_WORDS}
 
 
 def titled(title: str, text: str) -> Secret:
@@ -1145,6 +1160,79 @@ class Builder:
             },
         )
 
+    def story(
+        self,
+        name: str,
+        *,
+        kind: str,
+        summary: str,
+        lead: Any = "",
+        involves: Sequence[Any] = (),
+        movement: str = WAITS,
+        position: int = 0,
+        stages: list[dict[str, Any]] | None = None,
+        secrets: Secrets = "",
+        realm: str = "",
+    ) -> Neighbour:
+        """A story of `kind` (Tale, Threat or Opportunity): its lead a
+        record (which it Involves) or a name typed where the saga has no
+        record, the other records it Involves, and its stages in its
+        kind's words (`stage`), each word of another kind refused."""
+        story = self.neighbour(
+            STORY,
+            name,
+            summary=summary,
+            secrets=secrets,
+            realm=realm,
+            details={
+                "story_kind": kind,
+                "movement": movement,
+                "position": position,
+                "stages": [_in_words(name, kind, s) for s in stages or []],
+            },
+        )
+        if isinstance(lead, str):
+            if lead:
+                story.details[stories.LEAD] = lead
+        else:
+            stories.lead_by(story, lead)
+        for record in involves:
+            stories.involve_record(story, record)
+        return story
+
+    @staticmethod
+    def tie(record: Any, story: Neighbour, title: str, text: str) -> Secret:
+        """A new Secret of `record`'s that is Part of `story` (a Tied
+        line), for a stage to Give away (`gives_away`)."""
+        if title == STORYGUIDE_NOTES:
+            raise ValueError(f"A story's Secret can't be titled {STORYGUIDE_NOTES}")
+        secret = Secret(title=title, text=text.strip(), part_of=[story.id])
+        notes = [s for s in record.secrets if s.title == STORYGUIDE_NOTES]
+        others = [s for s in record.secrets if s.title != STORYGUIDE_NOTES]
+        record.secrets = [*others, secret, *notes]
+        return secret
+
+    @staticmethod
+    def part_of(record: Any, title: str, story: Neighbour) -> Secret:
+        """`record`'s own Secret titled `title`, made Part of `story`, for
+        a Secret the record already holds (`tie` makes a new one)."""
+        secret = next((s for s in record.secrets if s.title == title), None)
+        if secret is None:
+            raise ValueError(f"{record.name} holds no Secret titled {title!r}")
+        if story.id not in secret.part_of:
+            secret.part_of = [*secret.part_of, story.id]
+        return secret
+
+    @staticmethod
+    def gives_away(story: Neighbour, stage: str, *secrets: Secret) -> None:
+        """The stage of `story` titled `stage` Gives away `secrets` (each
+        a `tie` or `part_of`), each once."""
+        found = next((s for s in story.details["stages"] if s["title"] == stage), None)
+        if found is None:
+            raise ValueError(f"{story.name} has no stage titled {stage!r}")
+        given = found.setdefault(stories.GIVES_AWAY, [])
+        given += [s.id for s in secrets if s.id not in given]
+
     @staticmethod
     def stage(
         title: str,
@@ -1156,10 +1244,20 @@ class Builder:
         ignored: str = "",
         stopped: str = "",
         turned: str = "",
+        happened: str = "",
+        otherwise: str = "",
+        missed: str = "",
+        taken: str = "",
+        gives_away: Sequence[Secret] = (),
     ) -> dict[str, Any]:
-        """One stage of a threat, for `threat(stages=[...])`: when it
-        comes (a date, or a number on the track), the clues before it,
-        and what follows if it is ignored, stopped or turned."""
+        """One stage of a story, for `story(stages=[...])` or
+        `threat(stages=[...])`: when it comes (a date, or a number on the
+        track), the clues before it, what follows each outcome in its
+        kind's words (a Threat's if ignored, stopped or turned; a Tale's
+        if it happens or otherwise; an Opportunity's if missed or taken),
+        and the Secrets (`tie`) it Gives away."""
+        others = {"happened": happened, "otherwise": otherwise}
+        others |= {"missed": missed, "taken": taken}
         return {
             "title": title,
             "year": year,
@@ -1169,6 +1267,8 @@ class Builder:
             "ignored": ignored,
             "stopped": stopped,
             "turned": turned,
+            **{key: words for key, words in others.items() if words},
+            **({stories.GIVES_AWAY: [s.id for s in gives_away]} if gives_away else {}),
         }
 
     def absorb(self, keep: str, drop: str, *, kind: str = PLACE) -> None:

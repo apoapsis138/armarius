@@ -40,7 +40,7 @@ from ars_magica_manager.gui.worksheet import (
     step_mark,
 )
 from ars_magica_manager.markup import aligned
-from ars_magica_manager.models import VirtueFlawInstance
+from ars_magica_manager.models import ScoredTrait, VirtueFlawInstance
 from ars_magica_manager.style import fonts
 from ars_magica_manager.worksheet_feedback import Meter
 
@@ -140,6 +140,47 @@ def test_the_worksheet_spends_childhood_xp_and_takes_it_back(app):
     saved = storage.load_saga(saga.id).character(character.id)
     assert saved is not None
     assert [x.target for x in saved.creation_xp] == ["Living Language: German"]
+
+
+def test_finishing_touches_deletes_the_chosen_reputation(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.personality_traits += [ScoredTrait("Brave", 2), ScoredTrait("Loyal", 1)]
+    character.reputations += [ScoredTrait("Honest Merchant", 1, type="Local")]
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("finish")
+    # Rows: Personality Traits, Brave, Loyal, Reputations, Honest Merchant.
+    _choose_row(page, "Finishing Touches", 4)
+    assert page.codex.inspector.title.text() == "Honest Merchant: +1"
+    asked = answering(window, True)
+    section_buttons(page, "Finishing Touches")["Delete"].click()
+    assert isinstance(asked[0], ConfirmDialog)
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert saved.reputations == []
+    assert [t.name for t in saved.personality_traits] == ["Brave", "Loyal"]
+
+
+def test_finishing_touches_edits_the_chosen_trait(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.personality_traits += [ScoredTrait("Brave", 2), ScoredTrait("Loyal", 1)]
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("finish")
+    _choose_row(page, "Finishing Touches", 2)
+    asked = answering(window, {"score": "3"})
+    section_buttons(page, "Finishing Touches")["Edit"].click()
+    assert isinstance(asked[0], FieldsDialog)
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert [(t.name, t.score) for t in saved.personality_traits] == [
+        ("Brave", 2),
+        ("Loyal", 3),
+    ]
 
 
 def _titled(widget: QWidget, words: str) -> bool:

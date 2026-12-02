@@ -663,7 +663,7 @@ def _irencillia(rhine: Rhine, tribunal: Tribunal) -> None:
             "A Master of Mentem unusually young, he invents spells that plant "
             "thoughts and ideas in their targets. Tall, looking barely into "
             "his thirties, he charms with an almost hypnotic voice. His "
-            "caricature Nestor, a white crow, travels with him.",
+            "caricature Nestor travels with him.",
         ),
         secrets=[
             titled(
@@ -830,12 +830,6 @@ def _roznov(rhine: Rhine, tribunal: Tribunal) -> None:
                 "two-thirds of the way up Mount Radhost and visible only from its own "
                 "valley, and Roznov Fort, the fort and village at the foot that "
                 "command the single pass, are joined by tunnels through the mountain.",
-            ),
-            titled(
-                "Ladislaus at the market",
-                "At the Prague market Ladislaus picks out Gifted children among the "
-                "slaves, who go to Coeris, the Tremere domus magna in Transylvania; "
-                "the rest are traded or put to work at Roznov.",
             ),
             titled(
                 "Storyguide Notes",

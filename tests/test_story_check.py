@@ -30,7 +30,27 @@ def check(tmp_path, monkeypatch):
     # The computer's turn, kept apart from the real one: this test may run
     # inside a story_check that holds it.
     monkeypatch.setattr(module.runner_turns, "LOCK", tmp_path / "runner.lock")
+    # One full run at a time, so another holding its turn makes this one wait.
+    monkeypatch.setattr(module.runner_turns, "RUNS_AT_ONCE", 1)
     return module
+
+
+def test_the_full_suite_runs_on_a_full_runs_share_of_the_cores(check, monkeypatch):
+    # Never `-n auto`: a full run takes its share (runner_turns), so two can
+    # share the computer.
+    runs = fake_runs(check, monkeypatch, {})
+    assert check.main(["--full"]) == 0
+    tests = runs.commands[0]
+    assert tests[tests.index("-n") + 1] == str(check.runner_turns.FULL_WORKERS)
+    assert "auto" not in tests
+
+
+def test_a_slice_leaves_its_worker_count_to_slice_tests(check, monkeypatch):
+    # slice_tests.py alone gives a slice its workers (test_slice_tests.py).
+    runs = fake_runs(check, monkeypatch, {})
+    assert check.main([]) == 0
+    tests = runs.commands[0]
+    assert "tools/slice_tests.py" in tests and "-n" not in tests
 
 
 def fake_runs(check, monkeypatch, failed: dict[str, bool]) -> FakeRuns:
@@ -46,9 +66,30 @@ def test_all_green_passes(check, monkeypatch) -> None:
     assert not check.FLAKY_LOG.exists()
 
 
-def test_the_tests_wait_for_another_runs_turn(check, monkeypatch, capsys) -> None:
-    """Another worktree's run has the turn: the tests start only once it
-    gives it back (STORY-2350)."""
+def test_a_slice_does_not_wait_for_the_full_runs(check, monkeypatch) -> None:
+    """Every full-run turn is taken: a slice's tests still start at once."""
+    fake_runs(check, monkeypatch, {})
+    release = threading.Event()
+    holding = threading.Event()
+
+    def other_run() -> None:
+        with check.runner_turns.turn("story_check --full in armarius-other"):
+            holding.set()
+            release.wait(10)
+
+    holder = threading.Thread(target=other_run)
+    holder.start()
+    try:
+        assert holding.wait(10)
+        assert check.main([]) == 0
+    finally:
+        release.set()
+        holder.join(10)
+
+
+def test_the_full_suite_waits_for_a_turn(check, monkeypatch, capsys) -> None:
+    """Every full-run turn is taken by other worktrees: the full suite
+    starts only once one is given back."""
     runs = fake_runs(check, monkeypatch, {})
     started: list[float] = []
     monkeypatch.setattr(
@@ -67,7 +108,7 @@ def test_the_tests_wait_for_another_runs_turn(check, monkeypatch, capsys) -> Non
     holder.start()
     assert other.wait(10)
     result: list[int] = []
-    checking = threading.Thread(target=lambda: result.append(check.main([])))
+    checking = threading.Thread(target=lambda: result.append(check.main(["--full"])))
     checking.start()
     time.sleep(0.3)
     assert started == []

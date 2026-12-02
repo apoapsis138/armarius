@@ -66,6 +66,7 @@ from .models import (
     Laboratory,
     Possession,
     Saga,
+    ScoredTrait,
 )
 from .rules import (
     animal_aging,
@@ -1200,16 +1201,8 @@ PANELS[("character", "gauntlet")] = Panel(
 
 def _finish_budget(saga: Saga, record: Record) -> str:
     character = _character(record)
-    traits = ", ".join(
-        f"{escape(t.name)} {t.score:+d}" for t in character.personality_traits
-    )
-    reputations = ", ".join(
-        f"{escape(t.name)} {t.score:+d}" for t in character.reputations
-    )
     b = character.background
     rows: list[tuple[str, object]] = [
-        ("Personality Traits", traits or "(none)"),
-        ("Reputations", reputations or "(none)"),
         (
             "Confidence",
             f"{b.confidence_score}, {plural(b.confidence_points, 'point')}",
@@ -1229,17 +1222,75 @@ def _add_trait(traits: list[Any], section: str) -> Start:
     return start
 
 
+@dataclass(frozen=True)
+class _TraitList:
+    """One of Finishing Touches' trait lists: its heading, the character's
+    list, and the sheet section whose Add, Edit and Delete it uses."""
+
+    heading: str
+    traits: Callable[[Character], list[ScoredTrait]]
+    section: str
+
+
+_PERSONALITY = _TraitList(
+    "Personality Traits", lambda c: c.personality_traits, "section-personality-traits"
+)
+_REPUTATIONS = _TraitList("Reputations", lambda c: c.reputations, "section-reputations")
+
+
+def _trait_verb(
+    traits: list[ScoredTrait],
+    section: str,
+    trait: ScoredTrait,
+    pick: Callable[[SectionOps], Callable[[int], Command] | None],
+) -> Start:
+    """Edit or Delete (`pick` takes it from the section's ops) on `trait`,
+    found again when clicked, since the list may have changed."""
+
+    def start() -> Command:
+        act = pick(tf.trait_ops(traits, section))
+        assert act is not None
+        index = next(i for i, t in enumerate(traits) if t is trait)
+        return act(index)
+
+    return start
+
+
+def _trait_rows(saga: Saga, record: Record) -> list[Row]:
+    """The character's Personality Traits, then its Reputations, each under
+    a heading (none for an empty list), with the sheet's Edit and Delete."""
+    character = _character(record)
+    rows: list[Row] = []
+    for kind in (_PERSONALITY, _REPUTATIONS):
+        traits = kind.traits(character)
+        if not traits:
+            continue
+        rows.append(Row(kind.heading, heading=True, cells=[kind.heading]))
+        for index, label in st.trait_rows(traits):
+            assert index is not None
+            trait = traits[index]
+            rows.append(
+                Row(
+                    label,
+                    details=label,
+                    edit=_trait_verb(traits, kind.section, trait, lambda o: o.edit),
+                    delete=_trait_verb(traits, kind.section, trait, lambda o: o.remove),
+                    # The name and score: the label's kind, reach and xp
+                    # are the details.
+                    cells=[f"{escape(trait.name)}: {trait.score:+d}"],
+                )
+            )
+    return rows
+
+
+def _add_to(kind: _TraitList, record: Record) -> Start:
+    return _add_trait(kind.traits(_character(record)), kind.section)
+
+
 def _finish_actions(saga: Saga, record: Record) -> list[Action]:
     character = _character(record)
     actions = [
-        Action(
-            "Add a Personality Trait",
-            _add_trait(character.personality_traits, "section-personality-traits"),
-        ),
-        Action(
-            "Add a Reputation",
-            _add_trait(character.reputations, "section-reputations"),
-        ),
+        Action("Add a Reputation", _add_to(_REPUTATIONS, record)),
         Action("Edit Confidence", lambda: cf.character_info_form(saga, character)),
     ]
     if character.type != "magus":
@@ -1247,7 +1298,20 @@ def _finish_actions(saga: Saga, record: Record) -> list[Action]:
     return actions
 
 
-PANELS[("character", "finish")] = Panel(_finish_budget, _finish_actions)
+PANELS[("character", "finish")] = Panel(
+    _finish_budget,
+    _finish_actions,
+    StepList(
+        "Name",
+        _trait_rows,
+        add=lambda saga, record: _add_to(_PERSONALITY, record)(),
+        add_label="Add a Personality Trait",
+        # Shown only while the list is empty.
+        hint="No Personality Traits or Reputations yet: Add a Personality "
+        "Trait or Add a Reputation puts the first here.",
+        columns=["Name"],
+    ),
+)
 
 
 # -- Review Interests: the kinds of deed the character takes up --

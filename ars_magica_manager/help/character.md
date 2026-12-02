@@ -348,6 +348,23 @@ A trait roll is a stress die + the trait alone, against:
 A player changes the scores only between sessions, after striking rolls or
 events (DE p. 28).
 
+**Personality Flaws.** A new character's traits run from -3 to +3, except
+that a Personality Flaw is shown as a trait of its own: +3 or -3 for a
+Minor Flaw, +6 or -6 for a Major one (DE p. 52). A trait counts as the
+Flaw's when it has the Flaw's name ("Wrathful"), starts with it before a
+detail ("Driven (Avenge Father)") or names the Flaw in brackets ("Quick
+to anger (Wrathful)"), capitals aside. While the
+character is In Creation, Finishing Touches advises (☞):
+
+- a Flaw's trait that isn't its ±3 or ±6;
+- a trait past ±3 that no Major Personality Flaw names;
+- a Flaw whose name reads as a trait, such as Wrathful, Proud or Driven,
+  with no trait for it. A Flaw named for a situation or a thing, such as
+  a Vow, a Fear or Church Upbringing, isn't asked for one.
+
+A trait past ±6 is a warning, as any broken rule is. A trait that gains
+experience, such as Hubris, grows by its own rules and isn't sized.
+
 **Gains experience.** A few traits grow from experience like an Ability
 instead, as a Verditius's Hubris does (DE p. 241). Tick **Gains
 experience?** when you add or edit one: its **XP** then takes the place of
