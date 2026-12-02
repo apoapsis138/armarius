@@ -671,8 +671,9 @@ def test_the_desktop_opens_a_name_on_the_page_and_a_link_s_record():
     window.open_neighbour("crown")
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    # A story holds no attitude: its favours and links are its Links.
+    # A story holds no attitude: its favours and what it Involves are its
+    # Links chapter.
     page.codex.open_chapter("Links")
-    section_buttons(page, "Links")["Open"].click()
+    section_buttons(page, "Involves")["Open"].click()
     assert isinstance(window.page(), CreaturePage)
     window.close()
