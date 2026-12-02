@@ -1,7 +1,8 @@
 """Guardians of the Forests: the Rhine Tribunal, as of spring 1220, in
 paraphrase. Built in parts: the land (places), the covenants and their
 magi and libraries, the mundane world round them, the Tribunal's Code,
-docket and history, and the Rhine Gorge threat.
+docket and history, the Rhine Gorge and its curse, and last the
+Tribunal's stories, once every record they tie to is made.
 
 Source: Guardians of the Forests: The Rhine Tribunal (Atlas Games), open
 content under CC-BY-SA 4.0 at redcap.org; the text here is a summary of
@@ -50,6 +51,7 @@ def assemble(supplements: tuple[str, ...] = ()) -> Builder:
         stats_gorge,
         stats_magi,
         stats_sketched,
+        stories,
         tribunal,
         world_north_east,
         world_west,
@@ -74,6 +76,7 @@ def assemble(supplements: tuple[str, ...] = ()) -> Builder:
     stats_sketched.build(rhine)
     if "TtA" in supplements:
         collem_leonis.stats(rhine)
+    stories.build(rhine)
     return rhine.b
 
 

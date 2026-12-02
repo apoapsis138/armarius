@@ -1,0 +1,1 @@
+**Shared files wait their turn on Windows.** When the host and the Storyguide's window could reach a Remote seats file at once, Windows might refuse one of them for an instant, and the action, a backup included, failed instead of waiting. It now waits as it should, and gives up only on a folder it truly can't write in.

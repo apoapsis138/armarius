@@ -1325,16 +1325,20 @@ def _oculus(rhine: Rhine, b: Builder, tribunal: Tribunal) -> None:
         "and handsome, black-haired and blue-eyed, in fashionable blue "
         "or black, with a serpent-and-ruby ring he means for his "
         "talisman; a vanity longevity ritual keeps him looking "
-        "thirty-nine. He poses as owner of the upmarket tavern Goldenes "
-        "Kalb, above which a discreet brothel for rich clients is helped "
-        "along by wine that heightens lust, and his third trade is the "
-        "blackmail and extortion of citizens and magi. His focus is "
+        "thirty-nine. He is known as the owner of the upmarket tavern "
+        "Goldenes Kalb, and by a Hermetic reputation for amorality. His focus is "
         "Mentem, with competent Imaginem for disguises; his Twilight "
         "has left him a hidden forked tongue, a compelling voice and a "
         "faint smell of funerary incense. His covenant-mates find him "
         "useful despite his morals; his sanctum on the top floors of "
         "his townhouse is secret and magically guarded.",
         secrets=[
+            titled(
+                "The Goldenes Kalb's other trades",
+                "Above the tavern, a discreet brothel serves select rich clients, "
+                "helped along by wine that heightens lust; his third and most "
+                "delicate trade is the blackmail and extortion of citizens and magi.",
+            ),
             titled(
                 "Imanitos and the pirates",
                 "He sells Oculus Septentrionalis's ship movements to Eric Ribecus of "
