@@ -1596,11 +1596,20 @@ warn of it, and what follows each way it can end, in its kind's words.
 - **What the troupe did**, on the stage's form, is optional. Anything
   typed there is written as a chapter of the story's tale, in its Diary
   and the troupe's covenants'. It isn't kept on the stage.
+- **Gives away**, on the stage's form, picks the Secrets the stage tells
+  the players, from the records the story Involves. Picking one makes it
+  Part of the story. Another storyguide's records' Secrets aren't
+  offered, and stay as they were.
+- Recording a stage's outcome lists what it gives away that isn't
+  revealed yet, each ticked. Each still ticked is revealed on Save, with
+  its line in the troupe's Diary. Untick one to keep it hidden; reveal
+  it later from the [Tied lines](help:tied-lines).
 
 Add, edit or delete one.
 Click a stage to read it in full in the Inspector: when it comes, what
-became of it, its clues, and what happens if it's ignored, stopped or
-turned.
+became of it, its clues, what happens if it's ignored, stopped or
+turned, and what it gives away. The players never see what a stage
+gives away.
 
 ## Diary
 <!-- help: tab-nb-threat-diary -->
@@ -1633,7 +1642,9 @@ revealing or deleting a secret shows here at once.
   "Not revealed" or "Revealed" with the season.
 - **Reveal** reveals the line chosen, as the record's own Secrets does:
   it marks it revealed this season and writes "Revealed: the record:
-  the secret" in each troupe covenant's Diary.
+  the secret" in each troupe covenant's Diary. Recording the outcome of
+  a stage that [gives it away](help:section-nb-stages) reveals it the
+  same way.
 - With several storyguides, only the storyguide of the line's record can
   Reveal it. A record another storyguide runs is read as the players
   read it, so its hidden lines show only as a count, such as "1 more

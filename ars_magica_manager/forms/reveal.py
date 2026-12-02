@@ -18,10 +18,9 @@ from ..commands import Confirm, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import CovenantDiaryEntry, Saga, Secret
+from ..revealing import REVEALED, set_revealed
 from . import secrets
 
-#: How a reveal's Diary line is named: "Revealed: Gottfried of Arnsberg".
-REVEALED = "Revealed: "
 REVEAL_TITLE = "Reveal to the Players"
 CONCEAL_TITLE = "Hide from the Players"
 MARK_TITLE = "Hide from the Players"
@@ -214,40 +213,6 @@ def mark_unknown(saga: Saga) -> Form:
 
 SECRET_TITLE = "Reveal the Secret"
 HIDE_SECRET_TITLE = "Hide the Secret Again"
-
-
-def _secret_line_name(record: Any, secret: Secret) -> str:
-    return f"{REVEALED}{record.name}: {secrets.title_of(secret)}"
-
-
-def set_revealed(saga: Saga, record: Any, secret: Secret, on: bool) -> None:
-    """Mark `secret` of `record` revealed this season (writing its line in
-    each troupe covenant's Diary) or not (taking those lines out)."""
-    if secret.revealed == on:
-        return
-    name = _secret_line_name(record, secret)
-    covenants = world.player_covenants(saga)
-    if on:
-        secret.revealed_year = saga.current_year
-        secret.revealed_season = saga.current_season
-        for covenant in covenants:
-            covenant.diary.append(
-                CovenantDiaryEntry(
-                    saga.current_year,
-                    saga.current_season,
-                    name,
-                    secret.text.strip(),
-                    about=viewing.about(record),
-                )
-            )
-        return
-    secret.revealed_year, secret.revealed_season = None, ""
-    for covenant in covenants:
-        covenant.diary[:] = [
-            e
-            for e in covenant.diary
-            if not (e.name == name and e.about == viewing.about(record))
-        ]
 
 
 def _chosen(record: Any, row: int | None) -> Secret | None:

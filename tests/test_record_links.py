@@ -441,6 +441,31 @@ def test_deleting_a_story_drops_the_ties_naming_it_and_warns() -> None:
     assert (plot.part_of, debt.part_of) == (["id-other"], [])
 
 
+@pytest.mark.parametrize(
+    "kind", ["characters", "covenants", "creatures", "neighbours", "tribunals"]
+)
+def test_deleting_a_record_drops_its_secrets_from_what_stages_give_away(
+    kind: str,
+) -> None:
+    saga = _everything()
+    record_id, delete = DELETES[kind]
+    _find(saga, kind, record_id).secrets = [Secret("Plot", id="id-sec")]
+    saga.neighbours.append(
+        Neighbour(
+            id="id-tale",
+            name="A Tale",
+            kind="story",
+            details={"stages": [{"title": "Beat", "gives_away": ["id-sec", "id-x"]}]},
+        )
+    )
+    record = _find(saga, kind, record_id)
+    lines = record_links.warning(saga, record, delete)
+    assert "1 Secret a stage gives away" in lines[0]
+    delete(saga, record)
+    tale = _find(saga, "neighbours", "id-tale")
+    assert tale.details["stages"][0]["gives_away"] == ["id-x"]
+
+
 @pytest.mark.parametrize("kind", DELETES)
 def test_the_warning_counts_what_delete_then_does(kind: str) -> None:
     """The warning runs the Delete on a copy, so it counts exactly what

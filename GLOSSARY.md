@@ -545,6 +545,15 @@ and never stored. A story's Link is listed here, not under Linked from.
 **Stage**:
 One step of a story, with when it comes and the clues that show it.
 
+**Gives away**:
+The Secrets a stage tells the players, picked on the stage's form from
+the Secrets of the records its story Involves (picking one makes it Part
+of the story). Recording the stage's outcome offers each not yet
+revealed, ticked, to Reveal. Kept by each Secret's id; deleting the
+Secret or its record drops it. The storyguide's alone: a player's seat
+never gets it.
+_Avoid_: Unlocks, reveals
+
 **Threat clock**:
 A place's trigger tied to a story moving along a track or by an omen
 count: when it comes up and the troupe fails it, the story moves on.

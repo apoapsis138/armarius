@@ -65,7 +65,8 @@ class TiedLines:
     hidden: list[tuple[str, int]]
 
 
-def _records(saga: Saga) -> list[Any]:
+def keepers(saga: Saga) -> list[Any]:
+    """Every record of the saga that keeps Secrets."""
     return [
         *saga.characters,
         *saga.covenants,
@@ -87,7 +88,7 @@ def of(saga: Saga, story: Neighbour, viewer: viewing.Viewer) -> TiedLines:
     """The Tied lines of `story` as `viewer` may read them."""
     groups: list[TiedGroup] = []
     hidden: Counter[str] = Counter()
-    for record in _records(saga):
+    for record in keepers(saga):
         secrets = getattr(record, "secrets", None)
         if not secrets:
             continue

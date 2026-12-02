@@ -177,6 +177,11 @@ def test_every_help_id_written_in_the_source_has_its_topic():
     assert not missing, "help ids with no Help topic: " + "; ".join(missing)
 
 
+def test_a_story_s_stages_say_what_a_stage_gives_away():
+    assert "**Gives away**" in BOOK.topics["section-nb-stages"].text
+    assert "**Gives away**" in BOOK.topics["guide-story-hook"].text
+
+
 def test_the_desktops_host_for_players_window_has_its_page():
     assert "host-for-players-window" in BOOK.pages
 

@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .. import story_filter, viewing, world
+from .. import record_links, story_filter, viewing, world
 from ..commands import (
     Choice,
     Choose,
@@ -30,12 +30,13 @@ from ..commands import (
     PickerKind,
     Refuse,
     SectionOps,
-    delete,
     notes,
 )
 from ..form_spec import EMPHASIS_HINT, DialogField, ListEditor
 from ..markup import add_title, escape, fit, markdown_text
 from ..models import Neighbour, Saga, Secret
+from ..revealing import TITLE_WIDTH as _TITLE_WIDTH
+from ..revealing import title_of
 from ..sections import SECRETS_SECTION
 
 #: What a Secrets chapter says while nothing is written in it.
@@ -44,16 +45,7 @@ NONE_YET = "No secrets yet: add what only you should know, one secret at a time.
 NONE_KNOWN = "Nothing revealed yet."
 SPLIT_TITLE = "Split by Paragraph"
 
-_TITLE_WIDTH = 34
 _PARAGRAPH = re.compile(r"\n[ \t]*\n")
-
-
-def title_of(secret: Secret) -> str:
-    """The secret's title, or for an untitled one its first words."""
-    if secret.title.strip():
-        return secret.title.strip()
-    first = " ".join(secret.text.split())
-    return fit(first, _TITLE_WIDTH) if first else "(untitled)"
 
 
 def state_text(secret: Secret) -> str:
@@ -188,12 +180,21 @@ def secrets_ops(saga: Saga, record: Any) -> dict[str, SectionOps]:
         SECRETS_SECTION: SectionOps(
             add=lambda: secret_form(saga, record, None),
             edit=lambda row: secret_form(saga, record, record.secrets[row]),
-            remove=lambda row: delete(
-                record.secrets, row, title_of(record.secrets[row])
-            ),
+            remove=lambda row: _remove(saga, record, row),
             rows=lambda: [title_of(s) for s in record.secrets],
         )
     }
+
+
+def _remove(saga: Saga, record: Any, row: int) -> Confirm:
+    """Delete the secret at `row`; a stage that gives it away forgets it."""
+    secret = record.secrets[row]
+
+    def apply() -> None:
+        del record.secrets[row]
+        record_links.forget(saga, record_links.SECRETS, secret)
+
+    return Confirm(f"Delete {escape(title_of(secret))}?", apply)
 
 
 # -- what a sheet shows --
@@ -274,6 +275,8 @@ def split(record: Any, row: int) -> Confirm | Refuse:
             )
             for i, words in enumerate(found)
         ]
+        # The first part is still the secret a stage may give away.
+        made[0].id = secret.id
         record.secrets[row : row + 1] = made
         return notes(f"Split into {len(made)} secrets: give each a title with Edit.")
 

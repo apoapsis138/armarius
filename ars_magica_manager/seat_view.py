@@ -183,9 +183,9 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
 
 def _hide_threat_futures(view: Saga, held: set[int]) -> None:
     """A story as the players learn of it: the stages that have come or
-    been marked, never its lead, clock or what is still to come, nor
-    whether it moves on its own, is delayed or has begun: to the players
-    each open story waits for them."""
+    been marked, never its lead, clock, what is still to come or the
+    Secrets a stage gives away, nor whether it moves on its own, is
+    delayed or has begun: to the players each open story waits for them."""
     for neighbour in view.neighbours:
         if not stories.is_story(neighbour) or id(neighbour) in held:
             continue
@@ -205,6 +205,7 @@ def _hide_threat_futures(view: Saga, held: set[int]) -> None:
         for stage in stages:
             if stories.has_come(view, neighbour, stage):
                 stage[stories.REACHED] = True
+            stage.pop(stories.GIVES_AWAY, None)
         for key in ("movement", "delay", stories.DORMANT):
             details.pop(key, None)
 
