@@ -1,8 +1,8 @@
 """The mundane and supernatural world of the west and south of the Rhine
 Tribunal: the Emperor and the great princes, the Rhenish archbishops and
 bishops, the cities of the Rhine, Lorraine and the Low Countries, the
-Swabian towns and monasteries of the Black Forest, and the factions and
-threats round them, in paraphrase of Guardians of the Forests chapters
+Swabian towns and monasteries of the Black Forest, and the factions round
+them (their stories are in `stories`), in paraphrase of Guardians of the Forests chapters
 one, two, four, five and six.
 
 Each record is stored in `rhine.world` under a slug key so later parts
@@ -26,7 +26,6 @@ def build(rhine: Rhine) -> None:
     valley = rhine.places.get("rhine_valley")
     forest = rhine.places.get("black_forest")
     lowlands = rhine.places.get("lowlands")
-    central = rhine.places.get("central")
 
     _crown_and_princes(b, w, valley, forest, lowlands)
     _archbishops_and_bishops(b, w, valley, forest)
@@ -34,7 +33,6 @@ def build(rhine: Rhine) -> None:
     _swabian_towns(b, w, forest)
     _schools(b, w, valley)
     _factions(b, w, valley, forest)
-    _threats(b, w, valley, forest, central)
 
 
 # -- the crown and the princes --
@@ -1035,253 +1033,5 @@ def _factions(
             "King of the Black Mountain. Dankmar deals with them carefully; "
             "Durenmar has known nothing of them since the Hercynian lineage was "
             "exiled."
-        ),
-    )
-
-
-# -- threats --
-
-
-def _threats(
-    b: Builder,
-    w: dict[str, Neighbour],
-    valley: Neighbour | None,
-    forest: Neighbour | None,
-    central: Neighbour | None,
-) -> None:
-    w["schwall"] = b.threat(
-        "Schwall of Bjornaer and the Rhine elemental",
-        antagonist="Schwall of Bjornaer",
-        realm="Magic",
-        place=valley,
-        summary="An elderly Bjornaer of the Hawthorn Gild, once of Rheinstein, lives "
-        "alone at the Rhinefalls. Odd disturbances of the river would be the "
-        "first sign that something is wrong.",
-        secrets=[
-            titled(
-                "Schwall's plan",
-                "Schwall, a powerful Wilderist hidden in the Rhinefalls regio, means "
-                "to release the imprisoned spirit of the Rhine and merge with it to "
-                "cheat Final Twilight.",
-            ),
-            titled(
-                "What the floods would do",
-                "Schwall's floods would devastate shipping, towns and cities the "
-                "length of the river, a breach of the Code the Tribunal would answer "
-                "with a Wizard's March.",
-            ),
-            titled(
-                "Storyguide Notes",
-                "Magi may hinder him or help him.",
-            ),
-        ],
-        stages=[
-            Builder.stage(
-                "Disturbances on the river",
-                at=1,
-                clues="Unexplained surges, eddies and floods along the Rhine.",
-                ignored="Schwall's preparations go on unseen in the regio.",
-                stopped="A search of the Rhinefalls regio finds the old magus.",
-            ),
-            Builder.stage(
-                "The elemental released",
-                at=2,
-                clues="The falls change; the river rises out of season.",
-                ignored=(
-                    "Floods devastate shipping, towns and cities down the whole "
-                    "Rhine; the Tribunal calls a March."
-                ),
-                stopped="The spirit stays bound and Schwall faces his Twilight.",
-                turned="Magi who help him share in whatever he becomes.",
-            ),
-        ],
-    )
-    w["forest_spirits_wrath"] = b.threat(
-        "The forest spirits' wrath",
-        antagonist="A forest's genius locus",
-        realm="Magic",
-        summary=(
-            "Wholesale or repeated magical harm to a forest draws the attention of "
-            "its spirit. It can grant Flaws, possess, shroud a place, drown a "
-            "region in grown undergrowth, turn the weather or drive beasts as "
-            "puppets, and its Might of 30 or more resists the magic used against "
-            "it."
-        ),
-        stages=[
-            Builder.stage(
-                "The spirit takes notice",
-                at=1,
-                clues="Beasts watch the offenders; paths close; the weather turns.",
-                ignored="The spirit acts against the covenant.",
-                stopped="Amends made to the forest, and the harm not repeated.",
-            ),
-            Builder.stage(
-                "Reprisal",
-                at=2,
-                ignored=(
-                    "Flaws granted, people possessed, the covenant shrouded or "
-                    "swallowed in undergrowth, storms and driven beasts."
-                ),
-            ),
-        ],
-    )
-    w["walking_the_paths"] = b.threat(
-        "Walking the paths",
-        realm="Magic",
-        summary=(
-            "Hermetic training does not cover the primal power of the forest. "
-            "Those who walk its paths are scarred in body and mind, take permanent "
-            "Flaws as sacrifices, and often lose their way or are never seen "
-            "again; a regio of stasis can swallow decades, as when Alexander of "
-            "Jerbiton came back too late for his mater. The paths may explain the "
-            "Rhine's long record of magi who quietly vanish or retire."
-        ),
-    )
-    w["malicious_woodland_spirits"] = b.threat(
-        "Malicious woodland spirits",
-        realm="Faerie",
-        summary=(
-            "The Baumesel, the ass of the trees, and the bockman of the Black "
-            "Forest attack lone travellers; the Eschenfrau, the wife of the ash, is "
-            "very evil to her neighbours and must be appeased with a sacrifice on "
-            "Ash Wednesday. The book gives no realm or Might for these three."
-        ),
-    )
-    w["pulch"] = b.threat(
-        "Pulch of Merinita",
-        antagonist="Pulch of Merinita",
-        realm="Magic",
-        place=central,
-        summary="The folk of Thuringia take Pulch, who haunts the Kammerforst and "
-        "punishes wood-thieves and those who harm the trees, for a spirit of "
-        "the forest.",
-        secrets=[
-            titled(
-                "Pulch and the Code",
-                "Pulch is a Merinita magus skirting the edge of the Code.",
-            ),
-            titled(
-                "Storyguide Notes",
-                "Quaesitores may send characters to bring him to account.",
-            ),
-        ],
-    )
-    w["wild_hunt_and_holzfrau"] = b.threat(
-        "The Wild Hunt and the Holzfrau",
-        antagonist="The local wood-wife and the Wild Hunt",
-        realm="Faerie",
-        summary=(
-            "A covenant in a wilderness, above all in a Faerie aura, may stand on "
-            "the spot where the local wood-wife has always hidden from the Hunt. "
-            "Every autumn she tries to get in, and on stormy winter nights the "
-            "Wild Hunt assaults the covenant."
-        ),
-        stages=[
-            Builder.stage(
-                "The wood-wife comes",
-                at=1,
-                clues="In autumn a Holzfrau of Might 20 seeks a way inside the covenant.",
-                ignored="She is kept out and the Hunt finds her in the open.",
-                turned="Sheltered, she repays the kindness; the Hunt comes looking.",
-            ),
-            Builder.stage(
-                "The Wild Hunt",
-                at=2,
-                clues="Storms on winter nights, and horns in the wind.",
-                ignored="The Hunt assaults the covenant.",
-            ),
-        ],
-    )
-    w["pogroms"] = b.threat(
-        "Pogroms",
-        place=valley,
-        summary=(
-            "Every announcement of a crusade sets off massacres of the Jews in the "
-            "Rhine cities, as in 1096 at Speyer, Worms, Mainz, Cologne and Trier "
-            "and again around 1147. Only the bishops hanging the ringleaders brings "
-            "them to a stop."
-        ),
-        stages=[
-            Builder.stage(
-                "A crusade is preached",
-                at=1,
-                clues="Preachers and crusader bands gather in the Rhine cities.",
-                ignored="Mobs turn on the Jewish quarters.",
-            ),
-            Builder.stage(
-                "Massacre",
-                at=2,
-                ignored="The Jewish quarters are sacked and their people killed.",
-                stopped="The bishop hangs the ringleaders and the killing ends.",
-            ),
-        ],
-    )
-    w["verduns_underworld"] = b.threat(
-        "Verdun's underworld",
-        place=valley,
-        summary=(
-            "In Verdun, a declining border city, spies and assassins can be hired "
-            "to work in French or German lands by whoever pays."
-        ),
-    )
-    w["destruction_of_st_georgen"] = b.threat(
-        "The destruction of St Georgen",
-        antagonist="The wilderness of the Black Forest; Dankmar suspected",
-        moves="Fixed dates",
-        position=2,
-        realm="Faerie",
-        place=forest,
-        summary=paragraphs(
-            "The Benedictine monastery of St Georgen, founded in 1084 as a small "
-            "daughter house of Hirsau, was the Dominion's deepest incursion into "
-            "the Black Forest and so the greatest threat to its ancient power; "
-            "its bell was carried off to the Seven Waterfalls. The wilderness "
-            "attacked it again and again, it was abandoned more than once and "
-            "always refounded. In 1208 travellers found its buildings and fields "
-            "in ruin, overgrown with strange dark vines in which the twisted "
-            "bodies of the monks hung, their faces frozen in horror.",
-            "The Order suspected Dankmar. The matter was raised at the Tribunal "
-            "of 1214, where Jiphella, Dankmar's only delegate, denied it; the "
-            "deed would be lawful in the letter under the Guardians of the "
-            "Forests ruling, though the Tribunal would never openly approve, and "
-            "with no mundane witnesses there was no breach of the Code. A close "
-            "vote refused an investigation.",
-        ),
-        secrets=[
-            titled(
-                "Dankmar's part",
-                "Dankmar's part in the destruction is suspected.",
-            ),
-            titled(
-                "Storyguide Notes",
-                "The book does not state Dankmar's part as fact.",
-            ),
-        ],
-        stages=[
-            Builder.stage(
-                "The monks found dead",
-                year=1208,
-                clues="Travellers find St Georgen in ruin, its monks hanging in dark vines.",
-                ignored="The Order suspects Dankmar; the house is not refounded.",
-            ),
-            Builder.stage(
-                "The Tribunal declines to investigate",
-                year=1214,
-                clues="Jiphella denies Dankmar's involvement; the vote is close.",
-                ignored="The suspicion stays unanswered and the forest's power grows.",
-                turned="A new case brought at the next Tribunal reopens the question.",
-            ),
-        ],
-    )
-    w["king_of_the_black_mountains_attacks"] = b.threat(
-        "Monastery attacks by the King of the Black Mountain",
-        antagonist="The King of the Black Mountain",
-        realm="Faerie",
-        place=forest,
-        summary=(
-            "The other monasteries of the Black Forest that lie inside the King of "
-            "the Black Mountain's domain suffer sinister attacks and unexplained "
-            "accidents: monks vanish, crops are blighted, and landslides and "
-            "earthquakes strike. Hirsau alone is largely immune."
         ),
     )
