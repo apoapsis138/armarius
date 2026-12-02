@@ -772,7 +772,19 @@ def _take_stories(saga: Saga, data: dict[str, Any]) -> None:
                 neighbour.details = {
                     **neighbour.details,
                     **deepcopy(story.get("details") or {}),
+                    **_lead_by_name(data, story),
                 }
+                stories.link_typed_lead(saga, neighbour)
+
+
+def _lead_by_name(data: dict[str, Any], story: dict[str, Any]) -> dict[str, Any]:
+    """A pack story's lead as a name to type, where the pack gives it as
+    one of its own records ("kind:id"), whose id the saga may not share:
+    {} when it names no record of the pack."""
+    lead = str((story.get("details") or {}).get(stories.LEAD) or "")
+    kind, _, record_id = lead.partition(":")
+    named = next((r for r in _held(data, kind) if r.get("id") == record_id), None)
+    return {stories.LEAD: str(named.get("name") or "")} if named else {}
 
 
 def story_fields(

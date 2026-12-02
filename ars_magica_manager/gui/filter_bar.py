@@ -8,7 +8,8 @@ Each kind of filter draws its own way (Builder over the declaration): a
 facet of 2 to 4 values as chips, filled when chosen; a facet of more, or
 one declared never chips (Book), as a drop-down; a level range as From
 and To; a tick as a check box. A facet whose values change in number (Show
-everything) is drawn again by the same rule.
+everything) is drawn again by the same rule; a choice only lights its
+chips again, in place.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from .widgets import (
     clear_layout,
     filter_choice,
     level_box,
+    relight_chips,
     serif,
     text,
 )
@@ -183,28 +185,36 @@ class FilterBar(QWidget):
         layout = holder.layout()
         assert layout is not None
         clear_layout(layout)
-        chosen = self._chosen[each.name]
         layout.addWidget(
             chip_row(
                 f"{each.name}:",
                 [
-                    (
-                        words,
-                        v == chosen,
-                        lambda v=v: self._pick_chip(each, values, v),
+                    (words, lit, lambda v=v: self._pick_chip(each, v))
+                    for (words, v), lit in zip(
+                        values, self._lit(each, values), strict=True
                     )
-                    for words, v in values
                 ],
                 self.p,
             )
         )
 
-    def _pick_chip(
-        self, each: Facet, values: list[tuple[str, str]], value: str
-    ) -> None:
+    def _lit(self, each: Facet, values: list[tuple[str, str]]) -> list[bool]:
+        """Whether each of `values` is `each`'s choice now, in order."""
+        chosen = self._chosen[each.name]
+        return [v == chosen for _words, v in values]
+
+    def _light_chips(self, each: Facet) -> None:
+        """Light `each`'s chips as its choice now stands, in place: the row
+        is not drawn again, so the chip clicked keeps the focus (drawn
+        again, the focus would fall to what follows the bar, a table whose
+        first row would open)."""
+        lit = self._lit(each, self._chips[each])
+        relight_chips(self.controls[each.name], lit, self.p)
+
+    def _pick_chip(self, each: Facet, value: str) -> None:
         """Choose `value`, or, chosen already, go back to any."""
         self._chosen[each.name] = None if self._chosen[each.name] == value else value
-        self._draw_chips(each, values)
+        self._light_chips(each)
         self._changed()
 
     def _set(self, name: str, wanted: Any) -> None:
@@ -249,8 +259,11 @@ class FilterBar(QWidget):
             if each in self._chips:
                 if self._chosen[each.name] not in (v for _words, v in values):
                     self._chosen[each.name] = None
-                self._chips[each] = values
-                self._draw_chips(each, values)
+                if values == self._chips[each]:
+                    self._light_chips(each)
+                else:
+                    self._chips[each] = values
+                    self._draw_chips(each, values)
                 continue
             assert isinstance(control, QComboBox)
             control.blockSignals(True)
@@ -276,7 +289,7 @@ class FilterBar(QWidget):
             control = self.controls[each.name]
             if each in self._chips:
                 self._chosen[each.name] = wanted
-                self._draw_chips(each, self._chips[each])
+                self._light_chips(each)
             elif isinstance(control, QComboBox):
                 control.setCurrentIndex(max(0, control.findData(wanted)))
             elif isinstance(control, QCheckBox):
@@ -322,8 +335,8 @@ class FilterBar(QWidget):
                 for spin in control:
                     spin.setValue(ANY_LEVEL)
         self._chosen = blank(self.filters)
-        for each, values in self._chips.items():
-            self._draw_chips(each, values)
+        for each in self._chips:
+            self._light_chips(each)
         self._changed = changed
         changed()
 

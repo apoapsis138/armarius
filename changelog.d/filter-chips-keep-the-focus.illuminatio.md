@@ -1,0 +1,1 @@
+**Filter chips stay where you clicked.** Clicking one filter chip after another, such as a story's kind in the Region's Stories, only filters the list: it no longer opens the first story in it, and the chip you clicked keeps the focus.

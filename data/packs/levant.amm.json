@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.15.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Blood and Sand: the Levant Tribunal",
   "from_saga": "Blood and Sand: the Levant Tribunal",
@@ -104,19 +104,19 @@
             "kind": "covenants",
             "target_id": "foothold",
             "note": "Enemy: its secret war",
-            "id": "936b22c30845"
+            "id": "e9eb80a3dc16"
           },
           {
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "Enemy: political attacks",
-            "id": "0067f4af206c"
+            "id": "a4a1e3376ddf"
           },
           {
             "kind": "places",
             "target_id": "damascus",
             "note": "Buys its supplies and sells its stone here",
-            "id": "6b2353a77e12"
+            "id": "310e842f2087"
           }
         ],
         "unnamed_magi": 1,
@@ -145,31 +145,41 @@
             "title": "The secret war",
             "text": "Since the Treaty of Baghdad, 'Umar, his sodales and their allies inside and outside the Order have kept up a secret war on the Crusader covenants, on Foothold above all. The quaesitores have not found them out.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "c22f6d00166a",
+            "part_of": []
           },
           {
             "title": "'Umar's double loyalty",
             "text": "'Umar serves the Ayyubid sultans as well as the Order, a thing even Amber and Wardat do not know. If it came out, the trade ruling would be the least of Aedes Veritatis's worries: he would likely be Renounced.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "9d2f786bf877",
+            "part_of": []
           },
           {
             "title": "Spies in Domus Pacis",
             "text": "Aedes Veritatis keeps spies in Domus Pacis, who report everything that passes there.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "857d012df1b9",
+            "part_of": []
           },
           {
             "title": "Vis at Aedes Veritatis",
             "text": "Vis stores: 150 pawns of every Art (Creo 12, Intellego 7, Muto 13, Perdo 6, Rego 10, Animal 12, Aquam 10, Auram 11, Corpus 14, Herbam 5, Ignem 15, Imaginem 5, Mentem 5, Terram 11, Vim 14)\nVis: about 40 pawns a year (Animal 6, Aquam 6, Auram 3, Corpus 8, Ignem 7, Terram 4, Vim 6), from sources the book does not place",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "74efe51199f4",
+            "part_of": []
           },
           {
             "title": "Library at Aedes Veritatis",
             "text": "Library: 1800 levels of spells, strongest in Animal and Corpus (written in Latin) and the four elements (written in Arabic)\nLibrary: Hermetic books worth 630 points, nine summae among them (see the library records), the rest in Latin and Arabic; mundane books worth 300 points, with a Qur'an and works on Islam and on the region's geography and history",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "cc80cba7e2d5",
+            "part_of": []
           }
         ],
         "known": true,
@@ -265,13 +275,13 @@
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "Ally",
-            "id": "788a71fe1c46"
+            "id": "584a868d52ac"
           },
           {
             "kind": "places",
             "target_id": "jerusalem",
             "note": "Eleven miles to the south",
-            "id": "ac3bf475bbd4"
+            "id": "9abab120f416"
           }
         ],
         "unnamed_magi": 1,
@@ -300,25 +310,33 @@
             "title": "Aedes Veritatis's spies",
             "text": "The bellicose magi have slipped spies into Domus Pacis. Aedes Veritatis's spies learn everything that happens here.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "31ae5ab874de",
+            "part_of": []
           },
           {
             "title": "Foothold's spies",
             "text": "Foothold's spies in Domus Pacis know what passes in the covenant's council.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "be04193f1920",
+            "part_of": []
           },
           {
             "title": "Vis at Domus Pacis",
             "text": "Vis stores: 200 pawns (20 of each Technique and 10 of each Form)\nVis: about 30 pawns a year (Creo 5, Intellego 2, Rego 5, Corpus 3, Ignem 4, Imaginem 4, Mentem 3, Vim 4), from sources the book does not place",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "4c7058d0b48d",
+            "part_of": []
           },
           {
             "title": "Library at Domus Pacis",
             "text": "Library: 1500 levels of spells, strongest in Corpus, Ignem, Imaginem, Mentem and Vim\nLibrary: Hermetic books worth 630 points, eight summae among them (see the library records); mundane books worth 480 points on all manner of subjects",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "6a3db96ba598",
+            "part_of": []
           }
         ],
         "known": true,
@@ -414,19 +432,19 @@
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "Enemy: the counter-Crusade's leader",
-            "id": "96d97d0596a9"
+            "id": "b3456a72fcde"
           },
           {
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "Enemy: political attacks",
-            "id": "e50604a6fe3a"
+            "id": "74171f8ddc34"
           },
           {
             "kind": "places",
             "target_id": "acre",
             "note": "Ten miles to the south-west",
-            "id": "8419dba3f7e6"
+            "id": "fb2532281347"
           }
         ],
         "unnamed_magi": 0,
@@ -455,31 +473,41 @@
             "title": "Scrying devices in Foothold",
             "text": "Magi in the Ayyubids' service have hidden scrying devices in Foothold, about 75 levels of them, to have warning of any sudden attack by the covenant or its allies. Its magi do not know.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "2df78b038705",
+            "part_of": []
           },
           {
             "title": "Foothold's spies",
             "text": "Foothold's own spies in Domus Pacis tell it what passes in that covenant's council.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "5d3d9d9092f8",
+            "part_of": []
           },
           {
             "title": "The secret war",
             "text": "Aedes Veritatis wages a secret war on Foothold.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "d9f0292ccf1e",
+            "part_of": []
           },
           {
             "title": "Vis at Foothold",
             "text": "Vis stores: none; it is used nearly as fast as it comes in\nVis: about 15 pawns a year (Creo 3, Perdo 4, Mentem 1, Corpus 3, Ignem 4), from sources the book does not place",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "3456f442edc1",
+            "part_of": []
           },
           {
             "title": "Library at Foothold",
             "text": "Library: 900 levels of spells, strongest in Creo Ignem, Perdo Corpus and Perdo Mentem\nLibrary: Hermetic books worth 360 points, mostly summae, five of them named (see the library records), the rest spread evenly over the Arts; mundane books worth 180 points on the region's geography and history and on warfare",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "4dd7ac7423f6",
+            "part_of": []
           }
         ],
         "known": true,
@@ -575,37 +603,37 @@
             "kind": "covenants",
             "target_id": "domus_pacis",
             "note": "Contact",
-            "id": "13f8702ba711"
+            "id": "84d53f712b73"
           },
           {
             "kind": "covenants",
             "target_id": "foothold",
             "note": "Enemy",
-            "id": "65a934ef1eab"
+            "id": "f3c02c822119"
           },
           {
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "Enemy",
-            "id": "2eba9376a2b0"
+            "id": "b292ad3a2311"
           },
           {
             "kind": "places",
             "target_id": "caliph_of_baghdad",
             "note": "Keeps the Treaty with his court",
-            "id": "cd16d24aa3db"
+            "id": "e19e60b943f6"
           },
           {
             "kind": "places",
             "target_id": "ayyubid_sultan_of_egypt",
             "note": "Keeps the Treaty with the Ayyubids",
-            "id": "3a910799521f"
+            "id": "6e9649d494a3"
           },
           {
             "kind": "places",
             "target_id": "the_order_of_suleiman",
             "note": "The Suhhar distrusts the Embassy",
-            "id": "f18c8b9b9c11"
+            "id": "ef14d8dbae7e"
           }
         ],
         "unnamed_magi": 0,
@@ -634,19 +662,25 @@
             "title": "Vis at The Hermetic Embassy",
             "text": "Vis stores: 50 pawns of every Art (Creo 4, Intellego 5, Muto 3, Perdo 3, Rego 5, Animal 3, Aquam 2, Auram 2, Corpus 5, Herbam 3, Ignem 2, Imaginem 4, Mentem 2, Terram 2, Vim 5)\nVis: about 20 pawns a year (Creo 3, Intellego 3, Muto 1, Rego 3, Corpus 4, Imaginem 3, Vim 3), from sources the book does not place",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "1d2a7ef9be59",
+            "part_of": []
           },
           {
             "title": "Library at The Hermetic Embassy",
             "text": "Library: 1500 levels of spells, strongest in Corpus, Imaginem and Vim\nLibrary: Hermetic books worth 450 points, spread evenly over the Arts, none named; mundane books worth 300 points on all manner of subjects",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "9e1df78c4a9c",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "When the Mongols take Baghdad in 1258 and put the caliph and many Muslim mages to death, the Hermetic Embassy falls with the city if it is still there; most of its people die, and Aurora, old and weak, is taken by the Mongol shamans.\n\nThe Embassy's end is the book's guess.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "e0e6382a19c8",
+            "part_of": []
           }
         ],
         "known": true,
@@ -764,19 +798,25 @@
             "title": "Whether Fade and Wraith live",
             "text": "Most magi believe Fade and Wraith are dead, killed by their own servants, who keep up the appearance that they live for reasons of their own; nobody knows.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "05dd0c0b6038",
+            "part_of": []
           },
           {
             "title": "Fade and Wraith in their age",
             "text": "If Fade and Wraith live, both are nearly senile and close to Final Twilight, and pay the Tribunal no mind.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "d537ca5bf932",
+            "part_of": []
           },
           {
             "title": "Library at Urbs Rubra",
             "text": "Library and vis: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "9b7ef32f2b53",
+            "part_of": []
           }
         ],
         "known": true,
@@ -872,7 +912,7 @@
             "kind": "places",
             "target_id": "the_alans",
             "note": "Its neighbours",
-            "id": "e79a19e81654"
+            "id": "8aea668410a5"
           }
         ],
         "unnamed_magi": 0,
@@ -901,13 +941,17 @@
             "title": "Library at Urania",
             "text": "Library and vis: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "6bdfe7a302cd",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "When the Mongols overrun the Alan lands in 1238, their shamans destroy Urania, leaving no survivors or witnesses and hiding their work from scrying.\n\nUrania's end is the book's guess.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "0a50d58deb0f",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1003,7 +1047,7 @@
             "kind": "covenants",
             "target_id": "foothold",
             "note": "Ally: backs its call for war",
-            "id": "36e7cdc64883"
+            "id": "5b808d794149"
           }
         ],
         "unnamed_magi": 0,
@@ -1040,7 +1084,9 @@
             "title": "Library at Para Belli",
             "text": "Library and vis: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "3910f2d5b97f",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1136,13 +1182,13 @@
             "kind": "characters",
             "target_id": "esther",
             "note": "Enemy: she broke its monopoly",
-            "id": "e817785191f3"
+            "id": "e3b2dd2ccdcb"
           },
           {
             "kind": "covenants",
             "target_id": "domus_pacis",
             "note": "Trade rival",
-            "id": "59c0dcd21abc"
+            "id": "e107cc0c7384"
           }
         ],
         "unnamed_magi": 0,
@@ -1171,13 +1217,17 @@
             "title": "Vis at Al-Arama",
             "text": "Vis: rich in vis, with the Levant's whole vis trade to Rome; the book gives no figures and places no source (suggestions in the notes)",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "a75a9620322f",
+            "part_of": []
           },
           {
             "title": "Library at Al-Arama",
             "text": "Library: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "a57575ee8e7b",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1406,7 +1456,9 @@
             "title": "Library at The Pyramids (I)",
             "text": "Library and vis: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "1db261bb3738",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1524,7 +1576,9 @@
             "title": "Library at The Pyramids (II)",
             "text": "Library and vis: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "46301598b4cc",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1620,7 +1674,7 @@
             "kind": "places",
             "target_id": "the_fifth_crusade",
             "note": "Friends in the garrison",
-            "id": "425b847bc757"
+            "id": "e93b592e9558"
           }
         ],
         "unnamed_magi": 0,
@@ -1649,7 +1703,9 @@
             "title": "Library at The True Cross",
             "text": "Library and vis: the book gives none",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "29742ceb6f1a",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1711,7 +1767,7 @@
             "intrigue_aim": "",
             "intrigue_parma": true,
             "intrigue_blatant": false,
-            "id": "ea4d30571b1c"
+            "id": "7a74aedc79be"
           },
           {
             "title": "The slaying of a Crusader magus",
@@ -1743,7 +1799,7 @@
             "intrigue_aim": "",
             "intrigue_parma": true,
             "intrigue_blatant": false,
-            "id": "e670580d7a97"
+            "id": "1d258d01e3e3"
           }
         ],
         "rulings": [
@@ -1752,77 +1808,77 @@
             "year": 1193,
             "says": "Made between the Order in the Levant and the caliph's court, with Salah al-Din's mages and their Ayyubid heirs, and forced on the Levant's magi at the meeting of 1193 by quaesitores from Magvillus. No magus may take any part in Crusade or jihad, for either side; the Order's fighting with the Muslims' mages is over; and a magus found meddling in the wars is severely punished. Aurora of Jerbiton made it, treating with the caliph, Salah al-Din and their mages from 1183. The Order of Suleiman as a body never signed it.",
             "case_id": "",
-            "id": "4142979fd876"
+            "id": "51781a1b173c"
           },
           {
             "title": "The Treaty's term",
             "year": 1193,
             "says": "Muslim law lets a truce last ten years at most, so the Treaty lapses each decade unless the Tribunal renews it, and it is debated at every meeting. Each renewal is voted at the last meeting before the Treaty lapses; the present term runs to 1223, and its renewal is before the meeting of 1221.",
             "case_id": "",
-            "id": "13306eee6d40"
+            "id": "d98be22a901c"
           },
           {
             "title": "The Treaty renewed for 1203",
             "year": 1200,
             "says": "The meeting of 1200 renewed the Treaty for ten years from 1203.",
             "case_id": "",
-            "id": "bcfa3136c52b"
+            "id": "8f45a2f57fb5"
           },
           {
             "title": "The Treaty renewed for 1213",
             "year": 1207,
             "says": "The meeting of 1207 renewed the Treaty, by a narrow vote, for ten years from 1213.",
             "case_id": "",
-            "id": "1814e9106b49"
+            "id": "25beb290d27e"
           },
           {
             "title": "The chair",
             "year": null,
             "says": "The quaesitor who presides at a meeting of the Tribunal must be of House Guernicus; a quaesitor of any other House may not. Aurora of Jerbiton proposed the rule.",
             "case_id": "",
-            "id": "156042118002"
+            "id": "104e626e9350"
           },
           {
             "title": "The Praeco",
             "year": 1207,
             "says": "Fade and Wraith of Urbs Rubra, the eldest magi, had not been seen for years and could not be reached, so the quaesitores ruled that Tau of Flambeau be held the eldest, and Praeco.",
             "case_id": "",
-            "id": "0c77c990c62f"
+            "id": "65dc9ef2b4dc"
           },
           {
             "title": "The stone of Aedes Veritatis",
             "year": null,
             "says": "Some covenants asked whether Aedes Veritatis's sale of quarry stone to Damascus aided the war, since the stone might build walls. The quaesitores ruled the trade lawful: the stone is not magical, and was not made for war.",
             "case_id": "",
-            "id": "5e25fb1eea19"
+            "id": "99f1e1f37bcd"
           },
           {
             "title": "Enchanted devices",
             "year": null,
             "says": "Selling enchanted devices to mundane lords is interference in mundane affairs, and forbidden.",
             "case_id": "",
-            "id": "b50ef2f9e943"
+            "id": "f12578b680f0"
           },
           {
             "title": "The border with Thebes",
             "year": null,
             "says": "After 1204 Theban magi followed the Byzantine refugees east and Thebes claimed more of Asia Minor for them; Aurora and other quaesitores of both Tribunals settled the quarrel short of war. The Empire of Nicaea belongs to the Theban Tribunal and the Empire of Trebizond to the Levant. Both sides have agreed to differ, and many are unhappy with it.",
             "case_id": "",
-            "id": "468e903b7c82"
+            "id": "fe19ec0d8c94"
           },
           {
             "title": "The priests of the Pyramids",
             "year": 1178,
             "says": "Heliobus Magister of Bonisagus brought the twelve priests of Thoth and Anubis in their temple at Giza into House Ex Miscellanea, under the Code's protection, which ended the Hermetic raids on their temple.",
             "case_id": "",
-            "id": "861f95de3f26"
+            "id": "597c6ee6cfa0"
           },
           {
             "title": "Sahirs in the Order",
             "year": null,
             "says": "A sahir may join the Order as any hedge wizard does, through House Ex Miscellanea, swearing the Oath and taking the Parma Magica.",
             "case_id": "",
-            "id": "7d15821e3995"
+            "id": "dd4f787c3677"
           }
         ],
         "treasury": [],
@@ -1834,7 +1890,7 @@
             "details": "The Order is founded in the west, far from the lands that will one day be the Levant Tribunal. At this time Baghdad, built five years before by the caliph al-Mansur, is the young capital of the 'Abbasids.",
             "changes": [],
             "margin": "",
-            "id": "ca5a9e009736"
+            "id": "f31565c787a2"
           },
           {
             "year": 802,
@@ -1843,7 +1899,7 @@
             "details": "Harun al-Rashid, caliph since 786, has been trading embassies with Charlemagne, a king with more friends in the Order than the quaesitores like to own. Through them the Order wins the caliph's leave for two covenants in his lands, and the first, Urbs Rubra, is raised among the rock-cut halls of Petra. Harun's reign is an age of wonders, when jinn and men in some places live side by side and trade with one another, and the caliph himself is said to take lessons in Hermetic magic.\n\nSecrets\nIf the storyguide wants it, the rumour is true: Harun learnt the Order's magic and passed it to mages of his court, and their pupils' pupils practise it still (see the Islamic Tradition's story seeds).",
             "changes": [],
             "margin": "",
-            "id": "e90bf7f3a825"
+            "id": "fd95ba282a23"
           },
           {
             "year": 806,
@@ -1852,7 +1908,7 @@
             "details": "The second covenant by Harun's leave is made in caves high on two pale cliffs in the Alan country, north-east of the Black Sea. Its remoteness will keep it alive through every war to come.",
             "changes": [],
             "margin": "",
-            "id": "da2334c97434"
+            "id": "7b6d3dd96af1"
           },
           {
             "year": 809,
@@ -1861,7 +1917,7 @@
             "details": "Harun's sons fall to civil war over his throne, the Muslim world turns its eyes inward and later breaks into rival states, and the two covenants lose their friends at court. For almost three centuries the East is a quiet corner of the Order.",
             "changes": [],
             "margin": "",
-            "id": "27715669c90f"
+            "id": "f42026da61c4"
           },
           {
             "year": 817,
@@ -1870,7 +1926,7 @@
             "details": "The hedge wizards' House is admitted, the road by which the Levant's priests of the Pyramids and its sahirs will one day come into the Order.",
             "changes": [],
             "margin": "",
-            "id": "c395d32b0f52"
+            "id": "1293c45ad360"
           },
           {
             "year": 832,
@@ -1879,7 +1935,7 @@
             "details": "The lands of Urbs Rubra and Urania are counted a Tribunal of the Order and named the Tribunal of the East, since the Order has reached no further in that direction. (Ch02 says only that this came soon after the covenants were founded; 832 is the timeline's year.)",
             "changes": [],
             "margin": "",
-            "id": "9c5e84e56dbc"
+            "id": "41edde2b854a"
           },
           {
             "year": 848,
@@ -1888,7 +1944,7 @@
             "details": "The timeline marks the Sundering of House Tremere in the west; the East, cut off since Harun's death, plays no part.",
             "changes": [],
             "margin": "",
-            "id": "663add3e74c2"
+            "id": "cb302fee6e7d"
           },
           {
             "year": 961,
@@ -1897,7 +1953,7 @@
             "details": "The timeline records the execution of Tasgillia, an event of the Order in the west that the book does not tell.",
             "changes": [],
             "margin": "",
-            "id": "3e8c75511d84"
+            "id": "9c90c7251936"
           },
           {
             "year": 969,
@@ -1906,7 +1962,7 @@
             "details": "The Isma'ili Fatimids, caliphs at Qayrawan since 909 on the strength of the mountain Berbers, send their general Jawhar to take Fustat and found Cairo beside it. Berber wizards march with them, working a magic no Muslim mage had met before, and the mages who stand against the invasion are wiped out. No magus of the Order ever meets them, and what their magic was is still unknown.",
             "changes": [],
             "margin": "",
-            "id": "44036d8f8482"
+            "id": "984256e6972c"
           },
           {
             "year": 1003,
@@ -1915,7 +1971,7 @@
             "details": "From 1003 to 1012 the Schism War tears the Order apart. The Tribunal of the East, still a forgotten backwater, has no recorded part in it.",
             "changes": [],
             "margin": "",
-            "id": "fed73c094c58"
+            "id": "0bbdc3030ec1"
           },
           {
             "year": 1073,
@@ -1924,7 +1980,7 @@
             "details": "Magi raise a covenant on a crag of the Taurus in Lesser Armenia, one of the few founded between the East's first Tribunal and its second, and it grows rich on trade with covenants of the Roman Tribunal.",
             "changes": [],
             "margin": "",
-            "id": "7218e0db8bfc"
+            "id": "abb32ebc61a2"
           },
           {
             "year": 1098,
@@ -1933,7 +1989,7 @@
             "details": "With the First Crusade trapped inside Antioch, a southern French servant, Peter Bartholomew, tells its leaders that Saint Andrew has shown him in visions where the Lance that pierced Christ lies buried. They dig beneath the cathedral of St Peter, find it, carry it out against the besiegers and break the siege. It is a crusade of portents: comets, saints' ghosts at the head of the armies, visions on every side.",
             "changes": [],
             "margin": "",
-            "id": "0d7443b790b7"
+            "id": "df18f7e9aa31"
           },
           {
             "year": 1099,
@@ -1942,7 +1998,7 @@
             "details": "On 15 July the crusaders storm Jerusalem and slaughter its people, and Godfrey rules it as Defender of the Holy Sepulchre; a Fatimid army is beaten in August. The sorcerers of Jerusalem had cursed the siege engines and strengthened the walls, but the Muslims' mages are few, scattered and leaderless, and they cannot hold against the Hermetic magi who have come with the armies: Flambeau, Tremere and Tytalus above all, some for their faith, some for plunder, and some Flambeau to avenge a founder they believe Muslim wizards murdered. Arnulf, the new Latin patriarch, finds a relic of the True Cross buried at the Holy Sepulchre.\n\nSecrets\nEver since, the night of 15 July has been a night of the dead in Jerusalem: an Infernal aura of 5 replaces the Divine ones, and the dead of 1099 throng the streets until dawn.",
             "changes": [],
             "margin": "",
-            "id": "1e1ecfcd5ec4"
+            "id": "57ae3a78739b"
           },
           {
             "year": 1099,
@@ -1951,7 +2007,7 @@
             "details": "Just after the Crusade, Flambeau magi found a fortress hidden in the Sinai as a refuge for the Order and a school of war for their House's young.",
             "changes": [],
             "margin": "",
-            "id": "c128c9e7f849"
+            "id": "46e7362cf3d6"
           },
           {
             "year": 1101,
@@ -1960,7 +2016,7 @@
             "details": "The crusaders carry the Lance into battle until 1101, when it is lost in Asia Minor; what became of it no one knows. The same year Redcaps found Venti Rosa, a covenant that is a caravan, carrying the Order's messages from covenant to covenant across the East.",
             "changes": [],
             "margin": "",
-            "id": "84612836deca"
+            "id": "c5681a5dc3c0"
           },
           {
             "year": 1112,
@@ -1969,7 +2025,7 @@
             "details": "Maryam al-Dimashqiyya, a young Jerbiton maga of Damascus, raises a fortress on a mountain five miles east of the city for magi who have chosen to fight their Hermetic brothers on the Muslims' side. She names it the House of Truth; in Arabic, Bayt al-Haqq, it means too the house of what is right.",
             "changes": [],
             "margin": "",
-            "id": "623c1aa7fe86"
+            "id": "aa86e191ce50"
           },
           {
             "year": 1129,
@@ -1978,7 +2034,7 @@
             "details": "After the Crusade, Verditius magi come for the spoils, Criamon to sit with the East's mystics, Jerbiton for its wealth and learning, and the newcomers stake out covenants and lands over the old covenants' protests. The Grand Tribunal of 1129 recognises the refounded Tribunal and, as the Order now holds covenants across the eastern lands, names it the Levant Tribunal. Recognition brings no order. For decades magi meddle openly in the wars, clash again and again with the Muslims' mages, and fight one another in Wizard Wars over the land's riches; some, sickened by their sodales' cruelty, take the Muslims' side. Crusading magi excuse their breaches of the Code as the price of keeping the Order in the East, counter-crusaders theirs as shielding the Muslims, and the quaesitores, some of them as deep in it as anyone, cannot rule the Tribunal.",
             "changes": [],
             "margin": "",
-            "id": "6b4a2034e83f"
+            "id": "29fecc9a6908"
           },
           {
             "year": 1144,
@@ -1987,7 +2043,7 @@
             "details": "On Christmas Eve Zangi, atabeg of Mosul, takes Edessa and ends the first of the Latin states, with Muslim magi at his side. As Zangi, Nur al-Din and Salah al-Din unite the Muslims, mages gather to their banners.",
             "changes": [],
             "margin": "",
-            "id": "82d813565ee0"
+            "id": "027944e082e0"
           },
           {
             "year": 1148,
@@ -1996,7 +2052,7 @@
             "details": "The Second Crusade, led by Louis VII and Conrad III, turns on Damascus, Jerusalem's ally, and fails. Some Latins of the Levant sold their comrades for a chest of gold, but the city's sorcerers had enchanted the coins, and when the traitors came to spend them they were brass.",
             "changes": [],
             "margin": "",
-            "id": "c1bb30f45996"
+            "id": "82eb06e06b99"
           },
           {
             "year": 1148,
@@ -2005,7 +2061,7 @@
             "details": "Ruth of Bonisagus and Pariah of Criamon pitch a camp of tents by the Great Pyramid at Giza. (One of the book's two covenants at the pyramids; see the Pyramids (II), 1178.)",
             "changes": [],
             "margin": "",
-            "id": "8f145d017ed3"
+            "id": "d8d85d220bc8"
           },
           {
             "year": 1169,
@@ -2014,7 +2070,7 @@
             "details": "Aurora Borealis of Jerbiton arrives with Tau of Flambeau and founds Domus Pacis in a khan north of Jerusalem, where magi and the land's other wizards may meet and trade knowledge. In Egypt the Kurd Shirkuh becomes the Fatimid caliph's vizier and dies within the year, and his nephew Salah al-Din takes his place.",
             "changes": [],
             "margin": "",
-            "id": "303960ac47ea"
+            "id": "2f2e87bb23c9"
           },
           {
             "year": 1174,
@@ -2023,7 +2079,7 @@
             "details": "Nur al-Din, the Muslims' champion in Syria since he took Damascus in 1154, dies, and Salah al-Din begins to bring the Muslim Levant under his own rule. Some say the prophet al-Khidr taught Nur al-Din words of power that won him whatever he asked and carried him great distances in an instant.\n\nSecrets\nKhidr may also have taught him long life and foresight: the storyguide may decide he feigned his death, foreseeing Salah al-Din's destiny, and still works unseen for Islam.",
             "changes": [],
             "margin": "",
-            "id": "d5d1fd95c111"
+            "id": "b3bbb3e67257"
           },
           {
             "year": 1177,
@@ -2032,7 +2088,7 @@
             "details": "One of the twelve priests of Thoth and Anubis, hidden in a regio among the pyramids and the Sphinx since ancient times, dies, and as always a Gifted stranger is drawn to take the empty place. This time it is Heliobus Magister, a respected Bonisagus researcher, who arrives as Hermetic magi begin raiding the temple for its magic.",
             "changes": [],
             "margin": "",
-            "id": "416d8c1320fa"
+            "id": "971097d235e1"
           },
           {
             "year": 1178,
@@ -2041,7 +2097,7 @@
             "details": "Heliobus brings the priesthood into House Ex Miscellanea and under the Code's protection, and the raids stop. (The book's second covenant at the pyramids; it may stand instead of the first, or beside it.)",
             "changes": [],
             "margin": "",
-            "id": "57196ff456b2"
+            "id": "cd12a6562591"
           },
           {
             "year": 1183,
@@ -2050,7 +2106,7 @@
             "details": "Seeing the danger Salah al-Din's rise means for the Order, Aurora approaches him, the caliph and their mages, travels to Baghdad to sketch a treaty, and offers it to the quaesitores of Magvillus, who seize on the chance to bring the Tribunal to heel.",
             "changes": [],
             "margin": "",
-            "id": "13eceb557c69"
+            "id": "201f630c51b5"
           },
           {
             "year": 1187,
@@ -2059,7 +2115,7 @@
             "details": "Salah al-Din destroys the Latin army at Hattin on 4 July and takes Jerusalem and most of the Latin states. Muslim mages working with him kill many Hermetic magi on the field and later lend magical artillery against the Latin castles, and by the year's end several of the great crusading covenants are gone. The survivors accuse the counter-crusaders of helping the Muslims, but nothing is ever proved. The relic of the True Cross is lost to Salah al-Din on the field.",
             "changes": [],
             "margin": "",
-            "id": "bf0e71a836ad"
+            "id": "9424644f8bb2"
           },
           {
             "year": 1187,
@@ -2068,7 +2124,7 @@
             "details": "Maryam al-Dimashqiyya and most of Aedes Veritatis's magi die at Hattin, though their side has won. Heloise of Criamon, the one left, defers to Maryam's wish, and her young filius Sharaf al-Din 'Umar takes the covenant; Heloise later goes, saying only that it was time, and is not seen again. At Petra the crusaders abandon their castle, leaving Urbs Rubra undisturbed.",
             "changes": [],
             "margin": "",
-            "id": "a36d9c1c6bc6"
+            "id": "00a7e463f5f9"
           },
           {
             "year": 1188,
@@ -2077,7 +2133,7 @@
             "details": "Two young magi from France, the Flambeau Guillaume de Bourne and the Tytalus Rufus de Clary, plant a covenant on a hill north-east of Acre to keep the Order a lasting foothold on the coast. Amber of Tremere, rejecting her House's support for the Crusades, joins 'Umar at Aedes Veritatis. (By the book's ages Guillaume and Rufus were barely magi; the pack keeps the year.)",
             "changes": [],
             "margin": "",
-            "id": "e15f2d0d62fd"
+            "id": "ea7849cf62b7"
           },
           {
             "year": 1192,
@@ -2086,7 +2142,7 @@
             "details": "After the Third Crusade retakes Acre and Richard I sells Cyprus to Guy of Lusignan, Richard and Salah al-Din agree on 2 September a three-year truce that leaves the coast to the Latins and Jerusalem to the Muslims. In Baghdad, Aurora's talks between the Order and the Muslims' rulers and mages draw to a close.",
             "changes": [],
             "margin": "",
-            "id": "fcb4a8a6fa27"
+            "id": "7661fb797457"
           },
           {
             "year": 1193,
@@ -2095,7 +2151,7 @@
             "details": "Salah al-Din dies at Damascus on 4 March, and his sons and brother divide his empire.",
             "changes": [],
             "margin": "",
-            "id": "6088e1fcccf3"
+            "id": "b4895012a837"
           },
           {
             "year": 1193,
@@ -2104,7 +2160,7 @@
             "details": "Quaesitores from Magvillus made the Tribunal accept the Treaty Aurora had negotiated, ending the Order's war with the Muslims' mages. Crusading magi could no longer excuse breaches of the Code as defence, nor counter-Crusaders as protecting the Muslims.",
             "changes": [],
             "margin": "",
-            "id": "af6e2c9bae74"
+            "id": "0eee202372c4"
           },
           {
             "year": 1193,
@@ -2113,7 +2169,7 @@
             "details": "With the Treaty accepted, Aurora is invited to become a quaesitor, and accepts. She moves to Baghdad to keep the Treaty and founds the Hermetic Embassy there, near the caliph's palace, paid for by Magvillus; soon afterwards she becomes an archmaga.",
             "changes": [],
             "margin": "",
-            "id": "b855265905cb"
+            "id": "e419b6041b62"
           },
           {
             "year": 1195,
@@ -2122,7 +2178,7 @@
             "details": "The Order's most recent Grand Tribunal meets.",
             "changes": [],
             "margin": "",
-            "id": "0c950c320e23"
+            "id": "6887f4eafa87"
           },
           {
             "year": 1197,
@@ -2131,7 +2187,7 @@
             "details": "Esther of Verditius, an Englishwoman, comes to Domus Pacis and soon makes it a channel for trade between the Levant and the Roman Tribunal, breaking al-Arama's hold on the trade.",
             "changes": [],
             "margin": "",
-            "id": "f49588c9ee40"
+            "id": "c5cbc0bbff98"
           },
           {
             "year": 1200,
@@ -2140,7 +2196,7 @@
             "details": "The meeting renewed the Treaty for ten years from 1203.",
             "changes": [],
             "margin": "",
-            "id": "88c651e8bc74"
+            "id": "cbf3ef5df696"
           },
           {
             "year": 1203,
@@ -2149,7 +2205,7 @@
             "details": "The renewal voted in 1200 takes effect: the Treaty runs another ten years.",
             "changes": [],
             "margin": "",
-            "id": "fba84a9640ab"
+            "id": "79ea12010be7"
           },
           {
             "year": 1204,
@@ -2158,7 +2214,7 @@
             "details": "The Fourth Crusade takes Constantinople on 12 April and founds a Latin empire; few of its knights ever reach the Levant. Greek states rise at Nicaea and Trebizond, Theban magi follow the refugees east, and Thebes claims the border lands for them. War between the two Tribunals is averted by Aurora and quaesitores of both, who give Nicaea to Thebes and Trebizond to the Levant. (The book does not date the settlement.)",
             "changes": [],
             "margin": "",
-            "id": "e8b9c2d18f2f"
+            "id": "0b4744caa30a"
           },
           {
             "year": 1207,
@@ -2167,7 +2223,7 @@
             "details": "The meeting renewed the Treaty for ten years from 1213, barely. With Fade and Wraith out of reach, the quaesitores ruled Tau of Flambeau the eldest, and the Tribunal has met at Domus Pacis since.",
             "changes": [],
             "margin": "",
-            "id": "0c80ffd6d447"
+            "id": "bd58ebac4741"
           },
           {
             "year": 1213,
@@ -2176,7 +2232,7 @@
             "details": "The renewal won, barely, in 1207 takes effect. At his induction into the Order, Arash, apprentice of Rachel of Criamon, refuses the Oath of Hermes after a crisis of the spirit and swears the Treaty of Barcelona instead. Magi threaten him, and House Criamon spirits him away to Baghdad.",
             "changes": [],
             "margin": "",
-            "id": "5125662a599b"
+            "id": "c176e8cc9a4c"
           },
           {
             "year": 1214,
@@ -2185,7 +2241,7 @@
             "details": "The Treaty was not due until 1223, and is renewed only at the last meeting before it lapses, so this meeting had nothing to renew; the debate went on all the same.",
             "changes": [],
             "margin": "",
-            "id": "0d12d5a0c6bb"
+            "id": "7f513fbaabf4"
           },
           {
             "year": 1215,
@@ -2194,7 +2250,7 @@
             "details": "Felix, born to covenfolk at Domus Pacis, whose Gift showed itself only at twenty-eight while he was a guard there, becomes a magus of Guernicus. His parens Raymond is killed soon after in a fight with a hedge wizard that lames Felix, who takes up Raymond's watch on House Criamon and the Kabbalists. (The book says five years before 1220.)",
             "changes": [],
             "margin": "",
-            "id": "7c5b6910db16"
+            "id": "b97af6a4f563"
           },
           {
             "year": 1218,
@@ -2203,7 +2259,7 @@
             "details": "The crusaders strike at Egypt, the heart of Muslim power, and besiege Damietta. Al-Kamil offers them every old Latin land west of the Jordan and a thirty-year truce if they will leave Egypt, and they refuse. The war strains the Treaty of Baghdad as nothing has since 1193.",
             "changes": [],
             "margin": "",
-            "id": "88afce872ea8"
+            "id": "933c8e100f62"
           },
           {
             "year": 1219,
@@ -2212,7 +2268,7 @@
             "details": "Damietta falls to the Crusade. Two young magi, David of Tremere and Xydas of Bonisagus, found the True Cross in the city, with a few grogs and friends in the garrison, and call on the Order to join them. In Syria al-Mu'azzam pulls down Jerusalem's walls, so that the crusaders cannot hold the city if they take it.",
             "changes": [],
             "margin": "",
-            "id": "0f75d9f3bd04"
+            "id": "e118bdd2b23f"
           }
         ],
         "package_data": {},
@@ -2222,13 +2278,17 @@
             "title": "Whose office the Praeco's is",
             "text": "The Praeco's office should strictly be Wraith's, of Urbs Rubra, the elder of the Tribunal's two eldest; the quaesitores ruled Tau the eldest in 1207 only because no one could reach her.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "bc5760668f15",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "What follows 1220: the Treaty of Baghdad fails, perhaps once the True Cross is lost, and the Tribunal joins the war; or it holds until the Mongols come, and then the Mamluks drive the Order from the mainland by 1291, leaving only Cyprus.\n\nWhat follows 1220 is the book's own guess.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "6bf534d91886",
+            "part_of": []
           }
         ],
         "storyguide_id": "",
@@ -2264,13 +2324,13 @@
             "kind": "places",
             "target_id": "ashab_al_sakhr_the_followers_of_the_stone",
             "note": "One of the five families",
-            "id": "ecdeda41b57f"
+            "id": "9f7cd4fba532"
           },
           {
             "kind": "places",
             "target_id": "ashab_al_nahr_the_followers_of_the_river",
             "note": "One of the five families",
-            "id": "3da30420c1c6"
+            "id": "d6dd2b441509"
           }
         ],
         "arms": {},
@@ -2360,13 +2420,13 @@
             "kind": "places",
             "target_id": "jinnistan",
             "note": "Their homes",
-            "id": "f99957a91342"
+            "id": "da7e2748f26a"
           },
           {
             "kind": "places",
             "target_id": "the_mountains_of_qaf",
             "note": "Their homeland's wall",
-            "id": "7fcbc142b966"
+            "id": "7f030a0ad663"
           }
         ],
         "arms": {},
@@ -2755,7 +2815,7 @@
             "kind": "places",
             "target_id": "lord_of_alamut",
             "note": "Their head",
-            "id": "622af578f1c4"
+            "id": "a53ca3bd1bbe"
           }
         ],
         "arms": {},
@@ -2816,17 +2876,18 @@
       {
         "id": "the_fifth_crusade",
         "name": "The Fifth Crusade",
-        "kind": "threat",
+        "kind": "story",
         "summary": "In 1218 the Crusade chose to strike at Egypt, the heart of Muslim power, and laid siege to Damietta. Al-Kamil offered every old Latin land west of the Jordan and a thirty-year truce if it would leave Egypt; it refused, and Damietta fell in 1219. The legate Pelagius claims the conquests for the Church, not the Kingdom of Jerusalem, and the Muslim armies are working their way back toward the city.\n\nBoth orders of wizards watch it. Foothold and the Levant's crusading magi want the Treaty of Baghdad voted down in 1221 so they can help it, and the True Cross has opened a covenant in Damietta itself; the Order of Suleiman is planning its own counter-crusade against the Levant.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "damietta",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The crusaders at Damietta, and the papal legate Pelagius",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "The crusaders at Damietta, and the papal legate Pelagius",
           "position": 0,
           "stages": [
             {
@@ -2853,7 +2914,14 @@
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "damietta",
+            "note": "",
+            "id": "401cd1c12d3a"
+          }
+        ],
         "arms": {},
         "secrets": [],
         "known": true,
@@ -2862,7 +2930,7 @@
       {
         "id": "the_mongol_conquest",
         "name": "The Mongol Conquest",
-        "kind": "threat",
+        "kind": "story",
         "summary": "As 1220 opens Genghis Khan is camped before Bukhara with a great part of his horde. He has come for the Khwarazm-shah, whose governor at Otrar killed his merchants and who shamed and killed his envoys, and the shah's empire from the Jaxartes to the Gulf is about to fall. The cities the Mongols sack and leave empty may take Infernal auras of wrath, which draw lesser demons, dark faeries, ghuls and evil jinn in the horde's wake, and the unburied dead wander.\n\nIf history holds, the Mongols take Persia, Georgia, Armenia, northern Iraq and Asia Minor in the decades after, sack Baghdad in 1258, and are stopped only by Egypt's Mamluks in Syria in 1260. The Levant's magi know almost nothing of them yet.\n\nIn Russia and Poland, if history holds, they come twice: a reconnaissance that breaks the princes on the Kalka in 1223, and from 1237 a conquest that burns Ryazan, Vladimir, Chernigov and Kiev, ravages Poland and Hungary, and lays the Mongol yoke on Russia for two centuries. Their spirits run ahead of them: since 1206 wingless thunder wyrms have raided Slavic Arcadia in the Onslaught, and their spies and shamans work among the princes long before the horde returns.",
         "detail": "Sketch",
         "ruler": "",
@@ -2871,8 +2939,9 @@
         "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Genghis Khan and his horde",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "Genghis Khan and his horde",
           "position": 0,
           "stages": [
             {
@@ -3000,7 +3069,7 @@
             "kind": "creatures",
             "target_id": "abd_al_misbah_the_servant_of_the_lamp",
             "note": "the marid of the lamp, wherever the lamp has gone",
-            "id": "32fa8f71c602"
+            "id": "2604695dcd12"
           }
         ],
         "arms": {},
@@ -3034,7 +3103,7 @@
             "kind": "characters",
             "target_id": "sharaf_al_din_umar",
             "note": "Its leading member",
-            "id": "0c3814f26f4a"
+            "id": "15d3e70a990e"
           }
         ],
         "arms": {},
@@ -3249,7 +3318,7 @@
             "kind": "creatures",
             "target_id": "al_qatil_the_slayer",
             "note": "the ghul who sells his sword to any army",
-            "id": "929b4c596221"
+            "id": "e1c864088c81"
           }
         ],
         "arms": {},
@@ -3629,7 +3698,7 @@
             "kind": "creatures",
             "target_id": "amirat_al_jabal_lady_emir_of_the_mountain",
             "note": "the marida who watches over the mountains' jinn",
-            "id": "987cc0315508"
+            "id": "cefea217dbdf"
           }
         ],
         "arms": {},
@@ -3751,13 +3820,17 @@
             "title": "The plateau's spirits",
             "text": "Ruth and Pariah have mastered the Giza plateau's wandering spirits and use them to learn the pyramids' past and to keep intruders away.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "bc963f3f85fe",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Ruth and Pariah's mastery of the spirits holds if the first Pyramids are in play.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "7f85dec5cc2e",
+            "part_of": []
           }
         ],
         "known": true,
@@ -3814,7 +3887,7 @@
             "kind": "creatures",
             "target_id": "naddaha",
             "note": "the spiked crone who lurks by wells",
-            "id": "a8fdbf3552c6"
+            "id": "4b7dfa395f58"
           }
         ],
         "arms": {},
@@ -3975,7 +4048,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_acre",
             "note": "Its harbour",
-            "id": "f8efb373b9b8"
+            "id": "1850e7803c33"
           }
         ],
         "arms": {},
@@ -4006,7 +4079,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_tripoli",
             "note": "Its harbour",
-            "id": "43c3aa7bd634"
+            "id": "7e0c0b1308b2"
           }
         ],
         "arms": {},
@@ -4085,7 +4158,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_famagusta",
             "note": "Its harbour",
-            "id": "86ca99b2c931"
+            "id": "903a64862c27"
           }
         ],
         "arms": {},
@@ -4140,7 +4213,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_alexandria",
             "note": "Its harbour",
-            "id": "9e638fe137e0"
+            "id": "ff09fb3ce84a"
           }
         ],
         "arms": {},
@@ -4171,7 +4244,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_damietta",
             "note": "Its harbour",
-            "id": "a5d5679537f0"
+            "id": "683dcf92ef91"
           }
         ],
         "arms": {},
@@ -4300,37 +4373,37 @@
             "kind": "creatures",
             "target_id": "luigi",
             "note": "Amber's familiar",
-            "id": "7efeeb41d649"
+            "id": "6c32b87e5a71"
           },
           {
             "kind": "creatures",
             "target_id": "aziza",
             "note": "a ghost who answers Wardat's summons",
-            "id": "316d2fd9105f"
+            "id": "f4f1230cd443"
           },
           {
             "kind": "creatures",
             "target_id": "hiss",
             "note": "an airy fire spirit who answers Wardat's summons",
-            "id": "eb6373787604"
+            "id": "d1d464dd489d"
           },
           {
             "kind": "creatures",
             "target_id": "lucius",
             "note": "a demon Wardat can summon but not command",
-            "id": "619b9084f74e"
+            "id": "a7339a088976"
           },
           {
             "kind": "creatures",
             "target_id": "al_manqa_i_the_bog_dweller",
             "note": "a jinni bound to Wardat's service",
-            "id": "cdae5fe44e70"
+            "id": "7dab84c36608"
           },
           {
             "kind": "creatures",
             "target_id": "sharif_the_noble",
             "note": "a jinni bound to Wardat's service",
-            "id": "b547c3c7f902"
+            "id": "e7da008b0ae0"
           }
         ],
         "arms": {},
@@ -4518,19 +4591,19 @@
             "kind": "places",
             "target_id": "acre",
             "note": "The kingdom's capital since 1187",
-            "id": "98faaf242139"
+            "id": "feb225425774"
           },
           {
             "kind": "places",
             "target_id": "the_papal_legate",
             "note": "Claims the Crusade's conquests for the Church",
-            "id": "8bfef48ae753"
+            "id": "7bcc0268b9f7"
           },
           {
             "kind": "places",
             "target_id": "the_fifth_crusade",
             "note": "John of Brienne fights in it",
-            "id": "c0d537db58c1"
+            "id": "088fd929dc6d"
           }
         ],
         "arms": {},
@@ -4562,13 +4635,13 @@
             "kind": "places",
             "target_id": "tripoli",
             "note": "His county's capital",
-            "id": "9a424657d9fd"
+            "id": "068c41f657c3"
           },
           {
             "kind": "places",
             "target_id": "prince_of_antioch",
             "note": "Held by the same man, Bohemond IV",
-            "id": "db7dd0c32e6e"
+            "id": "763f09964add"
           }
         ],
         "arms": {},
@@ -4600,13 +4673,13 @@
             "kind": "places",
             "target_id": "antioch",
             "note": "His capital, retaken in 1219",
-            "id": "164b592fa70d"
+            "id": "3dc300f7d15b"
           },
           {
             "kind": "places",
             "target_id": "count_of_tripoli",
             "note": "Held by the same man, Bohemond IV",
-            "id": "71e23a5bc719"
+            "id": "73a61d0b4b05"
           }
         ],
         "arms": {},
@@ -4638,13 +4711,13 @@
             "kind": "places",
             "target_id": "nicosia",
             "note": "His capital",
-            "id": "2d43d2034d95"
+            "id": "7613a37e1f61"
           },
           {
             "kind": "places",
             "target_id": "famagusta",
             "note": "His island's rising port",
-            "id": "abf00469668b"
+            "id": "9eee6b824526"
           }
         ],
         "arms": {},
@@ -4676,13 +4749,13 @@
             "kind": "places",
             "target_id": "prince_of_antioch",
             "note": "His uncle, who twice put him out of Antioch",
-            "id": "9401687e4a1c"
+            "id": "7fe14c9f4e02"
           },
           {
             "kind": "places",
             "target_id": "tarsus",
             "note": "His seat, where Constantine is favoured",
-            "id": "9ad4f9e416c7"
+            "id": "282522820aa6"
           }
         ],
         "arms": {},
@@ -4716,7 +4789,7 @@
             "kind": "covenants",
             "target_id": "urania",
             "note": "Lies in their lands",
-            "id": "983a5e532c68"
+            "id": "858c27ba8019"
           }
         ],
         "arms": {},
@@ -4748,25 +4821,25 @@
             "kind": "places",
             "target_id": "damascus",
             "note": "His capital",
-            "id": "92583e9449b7"
+            "id": "45b609b98efb"
           },
           {
             "kind": "places",
             "target_id": "jerusalem",
             "note": "His; he razed it in 1219",
-            "id": "d7b047ff50cd"
+            "id": "cca931757acc"
           },
           {
             "kind": "places",
             "target_id": "ayyubid_sultan_of_egypt",
             "note": "His brother and rival, head of the family",
-            "id": "d56629e54a8c"
+            "id": "e567446db779"
           },
           {
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "Buys its quarry stone",
-            "id": "f688b27ad245"
+            "id": "e070e63d2527"
           }
         ],
         "arms": {},
@@ -4827,13 +4900,13 @@
             "kind": "places",
             "target_id": "the_nizaris",
             "note": "The sect they belong to",
-            "id": "2347e13da7c3"
+            "id": "f0fb33ff2f5c"
           },
           {
             "kind": "places",
             "target_id": "the_old_man_of_the_mountain",
             "note": "Their chief",
-            "id": "064373437afa"
+            "id": "8dcf21f2e53b"
           }
         ],
         "arms": {},
@@ -4842,19 +4915,25 @@
             "title": "The chief's magic",
             "text": "The chief of the Syrian Nizaris is always a magician. He breeds his followers' fanatical loyalty with tricks and spells together.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "49a23d84cf7d",
+            "part_of": []
           },
           {
             "title": "The daggers for Alamut",
             "text": "A shipment of daggers bound for Alamut is a prize many would want, the Order among them, and the Nizari sect will hunt down whoever holds one.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "79a0e150715c",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "In this saga the chief is always a magician. Blood and Sand makes him usually a raqi and sometimes a sahir or another tradition's man; The Cradle and the Crescent's Nizari mustajibs, renegade sahirs, are the faction's tradition here.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "c3d07e6035b5",
+            "part_of": []
           }
         ],
         "known": true,
@@ -4965,13 +5044,13 @@
             "kind": "places",
             "target_id": "chastel_p_lerin",
             "note": "Its castle",
-            "id": "1c9a8072ef23"
+            "id": "938c6071032c"
           },
           {
             "kind": "places",
             "target_id": "tortosa",
             "note": "Its castle",
-            "id": "60d993f535e4"
+            "id": "ce5624a88cd4"
           }
         ],
         "arms": {},
@@ -4980,13 +5059,17 @@
             "title": "Templars with real power",
             "text": "The Templars may really be diabolists or sorcerers with real power. With their houses and wealth across Europe and the Levant they would be a rival to the Order itself, and if their power is Infernal, Hermetic magic cannot see through the deceptions that hide it, so only mundane digging will find them out.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "a7bebfe6b2e6",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Whether the Templars were guilty is not known, and the book offers a troupe the darker reading.\n\nStory seeds:\nTemplar Sorcerers?: the troupe may make the Templars sorcerers or diabolists with real power, a rival to the Order across Europe and the Levant; if their strength is Infernal, Hermetic magic cannot see it, and companions and grogs must trace it by mundane means.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "a2b2ac9d746f",
+            "part_of": []
           }
         ],
         "known": true,
@@ -5018,13 +5101,13 @@
             "kind": "places",
             "target_id": "krak_des_chevaliers",
             "note": "Its castle",
-            "id": "f3e33279a5b8"
+            "id": "e9c99a53a15a"
           },
           {
             "kind": "places",
             "target_id": "marqab",
             "note": "Its castle",
-            "id": "5f9099dec651"
+            "id": "7bbd52f97b62"
           }
         ],
         "arms": {},
@@ -5058,7 +5141,7 @@
             "kind": "places",
             "target_id": "montfort",
             "note": "Its castle",
-            "id": "ba7e320aaddf"
+            "id": "498c1d5bf5ce"
           }
         ],
         "arms": {},
@@ -5381,13 +5464,13 @@
             "kind": "places",
             "target_id": "the_fifth_crusade",
             "note": "Leads it as the Pope's legate",
-            "id": "dad7889cd4b2"
+            "id": "a7991136f719"
           },
           {
             "kind": "places",
             "target_id": "king_of_jerusalem",
             "note": "Quarrels with John of Brienne",
-            "id": "545e3fa87f6d"
+            "id": "6d4f5348ffa6"
           }
         ],
         "arms": {},
@@ -5418,7 +5501,7 @@
             "kind": "places",
             "target_id": "king_of_jerusalem",
             "note": "The king chooses the patriarch",
-            "id": "4ceccf958d4b"
+            "id": "d3d01db64f66"
           }
         ],
         "arms": {},
@@ -5849,25 +5932,25 @@
             "kind": "places",
             "target_id": "the_syrian_nizaris",
             "note": "Another Shi'i branch",
-            "id": "3c0c7691a97d"
+            "id": "15ede2cf607a"
           },
           {
             "kind": "places",
             "target_id": "the_nusayris",
             "note": "Their splinter",
-            "id": "0965e72fb481"
+            "id": "292dd3e13601"
           },
           {
             "kind": "places",
             "target_id": "the_druze",
             "note": "Another Shi'i branch",
-            "id": "d979ecd0124a"
+            "id": "7b59971a50db"
           },
           {
             "kind": "places",
             "target_id": "the_bedouin",
             "note": "Many are Twelvers",
-            "id": "783e26639acc"
+            "id": "2863f6df4366"
           }
         ],
         "arms": {},
@@ -5878,17 +5961,18 @@
       {
         "id": "the_renewal_of_the_treaty_of_baghdad",
         "name": "The Renewal of the Treaty of Baghdad",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Muslim law lets a truce stand for ten years at most, so the Treaty of Baghdad must be renewed every decade. It was renewed for 1203 and, by a whisker, for 1213; the meeting at Domus Pacis in 1221 must decide whether it runs again from 1223. The Crusade in Egypt has put it under more strain than ever. Foothold, Para Belli and the True Cross want it thrown out so that they can help their kin at Damietta; Aedes Veritatis backs it, since it shields the Muslims; the Hermetic Embassy and Domus Pacis argue that without it the Tribunal falls back into the chaos before 1193.\n\nBoth sides are already counting heads. The aloof covenants have not made up their minds, and Heliobus of the Pyramids speaks for twelve magi. The Praeco and the presiding quaesitor do not vote. If the Treaty is kept little changes; if it falls, the Embassy must leave Baghdad at once, and Foothold is likely to be the first covenant to burn.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_khan_of_dar_al_salam",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The Crusader covenants, led by Foothold",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "The Crusader covenants, led by Foothold",
           "position": 0,
           "stages": [
             {
@@ -5930,91 +6014,97 @@
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "Brings the renewal",
-            "id": "c62ba252e9bc"
+            "id": "4e7f263dd4fc"
           },
           {
             "kind": "covenants",
             "target_id": "domus_pacis",
             "note": "Hosts the vote; for renewal",
-            "id": "a829eab60aad"
+            "id": "71429ef13356"
           },
           {
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "For renewal",
-            "id": "c77b0743d100"
+            "id": "6c0f7ea35704"
           },
           {
             "kind": "covenants",
             "target_id": "foothold",
             "note": "Leads the vote against",
-            "id": "7577d0919065"
+            "id": "9aadf28952bc"
           },
           {
             "kind": "covenants",
             "target_id": "para_belli",
             "note": "Against renewal",
-            "id": "6c4fe51f0b09"
+            "id": "4f62384734aa"
           },
           {
             "kind": "covenants",
             "target_id": "the_true_cross",
             "note": "Against renewal",
-            "id": "d73f01607dff"
+            "id": "75d6b14b7f75"
           },
           {
             "kind": "covenants",
             "target_id": "the_pyramids_ii",
             "note": "Twelve votes",
-            "id": "0c0609af8650"
+            "id": "a545d4e7b44c"
           },
           {
             "kind": "characters",
             "target_id": "aurora_borealis",
             "note": "Its maker",
-            "id": "98398c84e064"
+            "id": "93564ca20d5e"
           },
           {
             "kind": "characters",
             "target_id": "scipio",
             "note": "In the chair",
-            "id": "6368cc535a01"
+            "id": "084401ae002d"
           },
           {
             "kind": "characters",
             "target_id": "tau",
             "note": "The Praeco, the host",
-            "id": "fddc24e482fc"
+            "id": "cba6184b9d15"
           },
           {
             "kind": "characters",
             "target_id": "rufus_de_clary",
             "note": "Speaks against",
-            "id": "4343f044556e"
+            "id": "bf86f059a079"
           },
           {
             "kind": "characters",
             "target_id": "heliobus_magister",
             "note": "Holds twelve votes",
-            "id": "22aee8c92e9d"
+            "id": "dcc65fa48080"
           },
           {
             "kind": "places",
             "target_id": "caliph_of_baghdad",
             "note": "The other party",
-            "id": "81e4038a6cbe"
+            "id": "a4a122dbcadf"
           },
           {
             "kind": "places",
             "target_id": "the_fifth_crusade",
             "note": "Strains the peace",
-            "id": "49e6e20ce72d"
+            "id": "51a68638f55d"
           },
           {
             "kind": "places",
             "target_id": "the_islamic_tradition",
             "note": "Suspected of meddling",
-            "id": "495de0e5482c"
+            "id": "2b3800829f52"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_khan_of_dar_al_salam",
+            "note": "",
+            "id": "5fa701e5f70e"
           }
         ],
         "arms": {},
@@ -6023,19 +6113,25 @@
             "title": "The Treaty's future",
             "text": "The Treaty of Baghdad fails, perhaps once the True Cross is lost at Damietta, and the Tribunal joins the war; or it holds until the Mongols, after which the Mamluks drive the Order off the mainland.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "b3d4f4bf7234",
+            "part_of": []
           },
           {
             "title": "If the Treaty is broken",
             "text": "If the Treaty of Baghdad is broken, the Crusader magi may plan a strike at the caliph's mages in Baghdad, and openly pro-Muslim covenants such as Aedes Veritatis are the first to be Renounced.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "268ec745d851",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The Treaty's future is the book's guess. For the strike on Baghdad, see the Hermetic Embassy's story seeds.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "543120e88f3b",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6044,17 +6140,18 @@
       {
         "id": "the_secret_war_on_foothold",
         "name": "The Secret War on Foothold",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Foothold, two quarrelsome French magi on a hill above Acre, leads the Crusader covenants and calls loudest for war; the quaesitores mark it as a danger to the peace and suspect it of crusading still, though nothing has been proved. Aedes Veritatis, the counter-Crusaders' fortress outside Damascus, is its declared enemy, and the two trouble the Embassy with politics at every turn.\n\nFoothold's magi care more for conquest than for their own house: its woods are half cleared, its labs poorly kept, and its French grogs have begun to grumble. It may take a sharp blow to wake them.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "foothold_s_hill",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Sharaf al-Din 'Umar and the counter-Crusaders",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Sharaf al-Din 'Umar and the counter-Crusaders",
           "position": 1,
           "stages": [
             {
@@ -6106,55 +6203,61 @@
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "Wages it",
-            "id": "806a9afd9d7f"
+            "id": "11e134091eaf"
           },
           {
             "kind": "covenants",
             "target_id": "foothold",
             "note": "Its target",
-            "id": "218766599a50"
+            "id": "4e6ed8f36d74"
           },
           {
             "kind": "covenants",
             "target_id": "domus_pacis",
             "note": "Full of both sides' spies",
-            "id": "b3332001d3df"
+            "id": "b1e04a0819dd"
           },
           {
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "Troubled by both",
-            "id": "c3db252cb74c"
+            "id": "c10c73514ae5"
           },
           {
             "kind": "characters",
             "target_id": "sharaf_al_din_umar",
             "note": "Leads it",
-            "id": "ca78f5758ac6"
+            "id": "db2237eb0be0"
           },
           {
             "kind": "characters",
             "target_id": "amber_the_golden",
             "note": "Fights beside 'Umar",
-            "id": "b2df36f03d78"
+            "id": "0dc7f1f1888e"
           },
           {
             "kind": "characters",
             "target_id": "wardat_al_quds",
             "note": "Fights too",
-            "id": "7cf8d7cf20d6"
+            "id": "8887f41e5beb"
           },
           {
             "kind": "characters",
             "target_id": "guillaume_de_bourne",
             "note": "Its target",
-            "id": "46d1dbbb9618"
+            "id": "62fc1f5668a9"
           },
           {
             "kind": "characters",
             "target_id": "rufus_de_clary",
             "note": "Its target",
-            "id": "bcf6ffbbd8fb"
+            "id": "e2c40ddbf7e2"
+          },
+          {
+            "kind": "places",
+            "target_id": "foothold_s_hill",
+            "note": "",
+            "id": "09179e767ad5"
           }
         ],
         "arms": {},
@@ -6163,25 +6266,33 @@
             "title": "Who wages the war",
             "text": "Since 1193 'Umar, his sodales and their allies, Hermetic and mundane, have waged a hidden war on the Crusader covenants, Foothold above all, and the quaesitores have not caught them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "0cd570d187e1",
+            "part_of": []
           },
           {
             "title": "Aedes Veritatis's spies",
             "text": "Aedes Veritatis has spies in Domus Pacis who learn everything said there.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "3f900890e6a2",
+            "part_of": []
           },
           {
             "title": "Foothold's spies",
             "text": "Foothold has its own spies in Domus Pacis who hear what is said in council.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "bcf27d59511b",
+            "part_of": []
           },
           {
             "title": "Scrying devices in Foothold",
             "text": "Mages in the Ayyubids' service have hidden scrying devices in Foothold to warn of any attack.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "dd9e8968cb9c",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6190,17 +6301,18 @@
       {
         "id": "umar_s_double_loyalty",
         "name": "'Umar's Double Loyalty",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Sharaf al-Din 'Umar, a Jerbiton elementalist and devout Sunni, has led Aedes Veritatis since Hattin, a careful leader now though the counter-Crusade still rules him. To the people of Damascus his fortress is the home of a reclusive emir, a part he plays when he must. Foothold has learnt that early in his career he killed a Crusader magus who attacked him, with no one to witness that it was self-defence, and means to see him Renounced.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_mountain_of_aedes_veritatis",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The sultans' claim on 'Umar, and Foothold's hunt for it",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The sultans' claim on 'Umar, and Foothold's hunt for it",
           "position": 0,
           "stages": [
             {
@@ -6253,55 +6365,61 @@
             "kind": "characters",
             "target_id": "sharaf_al_din_umar",
             "note": "The servant",
-            "id": "8c4821289842"
+            "id": "0723c3fd92aa"
           },
           {
             "kind": "characters",
             "target_id": "amber_the_golden",
             "note": "His friend, unknowing",
-            "id": "e2fb180f2214"
+            "id": "7c327ddf285c"
           },
           {
             "kind": "characters",
             "target_id": "wardat_al_quds",
             "note": "His sodalis",
-            "id": "94a9c0445c41"
+            "id": "dda61a2cdd25"
           },
           {
             "kind": "characters",
             "target_id": "felix",
             "note": "A quaesitor who may find out",
-            "id": "881436500047"
+            "id": "f944fbc265d4"
           },
           {
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "His covenant",
-            "id": "92692fb9d42a"
+            "id": "807833eaedfb"
           },
           {
             "kind": "covenants",
             "target_id": "foothold",
             "note": "Wants him Renounced",
-            "id": "a249d9d8dfc5"
+            "id": "e377c36b0e51"
           },
           {
             "kind": "places",
             "target_id": "ayyubid_sultan_of_egypt",
             "note": "One of the sultans he serves",
-            "id": "499cd7abf259"
+            "id": "2eda0df7456a"
           },
           {
             "kind": "places",
             "target_id": "ayyubid_sultan_of_damascus",
             "note": "His sultan at Damascus",
-            "id": "cad33b0d06fb"
+            "id": "6a23f6edc246"
           },
           {
             "kind": "places",
             "target_id": "damascus",
             "note": "Where he plays the emir",
-            "id": "794cc518371b"
+            "id": "8ed0d18dd36c"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_mountain_of_aedes_veritatis",
+            "note": "",
+            "id": "942ba4237673"
           }
         ],
         "arms": {},
@@ -6310,7 +6428,9 @@
             "title": "'Umar's oath to the sultans",
             "text": "'Umar is sworn to the Ayyubid sultans as well as to the Order, and serves them in secret; not even his own sodales know. If the Order finds out he will almost certainly be Renounced, but he is powerful and would call on the Muslims' own mages to shelter him, so a Renunciation need not mean his death.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "9c226e7318ce",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6319,17 +6439,18 @@
       {
         "id": "esther_s_trade",
         "name": "Esther's Trade",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Esther of Verditius, an Englishwoman at Domus Pacis since 1197, has made the covenant a channel for goods between the Levant and the Roman Tribunal and its trade its chief income. In doing so she broke al-Arama's long hold on that trade, and its magi curse her name and would help anyone against her if they thought they could get away with it. She is not above a little mind magic to win a bargain.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_khan_of_dar_al_salam",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Esther of Verditius",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Esther of Verditius",
           "position": 0,
           "stages": [
             {
@@ -6372,37 +6493,43 @@
             "kind": "characters",
             "target_id": "esther",
             "note": "The trader",
-            "id": "f3194533f843"
+            "id": "649398f2bba4"
           },
           {
             "kind": "characters",
             "target_id": "felix",
             "note": "Quaesitor under her roof",
-            "id": "00e9de556743"
+            "id": "6c7076377da0"
           },
           {
             "kind": "characters",
             "target_id": "tau",
             "note": "Her covenant's head",
-            "id": "fd2130190df7"
+            "id": "f8c6d34b71ba"
           },
           {
             "kind": "characters",
             "target_id": "hildegard",
             "note": "Al-Arama's",
-            "id": "2db721813a65"
+            "id": "6482991b7ae4"
           },
           {
             "kind": "covenants",
             "target_id": "domus_pacis",
             "note": "Her covenant",
-            "id": "5d77eba491d5"
+            "id": "3732729d5010"
           },
           {
             "kind": "covenants",
             "target_id": "al_arama",
             "note": "Her rival in trade",
-            "id": "970b8f3e2fdf"
+            "id": "a58c4d680b71"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_khan_of_dar_al_salam",
+            "note": "",
+            "id": "05939b6b8bf0"
           }
         ],
         "arms": {},
@@ -6411,13 +6538,17 @@
             "title": "Esther's sales",
             "text": "Esther grows rich on her own account by selling potent enchanted devices to Muslim and Latin nobles, which the Peripheral Code forbids as meddling. If the quaesitores learn of it, her sodales at Domus Pacis, the Praeco and a quaesitor among them, will suffer with her.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "80ef2649b0e2",
+            "part_of": []
           },
           {
             "title": "Esther's own vis",
             "text": "Esther draws Terram vis from a source of her own that no one else knows.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "6a22b2344507",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6426,17 +6557,18 @@
       {
         "id": "rufus_s_hoard",
         "name": "Rufus's Hoard",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Rufus de Clary of Tytalus speaks for Foothold at the Tribunal. Handsome, cunning and ready to spend others to get his way, he can work magic without words or gestures and read the lips of people across a room, and he has learnt a great many things other magi would rather keep hidden. Several of them fear what happens if he ever gets proof. In debate he says the Crusade must go on for the Order's good.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "foothold_s_hill",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Rufus de Clary",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "characters:rufus_de_clary",
           "position": 0,
           "stages": [
             {
@@ -6479,19 +6611,25 @@
             "kind": "characters",
             "target_id": "rufus_de_clary",
             "note": "The blackmailer",
-            "id": "855ab5250637"
+            "id": "3964826903b9"
           },
           {
             "kind": "characters",
             "target_id": "guillaume_de_bourne",
             "note": "His sodalis",
-            "id": "dfe13cf4cce0"
+            "id": "e91a7a47c663"
           },
           {
             "kind": "covenants",
             "target_id": "foothold",
             "note": "His covenant",
-            "id": "bf4511a8cb0e"
+            "id": "17e12940bdfd"
+          },
+          {
+            "kind": "places",
+            "target_id": "foothold_s_hill",
+            "note": "",
+            "id": "f14325d98122"
           }
         ],
         "arms": {},
@@ -6500,13 +6638,17 @@
             "title": "What drives Rufus",
             "text": "Rufus's zeal is fear, not faith. His parents were diabolists who tormented him as a child until his master Gilles de Clary rescued him, and he believes demons still hunt his soul. His own past is the one secret he would kill to keep.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "25833a89a061",
+            "part_of": []
           },
           {
             "title": "Why Rufus gathers power",
             "text": "Rufus gathers magical power, and means to take his share of the East's riches when the Order conquers it, to protect himself from the demons he believes hunt his soul.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "851eee014d3f",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6515,17 +6657,18 @@
       {
         "id": "amber_against_her_house",
         "name": "Amber against Her House",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Amber the Golden of Tremere, gold of skin, hair and eye since a laboratory accident in her apprenticeship, joined Aedes Veritatis in 1188 because she would not accept her House's support for the Crusades. That put her in disgrace with her House's elders, and only her parens Catullus, a senior magus of Coeris who treats her as his proteg\u00e9e, has kept her from being disciplined.\n\nCatullus is drifting towards Final Twilight, and Amber will soon need other friends. She is fiercely independent, and her bond with her cat familiar Luigi is the only tie she has ever welcomed.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_mountain_of_aedes_veritatis",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The elders of House Tremere",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The elders of House Tremere",
           "position": 0,
           "stages": [
             {
@@ -6568,37 +6711,43 @@
             "kind": "characters",
             "target_id": "amber_the_golden",
             "note": "The rebel",
-            "id": "8b05f834dbf9"
+            "id": "dca325af77f7"
           },
           {
             "kind": "characters",
             "target_id": "sharaf_al_din_umar",
             "note": "Her friend",
-            "id": "4cc984f27508"
+            "id": "43a53ea70583"
           },
           {
             "kind": "characters",
             "target_id": "david",
             "note": "A Tremere of the Levant",
-            "id": "bdd95d63a65e"
+            "id": "43e0945391c3"
           },
           {
             "kind": "characters",
             "target_id": "xerxes",
             "note": "A Tremere of the Levant",
-            "id": "e922a7d4fd30"
+            "id": "a36ea866a812"
           },
           {
             "kind": "creatures",
             "target_id": "luigi",
             "note": "Her familiar",
-            "id": "5978e3589fa4"
+            "id": "7bd4c1a08a75"
           },
           {
             "kind": "covenants",
             "target_id": "aedes_veritatis",
             "note": "Her covenant",
-            "id": "ea95c0168eff"
+            "id": "8e51fc763b87"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_mountain_of_aedes_veritatis",
+            "note": "",
+            "id": "b518e3b0e0c9"
           }
         ],
         "arms": {},
@@ -6609,17 +6758,18 @@
       {
         "id": "aurora_s_twilight",
         "name": "Aurora's Twilight",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Archmaga Aurora Borealis of Jerbiton, quaesitor and maker of the Treaty, is 102 and failing. A severe Twilight not long ago damaged her command of Animal, and she can feel her hold on the world loosening. She fears for the Levant if she goes soon, for the Embassy's only other magus, Spiral of Criamon, is enthusiastic, wise in the Sufis' eyes and almost impossible to understand, and no diplomat. She is looking hard for an answer.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "al_qurayya",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Time, and the Twilight that is claiming Aurora",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Time, and the Twilight that is claiming Aurora",
           "position": 0,
           "stages": [
             {
@@ -6662,31 +6812,37 @@
             "kind": "characters",
             "target_id": "aurora_borealis",
             "note": "Failing",
-            "id": "bfdbe80dea9d"
+            "id": "e9997f073960"
           },
           {
             "kind": "characters",
             "target_id": "spiral",
             "note": "Her unfit heir",
-            "id": "d30718c96be0"
+            "id": "f2a4df6583df"
           },
           {
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "Her covenant",
-            "id": "6c4425acc08b"
+            "id": "1079b8797516"
           },
           {
             "kind": "covenants",
             "target_id": "domus_pacis",
             "note": "Her first covenant",
-            "id": "51bf48389d1c"
+            "id": "9d506d5ffebd"
           },
           {
             "kind": "places",
             "target_id": "caliph_of_baghdad",
             "note": "Her counterpart",
-            "id": "14d56603fe11"
+            "id": "e1ebf94e0d3a"
+          },
+          {
+            "kind": "places",
+            "target_id": "al_qurayya",
+            "note": "",
+            "id": "53e94d10f2e2"
           }
         ],
         "arms": {},
@@ -6695,13 +6851,17 @@
             "title": "Aurora's foreseen end",
             "text": "When she was eight, lightning struck Aurora, wakening her Gift, and showed her how she would end: a second bolt carrying her into Final Twilight.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "98c26b6a4de8",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "If the Hermetic Embassy is still in Baghdad when the Mongols take the city in 1258 it falls with it, and Aurora, old and weak, is taken by the Mongol shamans.\n\nSee Aurora's story seeds.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "4a40d074ca3c",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6710,17 +6870,18 @@
       {
         "id": "fade_and_wraith",
         "name": "Fade and Wraith",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Fade and Wraith of Criamon, husband and wife at Urbs Rubra in Petra, are the Tribunal's eldest magi, so by right Wraith should be Praeco. A people of jinn living in great stone blocks in the gorge before the covenant serve and guard them, and have grown so protective that they let no visitor through; some are too powerful for any magus to pass. No one has seen the pair for years, and in 1207 the quaesitores gave up and ruled Tau the eldest. Most magi think the jinn killed them long ago and keep up the pretence for reasons of their own.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "Magic",
-        "place_id": "petra",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The jinn of Urbs Rubra",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The jinn of Urbs Rubra",
           "position": 0,
           "stages": [
             {
@@ -6763,31 +6924,31 @@
             "kind": "characters",
             "target_id": "fade",
             "note": "The eldest",
-            "id": "ba1d38d64067"
+            "id": "e4ea34d2bcbf"
           },
           {
             "kind": "characters",
             "target_id": "wraith",
             "note": "Praeco by right",
-            "id": "ee038e4686e4"
+            "id": "150200afa441"
           },
           {
             "kind": "characters",
             "target_id": "tau",
             "note": "Praeco by ruling",
-            "id": "f383ba192327"
+            "id": "a84e1de355b0"
           },
           {
             "kind": "covenants",
             "target_id": "urbs_rubra",
             "note": "Shut by its jinn",
-            "id": "d5b4e1efb07e"
+            "id": "a5fc84a100ed"
           },
           {
             "kind": "places",
             "target_id": "petra",
             "note": "The Red City",
-            "id": "eec01c1b1160"
+            "id": "c32ad5e37a97"
           }
         ],
         "arms": {},
@@ -6796,7 +6957,9 @@
             "title": "Whether Fade and Wraith live",
             "text": "Fade and Wraith live: senile, close to Final Twilight and heedless of the Tribunal's business, while the jinn shut out a world their masters can no longer face.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "7ef50402c64a",
+            "part_of": []
           }
         ],
         "known": true,
@@ -6805,17 +6968,18 @@
       {
         "id": "heliobus_s_bloc",
         "name": "Heliobus's Bloc",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Heliobus Magister of Bonisagus was drawn to the hidden temple of Thoth and Anubis at Giza in 1177, when one of its twelve priests died, and brought the priesthood into House Ex Miscellanea. Since then he has seemed to care only for studying the rites of his fellow priests. But with one vote to each magus he commands twelve at the Tribunal, and the more political covenants are uneasy at what he could do with them, and at what powerful magic the temple may keep.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "giza",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Heliobus Magister and his twelve votes",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Heliobus Magister and his twelve votes",
           "position": 0,
           "stages": [
             {
@@ -6858,19 +7022,19 @@
             "kind": "characters",
             "target_id": "heliobus_magister",
             "note": "The kingmaker",
-            "id": "4d775c3209c7"
+            "id": "1f5c3ec2731a"
           },
           {
             "kind": "covenants",
             "target_id": "the_pyramids_ii",
             "note": "His twelve votes",
-            "id": "8d3b005b1891"
+            "id": "7ead9832c534"
           },
           {
             "kind": "places",
             "target_id": "giza",
             "note": "The hidden temple",
-            "id": "94b7a64d7d3c"
+            "id": "910d1c49f3b4"
           }
         ],
         "arms": {},
@@ -6881,17 +7045,18 @@
       {
         "id": "the_theban_border",
         "name": "The Theban Border",
-        "kind": "threat",
+        "kind": "story",
         "summary": "After 1204 Theban magi fled east with the Greek refugees and their Tribunal claimed more of Asia Minor for them; Aurora and quaesitores of both Tribunals settled it, Nicaea going to Thebes and Trebizond to the Levant. Thebes says its magi, driven out by the Latins, deserve more room; the Levant says the Thebans' failure to defend themselves and the Latins' doings are no affair of its. Both have agreed to differ, and it would take very little to set them at each other's throats.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "asia_minor",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The Theban magi who want more of Asia Minor",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The Theban magi who want more of Asia Minor",
           "position": 0,
           "stages": [
             {
@@ -6934,25 +7099,25 @@
             "kind": "characters",
             "target_id": "aurora_borealis",
             "note": "Made the peace",
-            "id": "b00184e1393b"
+            "id": "87d7f8880818"
           },
           {
             "kind": "places",
             "target_id": "asia_minor",
             "note": "The border",
-            "id": "28ce47fede79"
+            "id": "ec7fffee955f"
           },
           {
             "kind": "places",
             "target_id": "emperor_of_trebizond",
             "note": "The Levant's side",
-            "id": "e617675f30bd"
+            "id": "54e111b31837"
           },
           {
             "kind": "places",
             "target_id": "sultan_of_rum",
             "note": "Rules between",
-            "id": "a300500da030"
+            "id": "7d1cf42182fd"
           }
         ],
         "arms": {},
@@ -6963,17 +7128,18 @@
       {
         "id": "arash_and_the_oath",
         "name": "Arash and the Oath",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Arash, once apprenticed to Rachel of Criamon, refused the Oath of Hermes at his induction in 1213 and swore the Treaty of Barcelona instead, the peace between the Order and the Kabbalists. Magi threatened him, and House Criamon carried him off to Baghdad, where he studies the Kabbalah with the city's rabbis and struggles to make his Hermetic and Kabbalistic gifts agree. A Gifted man trained in the Arts who is outside the Order troubles magi who read the Code strictly.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "baghdad",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Magi who would treat Arash as an unsworn wizard",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Magi who would treat Arash as an unsworn wizard",
           "position": 0,
           "stages": [
             {
@@ -7006,25 +7172,25 @@
             "kind": "characters",
             "target_id": "arash",
             "note": "Outside the Order",
-            "id": "d2b068918631"
+            "id": "036329a7c611"
           },
           {
             "kind": "characters",
             "target_id": "felix",
             "note": "Watches the Kabbalists",
-            "id": "3adae1dacf1a"
+            "id": "14061fc6b59c"
           },
           {
             "kind": "covenants",
             "target_id": "the_hermetic_embassy",
             "note": "His neighbour in Baghdad",
-            "id": "73130b1ea093"
+            "id": "431898907c68"
           },
           {
             "kind": "places",
             "target_id": "baghdad",
             "note": "Where he hides",
-            "id": "94cb17744d77"
+            "id": "63f93f28d09d"
           }
         ],
         "arms": {},
@@ -7035,17 +7201,18 @@
       {
         "id": "the_true_cross_s_call",
         "name": "The True Cross's Call",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Two young magi, David of Tremere and Xydas of Bonisagus, founded the True Cross in Damietta after the city fell to the crusaders in 1219. With a small turb and friends in the garrison they are stripping a Muslim sorcerer's estate of its magical relics and making the port a channel for the East's treasures to the magi of Europe. They have called on the Order for magi to join them, but few will come until Damietta is safer.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "damietta",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The Muslim armies closing on Damietta",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The Muslim armies closing on Damietta",
           "position": 0,
           "stages": [
             {
@@ -7088,31 +7255,31 @@
             "kind": "characters",
             "target_id": "david",
             "note": "Sends the call",
-            "id": "11342c5bb004"
+            "id": "a58f18cb0c63"
           },
           {
             "kind": "characters",
             "target_id": "xydas",
             "note": "His sodalis",
-            "id": "7c45d3970018"
+            "id": "26c299b79b72"
           },
           {
             "kind": "covenants",
             "target_id": "the_true_cross",
             "note": "The covenant",
-            "id": "8fd8d1750cbf"
+            "id": "d03fce68cd0c"
           },
           {
             "kind": "places",
             "target_id": "the_fifth_crusade",
             "note": "Its fortunes",
-            "id": "5236ebec5a4c"
+            "id": "e09fcf77281a"
           },
           {
             "kind": "places",
             "target_id": "damietta",
             "note": "Its city",
-            "id": "5c6b36fb0958"
+            "id": "1f9beb617aa6"
           }
         ],
         "arms": {},
@@ -7121,7 +7288,9 @@
             "title": "Storyguide Notes",
             "text": "If history runs its course the crusaders lose Damietta in 1221, and the loss of the True Cross may be what finally breaks the Treaty of Baghdad.\n\nThe book suggests the loss of the True Cross may break the Treaty.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "424a34488e6f",
+            "part_of": []
           }
         ],
         "known": true,
@@ -7130,17 +7299,18 @@
       {
         "id": "the_opening_of_the_pyramids",
         "name": "The Opening of the Pyramids",
-        "kind": "threat",
+        "kind": "story",
         "summary": "At Giza, Ruth of Bonisagus and Pariah of Criamon live only for the pyramids. They have bent the wandering spirits of the place to their will, set them to teach the monuments' history and to keep strangers off, and are working to read the hieroglyphs in the burial chamber of the greatest pyramid and to find a way into the others, hoping for the ancients' hidden wisdom and a way past the limits of Hermetic magic. Other magi find their single-mindedness disturbing; nobody knows how far they will go.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "Magic",
-        "place_id": "giza",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Ruth and Pariah",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Ruth and Pariah",
           "position": 0,
           "stages": [
             {
@@ -7183,37 +7353,37 @@
             "kind": "characters",
             "target_id": "ruth",
             "note": "Would open them",
-            "id": "53d154d08135"
+            "id": "84b9161f105e"
           },
           {
             "kind": "characters",
             "target_id": "pariah",
             "note": "Would open them",
-            "id": "56617ca31a80"
+            "id": "701f03158697"
           },
           {
             "kind": "characters",
             "target_id": "heliobus_magister",
             "note": "Below, in the regio",
-            "id": "62b958e97595"
+            "id": "da1653cef77f"
           },
           {
             "kind": "covenants",
             "target_id": "the_pyramids_i",
             "note": "The diggers",
-            "id": "859955751576"
+            "id": "f39fc61ac3f0"
           },
           {
             "kind": "covenants",
             "target_id": "the_pyramids_ii",
             "note": "The hidden temple",
-            "id": "ecc81c1deebe"
+            "id": "ee1dbdb2b045"
           },
           {
             "kind": "places",
             "target_id": "giza",
             "note": "The pyramids",
-            "id": "b96cc048c15c"
+            "id": "ba0a5404c400"
           }
         ],
         "arms": {},
@@ -7222,7 +7392,9 @@
             "title": "Storyguide Notes",
             "text": "No one knows what might come out if one of the sealed pyramids is opened; the storyguide decides.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "f2c6f175b5ff",
+            "part_of": []
           }
         ],
         "known": true,
@@ -7983,6 +8155,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -8955,7 +9128,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Calm",
@@ -8965,7 +9139,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Careful",
@@ -8975,7 +9150,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Pious",
@@ -8985,7 +9161,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Wild",
@@ -8995,7 +9172,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -9007,7 +9185,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Threat to peace (quaesitores)",
@@ -9017,7 +9196,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Untrustworthy (Hermetic magi)",
@@ -9027,7 +9207,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -9074,6 +9255,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -9094,7 +9276,9 @@
             "title": "'Umar's double loyalty",
             "text": "'Umar is a servant of the Ayyubid sultans as well as a magus of the Order, and not even his sodales know it. If the Order learnt of it he would probably be Renounced; but he is powerful and would call on the Muslims' own mages for help, so a Renunciation might not end in his death.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "ec325305dc05",
+            "part_of": []
           }
         ],
         "known": true,
@@ -9948,7 +10132,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Independent",
@@ -9958,7 +10143,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cat",
@@ -9968,7 +10154,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cruel to enemies",
@@ -9978,7 +10165,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -9988,7 +10176,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Loyal (Luigi)",
@@ -9998,7 +10187,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -10010,7 +10200,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Threat to peace (quaesitores)",
@@ -10020,7 +10211,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -10067,6 +10259,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -10090,13 +10283,13 @@
             "kind": "characters",
             "target_id": "sharaf_al_din_umar",
             "note": "Her close friend",
-            "id": "7b98c0a66f3d"
+            "id": "c3f244b1fce5"
           },
           {
             "kind": "creatures",
             "target_id": "luigi",
             "note": "her familiar, Luigi",
-            "id": "61d1674c95d7"
+            "id": "31b02c845919"
           }
         ],
         "attitudes": [],
@@ -10534,7 +10727,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Determined",
@@ -10544,7 +10738,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Pious",
@@ -10554,7 +10749,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -10564,7 +10760,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -10576,7 +10773,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Threat to peace (quaesitores)",
@@ -10586,7 +10784,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -10633,6 +10832,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -10656,31 +10856,31 @@
             "kind": "creatures",
             "target_id": "al_manqa_i_the_bog_dweller",
             "note": "a jinni bound to her service",
-            "id": "c477957e9055"
+            "id": "23fcc8502267"
           },
           {
             "kind": "creatures",
             "target_id": "sharif_the_noble",
             "note": "a jinni bound to her service",
-            "id": "311175a9fa41"
+            "id": "7f79ca96f96f"
           },
           {
             "kind": "creatures",
             "target_id": "aziza",
             "note": "her grandmother's ghost, whom she summons",
-            "id": "27ed0575e65b"
+            "id": "99f919dfe677"
           },
           {
             "kind": "creatures",
             "target_id": "hiss",
             "note": "an airy fire spirit she summons",
-            "id": "b9f71478ca40"
+            "id": "a44942b3860b"
           },
           {
             "kind": "creatures",
             "target_id": "lucius",
             "note": "a demon she can summon but not command",
-            "id": "07450289ef88"
+            "id": "d8bbac11fe41"
           }
         ],
         "attitudes": [],
@@ -11394,6 +11594,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -11417,7 +11618,7 @@
             "kind": "characters",
             "target_id": "aurora_borealis",
             "note": "Came to the Levant with her",
-            "id": "33b04f7993d6"
+            "id": "0ec7eaf09b9b"
           }
         ],
         "attitudes": [],
@@ -12022,7 +12223,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Diligent",
@@ -12032,7 +12234,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Fair",
@@ -12042,7 +12245,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -12052,7 +12256,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Honest",
@@ -12062,7 +12267,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -12074,7 +12280,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -12121,6 +12328,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -12959,7 +13167,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Professional",
@@ -12969,7 +13178,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Friendly",
@@ -12979,7 +13189,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Subtle",
@@ -12989,7 +13200,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Mercenary",
@@ -12999,7 +13211,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -13011,7 +13224,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -13058,6 +13272,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13078,19 +13293,25 @@
             "title": "Esther's trade",
             "text": "Esther has been enriching herself by selling powerful enchanted devices to Muslim and Latin nobles, which the Peripheral Code forbids. If the quaesitores found out, it would go hard with her and with her sodales.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "120e143bfef0",
+            "part_of": []
           },
           {
             "title": "Esther's own vis",
             "text": "Esther has a vis source of her own, of Terram, which no one else knows of.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "30338bbc844c",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The book does not say where Esther's vis source is.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "82ac2d0a7eca",
+            "part_of": []
           }
         ],
         "known": true,
@@ -13100,7 +13321,7 @@
             "kind": "covenants",
             "target_id": "al_arama",
             "note": "Enemies: she broke its monopoly",
-            "id": "f3d814da3b91"
+            "id": "ade38d154e44"
           }
         ],
         "attitudes": [],
@@ -13826,7 +14047,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Pious",
@@ -13836,7 +14058,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -13846,7 +14069,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Hot-tempered",
@@ -13856,7 +14080,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -13868,7 +14093,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Threat to peace (quaesitores)",
@@ -13878,7 +14104,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -13925,6 +14152,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14621,7 +14849,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Manipulative",
@@ -14631,7 +14860,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Heartless",
@@ -14641,7 +14871,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Vulnerable",
@@ -14651,7 +14882,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -14663,7 +14895,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Threat to peace (quaesitores)",
@@ -14673,7 +14906,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -14720,6 +14954,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14740,13 +14975,17 @@
             "title": "What drives Rufus",
             "text": "Fear, not faith, drives him. His parents were diabolists who put him through horrors as a child until Gilles de Clary rescued him, and he still believes demons are after his soul; he hunts magical power to protect himself from them, and keeps the root of his zeal to himself.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "4131c28dec5b",
+            "part_of": []
           },
           {
             "title": "Rufus's hoard",
             "text": "He is gathering a hoard of other magi's secrets, and looking for the proof that would turn each one into a hold over its owner.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "736877fbac24",
+            "part_of": []
           }
         ],
         "known": true,
@@ -15433,6 +15672,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16311,7 +16551,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Naive",
@@ -16321,7 +16562,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Obsessive",
@@ -16331,7 +16573,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Obscure",
@@ -16341,7 +16584,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -16353,7 +16597,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Peacemaker (quaesitores and Muslim rulers)",
@@ -16363,7 +16608,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Interfering do-gooder (Crusader and counter-Crusader magi)",
@@ -16373,7 +16619,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -16420,6 +16667,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17180,6 +17428,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17200,13 +17449,17 @@
             "title": "Whether Fade lives",
             "text": "He may be dead, killed by the jinn who now pretend he lives.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "0f5bae635248",
+            "part_of": []
           },
           {
             "title": "Fade in his age",
             "text": "If Fade lives, he is mostly senile and near Final Twilight.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "6b0e973b8d3e",
+            "part_of": []
           }
         ],
         "known": true,
@@ -17216,7 +17469,7 @@
             "kind": "characters",
             "target_id": "wraith",
             "note": "His wife",
-            "id": "0186c2a7e1d1"
+            "id": "812aab40d6bd"
           }
         ],
         "attitudes": [],
@@ -17960,6 +18213,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17980,13 +18234,17 @@
             "title": "Whether Wraith lives",
             "text": "She may be dead, killed by the jinn who now pretend she lives.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "acd6425af0ce",
+            "part_of": []
           },
           {
             "title": "Wraith in her age",
             "text": "If Wraith lives, she is mostly senile and near Final Twilight.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "dc341e4d7bfe",
+            "part_of": []
           }
         ],
         "known": true,
@@ -17996,7 +18254,7 @@
             "kind": "characters",
             "target_id": "fade",
             "note": "Her husband",
-            "id": "d35e5f9a7416"
+            "id": "11b9da90c6bc"
           }
         ],
         "attitudes": [],
@@ -18621,6 +18879,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19172,6 +19431,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19675,6 +19935,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20169,6 +20430,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20767,6 +21029,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20790,7 +21053,7 @@
             "kind": "characters",
             "target_id": "leo",
             "note": "His firm friend",
-            "id": "8f227a59b9d9"
+            "id": "82bdfd0be5c7"
           }
         ],
         "attitudes": [],
@@ -21390,6 +21653,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21413,7 +21677,7 @@
             "kind": "characters",
             "target_id": "tiberius",
             "note": "His firm friend",
-            "id": "0428440f2a96"
+            "id": "037f409b0155"
           }
         ],
         "attitudes": [],
@@ -21877,6 +22141,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22344,6 +22609,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22804,6 +23070,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23469,6 +23736,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24100,6 +24368,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24684,6 +24953,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -25221,6 +25491,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -25244,7 +25515,7 @@
             "kind": "characters",
             "target_id": "hergar",
             "note": "Her parens",
-            "id": "a476168efb2d"
+            "id": "185a633979b6"
           }
         ],
         "attitudes": [],
@@ -25720,6 +25991,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -25743,7 +26015,7 @@
             "kind": "characters",
             "target_id": "hildegard",
             "note": "His parens",
-            "id": "56a9a79cc573"
+            "id": "28c0aa4ed698"
           }
         ],
         "attitudes": [],
@@ -26006,6 +26278,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -26283,6 +26556,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -26781,6 +27055,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -26804,7 +27079,7 @@
             "kind": "characters",
             "target_id": "sarah",
             "note": "His twin sister",
-            "id": "5cbc5b74e314"
+            "id": "fa6681124e26"
           }
         ],
         "attitudes": [],
@@ -27074,6 +27349,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -27097,7 +27373,7 @@
             "kind": "characters",
             "target_id": "simon",
             "note": "Her twin brother",
-            "id": "3f9dbebc8ab8"
+            "id": "fd298cdf6422"
           }
         ],
         "attitudes": [],
@@ -27351,6 +27627,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -27923,6 +28200,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -28506,6 +28784,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29148,6 +29427,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29344,6 +29624,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29540,6 +29821,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29736,6 +30018,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29932,6 +30215,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30128,6 +30412,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30324,6 +30609,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30520,6 +30806,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30716,6 +31003,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30912,6 +31200,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31108,6 +31397,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31304,6 +31594,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31786,6 +32077,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32239,6 +32531,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32719,6 +33012,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32742,7 +33036,7 @@
             "kind": "places",
             "target_id": "baghdad",
             "note": "Lives among its Jews",
-            "id": "f0ed9844dc85"
+            "id": "c927e3869f8d"
           }
         ],
         "attitudes": [],
@@ -33794,7 +34088,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Independent",
@@ -33804,7 +34099,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cruel to enemies",
@@ -33814,7 +34110,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Loyal (Amber)",
@@ -33824,7 +34121,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -34047,7 +34345,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -34057,7 +34356,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Motherly",
@@ -34067,7 +34367,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Distracted",
@@ -34077,7 +34378,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -34088,7 +34390,7 @@
             "attack": 8,
             "defense": 5,
             "damage": 19,
-            "id": "1b8d8965e8dc"
+            "id": "9ea46c127bc0"
           }
         ],
         "soak": 22,
@@ -34161,7 +34463,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works any non-Ritual Terram effect up to level 50 (the book's rating of 10), at 1 Might point a magnitude. The book has jinn work these with the Islamic Ranges, Durations and Targets.",
-            "id": "c0312379d58a"
+            "id": "53ce96ee8c8a"
           },
           {
             "name": "Dread of the Heights",
@@ -34175,7 +34477,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Fills a crowd with terror, so that it flees or cowers; one person she may merely make wary. CrMe 30 (Base 5, +2 Voice, +1 Diameter, +2 Group), for the book's Fear 10. Fourth Edition: 6 points.",
-            "id": "f4cc0c4c2dda"
+            "id": "f2fef58ecc00"
           },
           {
             "name": "Shape of the Crag",
@@ -34189,7 +34491,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Turns her, or someone she touches, into any lifeless thing, from a pebble to a cliff, up to 14 steps of Size from the true one; she still sees and speaks in that shape, a victim does not. An unwilling victim resists on a Stamina stress roll of 9+. Others notice the disguise only if their Per + Awareness beats her Int + 14. MuCo(Te) 30, for the book's Shapechange to Object 14. Fourth Edition: 6 points.",
-            "id": "6828c7fc0cf8"
+            "id": "45a04c18106b"
           },
           {
             "name": "Strength Beyond Nature",
@@ -34203,7 +34505,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Adds 6 to Strength for one roll.",
-            "id": "0883e1914a7f"
+            "id": "a3a5c89d1e52"
           },
           {
             "name": "Call the Lesser Jinn",
@@ -34217,7 +34519,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Calls from her mountains up to 10 lesser jinn of Might up to 30 each and no more than 100 in all, who come within 10 minutes. They serve as well as they can but shun needless danger, and may turn on a master who mistreats them. The call is Momentary: they make their own way home.",
-            "id": "096cb3e3f395"
+            "id": "866deee097c3"
           },
           {
             "name": "The Jinni's Road",
@@ -34231,7 +34533,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Is at once in any place it has been before. A place it has only heard described, or holds an Arcane Connection to, it reaches if no more than 10 miles off, on Int + 10 + a stress die against 15 (easier with a map or the Connection, harder with a vague account). It may take up to 12 people along. As the Leap of Homecoming, ReCo 35. Fourth Edition: 7 points.",
-            "id": "0b68a02e6333"
+            "id": "4d79a60b6e34"
           }
         ],
         "vis": [
@@ -34239,13 +34541,13 @@
             "pawns": 10,
             "art": "Terram",
             "where": "in her body",
-            "id": "e044e6dd4f8d"
+            "id": "361ad298f964"
           },
           {
             "pawns": 10,
             "art": "Ignem",
             "where": "in her body",
-            "id": "04c97a159778"
+            "id": "859e95796d34"
           }
         ],
         "equipment": "",
@@ -34333,7 +34635,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Miserable",
@@ -34343,7 +34646,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -34353,7 +34657,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -34364,7 +34669,7 @@
             "attack": 11,
             "defense": 12,
             "damage": 10,
-            "id": "2ac082581849"
+            "id": "3653fcf67a6c"
           }
         ],
         "soak": 11,
@@ -34528,7 +34833,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works any non-Ritual Aquam effect up to level 50 (the book's rating of 10), at 1 Might point a magnitude. The book has jinn work these with the Islamic Ranges, Durations and Targets.",
-            "id": "b4bcfc12db67"
+            "id": "8b39ffb0ec5f"
           },
           {
             "name": "Command of Auram",
@@ -34542,7 +34847,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works any non-Ritual Auram effect up to level 50 (the book's rating of 10), at 1 Might point a magnitude. The book has jinn work these with the Islamic Ranges, Durations and Targets.",
-            "id": "3b44794bc8a3"
+            "id": "e985e828318f"
           },
           {
             "name": "Command of Ignem",
@@ -34556,7 +34861,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works any non-Ritual Ignem effect up to level 50 (the book's rating of 10), at 1 Might point a magnitude. Creo Ignem effects reach a magnitude higher and Perdo Ignem ones a magnitude lower, as befits a creature of fire.",
-            "id": "8446c4185d6c"
+            "id": "424dde7911b4"
           },
           {
             "name": "Command of Terram",
@@ -34570,7 +34875,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Works any non-Ritual Terram effect up to level 60 (the book's rating of 12), at 1 Might point a magnitude. The book has jinn work these with the Islamic Ranges, Durations and Targets.",
-            "id": "00e8c332f852"
+            "id": "f731c023a47d"
           },
           {
             "name": "Unseen",
@@ -34584,7 +34889,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "No mortal sense can find him; he may show himself and vanish again at will while it lasts. Second Sight, angels and demons see through it, and magic can find him. As the Veil of Invisibility, PeIm 20, for the book's Invisibility 6. Fourth Edition: 4 points.",
-            "id": "8a413e52af04"
+            "id": "ff3dbc70cf28"
           },
           {
             "name": "Strength Beyond Nature",
@@ -34598,7 +34903,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Adds 2 to Strength for one roll. Once it was 8: his strength has drained with his Might.",
-            "id": "ad6e1d642551"
+            "id": "146844ce0c6c"
           },
           {
             "name": "Call the Lesser Jinn",
@@ -34612,7 +34917,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Calls to his side up to 12 lesser jinn of Might up to 7 each and no more than 120 in all, who come within 8 minutes. They serve as well as they can but shun needless danger, and may turn on a master who mistreats them. The call is Momentary: they make their own way home.",
-            "id": "9173e2311af7"
+            "id": "ebd0a7265dcd"
           },
           {
             "name": "The Jinni's Road",
@@ -34626,7 +34931,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Is at once in any place it has been before. A place it has only heard described, or holds an Arcane Connection to, it reaches if no more than 12 miles off, on Int + 12 + a stress die against 15 (easier with a map or the Connection, harder with a vague account). It may take up to 3 people along. As the Leap of Homecoming, ReCo 35. Fourth Edition: 7 points.",
-            "id": "0022e7f5094e"
+            "id": "64789a944eae"
           }
         ],
         "vis": [
@@ -34634,7 +34939,7 @@
             "pawns": 15,
             "art": "Ignem",
             "where": "in his body",
-            "id": "f82e8a9b43ae"
+            "id": "cdcb381dc305"
           }
         ],
         "equipment": "",
@@ -34652,13 +34957,17 @@
             "title": "Freeing the Servant of the Lamp",
             "text": "Someone who meets the conditions of his release can free him from the lamp, and only he knows what they are. Freed, he could be a lasting friend; refused, he makes his holders' lives a misery.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "0539a8a7f1ef",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The book leaves the conditions of his release to the storyguide, and says they are hard.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "4f5ac60584ac",
+            "part_of": []
           }
         ],
         "known": true,
@@ -34743,7 +35052,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Brave",
@@ -34753,7 +35063,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Evil",
@@ -34763,7 +35074,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -34774,7 +35086,7 @@
             "attack": 13,
             "defense": 12,
             "damage": 5,
-            "id": "f3bb927fb3cc"
+            "id": "a8a3f160a8c1"
           },
           {
             "name": "Long sword",
@@ -34782,7 +35094,7 @@
             "attack": 17,
             "defense": 13,
             "damage": 11,
-            "id": "53b2cdeb0ce8"
+            "id": "ab56363e8d4f"
           },
           {
             "name": "Long sword and round shield",
@@ -34790,7 +35102,7 @@
             "attack": 17,
             "defense": 15,
             "damage": 11,
-            "id": "bf5bf3c5492f"
+            "id": "9a8087ec13cf"
           }
         ],
         "soak": 10,
@@ -34863,7 +35175,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Stirs anger in someone near him, adding 1 to rolls on a trait of anger; he may hold the power for several passions. The book's Psychomachia (Anger) 3.",
-            "id": "4ae95e1454c0"
+            "id": "e5d5dccf385b"
           },
           {
             "name": "Beast Shape",
@@ -34877,7 +35189,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Takes the shape of any living thing, a man among them, within 4 steps of his own Size, keeping his speech; to see through a human disguise others must beat his Int + 4 with Per + Awareness. MuCo(An) 20 (Base 10, +2 Sun), for the book's Shapechange to Animal 4; worked on another (Touch, +5 levels and 1 more Might) it allows a Stamina stress roll of 9+.",
-            "id": "f67422cfb9e8"
+            "id": "1aa90dbf8e19"
           },
           {
             "name": "Ghul's Quickness",
@@ -34891,7 +35203,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Adds 2 to Dexterity or 1 to Quickness for one roll.",
-            "id": "61c0b8ad5217"
+            "id": "132c61021c97"
           },
           {
             "name": "The Second Blow",
@@ -34905,7 +35217,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "His own power, the ghul's legend made real: after he calls on it, the next blow that wounds him undoes, instead, the wounds of the last blow that struck him. It lasts for that one blow. The book allowed it twice a day; now each use costs its Might.",
-            "id": "92c823ba4db8"
+            "id": "f47f83f02d7e"
           }
         ],
         "vis": [
@@ -34913,19 +35225,19 @@
             "pawns": 3,
             "art": "Ignem",
             "where": "in his body",
-            "id": "d0599aa26333"
+            "id": "9045f53cb860"
           },
           {
             "pawns": 2,
             "art": "Terram",
             "where": "in his sword",
-            "id": "8870a8c5c731"
+            "id": "aa1369cc2b84"
           },
           {
             "pawns": 2,
             "art": "Herbam",
             "where": "in his shield",
-            "id": "955cfbc6d89f"
+            "id": "108f17638530"
           }
         ],
         "equipment": "Long sword, round shield, partial chain mail.",
@@ -34943,7 +35255,9 @@
             "title": "Al-Qatil among the grogs",
             "text": "He can pass as an ordinary soldier among a covenant's grogs, where he sows quarrels until they are ripe for mutiny.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "bad503836808",
+            "part_of": []
           }
         ],
         "known": true,
@@ -34993,7 +35307,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -35004,7 +35319,7 @@
             "attack": 11,
             "defense": 11,
             "damage": 5,
-            "id": "baee7cdd8e26"
+            "id": "3daef407024f"
           },
           {
             "name": "Grapple (the spiked embrace)",
@@ -35012,7 +35327,7 @@
             "attack": 11,
             "defense": 11,
             "damage": null,
-            "id": "9fd74910a850"
+            "id": "bcd38971bf9e"
           }
         ],
         "soak": 8,
@@ -35064,7 +35379,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Each time she asks something of her victim, he must make a Stamina roll of 12+ or do it unquestioning; a cynic may add to the roll and a kindly soul take away. She asks for a drink first, and then to be held. ReMe 30 at 2 Might points, as the book prices it.",
-            "id": "d0af5a514ff2"
+            "id": "3acde9ae5c41"
           }
         ],
         "vis": [
@@ -35072,7 +35387,7 @@
             "pawns": 2,
             "art": "Mentem",
             "where": "in her larynx",
-            "id": "94e94e50545b"
+            "id": "c5a48f04deda"
           }
         ],
         "equipment": "",
@@ -35090,7 +35405,9 @@
             "title": "Naddaha's victims",
             "text": "She throws what is left of her victims into the nearest river, so the bodies drift downstream from her well.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "8beb2487b341",
+            "part_of": []
           }
         ],
         "known": true,
@@ -35165,7 +35482,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Independent",
@@ -35175,7 +35493,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Cruel to enemies",
@@ -35185,7 +35504,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -35196,7 +35516,7 @@
             "attack": 13,
             "defense": 17,
             "damage": -1,
-            "id": "bd3152af8d73"
+            "id": "a0b7ea1e219d"
           }
         ],
         "soak": 1,
@@ -35248,19 +35568,19 @@
             "pawns": 1,
             "art": "Animal",
             "where": "in his left eye",
-            "id": "7dc3fa42d36e"
+            "id": "90555a85939a"
           },
           {
             "pawns": 1,
             "art": "Animal",
             "where": "in his right eye",
-            "id": "b623a535feea"
+            "id": "2b5d0d509e4b"
           },
           {
             "pawns": 1,
             "art": "Animal",
             "where": "in his brain",
-            "id": "eb278f76447f"
+            "id": "e760de688431"
           }
         ],
         "equipment": "",
@@ -35928,6 +36248,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36124,6 +36445,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36147,7 +36469,7 @@
           "kind": "places",
           "target_id": "baghdad",
           "note": "Lives among its Jews",
-          "id": "f0ed9844dc85"
+          "id": "c927e3869f8d"
         }
       ],
       "attitudes": [],
@@ -36327,6 +36649,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36350,7 +36673,7 @@
           "kind": "characters",
           "target_id": "aurora_borealis",
           "note": "Came to the Levant with her",
-          "id": "33b04f7993d6"
+          "id": "0ec7eaf09b9b"
         }
       ],
       "attitudes": [],
@@ -36530,6 +36853,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36726,6 +37050,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36746,13 +37071,17 @@
           "title": "Whether Fade lives",
           "text": "He may be dead, killed by the jinn who now pretend he lives.",
           "revealed_year": null,
-          "revealed_season": ""
+          "revealed_season": "",
+          "id": "0f5bae635248",
+          "part_of": []
         },
         {
           "title": "Fade in his age",
           "text": "If Fade lives, he is mostly senile and near Final Twilight.",
           "revealed_year": null,
-          "revealed_season": ""
+          "revealed_season": "",
+          "id": "6b0e973b8d3e",
+          "part_of": []
         }
       ],
       "known": true,
@@ -36762,7 +37091,7 @@
           "kind": "characters",
           "target_id": "wraith",
           "note": "His wife",
-          "id": "0186c2a7e1d1"
+          "id": "812aab40d6bd"
         }
       ],
       "attitudes": [],
@@ -36942,6 +37271,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36962,13 +37292,17 @@
           "title": "Whether Wraith lives",
           "text": "She may be dead, killed by the jinn who now pretend she lives.",
           "revealed_year": null,
-          "revealed_season": ""
+          "revealed_season": "",
+          "id": "acd6425af0ce",
+          "part_of": []
         },
         {
           "title": "Wraith in her age",
           "text": "If Wraith lives, she is mostly senile and near Final Twilight.",
           "revealed_year": null,
-          "revealed_season": ""
+          "revealed_season": "",
+          "id": "dc341e4d7bfe",
+          "part_of": []
         }
       ],
       "known": true,
@@ -36978,7 +37312,7 @@
           "kind": "characters",
           "target_id": "fade",
           "note": "Her husband",
-          "id": "d35e5f9a7416"
+          "id": "11b9da90c6bc"
         }
       ],
       "attitudes": [],
@@ -37158,6 +37492,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37354,6 +37689,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37550,6 +37886,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37746,6 +38083,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37942,6 +38280,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37965,7 +38304,7 @@
           "kind": "characters",
           "target_id": "leo",
           "note": "His firm friend",
-          "id": "8f227a59b9d9"
+          "id": "82bdfd0be5c7"
         }
       ],
       "attitudes": [],
@@ -38145,6 +38484,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38168,7 +38508,7 @@
           "kind": "characters",
           "target_id": "tiberius",
           "note": "His firm friend",
-          "id": "0428440f2a96"
+          "id": "037f409b0155"
         }
       ],
       "attitudes": [],
@@ -38348,6 +38688,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38544,6 +38885,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38740,6 +39082,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38936,6 +39279,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39132,6 +39476,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39328,6 +39673,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39524,6 +39870,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39547,7 +39894,7 @@
           "kind": "characters",
           "target_id": "hergar",
           "note": "Her parens",
-          "id": "a476168efb2d"
+          "id": "185a633979b6"
         }
       ],
       "attitudes": [],
@@ -39727,6 +40074,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39750,7 +40098,7 @@
           "kind": "characters",
           "target_id": "hildegard",
           "note": "His parens",
-          "id": "56a9a79cc573"
+          "id": "28c0aa4ed698"
         }
       ],
       "attitudes": [],
@@ -39930,6 +40278,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40126,6 +40475,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40322,6 +40672,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40345,7 +40696,7 @@
           "kind": "characters",
           "target_id": "sarah",
           "note": "His twin sister",
-          "id": "5cbc5b74e314"
+          "id": "fa6681124e26"
         }
       ],
       "attitudes": [],
@@ -40525,6 +40876,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40548,7 +40900,7 @@
           "kind": "characters",
           "target_id": "simon",
           "note": "Her twin brother",
-          "id": "3f9dbebc8ab8"
+          "id": "fd298cdf6422"
         }
       ],
       "attitudes": [],
@@ -40728,6 +41080,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40924,6 +41277,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41120,6 +41474,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41316,6 +41671,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41512,6 +41868,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41708,6 +42065,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,

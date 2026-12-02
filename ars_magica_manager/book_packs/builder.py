@@ -22,7 +22,7 @@ from dataclasses import replace
 from functools import cache
 from typing import Any
 
-from .. import catalog, sourcebooks, storage
+from .. import catalog, sourcebooks, storage, stories
 from .. import tombs as tomb_rules
 from ..arms import Arms
 from ..arts import ART_LOOKUP
@@ -276,6 +276,24 @@ def dormant(threat: Neighbour) -> Neighbour:
     """Mark a threat as not yet begun: More, Begin This Story starts it."""
     threat.details[DORMANT] = True
     return threat
+
+
+def settle_stories(saga: Saga) -> None:
+    """Each story as the app keeps one, once the parts are built: the
+    place it plays out in and the faction behind it are records it
+    Involves (a story is neither placed nor ruled), and a lead typed as
+    the name of exactly one record becomes that record."""
+    for story in saga.neighbours:
+        if not stories.is_story(story):
+            continue
+        if story.place_id:
+            stories.involve(story, "places", story.place_id)
+            story.place_id, story.place_level = None, 0
+        behind = saga.neighbour(story.answers_to)
+        if behind is not None:
+            stories.involve_record(story, behind)
+        story.answers_to = None
+        stories.link_typed_lead(saga, story)
 
 
 #: The Divine aura over most of a town or city, and of a village (Definitive

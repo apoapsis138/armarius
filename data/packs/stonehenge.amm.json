@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.15.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Heirs to Merlin: the Stonehenge Tribunal",
   "from_saga": "Heirs to Merlin: the Stonehenge Tribunal",
@@ -126,7 +126,9 @@
             "title": "The Wild Hunt in the caves",
             "text": "The Wild Hunt is sealed in iron-bound caves near Blackthorn, where Flumen of Tremere led it in 1154; its cries went on for weeks and have stopped, and no one has seen it since.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "c30eec25a5e2",
+            "part_of": []
           }
         ],
         "known": true,
@@ -355,13 +357,17 @@
             "title": "The Robes of Dusty Dawn",
             "text": "The Robes of Dusty Dawn, the Columbae's gift to Pralix and the sign of the Primacy, lie mostly crumpled on the floor or over a chair at Cad Gadu: Ebroin finds them stifling.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "d030496ef7a1",
+            "part_of": []
           },
           {
             "title": "Ebroin's old loyalty",
             "text": "Ebroin is an orbus, and may still be loyal to the Primus of his former House (Houses of Hermes: Societates p. 103).",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "e6e8decd9c49",
+            "part_of": []
           }
         ],
         "known": true,
@@ -1012,7 +1018,7 @@
             "kind": "places",
             "target_id": "wilton",
             "note": "Its village",
-            "id": "a7264e03615d"
+            "id": "15b526f46045"
           }
         ],
         "unnamed_magi": 0,
@@ -1072,21 +1078,21 @@
             "year": 1208,
             "says": "No covenant may put more than a reasonable amount of magically made silver into circulation in a year: two pounds for each resident, magus or mundane. Blackthorn, Burnham, Voluntas and others had made so much silver late last century that its value halved in twenty years; the Tribunal judged it interference with the mundanes. A move to punish those responsible failed easily. Gold, not used as coin in England, is not covered, but magi now know that making too much of a thing lowers its worth.",
             "case_id": "",
-            "id": "6b214a430267"
+            "id": "bb7c05e274a7"
           },
           {
             "title": "The Praeco",
             "year": null,
             "says": "Immanola, Prima of Ex Miscellanea and then the eldest magus, was barred from the office as likely to favour her own House, at Blackthorn's urging; Talion of Blackthorn has held it since, and the Tribunal meets at Blackthorn. The other covenants dislike it, but none has acted.",
             "case_id": "",
-            "id": "7d5fd755f6d6"
+            "id": "30cc4b375b5d"
           },
           {
             "title": "The meeting a year late",
             "year": 1201,
             "says": "The Tribunal meets a year after the rest of the Order, from the quorate meeting of 1201.",
             "case_id": "",
-            "id": "b166f570b976"
+            "id": "88fa464e3226"
           }
         ],
         "treasury": [],
@@ -1098,7 +1104,7 @@
             "details": "After the war on Damhan-Allaidh, Pralix founds the Ordo Miscellanea at Cad Gadu in North Wales.",
             "changes": [],
             "margin": "",
-            "id": "fffbc1bd4d7a"
+            "id": "b10449640533"
           },
           {
             "year": 817,
@@ -1107,7 +1113,7 @@
             "details": "The Ordo Miscellanea joins the Order as House Ex Miscellanea, and the Stonehenge Tribunal is born. The Nameless Covenant of House Diedne is founded on Anglesey.",
             "changes": [],
             "margin": "",
-            "id": "fd5d9394018a"
+            "id": "eda82906abaa"
           },
           {
             "year": 818,
@@ -1116,7 +1122,7 @@
             "details": "Magi of House Tremere found Blackthorn in the Black Mountains of south Wales.",
             "changes": [],
             "margin": "",
-            "id": "222c68fc4f38"
+            "id": "cf2f3081be5d"
           },
           {
             "year": 820,
@@ -1125,7 +1131,7 @@
             "details": "Flavia of Jerbiton founds Rosalba in the Yorkshire Dales.",
             "changes": [],
             "margin": "",
-            "id": "64d5e13d1ce0"
+            "id": "d0a879243a44"
           },
           {
             "year": 821,
@@ -1134,7 +1140,7 @@
             "details": "Concordia, an attempt to weld the traditions of Ex Miscellanea together, is founded in the Lake District; it falls apart from its own tensions in 823.",
             "changes": [],
             "margin": "",
-            "id": "35142d59ae5c"
+            "id": "7efa57af521f"
           },
           {
             "year": 852,
@@ -1143,7 +1149,7 @@
             "details": "A covenant in a Roman fort on Hadrian's Wall, which lasts until 1030 or 1031 and then vanishes without trace.",
             "changes": [],
             "margin": "",
-            "id": "cfd38de72a69"
+            "id": "4a0f0f3fded3"
           },
           {
             "year": 863,
@@ -1152,7 +1158,7 @@
             "details": "Pralix disappears returning from a visit to her old domus magna (Houses of Hermes: Societates).",
             "changes": [],
             "margin": "",
-            "id": "936746edb085"
+            "id": "ff2e93bead0f"
           },
           {
             "year": 866,
@@ -1161,7 +1167,7 @@
             "details": "A covenant on the Isle of Man that lasts six months.",
             "changes": [],
             "margin": "",
-            "id": "f9083f44549d"
+            "id": "045827cc17b9"
           },
           {
             "year": 873,
@@ -1170,7 +1176,7 @@
             "details": "Diana of Tremere of Blackthorn and William of Jerbiton of Rosalba fight a Wizard's War.",
             "changes": [],
             "margin": "",
-            "id": "80de735981c1"
+            "id": "d5e9f4e3bf35"
           },
           {
             "year": 875,
@@ -1179,7 +1185,7 @@
             "details": "A covenant in north Cornwall, which lasts until 931: Tytalus diabolism is found there, and King Athelstan destroys it.",
             "changes": [],
             "margin": "",
-            "id": "54c3cbd29b63"
+            "id": "bb2c84d93684"
           },
           {
             "year": 893,
@@ -1188,7 +1194,7 @@
             "details": "Newly Gauntleted magi found Occulta in the East Anglian fens; it fails to find resources and collapses in 897, its magi joining other covenants.",
             "changes": [],
             "margin": "",
-            "id": "0082009466e4"
+            "id": "8e4bfad59c4a"
           },
           {
             "year": 896,
@@ -1197,7 +1203,7 @@
             "details": "A covenant in London, which lasts until about 952.",
             "changes": [],
             "margin": "",
-            "id": "5c4a059a7f99"
+            "id": "f67bf2294b73"
           },
           {
             "year": 899,
@@ -1206,7 +1212,7 @@
             "details": "Blackthorn destroys Rosalba; its ruins are lost, and their defences are still active.",
             "changes": [],
             "margin": "",
-            "id": "d4ae68d354c8"
+            "id": "428c96ad2a38"
           },
           {
             "year": 915,
@@ -1215,7 +1221,7 @@
             "details": "An undistinguished covenant in the Pennines that never has much of a summer and dies in 1100, unable to recruit.",
             "changes": [],
             "margin": "",
-            "id": "5cbf61c5415c"
+            "id": "fb71d7e79e1a"
           },
           {
             "year": 938,
@@ -1224,7 +1230,7 @@
             "details": "A second covenant on the Isle of Man, destroyed within a year.",
             "changes": [],
             "margin": "",
-            "id": "9e91d2d46cc1"
+            "id": "925d33dcdc04"
           },
           {
             "year": 946,
@@ -1233,7 +1239,7 @@
             "details": "A covenant in Kent, destroyed by House Diedne in 1008.",
             "changes": [],
             "margin": "",
-            "id": "bf28e2f6362d"
+            "id": "8895dc487d51"
           },
           {
             "year": 984,
@@ -1242,7 +1248,7 @@
             "details": "Magi of House Flambeau found Ungulus, \"the Claw\", in the Lake District.",
             "changes": [],
             "margin": "",
-            "id": "314c52d4e737"
+            "id": "8002f440fa1e"
           },
           {
             "year": 998,
@@ -1251,7 +1257,7 @@
             "details": "An early victim of the Schism War, too poor to repel a Diedne assault in 1003.",
             "changes": [],
             "margin": "",
-            "id": "89b4d8d80e1a"
+            "id": "2d95e21e2749"
           },
           {
             "year": 1011,
@@ -1260,7 +1266,7 @@
             "details": "The Diedne covenant on Anglesey falls in the Schism War; its records are struck from the Code.",
             "changes": [],
             "margin": "",
-            "id": "27ce7af45128"
+            "id": "2838a3a09a5c"
           },
           {
             "year": 1014,
@@ -1269,7 +1275,7 @@
             "details": "A covenant in caves near Blackthorn, which lasts until 1062.",
             "changes": [],
             "margin": "",
-            "id": "4a7323049bee"
+            "id": "54b76aff4102"
           },
           {
             "year": 1025,
@@ -1278,7 +1284,7 @@
             "details": "A Criamon covenant on the Isles of Scilly, destroyed in a storm in 1163.",
             "changes": [],
             "margin": "",
-            "id": "98b58f057c87"
+            "id": "81b2887e2f75"
           },
           {
             "year": 1060,
@@ -1287,7 +1293,7 @@
             "details": "Gruffydd ap Llewelyn, who besieged Blackthorn from 1058 to 1062, sacks Cad Gadu; Diedne were suspected, though it is now thought coincidence. Cad Gadu is refounded in its regio's higher levels in 1065.",
             "changes": [],
             "margin": "",
-            "id": "9438c1dcf785"
+            "id": "2bc108233fbc"
           },
           {
             "year": 1062,
@@ -1296,7 +1302,7 @@
             "details": "Blackthorn takes Tagelyn's caves and moves into them; Tagelyn's survivors flee to Hibernia and found Ashenrise.",
             "changes": [],
             "margin": "",
-            "id": "a8743b6b8256"
+            "id": "a962c1a58bcf"
           },
           {
             "year": 1066,
@@ -1305,7 +1311,7 @@
             "details": "Founded in the East Anglian fens to drive William the Conqueror from England; it breaks the Code so blatantly that it is Marched whole and destroyed in 1068.",
             "changes": [],
             "margin": "",
-            "id": "eaa177253c85"
+            "id": "98c814c85379"
           },
           {
             "year": 1083,
@@ -1314,7 +1320,7 @@
             "details": "Norman magi found Voluntas in the north.",
             "changes": [],
             "margin": "",
-            "id": "01cc19a11bbf"
+            "id": "87015fb01a52"
           },
           {
             "year": 1100,
@@ -1323,7 +1329,7 @@
             "details": "Blackthorn claims Lux Draconis's property, the start of its enmity with Voluntas.",
             "changes": [],
             "margin": "",
-            "id": "ad837f916b7b"
+            "id": "e016a2713c7f"
           },
           {
             "year": 1104,
@@ -1332,7 +1338,7 @@
             "details": "A covenant on the North York Moors, which lasts until 1107.",
             "changes": [],
             "margin": "",
-            "id": "bfc9cecc0e9f"
+            "id": "cce6f10ae6e2"
           },
           {
             "year": 1111,
@@ -1341,7 +1347,7 @@
             "details": "A covenant in a cave under Salisbury Plain, which disintegrates in 1187.",
             "changes": [],
             "margin": "",
-            "id": "aafc1ae4a4e2"
+            "id": "13c2636b497c"
           },
           {
             "year": 1133,
@@ -1350,7 +1356,7 @@
             "details": "Nature magi found Natura Antiqua in the East Anglian fens; Geoffrey de Mandeville destroys it in the civil war, in 1143.",
             "changes": [],
             "margin": "",
-            "id": "06661cdb7803"
+            "id": "d505b8529156"
           },
           {
             "year": 1141,
@@ -1359,7 +1365,7 @@
             "details": "Burnham is founded in the far north-east, with a grant of immunity from King Stephen.",
             "changes": [],
             "margin": "",
-            "id": "e30461c9f53a"
+            "id": "ec196b6a486b"
           },
           {
             "year": 1151,
@@ -1368,7 +1374,7 @@
             "details": "The wandering covenant Semitae first appears at a meeting, led by Gerfallon of Criamon.",
             "changes": [],
             "margin": "",
-            "id": "f4350f6e75bc"
+            "id": "8b7fb6ee79c4"
           },
           {
             "year": 1154,
@@ -1377,7 +1383,7 @@
             "details": "Flumen of Tremere of Blackthorn leads the Wild Hunt into iron-bound caves near Blackthorn and shuts it in.",
             "changes": [],
             "margin": "",
-            "id": "632cdbe50ca4"
+            "id": "b56745dc484a"
           },
           {
             "year": 1160,
@@ -1386,7 +1392,7 @@
             "details": "A third try at a Manx covenant, destroyed by a dragon within six months; one magus is let go home with the message, \"Don't come back.\"",
             "changes": [],
             "margin": "",
-            "id": "38857704517a"
+            "id": "4baef7f2060a"
           },
           {
             "year": 1182,
@@ -1395,7 +1401,7 @@
             "details": "Jerbiton magi found Schola Pythagoranis at Cambridge.",
             "changes": [],
             "margin": "",
-            "id": "0cead69c5c0c"
+            "id": "3ecd21c088b5"
           },
           {
             "year": 1187,
@@ -1404,7 +1410,7 @@
             "details": "Flumen of Blackthorn passes into Final Twilight, and his filia Goliard takes his place; Magnantrum falls apart the same year.",
             "changes": [],
             "margin": "",
-            "id": "8cb0ab1bf95e"
+            "id": "413e3ba9d1ce"
           },
           {
             "year": 1194,
@@ -1413,7 +1419,7 @@
             "details": "Blackthorn hosts, Voluntas and Burnham stay away and Semitae cannot be found: the meeting is not quorate, and Stonehenge sends no one to the Grand Tribunal of 1195.",
             "changes": [],
             "margin": "",
-            "id": "835bf420fa6a"
+            "id": "0ff248c24e25"
           },
           {
             "year": 1195,
@@ -1422,7 +1428,7 @@
             "details": "Trutina the Quaesitor joins Burnham, and attends every meeting after.",
             "changes": [],
             "margin": "",
-            "id": "39a0d8735084"
+            "id": "a0891590ec38"
           },
           {
             "year": 1200,
@@ -1431,7 +1437,7 @@
             "details": "No one attends the meeting of 1200.",
             "changes": [],
             "margin": "",
-            "id": "67f66fbe2de8"
+            "id": "fa0dc182bb97"
           },
           {
             "year": 1201,
@@ -1440,7 +1446,7 @@
             "details": "Maximianus of Bonisagus founds Nigrasaxa; with Voluntas, Schola Pythagoranis and Ungulus he calls a second meeting, quorate, at Blackthorn. The Tribunal meets a year late from now on, and the Redcaps' network is reorganised.",
             "changes": [],
             "margin": "",
-            "id": "6abb49a09638"
+            "id": "5557009e81a3"
           },
           {
             "year": 1208,
@@ -1449,7 +1455,7 @@
             "details": "The meeting rules that no covenant may circulate more than two pounds of magical silver a resident a year.",
             "changes": [],
             "margin": "",
-            "id": "62f8c4322374"
+            "id": "16e7abba378a"
           },
           {
             "year": 1210,
@@ -1458,7 +1464,7 @@
             "details": "Stephen Eruditus of Jerbiton founds Libellus with six young magi.",
             "changes": [],
             "margin": "",
-            "id": "fff6183bb82d"
+            "id": "3a659a4cca5e"
           },
           {
             "year": 1216,
@@ -1467,7 +1473,7 @@
             "details": "Immanola, who has sat twelve years gazing into a pool at Cad Gadu, is declared to have entered Final Twilight; House Ex Miscellanea elects Ebroin Primus (Houses of Hermes: Societates).",
             "changes": [],
             "margin": "",
-            "id": "375b0caf5a2f"
+            "id": "26f23e598ea0"
           },
           {
             "year": 1220,
@@ -1476,7 +1482,7 @@
             "details": "William Fireheart of Flambeau, of Ungulus, loses a Wizard's War to a magus of Fudarus in the Normandy Tribunal, ending Ungulus's line of Flambeau magi.",
             "changes": [],
             "margin": "",
-            "id": "734b37fc47a2"
+            "id": "2b51552adb38"
           }
         ],
         "package_data": {},
@@ -1486,13 +1492,17 @@
             "title": "Blackthorn and diabolism",
             "text": "Blackthorn has faced charges of diabolism for generations; nothing has ever been proved, and the charge may be raised to distract from another, or may be true.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "685b88976b5e",
+            "part_of": []
           },
           {
             "title": "Burnham's purpose",
             "text": "Burnham's purpose is unknown to everyone outside it, and every covenant has its own theory.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "7b543be7e06a",
+            "part_of": []
           }
         ],
         "storyguide_id": "",
@@ -4136,7 +4146,7 @@
             "kind": "places",
             "target_id": "the_harbour_of_exeter",
             "note": "Its harbour",
-            "id": "8d16abc362e1"
+            "id": "2b9e4bcd5a8e"
           }
         ],
         "arms": {},
@@ -4337,7 +4347,7 @@
             "kind": "characters",
             "target_id": "berechiah_ben_natronai_hanakdan",
             "note": "A natural magician",
-            "id": "93d5098c6f5b"
+            "id": "c51983f3e59a"
           }
         ],
         "arms": {},
@@ -4348,17 +4358,18 @@
       {
         "id": "the_island_of_cad_gadu",
         "name": "The Island of Cad Gadu",
-        "kind": "threat",
+        "kind": "story",
         "summary": "The mundane island of Cad Gadu belongs in Welsh law to Gwrhyr of the Columbae, who has no sons but many male kin. His kindred, who dislike him and his adopted filius Culhwch, will not let the land pass to Culhwch; when Gwrhyr dies they will claim it and evict the magi, with the law on their side. Immanola neglected it, and no one has told Ebroin, Gwrhyr sitting on his Council.\n\nThe kindred, suspicious of his great age and his name as a sorcerer, have brought him to the notice of the Prince of Gwynedd, who wants to meet this seemingly immortal Welshman. A court date is set; if Gwrhyr does not appear to be examined, the land goes to his heirs.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_isle_of_cad_gadu",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Gwrhyr's kindred, and Llywelyn's court",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Gwrhyr's kindred, and Llywelyn's court",
           "position": 1,
           "stages": [
             {
@@ -4380,25 +4391,31 @@
             "kind": "characters",
             "target_id": "gwrhyr",
             "note": "The island's owner",
-            "id": "91dd8764fc33"
+            "id": "4031c622eed0"
           },
           {
             "kind": "characters",
             "target_id": "culhwch",
             "note": "His adopted filius",
-            "id": "500f10aa5e65"
+            "id": "a6145474207c"
           },
           {
             "kind": "characters",
             "target_id": "ebroin",
             "note": "Not yet told",
-            "id": "8ece32bc8478"
+            "id": "b8fa53cd713e"
           },
           {
             "kind": "covenants",
             "target_id": "cad_gadu",
             "note": "The covenant at risk",
-            "id": "59b567ee1433"
+            "id": "79747d1d15df"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_isle_of_cad_gadu",
+            "note": "",
+            "id": "a33656d780f6"
           }
         ],
         "arms": {},
@@ -4409,17 +4426,18 @@
       {
         "id": "voluntas_against_ungulus",
         "name": "Voluntas against Ungulus",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Voluntas, seeing Ungulus weak, is encroaching on its lands. Ungulus is not quite dead, and may fight back; and when it falls, the Tribunal expects a feeding frenzy over its treasures.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_tower_of_ungulus",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Voluntas",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "covenants:voluntas",
           "position": 1,
           "stages": []
         },
@@ -4430,13 +4448,19 @@
             "kind": "covenants",
             "target_id": "voluntas",
             "note": "Encroaching",
-            "id": "05d97941acdc"
+            "id": "97a4f0373e49"
           },
           {
             "kind": "covenants",
             "target_id": "ungulus",
             "note": "The covenant at risk",
-            "id": "623717f28a78"
+            "id": "e8a44e45d2f1"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_tower_of_ungulus",
+            "note": "",
+            "id": "ca1335300948"
           }
         ],
         "arms": {},
@@ -4447,17 +4471,18 @@
       {
         "id": "the_eastern_covenants_vis",
         "name": "The Eastern Covenants' Vis",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Schola Pythagoranis, Libellus and Nigrasaxa lie in one small region and face a shortage of vis there, whatever the Tribunal at large has; their quarrel over sources grows as Schola seeks outpost laboratories in magic auras. All three were of the old bloc against Blackthorn, so it has not come to open conflict yet. Across the Tribunal the plough is taking land where vis grew.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "england",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Want",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Want",
           "position": 1,
           "stages": []
         },
@@ -4468,19 +4493,25 @@
             "kind": "covenants",
             "target_id": "schola_pythagoranis",
             "note": "One of the three",
-            "id": "244cf5fb19f9"
+            "id": "e387b6b496f9"
           },
           {
             "kind": "covenants",
             "target_id": "libellus",
             "note": "One of the three",
-            "id": "a176930b4661"
+            "id": "6a72251629c6"
           },
           {
             "kind": "covenants",
             "target_id": "nigrasaxa",
             "note": "One of the three",
-            "id": "8a0edc5105f2"
+            "id": "d30e817670d7"
+          },
+          {
+            "kind": "places",
+            "target_id": "england",
+            "note": "",
+            "id": "98ea37db9fc1"
           }
         ],
         "arms": {},
@@ -4491,17 +4522,18 @@
       {
         "id": "schola_pythagoranis_and_the_world",
         "name": "Schola Pythagoranis and the World",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Schola Pythagoranis is deep in mundane affairs, perhaps beyond the Code. Its House supports it, and the Jerbitons who speak for Voluntas and Libellus have shielded it from censure so far; it is on good terms with the town, and a covenant in the middle of a city is hard to March. How long that lasts is unclear.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_school_of_pythagoras",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The Code",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The Code",
           "position": 1,
           "stages": []
         },
@@ -4512,7 +4544,13 @@
             "kind": "covenants",
             "target_id": "schola_pythagoranis",
             "note": "The covenant",
-            "id": "139a42698ae3"
+            "id": "f0cf0e291ae4"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_school_of_pythagoras",
+            "note": "",
+            "id": "c34d1c087e34"
           }
         ],
         "arms": {},
@@ -4523,17 +4561,18 @@
       {
         "id": "nicola_de_hay_and_the_earl_of_salisbury",
         "name": "Nicola de Hay and the Earl of Salisbury",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Nicola de Hay, constable of Lincoln castle and arguably its sheriff, disputes both with William Longespee, earl of Salisbury, who seized the castle in 1219 and lost it to her and Falkes de Br\u00e9aut\u00e9. He is still sheriff and tries to win the castle back by bribery or force; she presses to win back the shrievalty.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "lincoln",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "William Longespee, earl of Salisbury",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "William Longespee, earl of Salisbury",
           "position": 1,
           "stages": []
         },
@@ -4544,19 +4583,25 @@
             "kind": "neighbours",
             "target_id": "nicola_de_hay",
             "note": "A party",
-            "id": "cd0547e16cf3"
+            "id": "b351f5f20223"
           },
           {
             "kind": "neighbours",
             "target_id": "william_longespee_earl_of_salisbury",
             "note": "A party",
-            "id": "302e43d4b2ea"
+            "id": "e633271282e9"
           },
           {
             "kind": "neighbours",
             "target_id": "falkes_de_br_aut",
             "note": "A party",
-            "id": "f89ba2d7304c"
+            "id": "2329fa9186c3"
+          },
+          {
+            "kind": "places",
+            "target_id": "lincoln",
+            "note": "",
+            "id": "699e846aff91"
           }
         ],
         "arms": {},
@@ -4567,17 +4612,18 @@
       {
         "id": "ashenrise_s_revenge",
         "name": "Ashenrise's Revenge",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Ashenrise, in the Hibernian Tribunal, was founded by the magi of Tagelyn when Blackthorn drove them out in 1062. They have not forgotten, and Blackthorn's weakness now may be their chance.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_caves_of_blackthorn",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Ashenrise",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Ashenrise",
           "position": 0,
           "stages": [],
           "dormant": true
@@ -4589,7 +4635,13 @@
             "kind": "covenants",
             "target_id": "blackthorn",
             "note": "Its target",
-            "id": "feccbbf73f8c"
+            "id": "cd528aad28c9"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_caves_of_blackthorn",
+            "note": "",
+            "id": "73cb1bf8976b"
           }
         ],
         "arms": {},
@@ -4600,24 +4652,32 @@
       {
         "id": "immanola_s_prophecy",
         "name": "Immanola's Prophecy",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Soon after she claimed the Robes of Dusty Dawn, Immanola sent word to every magus of her House that the Order was about to end, and told them to come to Stonehenge to save what they could. It seemed never to come true, and her name sank; she waited patiently, sat twelve years gazing into a pool at Cad Gadu, and was declared in Final Twilight in 1216. Her doom has not been withdrawn.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_isle_of_cad_gadu",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Whatever she foresaw",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Whatever she foresaw",
           "position": 0,
           "stages": [],
           "dormant": true
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_isle_of_cad_gadu",
+            "note": "",
+            "id": "f8876003b02b"
+          }
+        ],
         "arms": {},
         "secrets": [],
         "known": true,
@@ -4626,17 +4686,18 @@
       {
         "id": "blackthorn_s_diabolism",
         "name": "Blackthorn's Diabolism",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Blackthorn has faced charges of diabolism many times; nothing has been proved. The charge could be raised to distract from another covenant's trouble, or it could be true, which would shake the Tribunal.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_caves_of_blackthorn",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Unknown",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Unknown",
           "position": 0,
           "stages": [],
           "dormant": true
@@ -4648,7 +4709,13 @@
             "kind": "covenants",
             "target_id": "blackthorn",
             "note": "The accused",
-            "id": "85f0c80bb1d4"
+            "id": "5b5082f59103"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_caves_of_blackthorn",
+            "note": "",
+            "id": "934b61eaa730"
           }
         ],
         "arms": {},
@@ -4659,17 +4726,18 @@
       {
         "id": "burnham_s_purpose",
         "name": "Burnham's Purpose",
-        "kind": "threat",
+        "kind": "story",
         "summary": "No one knows what Burnham is doing, it will not explain, and every covenant has its theory.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "burnham_castle",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Burnham",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "covenants:burnham",
           "position": 0,
           "stages": [],
           "dormant": true
@@ -4681,7 +4749,13 @@
             "kind": "covenants",
             "target_id": "burnham",
             "note": "The covenant",
-            "id": "f04f2ce823b5"
+            "id": "0a090672084b"
+          },
+          {
+            "kind": "places",
+            "target_id": "burnham_castle",
+            "note": "",
+            "id": "ed52305bae4a"
           }
         ],
         "arms": {},
@@ -4692,24 +4766,32 @@
       {
         "id": "the_forgotten_covenant",
         "name": "The Forgotten Covenant",
-        "kind": "threat",
+        "kind": "story",
         "summary": "The magi come by a bag of old Redcap letters, many with passages cut out; one fragment left at the bottom speaks of \"the two Diedne covenants\". The Tribunal's list of covenants names only one, the Nameless Covenant on Anglesey.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_nameless_covenant",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Whoever cut the letters",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Whoever cut the letters",
           "position": 0,
           "stages": [],
           "dormant": true
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_nameless_covenant",
+            "note": "",
+            "id": "e2aab82986bc"
+          }
+        ],
         "arms": {},
         "secrets": [],
         "known": true,
@@ -4718,7 +4800,7 @@
       {
         "id": "junius_s_project",
         "name": "Junius's Project",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Junius of Verditius, of Semitae, a powerful magus and maker of devices, spends most of his time on a project he will not speak of: people will see it, he says, when it is ready. The Tribunal and his House are curious.",
         "detail": "Sketch",
         "ruler": "",
@@ -4727,8 +4809,9 @@
         "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Junius of Verditius",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Junius of Verditius",
           "position": 0,
           "stages": [],
           "dormant": true
@@ -4740,7 +4823,7 @@
             "kind": "characters",
             "target_id": "junius",
             "note": "The maker",
-            "id": "1cbf56f67f40"
+            "id": "59495452e3c3"
           }
         ],
         "arms": {},
@@ -5454,6 +5537,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -6113,6 +6197,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -6708,6 +6793,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -7298,6 +7384,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -7822,6 +7909,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -8290,6 +8378,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -8812,6 +8901,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -9255,6 +9345,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -9749,6 +9840,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -10317,6 +10409,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -10824,6 +10917,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -11359,6 +11453,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -11816,6 +11911,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -12481,6 +12577,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13148,6 +13245,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13668,6 +13766,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14111,6 +14210,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14685,6 +14785,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15108,6 +15209,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15526,6 +15628,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15993,6 +16096,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16423,6 +16527,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16849,6 +16954,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17272,6 +17378,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17961,6 +18068,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18384,6 +18492,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18837,6 +18946,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19267,6 +19377,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19693,6 +19804,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20123,6 +20235,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20546,6 +20659,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21144,6 +21258,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21727,6 +21842,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22201,6 +22317,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22680,6 +22797,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23332,6 +23450,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -23783,6 +23902,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24385,6 +24505,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -24894,6 +25015,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -25509,6 +25631,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -26189,6 +26312,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -26861,6 +26985,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -27444,6 +27569,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -27995,6 +28121,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -28577,6 +28704,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29084,6 +29212,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -29544,6 +29673,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30146,6 +30276,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30699,6 +30830,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -30895,6 +31027,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31091,6 +31224,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31287,6 +31421,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31483,6 +31618,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31679,6 +31815,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -31875,6 +32012,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32071,6 +32209,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32267,6 +32406,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32290,7 +32430,7 @@
             "kind": "neighbours",
             "target_id": "the_bishop_of_hereford",
             "note": "The bishop he serves",
-            "id": "c9dceb9db31b"
+            "id": "1fb3bcdcb2e8"
           }
         ],
         "attitudes": [],
@@ -32470,6 +32610,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -32724,6 +32865,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -32920,6 +33062,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -33116,6 +33259,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -33312,6 +33456,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -33508,6 +33653,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -33704,6 +33850,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -33900,6 +34047,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -34096,6 +34244,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -34292,6 +34441,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -34488,6 +34638,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -34684,6 +34835,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -34880,6 +35032,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -35076,6 +35229,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -35272,6 +35426,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -35470,6 +35625,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -35666,6 +35822,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -35862,6 +36019,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36058,6 +36216,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36254,6 +36413,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36450,6 +36610,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36646,6 +36807,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -36842,6 +37004,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37038,6 +37201,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37234,6 +37398,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37430,6 +37595,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37626,6 +37792,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -37822,6 +37989,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38018,6 +38186,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38214,6 +38383,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38410,6 +38580,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38606,6 +38777,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38802,6 +38974,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -38998,6 +39171,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39194,6 +39368,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39390,6 +39565,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39586,6 +39762,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39782,6 +39959,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -39978,6 +40156,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40174,6 +40353,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40370,6 +40550,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40566,6 +40747,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40762,6 +40944,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -40958,6 +41141,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41154,6 +41338,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41350,6 +41535,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41546,6 +41732,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41742,6 +41929,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -41938,6 +42126,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -42134,6 +42323,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
