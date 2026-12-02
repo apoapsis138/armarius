@@ -1373,6 +1373,8 @@ The commands:
 
 - **`/w Name: words`** whispers `words` to the person named, as a [Whisper](help:chronicle-messages). Name several, between commas: `/w Ben, the storyguide: words`. Names are those at the Session, without minding capitals; the storyguide is "storyguide" or "the storyguide". A name not at the Session, or Away, or shared by two people there, is refused by name, and nothing is sent: a Whisper never goes to the Table instead.
 - **`/as Name`** changes [Speaking as](help:chronicle-pane) to that character, and sends nothing. The start of a name is enough while only one fits (`/as aelf`); if two fit, both are named and you choose. Only those Speaking as offers you can be named. **`/as me`** speaks as yourself, out of character.
+- **`/roll`** makes a [Free roll](help:free-roll) for the character you speak as: `/roll stress +7 ef 9 for climbing the wall`. Unless you say, it is a stress die, +0, one botch die, no Ease Factor and your usual Who sees it. Add any of `stress` or `simple`; `+N` or `-N`, the modifier, up to 99 either way; `botch N`, from 0 to 10, for a stress die only; `ef N`, the Ease Factor, up to 99; `public`, `private` or `blind`; and last, `for` and what it is for. Each is said once. A roll links no record: say that to the Table. Speaking as yourself, a player is asked to choose a character first; the Session's storyguide rolls for no one. Above the line it says who will see the roll. Like every Free roll, it never changes a sheet: roll from the sheet for that.
+- **`/request`**, **`/show`** and **`/scene`**, for the Session's storyguide, open [Roll Request](help:roll-requests), [Show](help:chronicle-shows) and Set Scene, as their buttons do, and the form asks the rest, so nothing follows the command; anyone else is told why not. Roll Request opens on the host's computer only.
 
 At a Remote seat the line and its commands work as at the host: the host checks each one. The lines you send are remembered for Up only while the app is open.
 
@@ -1393,7 +1395,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 - **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one.
 - **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do.
 
-**Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
+**Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. Or type it in the Chronicle line: `/roll stress +9 ef 12 for climb the wall` (see [Chronicle commands](help:chronicle-commands)). To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
 
 **See also:** [The Chronicle](help:chronicle)
 
@@ -1510,8 +1512,8 @@ Each Scene of the library: its title, where it is, its aura, and who is usually 
 **You type:** for each Scene:
 
 - its **Title**
-- its **Place**: a covenant, a Place, or one of a regio's levels. Choosing one fills in its **Aura** and **Realm** from the record (a regio's level gives its own), and you can change them, for a local effect. For somewhere that isn't a record, such as a passing glade, leave Place blank, type a **Place name**, and type its aura and realm.
-- its **Regulars**: the actors usually there, from the saga's characters, its Bestiary creatures and its lords, factions and threats
+- its **Place**: a covenant, a Place, or one of a regio's levels, chosen from a list by name, each level under its Place, and filtered by **Kind** (Covenants, Places, Regio levels). Choosing one fills in its **Aura** and **Realm** from the record (a regio's level gives its own), and you can change them, for a local effect. For somewhere that isn't a record, such as a passing glade, leave Place blank (**Clear**), type a **Place name**, and type its aura and realm.
+- its **Regulars**: the actors usually there, from the saga's characters, its Bestiary creatures and its lords, factions and threats, listed by name. Filter them by **Kind** (Characters, Creatures, Neighbours), and a character by **Type** (Magi, Companions, Grogs) or **Covenant**.
 - the open **Story** it plays, if any
 - a **Picture**: a map already in the saga's Atlas
 - what it has **To show**: a map, a person, a place, any record with a page

@@ -5,6 +5,7 @@ seat over a real connection."""
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 from collections.abc import AsyncIterator
 
 import pytest
@@ -460,6 +461,233 @@ def test_as_matching_two_is_refused_naming_both() -> None:
     )
 
 
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_roll_typed_in_the_chronicle_line_is_the_buttons_free_roll(
+    hosted: Table, where: str
+) -> None:
+    table, seat = await _table(hosted, where)
+    at = chronicle_commands.At(
+        hosted.saga, hosted.saga.sessions[0], hosted.id_of("Anna"), table, "aelfric"
+    )
+    try:
+        done = await asyncio.to_thread(
+            chronicle_commands.run_line,
+            at,
+            "/roll stress +3 ef 9 for climbing the wall",
+        )
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+
+    assert done == chronicle_commands.Done()
+    book = chronicle.read(hosted.saga, hosted.saga.sessions[0])
+    book.refresh()
+    entry = book.entries[-1]
+    assert entry.kind == chronicle.ROLL
+    assert entry.author == hosted.id_of("Anna")
+    assert (entry.body["character_id"], entry.body["for"]) == (
+        "aelfric",
+        "climbing the wall",
+    )
+    assert (entry.body["stress"], entry.body["ease_factor"]) == (True, 9)
+    assert entry.body["terms"] == [["Modifier", 3]]
+
+
+@pytest.mark.parametrize(
+    ("line", "asked"),
+    [
+        ("/roll", chronicle.RollRequest(character_id="aelfric")),
+        (
+            "/roll Simple -2 PRIVATE for luck, or none",
+            chronicle.RollRequest(
+                stress=False,
+                modifier=-2,
+                botch_dice=0,
+                for_what="luck, or none",
+                character_id="aelfric",
+                visibility=table_rules.PRIVATE,
+            ),
+        ),
+        (
+            "/roll botch 3 ef 12 +0",
+            chronicle.RollRequest(botch_dice=3, ease_factor=12, character_id="aelfric"),
+        ),
+        ("/roll botch 0", chronicle.RollRequest(botch_dice=0, character_id="aelfric")),
+    ],
+)
+def test_roll_makes_a_free_roll_for_the_speaking_as_character(
+    line: str, asked: chronicle.RollRequest
+) -> None:
+    at, table, _hosted = _line("Anna", speaker="aelfric")
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done()
+
+    assert table.rolled == [asked]
+    assert table.said == []
+
+
+def test_the_storyguide_speaking_as_themselves_rolls_for_no_one_blind() -> None:
+    at, table, _hosted = _line("host")
+
+    chronicle_commands.run_line(at, "/roll +5")
+
+    assert table.rolled == [
+        chronicle.RollRequest(modifier=5, visibility=table_rules.BLIND)
+    ]
+
+
+def test_the_storyguide_speaking_as_a_creature_rolls_for_no_one() -> None:
+    at, table, _hosted = _line("host", speaker="the-wolf")
+
+    chronicle_commands.run_line(at, "/roll public")
+
+    assert table.rolled == [chronicle.RollRequest()]
+
+
+@pytest.mark.parametrize(
+    ("speaker", "line", "why"),
+    [
+        ("", "/roll", "Choose a character in Speaking as to roll for."),
+        ("aelfric", "/roll blind", "Only the Session's storyguide rolls Blind."),
+        ("aelfric", "/roll botch 11", "Botch dice: from 0 to 10."),
+        ("aelfric", "/roll botch", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll ef nine", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll 3", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll +3 +2", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll stress simple", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll for", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll ef ²", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll +²", f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll +" + "9" * 5000, f"Write {chronicle_commands.ROLL_USAGE}."),
+        ("aelfric", "/roll +100", "Modifier: from -99 to +99."),
+        ("aelfric", "/roll -100", "Modifier: from -99 to +99."),
+        ("aelfric", "/roll ef 100", "Ease Factor: from 0 to 99."),
+        ("aelfric", "/roll simple botch 2", "A simple die has no botch dice."),
+        ("aelfric", "/roll botch 0 simple", "A simple die has no botch dice."),
+    ],
+)
+def test_a_roll_that_cant_be_made_is_refused_and_rolls_nothing(
+    speaker: str, line: str, why: str
+) -> None:
+    at, table, _hosted = _line("Anna", speaker=speaker)
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done(why)
+    assert table.rolled == []
+
+
+def test_a_roll_the_table_refuses_is_said_under_the_line() -> None:
+    at, table, _hosted = _line("Anna", speaker="aelfric")
+    table.refuse = "Aelfric is dead."
+
+    assert chronicle_commands.run_line(at, "/roll") == chronicle_commands.Done(
+        "Aelfric is dead."
+    )
+
+
+@pytest.mark.parametrize(
+    ("line", "opens"),
+    [
+        ("/request", chronicle_commands.REQUEST),
+        ("/show", chronicle_commands.SHOW),
+        ("/SCENE", chronicle_commands.SCENE),
+    ],
+)
+def test_the_storyguides_form_commands_open_their_forms_and_send_nothing(
+    line: str, opens: str
+) -> None:
+    at, table, _hosted = _line("host")
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done(opens=opens)
+    assert (table.said, table.rolled) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("line", "why"),
+    [
+        ("/request", "Only the Session's storyguide makes a Roll request."),
+        ("/show", "Only the Session's storyguide shows something."),
+        ("/scene", "Only the Session's storyguide sets a Scene."),
+    ],
+)
+def test_anyone_but_the_storyguide_is_told_why_not_a_form_command(
+    line: str, why: str
+) -> None:
+    at, _table, _hosted = _line("Anna")
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done(why)
+
+
+def test_a_roll_keeps_no_link_so_one_named_in_it_is_refused() -> None:
+    at, table, _hosted = _line("Anna", speaker="aelfric")
+
+    assert chronicle_commands.run_line(
+        at, "/roll +3 for climbing St Gall", (ST_GALL,)
+    ) == chronicle_commands.Done(
+        "A roll can't link a record: say it to the Table instead."
+    )
+    assert chronicle_commands.run_line(at, "/roll +3 for climbing", (ST_GALL,)) == (
+        chronicle_commands.Done()
+    )
+    assert table.rolled == [
+        chronicle.RollRequest(modifier=3, for_what="climbing", character_id="aelfric")
+    ]
+
+
+@pytest.mark.parametrize("line", ["/request now", "/show the map", "/scene Tavern"])
+def test_a_form_command_takes_no_words_after_it(line: str) -> None:
+    at, _table, _hosted = _line("host")
+    name = line.split()[0]
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done(
+        f"Write {name} alone; the form asks the rest."
+    )
+
+
+def test_roll_requests_are_made_only_at_the_hosts_computer() -> None:
+    at, _table, _hosted = _line("host")
+    seated = dataclasses.replace(at, at_host=False)
+
+    assert chronicle_commands.run_line(seated, "/request") == chronicle_commands.Done(
+        "Roll requests are made on the host's computer."
+    )
+    assert chronicle_commands.REQUEST not in [
+        c.name for c in chronicle_commands.listing(seated, "/")
+    ]
+    assert chronicle_commands.run_line(seated, "/show") == chronicle_commands.Done(
+        opens=chronicle_commands.SHOW
+    )
+
+
+def test_form_commands_wait_for_the_session_to_be_under_way() -> None:
+    at, _table, _hosted = _line("host")
+    at.session.under_way = False
+
+    assert chronicle_commands.run_line(at, "/show") == chronicle_commands.Done(
+        "The Session isn't under way."
+    )
+
+
+def test_the_line_says_who_will_see_a_roll_before_it_is_rolled() -> None:
+    at, _table, _hosted = _line("Anna", speaker="aelfric")
+
+    assert chronicle_commands.audience(at, "/roll +3") == (
+        "To: everyone at the Session (a Public roll)"
+    )
+    assert chronicle_commands.audience(at, "/roll private") == (
+        "To: you and the storyguide (a Private roll)"
+    )
+    assert chronicle_commands.audience(at, "/roll blind") == (
+        "To: Only the Session's storyguide rolls Blind"
+    )
+    host, _table, _hosted = _line("host")
+    assert chronicle_commands.audience(host, "/roll") == (
+        "To: the number is yours alone (a Blind roll)"
+    )
+    assert chronicle_commands.audience(host, "/show") == (
+        "To: no one yet; it opens Show"
+    )
+
+
 def test_the_line_says_who_will_read_it_before_it_is_sent() -> None:
     at, _table, _hosted = _line("Anna")
 
@@ -526,8 +754,22 @@ def test_typing_a_slash_lists_the_commands_with_a_line_on_each() -> None:
     at, _table, _hosted = _line("Anna")
 
     listed = chronicle_commands.listing(at, "/")
-    assert [c.usage for c in listed] == ["/w Name: words", "/as Name"]
+    assert [c.usage for c in listed] == [
+        "/w Name: words",
+        "/as Name",
+        chronicle_commands.ROLL_USAGE,
+    ]
     assert all(c.description for c in listed)
+    host, _table, _hosted = _line("host")
+    assert [c.name for c in chronicle_commands.listing(host, "/")] == [
+        "w",
+        "as",
+        "roll",
+        "request",
+        "show",
+        "scene",
+    ]
+    assert chronicle_commands.completed(host, "/sh") == "/show "
     assert [c.usage for c in chronicle_commands.listing(at, "/a")] == ["/as Name"]
     assert chronicle_commands.listing(at, "/as Ae") == []
     assert chronicle_commands.listing(at, "Hail") == []

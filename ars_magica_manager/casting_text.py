@@ -31,7 +31,11 @@ from .rules import (
 )
 from .rules import hybrid_magic as hybrid
 from .rules import lab as lab_rules
-from .rules.book_seasons import language_score
+from .rules.book_seasons import (
+    TABLET_ARTES_LIBERALES,
+    TABLET_LATIN,
+    reads_tablets,
+)
 from .rules.breakdown import Breakdown
 from .rules.infernalists import hierarchy
 from .rules.realms import (
@@ -41,7 +45,6 @@ from .rules.realms import (
     present_aura,
     present_aura_kind,
 )
-from .rules.scores import ability_level
 
 
 def _levels(count: int) -> str:
@@ -275,20 +278,12 @@ def option_lines(saga: Saga, magus: Character) -> list[str]:
     return lines
 
 
-#: What a reader needs to cast from a Casting Tablet (DE: an apprentice
-#: whose Arts are opened can, with these).
-TABLET_ARTES_LIBERALES, TABLET_LATIN = 1, 4
-
-
 def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
     """One magus casting a Casting Tablet's spell (markup): the Casting
     Total before the stress die and what each die gives, by DE's table."""
 
     name = escape(magus.name)
-    if (
-        ability_level(magus, "Artes Liberales") < TABLET_ARTES_LIBERALES
-        or language_score(magus, "Latin") < TABLET_LATIN
-    ):
+    if not reads_tablets(magus):
         return (
             f"{name}: can't read it (needs Artes Liberales "
             f"{TABLET_ARTES_LIBERALES} and Latin {TABLET_LATIN})"

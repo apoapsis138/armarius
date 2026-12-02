@@ -15,12 +15,13 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QTextDocumentFragment
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 
 from ars_magica_manager import (
     chronicle,
+    chronicle_commands,
     commands,
     references,
     settings,
@@ -960,6 +961,16 @@ def test_typing_slash_lists_the_commands_with_a_line_on_each() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_command_list_shows_roll_written_as_typed() -> None:
+    pane, *_rest = _messages_pane("ana")
+
+    _type(pane, "/r")
+
+    shown = QTextDocumentFragment.fromHtml(pane.command_list.text()).toPlainText()
+    assert chronicle_commands.ROLL_USAGE in shown
+
+
+@pytest.mark.usefixtures("app")
 def test_a_mistyped_command_says_why_under_the_line_and_sends_nothing() -> None:
     pane, _saga, _session, book, _ran = _messages_pane("ana")
     before = len(book.entries)
@@ -1003,6 +1014,80 @@ def test_roll_is_a_d10_icon_button_that_opens_a_free_roll() -> None:
     pane.roll_button.click()
 
     assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Free Roll"
+
+
+@pytest.mark.usefixtures("app")
+def test_roll_typed_in_the_line_rolls_for_whoever_is_spoken_as() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    _choose_speaker(pane, "aelfric")
+    assert pane.to_label.text() == "To: The Table: everyone at the Session"
+
+    _type(pane, "/roll stress +3")
+    assert pane.to_label.text() == "To: everyone at the Session (a Public roll)"
+    _press(pane, Qt.Key.Key_Return)
+
+    entry = book.entries[-1]
+    assert entry.kind == chronicle.ROLL
+    assert entry.body["character_id"] == "aelfric"
+    assert entry.body["terms"] == [["Modifier", 3]]
+    assert pane.line.toPlainText() == ""
+    assert ran == []
+
+
+@pytest.mark.usefixtures("app")
+def test_roll_typed_out_of_character_says_to_choose_a_character() -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+    _choose_speaker(pane, "")
+    before = len(book.entries)
+
+    _send(pane, "/roll")
+
+    assert len(book.entries) == before
+    assert pane.line_error.text() == "Choose a character in Speaking as to roll for."
+
+
+@pytest.mark.usefixtures("app")
+def test_request_typed_by_the_storyguide_opens_roll_request() -> None:
+    pane, _saga, _session, book, ran = _messages_pane(HOST)
+    before = len(book.entries)
+
+    _send(pane, "/request")
+
+    assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Roll Request"
+    assert len(book.entries) == before
+    assert pane.line.toPlainText() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_show_typed_by_the_storyguide_opens_show() -> None:
+    virtual_tabletop.set_on(True)
+    pane, *_rest, ran = _messages_pane(HOST)
+
+    _send(pane, "/show")
+
+    assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Show"
+
+
+@pytest.mark.usefixtures("app")
+def test_scene_typed_with_no_scene_loaded_says_why_under_the_line() -> None:
+    virtual_tabletop.set_on(True)
+    pane, *_rest, ran = _messages_pane(HOST)
+
+    _send(pane, "/scene")
+
+    assert ran == []
+    assert pane.line_error.text() == "Load a Scene into the Session first."
+    assert pane.line.toPlainText() == "/scene"
+
+
+@pytest.mark.usefixtures("app")
+def test_a_player_is_told_the_storyguides_commands_are_not_theirs() -> None:
+    pane, *_rest, ran = _messages_pane("ana")
+
+    _send(pane, "/show")
+
+    assert ran == []
+    assert pane.line_error.text() == "Only the Session's storyguide shows something."
 
 
 def _menu(pane: ChroniclePane) -> list[str]:

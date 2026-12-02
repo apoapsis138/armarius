@@ -884,11 +884,10 @@ def test_a_record_pickers_kinds_are_named_plural_as_the_glossary_names_them():
         "Neighbours",
     }
     assert _kinds(choose_member(saga, court)) == {*people, "Creatures", "Neighbours"}
-    assert {kind for kind, _, _ in scenes.actor_choices(saga)} == {
-        *people,
-        "Creatures",
-        "Neighbours",
-    }
+    # A Scene's actors are filtered by Kind, then a character by its type.
+    actors = scenes.actor_choices(saga)
+    assert {a.kind for a in actors} == {"Characters", "Creatures", "Neighbours"}
+    assert {a.character_type for a in actors if a.character_type} == people
 
 
 def test_a_to_z_reads_an_accented_name_by_its_letter():

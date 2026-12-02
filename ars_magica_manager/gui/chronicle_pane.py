@@ -23,6 +23,7 @@ reads every entry through the core's audience filter."""
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, Signal
@@ -1949,7 +1950,14 @@ class ChroniclePane(QWidget):
         saga, session, table = self.saga, self.session, self.table
         if saga is None or session is None or table is None:
             return None
-        return chronicle_commands.At(saga, session, self.who, table, self.speaker())
+        return chronicle_commands.At(
+            saga,
+            session,
+            self.who,
+            table,
+            self.speaker(),
+            at_host=isinstance(self.book, chronicle.Chronicle),
+        )
 
     def send_line(self) -> None:
         """Send the line: a Message, or a Chronicle command carried out. A
@@ -1962,8 +1970,9 @@ class ChroniclePane(QWidget):
             return
         words = self.line.toPlainText()
         done = chronicle_commands.run_line(at, words, tuple(self.links))
-        if done.refused:
-            self.line_error.setText(done.refused)
+        refused = done.refused or (self._open(done.opens) if done.opens else None)
+        if refused:
+            self.line_error.setText(refused)
             self.line_error.setVisible(True)
             return
         if done.speaker is not None:
@@ -1971,6 +1980,21 @@ class ChroniclePane(QWidget):
         if words.strip():
             self.line.history.append(words)
         self.line.clear()
+
+    def _open(self, form: str) -> str | None:
+        """Open the storyguide's `form` a command asked for (REQUEST, SHOW
+        or SCENE), or say why it can't open here."""
+        saga, session = self.saga, self.session
+        if saga is None or session is None:
+            return None
+        if form == chronicle_commands.REQUEST:
+            self.request_rolls()
+            return None
+        found = now_verbs.verb(saga, session, chronicle_commands.NOW_PLAYING[form])
+        if isinstance(found, str):
+            return found
+        (self.run_saga if found.writes_saga else self.run)(found.step())
+        return None
 
     def _speak_as(self, speaker: str) -> None:
         found = self.speaking_as.findData(speaker)
@@ -1995,7 +2019,8 @@ class ChroniclePane(QWidget):
         fits = chronicle_commands.listing(at, words)
         self.command_list.setText(
             "<br>".join(
-                f"<b>{escape(c.usage)}</b>: {escape(c.description)}" for c in fits
+                f"<b>{html.escape(c.usage)}</b>: {html.escape(c.description)}"
+                for c in fits
             )
         )
         self.command_list.setVisible(bool(fits))

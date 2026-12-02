@@ -16,6 +16,7 @@ from ars_magica_manager import (
     story_lines,
     viewing,
 )
+from ars_magica_manager.catalog_filters import Facet
 from ars_magica_manager.models import (
     AtlasMap,
     Casting,
@@ -164,22 +165,132 @@ def test_regulars_are_actors_characters_creatures_and_lords():
     assert scenes.actor_names(saga, scene.regulars) == ["Gus", "Grey Wolf"]
 
 
-def test_choose_an_actor_filters_by_the_kinds_of_actor_only():
-    saga = _saga()
+def _choose_regular(saga: Saga) -> commands.Choose:
     add = _library(saga).add
     assert add is not None
     regulars = _fields(add())["regulars"]
     assert regulars.items is not None
     choose = regulars.items.entry(None)
     assert isinstance(choose, commands.Choose)
-    (kind,) = commands.bar(choose, choose.choices())
-    assert kind.name == "Kind"
-    assert commands.filter_values(choose.choices(), kind.name) == [
-        "Magi",
-        "Grogs",
+    return choose
+
+
+def _listed(step: commands.Choose) -> list[str]:
+    """`step`'s entries as a picker lists them (A-Z where it sorts)."""
+    choices = step.choices()
+    return [choices[i].label for i in commands.in_headings(step, choices)]
+
+
+def test_choose_an_actor_filters_by_kind_and_a_characters_type_and_covenant():
+    saga = _saga()
+    saga.covenants.append(Covenant(id="d", saga_id="s", name="Durenmar"))
+    saga.characters.append(
+        Character(id="ida", name="Ida", type="companion", covenant_id="d")
+    )
+    choose = _choose_regular(saga)
+    choices = choose.choices()
+    assert [f.name for f in commands.bar(choose, choices)] == [
+        "Kind",
+        "Type",
+        "Covenant",
+    ]
+    assert commands.filter_values(choices, "Kind") == [
+        "Characters",
         "Creatures",
         "Neighbours",
     ]
+    assert commands.filter_values(choices, "Type") == ["Magi", "Grogs", "Companions"]
+    # A covenant is chosen by id and shown by name, A-Z.
+    (covenant,) = [f for f in commands.bar(choose, choices) if f.name == "Covenant"]
+    assert isinstance(covenant, Facet)
+    assert covenant.values(
+        commands.filter_values(choices, "Covenant"),
+        commands.facet_words(choices, "Covenant"),
+    ) == ["d", "c"]
+    assert commands.facet_words(choices, "Covenant") == {
+        "c": "Fengheld",
+        "d": "Durenmar",
+    }
+    wanted = {"Kind": None, "Type": "Grogs", "Covenant": None}
+    bar = commands.bar(choose, choices)
+    assert [c.label for c in choices if commands.passes(c, wanted, bar)] == ["Gus"]
+
+
+def test_choose_an_actor_lists_everyone_by_name():
+    assert _listed(_choose_regular(_saga())) == [
+        "Aelfric",
+        "Count Otto",
+        "Grey Wolf",
+        "Gus",
+        "The Black Tower",
+    ]
+
+
+def _choose_where(saga: Saga) -> commands.Choose:
+    add = _library(saga).add
+    assert add is not None
+    where = _fields(add())["where"]
+    assert where.kind == "picker" and where.choose is not None
+    choose = where.choose(None)
+    assert isinstance(choose, commands.Choose)
+    return choose
+
+
+def test_choose_a_place_filters_by_covenant_place_or_regio_level():
+    saga = _saga()
+    choose = _choose_where(saga)
+    choices = choose.choices()
+    assert commands.filter_values(choices, "Kind") == [
+        "Covenants",
+        "Places",
+        "Regio levels",
+    ]
+    assert [(c.label, c.value) for c in choices] == [
+        ("Fengheld", "covenant:c"),
+        ("The Drachenfels", "place:drachen"),
+        ("The Drachenfels, Level 1: The Vine Terraces", "place:drachen@1"),
+    ]
+
+
+def test_choose_a_place_lists_by_name_each_level_under_its_place():
+    saga = _saga()
+    saga.covenants.append(Covenant(id="v", saga_id="s", name="Valnastium"))
+    saga.neighbours.append(Neighbour(id="ash", name="Ashwood", kind="place"))
+    assert _listed(_choose_where(saga)) == [
+        "Ashwood",
+        "Fengheld",
+        "The Drachenfels",
+        "The Drachenfels, Level 1: The Vine Terraces",
+        "Valnastium",
+    ]
+
+
+def test_a_level_stays_under_its_place_whatever_the_names_around_it():
+    saga = _saga()
+    drachen = saga.neighbours[0]
+    drachen.details["levels"] = [{"name": f"L{n}", "aura": 5} for n in range(1, 11)]
+    saga.neighbours.append(
+        Neighbour(id="keep", name="The Drachenfels Keep", kind="place")
+    )
+    listed = _listed(_choose_where(saga))
+    assert listed[1:13] == [
+        "The Drachenfels",
+        *(f"The Drachenfels, Level {n}: L{n}" for n in range(1, 11)),
+        "The Drachenfels Keep",
+    ]
+
+
+def test_the_place_field_shows_the_place_chosen_by_name():
+    saga = _saga()
+    add = _library(saga).add
+    assert add is not None
+    where = _fields(add())["where"]
+    assert where.display is not None
+    assert where.display("place:drachen@1") == (
+        "The Drachenfels, Level 1: The Vine Terraces"
+    )
+    assert where.display("covenant:c") == "Fengheld"
+    assert where.display("covenant:gone") == "(gone)"
 
 
 def test_a_scene_takes_a_story_a_map_and_what_to_show():

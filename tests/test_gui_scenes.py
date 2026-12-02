@@ -10,15 +10,24 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import answering, pick
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
 
-from ars_magica_manager import commands, storage
+from ars_magica_manager import commands, section_verbs, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.scenes_section import sessions_and_scenes
 from ars_magica_manager.gui.session_page import SessionPage
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Character, Saga, Scene, SceneUse, Session
+from ars_magica_manager.models import (
+    Character,
+    Neighbour,
+    Saga,
+    Scene,
+    SceneUse,
+    Session,
+)
+from ars_magica_manager.sections import SCENES_SECTION
 
 
 @pytest.fixture(scope="module")
@@ -93,3 +102,37 @@ def test_a_sessions_page_lists_its_scenes_and_loads_one() -> None:
     buttons["Load a Scene"].click()
     [step] = ran
     assert isinstance(step, commands.Choose) and step.title == "Load a Scene"
+
+
+@pytest.mark.usefixtures("app")
+def test_a_scenes_place_is_chosen_from_a_list_and_fills_its_aura() -> None:
+    saga = _saga()
+    saga.neighbours = [
+        Neighbour(
+            id="drachen",
+            name="The Drachenfels",
+            kind="place",
+            realm="Magic",
+            details={
+                "aura": 3,
+                "levels": [{"name": "The Vine Terraces", "realm": "Faerie", "aura": 5}],
+            },
+        )
+    ]
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=["fengheld"])
+    window.show()
+    assert window.saga is not None
+    add = section_verbs.ops_of(window.saga, window.saga)[SCENES_SECTION].add
+    assert add is not None
+    asked = answering(
+        window,
+        {"title": "The terraces", "where": pick},
+        "The Drachenfels, Level 1: The Vine Terraces",
+    )
+    window.run(add())
+
+    assert [d.windowTitle() for d in asked][1:] == ["Choose a Place"]
+    scene = storage.load_saga("fengheld").scenes[-1]
+    assert (scene.place_id, scene.place_level) == ("drachen", 1)
+    assert (scene.aura, scene.realm) == (5, "Faerie")

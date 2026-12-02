@@ -135,6 +135,9 @@ class Choice:
     #: picture file...", "Type a name..."): listed first, in italic,
     #: whatever is typed or chosen, and never counted.
     action: bool = False
+    #: What A-Z lists the entry by (a_to_z), where not its label: a regio
+    #: level by its Place's name and its number, so it stays under it.
+    sort: str = ""
 
 
 class PickerKind(Enum):
@@ -489,9 +492,9 @@ def a_to_z(
 
 
 def _name(choice: Choice) -> str:
-    """`choice`'s name, as A-Z sorts it: its label, plain, any case, an
-    accented letter beside its plain one."""
-    folded = unicodedata.normalize("NFKD", plain(choice.label))
+    """`choice`'s name, as A-Z sorts it: its label (or its own `sort`),
+    plain, any case, an accented letter beside its plain one."""
+    folded = unicodedata.normalize("NFKD", choice.sort or plain(choice.label))
     return "".join(c for c in folded if not unicodedata.combining(c)).casefold()
 
 

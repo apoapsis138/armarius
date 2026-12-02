@@ -53,8 +53,6 @@ from . import secrets as secret_titles
 
 HELP_ID = "chronicle-shows"
 TITLE = "Show"
-#: What only the Session's storyguide does (table_rules.why_not_lead).
-ACT = "shows something"
 
 #: Each kind of record that may be shown, as the form names it.
 _KIND_NAMES = {
@@ -571,7 +569,7 @@ def default_to(saga: Saga, session: Session) -> tuple[str, ...]:
 
 def why_not_here(saga: Saga, session: Session) -> str | None:
     """Why whoever uses this copy can't Show at `session` now, or None."""
-    return table_rules.why_not_lead(saga, session, chronicle.here(), ACT)
+    return table_rules.why_not_lead(saga, session, chronicle.here(), shows.ACT)
 
 
 def show_here(

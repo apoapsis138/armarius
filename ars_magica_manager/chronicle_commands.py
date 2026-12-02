@@ -16,9 +16,10 @@ rest of the line to what it did."""
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Any
 
-from . import at_table, chronicle, references, table_rules
+from . import at_table, chronicle, references, scene_play, shows, table_rules
 from .models import Saga, Session
 
 PREFIX = "/"
@@ -26,23 +27,27 @@ PREFIX = "/"
 
 @dataclass(frozen=True)
 class At:
-    """Who types a line, at which Session, through which Table, and whom
-    they speak as now (table_rules.OUT_OF_CHARACTER: themselves)."""
+    """Who types a line, at which Session, through which Table, whom they
+    speak as now (table_rules.OUT_OF_CHARACTER: themselves) and whether at
+    the host's own computer (False: a Remote seat)."""
 
     saga: Saga
     session: Session
     who: str
     table: at_table.Table
     speaker: str = table_rules.OUT_OF_CHARACTER
+    at_host: bool = True
 
 
 @dataclass(frozen=True)
 class Done:
     """What a line did: refused (the reason, said under the line, with
-    nothing sent), else sent, or a new Speaking as chosen (`speaker`)."""
+    nothing sent), else sent, a new Speaking as chosen (`speaker`), or a
+    form for the front-end to open (`opens`: REQUEST, SHOW or SCENE)."""
 
     refused: str | None = None
     speaker: str | None = None
+    opens: str | None = None
 
 
 def anyone(_at: At) -> str | None:
@@ -166,6 +171,154 @@ def _as(at: At, rest: str, _links: tuple[references.Ref, ...]) -> Done:
     return Done(speaker=found[0].id)
 
 
+# -- /roll --
+
+ROLL_USAGE = (
+    "/roll [stress|simple] [+N|-N] [botch N] [ef N] [public|private|blind] [for words]"
+)
+_WRITE_ROLL = f"Write {ROLL_USAGE}."
+#: The words that say which die, and the RollRequest's `stress` for each.
+_DIE = {"stress": True, "simple": False}
+#: The words a number follows, and the RollRequest field each sets.
+_NUMBERED = {"botch": "botch_dice", "ef": "ease_factor"}
+
+
+#: The most digits a number in a `/roll` line may have (its bounds are two).
+_DIGITS = 4
+
+
+def _whole(word: str) -> int | None:
+    """`word` as a whole number, written in a few plain digits, or None."""
+    if word.isascii() and word.isdecimal() and len(word) <= _DIGITS:
+        return int(word)
+    return None
+
+
+def _signed(word: str) -> int | None:
+    """`word` as +N or -N, or None."""
+    number = _whole(word[1:]) if word[:1] in "+-" else None
+    return None if number is None else -number if word[0] == "-" else number
+
+
+def _roll_values(words: list[str]) -> dict[str, Any] | None:
+    """The RollRequest fields a `/roll` line's words ask for, each given at
+    most once; None when they can't be read."""
+    values: dict[str, Any] = {}
+
+    def given(key: str, value: object) -> bool:
+        if key in values:
+            return False
+        values[key] = value
+        return True
+
+    rest = list(words)
+    while rest:
+        word = rest.pop(0).casefold()
+        if word == "for":
+            if not rest or not given("for_what", " ".join(rest)):
+                return None
+            break
+        if word in _DIE:
+            ok = given("stress", _DIE[word])
+        elif word in table_rules.VISIBILITIES:
+            ok = given("visibility", word)
+        elif word in _NUMBERED:
+            number = _whole(rest.pop(0)) if rest else None
+            ok = number is not None and given(_NUMBERED[word], number)
+        else:
+            number = _signed(word)
+            ok = number is not None and given("modifier", number)
+        if not ok:
+            return None
+    return values
+
+
+def _rolled(at: At, rest: str) -> chronicle.RollRequest | str:
+    """The Free roll a `/roll` line asks for, for whoever `at` speaks as,
+    or why it can't be made: a player rolls for a character, the Session's
+    storyguide for no one when speaking as themselves or a creature."""
+    values = _roll_values(rest.split())
+    if values is None:
+        return _WRITE_ROLL
+    leads = at.who == table_rules.storyguide_of(at.session, at.saga)
+    character = at.speaker if at.speaker in {c.id for c in at.saga.characters} else ""
+    if not character and not leads:
+        return "Choose a character in Speaking as to roll for."
+    if values.get("stress") is False and "botch_dice" in values:
+        return "A simple die has no botch dice."
+    request = replace(
+        chronicle.RollRequest(
+            character_id=character,
+            visibility=table_rules.default_visibility(at.saga, at.session, at.who),
+        ),
+        **values,
+    )
+    if not request.stress:
+        request = replace(request, botch_dice=0)
+    return chronicle.why_not_roll(at.saga, at.session, request, at.who) or request
+
+
+def _roll(at: At, rest: str, links: tuple[references.Ref, ...]) -> Done:
+    found = _rolled(at, rest)
+    if isinstance(found, str):
+        return Done(found)
+    if _named(rest, links):
+        return Done("A roll can't link a record: say it to the Table instead.")
+    return Done(at.table.roll(found))
+
+
+def _roll_audience(at: At, rest: str) -> str:
+    found = _rolled(at, rest)
+    if isinstance(found, str):
+        return f"To: {found.removesuffix('.')}"
+    name, who = table_rules.seen_by(found.visibility)
+    return f"To: {who} (a {name} roll)"
+
+
+# -- /request, /show, /scene: the storyguide's forms --
+
+REQUEST, SHOW, SCENE = "request", "show", "scene"
+#: The Now playing verb (forms.now_playing) each of SHOW and SCENE opens;
+#: REQUEST opens the host's Roll Request form.
+NOW_PLAYING = {SHOW: "show_at_session", SCENE: "set_scene"}
+_REQUEST_ACT = "makes a Roll request"
+
+
+def _why_not_request(at: At) -> str | None:
+    """Roll Request is the storyguide's, on the host's computer alone."""
+    refused = table_rules.why_not_lead(at.saga, at.session, at.who, _REQUEST_ACT)
+    if refused is None and not at.at_host:
+        return "Roll requests are made on the host's computer."
+    return refused
+
+
+def _form_command(
+    name: str, form: str, does: str, why_not: Callable[[At], str | None]
+) -> ChronicleCommand:
+    """A command that opens the storyguide's `form` for the front-end,
+    sending nothing, for those `why_not` lets; it takes nothing after its
+    name, since the form asks."""
+    words = f"Write /{name} alone; the form asks the rest."
+
+    def run(_at: At, rest: str, _links: tuple[references.Ref, ...]) -> Done:
+        return Done(words) if rest else Done(opens=name)
+
+    def audience(_at: At, rest: str) -> str:
+        return (
+            f"To: {words.removesuffix('.')}"
+            if rest
+            else f"To: no one yet; it opens {form}"
+        )
+
+    return ChronicleCommand(name, f"/{name}", does, run, audience, why_not)
+
+
+def _leads(act: str) -> Callable[[At], str | None]:
+    """The rule of a command only the Session's storyguide uses (`act`:
+    what they do, for the reason anyone else is told)."""
+    return lambda at: table_rules.why_not_lead(at.saga, at.session, at.who, act)
+
+
 COMMANDS: dict[str, ChronicleCommand] = {
     c.name: c
     for c in (
@@ -184,6 +337,22 @@ COMMANDS: dict[str, ChronicleCommand] = {
             _as,
             lambda _at, _rest: "To: no one; it changes who you speak as",
         ),
+        ChronicleCommand(
+            "roll",
+            ROLL_USAGE,
+            "A Free roll for whoever you speak as: a stress die, +0 and one "
+            "botch die unless you say. It never changes a sheet.",
+            _roll,
+            _roll_audience,
+        ),
+        _form_command(
+            REQUEST,
+            "Roll Request",
+            "Open Roll Request, to ask characters to roll.",
+            _why_not_request,
+        ),
+        _form_command(SHOW, "Show", "Open Show.", _leads(shows.ACT)),
+        _form_command(SCENE, "Set Scene", "Open Set Scene.", _leads(scene_play.ACT)),
     )
 }
 

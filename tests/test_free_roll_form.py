@@ -113,6 +113,23 @@ def test_botch_dice_are_kept_between_none_and_ten(botch_dice: int) -> None:
     assert form.validate is not None and form.validate(fields)
 
 
+@pytest.mark.parametrize(
+    ("values", "why"),
+    [
+        ({"modifier": 100}, "Modifier: from -99 to +99."),
+        ({"modifier": -100}, "Modifier: from -99 to +99."),
+        ({"ease_factor": 100}, "Ease Factor: from 0 to 99."),
+    ],
+)
+def test_the_modifier_and_ease_factor_are_kept_to_what_a_seat_may_send(
+    values: dict[str, Any], why: str
+) -> None:
+    form, _sent = _form(HOST)
+    fields = {f.key: f.value for f in form.fields()} | values
+
+    assert form.validate is not None and form.validate(fields) == why
+
+
 def test_a_refused_roll_says_why() -> None:
     saga, session = _saga()
     form = free_roll.free_roll_form(saga, session, HOST, lambda _r: "The host is away.")

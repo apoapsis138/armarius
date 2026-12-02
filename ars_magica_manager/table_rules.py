@@ -248,13 +248,20 @@ def why_not_roll_for(
 def visibility_options(storyguide: bool) -> list[tuple[str, str]]:
     """Who may see a roll, as its roller chooses: Blind for the storyguide
     alone."""
-    shown = [
-        ("Public: everyone at the Session", PUBLIC),
-        ("Private: you and the storyguide", PRIVATE),
-    ]
-    if storyguide:
-        shown.append(("Blind: the number is yours alone", BLIND))
-    return shown
+    offered = (PUBLIC, PRIVATE, BLIND) if storyguide else (PUBLIC, PRIVATE)
+    return [("{}: {}".format(*seen_by(v)), v) for v in offered]
+
+
+_SEEN_BY = {
+    PUBLIC: ("Public", "everyone at the Session"),
+    PRIVATE: ("Private", "you and the storyguide"),
+    BLIND: ("Blind", "the number is yours alone"),
+}
+
+
+def seen_by(visibility: str) -> tuple[str, str]:
+    """A roll's visibility by its name, and who sees the roll, in words."""
+    return _SEEN_BY[visibility]
 
 
 def default_visibility(saga: Saga, session: Session, who: str) -> str:

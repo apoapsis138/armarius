@@ -29,15 +29,15 @@ from __future__ import annotations
 
 import random
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Unpack
 
-from ..models import FATIGUE_LEVELS, Character, FatigueLevel, Saga
-from . import casting, dice, harm, realms, recovery
+from ..models import FATIGUE_LEVELS, Character, FatigueLevel, Saga, Spell
+from . import casting, dice, harm, realm_warping, realms, recovery, warping
 from .casting_virtues import ritual_vis
 from .lab import art_score
 
-SOURCE = "Ars Magica Definitive Edition pp. 213, 216, 404"
+SOURCE = "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 404"
 
 
 # -- vis --
@@ -90,18 +90,32 @@ def ritual_score(
 @dataclass(frozen=True)
 class Casting:
     """One Ritual cast: the score, the botch dice, the die, the total and
-    what it did, with the long-term Fatigue levels it costs this caster."""
+    what it did, with the long-term Fatigue levels it costs this caster.
+    From a Casting Tablet, also its Warping Points and whether they call
+    for a Twilight check (DE p. 263)."""
 
     score: int
     botch_dice: int
     die: dice.DieResult
     total: int
-    outcome: casting.Outcome
+    outcome: casting.Outcome | casting.TabletOutcome
     fatigue: int
 
     @property
     def botched(self) -> bool:
         return self.die.botched
+
+    @property
+    def warping(self) -> int:
+        """A tablet casting's Warping Points (none from memory)."""
+        outcome = self.outcome
+        return outcome.warping if isinstance(outcome, casting.TabletOutcome) else 0
+
+    @property
+    def twilight(self) -> bool:
+        """Whether a tablet casting's Warping calls for a Twilight check."""
+        outcome = self.outcome
+        return isinstance(outcome, casting.TabletOutcome) and outcome.twilight
 
 
 def botch_dice(
@@ -165,6 +179,53 @@ def cast(
         outcome = casting.Outcome(False, outcome.fatigue, long_term=True)
     fatigue = casting.fatigue_levels(outcome.fatigue, magus.virtues_flaws, "ritual")
     return Casting(int(breakdown.total), botches, die, total, outcome, fatigue)
+
+
+def cast_tablet(
+    saga: Saga | None,
+    magus: Character,
+    spell: Spell,
+    *,
+    paid_pawns: int,
+    rng: random.Random,
+    aura: int = 0,
+    aura_realm: str = realms.HERMETIC,
+) -> Casting:
+    """Roll a Ritual `spell` from a Casting Tablet, paid with `paid_pawns`
+    of vis, and read the tablet's table (DE p. 263): Stamina + Technique +
+    Form + aura + stress die, no Mastery or Artes Liberales; Fatigue even
+    when it works; Warping Points far short of the level."""
+    level = spell.level or 0
+    breakdown = casting.tablet_casting_score(
+        magus, spell, aura=aura, aura_realm=aura_realm
+    )
+    botches = botch_dice(
+        saga, magus, vis_pawns=paid_pawns, aura=aura, aura_realm=aura_realm
+    )
+    die = dice.stress_die(rng, botches, saga=saga)
+    total = 0 if die.botched else casting.casting_total(breakdown, die.value)
+    outcome = casting.tablet_outcome(total, level, ritual=True)
+    if die.botched:
+        # As from memory: a botch never casts, and costs the table's 0.
+        outcome = replace(outcome, cast=False)
+    fatigue = casting.fatigue_levels(outcome.fatigue, magus.virtues_flaws, "ritual")
+    return Casting(int(breakdown.total), botches, die, total, outcome, fatigue)
+
+
+def take_warping(character: Character, points: int) -> str:
+    """Add a tablet casting's Warping Points to `character` (the Magic
+    realm's), and say so ("" for none). The Twilight check two or more
+    call for is the storyguide's to run (DE p. 263)."""
+    if points <= 0:
+        return ""
+    if warping.immune(character):
+        return f"{character.name} is immune to Warping (a Might score)"
+    warping.set_total(character, warping.total_points(character) + points)
+    realm_warping.record(character, realm_warping.MAGIC, points)
+    text = f"{points} Warping Point{'s' if points != 1 else ''}"
+    if points >= 2:
+        text += ", and a check for Twilight for the storyguide to run"
+    return text
 
 
 # -- the cost --

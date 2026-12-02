@@ -164,7 +164,7 @@ The Activity list offers what this character may do. Activities marked "magi" ar
   - Each is rolled as a Ritual: Casting Score + Artes Liberales + Philosophiae + stress die, in the covenant's aura. The long-term Fatigue comes back with a night's sleep, so the season goes on to the next.
   - A botch or a failure spends that Ritual's vis and ends the season's casting.
   - Each Ritual cast is a point of the magus's progress toward the project. Exposure 2 xp. See [Shape the Land](help:land-shaping).
-- **Cast a Ritual** isn't a season's work: More's Cast a Ritual, on Known Spells or the laboratory's A Season's Work, casts one Ritual now and leaves the season free. See [Cast a Ritual](help:cast-ritual).
+- **Cast a Ritual** isn't a season's work: More's Cast a Ritual, on Known Spells or the laboratory's A Season's Work, casts one Ritual now and leaves the season free. It casts a Ritual the magus knows, or one from a Casting Tablet of theirs, their laboratory's or their covenant's. See [Cast a Ritual](help:cast-ritual).
 - **Activities from the supplements**, such as Study a significato, Library research or Act as Mystagogue. Library research shows the roll's total before the die: Intelligence + the Ability + the better of the covenant library's research bonus for it and its best encyclopedia's.
 - **Learn to measure the fixed stars** (Ancient Magic, a magus): a season learning Ptolemy's measure of the array of fixed stars, the first stage of the magus's coordinates. It gives no experience. The app records it and won't plan it twice.
   - The second stage, calibrating the system at its origin on the Zero Longitude in the Purple Islands, is a journey for the troupe.
@@ -1312,6 +1312,7 @@ The preview is turned on in the host's Settings, on the computer the storyguide 
 - A seat keeps the Chronicle in memory only. Nothing of it is written on the player's computer. Reconnecting, or starting the app again, it's sent again from the last entry it holds, or from the start.
 - A roll from a seat says what to roll, never the number. The host rolls it, for a character the player plays tonight or a shared grog they Steward that no one plays tonight, at most 30 a minute.
 - A Message from a seat names who it's spoken as by the character alone; the host checks the player may speak as them and writes the name from its own saga.
+- The Chronicle line's [commands](help:chronicle-commands) work at a seat as at the host: `/roll` sends what to roll, as **Roll** does, and the host checks it. `/request` opens on the host's computer only.
 - A [Table roll](help:table-rolls) made from a form at a seat draws each die from the host, one at a time, at most 50 dice a minute. The host keeps the faces and writes the roll; the seat sends back only the form's result. A seat that drops mid-roll leaves the dice it drew, as drawn, then cancelled.
 - An entry of a kind this version doesn't know shows as "Something this version can't show; update Armarius."
 - A seat on a version of Armarius from before Table rolls can't join until it's updated, and an updated seat can't join a host that hasn't been.
