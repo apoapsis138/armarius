@@ -23,7 +23,7 @@ from .stories import is_story
 BOOKMARKS = "bookmarks"
 
 #: A story is a neighbour record, so a bookmark of one is saved as
-#: "neighbour"; it is grouped apart, under this key (group).
+#: "neighbour" and drawn under this group (see group).
 STORY_GROUP = "story"
 
 #: The Bookmarked groups in the order they are drawn, with their titles:
