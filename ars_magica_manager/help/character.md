@@ -2843,6 +2843,8 @@ Spell Improvisation depends on the spell, so it stays a reminder.
 
 **A known spell's lines** count the Golden Cord of the magus's bound familiar, which takes its score off the botch dice but never below one (DE pp. 227, 267). They say that a mastered spell has no botch dice when calm. Extra pawns of vis on a Ritual still add +2 each, and each Art's pawns are limited to its score (DE p. 216). A Ritual's Fatigue past unconsciousness becomes a wound. One level more is Light, two Medium, three Heavy, four Incapacitating (DE p. 213).
 
+The die a spell needs, with or without Fatigue, is worked out from the Casting Total itself, so a Deficient Art halves it after the die (DE p. 125; Through the Aegis p. 78). Perdo 4 and Corpus 10 with Stamina +1 and Deficient Perdo give a Casting Score of 15, and a level 15 PeCo spell needs a die of 15, not any die. Open a Tunnel and casting in a lacuna count it the same way.
+
 The spell's **Mastery** special abilities, typed on its Mastery, are counted (DE pp. 225-226). Quiet and Still Casting count in the score, and the rest in a Mastery line. They are these:
 
 - Quiet Casting and Still Casting

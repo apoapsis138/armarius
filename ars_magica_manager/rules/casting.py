@@ -475,6 +475,33 @@ def casting_total(score: Breakdown, die: int) -> int:
     return round_down(total)
 
 
+def multipliers_text(score: Breakdown) -> str:
+    """The multipliers casting_total() applies after the die, as words
+    ("Deficient Technique x0.5"); "" when there are none."""
+    return ", ".join(
+        f"{line.label} x{line.multiplier:g}"
+        for line in score.lines
+        if line.multiplier is not None
+    )
+
+
+#: No die needed is this high: a total that a multiplier keeps from ever
+#: reaching the level stops here.
+_DIE_CEILING = 1000
+
+
+def die_needed(score: Breakdown, target: int, *, spontaneous: bool = False) -> int:
+    """The least die (0 or more) whose Casting Total reaches `target`,
+    worked out through casting_total() (or spontaneous_total() for a
+    fatiguing Spontaneous spell) so any multiplier (a Deficient Art halves
+    after the die, Through the Aegis p. 78) is counted."""
+    total = spontaneous_total if spontaneous else casting_total
+    die = 0
+    while die < _DIE_CEILING and total(score, die) < target:
+        die += 1
+    return die
+
+
 def spell_casting_score(
     magus: Character,
     spell: Spell,

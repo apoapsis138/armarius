@@ -375,11 +375,17 @@ def known_spell_casting_lines(
         virtues_flaws=magus.virtues_flaws,
         magus=magus,
     )
-    need = spell.level - total
+    # The die each shortfall needs, through the Casting Total itself, so a
+    # Deficient Art's halving after the die counts (TtA p. 78).
+    needs = {
+        slack: casting.die_needed(score, spell.level - slack) for slack in (0, 5, 10)
+    }
     if spell.ritual:
-        lines += _ritual_lines(saga, magus, known, spell, vis, botch, need, aura, realm)
+        lines += _ritual_lines(
+            saga, magus, known, spell, vis, botch, needs, aura, realm
+        )
     else:
-        lines.append(_formulaic_line(magus, known, need, botch))
+        lines.append(_formulaic_line(magus, known, needs, botch))
     lines += _mastery_lines(magus, known, spell, abilities)
     lines += _adaptive_lines(saga, magus, known, spell)
     return lines
@@ -390,9 +396,13 @@ def _calm(known: KnownSpell) -> str:
     return " (none when calm)" if known.mastery_score else ""
 
 
-def _formulaic_line(magus: Character, known: KnownSpell, need: int, botch: int) -> str:
+def _formulaic_line(
+    magus: Character, known: KnownSpell, needs: dict[int, int], botch: int
+) -> str:
     """How a Formulaic spell is cast: the die that casts it with no Fatigue,
-    or for the Fatigue levels it costs."""
+    or, up to 10 short, for the Fatigue levels it costs. `needs` maps each
+    shortfall to the die it needs."""
+    need = needs[0]
     if need <= 0:
         return (
             "Formulaic: cast without Fatigue on any die, unless a stressed die "
@@ -401,9 +411,9 @@ def _formulaic_line(magus: Character, known: KnownSpell, need: int, botch: int) 
         )
     short = _levels(casting.fatigue_levels(1, magus.virtues_flaws, "formulaic"))
     return (
-        f"Formulaic: a die of {need}+ casts it; {max(need - 10, 1)}+ casts it "
+        f"Formulaic: a die of {need}+ casts it; {max(needs[10], 1)}+ casts it "
         f"for {short}."
-        if need > 10
+        if needs[10] > 0
         else f"Formulaic: a die of {need}+ casts it without Fatigue; "
         f"less still casts it for {short}, unless a stressed die botches."
     )
@@ -416,7 +426,7 @@ def _ritual_lines(
     spell: Spell,
     vis: int,
     botch: int,
-    need: int,
+    needs: dict[int, int],
     aura: int,
     realm: str,
 ) -> list[str]:
@@ -429,8 +439,8 @@ def _ritual_lines(
     steps = []
     for slack, levels in ((0, 1), (5, 2), (10, 3)):
         cost = casting.fatigue_levels(levels, magus.virtues_flaws, "ritual")
-        steps.append(f"{max(need - slack, 0)}+ for {cost}")
-        if need - slack <= 0:
+        steps.append(f"{needs[slack]}+ for {cost}")
+        if needs[slack] <= 0:
             break
     lines.append(
         "Ritual, stress die: "

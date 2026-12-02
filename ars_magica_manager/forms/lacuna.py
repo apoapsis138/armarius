@@ -314,7 +314,8 @@ def _aura_text(realm: str, aura: int) -> str:
 def lines(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
     """What the casting is, plain."""
     realm, aura = _aura(values)
-    score = int(_score(saga, magus, values, realm, aura).total)
+    found = _score(saga, magus, values, realm, aura)
+    score = int(found.total)
     level = _level(saga, magus, values)
     said = [f"Casting Score {score} in {_aura_text(realm, aura)}."]
     if values.get("in_lacuna"):
@@ -328,21 +329,25 @@ def lines(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
         else:
             said.append(f"Outside the lacuna, in the Dominion: {outside}.")
     chosen = _chosen(saga, magus, values)
+    # The die needed comes through the Casting Total itself, so a Deficient
+    # Art's halving after the die counts (TtA p. 78).
     if chosen is None:
+        need = casting.die_needed(found, level, spontaneous=True)
         said.append(
             f"Spontaneous, fatiguing: (score + stress die) / 2 must reach {level}; "
-            f"the die must reach {max(0, 2 * level - score)}."
+            f"the die must reach {need}."
         )
     elif chosen[1].ritual:
         said.append(
             f"Ritual: score + stress die against {level}; the die must reach "
-            f"{max(0, level - score)} (long-term Fatigue as it falls short)."
+            f"{casting.die_needed(found, level)} (long-term Fatigue as it falls "
+            "short)."
         )
     else:
         said.append(
             f"Formulaic: score + die against {level}; the die must reach "
-            f"{max(0, level - score)}, or {max(0, level - score - 10)} with a "
-            "Fatigue level."
+            f"{casting.die_needed(found, level)}, or "
+            f"{casting.die_needed(found, level - 10)} with a Fatigue level."
         )
     if _ceremonial(saga, magus, values):
         magnitudes = casting.magnitude(level)

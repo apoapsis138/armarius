@@ -177,6 +177,17 @@ def test_the_casting_form_compares_the_lacuna_with_the_dominion():
     assert magus.diary == []
 
 
+def test_a_deficient_art_doubles_the_die_the_lacuna_cast_needs():
+    """Halved after the die (DE p. 125; Through the Aegis p. 78)."""
+    saga, magus = _caster()
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_deficient_form", params={"form": "Ignem"})
+    )
+    said = lacuna_forms.lines(saga, magus, _values())
+    # (17 + 23) / 2 = 20; 10 short, (17 + 3) / 2 = 10.
+    assert "the die must reach 23, or 3 with a Fatigue level" in said[2], said[2]
+
+
 def test_a_spontaneous_ceremony_in_a_lacuna():
     saga, magus = _caster()
     values = _values(

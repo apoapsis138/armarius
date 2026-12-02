@@ -47,6 +47,7 @@ from .models import (
 from .recorded_dice import RecordingDice
 from .rules import (
     battle,
+    casting,
     casting_virtues,
     combat_groups,
     magic_combat,
@@ -1373,6 +1374,30 @@ def blow_of(values: dict[str, Any]) -> rules.Blow:
     )
 
 
+def casting_odds_line(odds: rules.MagicOdds) -> str:
+    """What a cast in the fight must roll: the Casting Score against the
+    level; with a Deficient Art, halved after the die (DE p. 125, TtA p.
+    78), the die it needs too."""
+    score = odds.score or 0
+    found = odds.breakdown
+    times = casting.multipliers_text(found) if found is not None else ""
+    if odds.spontaneous:
+        without = casting.spontaneous_total(found) if found is not None else score // 5
+        line = (
+            f"Casting Score {score:+d}: with Fatigue, (score + stress die) "
+            f"/ 2 must reach {odds.level}; without, {without}"
+        )
+        if found is not None and times:
+            need = casting.die_needed(found, odds.level, spontaneous=True)
+            line += f"; {times} after the die: a die of {need}+ reaches it"
+        return line + "."
+    line = f"Casting Score {score:+d} (aura included) + stress die against level {odds.level}"
+    if found is not None and times:
+        need = casting.die_needed(found, odds.level)
+        line += f"; {times} after the die: a die of {need}+ casts it"
+    return line + "."
+
+
 def _magic_lines(
     saga: Saga,
     fight: Fight,
@@ -1423,16 +1448,7 @@ def _magic_lines(
             if any(vf.vf_id == vf_id for vf in magus.virtues_flaws)
         ]
     if odds.score is not None:
-        if odds.spontaneous:
-            lines.append(
-                f"Casting Score {odds.score:+d}: with Fatigue, (score + stress die) "
-                f"/ 2 must reach {odds.level}; without, {odds.score // 5}."
-            )
-        else:
-            lines.append(
-                f"Casting Score {odds.score:+d} (aura included) + stress die "
-                f"against level {odds.level}."
-            )
+        lines.append(casting_odds_line(odds))
         if odds.mastery:
             lines.append(
                 f"Mastered: +{odds.mastery} in the score, {odds.mastery} botch "

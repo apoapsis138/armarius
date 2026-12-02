@@ -2131,7 +2131,8 @@ def _casting_total(
     """The Casting Total: Casting Score + stress die for a Formulaic
     spell; (score + stress die) / 2 for a fatiguing spontaneous one, which
     costs a Fatigue level, and score / 5 for a non-fatiguing one (DE pp.
-    214-215). None on a botch."""
+    214-215); a Deficient Art halves each after the die (DE p. 125, TtA
+    p. 78). None on a botch."""
     score = odds_.score or 0
     # A mastered spell's score comes off its botch dice, to none (DE p. 225).
     botch_dice = max(0, 1 - odds_.mastery)
@@ -2160,6 +2161,16 @@ def _casting_total(
             "a Fatigue level spent"
         )
         return total
-    total = score + die.value
-    lines.append(f"Casting Total {score} + stress die {die.value} = {total}")
+    if odds_.breakdown is None:
+        total = score + die.value
+        lines.append(f"Casting Total {score} + stress die {die.value} = {total}")
+        return total
+    # A Deficient Art halves the total after the die (TtA p. 78).
+    total = casting.casting_total(odds_.breakdown, die.value)
+    times = casting.multipliers_text(odds_.breakdown)
+    lines.append(
+        f"Casting Total {score} + stress die {die.value}"
+        + (f", {times}" if times else "")
+        + f" = {total}"
+    )
     return total

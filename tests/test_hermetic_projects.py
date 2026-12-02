@@ -13,6 +13,7 @@ from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.forms import tunnel as tunnel_forms
 from ars_magica_manager.models import (
     Ability,
+    ArtScore,
     Book,
     Character,
     Characteristics,
@@ -24,6 +25,7 @@ from ars_magica_manager.models import (
     ProjectWork,
     Saga,
     SeasonPlan,
+    VirtueFlawInstance,
 )
 from ars_magica_manager.models.hermetic_projects import (
     BUILDING,
@@ -39,6 +41,7 @@ from ars_magica_manager.models.hermetic_projects import (
 )
 from ars_magica_manager.rules import hermetic_projects as hp
 from ars_magica_manager.rules import season_work as sw
+from ars_magica_manager.rules.xp import art_xp
 from ars_magica_manager.seasons import lab_apply
 
 PLACE = "place_spur"
@@ -589,3 +592,23 @@ def test_open_a_tunnel_multiplies_penetration_with_the_connection():
     # STORY-2348: the die in the one dice line's words, said once.
     assert ": Stress die 5, Casting Score +" in said[0]
     assert sum("Stress die 5" in line for line in said) == 1
+
+
+def test_a_deficient_tunnel_halves_its_casting_total_after_the_die():
+    """A Deficient Art halves the Casting Total, after the die (DE p. 125;
+    Through the Aegis p. 78), and Penetration is that total less the level
+    (DE p. 219)."""
+    corvinus = _magus()
+    corvinus.arts["vim"] = ArtScore(xp=art_xp(20))
+    corvinus.virtues_flaws = [
+        VirtueFlawInstance("vf_deficient_form", params={"form": "Vim"})
+    ]
+    saga = Saga(id="s", name="S", characters=[corvinus])
+    form = tunnel_forms.tunnel_form(saga, corvinus, Dice(5))
+    assert isinstance(form, Form) and form.live is not None
+    values = _values(form, level=25, lasts="Years or decades", sympathy_5=True)
+    # Score Vim 20 + Stamina 2 = 22; (22 + 5) / 2 = 13; 13 + 12 - 25 = 0.
+    said = form.apply(values)
+    assert "Deficient Form" in said[0] and "= 0 " in said[0], said[0]
+    # Without a die it needs 2 x (25 - 12 + 1) - 22 = 6 to beat Resistance 0.
+    assert "opens on a die of 6 or more" in form.live(values)
