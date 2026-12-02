@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from support import everything_saga
 
-from ars_magica_manager import packs, storage, threats, transfer
+from ars_magica_manager import packs, storage, stories, transfer
 from ars_magica_manager.commands import Confirm
 from ars_magica_manager.forms import more
 from ars_magica_manager.models import Neighbour, Saga
@@ -26,56 +26,56 @@ def test_a_dormant_threat_reaches_nothing_and_shows_as_dormant():
     saga = everything_saga()
     crown = _threat(saga)
     saga.current_year, saga.current_season = 1221, "Spring"
-    assert threats.reached(saga, crown).current is not None
-    crown.details[threats.DORMANT] = True
-    assert threats.reached(saga, crown) == threats.Reached(None, None)
-    assert threats.due(saga, crown) is None
+    assert stories.reached(saga, crown).current is not None
+    crown.details[stories.DORMANT] = True
+    assert stories.reached(saga, crown) == stories.Reached(None, None)
+    assert stories.due(saga, crown) is None
     assert region_sheet.kind_text(crown) == "Dormant"
-    facts = {f.label: f.value for f in threats.facts(saga, crown)}
+    facts = {f.label: f.value for f in stories.facts(saga, crown)}
     assert "Begin This Story" in facts["Dormant"]
-    grid = threats.stages_grid(saga, crown)
+    grid = stories.stages_grid(saga, crown)
     assert {row[2] for row in grid.rows} == {"To come"}
 
 
 def test_beginning_a_story_moves_its_dates_on():
     saga = everything_saga()
     crown = _threat(saga)
-    crown.details[threats.DORMANT] = True
+    crown.details[stories.DORMANT] = True
     saga.current_year, saga.current_season = 1225, "Summer"
-    command = threats.begin_command(saga, crown)
+    command = stories.begin_command(saga, crown)
     assert isinstance(command, Confirm)
     shown = command.apply()
-    assert not threats.is_dormant(crown)
-    stages = threats.stages(crown)
+    assert not stories.is_dormant(crown)
+    stages = stories.stages(crown)
     # The first stage was Spring 1219: now it is next season, Autumn 1225,
     # and the others keep their distance from it.
     assert (stages[0]["year"], stages[0]["season"]) == (1225, "Autumn")
     assert (stages[1]["year"], stages[1]["season"]) == (1227, "Summer")
     # A stage with no season comes at the start of its year.
     assert (stages[2]["year"], stages[2]["season"]) == (1229, None)
-    assert threats.reached(saga, crown).next is stages[0]
+    assert stories.reached(saga, crown).next is stages[0]
     assert "Autumn 1225" in shown[0]
 
 
 def test_beginning_keeps_dates_still_to_come():
     saga = everything_saga()
     crown = _threat(saga)
-    crown.details[threats.DORMANT] = True
+    crown.details[stories.DORMANT] = True
     saga.current_year, saga.current_season = 1218, "Spring"
-    threats.begin(saga, crown)
-    assert threats.stages(crown)[0]["year"] == 1219
+    stories.begin(saga, crown)
+    assert stories.stages(crown)[0]["year"] == 1219
 
 
 def test_begin_is_offered_on_a_dormant_threat_only():
     assert any(item.action == "begin_story" for item in more.MORE_MENU)
     saga = everything_saga()
     crown = _threat(saga)
-    assert not threats.is_dormant(crown)
-    crown.details[threats.DORMANT] = True
-    assert threats.is_dormant(crown)
-    other = next(n for n in saga.neighbours if n.kind != "threat")
-    other.details[threats.DORMANT] = True
-    assert not threats.is_dormant(other)
+    assert not stories.is_dormant(crown)
+    crown.details[stories.DORMANT] = True
+    assert stories.is_dormant(crown)
+    other = next(n for n in saga.neighbours if not stories.is_story(n))
+    other.details[stories.DORMANT] = True
+    assert not stories.is_dormant(other)
 
 
 def test_the_tribunal_sheet_counts_dormant_stories():
@@ -83,7 +83,7 @@ def test_the_tribunal_sheet_counts_dormant_stories():
     tribunal = saga.tribunals[0]
     labels = [f.label for f in tribunal_sheet.facts(saga, tribunal)]
     assert "Stories" not in labels
-    _threat(saga).details[threats.DORMANT] = True
+    _threat(saga).details[stories.DORMANT] = True
     facts = {f.label: f.value for f in tribunal_sheet.facts(saga, tribunal)}
     assert facts["Stories"] == "0 under way, 1 dormant"
 
@@ -101,16 +101,16 @@ def test_the_import_form_asks_which_stories_to_begin():
     }
     left = packs.narrow(data, {packs.story_key("crown"): False})
     (crown,) = [n for n in left["saga"]["neighbours"] if n["id"] == "crown"]
-    assert crown["details"][threats.DORMANT] is True
-    assert not data["saga"]["neighbours"][0]["details"].get(threats.DORMANT)
+    assert crown["details"][stories.DORMANT] is True
+    assert not data["saga"]["neighbours"][0]["details"].get(stories.DORMANT)
     target = Saga(id="t", name="Target")
     transfer.apply(target, transfer.plan_import(target, left))
-    assert threats.is_dormant(target.neighbours[0])
+    assert stories.is_dormant(target.neighbours[0])
 
 
 def test_starting_from_a_pack_asks_which_stories_to_begin(tmp_path):
     saga = everything_saga()
-    path = packs.write(storage.exports_dir() / "threats.amm.json", _pack(saga))
+    path = packs.write(storage.exports_dir() / "stories.amm.json", _pack(saga))
     found = [("Threats", str(path), transfer.read(path))]
     (tick,) = packs.start_story_fields(found)
     assert tick.key == "pack0_story_crown"
@@ -120,4 +120,4 @@ def test_starting_from_a_pack_asks_which_stories_to_begin(tmp_path):
     assert choices == {"story_crown": False}
     target = Saga(id="t", name="Target")
     packs.start_from(target, path, choices)
-    assert threats.is_dormant(target.neighbours[0])
+    assert stories.is_dormant(target.neighbours[0])

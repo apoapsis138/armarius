@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from support import everything_saga
 
-from ars_magica_manager import attention, threats
+from ars_magica_manager import attention, stories
 from ars_magica_manager.commands import Act, Go, Refuse
 from ars_magica_manager.models import (
     STORY_EVENT,
@@ -26,7 +26,7 @@ def _saga():
     covenant.played = True
     crown = saga.neighbour("crown")
     assert crown is not None
-    for stage in threats.stages(crown):
+    for stage in stories.stages(crown):
         stage["outcome"] = "Happened"
     return saga, covenant
 
@@ -167,9 +167,9 @@ def test_a_dated_stage_pending_after_its_season_is_overdue():
     saga, _covenant = _saga()
     crown = saga.neighbour("crown")
     assert crown is not None
-    cattle, ford, _crowning = threats.stages(crown)
-    cattle["outcome"] = threats.PENDING
-    ford["outcome"] = threats.PENDING
+    cattle, ford, _crowning = stories.stages(crown)
+    cattle["outcome"] = stories.PENDING
+    ford["outcome"] = stories.PENDING
     # Spring 1219 has passed; the ford (Winter 1220) is still to come.
     assert _needs(saga) == [(attention.OVERDUE, "The Hollow Crown: Cattle go missing")]
     [item] = attention.items(saga)
@@ -179,7 +179,7 @@ def test_a_dated_stage_pending_after_its_season_is_overdue():
     crown.details["delay"] = 6
     assert attention.items(saga) == []
     crown.details["delay"] = 0
-    crown.details[threats.DORMANT] = True
+    crown.details[stories.DORMANT] = True
     assert attention.items(saga) == []
 
 

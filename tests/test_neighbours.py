@@ -17,7 +17,7 @@ from ars_magica_manager import (
     neighbour_filter,
     neighbours,
     storage,
-    threats,
+    stories,
     towns,
     universities,
 )
@@ -47,7 +47,6 @@ def test_new_neighbour_offers_the_kinds_whose_book_is_in_play():
     assert [c.value for c in command.choices()] == [
         "lord",
         "faction",
-        "threat",
         "place",
         "custom",
     ]
@@ -73,7 +72,6 @@ def test_a_group_with_one_kind_in_play_opens_its_form_at_once():
         "church",
         "universities",  # the Studium is in it
         "factions",
-        "threats",
         "places",
         "customs",
     ]
@@ -98,7 +96,8 @@ def test_deleting_a_liege_frees_those_who_answered_to_it():
 def test_the_region_counts_the_warm_and_the_wary():
     saga = everything_saga()
     facts = {f.label: f.value for f in region_sheet.facts(saga)}
-    assert facts["Neighbours"] == "6, 1 warm, 1 wary"
+    # The Hollow Crown is a story, not a neighbour.
+    assert facts["Neighbours"] == "5, 1 warm, 1 wary"
     assert facts["Player covenant"] == "Keep"
     assert facts["Next Tribunal"] == "Summer 1228"
     grid = region_sheet.group_grid(saga, "lords")
@@ -271,7 +270,7 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
 
     QApplication.instance() or QApplication([])
     saga = everything_saga()
-    total = len(saga.neighbours)
+    total = len(neighbours.listed(saga.neighbours))  # its stories have their own
 
     def region() -> tuple[SagaPage, FilterBar]:
         page = SagaPage(saga, PALETTES[0], lambda _id: None)
@@ -537,23 +536,23 @@ def test_a_threats_stage_is_worked_out_from_the_date():
     saga = everything_saga()
     crown = saga.neighbour("crown")
     assert crown is not None
-    at = threats.reached(saga, crown)
+    at = stories.reached(saga, crown)
     assert at.current is not None and at.current["title"] == "Cattle go missing"
     assert at.next is not None and at.next["title"] == "The ford floods"
-    assert region_sheet.threat_due(saga) == "The Hollow Crown, Winter 1220"
-    assert region_sheet.due_threat(saga) is crown
+    assert region_sheet.story_due(saga) == "The Hollow Crown, Winter 1220"
+    assert region_sheet.due_story(saga) is crown
     saga.current_season = "Winter"
-    assert threats.reached(saga, crown).current["title"] == "The ford floods"
-    stages = threats.stages(crown)
+    assert stories.reached(saga, crown).current["title"] == "The ford floods"
+    stages = stories.stages(crown)
     stages[1]["outcome"] = "Stopped"
-    at = threats.reached(saga, crown)
+    at = stories.reached(saga, crown)
     assert at.current["title"] == "Cattle go missing"
     assert at.next["title"] == "The crowning"
     stages[2]["outcome"] = "Happened"  # before its date
-    assert threats.reached(saga, crown).current["title"] == "The crowning"
-    assert threats.reached(saga, crown).next is None
-    assert region_sheet.threat_due(saga) == ""
-    assert region_sheet.due_threat(saga) is None
+    assert stories.reached(saga, crown).current["title"] == "The crowning"
+    assert stories.reached(saga, crown).next is None
+    assert region_sheet.story_due(saga) == ""
+    assert region_sheet.due_story(saga) is None
 
 
 def test_a_threat_on_a_track_moves_with_its_position():
@@ -561,20 +560,21 @@ def test_a_threat_on_a_track_moves_with_its_position():
     omen = Neighbour(
         "omen",
         "The Black Dog",
-        kind="threat",
+        kind="story",
         details={
-            "moves": "An omen count",
+            "story_kind": "Threat",
+            "movement": "By an omen count",
             "position": 2,
             "stages": [{"title": "Howling", "at": 1}, {"title": "A death", "at": 3}],
         },
     )
     saga.neighbours.append(omen)
-    facts = {f.label: f.value for f in threats.facts(saga, omen)}
+    facts = {f.label: f.value for f in stories.facts(saga, omen)}
     assert facts["Stage reached"] == "Howling"
     assert facts["Next"] == "A death, at 3"
     assert facts["Position"] == "2"
-    assert threats.due(saga, omen) is None  # not dated: not in Threat due
-    keys = [f.key for f in threats.stage_fields(saga, omen, None)]
+    assert stories.due(saga, omen) is None  # not dated: not in Story due
+    keys = [f.key for f in stories.stage_fields(saga, omen, None)]
     assert "at" in keys and "year" not in keys
 
 
@@ -601,12 +601,12 @@ def test_choosing_a_stage_shows_it_in_full_in_the_inspector():
     saga = everything_saga()
     crown = saga.neighbour("crown")
     assert crown is not None
-    threats.stages(crown)[1]["clues"] = "The river runs red"
-    text = threats.stage_text(saga, crown, 1)
+    stories.stages(crown)[1]["clues"] = "The river runs red"
+    text = stories.stage_text(saga, crown, 1)
     assert "Winter 1220" in text and "To come" in text
     assert "The river runs red" in text and "The mill is lost" in text
     assert "If stopped" not in text  # nothing written for it
-    assert threats.stage_text(saga, crown, 9) == ""
+    assert stories.stage_text(saga, crown, 9) == ""
     page = NeighbourPage(saga, crown, PALETTES[0])
     table = _table_headed(page, "Stage")
     table.setCurrentIndex(table.model().index(1, 0))
@@ -671,7 +671,8 @@ def test_the_desktop_opens_a_name_on_the_page_and_a_link_s_record():
     window.open_neighbour("crown")
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    page.codex.open_chapter("Standing")
+    # A story holds no attitude: its favours and links are its Links.
+    page.codex.open_chapter("Links")
     section_buttons(page, "Links")["Open"].click()
     assert isinstance(window.page(), CreaturePage)
     window.close()

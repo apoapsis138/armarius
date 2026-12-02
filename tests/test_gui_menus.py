@@ -21,7 +21,7 @@ from gui_steps import (
     section_buttons,
 )
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
 from sagas import _saga_with_familiar, _sample_saga_with_covenant
 
 from ars_magica_manager import storage
@@ -125,7 +125,7 @@ def test_the_saga_page_sets_out_its_actions_in_its_chapters(app):
         "New Laboratory",
     ]
     _saga_chapter(window, "The Region")
-    assert list(_new(window)) == ["New Tribunal", "New Neighbour"]
+    assert list(_new(window)) == ["New Tribunal", "New Neighbour", "New Story"]
     _saga_chapter(window, "Compendium")
     assert list(_new(window)) == ["New Creature"]
     _saga_chapter(window, "Seasons")
@@ -182,6 +182,35 @@ def test_a_covenants_people_and_laboratories_open_with_new(app):
     assert saga is not None
     lab = next(lab for lab in saga.laboratories if lab.name == "Aelfric")
     assert lab.covenant_id == "cov1"
+
+
+def test_new_story_lists_it_in_the_regions_stories_and_its_row_opens_it(app):
+    window = _window(_sample_saga_with_covenant())
+    _saga_chapter(window, "The Region")
+    asked = answering(window, {"name": "The Miller's Daughter"})
+    _new(window)["New Story"].on_click()
+    assert asked[0].windowTitle() == "New Story"
+    saga = window.saga
+    assert saga is not None
+    made = next(n for n in saga.neighbours if n.name == "The Miller's Daughter")
+    assert made.kind == "story"
+    # It opens on its own page, as a new neighbour does.
+    assert window.crumb_names()[-1] == "The Miller's Daughter"
+    window.go(window.trail[:-1])
+    _saga_chapter(window, "The Region")
+    page = window.page()
+    assert page is not None
+    tables = [t for t in page.findChildren(QTableView) if t.isVisibleTo(page)]
+    rows = [
+        [t.model().index(r, c).data() for c in range(t.model().columnCount())]
+        for t in tables
+        for r in range(t.model().rowCount())
+    ]
+    assert ["Tale", "The Miller's Daughter", "Waiting", ""] in rows
+    table = next(t for t in tables if t.model().rowCount())
+    table.selectRow(0)
+    assert window.crumb_names()[-1] == "The Miller's Daughter"
+    assert isinstance(window.page(), NeighbourPage)
 
 
 def test_new_grog_from_a_grogs_template_asks_its_choices_first(app):

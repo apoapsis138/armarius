@@ -443,18 +443,20 @@ def test_a_rhine_covenant_leans_with_its_gild():
 
 
 def test_a_stage_marked_as_happened_writes_what_follows():
-    from ars_magica_manager import threats
+    from ars_magica_manager import stories
     from ars_magica_manager.models import Covenant, Neighbour
 
     keep = Covenant(id="c", saga_id="s", name="Keep", played=True)
-    threat = Neighbour(id="n", name="The Wolf", kind="threat")
+    threat = Neighbour(
+        id="n", name="The Wolf", kind="story", details={"story_kind": "Threat"}
+    )
     threat.details["stages"] = [
         {"title": "The flocks die", "ignored": "The villagers blame the magi."}
     ]
     saga = Saga(
         id="s", name="S", current_year=1220, covenants=[keep], neighbours=[threat]
     )
-    ops = threats.stage_ops(saga, threat)
+    ops = stories.stage_ops(saga, threat)
     assert ops.edit is not None
     form = ops.edit(0)
     form.apply({"title": "The flocks die", "outcome": "Happened"})

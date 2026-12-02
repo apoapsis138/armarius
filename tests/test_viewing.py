@@ -10,7 +10,7 @@ from ars_magica_manager import (
     diaries,
     help_text,
     sections,
-    threats,
+    stories,
     transfer,
     viewing,
 )
@@ -201,9 +201,10 @@ def test_a_threat_shows_the_players_only_the_stages_come():
     threat = Neighbour(
         id="dark",
         name="The Dark",
-        kind="threat",
+        kind="story",
         details={
-            "moves": "A track",
+            "story_kind": "Threat",
+            "movement": "Along a track",
             "position": 1,
             "stages": [
                 {"title": "Whispers", "at": 1},
@@ -212,14 +213,14 @@ def test_a_threat_shows_the_players_only_the_stages_come():
         },
     )
     saga.neighbours.append(threat)
-    assert [r[0] for r in threats.stages_grid(saga, threat).rows] == [
+    assert [r[0] for r in stories.stages_grid(saga, threat).rows] == [
         "Whispers",
         "The Fall",
     ]
     _as_table(saga)
-    assert [r[0] for r in threats.stages_grid(saga, threat).rows] == ["Whispers"]
-    assert [f.label for f in threats.facts(saga, threat)] == ["Stage reached"]
-    assert threats.clock_text(saga, threat) == ""
+    assert [r[0] for r in stories.stages_grid(saga, threat).rows] == ["Whispers"]
+    assert [f.label for f in stories.facts(saga, threat)] == ["Kind", "Stage reached"]
+    assert stories.clock_text(saga, threat) == ""
 
 
 def test_the_atlas_leaves_unknown_records_off_for_the_table():

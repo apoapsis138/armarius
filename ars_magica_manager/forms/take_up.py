@@ -13,7 +13,11 @@ from collections.abc import Callable
 from .. import attention, open_stories, story_chapters
 from ..commands import Command, Refuse
 from ..models import Covenant, Saga
-from ..sections import ATTENTION_SECTION, COV_DIARY_TAB, REGION_STORIES_SECTION
+from ..sections import (
+    ATTENTION_SECTION,
+    COV_DIARY_TAB,
+    REGION_OPEN_STORIES_SECTION,
+)
 
 _NONE = Refuse(story_chapters.TAKE_UP, "Choose an open story or a threat first.")
 
@@ -46,7 +50,7 @@ def _attention(saga: Saga, row: int, _covenant: Covenant | None) -> Command | No
 
 #: Each list Take Up the Tale is offered on, and what its row takes up.
 LISTS: dict[str, Callable[[Saga, int, Covenant | None], Command | None]] = {
-    REGION_STORIES_SECTION: _region,
+    REGION_OPEN_STORIES_SECTION: _region,
     COV_DIARY_TAB: _diary,
     ATTENTION_SECTION: _attention,
 }

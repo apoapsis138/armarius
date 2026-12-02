@@ -23,8 +23,8 @@ from .. import (
     seasons,
     sessions,
     storage,
+    stories,
     story_chapters,
-    threats,
     traditions,
     transfer,
     tribunals,
@@ -1141,24 +1141,30 @@ def found_command(page: Page) -> Command:
 
 def begin_command(page: Page) -> Command:
     record = page.record_to_delete()
-    if not isinstance(record, Neighbour) or not threats.is_dormant(record):
-        return Refuse("Begin This Story", "Only a dormant threat can be begun.")
-    return threats.begin_command(page.saga, record)
+    if not isinstance(record, Neighbour) or not stories.is_dormant(record):
+        return Refuse("Begin This Story", "Only a dormant story can be begun.")
+    return stories.begin_command(page.saga, record)
 
 
 def take_up_command(page: Page) -> Command:
     record = page.record_to_delete()
-    if not isinstance(record, Neighbour) or threats.is_dormant(record):
-        return Refuse(story_chapters.TAKE_UP, "Only a threat under way is taken up.")
+    if not isinstance(record, Neighbour) or stories.is_dormant(record):
+        return Refuse(story_chapters.TAKE_UP, "Only a story under way is taken up.")
     return story_chapters.take_up_threat(page.saga, record)
 
 
 def delay_command(page: Page) -> Command:
     record = page.record_to_delete()
-    if not threats.is_threat(record) or threats.is_dormant(record):
-        return Refuse(threats.DELAY_TITLE, "Only a threat under way can be delayed.")
+    if (
+        not stories.is_story(record)
+        or not stories.moves_on_its_own(record)
+        or stories.is_dormant(record)
+    ):
+        return Refuse(
+            stories.DELAY_TITLE, "Only a story moving on its own can be delayed."
+        )
     assert isinstance(record, Neighbour)
-    return threats.delay_form(page.saga, record)
+    return stories.delay_form(page.saga, record)
 
 
 def arms_command(page: Page) -> Command:

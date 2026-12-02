@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from . import armies, diaries, fight_morale
+from . import armies, diaries, fight_morale, stories, story_kinds
 from . import battle_fights as bf
 from . import fleet_battles as fleet
 from .commands import Command, Confirm, Form, Refuse, SectionOps
@@ -29,8 +29,9 @@ from .rules import options as rule_options
 from .rules import siege as siege_rules
 from .rules.lab import ability_score
 
-#: What a side can be: a covenant, or one of the Region's powers.
-ARMY_KINDS = ("lord", "town", "threat", "faction", "church")
+#: What a side can be: a covenant, or one of the Region's powers (or a
+#: story of the kind Threat).
+ARMY_KINDS = ("lord", "town", "faction", "church")
 COVENANT, NEIGHBOUR = fleet.COVENANT, fleet.NEIGHBOUR
 
 
@@ -236,14 +237,23 @@ def grid(saga: Saga, neighbour: Neighbour | None = None) -> Grid:
     )
 
 
+def _army_kind(neighbour: Neighbour) -> str | None:
+    """What a Region power fights as, or None: of the stories, only a
+    threat raises an army."""
+    if stories.is_story(neighbour):
+        found = stories.kind(neighbour).name
+        return found.lower() if found == story_kinds.THREAT else None
+    return neighbour.kind if neighbour.kind in ARMY_KINDS else None
+
+
 def _army_options(saga: Saga) -> list[tuple[str, str]]:
     return [
         ("None: just a name", ""),
         *((escape(c.name), COVENANT + c.id) for c in saga.covenants),
         *(
-            (f"{escape(n.name)} ({n.kind})", NEIGHBOUR + n.id)
+            (f"{escape(n.name)} ({kind})", NEIGHBOUR + n.id)
             for n in saga.neighbours
-            if n.kind in ARMY_KINDS
+            if (kind := _army_kind(n)) is not None
         ),
     ]
 

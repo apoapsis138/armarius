@@ -22,8 +22,8 @@ from ... import (
     seasons,
     shows,
     sourcebooks,
+    stories,
     storyguides,
-    threats,
     traditions,
     viewing,
     virtual_tabletop,
@@ -62,6 +62,7 @@ from ...models import (
     Covenant,
     Familiar,
     Laboratory,
+    Neighbour,
     Saga,
     Session,
 )
@@ -380,16 +381,27 @@ def on_region(facts: ActionFacts) -> bool:
     )
 
 
-def on_dormant_threat(facts: ActionFacts) -> bool:
-    return facts.on_record() and threats.is_dormant(facts.record_to_delete())
+def on_dormant_story(facts: ActionFacts) -> bool:
+    return facts.on_record() and stories.is_dormant(facts.record_to_delete())
 
 
-def on_threat_under_way(facts: ActionFacts) -> bool:
+def on_story_under_way(facts: ActionFacts) -> bool:
+    """A story begun, whether it waits for the troupe or moves itself."""
     record = facts.record_to_delete()
     return (
         facts.on_record()
-        and threats.is_threat(record)
-        and not threats.is_dormant(record)
+        and stories.is_story(record)
+        and not stories.is_dormant(record)
+    )
+
+
+def on_story_moving(facts: ActionFacts) -> bool:
+    """A story under way that moves on its own: its clock can be delayed."""
+    record = facts.record_to_delete()
+    return (
+        on_story_under_way(facts)
+        and isinstance(record, Neighbour)
+        and stories.moves_on_its_own(record)
     )
 
 

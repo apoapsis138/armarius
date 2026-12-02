@@ -15,7 +15,7 @@ from ars_magica_manager import (
     neighbours,
     packs,
     place_events,
-    threats,
+    stories,
     transfer,
 )
 from ars_magica_manager.commands import Confirm
@@ -68,24 +68,24 @@ def test_a_lords_roll_tables_sit_beside_his_diary_after_standing():
 def test_a_threats_roll_colours_its_stage_and_never_moves_its_clock():
     saga = everything_saga()
     threat = _neighbour(saga, "crown")
-    threat.details["moves"] = "A track"
+    threat.details["movement"] = "Along a track"
     threat.details["position"] = 1
-    for at, stage in enumerate(threats.stages(threat), start=1):
+    for at, stage in enumerate(stories.stages(threat), start=1):
         stage["at"] = at
     _with_table(threat)
-    reached = threats.reached(saga, threat).current
+    reached = stories.reached(saga, threat).current
     assert reached is not None
     kept = copy.deepcopy(
         {k: v for k, v in threat.details.items() if k not in ("tables", "diary")}
     )
-    clock = threats.clock(saga, threat)
+    clock = stories.clock(saga, threat)
     for seed in range(20):
         command = place_events.roll_table(saga, threat, 0, random.Random(seed))
         assert isinstance(command, Confirm)
         assert "the threat's clock doesn't move" in command.question
         command.apply()
-    assert threats.clock(saga, threat) == clock
-    assert threats.reached(saga, threat).current == reached
+    assert stories.clock(saga, threat) == clock
+    assert stories.reached(saga, threat).current == reached
     assert {
         k: v for k, v in threat.details.items() if k not in ("tables", "diary")
     } == kept

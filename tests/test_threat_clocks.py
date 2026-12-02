@@ -8,7 +8,7 @@ import random
 
 from support import everything_saga
 
-from ars_magica_manager import place_events, threats, world_turns
+from ars_magica_manager import place_events, stories, world_turns
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.models import Neighbour
@@ -25,9 +25,10 @@ def _hunt(saga) -> Neighbour:
     hunt = Neighbour(
         id="hunt",
         name="The Wild Hunt",
-        kind="threat",
+        kind="story",
         details={
-            "moves": "A track",
+            "story_kind": "Threat",
+            "movement": "Along a track",
             "position": 1,
             "stages": [
                 {"title": "Hounds heard", "at": 2},
@@ -62,17 +63,17 @@ def test_a_dated_threat_s_clock_counts_its_stages_come():
     saga = everything_saga()
     saga.current_season, saga.current_year = "Winter", 1220
     crown = _crown(saga)
-    assert threats.clock(saga, crown) == (2, 3)
-    assert threats.clock_text(saga, crown) == "■■□ 2 of 3"
+    assert stories.clock(saga, crown) == (2, 3)
+    assert stories.clock_text(saga, crown) == "■■□ 2 of 3"
 
 
 def test_a_track_s_clock_runs_to_its_last_stage():
     saga = everything_saga()
     hunt = _hunt(saga)
-    assert threats.clock_text(saga, hunt) == "■□□□ 1 of 4"
+    assert stories.clock_text(saga, hunt) == "■□□□ 1 of 4"
     hunt.details["position"] = 9
-    assert threats.clock(saga, hunt) == (4, 4)
-    facts = {f.label: f.value for f in threats.facts(saga, hunt)}
+    assert stories.clock(saga, hunt) == (4, 4)
+    facts = {f.label: f.value for f in stories.facts(saga, hunt)}
     assert facts["Clock"] == "■■■■ 4 of 4"
 
 
@@ -80,9 +81,14 @@ def test_no_clock_while_dormant_or_with_nothing_to_count():
     saga = everything_saga()
     hunt = _hunt(saga)
     hunt.details["dormant"] = True
-    assert threats.clock(saga, hunt) is None
-    empty = Neighbour(id="e", name="Empty", kind="threat", details={"moves": "A track"})
-    assert threats.clock_text(saga, empty) == ""
+    assert stories.clock(saga, hunt) is None
+    empty = Neighbour(
+        id="e",
+        name="Empty",
+        kind="story",
+        details={"story_kind": "Threat", "movement": "Along a track"},
+    )
+    assert stories.clock_text(saga, empty) == ""
 
 
 # -- the delay --
@@ -92,42 +98,42 @@ def test_a_delay_moves_every_stage_still_to_come_but_not_the_settled():
     saga = everything_saga()
     saga.current_season, saga.current_year = "Autumn", 1220
     crown = _crown(saga)
-    ford, crowning = threats.stages(crown)[1:]
-    assert threats.when_text(crown, ford) == "Winter 1220"
+    ford, crowning = stories.stages(crown)[1:]
+    assert stories.when_text(crown, ford) == "Winter 1220"
     crown.details["delay"] = 2
-    assert threats.when_text(crown, ford) == "Summer 1221"
+    assert stories.when_text(crown, ford) == "Summer 1221"
     # A stage dated by its year alone comes at the year's start: Spring.
-    assert threats.when_text(crown, crowning) == "Autumn 1222"
+    assert stories.when_text(crown, crowning) == "Autumn 1222"
     # The dates typed stay as they are.
     assert (ford["year"], ford["season"]) == (1220, "Winter")
-    assert threats.due(saga, crown) == (1221 * 4 + 1, "The Hollow Crown, Summer 1221")
+    assert stories.due(saga, crown) == (1221 * 4 + 1, "The Hollow Crown, Summer 1221")
     ford["outcome"] = "Stopped"
-    assert threats.when_text(crown, ford) == "Winter 1220"
+    assert stories.when_text(crown, ford) == "Winter 1220"
 
 
 def test_a_delay_counts_when_a_stage_comes():
     saga = everything_saga()
     saga.current_season, saga.current_year = "Winter", 1220
     crown = _crown(saga)
-    ford = threats.stages(crown)[1]
-    assert threats.has_come(saga, crown, ford)
+    ford = stories.stages(crown)[1]
+    assert stories.has_come(saga, crown, ford)
     crown.details["delay"] = 1
-    assert not threats.has_come(saga, crown, ford)
+    assert not stories.has_come(saga, crown, ford)
     crown.details["delay"] = -1
-    assert threats.has_come(saga, crown, ford)
+    assert stories.has_come(saga, crown, ford)
 
 
 def test_delay_or_hasten_on_a_dated_threat_writes_its_diary():
     saga = everything_saga()
     crown = _crown(saga)
-    line = threats.move(saga, crown, 2, "the bridge was burned")
-    assert threats.delay(crown) == 2
+    line = stories.move(saga, crown, 2, "the bridge was burned")
+    assert stories.delay(crown) == 2
     assert line == "The Hollow Crown: Delayed 2 seasons: the bridge was burned."
     assert place_events.diary(crown)[-1]["text"] == (
         "The Hollow Crown: Delayed 2 seasons: the bridge was burned"
     )
-    threats.move(saga, crown, -1, "the king's ally returned")
-    assert threats.delay(crown) == 1
+    stories.move(saga, crown, -1, "the king's ally returned")
+    assert stories.delay(crown) == 1
     assert "Hastened 1 season" in place_events.diary(crown)[-1]["text"]
 
 
@@ -135,15 +141,15 @@ def test_delay_or_hasten_on_a_track_moves_its_position():
     saga = everything_saga()
     hunt = _hunt(saga)
     hunt.details["position"] = 3
-    threats.move(saga, hunt, 2, "the hounds were fed")
-    assert threats.position(hunt) == 1
+    stories.move(saga, hunt, 2, "the hounds were fed")
+    assert stories.position(hunt) == 1
     assert "Moved back from 3 to 1" in place_events.diary(hunt)[-1]["text"]
 
 
 def test_the_delay_form_asks_how_far_and_why():
     saga = everything_saga()
     hunt = _hunt(saga)
-    form = threats.delay_form(saga, hunt)
+    form = stories.delay_form(saga, hunt)
     assert form.validate is not None
     assert "below 0" in (form.validate({"by": 2, "reason": "x"}) or "")
     assert form.validate({"by": 1, "reason": "x"}) is None
@@ -188,8 +194,8 @@ def test_failing_a_tied_trigger_moves_the_threat_and_deleting_the_entry_undoes_i
     assert form.validate is not None
     assert "failed, kept" in (form.validate({}) or "")
     assert form.apply({"answer_0": world_turns.FAILED}) == "played"
-    assert threats.position(hunt) == 3
-    assert threats.reached(saga, hunt).current is not None
+    assert stories.position(hunt) == 3
+    assert stories.reached(saga, hunt).current is not None
     assert place_events.diary(hunt)[-1]["text"].startswith(
         "The Drachenfels: Abnoba's due failed"
     )
@@ -198,7 +204,7 @@ def test_failing_a_tied_trigger_moves_the_threat_and_deleting_the_entry_undoes_i
     assert world_turns.entry_title(turn) == "The world this season, Summer 1220"
 
     world_turns.undo(saga, turn)
-    assert threats.position(hunt) == 1
+    assert stories.position(hunt) == 1
     assert not any("Abnoba" in e["text"] for e in place_events.diary(hunt))
 
 
@@ -209,7 +215,7 @@ def test_keeping_it_writes_both_diaries_and_leaving_it_writes_nothing():
     saga.current_season = "Summer"
     found = world_turns.season_proposals(saga, random.Random(1))
     world_turns.review(saga, found, lambda: None).apply({"answer_0": world_turns.KEPT})
-    assert threats.position(hunt) == 1
+    assert stories.position(hunt) == 1
     assert place_events.diary(place)[-1]["text"] == (
         "Abnoba's due kept: The Wild Hunt stays at 1"
     )
@@ -231,7 +237,7 @@ def test_advance_season_asks_a_tied_trigger_outside_winter():
     assert isinstance(step, Form) and step.title == title
     played = step.apply({"answer_0": world_turns.FAILED})
     assert isinstance(played, advance_forms.Played)
-    assert threats.position(hunt) == 2
+    assert stories.position(hunt) == 2
 
 
 def test_a_trigger_ties_only_to_a_track_and_needs_a_date():
@@ -249,8 +255,8 @@ def test_a_trigger_ties_only_to_a_track_and_needs_a_date():
         {"name": "x", "when": place_events.WHENEVER, "what": "y", "threat_id": "hunt"}
     )
     assert problem and "needs a date" in problem
-    # A threat that now moves by date no longer moves with the trigger.
-    hunt.details["moves"] = "Fixed dates"
+    # A story that now moves by date no longer moves with the trigger.
+    hunt.details["movement"] = "By dates"
     assert place_events.threat_of(saga, {"name": "x", "threat_id": "hunt"}) is None
 
 

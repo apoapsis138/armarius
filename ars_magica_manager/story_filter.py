@@ -1,0 +1,65 @@
+"""What the Region's Stories are narrowed to: the filters of its page
+list (page_lists.REGION_STORIES: a story's kind and how it stands) and
+the words typed in its search.
+
+Pattern: Specification, as neighbour_filter's is: each story is an entry
+with its facets, and one test (page_lists.matching) says whether it
+passes, whichever bar chose the filters. What is chosen is kept for each
+saga while the app runs, in the core (page_lists.chosen), so the list,
+its title and the rows Edit and Delete act on always agree."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from . import page_lists as pls
+from . import stories, viewing
+from .commands import Choice
+from .models import Neighbour, Saga
+
+#: The Region's Stories' page list.
+PAGE = pls.REGION_STORIES
+
+
+def every(saga: Saga) -> list[Neighbour]:
+    """The saga's stories whoever is looking may read, as entered."""
+    return [n for n in viewing.shown(saga.neighbours) if stories.is_story(n)]
+
+
+def entries(saga: Saga) -> list[Choice]:
+    """The stories as the page list's entries: each its name, its id as
+    its value, its lead for the search, and its kind and state as facets."""
+    return [
+        Choice(
+            story.name,
+            story.id,
+            search=stories.lead(story),
+            facets=(
+                (pls.KIND, stories.kind(story).name),
+                (pls.STATE, stories.state(story)),
+            ),
+        )
+        for story in every(saga)
+    ]
+
+
+def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
+    """Narrow the saga's Stories to the filters `chosen` and the words
+    `typed`, as the bar does whenever either changes."""
+    pls.choose(PAGE, saga.id, chosen, typed)
+
+
+def active(saga: Saga) -> bool:
+    """Whether a filter is set or a search typed."""
+    return pls.let_through(PAGE, saga.id, lambda: entries(saga)) is not None
+
+
+def shown(saga: Saga) -> list[Neighbour]:
+    """The stories the saga's filters and search let through, as
+    entered."""
+    found = pls.let_through(PAGE, saga.id, lambda: entries(saga))
+    held = every(saga)
+    if found is None:
+        return held
+    let_through = {e.value for e in found}
+    return [n for n in held if n.id in let_through]

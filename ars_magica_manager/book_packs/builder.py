@@ -78,7 +78,7 @@ from ..rules import creation_access as access
 from ..rules import egyptian_tombs as et
 from ..rules.sites import PLACE, WATERS
 from ..rules.xp import ability_xp, art_xp
-from ..threats import DORMANT
+from ..stories import DORMANT
 from ..tombs import TombCurse, TombTrap, TombWard
 from ..tribunal_packages import rhine as rhine_package
 

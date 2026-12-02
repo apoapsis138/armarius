@@ -37,7 +37,7 @@ from . import (
     neighbours,
     place_events,
     places,
-    threats,
+    stories,
     towns,
     viewing,
     world,
@@ -301,12 +301,12 @@ def _clock(saga: Saga, place: Any, trigger: Any, threat: Any) -> Proposal:
     failed moves the threat its steps on (saying which stages that
     reaches), kept leaves it."""
     year, season = saga.current_year, saga.current_season
-    now = threats.position(threat)
+    now = stories.position(threat)
     after = now + place_events.steps(trigger)
     reaches = [
         s["title"]
-        for s in threats.stages(threat)
-        if (s.get("outcome") or threats.PENDING) == threats.PENDING
+        for s in stories.stages(threat)
+        if (s.get("outcome") or stories.PENDING) == stories.PENDING
         and (at := s.get("at")) is not None
         and now < at <= after
     ]
@@ -314,7 +314,7 @@ def _clock(saga: Saga, place: Any, trigger: Any, threat: Any) -> Proposal:
     if reaches:
         failed += f", reaching {', '.join(reaches)}"
     kept = f"{trigger['name']} kept: {threat.name} stays at {now}"
-    clock = threats.clock_text(saga, threat) or f"at {now}"
+    clock = stories.clock_text(saga, threat) or f"at {now}"
     return Proposal(
         CLOCKS,
         f"{place.name}: {trigger['name']} ({threat.name}, {clock})",
@@ -420,15 +420,15 @@ def _threats(saga: Saga, year: int) -> list[Proposal]:
     end = year * len(SEASONS) + len(SEASONS) - 1
     for threat in saga.neighbours:
         if (
-            threat.kind != "threat"
-            or not threats.by_date(threat)
-            or threats.is_dormant(threat)
+            not stories.is_story(threat)
+            or not stories.by_date(threat)
+            or stories.is_dormant(threat)
         ):
             continue
-        for index, stage in enumerate(threats.stages(threat)):
-            if (stage.get("outcome") or threats.PENDING) != threats.PENDING:
+        for index, stage in enumerate(stories.stages(threat)):
+            if (stage.get("outcome") or stories.PENDING) != stories.PENDING:
                 continue
-            when = threats.stage_when(threat, stage)
+            when = stories.stage_when(threat, stage)
             if when is None or when > end:
                 continue
             found.append(
@@ -441,7 +441,7 @@ def _threats(saga: Saga, year: int) -> list[Proposal]:
                             threat.id,
                             ["details", "stages", index, "outcome"],
                             stage.get("outcome"),
-                            "Happened",
+                            stories.kind(threat).came,
                         )
                     ],
                 )

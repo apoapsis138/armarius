@@ -26,10 +26,10 @@ from . import (
     references,
     sessions,
     spotlight,
+    stories,
     story_aftermath,
     story_chapters,
     teaching,
-    threats,
     viewing,
 )
 from .commands import Act, Command, Go, Refuse, SectionOps
@@ -355,15 +355,15 @@ def _overdue(saga: Saga) -> list[Item]:
     found = []
     for threat in saga.neighbours:
         if (
-            threat.kind != threats.THREAT
-            or not threats.by_date(threat)
-            or threats.is_dormant(threat)
+            not stories.is_story(threat)
+            or not stories.by_date(threat)
+            or stories.is_dormant(threat)
         ):
             continue
-        for stage in threats.stages(threat):
-            if (stage.get("outcome") or threats.PENDING) != threats.PENDING:
+        for stage in stories.stages(threat):
+            if (stage.get("outcome") or stories.PENDING) != stories.PENDING:
                 continue
-            when = threats.comes(threat, stage)
+            when = stories.comes(threat, stage)
             if when is None or when >= now:
                 continue
             year, index = divmod(when, len(SEASONS))

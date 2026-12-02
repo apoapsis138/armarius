@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import sessions, threats, viewing, what_changed, world
+from . import sessions, stories, viewing, what_changed, world
 from .markup import escape
 from .models import CHAPTER, SEASONS, Saga, Session, season_order
 from .seasons.defaults import is_player_character
@@ -145,14 +145,14 @@ def _threats(saga: Saga, within: Span) -> Part | None:
     """The threats' dated stages that came (or were stopped or turned)."""
     lines = []
     for neighbour in saga.neighbours:
-        if not threats.is_threat(neighbour):
+        if not stories.is_story(neighbour):
             continue
         if not viewing.readable(within.reader, neighbour, saga):
             continue
-        for stage in threats.stages(neighbour):
-            order = threats.stage_order(stage)
-            outcome = stage.get("outcome") or threats.PENDING
-            if order is None or order < within.start or outcome == threats.PENDING:
+        for stage in stories.stages(neighbour):
+            order = stories.stage_order(stage)
+            outcome = stage.get("outcome") or stories.PENDING
+            if order is None or order < within.start or outcome == stories.PENDING:
                 continue
             lines.append(
                 f"{neighbour.name}: {stage.get('title', '')} ({outcome.lower()}, "

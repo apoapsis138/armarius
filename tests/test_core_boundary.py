@@ -197,6 +197,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "record_links",
                 "sessions",
                 "shapes",
+                # A story's kinds and movement, and the move of older
+                # saves' threats into stories that loading makes.
+                "story_kinds",
                 "totals",
                 "rules.xp",
             }

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from .. import threats, tribunal_packages, tribunals, world
+from .. import stories, tribunal_packages, tribunals, world
 from ..grids import Grid
 from ..markup import escape
 from ..models import (
@@ -189,8 +189,8 @@ def facts(saga: Saga, tribunal: Tribunal) -> list[Fact]:
         Fact("Your votes", your_votes_text(saga, tribunal)),
         # Only while a story waits to be begun.
         *(
-            [Fact("Stories", threats.stories_text(saga))]
-            if threats.counts(saga)[1]
+            [Fact("Stories", stories.stories_text(saga))]
+            if stories.counts(saga)[1]
             else []
         ),
     ]

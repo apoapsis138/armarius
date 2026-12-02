@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..story_kinds import moved_threat
 from .common import Secret, known_fields, move_secrets
 from .traits import new_instance_id
 
@@ -155,8 +156,9 @@ class Neighbour:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Neighbour:
-        # Older saves kept secrets under a heading in the summary.
-        d = move_secrets(known_fields(cls, data), "summary")
+        # Older saves kept secrets under a heading in the summary, and
+        # threats as a kind of their own rather than stories.
+        d = move_secrets(known_fields(cls, moved_threat(data)), "summary")
         read_standing(d)
         d["links"] = [Link(**known_fields(Link, x)) for x in d.get("links", [])]
         d["details"] = dict(d.get("details") or {})
