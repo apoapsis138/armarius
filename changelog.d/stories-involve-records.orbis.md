@@ -1,0 +1,1 @@
+**A story's Involves.** A story's links are headed Involves, and Add Link offers a neighbour, a place or a laboratory as well as the other records. Every record it involves lists the story under **In stories** in its Connections. Linked from now shows links to factions and places however they were made. An older threat's place becomes a link to that place.

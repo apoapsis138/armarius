@@ -152,12 +152,18 @@ open until a season it was repaid in is set. Then it shows dimmed.
 ### Links
 <!-- help: section-links -->
 
-Links to other records of the saga, each with a short note. A link can
-point at a character, covenant, book, possession, familiar, place or
-creature. The record linked to lists this one in its own
+Links to other records of the saga, each with a short note. **Add** asks
+what to link to: a character, covenant, laboratory, book, possession,
+familiar, neighbour, place or creature. **Neighbour** offers the region's
+lords, towns, churches and factions; **Place** its places. The record
+linked to lists this one in its own
 [Connections](help:section-connections), or under **Linked from** on a
-place's or creature's page. So a link is made once and shows from both
-ends.
+neighbour's, place's or creature's page. So a link is made once and
+shows from both ends.
+
+On a story's page this section is headed **Involves**: the records the
+story is about. Each of them lists the story under **In stories**, not
+under Linked from.
 **Open** opens the record the chosen link points at. A book or a
 possession has no page of its own to open.
 
@@ -181,14 +187,18 @@ out from those records, so nothing is entered here.
 - **Member of**: each faction whose [Members](help:section-nb-members)
   include this record, with its role.
 - **Rules**: each neighbour whose Ruler or leader this is.
-- **Linked from**: any other record whose Links include this one.
+- **Linked from**: any other record whose Links include this one, but
+  the stories.
+- **In stories**: each story whose [Involves](help:section-links)
+  includes this one, with its note. A story the players don't know of is
+  left out of what they see.
 - **Open stories**: a character's or laboratory's open Story Events,
   and the covenant whose Diary keeps them.
 
 A connection is changed where it's made. That's the faction's Members, a
 place's Tribunal's lands, the neighbour's Ruler or leader, the covenant's
-or laboratory's place, the Tribunal's gilds, or the Story Event's
-Concerns in the covenant's Diary.
+or laboratory's place, the Tribunal's gilds, the story's Involves, or
+the Story Event's Concerns in the covenant's Diary.
 Click an underlined name to open its record. **Back** returns here.
 
 **See also:** [Following a record's links](help:record-links),

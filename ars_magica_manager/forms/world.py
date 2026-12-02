@@ -7,7 +7,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import catalog, creation, deletion, places, vassals, viewing, world
+from .. import (
+    catalog,
+    creation,
+    deletion,
+    neighbours,
+    places,
+    vassals,
+    viewing,
+    world,
+)
 from ..commands import (
     Choice,
     Choose,
@@ -36,6 +45,7 @@ from ..models import (
     Reason,
     Saga,
 )
+from ..record_links import LINK_KIND, NEIGHBOURS
 from ..rules import sites
 from ..sections import (
     ATTITUDE_SECTION,
@@ -45,6 +55,7 @@ from ..sections import (
     WHAT_MATTERS_SECTION,
 )
 from ..sheets.character import house_name
+from ..story_kinds import STORY
 from ..tables import Table
 from .secrets import secrets_ops
 from .tribunal import package_fields, save_package_fields, tribunal_field
@@ -53,9 +64,11 @@ from .tribunal import package_fields, save_package_fields, tribunal_field
 LINK_NOUNS: dict[str, str] = {
     "characters": "Character",
     "covenants": "Covenant",
+    "laboratories": "Laboratory",
     "books": "Book",
     "possessions": "Possession",
     "familiars": "Familiar",
+    "neighbours": "Neighbour",
     "places": "Place",
     "creatures": "Creature",
 }
@@ -381,9 +394,15 @@ def favour_ops(saga: Saga, record: Any) -> SectionOps:
 
 def link_candidates(saga: Saga, record: Any, kind: str) -> list[tuple[str, str]]:
     """The records of `kind` a link could point at, as (name, id) pairs;
-    never `record` itself."""
+    never `record` itself. A place and any other neighbour are both
+    neighbours: "places" offers the places, "neighbours" the rest, the
+    stories left out."""
     if kind == "possessions":
         found = [p for c in saga.covenants for p in c.possessions]
+    elif kind == "places":
+        found = [n for n in saga.neighbours if sites.is_place(n)]
+    elif kind == "neighbours":
+        found = [n for n in neighbours.listed(saga.neighbours) if not sites.is_place(n)]
     else:
         found = list(getattr(saga, kind, None) or [])
     return [
@@ -391,6 +410,22 @@ def link_candidates(saga: Saga, record: Any, kind: str) -> list[tuple[str, str]]
         for r in found
         if r is not record and getattr(r, "id", None)
     ]
+
+
+def shown_kind(saga: Saga, link: Link) -> str:
+    """The Link kind `link` is shown and edited as: its own, except that
+    a neighbour is a place or a neighbour by what it is (older packs
+    linked any neighbour as a place)."""
+    target = world.link_target(saga, link)
+    if LINK_KIND.get(link.kind) == NEIGHBOURS and target is not None:
+        return "places" if sites.is_place(target) else "neighbours"
+    return link.kind
+
+
+def link_noun(saga: Saga, link: Link) -> str:
+    """What a Links row calls the record linked."""
+    kind = shown_kind(saga, link)
+    return LINK_NOUNS.get(kind, kind)
 
 
 def link_fields(
@@ -415,6 +450,12 @@ def link_fields(
     ]
 
 
+def links_title(record: Any) -> str:
+    """The heading of `record`'s Links section: a story's is Involves,
+    the records it involves (each lists it under In stories)."""
+    return "Involves" if getattr(record, "kind", None) == STORY else "Links"
+
+
 #: The anchor of the Links section's Add and of the menu it asks.
 LINKS_ADD = "links_add"
 
@@ -427,6 +468,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
             if existing is None:
                 links.append(Link(kind, values["target_id"], values.get("note", "")))
             else:
+                existing.kind = kind
                 existing.target_id = values["target_id"]
                 existing.note = values.get("note", "")
 
@@ -460,7 +502,7 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
 
     return SectionOps(
         add=add,
-        edit=lambda index: link_form(links[index].kind, links[index]),
+        edit=lambda index: link_form(shown_kind(saga, links[index]), links[index]),
         remove=remove,
         rows=lambda: [world.link_label(saga, link) for link in links],
         anchor=LINKS_ADD,
@@ -472,7 +514,7 @@ def link_rows(saga: Saga, record: Any) -> list[tuple[int | None, str]]:
     reader doesn't know of is left out (viewing.py). The records that link
     here are the page's Linked from (connections)."""
     return [
-        (i, f"{LINK_NOUNS.get(link.kind, link.kind)}: {world.link_label(saga, link)}")
+        (i, f"{link_noun(saga, link)}: {world.link_label(saga, link)}")
         for i, link in enumerate(record.links)
         if (target := world.link_target(saga, link)) is None or viewing.reads(target)
     ]
@@ -803,9 +845,7 @@ def link_table(saga: Saga, record: Any) -> Table:
             continue
         name = getattr(target, "name", "") if target is not None else "(gone)"
         keys.append(index)
-        rows.append(
-            [escape(name), LINK_NOUNS.get(link.kind, link.kind), escape(link.note)]
-        )
+        rows.append([escape(name), link_noun(saga, link), escape(link.note)])
     return Table(["Linked to", "What", "Note"], rows, keys, markup=True)
 
 

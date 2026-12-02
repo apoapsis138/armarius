@@ -127,3 +127,17 @@ def moved_threat(data: dict[str, Any]) -> dict[str, Any]:
     if antagonist:
         details.setdefault("lead", antagonist)
     return {**data, "kind": STORY, "details": details}
+
+
+def place_involved(data: dict[str, Any]) -> dict[str, Any]:
+    """A story's saved data with the place it had (as a threat had one)
+    made a place it Involves: a Link to the place, once, and its own
+    place cleared, since a story is not placed. Anything else comes back
+    as it was, so the move is made once."""
+    place_id = data.get("place_id")
+    if data.get("kind") != STORY or not place_id:
+        return data
+    links = [x for x in data.get("links") or [] if isinstance(x, dict)]
+    if not any(x.get("target_id") == place_id for x in links):
+        links.append({"kind": "places", "target_id": place_id, "note": ""})
+    return {**data, "links": links, "place_id": None, "place_level": 0}

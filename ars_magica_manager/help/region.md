@@ -309,13 +309,14 @@ includes:
   answers to it
 - a place's claimant and what is found there
 - a creature's place and the neighbours it rules
-- what links to a place or creature (**Linked from**)
+- what links to a neighbour, place or creature (**Linked from**), and
+  the stories that involve it (**In stories**)
 - a character's, covenant's or laboratory's
   [Connections](help:section-connections)
 
 Click an underlined name to open its record's page. **Back** returns to
 the page you came from. In Standing, **Open** in Links opens the record
-the chosen link points at.
+the chosen link points at; on a story, **Open** in Involves.
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
 
@@ -1457,7 +1458,7 @@ of the gild.
 Older saves made a faction that belonged to another answer to it, such
 as a court's courtiers. It's moved to the other's roster when the saga
 is opened. A faction's links stay links, under **Linked from** on the
-record they point at. Add a member here to say they belong to it.
+record they point at (a story's are under **In stories**). Add a member here to say they belong to it.
 
 **See also:** [A neighbour](help:neighbour)
 
