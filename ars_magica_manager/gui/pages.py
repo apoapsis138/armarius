@@ -616,8 +616,8 @@ def story_card(
 
 def stories_part(saga: Saga, p: Palette, run: Callable[[Command], None]) -> QWidget:
     """The Region's Open Stories: their heading, and a card for each, one
-    to a row (a card's three buttons need over 430 px, so two would make
-    the Region wider than a laptop's window)."""
+    to a row (a card's three buttons side by side are too wide for two
+    such cards to fit a laptop's window)."""
     part = QWidget()
     column = QVBoxLayout(part)
     column.setContentsMargins(0, 0, 0, 0)
