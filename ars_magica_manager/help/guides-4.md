@@ -1595,12 +1595,16 @@ its start until it's told.
    (a Tale, a Threat or an Opportunity), how it moves, and its stages.
    Give it a clock if a place's trigger should move it (see
    [How to set up a story's clock](help:guide-threat-clock)).
-5. **Take it up.** Each time the troupe plays some of it, **Take Up the
+5. **Tie its lines.** What the players don't know yet lives in the
+   Secrets of the records it touches. Choose the story in each Secret's
+   **Part of**, and the story's [Tied lines](help:tied-lines) gather
+   them, by record. **Reveal** one there when the troupe learns it.
+6. **Take it up.** Each time the troupe plays some of it, **Take Up the
    Tale** writes a chapter with the season, and what was done, met or
    avoided (see [Take Up the Tale](help:take-up-tale)), in the story's
    Diary and each troupe covenant's. Recording a stage's outcome can
    take one too, in What the troupe did.
-6. **Tell it.** When the troupe plays it out, **Resolve** it from More
+7. **Tell it.** When the troupe plays it out, **Resolve** it from More
    on its page. The app asks how it ended, writes that as its last
    chapter, and marks it **Told**. A told story leaves the Stories list;
    its State filter shows it again.

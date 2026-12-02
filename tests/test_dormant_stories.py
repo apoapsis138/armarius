@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from support import everything_saga
 
-from ars_magica_manager import packs, storage, stories, transfer
+from ars_magica_manager import packs, storage, stories, transfer, viewing
 from ars_magica_manager.commands import Confirm
 from ars_magica_manager.forms import more
 from ars_magica_manager.models import Neighbour, Saga
@@ -86,6 +86,19 @@ def test_the_tribunal_sheet_counts_dormant_stories():
     _threat(saga).details[stories.DORMANT] = True
     facts = {f.label: f.value for f in tribunal_sheet.facts(saga, tribunal)}
     assert facts["Stories"] == "0 under way, 1 dormant"
+
+
+def test_the_players_get_no_count_of_stories_not_begun():
+    # Whether a story has begun is the storyguide's (seat_view drops it).
+    saga = everything_saga()
+    tribunal = saga.tribunals[0]
+    _threat(saga).details[stories.DORMANT] = True
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        labels = [f.label for f in tribunal_sheet.facts(saga, tribunal)]
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert "Stories" not in labels
 
 
 def test_the_import_form_asks_which_stories_to_begin():

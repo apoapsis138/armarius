@@ -183,9 +183,12 @@ def tell(neighbour: Neighbour, year: int, season: str) -> None:
 
 def state(neighbour: Neighbour) -> str:
     """ "Waiting", "Moving", "Dormant" or "Told": how it stands, for the
-    Region's Stories list."""
+    Region's Stories list. The players never see what is still to come,
+    so to them each open story waits."""
     if is_told(neighbour):
         return TOLD_STATE
+    if not viewing.storyguide_reads(neighbour):
+        return WAITING
     if is_dormant(neighbour):
         return DORMANT_STATE
     return MOVING if moves_on_its_own(neighbour) else WAITING
@@ -193,8 +196,9 @@ def state(neighbour: Neighbour) -> str:
 
 def counts(saga: Saga) -> tuple[int, int]:
     """How many of the saga's stories are under way, and how many
-    dormant."""
-    found = [n for n in saga.neighbours if is_story(n)]
+    dormant: of those whoever is looking reads whole, as only their
+    storyguide knows whether a story has begun."""
+    found = [n for n in saga.neighbours if is_story(n) and viewing.storyguide_reads(n)]
     dormant = sum(1 for n in found if is_dormant(n))
     return len(found) - dormant, dormant
 

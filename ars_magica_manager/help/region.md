@@ -146,6 +146,10 @@ opens the story's page.
   More). Told stories are left off the list unless the State filter
   asks for them.
 
+A player sees every story they know of, not yet told, as Waiting, with
+no next stage: how a story moves, and what is still to come, are the
+storyguide's.
+
 The filter bar narrows the list by kind and by state, or by a name or
 lead typed. The title counts the stories shown. **New Story** adds one,
 which waits for the troupe until its Edit gives it a movement.

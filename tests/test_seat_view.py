@@ -124,6 +124,19 @@ def test_a_revealed_secret_keeps_its_tie_to_a_story_the_reader_knows():
     assert known.part_of == ["crown"]
 
 
+def test_a_known_story_reaches_a_seat_without_how_it_moves():
+    # Whether a story moves on its own, by how much it is delayed and
+    # whether it has begun are the storyguide's: the seat's story waits.
+    saga = hidden_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.details |= {"delay": 2, "dormant": True}
+    copy = seat_view(saga, viewing.TABLE_VIEWER).neighbour("crown")
+    assert copy is not None
+    assert not {"movement", "delay", "dormant"} & set(copy.details)
+    assert crown.details["movement"] == "By dates"  # the host's stays whole
+
+
 def test_a_players_export_carries_their_seat_view():
     saga = hidden_saga()
     viewing.use(viewing.TABLE_VIEWER, saga)
