@@ -46,7 +46,7 @@ body:
     attributes:
       label: Anything else
       description: >-
-        Whatever helps: where it runs (Desktop app, Terminal app, hosted saga,
+        Whatever helps: where it runs (Desktop app, Remote seat, hosted saga,
         Docker), your operating system, any error text or crash.log from your
         save folder, or, for a rules bug, the book and printed page.
     validations:

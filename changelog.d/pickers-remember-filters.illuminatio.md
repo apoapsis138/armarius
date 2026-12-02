@@ -1,1 +1,1 @@
-**Pickers remember their filters.** A picker opens with the filters it had last time while the app is open, so adding a second Ignem spell needs no filtering again. The search starts empty each time, nothing is saved, and each player's seat remembers its own, on the desktop and in the terminal.
+**Pickers remember their filters.** A picker opens with the filters it had last time while the app is open, so adding a second Ignem spell needs no filtering again. The search starts empty each time, nothing is saved, and each player's seat remembers its own.

@@ -1,5 +1,8 @@
 # One core, two front-ends; the core imports no UI library
 
+Superseded by [ADR 0036](0036-one-core-one-front-end-the-seam-stays.md):
+the terminal app is gone, and the seam stays with one front-end.
+
 Armarius has a terminal app (Textual) and a desktop app (PySide6). Everything
 outside `tui/` and `gui/` is the core, and the core never imports a UI library
 or a front-end module; neither front-end imports the other. A front-end only

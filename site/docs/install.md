@@ -20,9 +20,9 @@ On a Mac, or to try changes before they're released, see
    `Armarius-X.Y.Z`.
 4. **Put the folder away.** Move it wherever you keep programs, such as
    your Documents.
-5. **Start it.** Open the folder and double-click **Armarius** for the
-   desktop version. **armarius-terminal**, beside it, starts the terminal
-   version.
+5. **Start it.** Open the folder and double-click **Armarius**.
+   (**armarius-host**, beside it, is the program Armarius starts to host
+   for your players; you don't start it yourself.)
 
 !!! warning "Extract it first"
     Double-clicking a zip only *shows* what's inside, and Windows doesn't
@@ -51,12 +51,10 @@ Once it's open, choose **New Saga** and follow
    download the Linux zip, named like `Armarius-X.Y.Z-linux.zip`, where
    X.Y.Z is the version.
 2. **Unzip it.** For example, `unzip Armarius-X.Y.Z-linux.zip`.
-3. **Start it.** Run `./Armarius-X.Y.Z/Armarius` for the desktop version,
-   or `./Armarius-X.Y.Z/armarius-terminal` in a terminal for the terminal
-   version.
+3. **Start it.** Run `./Armarius-X.Y.Z/Armarius`.
 
-It runs on Ubuntu 22.04 and newer, or another system of that age. If the
-desktop version won't start, run it from a terminal to see which system
+It runs on Ubuntu 22.04 and newer, or another system of that age. If it
+won't start, run it from a terminal to see which system
 library is missing.
 
 There's no macOS download yet. On a Mac,
@@ -162,8 +160,7 @@ On any system, in the folder, in a terminal:
 
 ```bash
 uv sync
-uv run python gui.py       # the desktop version
-uv run python main.py      # the terminal version
+uv run python gui.py
 ```
 
 On a Mac the save folder is `~/Library/Application Support/Armarius`.

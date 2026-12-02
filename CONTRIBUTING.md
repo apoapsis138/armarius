@@ -24,15 +24,15 @@ Tests run in two tiers.
 - **Before handing a change over:** `uv run python tools/story_check.py
   --full` runs the whole suite in parallel (`python -m pytest -q -n auto
   --dist worksteal`, one worker per core; more workers than cores make the
-  Pilot tests time out). Both modes rerun each failure once alone, by its
+  screen tests time out). Both modes rerun each failure once alone, by its
   exact test id. One that fails again is real; one that passes alone is
-  flaky, and **a flaky test fails the check too**: fix its waits (see
-  "Textual and Pilot gotchas"). Flaky ones are named and added to
+  flaky, and **a flaky test fails the check too**: fix its waits. Flaky
+  ones are named and added to
   `.pytest_cache/flaky_tests.txt`, the list still to fix.
 - **pyright must report 0 errors.** It checks `ars_magica_manager/`,
   `tools/` and `main.py` in basic mode. Every parameter is annotated
   (`self`/`cls` aside); `reportMissingParameterType` is on.
-- Then boot the app (`uv run python main.py`, `uv run python gui.py`), and
+- Then boot the app (`uv run python gui.py`), and
   for a UI change look at what it really draws (see "Seeing the screen").
 
 **Every flake becomes a story the same day.** A flaky test is a bug in its
@@ -46,91 +46,55 @@ setup error, fails the job.
 
 Tests are isolated per test (a temporary saga folder and settings path, and
 conftest closes every Qt window a test leaves open), so parallel runs are
-safe. Textual's animations are off for the whole run (conftest sets
-`TEXTUAL_ANIMATIONS=none` before Textual is first imported, as Textual
-reads it only then), so no test waits for one to finish; the app keeps
-its animations. Screen tests (Pilot or Qt; `tools/tiers.py` says which)
+safe. Screen tests (they build Qt widgets; `tools/tiers.py` says which)
 are marked `ui`, so `-m "not ui"` runs the fast tier alone. When a new
 source file's name doesn't say which screen tests check it, add it to
 `tools/slice_tests.py`'s `AREA_TESTS`.
 
-Nearly all the suite's time is the screen tests building sheets and
-dialogs; the rules and data tests take seconds. Keep a screen test to what
-it checks: `screen_helpers._select*` open only the sheet asked for, on its
-first tab (a test that reaches into a tab it never shows calls
-`support.build_all_tabs`); a new list goes into `test_list_flows.py`'s
-one-session-per-list cases. A check that scans every module or file is one
-test whose message names each offender, not a parametrized case per file.
-
-### Golden tests
-
-- `tests/test_dispatch_matrix.py` records every sheet section x a / e / d /
-  More / Filter: it fails if key routing changes.
-- `tests/test_sheet_text.py` records every tab's rendered text at 140x70
-  and 120x45 and runs the Footer rebuild guard (`tests/footer_guard.py`)
-  on every tab it walks. Its refresh test fills a sheet's nearly empty
-  records and refreshes every section twice: the sheet must then match
-  the golden, so a section its refresh misses, or one that adds rows
-  instead of replacing them, fails it.
-- The tribunals share one view, so Rhine's sheet is checked in full and
-  each other tribunal only where it differs: its row in
-  `tests/support.py`'s `TRIBUNAL_TABS` names the tabs it walks (the
-  docket, meeting and code tabs, its package's own, and its roster where
-  that differs, as it must once it has a covenant), at both sizes, with
-  the Footer guard run once over them. Alps also walks its empty roster,
-  treasury and diary, which Rhine fills. The refresh test walks the same
-  tabs, and the dispatch matrix records only those tabs. A new tribunal
-  pack adds a row.
-
-After an *intended* change to either, regenerate both once, when the UI is
-settled, with `uv run python tools/story_check.py --goldens` (it takes
-about ten minutes), and review the diff of `tests/golden/`.
+Most of the suite's time is the screen tests building pages and dialogs;
+the rules and data tests take seconds. Keep a screen test to what it
+checks, and test a rule or a form's checks in the core where it can be. A
+check that scans every module or file is one test whose message names
+each offender, not a parametrized case per file.
 
 ## Structure
 
-**The core never imports a UI library.** Only the front-end packages may:
-`tui/` (Textual, Rich) and `gui/` (PySide6, from
-the `gui` dependency group). Everything else in `ars_magica_manager/` is the
-shared core both use. `tests/test_core_boundary.py` fails if a core module
-imports a UI library or a front-end module, or one front-end imports the
-other, even inside a function. Logic a screen needs that isn't about
-drawing belongs in the core (as with `form_spec.py` and `actions.py`). A new
-core module goes in `LAYERS` in `tests/test_core_boundary.py`, in the
-lowest layer whose modules are all it imports.
+**The core never imports a UI library.** Only the front-end package may:
+`gui/` (PySide6, from the `gui` dependency group). Everything else in
+`ars_magica_manager/` is the core it draws. `tests/test_core_boundary.py`
+fails if a core module imports a UI library or the front-end, even inside
+a function, or if anything imports Textual or Rich, the libraries of the
+terminal front-end that has gone. Logic a screen needs that isn't about
+drawing belongs in the core (as with `form_spec.py` and `actions.py`), so
+that a later front-end would only draw (docs/adr/0036). A new core module
+goes in `LAYERS` in `tests/test_core_boundary.py`, in the lowest layer
+whose modules are all it imports.
 
 **The look lives in the app.** The palettes and bundled fonts are in
-`style/`, with no UI library. The Textual themes and CSS are `tui/style.py`;
-the desktop's ornaments, paper, gilding, window frame and page pieces are
-`gui/style/`. A widget that knows Armarius's records stays in `gui/` proper.
+`style/`, with no UI library; the desktop's ornaments, paper, gilding,
+window frame and page pieces are `gui/style/`. A widget that knows
+Armarius's records stays in `gui/` proper.
 
 **Forms and lists.** A new form is a `commands.Form` built in the core
 `forms/` package (one module per kind of record or process), its fields
 `form_spec.DialogField`s. A list's Add, Edit and Delete are a
-`commands.SectionOps` registered in `section_verbs.py`. Both front-ends draw
-them. The `tests/test_dialog_contracts_<area>.py` files drive each form by
-its field labels (fits 120x45, prefill, cancel, each invalid entry, save,
-and what the sheet shows after saving): add an entry there (and an opener
-in `tests/dialog_openers.py`) for a new form, and a `test_list_flows.py`
-case for a new list that acts on its chosen row. Prefer these over a
-bespoke `test_screens_*.py` test of the same flow.
+`commands.SectionOps` registered in `section_verbs.py`. The desktop draws
+them; a desktop test answers their dialogs with `tests/gui_steps.py`.
 
 **Help.** A new sheet tab or section needs a help topic (its widget id) in
 `ars_magica_manager/help/*.md`, and a new process dialog a `help_id` and a
-page; `tests/test_help.py` fails otherwise. Help true of only one front-end
-is marked for it (`; tui` or `; gui` after a topic's id, or lines between
-`<!-- tui -->` and `<!-- /tui -->`); `help_text.py`'s docstring has the
-rules. A change to how something works updates its help in the same change.
+page; `tests/test_help.py` fails otherwise. Help has no front-end markers:
+the parser refuses them. `help_text.py`'s docstring has the rules. A
+change to how something works updates its help in the same change.
 
-**Keys: one verb per key** (`a` add, `e` edit, `d` delete with a
-confirmation; rare actions in More `m`, creation in New `n`). A new section
-gets them from its entry in `actions.SECTION_VERBS` plus its handlers in
-`_section_ops` (`tests/test_menu_items.py` checks the two agree); a new rare
-action is one `MoreAction` entry in its area's module of `forms/more/`
-(its letter and label, where it shows, when it's offered, its first step and
-what it changes) plus its key in `registry.ORDER`;
-`tests/test_more_action_registered.py` names, in one run, every other
-registry it still needs (an opener, help). Don't bind a new letter. A
-focused list always has a row chosen, so nothing asks "which one?".
+**Verbs and More actions.** A new section gets its Add, Edit and Delete
+buttons from its entry in `actions.SECTION_VERBS` plus its handlers in
+`_section_ops` (`tests/test_section_verbs.py` checks the two agree);
+Delete always confirms. A new rare action is one `MoreAction` entry in its
+area's module of `forms/more/` (its label, where it shows, when it's
+offered, its first step and what it changes) plus its id in
+`registry.ORDER`; `tests/test_more_registry.py` and
+`tests/test_menu_items.py` hold the registry together.
 
 ## Code rules
 
@@ -198,18 +162,12 @@ books print: never invent lists or figures to fill a gap.
 ## Performance rules
 
 The app's slowness has come from the screen, not the data: a saga saves in
-under a millisecond, while every `refresh_bindings()` made Textual's Footer
-recompose, and sheets built every tab on open.
+under a millisecond, while redrawing more than a change needs, or building
+every tab of a sheet on open, is what a user waits for.
 
-- Call `refresh_bindings()` only when the available keys can actually
-  change, never from handlers that fire constantly (focus, row highlight,
-  every tab activation).
 - Guard with counts, not timings: timing asserts flake under parallel
-  runs. The guard tests count Footer recomposes per action and widgets
-  mounted per sheet. Raise a budget only deliberately.
-- For a change that adds a sheet, tab or list, run
-  `uv run python tools/perf_probe.py` (add `--scale 10` for list-heavy
-  screens) before and after, and give both numbers in the pull request.
+  runs. Count what a change redraws or reads. Raise a budget only
+  deliberately.
 - Read a file once per flow: when one form or action needs a file's data
   in several places (the packs a New Saga form lists, then their
   stories), parse it once and pass the data along. Guard it with a count
@@ -359,62 +317,15 @@ until it has one.
 Passing tests don't prove a layout is right. For a layout change, look at
 it:
 
-- **Text dump (the default):** a throwaway probe script, kept outside the
+- **A picture of the window:** a throwaway probe script, kept outside the
   repo, starts with `import probe_kit` (`tools/probe_kit.py`; its docstring
-  has the API and a demo). It keeps the probe silent (sounds off), UTF-8
-  safe and on the right `sys.path`; `temp_saga()` gives a throwaway copy of
-  the real save, and `tui_dump` writes the screen under a `===== label`
-  line. Check 140x60 and 120x45, and print `widget.region` for a quick
-  fits-on-screen check.
-- **SVG:** run the screen with `App.run_test(size=(140, 70))` on a copy of
-  the save loaded in memory, and `app.save_screenshot(...)` for colour and
-  pixel questions; crop it by setting the SVG's `viewBox`. The first
-  screenshot often times out: try again.
+  has the API and a demo). It keeps the probe silent (sounds and motion
+  off), offscreen, UTF-8 safe and on the right `sys.path`; `temp_saga()`
+  gives a throwaway copy of the real save, `desktop()` dresses Qt as the
+  app does, and `window_png` saves a window or dialog as a PNG
+  (`contact_sheet` puts many on one page).
 - **A new formula against the real app:** before hand-computing a test's
   expected value, a one-off script that builds the exact fixture and prints
   the relevant `summarize`/`*_text` output catches rounding and
   exclusion-list slips. Expected values for a rule still come from the
   book.
-
-## Textual and Pilot gotchas
-
-- A bare `Horizontal()`/`Vertical()` with no explicit size defaults to
-  `1fr`, which breaks an ancestor's `width: auto`/`height: auto`. Give
-  layout-bearing containers explicit `width: auto; height: auto;`.
-- `Input` is three lines high by default; budget for it in dense dialogs.
-- `ListView.clear()`/`append()`/`extend()` and `remove_children()` must be
-  awaited before mounting same-id replacements, or you get `DuplicateIds`.
-- `Collapsible.can_focus` is False; only `CollapsibleTitle` focuses. Use
-  `widgets.section_of(app.focused)` to find the section and
-  `section.focus_section()` to focus one, also in tests.
-- A view whose first tab is a flat tab (no Collapsible inside) leaves the
-  top panel's Collapsibles focused across a plain tab switch. Pass an
-  `initial` flag through a `_focus_first_section()`-style helper: on first
-  display fall back to the top panel; on a real switch focus the tab's
-  first stop, or `self.screen.set_focus(None)` when it has none.
-- `pilot.click(selector)` needs the target on screen. Prefer
-  `widget.press()` or setting `.index` directly, and
-  `Tree.select_node(node)` over clicking a tree.
-- Under load a bare `pilot.pause()` can be not quite enough, and a fixed
-  extra delay only makes the failure rarer. Poll for the real condition
-  (a `_wait_until(pilot, condition)` helper) at the lowest shared call site.
-
-### Settled and closed
-
-Two moments in a screen's life decide when a test may act, and when the
-app's own work must stop.
-
-- **Settled.** Showing a tree node in the workspace builds its view, then
-  gives it a first focus (a sheet does this when its first tab is
-  announced), and that focus reaches the workspace a few message-loop turns
-  later, rebuilding the Footer. Until then a key a test presses can go to
-  the wrong section, and a focus the test sets can be taken back.
-  The workspace's `detail_settled` turns true, and it posts
-  `DetailSettled`, once that first focus has landed. In a test,
-  `await settled(pilot, workspace)` (`tests/support.py`) waits for that and
-  for the Footer to finish rebuilding: wait for it after choosing a node,
-  before pressing keys, focusing a section or counting Footer rebuilds.
-- **Closed.** A screen's async work (an awaiting `on_mount`, a worker, a
-  `call_after_refresh`) can outlive the screen. Mark it `@while_open`
-  (`tui/screens/closing.py`): a missing widget once the screen has closed
-  ends the work quietly, and is still an error while it is open.

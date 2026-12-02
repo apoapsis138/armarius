@@ -6,7 +6,7 @@
 # Run it with deploy/compose.yaml, which adds the read-only root, the
 # dropped capabilities, the memory limit, the volumes and the tunnel.
 #
-# The terminal and desktop front-ends are not in the image: it runs
+# The desktop front-end is not in the image: it runs
 # `seats` (the listener) and `admin` (the host's chores) only.
 
 # Pinned to an exact Python and Debian release, so a rebuild changes only

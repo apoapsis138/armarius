@@ -1,1 +1,1 @@
-**Questions and Find, tidied.** In the terminal a question reads Cancel first and its main answer last, and Enter only takes an answer that changes nothing. Find fits an 80-column terminal. Hide an Entry offers its catalog's own filters. An empty list says what to do: tick Show everything, clear the filters, or what is missing.
+**Questions and Find, tidied.** Hide an Entry offers its catalog's own filters. An empty list says what to do: tick Show everything, clear the filters, or what is missing.
