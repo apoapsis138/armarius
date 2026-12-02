@@ -34,7 +34,6 @@ from .. import (
     hosting,
     neighbour_filter,
     neighbours,
-    open_stories,
     page_summary,
     picture_files,
     players,
@@ -43,7 +42,6 @@ from .. import (
     sessions,
     sieges,
     stores,
-    story_chapters,
     story_filter,
     teaching,
     troupe,
@@ -53,7 +51,6 @@ from .. import (
 from .. import page_lists as pls
 from .. import saga_overview as ov
 from ..commands import Command, SectionOps
-from ..forms import diary as diary_forms
 from ..forms import menu as menu_forms
 from ..joined_games import JoinedGame
 from ..models import Character, Creature, Neighbour, Saga, Session, Tribunal
@@ -553,69 +550,6 @@ def _region_facts(saga: Saga, p: Palette, open_neighbour: Open) -> QWidget:
     return fact_grid(region_sheet.facts(saga, showing=False), p, 3, beside)
 
 
-def story_card(
-    saga: Saga, row: int, p: Palette, run: Callable[[Command], None]
-) -> Card:
-    """An open story as a card: what it concerns, the season it arose and
-    the covenant whose Diary keeps it, its words, and its Edit and Grow
-    into a Threat."""
-    story = open_stories.stories(saga)[row]
-    entry = story.entry
-    card = Card(p, pad=16)
-    card_title(
-        card,
-        entry.name or "(unnamed)",
-        f"{entry.season} {entry.year}, {story.covenant.name}'s Diary",
-        p,
-        symbol_label(artwork.icon("threat"), p),
-    )
-    facts = [Fact("Concerns", open_stories.concerns_text(saga, story.covenant, entry))]
-    card.column.addWidget(card_facts(facts, p))
-    if entry.details.strip():
-        card.column.addWidget(
-            text(entry.details.strip(), p["foreground"], serif(VALUE), wrap=True)
-        )
-    chapters = story_chapters.story_chapters(story.covenant, entry)
-    if chapters:
-        card.column.addWidget(
-            text(
-                "\n".join(f"{c.when}: {c.words}" for c in chapters),
-                p["label"],
-                serif(VALUE, italic=True),
-                wrap=True,
-            )
-        )
-    ops = open_stories.ops(
-        saga, lambda covenant: diary_forms.covenant_diary_ops(saga, covenant)
-    )
-    line = QHBoxLayout()
-    line.setSpacing(S)
-    if ops.edit is not None:
-        edit = ops.edit
-        line.addWidget(edit_button("Edit", p, lambda: run(edit(row))))
-    line.addWidget(
-        edit_button(
-            story_chapters.TAKE_UP,
-            p,
-            lambda: run(
-                story_chapters.take_up_story(saga, story.covenant, story.entry)
-            ),
-            "more",
-        )
-    )
-    line.addWidget(
-        edit_button(
-            open_stories.GROW_TITLE,
-            p,
-            lambda: run(open_stories.grow_form(saga, row)),
-            "threat",
-        )
-    )
-    line.addStretch(1)
-    card.column.addLayout(line)
-    return card
-
-
 def story_list_part(
     saga: Saga, p: Palette, open_neighbour: Open, new: QWidget | None
 ) -> QWidget:
@@ -666,23 +600,6 @@ def story_list_part(
     column.addWidget(rows)
     if new is not None:
         column.addWidget(card_grid(with_new([], new)))
-    return part
-
-
-def stories_part(saga: Saga, p: Palette, run: Callable[[Command], None]) -> QWidget:
-    """The Region's Open Stories: their heading, and a card for each."""
-    part = QWidget()
-    column = QVBoxLayout(part)
-    column.setContentsMargins(0, 0, 0, 0)
-    column.setSpacing(M)
-    column.addWidget(chapter_title(open_stories.title(saga), p))
-    count = len(open_stories.stories(saga))
-    if count:
-        column.addWidget(card_grid([story_card(saga, i, p, run) for i in range(count)]))
-    else:
-        column.addWidget(
-            text(open_stories.grid(saga).empty, p["dim"], serif(VALUE, italic=True))
-        )
     return part
 
 
@@ -780,7 +697,6 @@ def region_chapter(
     new: QWidget | None,
     open_tribunal: Open,
     new_tribunal: QWidget | None,
-    run: Callable[[Command], None] = lambda _command: None,
     buttons: Sequence[QWidget] = (),
     follow: Callable[[Ref], None] | None = None,
     new_story: QWidget | None = None,
@@ -793,8 +709,7 @@ def region_chapter(
     each name a link `follow` opens; the filter bar (page_lists, while
     there are neighbours and the groups show); each group's neighbours
     the bar lets through as cards, and the New card that adds one; then
-    its Stories (story_list_part, with `new_story`), and the troupe's
-    open stories."""
+    its Stories (story_list_part, with `new_story`)."""
     facts = _region_facts(saga, p, open_neighbour)
     opened = follow or (
         lambda found: open_neighbour(found.id) if found.kind == "neighbours" else None
@@ -874,10 +789,7 @@ def region_chapter(
     elif not any_neighbours:
         parts.append(text("None yet.", p["dim"], serif(VALUE, italic=True)))
     return scrolling_page(
-        p,
-        *parts,
-        story_list_part(saga, p, open_neighbour, new_story),
-        stories_part(saga, p, run),
+        p, *parts, story_list_part(saga, p, open_neighbour, new_story)
     )
 
 
@@ -1462,7 +1374,6 @@ class SagaPage(QWidget):
                 self._new("Neighbours"),
                 self.open_tribunal,
                 self._new("Tribunals"),
-                run,
                 self._buttons("The Region"),
                 lambda found: self._follow(opens, found),
                 self._new("Stories"),

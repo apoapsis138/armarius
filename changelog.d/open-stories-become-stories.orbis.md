@@ -1,0 +1,1 @@
+**Open stories become Stories.** A Story Event in a covenant's Diary, an experiment's story, a Disaster and Suggest a Story each start a Story in the Region's Stories, saying who it concerns. Take Up the Tale and Resolve work on any story; a told story leaves the list. A Diary line opens its story. Older open stories load as Tales.

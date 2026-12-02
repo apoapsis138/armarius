@@ -125,7 +125,7 @@ def test_the_rhine_pack_places_its_covenants_in_the_forests():
     saga = RHINE.build()
     place_ids = {n.id for n in saga.neighbours if n.kind == "place"}
     kinds = {n.kind for n in saga.neighbours}
-    assert kinds >= {"place", "town", "lord", "church", "faction", "threat"}
+    assert kinds >= {"place", "town", "lord", "church", "faction", "story"}
     for covenant in saga.covenants:
         if covenant.name == "Oculus Septentrionalis":
             continue
@@ -134,7 +134,11 @@ def test_the_rhine_pack_places_its_covenants_in_the_forests():
         assert neighbour.place_id is None or neighbour.place_id in place_ids
         if neighbour.answers_to is not None:
             assert any(n.id == neighbour.answers_to for n in saga.neighbours)
-    threats = [n for n in saga.neighbours if n.kind == "threat"]
+    threats = [
+        n
+        for n in saga.neighbours
+        if n.kind == "story" and n.details["story_kind"] == "Threat"
+    ]
     assert any(n.name == "The Curse of the Rhine Gorge" for n in threats)
     gorge = next(n for n in threats if n.name == "The Curse of the Rhine Gorge")
     assert len(gorge.details["stages"]) >= 5
@@ -822,7 +826,7 @@ def test_the_normandy_pack_holds_the_tribunal_of_1220():
     assert len(ruins) >= 15
     assert any(n.details.get("levels") for n in ruins.values())
     # The stories, every one offered to begin on import.
-    threats = {n.name for n in saga.neighbours if n.kind == "threat"}
+    threats = {n.name for n in saga.neighbours if n.kind == "story"}
     assert "The Boar King's Hunt" in threats and "A Romantic Saga" in threats
     assert normandy_package.tenures(tribunal)
 
@@ -905,7 +909,7 @@ def test_the_provence_pack_holds_the_tribunal_of_1220():
     ruins = {n.name: n for n in saga.neighbours if n.details.get("ruined")}
     assert len(ruins) >= 25
     assert ruins["Val-Negra"].details.get("levels")
-    threats = {n.name: n for n in saga.neighbours if n.kind == "threat"}
+    threats = {n.name: n for n in saga.neighbours if n.kind == "story"}
     assert "The Albigensian Crusade" in threats
     assert threats["The Adulteration of Flambeau"].details.get("dormant")
     # No record is made twice by two regions.
@@ -972,7 +976,7 @@ def test_the_theban_pack_holds_the_tribunal_of_1220():
     assert years == sorted(years) and years[-1] <= 1220 and len(years) >= 60
     ruins = [n for n in saga.neighbours if n.details.get("ruined")]
     assert len(ruins) == 12
-    threats = {n.name: n for n in saga.neighbours if n.kind == "threat"}
+    threats = {n.name: n for n in saga.neighbours if n.kind == "story"}
     assert "An Enemy Within" in threats
     assert not threats["An Enemy Within"].details.get("dormant")
     assert len(saga.creatures) >= 14
@@ -1053,7 +1057,7 @@ def test_the_transylvania_pack_holds_the_tribunal_of_1220():
     tablinum = next(c for c in saga.covenants if c.name == "Tablinum")
     site = saga.neighbour(tablinum.place_id or "")
     assert site is not None and len(site.details["levels"]) >= 10
-    threats = {n.name: n for n in saga.neighbours if n.kind == "threat"}
+    threats = {n.name: n for n in saga.neighbours if n.kind == "story"}
     assert not threats["The Dragon War"].details.get("dormant")
     assert len(saga.creatures) >= 17
     keys = [(n.name, n.kind) for n in saga.neighbours]
@@ -1158,7 +1162,7 @@ def test_the_hibernia_pack_holds_the_tribunal_of_1220():
     assert len(tribunal.rulings) >= 25 and len(tribunal.cases) >= 12
     years = [e.year for e in tribunal.diary]
     assert years == sorted(years) and years[-1] <= 1220 and len(years) >= 80
-    threats = {n.name: n for n in saga.neighbours if n.kind == "threat"}
+    threats = {n.name: n for n in saga.neighbours if n.kind == "story"}
     active = [n for n in threats.values() if not n.details.get("dormant")]
     assert len(threats) >= 9 and len(active) == 3
     assert len(saga.creatures) >= 22

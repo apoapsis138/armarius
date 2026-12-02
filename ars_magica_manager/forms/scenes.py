@@ -248,7 +248,7 @@ def _store_scene(saga: Saga, existing: Scene | None, values: dict[str, Any]) -> 
     scene.aura = values.get("aura") or 0
     scene.realm = values.get("realm") or ""
     scene.regulars = list(dict.fromkeys(values.get("regulars") or []))
-    scene.story_id = scenes.story_from(saga, values.get("story"))
+    scene.story_id = values.get("story") or ""
     scene.picture = values.get("picture") or ""
     scene.to_show = list(dict.fromkeys(values.get("to_show") or []))
     scene.notes = values.get("notes") or ""

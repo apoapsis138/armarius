@@ -13,7 +13,6 @@ from typing import Any
 from .. import (
     neighbour_filter,
     neighbours,
-    open_stories,
     places,
     references,
     sourcebooks,
@@ -37,12 +36,7 @@ from ..markup import escape
 from ..models import DETAIL_LEVELS, REALMS, Neighbour, Saga
 from ..neighbour_lists import KindBlock, KindList, block_ops
 from ..rules import realms, sites
-from ..sections import (
-    NEIGHBOUR_INFO_SECTION,
-    REGION_OPEN_STORIES_SECTION,
-    REGION_STORIES_SECTION,
-)
-from . import diary as diary_forms
+from ..sections import NEIGHBOUR_INFO_SECTION, REGION_STORIES_SECTION
 from . import story as story_forms
 from . import world as world_forms
 
@@ -347,14 +341,10 @@ def group_ops(saga: Saga, group: str) -> SectionOps:
 
 def region_ops(saga: Saga) -> dict[str, SectionOps]:
     """Every list of the Region the core edits, by section id: each
-    group's, its Stories, and the open stories (whose Edit is their Diary
-    entry's)."""
+    group's and its Stories."""
     return {
         **{g.section_id: group_ops(saga, g.key) for g in neighbours.GROUPS},
         REGION_STORIES_SECTION: story_forms.stories_ops(saga),
-        REGION_OPEN_STORIES_SECTION: open_stories.ops(
-            saga, lambda covenant: diary_forms.covenant_diary_ops(saga, covenant)
-        ),
     }
 
 

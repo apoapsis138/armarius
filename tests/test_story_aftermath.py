@@ -2,9 +2,14 @@
 (DE pp. 376-377), days away for a magus who keeps his lab work (p. 265),
 story experience for a grog (Grogs p. 67)."""
 
-from ars_magica_manager import attention, commands, story_aftermath, story_chapters
+from ars_magica_manager import (
+    attention,
+    commands,
+    story_aftermath,
+    story_chapters,
+    story_lines,
+)
 from ars_magica_manager.models import (
-    STORY_EVENT,
     Ability,
     ArtScore,
     Character,
@@ -20,10 +25,6 @@ from ars_magica_manager.seasons.plans import plan_for
 def _saga() -> tuple[Saga, Covenant, CovenantDiaryEntry]:
     saga = Saga(id="s", name="Saga", current_year=1221, current_season="Summer")
     covenant = Covenant(id="c", saga_id="s", name="Fengheld", played=True)
-    story = CovenantDiaryEntry(
-        1221, name="The Black Tower", category=STORY_EVENT, status="Open"
-    )
-    covenant.diary = [story]
     magus = Character(id="m", name="Aelfric", type="magus", covenant_id="c")
     magus.arts["ignem"] = ArtScore(xp=10)
     magus.abilities.append(Ability("Brawl", xp=5))
@@ -31,7 +32,8 @@ def _saga() -> tuple[Saga, Covenant, CovenantDiaryEntry]:
     grog.abilities.append(Ability("Brawl", xp=5))
     saga.covenants = [covenant]
     saga.characters = [magus, grog]
-    return saga, covenant, story
+    _story, line = story_lines.make(saga, covenant, "The Black Tower")
+    return saga, covenant, line
 
 
 def _run(step: object, *answers: dict) -> object:
@@ -46,7 +48,9 @@ def _run(step: object, *answers: dict) -> object:
 
 
 def _take_up(saga: Saga, covenant: Covenant, story: CovenantDiaryEntry) -> object:
-    return story_chapters.take_up_story(saga, covenant, story)
+    found = story_lines.story_of(saga, story)
+    assert found is not None
+    return story_chapters.take_up(saga, found)
 
 
 def test_the_cast_goes_on_to_the_adventure_as_plans_and_story_experience():

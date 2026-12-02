@@ -79,6 +79,7 @@ from ..rules import egyptian_tombs as et
 from ..rules.sites import PLACE, WATERS
 from ..rules.xp import ability_xp, art_xp
 from ..stories import DORMANT
+from ..story_kinds import BY_DATES, OLD_MOVES, STORY, THREAT
 from ..tombs import TombCurse, TombTrap, TombWard
 from ..tribunal_packages import rhine as rhine_package
 
@@ -1108,16 +1109,19 @@ class Builder:
         realm: str = "",
         place: Neighbour | None = None,
     ) -> Neighbour:
+        """A story of the kind Threat, moving on its own (`moves`: "Fixed
+        dates", "A track" or "An omen count"), its antagonist the lead."""
         return self.neighbour(
-            "threat",
+            STORY,
             name,
             summary=summary,
             secrets=secrets,
             realm=realm,
             place=place,
             details={
-                "antagonist": antagonist,
-                "moves": moves,
+                "story_kind": THREAT,
+                "movement": OLD_MOVES.get(moves, BY_DATES),
+                **({"lead": antagonist} if antagonist else {}),
                 "position": position,
                 "stages": list(stages or []),
             },

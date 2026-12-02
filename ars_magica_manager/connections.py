@@ -17,11 +17,10 @@ from typing import Any
 
 from . import (
     memberships,
-    open_stories,
     places,
     record_links,
     references,
-    story_chapters,
+    story_lines,
     viewing,
 )
 from .models import (
@@ -192,8 +191,7 @@ QUERIES: tuple[Callable[[Saga, Any], list[Fact]], ...] = (
     member_of,
     rules_facts,
     linked_from,
-    open_stories.facts,
-    story_chapters.facts,
+    story_lines.record_facts,
 )
 
 

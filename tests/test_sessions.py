@@ -3,15 +3,13 @@ and the Needs You line for an Away Player's character."""
 
 from dataclasses import asdict
 
-from ars_magica_manager import attention, commands, deletion, sessions
+from ars_magica_manager import attention, commands, deletion, sessions, story_lines
 from ars_magica_manager import players as pl
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import sessions as session_forms
 from ars_magica_manager.models import (
-    STORY_EVENT,
     Character,
     Covenant,
-    CovenantDiaryEntry,
     Player,
     Saga,
     SeasonPlan,
@@ -167,22 +165,10 @@ def test_a_steward_may_change_the_characters_season_plans_only():
 def test_needs_you_names_a_story_whose_characters_players_are_all_away():
     saga = _troupe()
     covenant = saga.covenants[0]
-    covenant.diary = [
-        CovenantDiaryEntry(
-            1220,
-            name="The Black Tower",
-            category=STORY_EVENT,
-            status="Open",
-            concerns="characters:aelfric",
-        ),
-        CovenantDiaryEntry(
-            1220,
-            name="The Abbot",
-            category=STORY_EVENT,
-            status="Open",
-            concerns="characters:tam",
-        ),
-    ]
+    story_lines.make(
+        saga, covenant, "The Black Tower", concerning=["characters:aelfric"]
+    )
+    story_lines.make(saga, covenant, "The Abbot", concerning=["characters:tam"])
     saga.sessions = [Session("n", coming=["ben"], away=["ana"])]
     away = [i for i in attention.items(saga) if i.need == attention.AWAY]
     # Tam's Ben is coming; Aelfric's only Player is Away.

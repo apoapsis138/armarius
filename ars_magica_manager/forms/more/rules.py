@@ -382,16 +382,21 @@ def on_region(facts: ActionFacts) -> bool:
 
 
 def on_dormant_story(facts: ActionFacts) -> bool:
-    return facts.on_record() and stories.is_dormant(facts.record_to_delete())
+    return on_open_story(facts) and stories.is_dormant(facts.record_to_delete())
 
 
 def on_story_under_way(facts: ActionFacts) -> bool:
-    """A story begun, whether it waits for the troupe or moves itself."""
+    """A story begun and not yet told, whether it waits for the troupe or
+    moves itself."""
+    record = facts.record_to_delete()
+    return on_open_story(facts) and not stories.is_dormant(record)
+
+
+def on_open_story(facts: ActionFacts) -> bool:
+    """A story not yet told, begun or not: Resolve tells it."""
     record = facts.record_to_delete()
     return (
-        facts.on_record()
-        and stories.is_story(record)
-        and not stories.is_dormant(record)
+        facts.on_record() and stories.is_story(record) and not stories.is_told(record)
     )
 
 

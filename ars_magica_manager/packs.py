@@ -192,11 +192,11 @@ def handouts_of(
     neighbours: list[Neighbour],
 ) -> list[Handout]:
     """The written Handouts a pack takes: those found by a character it
-    takes, found at a place it takes, or of a story in a covenant it
-    takes."""
+    takes, found at a place it takes, or of a story it takes (or one
+    told before stories were records, in a covenant it takes)."""
     people = {c.id for c in characters}
     places_taken = {n.id for n in neighbours}
-    told = {e.id for c in covenants for e in c.diary if e.id}
+    told = places_taken | {e.id for c in covenants for e in c.diary if e.id}
     return [
         h
         for h in saga.handouts
