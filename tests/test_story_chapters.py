@@ -1,5 +1,5 @@
-"""A story's chapters: Take Up the Tale on any story under way, from the
-saga's Stories, a covenant's Diary line naming it or Needs You; Resolve
+"""A story's chapters: Take Up the Tale on any story under way, from its
+own page, a covenant's Diary line naming it or Needs You; Resolve
 asks for the last; a stage's optional chapter; a line told before
 stories were records keeps its own chapters."""
 
@@ -135,8 +135,10 @@ def test_take_up_is_offered_on_a_story_s_row_in_each_list():
     covenant.diary.append(CovenantDiaryEntry(1219, "Summer", "Bought a mill"))
     other = len(covenant.diary) - 1
     assert not take_up.offered(saga, COV_DIARY_TAB, other, covenant)
+    # The saga's Stories draws cards, each opening its story, whose own
+    # page takes it up; the chapter has no chosen row to take up.
     row = [s.id for s in story_filter.shown(saga)].index(story.id)
-    assert take_up.offered(saga, STORIES_SECTION, row, None)
+    assert not take_up.offered(saga, STORIES_SECTION, row, None)
     row = next(
         i for i, item in enumerate(attention.items(saga)) if item.title == story.name
     )

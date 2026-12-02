@@ -18,7 +18,7 @@ from ars_magica_manager import (
     story_kinds,
     viewing,
 )
-from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.actions import SECTION_VERBS, NodeKind
 from ars_magica_manager.commands import Choose, Form, Picked
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.forms import page as page_forms
@@ -238,6 +238,15 @@ def test_new_story_from_the_stories_chapter_makes_a_waiting_tale() -> None:
     assert (made.name, made.kind) == ("The Miller's Daughter", "story")
     assert stories.kind(made).name == "Tale"
     assert stories.state(made) == "Waiting"
+
+
+def test_the_stories_chapter_only_adds_its_cards_open_each_story() -> None:
+    """The chapter draws cards that open each story's page, where Edit
+    and Delete are; the list itself has no chosen row to act on."""
+    saga = everything_saga()
+    ops = neighbour_forms.region_ops(saga)[STORIES_SECTION]
+    assert (ops.edit, ops.remove) == (None, None)
+    assert SECTION_VERBS[STORIES_SECTION] == {"add"}
 
 
 def test_a_waiting_story_is_taken_up_but_not_delayed() -> None:

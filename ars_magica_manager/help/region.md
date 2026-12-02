@@ -250,8 +250,9 @@ for the troupe until its Edit gives it a movement.
 Stories start in other places too: an experiment's story event, a
 Disaster's covenant story, Suggest a Story on a Hook, and a Story Event
 added by hand in a covenant's Diary each make one, with its line in
-that Diary. **Take Up the Tale** on a chosen row writes a chapter of
-what the troupe did (see [Take Up the Tale](help:take-up-tale)). The
+that Diary. Open a story's card, then **Take Up the Tale** on its
+page's More writes a chapter of what the troupe did (see
+[Take Up the Tale](help:take-up-tale)). The
 Seasons page's [Needs You](help:section-attention) lists the stories
 waiting for the troupe too, those whose Revisit year has come first.
 

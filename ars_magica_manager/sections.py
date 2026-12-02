@@ -416,7 +416,7 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     REGION_FACTIONS_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_PLACES_SECTION: frozenset({"add", "edit", "remove"}),
     REGION_CUSTOMS_SECTION: frozenset({"add", "edit", "remove"}),
-    STORIES_SECTION: frozenset({"add", "edit", "remove"}),
+    STORIES_SECTION: frozenset({"add"}),
     NEIGHBOUR_INFO_SECTION: frozenset({"edit"}),
     CASTLES_SECTION: frozenset({"add", "edit", "remove"}),
     GRATITUDE_SECTION: frozenset({"add", "edit", "remove"}),

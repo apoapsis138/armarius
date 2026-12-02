@@ -7,7 +7,7 @@ Pattern: Specification, as neighbour_filter's is: each story is an entry
 with its facets, and one test (page_lists.matching) says whether it
 passes, whichever bar chose the filters. What is chosen is kept for each
 saga while the app runs, in the core (page_lists.chosen), so the list,
-its title and the rows Edit and Delete act on always agree."""
+its title and its cards always agree."""
 
 from __future__ import annotations
 
@@ -28,15 +28,17 @@ def every(saga: Saga) -> list[Neighbour]:
     return [n for n in viewing.shown(saga.neighbours) if stories.is_story(n)]
 
 
-def _through(saga: Saga, record: Any) -> list[Any]:
+def _through(saga: Saga, record: Any) -> list[object]:
     """What `record` lies in, as places.lies_in walks it: those places,
     and the covenant a character, or a laboratory placed nowhere, lies
-    in through."""
-    found: list[Any] = places.lies_in(saga, record)
+    in through (none when it has no covenant, as then it lies nowhere)."""
+    found: list[object] = list(places.lies_in(saga, record))
     if isinstance(record, Character) or (
         isinstance(record, Laboratory) and places.place(saga, record.place_id) is None
     ):
-        found.append(saga.covenant(record.covenant_id))
+        covenant = saga.covenant(record.covenant_id)
+        if covenant is not None:
+            found.append(covenant)
     return found
 
 
