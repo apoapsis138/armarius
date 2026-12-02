@@ -402,36 +402,35 @@ class Look:
     ) -> None:
         """Paint a name's initial `letter` in `font` (a passage's too, in a
         QuarteredInitials House), its line starting at `baseline`: the
-        edge on its outline (initial_edge), then the letter filled once in
-        the heading's ink over the edge's inner half. The letter is set in
-        by the edge's reach, so the edge stays within initial_advance.
-        `letter` may be a whole word: every edge is drawn before any fill,
-        so no letter's gold lies over its neighbour."""
+        letter filled in the heading's ink, then the edge on its outline
+        (initial_edge). `letter` may be a whole word: each letter is
+        filled and edged in turn, so each catches the light on its own."""
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        shape = QPainterPath()
-        shape.addText(baseline + QPointF(self.edge_reach(font), 0), font, letter)
-        self.initial_edge(painter, shape, font)
-        painter.fillPath(shape, QColor(p["heading"]))
+        metrics = QFontMetricsF(font)
+        for i, one in enumerate(letter):
+            if one.isspace():
+                continue
+            shape = QPainterPath()
+            x = baseline.x() + metrics.horizontalAdvance(letter[:i])
+            shape.addText(QPointF(x, baseline.y()), font, one)
+            painter.fillPath(shape, QColor(p["heading"]))
+            self.initial_edge(painter, shape, p)
         painter.restore()
 
     def initial_advance(self, letter: str, font: QFont) -> float:
         """How far paint_initial's `letter` in `font` reaches along its
-        line before the rest of the name: the letter and its edge on
-        either side."""
-        metrics = QFontMetricsF(font)
-        return metrics.horizontalAdvance(letter) + 2 * self.edge_reach(font)
+        line before the rest of the name: the letter's own advance, as
+        its edge lies on its outline."""
+        return QFontMetricsF(font).horizontalAdvance(letter)
 
     # -- the steps -----------------------------------------------------------
 
-    def initial_edge(self, painter: QPainter, shape: QPainterPath, font: QFont) -> None:
-        """The edge on an initial's outline `shape` in `font`, drawn
-        before the letter is filled over it: Scriptorum's is gilt."""
-        illumination.gilt_edge(painter, shape, font)
-
-    def edge_reach(self, font: QFont) -> float:
-        """How far initial_edge reaches outside a letter in `font`."""
-        return illumination.gilt_width(font) / 2
+    def initial_edge(self, painter: QPainter, shape: QPainterPath, p: Palette) -> None:
+        """The edge on a letter's outline `shape`, drawn over the filled
+        letter in `p`: Scriptorum's is a gold hairline
+        (illumination.gilt_hairline)."""
+        illumination.gilt_hairline(painter, shape, p)
 
     def tile(self, p: Palette) -> QPixmap:
         """A tile of this look's paper in `p`, with its texture as strong
@@ -2226,12 +2225,9 @@ class Diedne(Look):
     frames_window = True
     sign_drawn = True
 
-    def initial_edge(self, painter: QPainter, shape: QPainterPath, font: QFont) -> None:
+    def initial_edge(self, painter: QPainter, shape: QPainterPath, p: Palette) -> None:
         """No gilt: a Diedne initial is the plain letter in the heading's
         ash."""
-
-    def edge_reach(self, font: QFont) -> float:
-        return 0.0
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(2253)

@@ -154,9 +154,8 @@ def _tagline(words: str, p: Palette) -> QLabel:
 
 class GiltTitle(QLabel):
     """The book's name, every letter in the rubric's colour with a burnished
-    gold hairline (gilding.hairline_word), not the even edge other gilt
-    letters wear. Its text is the name, so it reads as a plain label; only
-    its painting is its own."""
+    gold hairline (gilding.gilt_word). Its text is the name, so it reads
+    as a plain label; only its painting is its own."""
 
     def __init__(self, name: str, p: Palette, font: QFont) -> None:
         super().__init__(name)
@@ -167,14 +166,14 @@ class GiltTitle(QLabel):
     def paintEvent(self, _event: QPaintEvent) -> None:
         metrics = QFontMetricsF(self.font())
         box = QRectF(self.contentsRect())
-        width = gilding.hairline_advance(self.text(), self.font())
+        width = metrics.horizontalAdvance(self.text())
         height = metrics.ascent() + metrics.descent()
         baseline = QPointF(
             box.left() + (box.width() - width) / 2,
             box.top() + (box.height() - height) / 2 + metrics.ascent(),
         )
         painter = QPainter(self)
-        gilding.hairline_word(painter, self.text(), self.font(), baseline, self.p)
+        gilding.gilt_word(painter, self.text(), self.font(), baseline, self.p)
         painter.end()
 
 

@@ -431,42 +431,26 @@ def _paint_letter(
     painter.restore()
 
 
-# -- a name's gilt-edged initial --
+# -- a name's gilt initial --
 
 
-#: The gilt band on a letter's outline, as a fraction of its font's height
-#: (never under the least pixels that still show as gold), and the ink
-#: line along it as a fraction of the band. Half of each lies outside the
-#: letter.
-_EDGE, _EDGE_LEAST, _EDGE_INK = 0.08, 2.4, 0.4
+#: The width of gilt_hairline's gold line, and how far across a letter
+#: (as a fraction of its width, from its left) the gold fades out.
+_HAIRLINE, _HAIRLINE_REACH = 1.7, 0.55
 
 
-def gilt_width(font: QFont) -> float:
-    """How wide gilt_edge's band is on a letter in `font`; half of it
-    reaches outside the letter."""
-    return max(_EDGE_LEAST, QFontMetricsF(font).height() * _EDGE)
-
-
-def gilt_edge(painter: QPainter, shape: QPainterPath, font: QFont) -> None:
-    """Gild the outline of `shape`, a letter in `font`: a band of burnished
-    gold as wide all round, with an ink line along the letter's side of
-    it. Drawn before the letter is filled, so only its outer half shows:
-    an edge on the letter, never a second letter beside it."""
-    width = gilt_width(font)
-    for brush, w in (
-        (gold(shape.boundingRect()), width),
-        (QBrush(INK), width * _EDGE_INK),
-    ):
-        painter.strokePath(
-            shape,
-            QPen(
-                brush,
-                w,
-                Qt.PenStyle.SolidLine,
-                Qt.PenCapStyle.RoundCap,
-                Qt.PenJoinStyle.RoundJoin,
-            ),
-        )
+def gilt_hairline(painter: QPainter, shape: QPainterPath, p: Palette) -> None:
+    """Gild the outline of `shape`, one filled letter, with a gold hairline
+    along its left edges that fades out across it, as light catches
+    raised gold. It shines up to white gold; on a dark page, where the
+    letter is gold already, it starts at white to show."""
+    box = shape.boundingRect()
+    edge = QLinearGradient(box.left(), 0, box.left() + box.width() * _HAIRLINE_REACH, 0)
+    edge.setColorAt(0.0, WHITE if p.dark else GOLD_LIGHT)
+    edge.setColorAt(0.4, GOLD_LIGHT)
+    edge.setColorAt(0.7, GOLD)
+    edge.setColorAt(1.0, QColor(GOLD.red(), GOLD.green(), GOLD.blue(), 0))
+    painter.strokePath(shape, QPen(QBrush(edge), _HAIRLINE))
 
 
 # -- a name's small illuminated initial --
