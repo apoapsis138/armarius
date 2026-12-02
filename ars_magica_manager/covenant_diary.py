@@ -297,7 +297,7 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
         threat = story_chapters.grew_into(saga, entry) if saga is not None else None
         if threat is not None:
             lines.append(
-                f"[b]Grew into:[/] {escape(threat.name)} (the Region's Threats)"
+                f"[b]Grew into:[/] {escape(threat.name)} (the Region's Stories)"
             )
         if entry.revisit_year is not None:
             lines.append(f"[b]Revisit:[/] {entry.revisit_year}")
@@ -326,12 +326,13 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
 def _chapter_of(
     covenant: Covenant, entry: CovenantDiaryEntry, saga: Saga | None
 ) -> list[str]:
-    """What a chapter is a chapter of: its story, or the threat it took up."""
+    """What a chapter is a chapter of: its open story, or the story record
+    it took up."""
     if entry.story_id:
         story = next((e for e in covenant.diary if e.id == entry.story_id), None)
         name = story.name if story is not None else "a story since deleted"
         return [f"[b]Chapter of:[/] {escape(name or '(unnamed)')}"]
     threat = saga.neighbour(entry.threat_id) if saga and entry.threat_id else None
     if threat is not None:
-        return [f"[b]Chapter of:[/] {escape(threat.name)} (a threat)"]
+        return [f"[b]Chapter of:[/] {escape(threat.name)} (a story)"]
     return []
