@@ -198,6 +198,9 @@ class Fight:
     #: Chronicle (fight_posts.py).
     session_id: str = ""
     scene_use_id: str = ""
+    #: The Player its shared grogs are handed to for this fight, who acts
+    #: for them ("" for each one's Steward; table_rules.acts_for).
+    grogs_to: str = ""
     id: str = field(default_factory=new_instance_id)
 
     @classmethod

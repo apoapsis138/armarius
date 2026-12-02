@@ -369,6 +369,13 @@ class Unit:
     def down(self) -> bool:
         return not self.standing() or self.vanguard.down()
 
+    def directed_by(self) -> list[Fighter]:
+        """Who directs the unit, first first: a group's leader, then its
+        vanguard, each while standing; a lone fighter, itself."""
+        leader = self.group.leader if self.group is not None else ""
+        led = [f for f in self.fighters if leader and f.combatant.id == leader]
+        return [f for f in [*led, self.vanguard] if not f.down()]
+
     def bonus(self) -> int:
         """A trained group's bonus: the other members' Combat Abilities, at
         most three times its leader's Leadership, while the leader can
@@ -1225,13 +1232,20 @@ def winner(saga: Saga, fight: Fight) -> int | None:
     return None
 
 
+def begin(saga: Saga, fight: Fight, rng: random.Random) -> FightEntry | None:
+    """Roll Initiative, if the fight hasn't begun: its log entry, or None."""
+    if fight.round != 0:
+        return None
+    begun = roll_initiative(saga, fight, rng)
+    entry = FightEntry(1, "Initiative is rolled.", begun)
+    fight.log.append(entry)
+    return entry
+
+
 def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
     """Play the turn of the unit acting now, then move on (a new round
     after the last). Rolls Initiative first if the fight hasn't begun."""
-    begun: list[str] = []
-    if fight.round == 0:
-        begun = roll_initiative(saga, fight, rng)
-        fight.log.append(FightEntry(1, "Initiative is rolled.", begun))
+    begin(saga, fight, rng)
     who = actor(saga, fight)
     if who is None:
         _next_round(fight)
@@ -1298,14 +1312,21 @@ def play_round(
     rng: random.Random,
     *,
     each: Callable[[], random.Random] | None = None,
+    stop: Callable[[Unit], bool] | None = None,
 ) -> list[Played]:
-    """Play every turn left in this round, each striking its default
+    """Play the turns left in this round, each striking its default
     target (a new fight's first round from its start). With `each`, every
-    turn takes the source `each` gives (one recording that turn's dice)."""
+    turn takes the source `each` gives (one recording that turn's dice).
+    With `stop`, Initiative is rolled first and the round stops before the
+    first turn of a unit `stop` holds back."""
     played: list[Played] = []
+    if stop is not None:
+        begin(saga, fight, rng)
     start = fight.round or 1
     for _ in range(4 * max(1, len(units(saga, fight)))):
         if fight.over or (fight.round > start):
+            break
+        if stop is not None and (who := actor(saga, fight)) is not None and stop(who):
             break
         played.append(play(saga, fight, Blow(), each() if each else rng))
     return played

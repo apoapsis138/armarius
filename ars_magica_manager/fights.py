@@ -11,9 +11,10 @@ terminal's More menu and the desktop's buttons run the same code.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
-from . import chronicle, diaries, fight_posts, references
+from . import chronicle, diaries, fight_posts, references, sessions, table_rules
 from . import entered_dice as entering
 from .arts import FORMS, TECHNIQUES
 from .catalog_filters import KIND
@@ -194,12 +195,41 @@ def fields(saga: Saga, fight: Fight | None) -> list[DialogField]:
             hint="Casting amid battle needs Sta + Concentration + stress die: 12 "
             "engaged, 9 standing off (LoM p. 109). A battle event's fight is.",
         ),
+        *_grogs_to_fields(saga, fight),
+    ]
+
+
+def _grogs_to_fields(saga: Saga, fight: Fight | None) -> list[DialogField]:
+    """Who acts for the shared grogs no one plays, asked only while the
+    fight is played at a Session: their Steward, or a Player coming."""
+    session = fight_posts.played_at(saga, fight)
+    if session is None:
+        return []
+    handed = fight.grogs_to if fight else ""
+    options = [("(their Steward)", "")] + [
+        (escape(p.name), p.id) for p in table_rules.here_tonight(saga, session)
+    ]
+    if handed not in [value for _label, value in options]:
+        # Kept, though not here tonight: back to the Steward until they are.
+        name = sessions.player_name(saga, session, handed)
+        options.append((f"{escape(name)} (not here)", handed))
+    return [
+        DialogField(
+            "grogs_to",
+            "Shared grogs fought by",
+            "select",
+            handed,
+            options=options,
+            hint="For this fight only; the evening's casting is unchanged.",
+        )
     ]
 
 
 def write(fight: Fight, values: dict[str, Any]) -> None:
     """The Fight form's `values` into `fight` (its name, place, season,
-    range, aura and its two sides)."""
+    range, aura, its two sides and whom its shared grogs are handed to)."""
+    if "grogs_to" in values:
+        fight.grogs_to = values["grogs_to"] or ""
     fight.name = values["name"]
     fight.place = values.get("place") or ""
     fight.season = values.get("season") or fight.season
@@ -1582,7 +1612,8 @@ def next_round(
     saga: Saga, fight: Fight | None, rng: random.Random | None = None
 ) -> Command:
     """More's Next Round: every turn left in the round, each striking its
-    default target."""
+    default target; in a fight at a Session, only until the first turn a
+    player acts for (table_rules.acts_for)."""
     first = next_blow(saga, fight, rng)
     if isinstance(first, Refuse) or fight is None:
         return first
@@ -1592,14 +1623,24 @@ def next_round(
         began = _begin(saga, fight)
         recorders: list[RecordingDice] = []
         found: list[fight_posts.Before] = []
+        stop = _held_back(saga, fight)
+        opening: list[str] = []
+        rolled = RecordingDice(source)
+        if stop is not None and began:
+            # Initiative first, so the round can stop before a player's turn.
+            entry = rules.begin(saga, fight, rolled)
+            said = entering.marked(rolled.said, entered)
+            if entry is not None and said:
+                entry.lines.append(said)
+                opening = [escape(said)]
 
         def each() -> random.Random:
             found.append(fight_posts.before(saga, fight))
             recorders.append(RecordingDice(source))
             return recorders[-1]
 
-        blows = rules.play_round(saga, fight, source, each=each)
-        shown = [
+        blows = rules.play_round(saga, fight, source, each=each, stop=stop)
+        shown = opening + [
             line
             for blow, recorded in zip(blows, recorders, strict=True)
             for line in (
@@ -1611,9 +1652,16 @@ def next_round(
             fight_posts.Struck(blow, recorded.dice, seen)
             for blow, recorded, seen in zip(blows, recorders, found, strict=True)
         ]
-        refused = fight_posts.post(saga, fight, struck, began=began)
+        refused = fight_posts.post(
+            saga, fight, struck, began=began, opening=rolled.dice
+        )
         ending = record_ending(saga, fight)
-        return notes(*shown, *ending, *([escape(refused)] if refused else []))
+        return notes(
+            *shown,
+            *ending,
+            *([escape(refused)] if refused else []),
+            *_stopped_at(saga, fight),
+        )
 
     if not entering.dice_fields(saga):
         return Act(lambda: run(dice, False))
@@ -1624,7 +1672,7 @@ def next_round(
         return entering.entered(
             saga,
             fight.name,
-            lambda s, r: rules.play_round(s, _trial_fight(s, saga, fight), r),
+            lambda s, r: _trial_round(s, _trial_fight(s, saga, fight), r),
             lambda source: run(source, True),
         )
 
@@ -1659,6 +1707,38 @@ def _trial_fight(copied: Saga, saga: Saga, fight: Fight) -> Fight:
     found = copied.fights[entering.place(saga.fights, fight)]
     _begin(copied, found)
     return found
+
+
+def _held_back(saga: Saga, fight: Fight) -> Callable[[rules.Unit], bool] | None:
+    """In a fight at the Session Under way, the units Next Round leaves to
+    the player who acts for them; None outside one, where it plays all."""
+    session = fight_posts.session_of(saga, fight)
+    if session is None:
+        return None
+    storyguide = table_rules.storyguide_of(session, saga)
+    return lambda unit: (
+        table_rules.acts_for(saga, session, fight, unit.id) != storyguide
+    )
+
+
+def _trial_round(saga: Saga, fight: Fight, rng: random.Random) -> list[rules.Played]:
+    """Next Round in the entered dice' trial copy, stopping as the real
+    round will."""
+    return rules.play_round(saga, fight, rng, stop=_held_back(saga, fight))
+
+
+def _stopped_at(saga: Saga, fight: Fight) -> list[str]:
+    """Where Next Round stopped, in a fight at a Session: the unit acting
+    next, when a player acts for it, and who."""
+    session = fight_posts.session_of(saga, fight)
+    who = rules.actor(saga, fight) if session is not None and not fight.over else None
+    if session is None or who is None:
+        return []
+    player = table_rules.acts_for(saga, session, fight, who.id)
+    if player == table_rules.storyguide_of(session, saga):
+        return []
+    name = sessions.player_name(saga, session, player)
+    return [f"Next Round stops at {escape(who.name)}: {escape(name)} acts for them."]
 
 
 def _visibility_fields(saga: Saga, fight: Fight) -> list[DialogField]:

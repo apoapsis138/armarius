@@ -1583,9 +1583,13 @@ FIGHT_ENDED = "fight ended"
 
 
 def fight_begun_line(body: dict[str, Any]) -> str:
-    """A fight's start: its name and the order of blows."""
+    """A fight's start: its name, the order of blows and, when it was
+    rolled apart from the first blow, the Initiative dice."""
     order = ", ".join(str(name) for name in body["order"])
-    return f"Fight: {body['fight']}. Initiative: {order}."
+    line = f"Fight: {body['fight']}. Initiative: {order}."
+    kept = body.get("dice")
+    said = dice_text.whole_dice_text(kept) if isinstance(kept, list) else ""
+    return f"{line} Dice: {said}." if said else line
 
 
 def blow_line(body: dict[str, Any]) -> str:

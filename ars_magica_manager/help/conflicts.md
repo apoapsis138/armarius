@@ -139,7 +139,9 @@ leaves.
   Under the Variant House Benefits option a Flambeau may take the Ramius, Sebastian or Vilano Virtue as their House Virtue instead (p. 27).
 - **Next Round** plays every turn left in the round. Each fighter strikes
   whoever attacked it last, or the first enemy in the order it may strike.
-  A held fighter tries to break free.
+  A held fighter tries to break free. In a fight in a Session it plays
+  only the storyguide's turns, and stops at the first turn a player
+  acts for (see **Who acts** below).
 - **Rolling your own dice.** With the saga's **Entered dice allowed** on
   (Saga Settings, Dice and Combat), Next Blow and Next Round ask **Roll for
   me** or **I'll roll it**. I'll roll it asks for each d10 of the blow, or
@@ -165,6 +167,24 @@ to the table. A fight begun outside a
 Session never posts, even later in one. To start one on the Scene
 playing, with its actors as combatants, use **Start a Fight** in
 **Now playing** (see [Setting and ending a Scene](help:scenes-play)).
+
+**Who acts.** In a fight in a Session, each turn is someone's to play.
+This is how the table shares the fight, not a rule of the book:
+
+- a character's turn, the Player who plays them tonight
+- a shared grog's that no one plays (one with a Steward, or played by
+  the whole troupe), the Player it's handed to for the fight, else its
+  Steward
+- a group's, its leader's while they stand, else its vanguard's
+- every other turn, such as a creature's or a foe's, the Session's
+  storyguide, who may also play any turn
+
+A Player acts only while they're at the Session; otherwise the turn is
+the storyguide's. **Edit Fight** hands the shared grogs over: **Shared
+grogs fought by** names a Player coming tonight, for this fight only, as
+a Roll request does. Next Round plays the storyguide's turns and stops
+at a player's, saying whose it is. Outside a Session, Next Round plays
+every turn.
 
 **Invisible fighters.** The signs that betray one are, clearest first:
 

@@ -1,10 +1,13 @@
-"""Who may roll what at a Session: the Table's rules, in one place.
+"""Who may roll, speak and act for whom at a Session: the Table's rules,
+in one place.
 
 A player rolls only for a character they play tonight; the Session's
 storyguide rolls for any character or none; only the storyguide rolls
-Blind; a character who can't act rolls nothing. The Chronicle's verbs,
-the rolling forms and the sheet's Roll button all ask here, so the rule is
-written once.
+Blind; a character who can't act rolls nothing. In a fight, each unit is
+acted for by the player of the character directing it, else by the
+storyguide. These are the troupe's conventions, not the book's. The
+Chronicle's verbs, the rolling forms, the sheet's Roll button and a
+fight's Next Round all ask here, so each rule is written once.
 
 Pattern: Strategy reduced to plain functions over one table of choices:
 each verb asks `why_not_roll_for` and adds only what is its own."""
@@ -14,7 +17,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import sessions, viewing
-from .models import Character, Creature, Saga, Session
+from .models import Character, Combatant, Creature, Fight, Player, Saga, Session
+from .models.conflicts import CHARACTER_FIGHTER
+from .rules import fight as fight_rules
 
 #: Who sees a roll: everyone at the Session, its roller and the
 #: storyguide, or the storyguide alone (the roller's player is told only
@@ -141,6 +146,52 @@ def first_speaker(offered: list[Speaker], open_sheet: str, last: str | None) -> 
     if last is not None and last in ids:
         return last
     return ids[0] if ids else OUT_OF_CHARACTER
+
+
+# -- Who acts for each unit in a fight --
+
+
+def acts_for(saga: Saga, session: Session, fight: Fight, unit_id: str) -> str:
+    """Who acts for the unit `unit_id` of `fight` at `session`: the Player
+    who acts for its fighter (a group's leader, else its vanguard), else
+    the Session's storyguide, who may also act for any unit."""
+    unit = fight_rules.units(saga, fight).get(unit_id)
+    if unit is not None:
+        for fighter in unit.directed_by():
+            player = _acts_for_fighter(saga, session, fight, fighter.combatant)
+            if player:
+                return player
+    return storyguide_of(session, saga)
+
+
+def here_tonight(saga: Saga, session: Session) -> list[Player]:
+    """The saga's Players coming to `session`."""
+    return [p for p in saga.players if p.id in session.coming]
+
+
+def _acts_for_fighter(
+    saga: Saga, session: Session, fight: Fight, combatant: Combatant
+) -> str:
+    """The Player at the Session who acts for one fighter, or "": a
+    character's player tonight; for one of the troupe's shared grogs no
+    one plays (Stewarded, or played by the whole troupe), the Player it
+    was handed to for this fight, else its Steward, who rolls for it."""
+    if combatant.kind != CHARACTER_FIGHTER:
+        return ""
+    here = {p.id for p in here_tonight(saga, session)}
+    character_id = combatant.ref_id
+    player = player_of(session, character_id)
+    if player:
+        return player if player in here else ""
+    character = saga.character(character_id)
+    if character is None or not sessions.may_have_steward(character):
+        return ""
+    steward = sessions.steward(saga, character)
+    if steward is None and not character.background.everyone_plays:
+        return ""  # no one's but the storyguide's, such as a foe
+    if fight.grogs_to in here:
+        return fight.grogs_to
+    return steward.id if steward is not None and steward.id in here else ""
 
 
 def why_not_lead(saga: Saga, session: Session, who: str, act: str) -> str | None:
