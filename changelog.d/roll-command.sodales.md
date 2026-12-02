@@ -1,0 +1,1 @@
+**Roll from the line.** `/roll stress +7 ef 9 for climbing the wall` makes a Free roll for the character you speak as, and the line says who will see it first. The storyguide's `/request`, `/show` and `/scene` open Roll Request, Show and Set Scene.

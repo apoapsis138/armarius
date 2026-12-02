@@ -27,8 +27,6 @@ Submit = Callable[[chronicle.RollRequest], str | None]
 Spend = Callable[..., str | None]
 
 STRESS, SIMPLE = "stress", "simple"
-#: The most botch dice the form takes (DE p. 8's table goes to ten).
-MOST_BOTCH_DICE = 10
 
 FREE_ROLL_HELP = "free-roll"
 
@@ -51,10 +49,7 @@ def visibility_options(saga: Saga, session: Session, who: str) -> list[tuple[str
 
 
 def _problem(values: dict[str, Any]) -> str | None:
-    botch_dice = values.get("botch_dice") or 0
-    if not 0 <= botch_dice <= MOST_BOTCH_DICE:
-        return f"Botch dice: from 0 to {MOST_BOTCH_DICE}."
-    return None
+    return chronicle.out_of_range(request_of(values))
 
 
 def request_of(values: dict[str, Any]) -> chronicle.RollRequest:
