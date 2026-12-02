@@ -315,12 +315,13 @@ def casts_hedge_magic(facts: ActionFacts) -> bool:
 
 
 def casts_ritual(facts: ActionFacts) -> bool:
-    """Cast a Ritual: a character who knows one, or a laboratory whose
-    owner does and works in it (its vis is the one their casting draws)."""
+    """Cast a Ritual: a character who knows one or holds a Ritual's Casting
+    Tablet, or a laboratory whose owner does and works in it (its vis is the
+    one their casting draws)."""
     if facts.selected_kind == NodeKind.CHARACTER:
         character = facts.selected_character
-        return character is not None and bool(
-            cast_ritual_forms.rituals_known(facts.saga, character)
+        return character is not None and cast_ritual_forms.casts_rituals(
+            facts.saga, character
         )
     lab = facts.selected_laboratory
     owner = facts.saga.character(lab.owner_id) if lab is not None else None
@@ -329,7 +330,7 @@ def casts_ritual(facts: ActionFacts) -> bool:
         and lab is not None
         and owner is not None
         and owner.assigned_lab_id == lab.id
-        and bool(cast_ritual_forms.rituals_known(facts.saga, owner))
+        and cast_ritual_forms.casts_rituals(facts.saga, owner)
     )
 
 

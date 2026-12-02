@@ -733,9 +733,9 @@ character or roll for their wounds now.
 ## Cast a Ritual
 <!-- help: cast-ritual -->
 
-**Cast a Ritual** is on Known Spells, for a magus who knows a Ritual spell,
-and on their laboratory's A Season's Work. The magus casts it now, and the
-season stays free.
+**Cast a Ritual** is on Known Spells, for a magus who knows a Ritual spell
+or holds a Ritual's Casting Tablet, and on their laboratory's A Season's
+Work. The magus casts it now, and the season stays free.
 
 Choose the **Caster** and the **Ritual**. A General Ritual, such as the
 Aegis of the Hearth, can't be cast here yet, since the level a magus knows
@@ -756,6 +756,19 @@ levels the Ritual table gives, and a wound for any level past
 unconsciousness (DE p. 213). A failure or a botch still
 spends its vis and Fatigue. What a botch does is the storyguide's to
 decide. The casting goes in the Diary.
+
+**From a Casting Tablet.** **Cast from** A Casting Tablet lists the Ritual
+tablets the magus, their laboratory or their covenant holds, for a caster
+whose Arts are opened. Reading one needs Artes Liberales 1 and Latin 4 (DE
+p. 271), and the form says when they fall short. The tablet fixes the
+spell, its level and its vis, so the pawns, shown on the line under the
+form, can't be changed, and there's no Cast calmly. A General Ritual's
+tablet is cast at the level set on the tablet in the library. Its roll is Stamina + Technique +
+Form + aura + a stress die, with no Mastery or Artes Liberales. Its own
+table gives long-term Fatigue even when the Ritual works, a Warping Point
+at 21 to 30 short of the level, and the spell's magnitude in Warping Points
+further short. Two or more call for a Twilight check, which the result and
+the Diary note for the storyguide to run (DE p. 263).
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the

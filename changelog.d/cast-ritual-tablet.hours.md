@@ -1,0 +1,1 @@
+**Cast a Ritual from a Casting Tablet.** Cast a Ritual also casts from a Ritual tablet the magus, their laboratory or their covenant holds, if they can read it. The tablet fixes the vis, rolls Stamina + Technique + Form + aura, and its own table takes long-term Fatigue and any Warping Points, noting a Twilight check for the storyguide.
