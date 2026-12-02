@@ -48,15 +48,15 @@ def test_the_workspace_and_keys_describe_the_desktop():
     # The terminal's keys (More, acting on a row, the tree) are gone.
     for gone in ("`m` More", "`a` adds", "`e` edits", "`t` Advance", "terminal"):
         assert gone not in keys, gone
-    assert "desktop only" not in keys
 
 
 def test_no_help_page_mentions_the_terminal():
-    """The desktop is the one front-end: no page describes another. (A
-    terminal on a server, where a headless host is looked after, stays.)"""
+    """The desktop is the one front-end: no page describes another, nor
+    the terminal's More menu. (A terminal on a server, where a headless
+    host is looked after, stays.)"""
     gone = re.compile(
         r"\bthe terminal\b|terminal (?:version|app)|armarius-terminal"
-        r"|desktop only",
+        r"|desktop only|\bin More\b|\*\*More\*\*",
         re.IGNORECASE,
     )
     found = [page.id for page in BOOK.pages.values() if gone.search(page.text)]
@@ -74,8 +74,8 @@ def test_no_help_page_mentions_the_terminal():
     ],
 )
 def test_a_front_end_marker_is_refused(text: str):
-    """The help is for one front-end, so a marker left over from when
-    there were two would hide nothing: it is refused."""
+    """The help is for one front-end, so a marker for one would hide
+    nothing: it is refused."""
     with pytest.raises(ht.HelpError, match="one front-end"):
         ht.parse("x.md", text)
 

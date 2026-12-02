@@ -133,7 +133,7 @@ The gilds, hedge covens, families and other factions of the region
 The stories that grow if left alone (the core rules). Each shows its
 [Clock](help:tab-nb-threat), its next stage and when, and its attitude.
 Add, edit or delete one. A story not yet begun shows as **Dormant**.
-Open it and choose **Begin This Story** in More to start it.
+Open it and choose **Begin This Story** in its Manage chapter to start it.
 
 ### Open Stories
 <!-- help: section-region-stories -->

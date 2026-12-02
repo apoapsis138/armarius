@@ -413,7 +413,7 @@ A sally against the soldiers takes as many groups as you say (p. 115).
 
 With **Morale and Discipline for combat groups** on in the saga's
 settings, a fight's groups have a spirit as well as wounds (Lords of Men
-pp. 134-135). **Discipline or Morale**, in More on a fight, rolls the
+pp. 134-135). **Discipline or Morale**, a button on a fight, rolls the
 group leader's Presence + Leadership + a stress die. It adds the lowest
 Loyal (Discipline) or Brave (Morale) when every member has a positive one.
 The roll is against the cause's Ease Factor:

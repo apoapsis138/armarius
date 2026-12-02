@@ -34,7 +34,7 @@ HELP_DIR = Path(__file__).parent / "help"
 
 _HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
-#: A front-end marker left over from when the help described two.
+#: A marker for one front-end: help never marks a topic for one.
 _FRONT_END_MARKER = re.compile(
     r"<!--\s*(?:help:\s*[\w-]+\s*;[^>]*|/?(?:tui|gui)\s*)-->"
 )

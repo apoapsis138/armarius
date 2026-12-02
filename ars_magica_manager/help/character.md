@@ -2022,7 +2022,7 @@ A character's other identities (Houses of Hermes: Societates pp. 87-90). The sec
   - Changing into one is a round's concentration and Stamina + Persona against 9.
   - Each persona has a Reputation of 1 when it's made. Every xp put into Persona after that goes to every persona's Reputation too (p. 90).
 
-**Disguise Roll**, in More beside Covers, rolls a deep cover's Disguise roll, or a talk with someone in disguise ([Disguise Roll](help:disguise-roll)). A cover is defended when, say, a suspicious priest questions it or it covers a comrade's slip. Untick **Convincing someone of it** for the roll that first establishes it (HoH:S p. 88). The result is shown, not kept.
+**Disguise Roll**, a button on Covers, rolls a deep cover's Disguise roll, or a talk with someone in disguise ([Disguise Roll](help:disguise-roll)). A cover is defended when, say, a suspicious priest questions it or it covers a comrade's slip. Untick **Convincing someone of it** for the roll that first establishes it (HoH:S p. 88). The result is shown, not kept.
 
 ## Disguise Roll
 <!-- help: disguise-roll -->

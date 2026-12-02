@@ -1,7 +1,7 @@
-"""The Help page: the help pages (help_text.py), opened with ? or F1 or the top bar's Help on the help for the
-page on show.
+"""The Help page: the help pages (help_text.py), opened with ? or F1 or
+the top bar's Help on the help for the page on show.
 
-The topics are listed on the left under THIS PAGE, REFERENCE, HOW-TO
+The topics are listed on the left under THIS SCREEN, REFERENCE, HOW-TO
 GUIDES and ALL PAGES (help_text.contents), with a box that filters
 them; the chosen topic's page is on the right, drawn from its Markdown
 and scrolled to the topic. A `help:` link shows that topic; a web link

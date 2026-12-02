@@ -7,11 +7,12 @@
 The site is the hand-written pages in `site/` (home, Install, FAQ) plus
 one page for each page of the help, read through `help_text.book()`.
 This module is an Adapter over the HelpBook, beside the app's Help page:
-the book stays as it is, and each reader turns it into what it shows. Here a `help:` link becomes a link to the page (and
-anchor) that topic is on, a `go:` link (which only means something inside
-the app) becomes plain text (the app's own "Go there" is left out), and
-every topic heading gets its id as an
-anchor, so a link into the help reads the same on the site as in the app.
+the book stays as it is, and each reader turns it into what it shows.
+Here a `help:` link becomes a link to the page (and anchor) that topic
+is on, a `go:` link (which only means something inside the app) becomes
+plain text (the app's own "Go there" is left out), and every topic
+heading gets its id as an anchor, so a link into the help reads the same
+on the site as in the app.
 
 It writes the MkDocs sources into build/site-src/ (with a generated nav)
 and, unless --no-build, runs MkDocs (the `site` dependency group) to make
