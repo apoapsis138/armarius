@@ -210,9 +210,9 @@ The row above the footer says where focus is: the tree node on show, then the ta
 
 Lists that hold records, such as books, spells, House Rules and a sheet's lists, have a details panel below them that shows the chosen row in full.
 
-Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A region's neighbours and the Handouts keep theirs the same way. A player's copy hosted in a browser or over SSH keeps none.
+Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium and the Custodia Mirabilium have a picker's filter row over them, with a search box (`/` moves to it). Their filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga. A region's neighbours and the Handouts keep theirs the same way.
 
-At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time. A copy opened in a browser or over SSH has no command palette, and keeps the storyguide's theme.
+At the right end of the same row the app names the theme in use. Change it from the command palette (Ctrl+P), and the app remembers your choice for next time.
 
 **See also:** [The saga](help:saga), [Characters group](help:character-group), [Laboratories group](help:laboratory-group), [Seasons](help:seasons), [Saga Content](help:saga-content), [Getting started](help:guide-getting-started)
 
@@ -530,7 +530,7 @@ To bookmark a page, open it and click the ribbon at the right of its header, bel
 - **Set Date** moves the saga to any season and year without applying anything. It doesn't undo what a season did.
 - **Undo Last Season** puts the whole saga back as it was before the last advance (see [Undoing a mistake](help:guide-seasons-undo)).
 - **Import** opens the Import Data dialog, for characters, covenants or laboratories exported from another saga, or books or spells from a CSV file. See [Import Data](help:import-data).
-- **Host for Players** lets the players open the app in a web browser on their own computers, and **Stop Hosting** ends it. Only the storyguide's own window offers them. See [How to host a saga](help:guide-hosting).
+- **Host for Players** hosts the saga for Remote seats, so the players join from their own Armarius over the internet, and **Stop Hosting** ends it. Only the storyguide's own window offers them. See [How to host a saga](help:guide-hosting).
 
 <!-- tui -->
 New (`n`) on the saga offers New Covenant, New Character, New Laboratory and, while a magus has no familiar, Bind Familiar.
@@ -1842,7 +1842,7 @@ The list of Sessions. The Inspector shows the one last clicked: when, its game d
 ## Players
 <!-- help: tab-content-players -->
 
-Who can sign in to this saga when you host it, so players open it in a web browser from their own computers. Each player signs in with their name and the passcode you give them. Your own window, the app run on your computer, never asks.
+Who can sign in to this saga when you host it, so players join it from Armarius on their own computers. Each player signs in with their name and the passcode you give them. Your own window, the app run on your computer, never asks.
 <!-- gui -->
 
 On the desktop the Players are in the saga page's **Saga Management**, beside **Host for Players** (see [How to host a saga](help:guide-hosting)) and the Sessions. The players you add there are the ones it lets in. To join over the internet from their own copy of Armarius, a Remote seat, a player's passcode needs at least 14 characters, set there. The list says whether each can (**✓ Ready**, or why not). **Issue Invite** on the chosen player opens Host for Players with their Invite (see [Issue Invite](help:issue-invite)).
@@ -1888,7 +1888,7 @@ A signed-in player can then:
 - make a character of their own with **New Character**, so a player can join before they have one. It can be a magus or companion, or a grog with covenant rights, since a new grog joins the covenant's household. It's theirs from the start, named in its Biographical Detail as played by them, and you can change or delete it like any other.
 - change the covenants too, if you ticked May change covenants for them
 - look at everything else, except each record's [Secrets](help:tab-secrets), which they never see, and the records they don't know of (see [Player view](help:player-view))
-- Export a character, laboratory or covenant. The file downloads in their browser, without its secrets or the records they don't know of.
+- Export a character, laboratory or covenant, without its secrets or the records they don't know of.
 
 Only the storyguide, in your own window or signed in as Storyguide, can make any other new record (New), advance or set the season, import, give things between records, share spells, or change the saga itself, its content and its players. Keys a player can't use there don't appear. If a change slips through anyway, the app doesn't save it and says so.
 

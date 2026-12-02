@@ -77,8 +77,6 @@ CHRONICLES = "chronicles"
 #: Each Show's frozen copy, by saga (shows.py).
 SHOWS = "shows"
 SETTINGS = "app_settings.json"
-#: The hosted app's SSH host key (tui/hosting.py).
-HOST_KEY = "ssh_host_key"
 
 
 #: Where Windows says OneDrive is, in order: the user's own OneDrive is set
@@ -294,7 +292,8 @@ def move_user_data(old: Path, new: Path) -> list[str]:
                 if p.is_file()
                 and not any(part.startswith(".") for part in p.relative_to(old).parts)
             )
-    sources += [old / name for name in (SETTINGS, HOST_KEY) if (old / name).is_file()]
+    if (old / SETTINGS).is_file():
+        sources.append(old / SETTINGS)
     for source in sources:
         relative = source.relative_to(old)
         target = new / relative

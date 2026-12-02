@@ -18,7 +18,6 @@ from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote import key_files, serve
 from ars_magica_manager.remote.key_files import FileKeyStore, KeyFolderError
 from ars_magica_manager.remote.plan import identity_name
-from ars_magica_manager.tui import hosting
 
 posix_only = pytest.mark.skipif(
     sys.platform == "win32", reason="file modes and owners are POSIX's"
@@ -128,19 +127,6 @@ def test_the_listener_takes_its_store_from_the_factory(
     monkeypatch.setattr(serve, "key_store", lambda: store)
     serve.build("dammerstein")
     assert store.get(identity_name("dammerstein")) is not None
-
-
-async def test_the_ssh_host_key_comes_from_the_factory(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    store = ident.MemoryStore()
-    monkeypatch.setattr(hosting, "key_store", lambda: store)
-    server = await hosting.start_ssh_server("true", "127.0.0.1", 0)
-    try:
-        assert store.get(hosting.HOST_KEY_NAME) is not None
-    finally:
-        server.close()
-        await server.wait_closed()
 
 
 @windows_only

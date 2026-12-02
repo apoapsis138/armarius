@@ -34,7 +34,6 @@ from ...commands import (
     has_words,
     search_prompt,
 )
-from ...hosting import ConfinedFolder
 from ...markup import escape
 from ...models import (
     Saga,
@@ -723,10 +722,6 @@ class _CsvDirectoryTree(DirectoryTree):
         ]
 
 
-#: What a hosted copy's chooser says of a path outside its folder.
-OUTSIDE_EXPORTS = "Only files in the exports folder can be chosen here."
-
-
 class CsvFilePickerScreen(ModalDialog[Path | None]):
     """A small file explorer for choosing a .csv file: browse the folders
     below `start` (Enter opens a folder or picks a file), Up goes to the
@@ -782,26 +777,19 @@ class CsvFilePickerScreen(ModalDialog[Path | None]):
         start: Path,
         *,
         suffix: str | tuple[str, ...] = ".csv",
-        confined: ConfinedFolder | None = None,
     ) -> None:
         super().__init__()
         self.title_text = title
-        #: The folder it may not leave (a hosted copy's exports folder), or
-        #: None to browse the whole computer.
-        self.confined = confined
-        self.start = confined.start(start) if confined is not None else start
+        self.start = start
         #: The kinds of file to choose (".json" and ".zip" for an export).
         found = (suffix,) if isinstance(suffix, str) else suffix
         self.suffix = tuple(s.lower() for s in found)
 
     def _shown(self, path: Path) -> str:
-        return self.confined.show(path) if self.confined is not None else str(path)
+        return str(path)
 
-    def _typed(self, raw: str) -> Path | None:
-        """The path typed in the box; None if it is outside the folder the
-        chooser keeps to."""
-        if self.confined is not None:
-            return self.confined.find(raw)
+    def _typed(self, raw: str) -> Path:
+        """The path typed in the box."""
         return Path(raw.strip().strip('"')).expanduser()
 
     def compose(self) -> ComposeResult:
@@ -828,9 +816,7 @@ class CsvFilePickerScreen(ModalDialog[Path | None]):
         """Open a typed folder, or pick a typed file of the right kind."""
         path = self._typed(raw)
         error = self.query_one("#picker-error", Static)
-        if path is None:
-            error.update(OUTSIDE_EXPORTS)
-        elif path.is_dir():
+        if path.is_dir():
             self._show_folder(path)
         elif path.is_file() and path.name.lower().endswith(self.suffix):
             self.dismiss(path)
@@ -839,26 +825,19 @@ class CsvFilePickerScreen(ModalDialog[Path | None]):
                 f"{escape(path.name)} isn't a {' or '.join(self.suffix)} file."
             )
         else:
-            error.update(f"No such file or folder: {escape(self._shown_typed(raw))}")
-
-    def _shown_typed(self, raw: str) -> str:
-        return raw.strip() if self.confined is not None else str(self._typed(raw))
+            error.update(f"No such file or folder: {escape(str(path))}")
 
     def on_directory_tree_file_selected(
         self, event: DirectoryTree.FileSelected
     ) -> None:
         event.stop()
-        if self.confined is not None and not self.confined.holds(event.path):
-            self.query_one("#picker-error", Static).update(OUTSIDE_EXPORTS)
-            return
         self.dismiss(event.path)
 
     def on_directory_tree_directory_selected(
         self, event: DirectoryTree.DirectorySelected
     ) -> None:
         event.stop()
-        if self.confined is None or self.confined.holds(event.path):
-            self.query_one("#picker-path", Input).value = self._shown(event.path)
+        self.query_one("#picker-path", Input).value = self._shown(event.path)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
@@ -869,11 +848,7 @@ class CsvFilePickerScreen(ModalDialog[Path | None]):
         if event.button.id == "btn-picker-up":
             tree = self.query_one("#picker-tree", DirectoryTree)
             folder = Path(tree.path)
-            self._show_folder(
-                self.confined.up(folder)
-                if self.confined is not None
-                else folder.resolve().parent
-            )
+            self._show_folder(folder.resolve().parent)
         elif event.button.id == "btn-picker-open":
             tree = self.query_one("#picker-tree", DirectoryTree)
             node = tree.cursor_node

@@ -1,6 +1,6 @@
 """The desktop's Host for Players window (gui/hosting.py): one place to host
-the saga either way, and to issue Invites, approve requests and revoke
-seats for Remote seats."""
+the saga for Remote seats, issue Invites, approve requests and revoke
+seats."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QDialog, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
 
-from ars_magica_manager import hosting, players, storage
+from ars_magica_manager import hosting, players, settings, storage
 from ars_magica_manager.commands import (
     Choice,
     Choose,
@@ -190,13 +190,43 @@ def test_the_window_follows_the_theme() -> None:
 def test_the_window_shows_the_six_words_and_waits_for_requests() -> None:
     desk = _desk()
     window = _window(desk, Answers())
-    assert window.remote_choice.isChecked()
+    assert window.remote.isVisible()
     assert len(window.words.text().split()) == 6
     assert window.tabs.currentIndex() == 0  # Requests first
     assert window.no_requests.isVisible() and not window.requests.isVisible()
     assert window.start.isVisible() and not window.stop.isVisible()
-    window.browser_choice.setChecked(True)
-    assert not window.remote.isVisible()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_window_offers_remote_seats_only_even_with_an_old_browser_host_saved() -> (
+    None
+):
+    """A settings file from when the app also hosted for browsers still
+    names that host: it loads as no host chosen, and the window opens on
+    Remote seats, the one way players join."""
+    settings.update_settings(
+        hosting={"address": "100.64.1.2", "port": 8000, "ssh_port": 2222}
+    )
+    opened: list[QDialog] = []
+
+    def back_out(dialog: QDialog) -> int:
+        opened.append(dialog)
+        return 0
+
+    window = HostingWindow(_desk(), PALETTES[0], ask=back_out)
+    window.show()
+    assert not hosting.HOST.running and hosting.HOST.plan is None
+    assert window.remote.isVisible()
+    assert window.status.text() == "Not hosted."
+    shown = " ".join(
+        label.text() for label in window.findChildren(QLabel) if label.isVisible()
+    ) + " ".join(b.text() for b in window.findChildren(QPushButton))
+    assert "Remote seats" in shown
+    for gone in ("Browser", "browser", "terminal", "SSH"):
+        assert gone not in shown
+    window.start.click()
+    assert [d.windowTitle() for d in opened] == ["Host for Remote Seats"]
+    window.close()
 
 
 @pytest.mark.usefixtures("app")

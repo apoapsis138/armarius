@@ -64,10 +64,20 @@ def test_the_terminal_program_runs_every_word_hosting_asks_for() -> None:
     assert set(main.WORDS) == set(launch.WORDS)
 
 
+def test_the_words_left_are_the_remote_seats_listener_and_the_hosts_chores() -> None:
+    """Browser and SSH hosting are gone, and with them `host` (their
+    server) and `play` (a player's copy of the terminal app)."""
+    assert set(launch.WORDS) == {"seats", "admin"}
+    for gone in ("host", "play"):
+        with pytest.raises(ValueError, match="No copy of the app runs"):
+            launch.command(gone)
+
+
 def test_from_a_checkout_each_word_is_a_python_command() -> None:
-    host = launch.command(launch.HOST, "--port", "8001")
-    assert host[1:] == ["-m", "ars_magica_manager.tui.serve", "--port", "8001"]
-    assert Path(launch.command(launch.PLAY)[1]).name == "main.py"
+    seats = launch.command(launch.SEATS, "--port", "8790")
+    assert seats[1:] == ["-m", "ars_magica_manager.remote.serve", "--port", "8790"]
+    admin = launch.command(launch.ADMIN)
+    assert admin[1:] == ["-m", "ars_magica_manager.admin"]
 
 
 def test_in_a_build_each_word_runs_the_terminal_program(

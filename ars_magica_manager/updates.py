@@ -10,7 +10,7 @@ security fixes). Each front-end draws the Notice its own way (ADR 0001).
 What a copy does is chosen by a small Strategy, `Copy`: a Build and a
 checkout both check, but a checkout is updated with `git pull` rather than
 from the Download page; a copy started with one of launch's words (the
-hosts, a player's copy, admin) and a hosted player's copy never check.
+Remote seats listener, admin) never checks.
 
 The check sends one request, to GitHub's API, read-only, with the app's
 version as its User-Agent and nothing else about the user. Release notes
@@ -178,15 +178,12 @@ def turned_off(env: Mapping[str, str] | None = None) -> bool:
 
 def this_copy(
     *,
-    by_word: bool = False,
-    hosted: bool = False,
     frozen: bool = FROZEN,
     env: Mapping[str, str] | None = None,
 ) -> Copy:
-    """How this copy treats App updates: Quiet when it was started with one
-    of launch's words (`by_word`), is a player's copy a host runs
-    (`hosted`), or ARMARIUS_UPDATES is off; else a Build or a checkout."""
-    if by_word or hosted or turned_off(env):
+    """How this copy treats App updates: Quiet when ARMARIUS_UPDATES is
+    off; else a Build or a checkout."""
+    if turned_off(env):
         return Quiet()
     return Build() if frozen else Checkout()
 

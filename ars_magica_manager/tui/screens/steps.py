@@ -17,7 +17,6 @@ from textual.binding import Binding, BindingType
 from textual.screen import Screen
 from textual.widgets import Input, Static
 
-from ... import hosting
 from ...catalog_filters import problem
 from ...commands import (
     RECENT,
@@ -378,8 +377,6 @@ def _show(app: App[Any], step: Question, answer: Callable[[object], None]) -> No
                 step.title,
                 step.start,
                 suffix=step.suffixes,
-                # A hosted copy browses only the exports folder.
-                confined=hosting.confined_chooser(),
             ),
             handle_path,
         )

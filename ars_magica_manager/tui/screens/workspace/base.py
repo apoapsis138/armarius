@@ -42,7 +42,6 @@ from .... import (
     entry_reading,
     giving,
     help_text,
-    hosting,
     neighbours,
     presence,
     saga_index,
@@ -823,8 +822,6 @@ class WorkspaceBase(Screen[None]):
             may=self._player_may,
             gift=self._to_give,
             device_actions=self._device_action_enabled,
-            # Over SSH there is nowhere to send the file.
-            sends_files=hosting.transport() != "ssh",
             rows=view.section_row if view is not None else None,
             **extras,
         )

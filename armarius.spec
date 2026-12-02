@@ -46,8 +46,8 @@ hiddenimports = collect_submodules("ars_magica_manager")
 if not package_files or not hiddenimports:
     raise SystemExit("armarius.spec: the ars_magica_manager package wasn't found")
 datas += package_files
-# Textual loads its widgets by name, and textual-serve its page and scripts.
-for package in ("textual", "textual_serve", "rich"):
+# Textual loads its widgets by name.
+for package in ("textual", "rich"):
     found = collect_all(package)
     datas += found[0]
     binaries += found[1]

@@ -122,7 +122,7 @@ def on_saga(facts: ActionFacts) -> bool:
 
 
 def exports_saga(facts: ActionFacts) -> bool:
-    return on_saga(facts) and facts.can_send_files()
+    return on_saga(facts)
 
 
 def exports_cult(facts: ActionFacts) -> bool:
@@ -130,9 +130,8 @@ def exports_cult(facts: ActionFacts) -> bool:
 
 
 def hosts(facts: ActionFacts) -> bool:
-    """Host for Players: on the saga, in the storyguide's own window, while
-    it isn't hosting yet."""
-    return on_saga(facts) and not hosting.is_hosted_copy() and not hosting.HOST.running
+    """Host for Players: on the saga, while it isn't hosted yet."""
+    return on_saga(facts) and not hosting.HOST.running
 
 
 def stops_hosting(facts: ActionFacts) -> bool:
@@ -227,11 +226,7 @@ def has_interests(facts: ActionFacts) -> bool:
 
 
 def exports_record(facts: ActionFacts) -> bool:
-    return (
-        facts.can_send_files()
-        and facts.record_to_export() is not None
-        and facts.on_record()
-    )
+    return facts.record_to_export() is not None and facts.on_record()
 
 
 def exports_markdown(facts: ActionFacts) -> bool:
@@ -239,8 +234,7 @@ def exports_markdown(facts: ActionFacts) -> bool:
     record with a printed sheet."""
     record = facts.record_to_delete()
     return (
-        facts.can_send_files()
-        and isinstance(record, Character | Covenant | Laboratory | Familiar)
+        isinstance(record, Character | Covenant | Laboratory | Familiar)
         and facts.on_record()
     )
 

@@ -623,10 +623,6 @@ class ActionFacts(Protocol):
         | None
     ): ...
 
-    def can_send_files(self) -> bool:
-        """Whether an exported file has somewhere to go (not over SSH)."""
-        ...
-
     def chosen_row(self, section: str) -> int | None:
         """The row chosen in `section`'s list (its index in the list the
         section shows), or None with none chosen or no such list."""

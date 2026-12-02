@@ -10,7 +10,6 @@ from collections.abc import Mapping
 
 import pytest
 
-import main
 from ars_magica_manager import ROOT, settings, updates
 from ars_magica_manager.remote.devices import DeviceBook
 from ars_magica_manager.remote.protocol import HELLO, Session
@@ -97,27 +96,12 @@ def test_builds_and_checkouts_check_and_differ_in_how_they_update() -> None:
     assert not checkout.download and "pull main" in checkout.how_to_update
 
 
-@pytest.mark.parametrize(
-    "kind", [{"by_word": True}, {"hosted": True}, {"env": {"ARMARIUS_UPDATES": "off"}}]
-)
-def test_hosts_players_copies_and_the_switch_never_check(
-    kind: dict[str, object],
-) -> None:
-    options: dict[str, object] = {"frozen": True, "env": {}} | kind
-    copy = updates.this_copy(**options)  # type: ignore[arg-type]
+def test_the_switch_turns_the_check_off() -> None:
+    copy = updates.this_copy(frozen=True, env={"ARMARIUS_UPDATES": "off"})
     assert not copy.checks
     fake = Fake()
     assert updates.check(copy, now_asked=True, fetch=fake) == updates.Result(False)
     assert fake.asked == []
-
-
-def test_the_launch_words_play_copy_is_quiet(monkeypatch: pytest.MonkeyPatch) -> None:
-    """main.py's `play` word (a player's copy a host runs) starts the
-    terminal app as a copy that never checks."""
-    seen: list[bool] = []
-    monkeypatch.setattr(main, "main", lambda *, by_word=False: seen.append(by_word))
-    main.WORDS["play"]([])
-    assert seen == [True]
 
 
 def test_the_container_image_turns_checks_off() -> None:
