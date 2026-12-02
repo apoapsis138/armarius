@@ -185,6 +185,15 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_edit_seasons.py",
         "test_gui_sheet.py",
     ),
+    # The shared form pieces every desktop form is drawn from.
+    "ars_magica_manager/form_spec.py": (
+        "test_gui_edit_shared.py",
+        "test_gui_filter_bar.py",
+    ),
+    # Fights, sieges and battles: the conflict pages.
+    "ars_magica_manager/fights.py": ("test_gui_conflicts.py",),
+    "ars_magica_manager/sieges.py": ("test_gui_conflicts.py",),
+    "ars_magica_manager/battles.py": ("test_gui_conflicts.py",),
     "ars_magica_manager/forms/menu.py": (
         "test_gui_edit_seasons.py",
         "test_gui_sheet.py",

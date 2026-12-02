@@ -69,7 +69,8 @@ def _check(key: str):
         record = _path(character, plan)
         if record is None:
             return [
-                "Name the Spiritual Path (the Revelation sought), begun with Spiritual Path."
+                "Name the Spiritual Path (the Revelation sought): Spiritual Path "
+                "begins one."
             ]
         problem = my.component_problem(character, record, key)
         if (

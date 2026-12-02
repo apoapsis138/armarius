@@ -1,5 +1,5 @@
 ---
-status: accepted (supersedes ADR 0001, and the terminal parts of ADR 0017)
+status: accepted (supersedes ADR 0001 and ADR 0025, and the terminal parts of ADR 0017)
 ---
 
 # One core, one front-end; the seam stays

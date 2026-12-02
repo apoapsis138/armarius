@@ -956,7 +956,7 @@ Conscientia joins Durenmar, whether the Rhine pack comes in first or later. If t
 ### Legends of Hermes
 <!-- help: guide-book-packs-legends -->
 
-*Legends of Hermes* is a pack with no Tribunal. It holds the sites, guardians and treasures of Conciatta, Fortunata, Hérisson, Hermanus and Thomae, with their stories dormant. Import it into any saga and begin a story from its More when you want it.
+*Legends of Hermes* is a pack with no Tribunal. It holds the sites, guardians and treasures of Conciatta, Fortunata, Hérisson, Hermanus and Thomae, with their stories dormant. Import it into any saga and begin a story with **Begin This Story**, on its page, when you want it.
 
 ### What a pack puts where
 <!-- help: guide-book-packs-where -->

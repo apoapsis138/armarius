@@ -2,6 +2,7 @@
 of every sheet has help, and ? / F1 open Help on what has focus."""
 
 import ast
+import functools
 import re
 from pathlib import Path
 
@@ -57,7 +58,7 @@ def test_no_help_page_mentions_the_terminal():
     host is looked after, stays.)"""
     gone = re.compile(
         r"\bthe terminal\b|terminal (?:version|app)|armarius-terminal"
-        r"|desktop only|\bin More\b|\*\*More\*\*",
+        r"|desktop only|\bin More\b|\bits More\b|\*\*More\*\*",
         re.IGNORECASE,
     )
     found = [page.id for page in BOOK.pages.values() if gone.search(page.text)]
@@ -68,32 +69,50 @@ def test_no_help_page_mentions_the_terminal():
 #: (m)", "(More, Discipline or Morale)", "(More: Place Aging Points)".
 _TERMINAL_MORE = re.compile(
     r"\bMore's [A-Z]|\bMore \(m\)|\bin (?:its )?More\b|\(More[,:)]|\bMore, [A-Z]"
-    r"|, More\)|\bMore on [A-Z]|\band More\.|\bwith More\."
+    r"|, More\)|\bMore on [A-Z]|\band More\.|\bwith More\.|\bits More\b"
 )
+
+
+@functools.cache
+def _screen_strings() -> tuple[tuple[str, str], ...]:
+    """Every string the app may show (any but a docstring), with where it
+    is: the package is parsed once for the tests that search it."""
+    root = Path(ht.__file__).parent
+    found: list[tuple[str, str]] = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        nodes = list(ast.walk(tree))
+        docstrings = {
+            id(node.value)
+            for node in nodes
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        }
+        found += [
+            (f"{path.relative_to(root).as_posix()}:{node.lineno}", node.value)
+            for node in nodes
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in docstrings
+        ]
+    return tuple(found)
+
+
+def _screen_text_matching(pattern: re.Pattern[str]) -> list[str]:
+    """Where a string the app may show matches `pattern`."""
+    return [where for where, text in _screen_strings() if pattern.search(text)]
 
 
 def test_no_screen_text_names_the_terminals_more_menu():
     """A hint, fact or note the app shows names an action by its own
     button, not by the terminal's More menu. Docstrings aren't shown, so
     they may still speak of the More registry."""
-    root = Path(ht.__file__).parent
-    found = []
-    for path in sorted(root.rglob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        docstrings = {
-            id(node.value)
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
-        }
-        found += [
-            f"{path.relative_to(root).as_posix()}:{node.lineno}"
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Constant)
-            and isinstance(node.value, str)
-            and id(node) not in docstrings
-            and _TERMINAL_MORE.search(node.value)
-        ]
+    found = _screen_text_matching(_TERMINAL_MORE)
     assert not found, "screen text naming More: " + ", ".join(found)
+
+
+def test_no_screen_text_sends_anyone_to_the_terminal_app():
+    found = _screen_text_matching(re.compile(r"\bterminal app\b", re.IGNORECASE))
+    assert not found, "screen text naming the terminal app: " + ", ".join(found)
 
 
 @pytest.mark.parametrize(

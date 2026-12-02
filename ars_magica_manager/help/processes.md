@@ -1153,7 +1153,7 @@ A pack's Tribunals and covenants always come in, since they're what the rest han
 - **Code, cases and fines**: each Tribunal's Peripheral Code, docket and fines.
 - **The history**: each Tribunal's Diary, each covenant's Diary (where a pack with no Tribunal keeps its history), and the calendar entries.
 
-Then each of the pack's stories (its threats) that this saga doesn't already have is a **Begin** tick, shown while the mundane world is ticked. A story left unticked comes in **dormant**. It's listed among the Region's Threats as Dormant, reaches no stage, and nothing of it comes due until **Begin This Story** in its More starts it.
+Then each of the pack's stories (its threats) that this saga doesn't already have is a **Begin** tick, shown while the mundane world is ticked. A story left unticked comes in **dormant**. It's listed among the Region's Threats as Dormant, reaches no stage, and nothing of it comes due until **Begin This Story**, on its page, starts it.
 
 If the saga already has one of the pack's stories, told differently, as the Fifth Crusade is in the Cradle and Nile packs, a **Use this book's** tick asks which to keep. Left unticked, the saga keeps its own.
 

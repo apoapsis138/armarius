@@ -24,7 +24,7 @@ A test that fails in the parallel run is run again once, alone, by its
 exact id (tools/rerun_once.py, shared with CI). One that then passes is
 flaky: it is named, noted (with the date) in FLAKY_LOG, the list of flaky
 tests to fix, and the check still fails, since a flaky test is a bug in
-its waits (CONTRIBUTING.md). One that fails
+its waits (CONTRIBUTING.md, "Checks"). One that fails
 again is real, and printed with why (its first `E ` line: a broken help
 file or a failed assertion, in full).
 """

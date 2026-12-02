@@ -22,7 +22,7 @@ FRONT_ENDS = {
     "gui": frozenset({"PySide6", "shiboken6"}),
 }
 #: Libraries of a front-end that has gone: nothing anywhere imports them.
-GONE = frozenset({"textual", "rich"})
+GONE = frozenset({"textual", "rich", "textual_serve", "asyncssh"})
 UI_LIBRARIES = frozenset().union(*FRONT_ENDS.values(), GONE)
 
 
@@ -155,6 +155,9 @@ def test_the_check_catches_the_front_end_importing_a_gone_library():
     assert _breaks_the_boundary("textual.app", "gui")
     assert _breaks_the_boundary("rich.text", "gui")
     assert _breaks_the_boundary("textual.app")
+    # Its browser and SSH hosting went with it.
+    assert _breaks_the_boundary("textual_serve.server", "gui")
+    assert _breaks_the_boundary("asyncssh")
     assert not _breaks_the_boundary("PySide6.QtWidgets", "gui")
     assert not _breaks_the_boundary(f"{PACKAGE}.form_spec", "gui")
     assert _breaks_the_boundary(f"{PACKAGE}.gui.style.paper")

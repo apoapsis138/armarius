@@ -46,9 +46,6 @@ from .style.pieces import data_font, serif
 from .style.tokens import DATA, VALUE, L, M, S
 from .themes import Palette
 
-#: The list's heading for the topics of the page on show, as
-#: help_text.contents names it.
-_HERE_HEADING = "THIS SCREEN"
 #: An entry's topic id, on its list item.
 _TOPIC = Qt.ItemDataRole.UserRole
 #: The page's measure: about this many characters to a line, as a book's.

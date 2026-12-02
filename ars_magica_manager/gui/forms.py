@@ -620,7 +620,7 @@ class _Held(QLabel):
         super().__init__(shown or "—")
         self.value = value
         self.setStyleSheet(f"color:{p['foreground']}; background:transparent")
-        self.setToolTip("Change this in the terminal app for now.")
+        self.setToolTip("This can't be changed here.")
 
 
 class _PickerField(QWidget):
