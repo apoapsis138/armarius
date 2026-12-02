@@ -228,15 +228,14 @@ def settle_data_dir(legacy: Path = DATA_DIR) -> str | None:
             return (
                 f"Couldn't save in {wanted} (on Windows, Controlled folder "
                 "access in Windows Security may be blocking it). Choose "
-                "another folder with Change save folder, in More (m) on the "
-                "saga picker."
+                "another folder with Change Save Folder on the Sagas page."
             )
         _fallback = app_data
     return (
         f"Couldn't use {wanted} (on Windows, Controlled folder access in "
         f"Windows Security may be blocking it). Using {_fallback} instead; "
-        "nothing was moved. Change save folder, in More (m) on the saga "
-        "picker, chooses another."
+        "nothing was moved. Change Save Folder on the Sagas page chooses "
+        "another."
     )
 
 

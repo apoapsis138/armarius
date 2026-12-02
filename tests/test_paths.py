@@ -5,6 +5,7 @@ import json
 import pytest
 
 from ars_magica_manager import paths
+from ars_magica_manager.gui import app
 
 
 @pytest.fixture(autouse=True)
@@ -268,7 +269,8 @@ def test_a_blocked_default_with_no_saves_in_the_repo_has_no_fallback(blocked):
     problem = paths.settle_data_dir(blocked / "empty_repo_data")
     assert paths.source() == "default"
     assert paths.data_dir() == blocked / "AppData" / "Armarius"
-    assert problem is not None and "Change save folder" in problem
+    assert problem is not None and "Change Save Folder on the Sagas page" in problem
+    assert "More" not in problem  # the terminal's menu, gone
     assert "Using" not in problem
 
 
@@ -285,6 +287,24 @@ def test_a_blocked_chosen_folder_falls_back_to_app_data(no_choice, monkeypatch):
     monkeypatch.setattr(paths, "_fallback", None)
     assert fallback == no_choice / "AppData" / "Armarius"
     assert problem is not None and f"Using {fallback} instead" in problem
+    assert "Change Save Folder on the Sagas page" in problem
+    assert "More" not in problem
+
+
+def test_the_desktop_start_moves_an_older_versions_saves(tmp_path):
+    old = _legacy(tmp_path)
+    said = app.settle_saves(legacy=old)
+    assert (paths.data_dir() / "sagas" / "a.json").read_text(encoding="utf-8") == "A"
+    assert not (old / "sagas" / "a.json").exists()
+    assert "Moved sagas/a.json" in said
+    assert app.settle_saves(legacy=old) == ""  # once: nothing left to say
+
+
+def test_the_desktop_start_moves_nothing_when_the_folder_falls_back(blocked):
+    old = _legacy(blocked)
+    said = app.settle_saves(legacy=old)
+    assert "Controlled folder access" in said
+    assert (old / "sagas" / "a.json").exists()
 
 
 def test_a_writable_data_folder_needs_no_fallback(no_choice):
