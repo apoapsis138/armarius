@@ -39,8 +39,8 @@ Mythic Europe, Chapter Three, pp. 54-67 and 71-77).
   their designs and raised for the island.
 - **Casting** (DE p. 213). Fifteen minutes and one pawn of vis (of the
   Technique or the Form, at most the caster's score in that Art of each)
-  per magnitude; the long-term Fatigue a Ritual costs comes back with a
-  night's sleep.
+  per magnitude; the casting and its long-term Fatigue (a level back a
+  night's rest, DE p. 404) are rules.rituals'.
 - **Auras** (TME p. 66, RoP: Magic p. 10). A great Ritual leaves a
   preternatural tether of (level - 40) / 10, rounded down; an ancient
   monument 1 per full century of use; a magical being that dwells there a

@@ -13,7 +13,7 @@ from ...sections import (
     SESSION_SCENES_SECTION,
     SESSIONS_SECTION,
 )
-from .. import downtime, importing, player_handouts, scene_verbs
+from .. import downtime, importing, player_handouts, scene_fight, scene_verbs
 from .. import handouts as handout_forms
 from .. import hosting as hosting_forms
 from .. import message as message_forms
@@ -52,8 +52,23 @@ from .rules import (
     sets_scene,
     shows_at_session,
     shows_handout,
+    starts_fight,
     stops_hosting,
     withdraws_show,
+)
+
+#: The Chronicle pane's Now playing strip, on the Session Under way: where
+#: the verbs that run the evening are set out (forms/now_playing.py).
+NOW_PLAYING = "Now playing"
+_ON_NOW_PLAYING = ((NodeKind.SESSION, NOW_PLAYING),)
+
+#: The saga page's Chronicle chapter, with the Virtual Tabletop preview on.
+CHRONICLE_CHAPTER = "Chronicle"
+#: Host for Players: in Saga Management, or in the Chronicle chapter while
+#: it is shown.
+_HOSTING_PLACES = (
+    (NodeKind.SAGA, "Saga Management"),
+    (NodeKind.SAGA, CHRONICLE_CHAPTER),
 )
 
 
@@ -112,6 +127,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         ),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=ends_session,
     ),
     MoreAction(
@@ -145,6 +161,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(tree=True),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=shows_at_session,
     ),
     # Show a written Handout, from the Handouts list in Saga content: its
@@ -185,7 +202,22 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(SESSION_SCENES_SECTION),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=sets_scene,
+    ),
+    # A Fight on the Scene playing, its actors offered as combatants
+    # (forms/scene_fight.py).
+    MoreAction(
+        "start_fight",
+        "f",
+        "Start a Fight",
+        step=lambda page: on_session(page, scene_fight.start_here),
+        # The new Fight joins the saga's tree.
+        refresh=changes(tree=True),
+        section="section-sessions",
+        on_page=False,
+        places=_ON_NOW_PLAYING,
+        in_section=starts_fight,
     ),
     MoreAction(
         "end_scene",
@@ -195,6 +227,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes(SESSION_SCENES_SECTION),
         section="section-sessions",
         on_page=False,
+        places=_ON_NOW_PLAYING,
         in_section=ends_scene,
     ),
     # What a Player has been Shown, from their row in Players.
@@ -272,7 +305,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Host for Players",
         step=_host_for_players,
         refresh=calculator(),
-        places=((NodeKind.SAGA, "Saga Management"),),
+        places=_HOSTING_PLACES,
         on_record=hosts,
     ),
     MoreAction(
@@ -281,7 +314,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Stop Hosting",
         step=lambda _page: hosting_forms.stop_hosting(),
         refresh=calculator(),
-        places=((NodeKind.SAGA, "Saga Management"),),
+        places=_HOSTING_PLACES,
         on_record=stops_hosting,
     ),
     MoreAction(

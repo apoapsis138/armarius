@@ -347,7 +347,10 @@ async def test_a_seat_rolls_only_for_its_character_tonight(table: Table) -> None
         await seat.close()
 
     assert number == 2
-    assert refused.value.why == "Roll for a character you play tonight."
+    assert refused.value.why == (
+        "Roll for a character you play tonight, or a shared grog you Steward "
+        "that no one plays."
+    )
     entry = chronicle.read(table.saga, table.saga.sessions[0]).refresh()[-1]
     assert entry.author == table.id_of("Anna") and entry.kind == "roll"
 

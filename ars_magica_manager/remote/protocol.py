@@ -29,7 +29,8 @@ from .. import __version__
 #: host sends a Session's Chronicle down an events connection (ADR 0019).
 #: 3: a seat draws a Table roll form's dice from the host (an older seat
 #: would roll them itself, which ADR 0018 forbids). 4: a seat sends
-#: Messages and Whispers (`say`), which an older host would refuse, and
+#: Messages and Whispers (`say`, spoken as a character by its `speaker`),
+#: which an older host would refuse, and
 #: is told which entries are for it (`for_you`, ADR 0031); a storyguide's
 #: seat Shows (`show`, with the Secrets it ticked) and withdraws a Show
 #: (`withdraw_show`), sets and ends a Scene

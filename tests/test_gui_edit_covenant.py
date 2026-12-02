@@ -232,6 +232,31 @@ def test_improve_acts_on_the_source_of_income_chosen(app):
     assert asked[0].windowTitle() == "Improve Tolls"
 
 
+def test_shape_the_land_sits_beside_the_sources_of_income(app):
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = ["TME"]
+    window = _window(saga)
+    page = _page(window)
+    page.codex.open_chapter("Treasury")
+    controls = section_buttons(page, "Sources of Income")
+    # After the section's own verbs, as Wealth's Give Silver is.
+    assert list(controls)[-1] == "Shape the Land"
+    assert list(controls).count("Improve") == 1
+    asked = answering(window, {}, True)
+    controls["Shape the Land"].click()
+    assert asked, "Shape the Land opened nothing"
+    assert "Shape the Land" in asked[0].windowTitle()
+
+
+def test_shape_the_land_waits_for_its_book(app):
+    saga = _sample_saga_with_covenant()
+    saga.books_in_play = []
+    window = _window(saga)
+    page = _page(window)
+    page.codex.open_chapter("Treasury")
+    assert "Shape the Land" not in section_buttons(page, "Sources of Income")
+
+
 def _with_sources(by_hand: bool):
     saga = _sample_saga_with_covenant()
     saga.harvest_vis_by_hand = by_hand

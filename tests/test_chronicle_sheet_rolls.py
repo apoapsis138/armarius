@@ -176,7 +176,8 @@ def test_a_player_rolls_from_the_sheet_only_for_a_character_they_play() -> None:
     saga, session, _book = _begun()
 
     assert chronicle.why_not_roll(saga, session, _sheet(), "ben") == (
-        "Roll for a character you play tonight."
+        "Roll for a character you play tonight, or a shared grog you Steward "
+        "that no one plays."
     )
 
 
@@ -232,7 +233,8 @@ def test_confidence_needs_someone_who_sees_the_number_and_plays_the_character() 
         "Only someone who sees the roll's number spends Confidence on it."
     )
     assert chronicle.why_not_spend(book, saga, session, public.number, 1, "ben") == (
-        "Spend Confidence for a character you play tonight."
+        "Spend Confidence for a character you play tonight, or a shared "
+        "grog you Steward that no one plays."
     )
     assert chronicle.why_not_spend(book, saga, session, blind.number, 1, HOST) is None
 

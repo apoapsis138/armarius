@@ -948,10 +948,13 @@ def why_not_spend(
         return "Only a character's roll takes Confidence."
     if not sees(target, who, session, saga):
         return "Only someone who sees the roll's number spends Confidence on it."
-    if who != storyguide_of(session, saga) and character.id not in table_rules.plays(
-        session, who
-    ):
-        return "Spend Confidence for a character you play tonight."
+    if who != storyguide_of(
+        session, saga
+    ) and character.id not in table_rules.rolls_for(saga, session, who):
+        return (
+            "Spend Confidence for a character you play tonight, or a shared "
+            "grog you Steward that no one plays."
+        )
     if points < 1:
         return "Spend at least one point."
     on_this = confidence_spent(book, character.id, number)
@@ -1369,13 +1372,18 @@ def why_not_message(
     who: str,
     *,
     links: tuple[references.Ref, ...] = (),
+    speaker: str = table_rules.OUT_OF_CHARACTER,
 ) -> str | None:
-    """Why `who` may not send `words` to `to` (none: the Table), or None:
-    anyone at the Session sends one, to people at it, in plain words,
-    linking only records they may open, by the names written."""
+    """Why `who` may not send `words` to `to` (none: the Table), spoken as
+    `speaker`, or None: anyone at the Session sends one, to people at it,
+    as someone they may speak as (table_rules.speaking_as), in plain
+    words, linking only records they may open, by the names written."""
     here_now = at_session(saga, session)
     if who not in here_now:
         return "Only someone at the Session sends a Message."
+    problem = table_rules.why_not_speak_as(saga, session, who, speaker)
+    if problem:
+        return problem
     if not words.strip():
         return "Write the Message."
     if len(words) > MESSAGE_LIMIT:
@@ -1390,9 +1398,8 @@ def why_not_message(
     problem = _link_problem(saga, words, links, who)
     if problem:
         return problem
-    if len(json.dumps(_message_body(saga, session, words, to, links, who))) > (
-        ENTRY_LIMIT
-    ):
+    body = _message_body(saga, session, words, to, links, who, speaker)
+    if len(json.dumps(body)) > ENTRY_LIMIT:
         return "This Message is too long to send to the seats."
     return None
 
@@ -1404,15 +1411,21 @@ def _message_body(
     to: tuple[str, ...],
     links: tuple[references.Ref, ...],
     by: str,
+    speaker: str,
 ) -> dict[str, Any]:
     whispered = [t for t in dict.fromkeys(to) if t != by]
-    return {
+    body: dict[str, Any] = {
         "words": words,
         "author_name": name_at(saga, session, by),
         "to": whispered,
         "to_names": [name_at(saga, session, t) for t in whispered],
         "links": [[link.kind, link.id, link.name] for link in links],
     }
+    if speaker:
+        # The name as the saga has it, never as a seat sent it.
+        named = table_rules.speaker_named(saga, session, by, speaker)
+        body["speaker_id"], body["speaker_name"] = named.id, named.name
+    return body
 
 
 def message(
@@ -1423,16 +1436,20 @@ def message(
     *,
     to: tuple[str, ...] = (),
     links: tuple[references.Ref, ...] = (),
+    speaker: str = table_rules.OUT_OF_CHARACTER,
     by: str,
 ) -> Entry:
-    """Write a Message from `by`: to the Table, or, naming `to`, a Whisper
-    those people and the Session's storyguide see, with the records it
-    links. It is written once and stays as sent."""
-    problem = why_not_message(saga, session, words, to, by, links=links)
+    """Write a Message from `by`, spoken as `speaker` (a character or
+    creature by id; none: out of character): to the Table, or, naming
+    `to`, a Whisper those people and the Session's storyguide see, with
+    the records it links. It is written once and stays as sent."""
+    problem = why_not_message(
+        saga, session, words, to, by, links=links, speaker=speaker
+    )
     if problem:
         raise ValueError(problem)
     audience = chosen(*dict.fromkeys(t for t in (by, *to))) if to else table()
-    body = _message_body(saga, session, words, to, links, by)
+    body = _message_body(saga, session, words, to, links, by, speaker)
     return book.add(MESSAGE, by, audience, body)
 
 
@@ -1452,6 +1469,20 @@ def message_label(body: dict[str, Any]) -> str:
     if not to_names:
         return author
     return f"{author}, whispering to {', '.join(to_names)}"
+
+
+def speaker_of(body: dict[str, Any]) -> str:
+    """The name of the character a Message was spoken as ("": out of
+    character, or one written before Speaking as)."""
+    return str(body.get("speaker_name") or "")
+
+
+def message_line(body: dict[str, Any]) -> str:
+    """A Message's line: who from, the character first when spoken as one
+    ("Aelfric (Ana, whispering to Ben): ..."), then its words."""
+    label, speaker = message_label(body), speaker_of(body)
+    said = f"{speaker} ({label})" if speaker else label
+    return f"{said}: {body['words']}"
 
 
 def message_fact(entry: Entry, saga: Saga, viewer: viewing.Viewer) -> references.Fact:
@@ -1777,6 +1808,10 @@ class MessageBody(TypedDict):
     to: NotRequired[list[str]]
     to_names: NotRequired[list[str]]
     links: NotRequired[list[tuple[str, str, str]]]
+    #: Spoken as a character or creature (none: out of character); its id
+    #: stays at the host, its name as the saga had it travels.
+    speaker_id: NotRequired[str]
+    speaker_name: NotRequired[str]
 
 
 class ShowBody(TypedDict):
@@ -2125,13 +2160,14 @@ KINDS: dict[str, Kind] = {
         ),
         Kind(
             MESSAGE,
-            lambda body: f"{message_label(body)}: {body['words']}",
+            message_line,
             typed=("words",),
             card=MESSAGE_CARD,
             for_whom=_whispered_to,
             # A seat is told whether it is for them (for_you), and reads
-            # the others' names; their ids stay here (ADR 0031).
-            held_back=("to",),
+            # the others' names; their ids stay here (ADR 0031), as does
+            # the id of the character spoken as.
+            held_back=("to", "speaker_id"),
             body=MessageBody,
             account=_no_account,
         ),

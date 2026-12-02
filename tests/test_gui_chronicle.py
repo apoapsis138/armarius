@@ -1,5 +1,5 @@
 """The desktop's Sessions list with the Virtual Tabletop (Preview): Begin
-Session, End Session and the Chronicle on the chosen row, and the switch
+Session and the Chronicle on the chosen row, and the switch
 in the Settings window (gui/sessions_section.py, gui/settings_window.py)."""
 
 from __future__ import annotations
@@ -43,10 +43,13 @@ def test_the_sessions_list_has_no_chronicle_buttons_with_the_preview_off() -> No
 
 
 @pytest.mark.usefixtures("app")
-def test_the_preview_adds_begin_end_and_the_chronicle_to_the_row() -> None:
+def test_the_preview_adds_begin_and_the_chronicle_to_the_row() -> None:
+    """End Session is on the Chronicle pane's Now playing instead."""
     virtual_tabletop.set_on(True)
 
-    assert {"Begin Session", "End Session", "Chronicle"} <= _buttons()
+    shown = _buttons()
+    assert {"Begin Session", "Chronicle"} <= shown
+    assert "End Session" not in shown
 
 
 @pytest.mark.usefixtures("app")

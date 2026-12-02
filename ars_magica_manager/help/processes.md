@@ -1254,7 +1254,7 @@ Confidence and noteworthy deeds stay with each character's End of Session. Marki
 # Host for Players
 <!-- help: host-for-players-window -->
 
-Open it from **Host for Players** in the saga page's **Saga Management** chapter. It's the one place you host the saga and manage who joins. It stays open beside the game, so you can keep playing while it's open.
+Open it from **Host for Players** in the saga page's **Saga Management** chapter, or its [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on. It's the one place you host the saga and manage who joins. It stays open beside the game, so you can keep playing while it's open.
 
 Players join with **Remote seats**: each player runs their own Armarius, which connects over the internet through a tunnel you set up yourself, such as Cloudflare Tunnel. See [How to host for Remote seats](help:guide-hosting-internet).
 
@@ -1265,7 +1265,7 @@ It also shows the host's **six words**, which you read aloud on your group's cal
 ### Players
 <!-- help: remote-seats-players -->
 
-Who may sign in is on the saga page's **Saga Management**, beside the Host for Players button. The [Players](help:section-players) list shows each player's role, the characters they play, and whether they can sign in from a Remote seat (**✓ Ready**, or why not).
+Who may sign in is on the saga page's **Saga Management** (the Chronicle chapter, with the preview on), beside the Host for Players button. The [Players](help:section-players) list shows each player's role, the characters they play, and whether they can sign in from a Remote seat (**✓ Ready**, or why not).
 
 A player's form has a **Plays** tick for each of the troupe's characters, and several players may tick the same one. A passcode needs at least 14 characters (see [Changing or forgetting your passcode](help:join-game-passcode)). Choose a player there and **Issue Invite** to invite them, and this window opens with the Invite.
 
@@ -1309,7 +1309,8 @@ The preview is turned on in the host's Settings, on the computer the storyguide 
 - The seat opens a second connection, used only for the Chronicle, beside the one it reads and saves the saga on. Each entry comes down it within about a second.
 - The host sends a seat only what its player may see. A Private roll of someone else's, or a Blind roll's number, never leaves the host's computer for that seat. It isn't sent and hidden; it isn't sent at all.
 - A seat keeps the Chronicle in memory only. Nothing of it is written on the player's computer. Reconnecting, or starting the app again, it's sent again from the last entry it holds, or from the start.
-- A roll from a seat says what to roll, never the number. The host rolls it, for a character the player plays tonight, at most 30 a minute.
+- A roll from a seat says what to roll, never the number. The host rolls it, for a character the player plays tonight or a shared grog they Steward that no one plays tonight, at most 30 a minute.
+- A Message from a seat names who it's spoken as by the character alone; the host checks the player may speak as them and writes the name from its own saga.
 - A [Table roll](help:table-rolls) made from a form at a seat draws each die from the host, one at a time, at most 50 dice a minute. The host keeps the faces and writes the roll; the seat sends back only the form's result. A seat that drops mid-roll leaves the dice it drew, as drawn, then cancelled.
 - An entry of a kind this version doesn't know shows as "Something this version can't show; update Armarius."
 - A seat on a version of Armarius from before Table rolls can't join until it's updated, and an updated seat can't join a host that hasn't been.
@@ -1392,7 +1393,8 @@ greeting (nothing is asked of GitHub).
   some things may behave oddly." It offers **Update** when yours is the
   older.
 
-On the storyguide's side, the Players list in Saga Management notes a
+On the storyguide's side, the Players list (Saga Management, or the
+Chronicle chapter with the preview on) notes a
 player who last joined on another version, as "4.13.1, not tested with
 yours". Nothing is ever blocked by it.
 

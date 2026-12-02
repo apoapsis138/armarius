@@ -334,7 +334,15 @@ def _say(
     if isinstance(links, str):
         raise ValueError(links)
     return chronicle.message(
-        book, saga, under_way, str(body["words"]), to=to, links=links, by=by
+        book,
+        saga,
+        under_way,
+        str(body["words"]),
+        to=to,
+        links=links,
+        # Checked against whom `by`, the signed-in Player, may speak as.
+        speaker=str(body.get("speaker", "")),
+        by=by,
     )
 
 
@@ -433,6 +441,7 @@ def _message_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec
                 "words": Field(str, max_length=chronicle.MESSAGE_LIMIT),
                 "to": Field(str, max_length=2_000, required=False),
                 "links": Field(str, max_length=4_000, required=False),
+                "speaker": Field(str, max_length=64, required=False),
             },
             say,
         ),

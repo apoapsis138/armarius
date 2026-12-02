@@ -142,6 +142,7 @@ _Avoid_: in play, live, running
 
 **Chronicle**:
 A Session's record of everything said, rolled, set and shown while it is Under way, kept with the Session afterwards.
+The saga page's Chronicle chapter holds every Session's Chronicle and what the storyguide prepares for them.
 _Avoid_: log, Session log, feed, chat, transcript
 
 **Scene**:
@@ -185,12 +186,16 @@ A die a person rolled by hand and entered, allowed by a saga option and marked a
 _Avoid_: typed die, manual roll
 
 **Message**:
-Words someone at the Session puts in its Chronicle, to the Table or, as a Whisper, to chosen people. Plain words that may name records; once sent, it stays as sent.
+Words someone at the Session puts in its Chronicle, to the Table or, as a Whisper, to chosen people, spoken as a character, or out of character when none is chosen. Plain words that may name records; once sent, it stays as sent.
 _Avoid_: chat, post, table talk
 
 **Whisper**:
 A Message to chosen people at the Session. The Session's storyguide always sees it, and everyone is told so.
 _Avoid_: DM, private message
+
+**Speaking as**:
+The character whose words and rolls a person's Chronicle line makes, or none, for out of character. A player may speak as a character they play tonight, or a shared grog they Steward that no one plays tonight; the Session's storyguide as any character or Bestiary creature.
+_Avoid_: persona, voice, alias
 
 **Condition**:
 A named state a spell or effect leaves on a character for a duration (Paralysed, Blinded, Flying), shown on the sheet until it lapses.

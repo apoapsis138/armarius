@@ -58,6 +58,7 @@ from ..rules import (
     merchants,
     philosophy,
     research,
+    rituals,
     scholarship,
     tmre_alchemy,
     verditius,
@@ -386,6 +387,7 @@ def apply_supplement(
     character.labor_points += work.labor_points
     if work.vis_cost:
         vis.pay(vis.season_pool(saga, character, plan), work.vis_cost)
+    rituals.take_season_cost(character, work.ritual_fatigue)
     character.workshop_innovation += work.innovation
     character.workshop_raw_materials += work.raw_materials
     _keep_stirpes(character, work)

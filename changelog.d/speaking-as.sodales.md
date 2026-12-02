@@ -1,0 +1,1 @@
+**Speak as your character.** Speaking as, at the foot of the Chronicle pane, chooses who your Messages are spoken as: a character you play tonight, a shared grog you look after, or yourself, out of character. The storyguide may speak as any character or creature. It follows the sheet you open, and the card shows the character's name.

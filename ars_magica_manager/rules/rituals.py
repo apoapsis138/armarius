@@ -1,0 +1,191 @@
+"""Ritual magic, for everything that casts a Ritual (so far a season of
+shaping the land).
+
+- **Vis** (DE pp. 213, 216). A Ritual takes a pawn of vis a magnitude (as
+  the caster's Virtues change it: casting_virtues.ritual_vis), of its
+  Technique or its Form, at most the caster's score in each Art. It is
+  drawn Form first, then Technique.
+- **The casting** (DE p. 213). Ritual Casting Total = Casting Score +
+  Artes Liberales + Philosophiae (or a hybrid magus's own pair:
+  casting.casting_score) + a stress die, always. Each pawn of vis adds a
+  botch die, the Ritual's own pawns included (DE p. 216); a mastered
+  Ritual cast calmly has none. A botch makes the total zero and never
+  casts (DE p. 213).
+- **The outcome** (DE p. 213): cast at 0 or better for one long-term
+  Fatigue level, down to -5 for two and -10 for three; failed at -11 to
+  -15 for four, and worse for five, as the caster's Virtues change them.
+- **The cost** (DE p. 213). The levels are long-term Fatigue, back only
+  one a night's rest (DE p. 404). Past unconsciousness each level more is
+  a wound: one more Light, two Medium, three Heavy, four Incapacitating
+  (casting.ritual_fatigue). A season's Rituals are rested between, so only
+  their wounds outlast the season (its healing rests the rest away).
+
+Pattern: plain functions, not a class: one works out a casting's result
+(`cast`), another applies its cost (`take_cost`), and the caller (the
+season activity in the registry, a Strategy) chooses when.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Unpack
+
+from ..models import FATIGUE_LEVELS, Character, FatigueLevel, Saga
+from . import casting, dice, harm, realms, recovery
+from .casting_virtues import ritual_vis
+from .lab import art_score
+
+SOURCE = "Ars Magica Definitive Edition pp. 213, 216, 404"
+
+
+# -- vis --
+
+
+def _score(magus: Character, art: str) -> int:
+    score, bonus = art_score(magus, art)
+    return score + bonus
+
+
+def draw_vis(
+    magus: Character,
+    technique: str,
+    form: str,
+    level: int,
+    pool: Mapping[str, int],
+) -> dict[str, int] | None:
+    """The vis a Ritual of `level` takes from `pool` (Art, lower case ->
+    pawns): Form first, then Technique, at most the magus's score in each
+    (Art -> pawns). None when the pool or their Arts fall short, or they can't
+    cast a Ritual at all."""
+    pawns = ritual_vis(magus, casting.magnitude(level))
+    if pawns is None:
+        return None
+    taken: dict[str, int] = {}
+    for art in (form, technique):
+        part = min(pawns, pool.get(art.lower(), 0), _score(magus, art))
+        if part > 0:
+            taken[art] = part
+            pawns -= part
+    return taken if pawns <= 0 else None
+
+
+# -- the casting --
+
+
+def ritual_score(
+    magus: Character,
+    technique: str,
+    form: str,
+    **terms: Unpack[casting.CastingTerms],
+) -> casting.Breakdown:
+    """The Ritual's Casting Score, Artes Liberales and Philosophiae (or a
+    hybrid's own pair) in it."""
+    return casting.casting_score(magus, technique, form, **{**terms, "ritual": True})
+
+
+@dataclass(frozen=True)
+class Casting:
+    """One Ritual cast: the score, the botch dice, the die, the total and
+    what it did, with the long-term Fatigue levels it costs this caster."""
+
+    score: int
+    botch_dice: int
+    die: dice.DieResult
+    total: int
+    outcome: casting.Outcome
+    fatigue: int
+
+    @property
+    def botched(self) -> bool:
+        return self.die.botched
+
+
+def cast(
+    saga: Saga | None,
+    magus: Character,
+    technique: str,
+    form: str,
+    level: int,
+    *,
+    vis_pawns: int,
+    rng: random.Random,
+    aura: int = 0,
+    aura_realm: str = realms.HERMETIC,
+    mastery: int = 0,
+    calm: bool = False,
+) -> Casting:
+    """Roll a Ritual of `level` paid with `vis_pawns`, and read the table."""
+    breakdown = ritual_score(magus, technique, form, aura=aura, aura_realm=aura_realm)
+    botches = (
+        0
+        if mastery and calm
+        else casting.botch_dice(
+            vis_pawns=vis_pawns,
+            aura_realm=aura_realm,
+            aura=aura,
+            mastery=mastery,
+            golden_cord=casting.golden_cord(saga, magus),
+            saga=saga,
+            magus=magus,
+            virtues_flaws=magus.virtues_flaws,
+        )
+    )
+    die = dice.stress_die(rng, botches, saga=saga)
+    total = 0 if die.botched else casting.casting_total(breakdown, die.value)
+    outcome = casting.ritual_outcome(total, level)
+    if die.botched:
+        # A botch never casts, even a Ritual a total of 0 would reach; it
+        # costs the table's Fatigue for that 0.
+        outcome = casting.Outcome(False, outcome.fatigue, long_term=True)
+    fatigue = casting.fatigue_levels(outcome.fatigue, magus.virtues_flaws, "ritual")
+    return Casting(int(breakdown.total), botches, die, total, outcome, fatigue)
+
+
+# -- the cost --
+
+
+@dataclass(frozen=True)
+class Cost:
+    """What a Ritual's Fatigue did: the levels lost before unconsciousness,
+    and the wound past it (None for none)."""
+
+    lost: int
+    wound: str | None
+
+
+def fatigue_cost(fatigue_level: FatigueLevel, levels: int) -> Cost:
+    """What losing `levels` long-term Fatigue levels from `fatigue_level`
+    does, without doing it."""
+    left = len(FATIGUE_LEVELS) - 1 - FATIGUE_LEVELS.index(fatigue_level)
+    return Cost(*casting.ritual_fatigue(left, levels))
+
+
+def take_cost(character: Character, levels: int) -> Cost:
+    """Take a Ritual's long-term Fatigue `levels` on `character`, and the
+    wound past unconsciousness."""
+    cost = fatigue_cost(character.fatigue_level, levels)
+    for _ in range(cost.lost):
+        harm.lose_fatigue(character, long_term=True)
+    if cost.wound is not None:
+        recovery.add_wound(character.wounds, cost.wound)
+    return cost
+
+
+def rest(character: Character) -> None:
+    """Rested until the long-term Fatigue is gone (a night a level, DE p.
+    404): Fresh again."""
+    character.fatigue_level = FATIGUE_LEVELS[0]
+    character.long_term_fatigue = 0
+
+
+def take_season_cost(character: Character, levels: Sequence[int]) -> None:
+    """A season's Rituals' Fatigue on the caster, in the order cast: each
+    one's long-term `levels`, resting before the next; a wound for each
+    that went past unconsciousness. The season's healing rests the last
+    one's Fatigue away too, so only the wounds outlast it."""
+    for n, lost in enumerate(levels):
+        if n:
+            rest(character)
+        take_cost(character, lost)
