@@ -6,18 +6,6 @@ what has happened in it. A laboratory belongs to a covenant and has an
 owner. The owner is a magus whose lab work is planned on this sheet and
 whose Lab Totals it shows.
 
-<!-- tui -->
-The top panel, with the laboratory's identity and Characteristics, is always
-on show above the tabs. Below it are six numbered tabs, opened with `1` to
-`6`. On most tabs a details panel at the bottom shows more about the chosen
-row, including the rules text of a Virtue, Flaw or Feature.
-
-With focus on the top panel, More (`m`) offers Export and Update from a
-File, and switches the laboratory between In Creation and In Play. While
-it's In Creation, More also opens the Creation Worksheet. `d` on the top
-panel deletes the laboratory, after asking.
-<!-- /tui -->
-<!-- gui -->
 The header names the laboratory and whose sanctum it is, with the room its
 Virtues leave and its aura as a seal. **Edit** beside it changes the
 [Identity](help:section-lab-identity). The eight
@@ -40,44 +28,30 @@ The button in the header showing **In Creation** or **In Play** switches
 the laboratory between them, after asking. While it's In Creation,
 **Worksheet** beside it opens the Creation Worksheet. The **Manage**
 chapter offers Export, Update from a File and Delete, which asks first.
-<!-- /gui -->
 
 The Creation Worksheet walks through setting the laboratory up. It covers
 its owner, Size and Refinement, its Virtues, and whether it's one of its
 covenant's starting laboratories, paid for from the covenant's Build
 Points.
 
-<!-- gui -->
 The owner's name is a button in the header that opens
 their sheet below the laboratory, so the trail leads back to it.
-<!-- /gui -->
 
 **See also:** [How lab planning works](help:guide-lab-planning), [How to create a character, covenant or laboratory](help:guide-creation)
 
 ### Identity
 <!-- help: section-lab-identity -->
 
-<!-- tui -->
-The panel is titled with the laboratory's name, and `e` edits it.
-<!-- /tui -->
-<!-- gui -->
 The laboratory's header, edited with **Edit** beside it.
-<!-- /gui -->
 
 **You type:** its name, location, aura modifier, whether its sanctum is
 marked, its covenant and its owner, chosen from the saga's magi.
 
 **The app works out:** the aura: the covenant's aura, with any Boons that
 raise it, plus the modifier, shown with the covenant's realm.
-<!-- tui -->
-Also the Build Points: Size x 20, plus 10 for each Minor Virtue and 20 for
-each Major one (DE Chapter 8: Laboratory).
-<!-- /tui -->
-<!-- gui -->
 It's a seal in the realm's colour. Beside it are the Occupied Size, Free
 Virtues and Base Safety from the
 [Characteristics](help:section-lab-characteristics).
-<!-- /gui -->
 
 ### Characteristics
 <!-- help: section-lab-characteristics -->
@@ -85,15 +59,10 @@ Virtues and Base Safety from the
 The eight Characteristics are Size, Refinement, General Quality, Upkeep,
 Safety, Warping, Health and Aesthetics. Each shows three figures: the value
 you enter, what the laboratory's Virtues and Flaws add, and the total.
-<!-- tui -->
-`e` edits only the entered values.
-<!-- /tui -->
-<!-- gui -->
 They're drawn as a compass rose beside a card for each. **Edit** changes
 only the entered values. Clicking a card shows where its total comes from,
 naming each Virtue and Flaw's part (a Servant's with whose Intelligence it
 is).
-<!-- /gui -->
 
 The app also works out these, following Covenants Chapter 9:
 
@@ -129,23 +98,7 @@ owner's seasons from the current one on:
 A season planned on the owner's own sheet, such as study, shows here too,
 marked as such.
 
-<!-- tui -->
-**You type:** nothing here directly.
-
-- `e` plans lab work for the chosen season on the [Invent Spell
-  screen](help:invent-spell), or reopens the plan already there.
-- `a` starts inventing a new spell from a blank design in the chosen
-  season.
-- `d` clears the chosen season's plan, with any later seasons scheduled to
-  continue it, after asking.
-
-**The app works out:** whether each plan can be done, its Lab Total line by
-line in the details panel, and the progress of work that takes several
-seasons. A row that can't be done says so in red, and the details panel
-says why.
-<!-- /tui -->
-<!-- gui -->
-On the desktop this list is **Planning**, at the top of the laboratory's
+This list is **Planning**, at the top of the laboratory's
 **Seasons** chapter, above the calendar of its seasons and the Diary.
 
 **You type:** nothing here directly.
@@ -167,7 +120,6 @@ has a line beside it saying what it does.
 line in the inspector, and the progress of work that takes several seasons.
 A row that can't be done says so in red, and the inspector says why when
 it's clicked.
-<!-- /gui -->
 
 A season ahead is worked out from the magus and laboratory as the seasons
 planned before it will leave them. An Art raised by an earlier season's
@@ -187,13 +139,8 @@ The research the laboratory's owner has under way, while they have any:
 their goals begun and not yet reached, and the seasons spent on them. It's
 the magus's own [Research](help:tab-research), shown here to plan the
 laboratory's seasons by, and the goals are added and changed there.
-<!-- tui -->
-Choosing a goal or a season of the log shows it as there.
-<!-- /tui -->
-<!-- gui -->
 Clicking a goal or a season of the log shows it as there, the roll drawn
 on the chart below the log.
-<!-- /gui -->
 
 ### Research under way
 <!-- help: section-lab-research-goals -->
@@ -232,10 +179,8 @@ A grid of the owner's Lab Total for each Technique (rows) and Form
 (columns) in this laboratory. Each is the Technique plus the Form plus the
 Base Lab Total below, with any Art Specialization of the laboratory
 included where it applies.
-<!-- gui -->
 Each square is shaded by its total. Clicking one shows that Lab Total line
 by line in the inspector.
-<!-- /gui -->
 
 ### Base Lab Total
 <!-- help: section-lab-totals-base -->
@@ -322,14 +267,8 @@ The laboratory's Virtues, with the points they come to in the title. Adding
 one picks it from the catalog, which shows each entry's rules, effects and
 book as you go through it. A Virtue that grants a Specialization of the
 owner's choice asks for it then.
-<!-- tui -->
-`e` changes the chosen Virtue's Specialization, or a Servant's grog or
-Intelligence,
-<!-- /tui -->
-<!-- gui -->
 **Edit** changes the chosen Virtue's Specialization, or a Servant's grog
 or Intelligence,
-<!-- /gui -->
 keeping the Virtue and any Feature built on it. To take a different
 Virtue, delete this one and add the other.
 
@@ -396,12 +335,7 @@ Warping its work and its inhabitants suffer. The storyguide may add one to
 a Lab Total for an effect that matches it, or take it off for an opposite
 one. A trait may gain experience instead, as a character's
 [Personality Traits](help:section-personality-traits) explain.
-<!-- tui -->
-`a` adds one, `e` edits the chosen one and `d` deletes it.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** act on the trait last clicked.
-<!-- /gui -->
 The warning line above the lists says when they don't add up to the
 laboratory's Warping.
 
@@ -410,10 +344,7 @@ laboratory's Warping.
 
 The laboratory's Specializations, its Features, its magic items and its
 rooms, then its [Connections](help:section-connections), its covenant and
-where it is.
-<!-- gui -->
-On the desktop they're in the laboratory's **Specializations** chapter.
-<!-- /gui -->
+where it is. They're in the laboratory's **Specializations** chapter.
 
 **You type:** the Features and where their points go, what each magic item
 gives, Specialization points from other sources, and the rooms.
@@ -428,25 +359,13 @@ effect's level (Covenants Chapter 9).
 ### Specializations
 <!-- help: section-lab-specializations -->
 
-<!-- tui -->
-A grid of every Specialization the laboratory has points in, grouped into
-Activity and Art. Each group's title says how many count against its cap:
-two Activities, and four Arts, no more than two of them Techniques.
-<!-- /tui -->
-<!-- gui -->
 Every Specialization the laboratory has points in, as bars in two
 sections, Activity Specializations and Art Specializations. Two Activities
 and four Arts count, no more than two of them Techniques. Clicking one
 shows where its points come from.
-<!-- /gui -->
 The scores are worked out from the Features, their Focus, the Virtues and
 Flaws and the sources entered below.
-<!-- tui -->
-`Space` turns the chosen Specialization off or back on.
-<!-- /tui -->
-<!-- gui -->
 **Turn Off/On** turns the one last clicked off or back on.
-<!-- /gui -->
 The app refuses to turn one on that would break a cap, and a newly gained
 one that would break a cap arrives turned off.
 
@@ -468,14 +387,8 @@ Total of working from or decoding a Lab Text.
 ### Specializations: Other
 <!-- help: section-lab-specialties -->
 
-<!-- tui -->
-Specialization points from sources the app doesn't work out itself, nested
-inside Specializations.
-<!-- /tui -->
-<!-- gui -->
 Specialization points from sources the app doesn't work out itself, in the
 **Specialization sources** section under the Specializations.
-<!-- /gui -->
 You type which Specialization, how many points (negative for a penalty) and
 where they come from. The Specializations add them in.
 
@@ -551,10 +464,8 @@ works nothing out from them.
 <!-- help: tab-lab-inventory -->
 
 What the laboratory holds: raw vis, equipment, Arcane Connections, enchanted
-devices, Lab Texts and other books.
-<!-- gui -->
-On the desktop this is the laboratory's **Stores** chapter.
-<!-- /gui -->
+devices, Lab Texts and other books. This is the laboratory's **Stores**
+chapter.
 
 **You type:** each entry, in its own section.
 
@@ -572,12 +483,7 @@ connection fixed or a Lab Text written.
 The pawns of raw vis kept in the laboratory, one row per Art. You type the
 Art and the pawns. Lab work that pays with the laboratory's vis takes it
 from here when the season is advanced, and extracted vis can be sent here.
-<!-- tui -->
-[Give](help:give) in More (`m`) gives the chosen Art's pawns
-<!-- /tui -->
-<!-- gui -->
 The **Give** button here gives the chosen Art's pawns
-<!-- /gui -->
 to another laboratory, covenant or magus, and both Diaries record it.
 
 ### Equipment & Stores
@@ -607,15 +513,6 @@ When that season is advanced, the connection is marked fixed.
 The enchanted devices kept in the laboratory, each followed by its effects.
 The app works out each device's figures from what you type, such as
 capacity, effect levels and charges (DE Chapter 8: Laboratory).
-<!-- tui -->
-`e` and `d` act on the chosen device or effect. More (`m`) offers:
-
-- Instill an Effect, on a device that can take another effect
-- Use a Charge, on a Charged Item
-- Use an Effect, on a finished effect of an invested device or lesser
-  enchantment
-<!-- /tui -->
-<!-- gui -->
 **Edit** and **Delete** act on the row last clicked, a device or one of its
 effects.
 
@@ -623,7 +520,6 @@ effects.
 - **Use Charge** uses up a charge of a Charged Item.
 - **Use** uses a finished effect of an invested device or lesser
   enchantment once.
-<!-- /gui -->
 
 What a device's effects give the laboratory itself, a Virtue or
 Specialization and Characteristic points, is set under
@@ -776,20 +672,12 @@ and the count says how many texts are listed of those the laboratory has
 its to, which lists none). The filters, not the search, are kept on this
 computer and come back the next time the app opens, for every
 laboratory, never in the saga.
-<!-- tui -->
-`/` moves to the search box.
-
-Perform Ritual in More (`m`) performs a Longevity Ritual again from its
-text at once. It takes vis but no season.
-<!-- /tui -->
-<!-- gui -->
 **Texts Read**, beside Add, Edit and Delete, sets whose texts the owner
 reads.
 
 **Perform Ritual**, a button on the [Planning](help:tab-lab-planning) list
 in the Seasons chapter, performs a Longevity Ritual again from its text at
 once. It takes vis but no season.
-<!-- /gui -->
 As for casting a ritual spell, the vis of each Art is at most the magus's
 score in that Art, which may make it impossible (DE p. 261; The Mysteries
 Revised Edition p. 42).
@@ -797,27 +685,16 @@ Revised Edition p. 42).
 ### Books
 <!-- help: section-lab-books -->
 
-<!-- tui -->
-The laboratory's other books (everything kept here that isn't a Lab Text),
-the same as in any other book list. `Space` marks several books. With books
-marked, `e` gives them all a new owner and `d` deletes them all, after
-asking.
-<!-- /tui -->
-<!-- gui -->
 The laboratory's other books (everything kept here that isn't a Lab Text),
 as cards at the foot of the Stores chapter. Clicking one shows it in the
-inspector. On the desktop they can't be added, edited or deleted here yet,
-so use the terminal version.
-<!-- /gui -->
+inspector. They can't be added, edited or deleted here yet.
 
 ## Diary
 <!-- help: tab-lab-diary -->
 
-A record of what has happened in the laboratory, by season.
-<!-- gui -->
-On the desktop the Diary is at the foot of the laboratory's **Seasons**
+A record of what has happened in the laboratory, by season. The Diary is
+at the foot of the laboratory's **Seasons**
 chapter, newest first, with Add, Edit and Delete.
-<!-- /gui -->
 
 **You type:** entries of your own, each a year, season, activity type, name
 and details.
@@ -832,15 +709,9 @@ and when a Longevity Ritual is performed again from its text.
 # Invent Spell screen
 <!-- help: invent-spell -->
 
-<!-- tui -->
-The screen where a season of the laboratory owner's lab work is planned,
-opened from the [Planning tab](help:tab-lab-planning).
-<!-- /tui -->
-<!-- gui -->
 The form where a season of the laboratory owner's lab work is planned. It
 opens in a window of its own, from the [Planning](help:tab-lab-planning)
 list's **Plan** or **New Spell**.
-<!-- /gui -->
 Despite its name it plans every kind of lab work:
 
 - inventing a spell from a design or from a Lab Text, or learning spells
@@ -869,18 +740,10 @@ under DE Chapter 8: Laboratory.
 <!-- help: invent-spell-activity -->
 
 The first field chooses the lab work.
-<!-- tui -->
-Press Enter on **Lab work** to open the list of lab work, grouped by Type:
-Inventing, Enchanting, Familiar, Texts and vis, and The laboratory. Type to
-search, or choose a **Type** or **Book** above the list to narrow it (F2
-steps through the Types). Press Enter on the work wanted.
-<!-- /tui -->
-<!-- gui -->
 Click **Lab work** to open the list of lab work, grouped by Type:
 Inventing, Enchanting, Familiar, Texts and vis, and The laboratory. Type to
 search, or choose a **Type** or **Book** above the list to narrow it, then
 choose the work wanted.
-<!-- /gui -->
 The magus's most recent seasons are listed first, under Recent, until the
 list is narrowed.
 
@@ -937,16 +800,9 @@ laboratory's raw vis, the magus's own, or the covenant's vis stores.
 ### Spell design
 <!-- help: invent-spell-design -->
 
-<!-- tui -->
-For inventing a spell, Start from picks any spell as a template (see
-[Starting from a spell](help:invent-spell-start)), and New spell clears the
-design.
-<!-- /tui -->
-<!-- gui -->
 For inventing a spell, **Start from** picks any spell as a template (see
 [Starting from a spell](help:invent-spell-start)). **New Spell** asks for it
 first, and **Clear** beside it starts a blank design.
-<!-- /gui -->
 
 You type the name, the effect, the Technique and Form, any requisites, the
 base level, whether it's a Ritual, the Range, Duration and Target, any size
@@ -1070,12 +926,7 @@ of one of their own, then **Every other spell**. **From** above the list
 shows one group only. The spells' own filters follow it, as in Add a
 spell: **Technique**, **Form**, **Level** from and to, **Type** (Ritual or
 Formulaic) and **Book**. Typing searches the names and Arts (e.g. CrIg).
-<!-- tui -->
-F3 also lists the spells of sourcebooks not in play.
-<!-- /tui -->
-<!-- gui -->
 **Show everything** also lists the spells of sourcebooks not in play.
-<!-- /gui -->
 
 A spell the magus knows has to be changed before it can be invented, such
 as a different level, Range or name. Planning it unchanged is refused,
@@ -1084,13 +935,8 @@ since they know it already.
 ### Lab Total
 <!-- help: invent-spell-total -->
 
-<!-- tui -->
-The Lab Total panel lists every term of the total and the result.
-<!-- /tui -->
-<!-- gui -->
 The line under the fields gives the Lab Total, with every term of it in
 brackets.
-<!-- /gui -->
 For a spell it uses the lower of each Art and the requisites of the same
 kind, and adds the laboratory's terms from [Lab Totals](help:tab-lab-totals).
 
@@ -1290,12 +1136,7 @@ assistant's season takes them off the lab work.
 ### When
 <!-- help: invent-spell-when -->
 
-<!-- tui -->
-Beside the Lab Total, the When panel says what the season will achieve.
-<!-- /tui -->
-<!-- gui -->
 After the Lab Total, the same line says what the season will achieve.
-<!-- /gui -->
 For inventing a spell, the Lab Total must be above the spell's level, and
 each season adds the Lab Total less the level in points. It shows the
 points so far and the season the spell is projected to be invented. Other
@@ -1326,13 +1167,7 @@ Schedule locks in the plan, replacing anything already planned for that
 season. If the work can't be done, it refuses and says why. For work that
 takes several seasons, the app also plans each following season the work
 is projected to need, stopping at a season that already has a plan.
-<!-- tui -->
-Reset puts back the plan as it was when the screen opened, and Cancel
-leaves without changing anything.
-<!-- /tui -->
-<!-- gui -->
 Cancel leaves without changing anything.
-<!-- /gui -->
 
 Nothing happens to the magus or the laboratory until the season is
 advanced. Then the work is applied, so a finished spell joins the magus's
@@ -1347,9 +1182,6 @@ into the next free season. See [Advancing a season](help:advance-season).
 listed under their Form. Filter them by **Technique**, **Form** or
 **Book**. A guideline the Definitive Edition prints too is found under
 either book.
-<!-- tui -->
-F2 steps through the Techniques, and back to all of them.
-<!-- /tui -->
 
 - Choosing one sets the Technique, Form and base level, and writes the
   guideline into Base effect. For one that needs a Target, such as Magi of

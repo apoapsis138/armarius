@@ -13,77 +13,39 @@ A magus can have one familiar at a time, so Bind Familiar is only offered while 
 ### Making the familiar's record
 <!-- help: guide-familiars-record -->
 
-<!-- tui -->
-1. **Choose where to start.** In the tree, select the magus's node, or the saga, a covenant or a Characters node.
-2. **Open Bind Familiar.** Press `n` (New) and choose **Bind Familiar**.
-3. **Name it.** In the Bind a New Familiar form, type the familiar's **Name** and choose its **Magus Partner**. If you started from the magus's own node, they're already chosen. Choose **Create**.
-4. **Find it again.** The familiar's sheet opens. In the tree, the magus's node now has "Familiar: " and its name beneath it. Select it there to come back to the [Familiar sheet](help:familiar) later.
-<!-- /tui -->
-<!-- gui -->
 1. **Open Bind Familiar.** Open the magus's sheet and its **Description** chapter, and click the **Bind Familiar** card in the Familiar section. Or open the magus's laboratory, its **Seasons** chapter, and click **Bind Familiar** in the Planning section.
 2. **Name it.** In the Bind a New Familiar form, type the familiar's **Name**. Its **Magus Partner** is already chosen. Choose **Create**.
 3. **Find it again.** The familiar's page opens. The magus's Description chapter now shows the familiar as a card in its Familiar section. Click it to come back to the [Familiar page](help:familiar) later.
-<!-- /gui -->
 
 **Bound already** starts ticked for a magus still In Creation and unticked for one in play. Ticked, for a familiar bound before play, the bond's True Friend Virtue and Loyal (Partner) trait come at once. Unticked, they come when the binding season is played (see [Familiar sheet](help:familiar)).
 
-<!-- tui -->
-You can see them on the magus's [Virtues & Flaws tab](help:tab-vf) (`3`) and the familiar's [Identity & Cords tab](help:tab-fam-identity) (`1`).
-<!-- /tui -->
-<!-- gui -->
 You can see them in the magus's [Virtues & Flaws chapter](help:tab-vf) and the familiar's [Virtues & Flaws](help:tab-fam-vf) and [Identity & Cords](help:tab-fam-identity) chapters.
-<!-- /gui -->
 
 ### Describing the creature
 <!-- help: guide-familiars-creature -->
 
 Type in the creature's statistics as the rules or your storyguide give them.
 
-<!-- tui -->
-1. **Fill in its info.** On the [Familiar Info](help:section-fam-info) panel at the top, press `e` and fill in its Species / Description, Magic Might Score, Current Might Pool, Size and Wound Multiplier. The binding below needs the Might and Size.
-2. **Type its Characteristics.** On the [Characteristics tab](help:tab-fam-characteristics) (`2`), press `e` to type the eight Characteristics, Base Soak and Magic Resistance. [Go there](go:tab-fam-characteristics)
-3. **Add its weapons.** On the [Combat & Health tab](help:tab-fam-combat) (`3`), add its natural weapons with `a` in [Natural Weapons & Attacks](help:section-fam-natural-weapons). [Go there](go:tab-fam-combat)
-4. **Add its Abilities.** On the [Abilities tab](help:tab-fam-abilities) (`4`), add its Abilities with `a`. It shares its magus's Language scores, so there's no need to add those. [Go there](go:tab-fam-abilities)
-5. **Add its Virtues and Flaws.** Back on the Identity & Cords tab, add them with `a` in [Virtues](help:section-fam-vf-virtues) and [Flaws](help:section-fam-vf-flaws), and any [Personality Traits](help:section-fam-personality-traits) and [Reputations](help:section-fam-reputations).
-<!-- /tui -->
-<!-- gui -->
 1. **Fill in its info.** Click **Edit** beside the familiar's name to fill in its [Familiar Info](help:section-fam-info): Species / Description, Magic Might Score, Current Might Pool, Size and Wound Multiplier. The binding below needs the Might and Size.
 2. **Type its Characteristics.** Click **Characteristics**, at the end of the name's row by the bookmark, to type the eight [Characteristics](help:tab-fam-characteristics), Base Soak and Magic Resistance. To change one score later, double-click its card and type it there.
 3. **Add its weapons.** In the [Combat & Health chapter](help:tab-fam-combat), add its natural weapons with **Add** in [Natural Weapons & Attacks](help:section-fam-natural-weapons). [Go there](go:tab-fam-combat)
 4. **Add its Abilities.** In the [Abilities chapter](help:tab-fam-abilities), add its Abilities with **Add**. It shares its magus's Language scores, so there's no need to add those. [Go there](go:tab-fam-abilities)
 5. **Add its Virtues and Flaws.** In the [Virtues & Flaws chapter](help:tab-fam-vf), add them with **Add** under each. In the Identity & Cords chapter, add any [Personality Traits](help:section-fam-personality-traits) and [Reputations](help:section-fam-reputations). [Go there](go:tab-fam-vf)
-<!-- /gui -->
 
 ### Binding it in the laboratory
 <!-- help: guide-familiars-binding -->
 
 Binding the familiar is a season of lab work, planned in the magus's laboratory. The laboratory must have the magus as its owner.
 
-<!-- tui -->
-1. **Open the laboratory's Planning.** Select the laboratory in the tree and open its [Planning tab](help:tab-lab-planning) (`1`). [Go there](go:tab-lab-planning)
-2. **Choose the season.** Choose the season and press `e`. The [Invent Spell screen](help:invent-spell) opens.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the laboratory's Seasons.** Open the laboratory's page and its **Seasons** chapter. The Planning section at the top lists the owner's seasons.
 2. **Choose the season.** Click the season, then **Plan**. The lab work form opens in a window.
-<!-- /gui -->
 3. **Choose the work.** In **Lab work**, choose **Bind or strengthen a familiar**.
 4. **Choose the Arts.** Choose the **Technique** and **Form** the bond is made with. Strengthening it later uses the same two (DE p. 267).
 5. **Set the cords.** Type the **Golden cord**, **Silver cord** and **Bronze cord** scores you want, each 0 to 5.
 6. **Choose the vis.** In **Vis from**, choose whose raw vis pays: the laboratory's, the magus's own or the covenant's stores. In **Art**, choose vis of the Technique or of the Form.
-<!-- tui -->
-7. **Check the Lab Total panel.** It shows whether the Lab Total is enough (see below). You can tick Experiment, as for other lab work.
-<!-- /tui -->
-<!-- gui -->
 7. **Check the lines under the fields.** They show whether the Lab Total is enough (see below). You can tick Experiment, as for other lab work.
-<!-- /gui -->
 8. **Schedule it.** Choose **Schedule**. If something is wrong, the screen says what.
-<!-- tui -->
-9. **Play the season.** Press `t` to [advance the season](help:advance-season) when the troupe is ready.
-<!-- /tui -->
-<!-- gui -->
 9. **Play the season.** Click **Advance Season**, under the chapters on the left, to [advance the season](help:advance-season) when the troupe is ready.
-<!-- /gui -->
 
 **What the binding needs.** The Lab Total must be at least 25 + Might + 5 x Size, and it also pays for the cords: 0, 5, 15, 30, 50 and 75 points for scores 0 to 5. The vis is a fifth of the Lab Total, rounded up, and the magus can handle no more than twice their Magic Theory in a season.
 
@@ -93,26 +55,15 @@ When the season is applied, the app fills in the [Binding & Cords](help:section-
 
 To strengthen the bond later, plan **Bind or strengthen a familiar** again with higher cords. The vis already spent on the bond is taken off what the new binding costs.
 
-<!-- tui -->
-A familiar bound before play starts can skip the lab work. On the Identity & Cords tab, press `e` on Binding & Cords and type the details and cords in.
-<!-- /tui -->
-<!-- gui -->
 A familiar bound before play starts can skip the lab work. In the Identity & Cords chapter, click **Edit** in The Bond and type the details and cords in.
-<!-- /gui -->
 
 ### Giving the bond powers
 <!-- help: guide-familiars-powers -->
 
 Bond powers are instilled much like an effect in an enchanted device, and can take several seasons.
 
-<!-- tui -->
-1. **Add the power.** On the familiar's [Bond Powers tab](help:tab-fam-powers) (`5`), press `a`. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling** to 0. [Go there](go:tab-fam-powers)
-2. **Plan the season.** In the laboratory's Planning tab, choose a season and press `e`.
-<!-- /tui -->
-<!-- gui -->
 1. **Add the power.** In the familiar's [Bond Powers chapter](help:tab-fam-powers), click **Add**. Type the Power Name, Level, Technique, Form and the rest, and set **Instilling** to 0. [Go there](go:tab-fam-powers)
 2. **Plan the season.** In the laboratory's Seasons chapter, click a season in Planning, then **Plan**.
-<!-- /gui -->
 3. **Choose the power.** In **Lab work**, choose **Empower the familiar's bond**, then the power in **Bond power** and the vis Art.
 4. **Schedule it.** Choose **Schedule**. The Lab Total must be above the power's level. The app plans the following seasons the work is projected to need.
 
@@ -126,12 +77,7 @@ The app works out the point cost of each cord, whether a binding or empowerment 
 Most of the familiar's own figures are typed in, such as its Soak, Magic Resistance and Might, its wounds and penalties, and each bond power's figures. The True Friend Virtue is recorded, but the app applies no effect for it.
 
 Deleting the magus also deletes their familiar, and exporting the magus takes the familiar with them.
-<!-- tui -->
-To remove only the familiar, press `d` on it in the tree.
-<!-- /tui -->
-<!-- gui -->
 To remove only the familiar, choose Delete in the **Manage** chapter of its page.
-<!-- /gui -->
 That breaks the bond (see [Familiar sheet](help:familiar)).
 
 **See also:** [Familiar sheet](help:familiar), [Binding & Cords](help:section-fam-binding), [Bond Powers](help:tab-fam-powers), [Planning](help:tab-lab-planning), [Invent Spell screen](help:invent-spell), [Advancing a season](help:advance-season)
@@ -149,41 +95,21 @@ The rules are in Ars Magica Definitive Edition, Chapter 10: Long-Term Events, My
 An Initiation needs three things, settled at the table first.
 
 - **A Mystagogue** who knows the cult's Lore, such as House Bjornaer Lore or Mithraic Lore. A character can be their own Mystagogue, and a self-initiation uses the Initiate's own scores.
-<!-- tui -->
-- **The Lore.** The Initiate needs the same Lore at 1 or more, unless it's the Lore of their own House. Add it on the [Abilities tab](help:tab-abilities) (`2`) once they've learnt it, for example with a season of Be taught. [Go there](go:tab-abilities)
-<!-- /tui -->
-<!-- gui -->
 - **The Lore.** The Initiate needs the same Lore at 1 or more, unless it's the Lore of their own House. Add it in the [Abilities chapter](help:tab-abilities) once they've learnt it, for example with a season of Be taught. [Go there](go:tab-abilities)
-<!-- /gui -->
 - **A Script**, written like a Lab Text. Its bonus is the sum of its components, as the storyguide agrees them (see [Script components](help:guide-initiation-scripts)). Quests and other sacrifices are played out in their own seasons or stories.
 
 ### Planning the Initiation
 <!-- help: guide-initiation-plan -->
 
-<!-- tui -->
-1. **Open the Initiate's plan.** Open the Initiate's sheet and their Planning tab (`6` for a magus, `5` for anyone else), and press `e` in [This Season](help:section-char-season). A covenant's [Seasons tab](help:tab-cov-seasons) opens the same form.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the Initiate's plan.** Open the Initiate's sheet and their **Planning** chapter, and click **Plan** in [This Season](help:section-char-season), or **Edit** if a plan is there already. **Plan** in a covenant's [Seasons chapter](help:tab-cov-seasons) opens the same form.
-<!-- /gui -->
 2. **Choose the activity.** In **Activity**, choose **Undergo an Initiation**.
 3. **Choose the Mystagogue.** In **Teacher / master**, choose the Mystagogue. Leave it blank for a self-initiation.
 4. **Give the Script.** Type the **Script bonus** and the **Mystagogue's Lore**, spelt as it is in the Mystagogue's Abilities. To list the Script's parts instead of one figure, use **Script components** (see [Script components](help:guide-initiation-scripts)).
 5. **Name the sacrifice.** When the Script makes a sacrifice, choose what's given up in **Sacrificed**, such as a device, a book or vis. It's made when the season is played (see [Sacrifices](help:guide-initiation-scripts)).
 6. **Vary the Script, if the Mystagogue does.** Choose the change in **Vary the Script** (see [Varying the Script](help:guide-initiation-limits)).
-<!-- tui -->
-7. **Choose the Virtue.** Choose **Virtue initiated**. It opens the Virtues & Flaws picker on Virtues. Search, filter by type or tier, and press Enter. A Virtue that names something, such as Affinity with an Art or Puissant with an Ability, asks for it.
-<!-- /tui -->
-<!-- gui -->
 7. **Choose the Virtue.** Click **Virtue initiated**. It opens a list of Virtues. Type in the search box to narrow it, and double-click the one you want, or click it and Choose. A Virtue that names something, such as Affinity with an Art or Puissant with an Ability, asks for it.
-<!-- /gui -->
 8. **Choose the Ordeal.** If the Script has an Ordeal, choose what it costs in **Ordeal** (see below). Leave it blank for none.
-<!-- tui -->
-9. **Check the total.** Watch the line above Save. It shows the Initiation Total, the Mystagogue's Presence + Lore + Script bonus, against the Target Level, and whether the Initiation will succeed. Save refuses a plan that's missing something or breaks a rule, and says why.
-<!-- /tui -->
-<!-- gui -->
 9. **Check the total.** Watch the line under the fields. It shows the Initiation Total, the Mystagogue's Presence + Lore + Script bonus, against the Target Level, and whether the Initiation will succeed. Save refuses a plan that's missing something or breaks a rule, and says why.
-<!-- /gui -->
 
 **The Ordeal.** Each choice asks for what it costs.
 
@@ -193,12 +119,7 @@ An Initiation needs three things, settled at the table first.
 
 Its size, Minor, Medium or Major, follows from what it costs (see [Activities offered](help:plan-season-activities)).
 
-<!-- tui -->
-Delete on a chosen field clears it.
-<!-- /tui -->
-<!-- gui -->
 A chosen Virtue or Flaw field's **Clear** button clears it.
-<!-- /gui -->
 
 **The Target.** There's no die. The Initiation succeeds when the total reaches the Target Level (see [Activities offered](help:plan-season-activities)). A self-initiation into a Virtue the character lacks always takes the higher Target, since the Mystagogue lacks it too.
 
@@ -207,12 +128,7 @@ Some Houses add their own Scripts and rules, such as Verditius's Hubris or the B
 ### When the season is advanced
 <!-- help: guide-initiation-advance -->
 
-<!-- tui -->
-Press `t` to [advance the season](help:advance-season).
-<!-- /tui -->
-<!-- gui -->
 Click **Advance Season**, under the chapters on the left, to [advance the season](help:advance-season).
-<!-- /gui -->
 
 For a successful Initiation, the app adds the Virtue, with what it names, to the Initiate's [Virtues & Flaws](help:tab-vf) and applies the Ordeal. It adds the Flaw gained, takes away the Virtue lost, or replaces the Minor Flaw raised with its Major Flaw. A Great Characteristic Virtue gained raises the score, and one lost lowers it again.
 
@@ -369,16 +285,9 @@ A player brings their magus over from another saga, or you'd rather type forty b
 ### Exporting a covenant, laboratory or character
 <!-- help: guide-import-export-export -->
 
-<!-- tui -->
-1. **Choose the record.** In the tree, select the covenant, laboratory or character you want to move. Leave focus on its tree node or on the panel at the top of its sheet.
-2. **Open Export.** Press `m` (More) and choose **Export**.
-3. **Check the File.** It starts in the `exports` folder of your [save folder](help:saga-picker), named after the record.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the record.** Open the page of the covenant, laboratory or character you want to move.
 2. **Open Export.** Open its **Manage** chapter and click **Export**.
 3. **Check the File.** It starts in the `exports` folder of your [save folder](help:saga-picker), named after the record.
-<!-- /gui -->
 4. **Take the rest of a covenant.** For a covenant, tick **With its laboratories and characters** to take them too.
 5. **Export.** Choose **Export**. A character with a portrait goes as a zip, `.amm.zip`, holding the file and the portrait.
 
@@ -388,12 +297,7 @@ What goes with the record, and what stays behind, is in [Exporting](help:import-
 <!-- help: guide-import-export-update -->
 
 1. **Export it there.** Export the record on the computer where it was changed, and copy the file to this one.
-<!-- tui -->
-2. **Open it here.** Open its page here. Leave focus on its tree node or top panel and press `m` (More).
-<!-- /tui -->
-<!-- gui -->
 2. **Open it here.** Open its page here, and its **Manage** chapter.
-<!-- /gui -->
 3. **Choose the file.** Choose **Update from a File**, then the file.
 4. **Update.** Read what would change, then choose **Update**.
 
@@ -402,18 +306,10 @@ The record keeps its place in the saga. See [Updating a record from a file](help
 ### Importing a record into another saga
 <!-- help: guide-import-export-records -->
 
-<!-- tui -->
-1. **Open the saga.** Open the saga that should receive the record, and select [the saga](help:saga) at the top of the tree.
-2. **Open Import.** Press `m` (More) and choose **Import**. The [Import Data](help:import-data) dialog opens.
-3. **Choose the kind.** Choose **Characters**, **Covenants** or **Laboratories**, matching what the file holds.
-4. **Choose the file.** Pick a `.amm.json` or a `.amm.zip`. The file picker starts in the exports folder. Enter opens a folder or picks a file, or you can type a path in the field at the top.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the saga.** Open the saga that should receive the record, on [its page](help:saga).
 2. **Open Import.** Open its **Saga Management** chapter and click **Import**. The [Import Data](help:import-data) list opens.
 3. **Choose the kind.** Choose **Characters**, **Covenants** or **Laboratories**, matching what the file holds.
 4. **Choose the file.** Pick it in the Open window, which starts in the exports folder.
-<!-- /gui -->
 5. **Import.** Read the preview, which lists what will be added, the links kept and the links dropped, and choose **Import**.
 
 Nothing here is overwritten. How names, links and a missing covenant are matched is in [Importing an exported record](help:import-data-records). A link that's dropped can be set again on the sheet.
@@ -424,18 +320,10 @@ A saga-made spell is matched to one here with the same name, Technique, Form and
 <!-- help: guide-import-export-books -->
 
 1. **Make the file.** Make a CSV file with a header row. The columns are listed under [What can be imported](help:import-data-kinds), and **name** and **type** are needed.
-<!-- tui -->
-2. **Import books with no owner.** Select the saga, press `m` (More), choose **Import**, then **Books**. They land in [the Armarium](help:armarium), unassigned.
-3. **Give them an owner later.** In the Armarium, choose Holder **Unassigned** to list them, mark several with Space and press `e`.
-4. **Or import into a library.** To put books straight into a covenant's library, open its [Library tab](help:tab-cov-library) instead, press `m` (More) and choose **Import** there. [Go there](go:tab-cov-library)
-5. **Choose the file.** This picker starts in the folder the app was started from.
-<!-- /tui -->
-<!-- gui -->
 2. **Import books with no owner.** In the saga page's **Saga Management** chapter, click **Import**, then choose **Books**. They land in [the Armarium](help:armarium), unassigned, where a new covenant can buy from them on its Creation Worksheet.
 3. **Give them an owner later.** Open the Armarium from the saga page's **Compendium**. Use **Give** on a book, or **Change Owner** for several at once.
 4. **Or import into a library.** To put books straight into a covenant's [library](help:tab-cov-library), open the covenant's page and click **Import** on its Library.
 5. **Choose the file.** Pick it in the Open window, which starts in the folder the app was started from.
-<!-- /gui -->
 6. **Import.** Read the preview, which lists the books found and any rows skipped with the reason, and choose **Import**.
 
 The app comes with one such file, `data/book_packages/ArM5_books_by_ability.csv`. It holds the ArM5 Books by Ability index (Lachie Hayes, 2009), 286 books in 46 codices, with each one's specialty, date and source in its description. Four have a Level or Quality still to be set ("var"), highlighted until you give them their numbers.
@@ -443,12 +331,7 @@ The app comes with one such file, `data/book_packages/ArM5_books_by_ability.csv`
 ### Importing spells from a CSV file
 <!-- help: guide-import-export-spells -->
 
-<!-- tui -->
-1. **Open Import Spells.** Select the saga, press `m` (More), choose **Import**, then **Spells**. The [Import Spells](help:import-spells) helper opens and lists the columns it reads. **name**, **technique** and **form** are needed.
-<!-- /tui -->
-<!-- gui -->
 1. **Open Import Spells.** On the saga's page, click **Import** in its **Saga Management** chapter, then choose **Spells**. The [Import Spells](help:import-spells) helper opens and lists the columns it reads. **name**, **technique** and **form** are needed.
-<!-- /gui -->
 2. **Start from an example.** If you have no file yet, tick **Save an example CSV instead** and choose **Choose CSV File**. It writes `spells_example.csv`, with two example spells, to the folder the app was started from. Edit it in a spreadsheet, save it as CSV, and start the import again.
 3. **Choose the file.** Choose **Choose CSV File** and pick it.
 4. **Import.** Read the preview and choose **Import**.
@@ -478,26 +361,15 @@ Each saga is one file, the saga's id followed by `.json`, in the `sagas` folder 
 The troupe can't all sit at your table, but everyone wants the saga open on their own screen. You keep the saga on your computer, and the players reach it from theirs.
 
 Players join with **Remote seats**. Each player runs Armarius on their own computer and joins over the internet, through a tunnel you set up, such as Cloudflare Tunnel.
-<!-- gui -->
 You host from the **Host for Players** window, from the saga page's **Saga Management** chapter. See [How to host for Remote seats](help:guide-hosting-internet).
-<!-- /gui -->
-<!-- tui -->
-Choose **Host for Players** from More on the saga node (`m`, then `h`), and give the tunnel's address and the port it points at.
-<!-- /tui -->
 
 To keep a saga open for Remote seats day and night, even when your computer is off, host it on a server or NAS instead. See [How to self-host a saga](help:guide-self-hosting).
 
 ### Before the first session
 <!-- help: guide-hosting-setup -->
 
-<!-- tui -->
-1. **Add the players.** Open the saga, select **Saga Content**, then its [Players tab](help:tab-content-players). Add each player with `a`: a name, the Role *Player*, and a passcode you give them yourself. Add a *Storyguide* too if another storyguide will join from their own seat.
-2. **Say who plays whom.** For each player's characters, open the character, edit its Biographical Detail and tick who it's **Played by**. Tick several players, or everyone in the troupe, for a shared character.
-<!-- /tui -->
-<!-- gui -->
 1. **Add the players.** Open the saga page's **Saga Management** chapter, where the [Players](help:section-players) sit beside Host for Players. Add each with **Add**: a name, the Role *Player*, and a passcode you give them yourself. Add a *Storyguide* too if another storyguide will join from their own seat.
 2. **Say who plays whom.** For each player's characters, open the character, click **Edit** on Biographical Detail in its Description chapter, and tick who it's **Played by**. Tick several players, or everyone in the troupe, for a shared character.
-<!-- /gui -->
 3. **Let them keep the books.** Tick **May change covenants** on a player who should keep the covenant's books.
 
 ### Keeping secrets from the players
@@ -505,12 +377,7 @@ To keep a saga open for Remote seats day and night, even when your computer is o
 
 Write what the players mustn't learn on each record's
 [Secrets](help:tab-secrets)
-<!-- tui -->
-tab (its last; `a` there adds one),
-<!-- /tui -->
-<!-- gui -->
 chapter (**Add** there),
-<!-- /gui -->
 one secret at a time, not in its summary or notes. A player who signs in
 sees only the secrets you reveal, in the record's Known section, and a
 record they export carries only those. Everything else on the sheet they
@@ -529,14 +396,14 @@ writes.
 **See also:** [Players](help:tab-content-players), [Saga picker](help:saga-picker)
 
 # How to host for Remote seats
-<!-- help: guide-hosting-internet; gui -->
+<!-- help: guide-hosting-internet -->
 
 Your players live in three different towns, and each has Armarius on their own computer. They join your saga over the internet while it stays on yours.
 
 The app on your computer listens to **this computer only**, on port 8790 unless you change it. Nothing on your network or the internet can reach it directly. A **tunnel** carries players to it. Players need the same major version of Armarius as you.
 
 ### Hosting and inviting
-<!-- help: guide-hosting-remote; gui -->
+<!-- help: guide-hosting-remote -->
 
 1. **Add the players.** Add each player on Saga Management's [Players](help:section-players) and say who plays whom, as in [Before the first session](help:guide-hosting-setup). Their passcodes need at least 14 characters.
 2. **Set up a tunnel.** Choose one from [Choosing a tunnel](help:guide-hosting-tunnels) and point it at `http://localhost:8790`.
@@ -550,7 +417,7 @@ The app on your computer listens to **this computer only**, on port 8790 unless 
 The players' side is in [Join a Saga](help:join-game), and what they can expect of you in [What a host can and can't see or do](help:what-a-host-sees).
 
 ### Choosing a tunnel
-<!-- help: guide-hosting-tunnels; gui -->
+<!-- help: guide-hosting-tunnels -->
 
 A tunnel is a small program on your computer that keeps one connection open to a company's servers, which give you an https address. Inside the tunnel the app runs its own encryption, locked to your host's key. The tunnel company carries what it can't read. It sees that someone connected, and when, but not what passed.
 
@@ -600,7 +467,7 @@ and Caddy add. A tunnel that passes on none makes the limits count every
 player as one.
 
 ### Remote seats: hosting safely
-<!-- help: guide-hosting-safety; gui -->
+<!-- help: guide-hosting-safety -->
 
 **Issuing and revoking.** Issue each player their own Invite, and send it
 a different way from your call if you can, such as a chat message or an
@@ -990,9 +857,7 @@ A new first number (5.0) means every player moves to it too, since a seat
 refuses a host of another major version.
 
 **See also:** [How to host a saga](help:guide-hosting)
-<!-- gui -->
 **And:** [Remote seats: hosting safely](help:guide-hosting-safety), which a self-hosted saga follows too.
-<!-- /gui -->
 
 # How to start a saga from a sourcebook
 <!-- help: guide-book-packs -->
@@ -1028,9 +893,7 @@ Each pack's assumptions page says what it brings, what it inferred, what it chos
 
 Before making new sahirs with *The Cradle and the Crescent*, turn on its four traditions under Traditions Offered. More books follow in later versions.
 
-<!-- gui -->
 A pack can also bring its Tribunal's maps, with a pin for each of its covenants and places, to the saga's [Atlas](help:saga-atlas). Until a map's picture is drawn, it comes as a placeholder in the map's shape, its pins already on it. They're the pack's pins. Move them, or take them off the map, and importing the pack again leaves them as you left them.
-<!-- /gui -->
 
 ### Starting a saga from a pack
 <!-- help: guide-book-packs-start -->
@@ -1122,38 +985,18 @@ The [Bestiary](help:bestiary) holds the saga's creatures with their stat blocks.
 ### Making the record
 <!-- help: guide-bestiary-record -->
 
-<!-- tui -->
-1. **Start a new creature.** Press `n` (New) on the saga or the Bestiary and choose **New Creature**.
-<!-- /tui -->
-<!-- gui -->
 1. **Start a new creature.** On the saga's page, open **Compendium** and click the New Creature card under the Bestiary.
-<!-- /gui -->
 2. **Name it.** For a kind that comes in numbers, such as a pack of wolves or a swarm of boglins, tick **Many** and say how many.
 3. **Give its Realm and Might.** Choose its **Realm** and type its **Might** and the Might's Form, as the stat block's first line gives them, such as "Magic Might 8 (Animal)".
 4. **Add what its kind needs.** For a demon, type its Order, Hierarchy and Weakness too. For anything that has them, type its Age and Confidence.
 5. **Give its Size and home.** Type its **Size**, and choose where it's **found**: a place in the Region, and a level of it if it lives in a regio.
-<!-- tui -->
-6. **Create it.** Its sheet opens. In the tree it sits under the Bestiary.
-<!-- /tui -->
-<!-- gui -->
 6. **Create it.** Its page opens.
-<!-- /gui -->
 
 ### Copying the stat block
 <!-- help: guide-bestiary-stats -->
 
 Work down the stat block, a heading at a time.
 
-<!-- tui -->
-1. **Characteristics, Soak, Fatigue and Encumbrance.** On the [Traits tab](help:tab-cr-traits) (`1`), press `e` in [Characteristics](help:section-cr-characteristics). Tick **Cunning** when the block gives Cun in place of Int. Untick **Can tire** or **Can be wounded** when the book says it does neither. [Go there](go:tab-cr-traits)
-2. **Virtues, Flaws, Qualities and Inferiorities.** Add each with `a` in [Virtues, Flaws and Qualities](help:section-cr-virtues-flaws). Then add the [Personality Traits](help:section-cr-personality-traits), [Reputations](help:section-cr-reputations) and [Abilities](help:section-cr-abilities).
-3. **Combat.** On the [Combat tab](help:tab-cr-combat) (`2`), add each natural weapon with `a` in [Combat](help:section-cr-attacks), typing the totals the book prints. The Wound Penalties follow from the Size, so there's nothing to type for them. Check them against the book's. [Go there](go:tab-cr-combat)
-4. **Powers.** On the [Powers & Vis tab](help:tab-cr-powers) (`3`), add each with `a` in [Powers](help:section-cr-powers). Give its Might cost, Initiative, Form, Range, Duration and Target, and what it does. [Go there](go:tab-cr-powers)
-5. **Check the Penetration.** It's worked out, its Penetration Ability included. If the book's still differs, type the difference as the power's Penetration bonus.
-6. **Vis.** Add the pawns in its body with `a` in [Vis in its body](help:section-cr-vis).
-7. **Appearance.** On the [Description tab](help:tab-cr-description) (`4`), press `e` in [Description](help:section-cr-description) for its appearance, equipment and notes. [Go there](go:tab-cr-description)
-<!-- /tui -->
-<!-- gui -->
 1. **Characteristics, Soak, Fatigue and Encumbrance.** In the [Traits chapter](help:tab-cr-traits), click **Edit** in [Characteristics](help:section-cr-characteristics). Tick **Cunning** when the block gives Cun in place of Int. Untick **Can tire** or **Can be wounded** when the book says it does neither. To fix one score, double-click its card and type it there. [Go there](go:tab-cr-traits)
 2. **Virtues, Flaws, Qualities and Inferiorities.** Add each with **Add** in [Virtues, Flaws and Qualities](help:section-cr-virtues-flaws). Then add the [Personality Traits](help:section-cr-personality-traits), [Reputations](help:section-cr-reputations) and [Abilities](help:section-cr-abilities).
 3. **Combat.** In the [Combat chapter](help:tab-cr-combat), add each natural weapon with **Add** in [Combat](help:section-cr-attacks), typing the totals the book prints. The Wound Penalties follow from the Size, so there's nothing to type for them. Check them against the book's. [Go there](go:tab-cr-combat)
@@ -1161,7 +1004,6 @@ Work down the stat block, a heading at a time.
 5. **Check the Penetration.** It's worked out, its Penetration Ability included. If the book's still differs, type the difference as the power's Penetration bonus.
 6. **Vis.** Add the pawns in its body with **Add** in [Vis in its body](help:section-cr-vis).
 7. **Appearance.** In the [Description chapter](help:tab-cr-description), click **Edit** in [Description](help:section-cr-description) for its appearance, equipment and notes. [Go there](go:tab-cr-description)
-<!-- /gui -->
 
 ### Tying it into the saga
 <!-- help: guide-bestiary-links -->
@@ -1181,12 +1023,7 @@ A faction's page can name its leader and list its members, each a link to its re
 <!-- help: guide-faction-leader -->
 
 1. **Make the leader's record first**, if the saga has none. Make a character for a mortal, a neighbour for another company, or a creature in the [Bestiary](help:bestiary) for a faerie, a demon or a beast (see [How to add a creature from a book](help:guide-bestiary)).
-<!-- tui -->
-2. **Choose the leader.** On the faction's sheet press `e`, and choose **Ruler or leader**. Pick the leader from the list (type to search; with records of more than one kind, it is A to Z and its Kind filter narrows it to the Magi, Neighbours, Creatures and so on). Or choose **Type a name...**, at the top, for one the saga has no record of yet.
-<!-- /tui -->
-<!-- gui -->
 2. **Choose the leader.** On the faction's page click **Edit**, and click **Ruler or leader**. Pick the leader from the list (type to search; with records of more than one kind, it is A to Z and its Kind filter narrows it to the Magi, Neighbours, Creatures and so on). Or choose **Type a name...**, at the top, for one the saga has no record of yet.
-<!-- /gui -->
 3. **Save.** The leader's name on the faction's page now opens their record. The leader lists the faction under **Rules**, a character in their sheet's [Connections](help:section-connections), a creature or neighbour on its page.
 
 ### The members
@@ -1194,12 +1031,7 @@ A faction's page can name its leader and list its members, each a link to its re
 
 A member with a record can be a character, a covenant, a Bestiary creature, or a neighbour such as a courtier or a branch of the gild.
 
-<!-- tui -->
-1. **Add a member.** On the faction's Faction tab, go to **Members** and press `a`.
-<!-- /tui -->
-<!-- gui -->
 1. **Add a member.** In the faction's Faction chapter, click **Add** on **Members**.
-<!-- /gui -->
 2. **Choose their record.** Filter by Kind, or type to search, and type their **Role** in the faction.
 3. **Save.** Their page now lists the faction under **Member of**, with the role. A character's shows it in their [Connections](help:section-connections). One record can be a member of several factions.
 4. **Count the rest.** For members with no record, type how many there are in the faction's **Members**.
@@ -1208,12 +1040,7 @@ A member with a record can be a character, a covenant, a Bestiary creature, or a
 <!-- help: guide-faction-follow -->
 
 Every name the faction's page links opens that record (see [Following a record's links](help:record-links)). A member's Connections lead back to the faction, so you can go from the court to a courtier and on to every other faction they belong to.
-<!-- gui -->
 Click it, and **Back** brings you to the faction again.
-<!-- /gui -->
-<!-- tui -->
-Click it, or press `m` and choose **Go To** for a list of them all.
-<!-- /tui -->
 
 ### Its history
 <!-- help: guide-faction-diary -->
@@ -1232,14 +1059,8 @@ Lords of Men plays a battle as a few events, each a fight with a player characte
 ### Before the battle
 <!-- help: guide-battle-setup -->
 
-<!-- tui -->
-1. **Open the battles.** Open the lord's sheet, a neighbour of the lord kind, and go to its **Fief** tab. Or open **Conflicts**.
-2. **Add a battle.** In [Battles](help:section-nb-battles), press `a`.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the battles.** Open the lord's page, a neighbour of the lord kind, and go to its **Fief** chapter. Or open **Conflicts**.
 2. **Add a battle.** Under [Battles](help:section-nb-battles), click **Add**.
-<!-- /gui -->
 3. **Name it and choose the armies.** To pit two lords against each other, choose both.
 4. **Fill in the combat groups.** Leave a lord's army's **combat groups** blank for its title to fill them in, and say whether it fights on home ground. Type a covenant's or a named army's groups.
 5. **Add allies and mercenaries.** Add the allies the lord raises and the mercenaries they hire (see [Muster and Aftermath](help:battle-muster)).
@@ -1249,12 +1070,7 @@ Lords of Men plays a battle as a few events, each a fight with a player characte
 ### Each event
 <!-- help: guide-battle-events -->
 
-<!-- tui -->
-1. **Open the event.** With the battle chosen, press `m` and choose **Battle Event**.
-<!-- /tui -->
-<!-- gui -->
 1. **Open the event.** Choose the battle and click **Battle Event**.
-<!-- /gui -->
 2. **Choose who leads it.** Choose the character at the heart of the event, the army they fight for, and its Maneuver, Enemy and Size.
 3. **Check the total.** The line above Record shows the Event Total and whether it reaches this stage's Ease Factor (see [Battle Event](help:battle-event)). A total too low can't win, so pick a smaller task, or give up the initiative for +1.
 4. **Play it out.** Play the event as an ordinary fight with the character and the enemies it names. Tick **Play it out as a fight** to have the app make it a fight in Conflicts.
@@ -1269,22 +1085,12 @@ Most battles take three events. The battle is over when one side has won enough 
 
 Bandits rush the magus and two grogs on the road home, and you want the blows worked out at the table.
 
-<!-- tui -->
-1. **Make the fight.** Select **Conflicts** in the tree. In the Fights list press `a`, name the fight and its two sides, and save.
-2. **Add the fighters.** With the fight chosen, press `m` and choose **Add Combatant** for each fighter: the player characters with their weapons, Bestiary creatures (as many as you like at once), or a typed stat block.
-3. **Group the grogs.** To make grogs fight together, press `m` > **Form a Group**, tick its members, and choose the vanguard, and for a trained group the leader.
-4. **Take the first blow.** Press `m` > **Next Blow**. The first one rolls Initiative. Choose an action and a target. **The Blow to Come** box under the fields says what it will roll.
-5. **Strike.** Choose **Strike**. The panel shows the blow worked out and the chronicle. A magus can **Cast a spell** there, and anyone holding a device can **Use a device**.
-6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing.
-<!-- /tui -->
-<!-- gui -->
 1. **Make the fight.** On the saga's page, open the **Conflicts** chapter and click **Add** on Fights. Name the fight and its two sides, and save. Then open the fight.
 2. **Add the fighters.** Click **Add Combatant** for each fighter: the player characters with their weapons, Bestiary creatures (as many as you like at once), or a typed stat block.
 3. **Group the grogs.** To make grogs fight together, click **Form a Group**, tick its members, and choose the vanguard, and for a trained group the leader.
 4. **Take the first blow.** Click **Next Blow**. The first one rolls Initiative, and the ribbon at the top then shows the order of blows, as medallions in the saga's set. Choose an action and a target. **The Blow to Come** at the foot of the form says what it will roll.
 5. **Strike.** Click **Strike**. The Blow shows the working, and the chronicle below grows a line. A magus can **Cast a spell** there, and anyone holding a device can **Use a device**.
 6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing.
-<!-- /gui -->
 
 A few fighters need one more setting:
 
@@ -1325,14 +1131,8 @@ A hedge wizard belongs to a non-Hermetic tradition, such as the folk witches, th
 ### Offering the tradition
 <!-- help: guide-hedge-magic-offer -->
 
-<!-- tui -->
-1. **Put the book in play.** On [Saga Content](help:section-books-in-play), press `e` in Books in Play and tick Hedge Magic Revised Edition.
-2. **Trim the list.** Its traditions are offered at once. To keep the pickers short, open [Traditions Offered](help:section-traditions), below the books, press `e` and untick the traditions your saga doesn't use.
-<!-- /tui -->
-<!-- gui -->
 1. **Put the book in play.** On [Saga Content](help:section-books-in-play), click the **Not in play** chip on Hedge Magic Revised Edition's card, under Non-Hermetic Magic. Or click **Edit** in Books in Play and tick it.
 2. **Trim the list.** Its traditions are offered at once. To keep the pickers short, flip the switches of the ones your saga doesn't use in the [Traditions](help:section-traditions) chapter. Or flip the book's heading switch to offer none, then turn on the few you want.
-<!-- /gui -->
 
 ### Joining it
 <!-- help: guide-hedge-magic-join -->
@@ -1341,18 +1141,10 @@ A new hedge wizard is made on the [Creation Worksheet](help:creation-worksheet).
 
 To add a tradition to a character already made, or one In Play:
 
-<!-- tui -->
-1. **Make the character.** Make them as usual (`n`, **New Character**). A hedge wizard is usually a companion, never a magus.
-2. **Choose the tradition.** On their sheet's top panel, press `m` (More) and choose **Traditions**. Tick theirs. A tab named after the tradition's magic appears, such as Folk Witch Magic.
-3. **Add its Virtues.** In [Virtues & Flaws](help:tab-vf), add the tradition's Social Status (Folk Witch, Gruagach, Vitki...) and the powers the character has.
-4. **Add the Arts.** In the tradition's tab, press `a` to add each Art or Ability they have and type its XP.
-<!-- /tui -->
-<!-- gui -->
 1. **Make the character.** Make them as usual. A hedge wizard is usually a companion, never a magus.
 2. **Choose the tradition.** In their Abilities chapter, click **Traditions** and tick theirs. A chapter named after the tradition's magic appears, such as Folk Witch Magic.
 3. **Add its Virtues.** In [Virtues & Flaws](help:tab-vf), add the tradition's Social Status (Folk Witch, Gruagach, Vitki...) and the powers the character has.
 4. **Add the Arts.** In the tradition's chapter, click **Add** for each Art or Ability they have and type its XP.
-<!-- /gui -->
 
 ### What the app works out
 <!-- help: guide-hedge-magic-app -->
@@ -1422,14 +1214,8 @@ A saga source is a book of your own, such as a house-rules list, a fan supplemen
 ### Making the source
 <!-- help: guide-homebrew-source-make -->
 
-<!-- tui -->
-1. **Add the source.** On [Saga Content](help:tab-content-books), go to Saga Sources and press `a`. Give it a short Abbreviation (HR, say) and a Title.
-2. **Find it in play.** It starts in play, and appears among the books in Books in Play.
-<!-- /tui -->
-<!-- gui -->
 1. **Add the source.** On [Saga Content](help:tab-content-books)'s Books chapter, click **Add** in Saga Sources. Give it a short Abbreviation (HR, say) and a Title.
 2. **Find it in play.** It starts in play, with a card under The Saga's Own Sources in Books in Play.
-<!-- /gui -->
 
 ### Putting entries in it
 <!-- help: guide-homebrew-source-cite -->
@@ -1437,12 +1223,7 @@ A saga source is a book of your own, such as a house-rules list, a fan supplemen
 Once the saga has a source, the forms for its own entries have a **Source**. That covers House Rules (Virtues, Flaws, Boons, Hooks and Abilities), its own spells, its own goods and its Mystery Cults.
 
 1. **Cite it on a new entry.** Choose the source in **Source** as you add or edit each one.
-<!-- tui -->
-2. **Move entries you already made.** Press `m` (More) on House Rules and choose **Move to Source**. Choose the source, tick the entries and save.
-<!-- /tui -->
-<!-- gui -->
 2. **Move entries you already made.** Click **Move to Source** on House Rules. Choose the source, tick the entries and save.
-<!-- /gui -->
 
 ### Taking it out of play
 <!-- help: guide-homebrew-source-play -->
@@ -1469,37 +1250,17 @@ The rules are Ars Magica Definitive Edition, Chapter 2: The Order of Hermes, Tri
 
 1. **Put the cases on the Docket.** On the Tribunal's [Docket](help:tab-trib-docket), add each case with who brings it, who it's against, and its Evidence, one testimony a line. Add its prosecutor and defender if you know them. Notice of a case is due a season before the meeting.
 2. **Name the officers.** Set the Tribunal's Praeco and Presiding Quaesitor on its sheet. Neither votes at the meeting.
-<!-- tui -->
-3. **Open the Meeting.** Open the Tribunal's sheet and its [Meeting tab](help:tab-trib-meeting) (`4`). Before the meeting opens, the [Order of Business](help:section-meeting-business) lists the steps it would hold, day by day, and the top says "Not yet opened".
-<!-- /tui -->
-<!-- gui -->
 3. **Open the Meeting.** Open the Tribunal's page and its [Meeting](help:tab-trib-meeting) chapter. Before the meeting opens, the [Order of Business](help:section-meeting-business) lists the steps it would hold, day by day, and the top says "Not yet opened".
-<!-- /gui -->
 
 ### Moving through the meeting
 <!-- help: guide-tribunal-moving -->
 
-<!-- tui -->
-1. **Start holding it.** Press `e` on the Order of Business.
-<!-- /tui -->
-<!-- gui -->
 1. **Start holding it.** Click **Hold** under the Order of Business.
-<!-- /gui -->
 2. **Read where you are.** Each step is a form that starts by saying where you are ("Step 3 of 9") and what comes next. Then come **Worked out for you**, what the app does at this step, and **What you enter changes**.
 3. **Save to go on.** Saving a step holds it and opens the next straight away, so you can go from the roll call to the Closing in one sitting.
-<!-- tui -->
-4. **Stop when you like.** `Escape` (Cancel) stops. The meeting is saved after every step and waits at the step in hand, and `e` later carries on from there.
-<!-- /tui -->
-<!-- gui -->
 4. **Stop when you like.** Cancel stops. The meeting is saved after every step and waits at the step in hand, and **Hold** later carries on from there.
-<!-- /gui -->
 
-<!-- tui -->
-At the top of the tab, **Now** names the step in hand and **Then** the one after it.
-<!-- /tui -->
-<!-- gui -->
 At the top of the chapter, **Now** names the step in hand and **Then** the one after it.
-<!-- /gui -->
 
 To change a step already held, choose it in the Order of Business and hold it again. It's held anew, and saving it goes on to the step in hand.
 
@@ -1512,9 +1273,7 @@ To change a step already held, choose it in the Order of Business and hold it ag
 
 The app works out the votes in the hall and checks the quorum (see [Hold Tribunal](help:hold-tribunal)). The top of the Meeting shows **Present** ("4 votes, 1 by proxy") and **Quorum**.
 
-<!-- gui -->
-On the desktop a card announces the meeting as it opens. Close it, and the next step opens.
-<!-- /gui -->
+A card announces the meeting as it opens. Close it, and the next step opens.
 
 ### Opening and the days
 <!-- help: guide-tribunal-opening -->
@@ -1541,9 +1300,7 @@ The book has a Quaesitor step in only for a high crime, and drops a low crime no
 2. **Change a leaning if the story says otherwise.** The tally under the form follows as you do.
 3. **Break a tie.** If the votes tie, choose how the Praeco casts.
 
-<!-- gui -->
 **Call the Vote** in The Hall shows the covenants called one by one, their seats filling.
-<!-- /gui -->
 
 ### Rulings and their terms
 <!-- help: guide-tribunal-rulings -->
@@ -1621,18 +1378,10 @@ The item is installed as a Free **Magic Item** Virtue, or as an **Enchantment** 
 ### Install one in play
 <!-- help: guide-lab-magic-item-play -->
 
-<!-- tui -->
-1. **Keep the device in the laboratory.** Press `5` for the laboratory's Inventory tab and `a` in [Enchanted Devices](help:section-lab-devices) to add it with its effects. Or set an existing device's **Held by** to the laboratory.
-2. **Open Magic Items.** Press `4` for the [Attributes tab](help:tab-lab-attributes) and `a` in [Magic Items](help:section-lab-magic-items).
-3. **Describe the install.** Choose the **Effect**, how the item is **Installed as**, and what it **Gives**, then press Next.
-4. **Choose what it gives.** For a Virtue or Flaw, pick it from the catalog. Feature Virtues and Focus Flaws aren't offered, since those are Features. For points, choose up to three Specializations and two Characteristics with their points. The form says the effect's level, and refuses more points than the level buys.
-<!-- /tui -->
-<!-- gui -->
 1. **Keep the device in the laboratory.** Choose **Stores** in the laboratory's rail and add it under [Enchanted Devices](help:section-lab-devices) with its effects. Or set an existing device's **Held by** to the laboratory.
 2. **Open Magic Items.** Choose **Specializations** in the rail and click **Add** under [Magic Items](help:section-lab-magic-items).
 3. **Describe the install.** Choose the **Effect**, how the item is **Installed as**, and what it **Gives**, then click Next.
 4. **Choose what it gives.** For a Virtue or Flaw, pick it from the catalog. Feature Virtues and Focus Flaws aren't offered, since those are Features. For points, choose up to three Specializations and two Characteristics with their points. The form says the effect's level, and refuses more points than the level buys.
-<!-- /gui -->
 
 The Virtues & Flaws list shows a granted Virtue as "from" its item, and the Magic Item Virtue with its item's name. The points join the laboratory's Specializations and Characteristics, each named "(magic item)" where its sources are listed.
 
@@ -1758,12 +1507,7 @@ A wolf hunt has five phases, in this order (Mythic Locations pp. 139-142).
 Your magi mean to raise a covenant in the heart of a volcano, and it'll take years of lab work in a set order. A Burning City, an Intangible Assassin or a Living Corpse is followed stage by stage (Hermetic Projects pp. 9-118).
 
 1. **Begin it.**
-<!-- tui -->
-   Press `m` (More) on the covenant and choose Begin Project,
-<!-- /tui -->
-<!-- gui -->
    Choose Begin Project in Undertakings on the covenant's Seasons chapter,
-<!-- /gui -->
    then choose the kind. Once a project is begun, Add in its Projects starts another. Each starts with the stages its chapter of the book sets out.
 2. **Show it.** With more than one project, choose it on the projects list and use Show Project. Projects then shows its facts and rules, its stages and their works.
 3. **Spend seasons on a stage.** Plan a magus's lab work as usual, such as inventing a spell or enchanting a device, and choose the stage under **Spent on a project's stage**. When the season is played, it's kept with that stage's works. Add work done at the table on the works list.
@@ -1779,14 +1523,8 @@ Your magi mean to raise a covenant in the heart of a volcano, and it'll take yea
 
 Your companion is about to face a demon, and you want to know what their faith lets them try. A character's faith decides what [Religion](help:tab-religion) offers them: the saints and the Church for a Christian, God's aid for a Jew or a Muslim, a yazata for a Mazdean. Each action is offered only to one the books allow.
 
-<!-- tui -->
-1. **Set their religion.** Open their Religion tab, focus Faith and press `e`, or set Religion on Biographical Detail. Blank counts as Christian. The tab is there while Realms of Power: The Divine, The Church or another book that gives the faiths their rites is in play (Saga Content).
-2. **See what they may do.** With focus in Faith, press `m` (More). Only the actions their faith offers them, and that they qualify for, are listed.
-<!-- /tui -->
-<!-- gui -->
 1. **Set their religion.** Open their Religion chapter, after Virtues & Flaws, and click Edit Religion beside Faith, or set Religion on Biographical Detail. Blank counts as Christian. The chapter is there while Realms of Power: The Divine, The Church or another book that gives the faiths their rites is in play (Saga Content).
 2. **See what they may do.** The buttons beside Faith are the actions their faith offers them, and that they qualify for.
-<!-- /gui -->
 
 What each faith is offered is listed in [Faith](help:section-char-faith), and each action's own page says who qualifies. A few things to know:
 
@@ -1794,12 +1532,7 @@ What each faith is offered is listed in [Faith](help:section-char-faith), and ea
 - **Holy Influence** also takes True Faith or Dominion Lore as holy standing. That's the app's own reading of RoP: The Divine pp. 38, 75 and 125.
 - **The Church's sections.** Add on Petitions or the Canon Court makes one. The canon courts hear laymen and clergy alike (The Church p. 36). Only a Christian may plan an Ordination season, which is how a layman begins.
 - **A pagan** has no rite of their own, and deals with their spirit or faerie through the faerie actions under Dealings with Faerie,
-<!-- tui -->
-  in More on their record.
-<!-- /tui -->
-<!-- gui -->
   in their Deeds chapter.
-<!-- /gui -->
 
 **See also:** [Devotion and the Saints](help:devotion), [Mystic Paths](help:mystic-path), [Invoking God's Aid](help:gods-aid), [Holy Influence](help:holy-influence)
 
@@ -1880,22 +1613,11 @@ whose season has passed. Needs
 You gathers them in one list.
 
 1. **Look.** On the Seasons page,
-<!-- tui -->
-   the Seasons panel's **Needs you** counts them, and
-   [Needs You](help:section-attention) lists them above Looking Ahead.
-<!-- /tui -->
-<!-- gui -->
    the [Needs You](help:section-attention) chapter, after Ahead, lists
    them.
-<!-- /gui -->
    Choose a row to read what it needs and where.
 2. **Open it.**
-<!-- tui -->
-   Edit (`e`)
-<!-- /tui -->
-<!-- gui -->
    **Open**
-<!-- /gui -->
    goes to the record: the covenant for a story, at its Diary, the
    magus for a spell, the holder for an enchanted item, the familiar for
    a bond power, the threat for a stage.
@@ -1914,12 +1636,7 @@ Your troupe wants a royal tomb of your own to explore. Any place can be one,
 with *Lands of the Nile* in play.
 
 1. **Make the place.** In The Region, add a Place and tick its **Tomb** box.
-<!-- tui -->
-   A Tomb tab appears on it.
-<!-- /tui -->
-<!-- gui -->
    A Tomb chapter appears on it.
-<!-- /gui -->
 2. **Say whose it is.** Edit the [Tomb](help:tab-nb-tomb)'s block. Its kind
    gives the base aura and Build Points, and the centuries of burials and any
    decay change the aura. Add Boons, and up to 10 points of Hooks.
@@ -1968,12 +1685,7 @@ harvesting vis at auspicious times. It has the Constantly Mobile Hook.
    only at a Port. Cast it there, and it lasts as long as the fleet stays.
 9. **Send a ship away.** To part the fleet, set the ship's **Laboratory aboard**.
    Then choose her on
-<!-- tui -->
-   Possessions
-<!-- /tui -->
-<!-- gui -->
    Inventory
-<!-- /gui -->
    and **Detach**. **Rejoin** brings her back.
 
 **See also:** [Whereabouts](help:section-cov-whereabouts), [Ships](help:section-pos-ship)
@@ -1987,12 +1699,7 @@ storyguide asks the fee each year.
 
 1. **Make her a guest.** On Flavia's Casting Scores, choose **Stay as
    Guest**
-<!-- tui -->
-   in More (`m`).
-<!-- /tui -->
-<!-- gui -->
    under Current Location.
-<!-- /gui -->
 2. **Choose the host.** Choose it in **Staying at**. A Rhine covenant
    fills in three years and three pawns of vis a year (Guardians of the
    Forests p. 20). Elsewhere, type the terms the troupe agrees. Tick
@@ -2021,7 +1728,6 @@ Delete and the Definitive Edition's actions, such as Take Harm on Health,
 Place Aging Points on Aging and Share Spell on Known Spells. What a
 supplement brings is found by what it is.
 
-<!-- gui -->
 1. **Done in a story?** Open the [Deeds chapter](help:tab-deeds) and look
    under its interest: a tournament's Melee Event under Knightly, a
    disputation under Scholarly, a grog's pension under Covenfolk.
@@ -2032,15 +1738,6 @@ supplement brings is found by what it is.
    saints, the icons or a mother's curse.
 4. **Hermetic magic?** Look in the Hermetic Magic chapter's Magic Outside
    the Lab.
-<!-- /gui -->
-<!-- tui -->
-1. **Press More (`m`)** on the character's record. Its actions are listed
-   with the Definitive Edition's first, then each interest's under its
-   name, such as Knightly, Scholarly or Covenfolk.
-2. **Look in the section.** Some actions live there: End of Session and
-   Melee Event in More on Reputations, the season's work in More on This
-   Season.
-<!-- /tui -->
 
 Nothing there? A few things can hide an action:
 
@@ -2050,12 +1747,7 @@ Nothing there? A few things can hide an action:
   again.
 - It may not fit the character yet. The Gauntlet waits for an apprentice.
 
-<!-- gui -->
 **See also:** [Deeds](help:tab-deeds), [Planning](help:tab-planning)
-<!-- /gui -->
-<!-- tui -->
-**See also:** [Planning tab](help:tab-planning)
-<!-- /tui -->
 
 # How to draw up and keep a charter
 <!-- help: guide-charter -->
@@ -2102,24 +1794,13 @@ find it.
 
 1. **Hide it before they know.** On the grove's page, choose **Hide from
    the Players**
-<!-- tui -->
-   in More (`m`).
-<!-- /tui -->
-<!-- gui -->
    in its Manage chapter, or click the seal under its bookmark ribbon
    (an eye in a ring; struck through once it is hidden).
-<!-- /gui -->
    To hide a whole pack's places at once, use Hide from the Players on
    the Region, and choose Places.
 2. **Look as they do.**
-<!-- tui -->
-   **Player View**, in More on the saga, shows the saga as the players
-   see it; the header says so.
-<!-- /tui -->
-<!-- gui -->
    The eye in the title bar turns on **Player view**: the saga as the
    players see it, for a screen across the table.
-<!-- /gui -->
    The grove is in no list, not in Find and not on the Atlas.
 3. **Reveal it.** When they find it, turn Player view off and choose
    **Reveal to the Players** on its page. A line dated this season goes
@@ -2128,13 +1809,7 @@ find it.
    out too.
 5. **Tell them one secret.** The grove keeps a list of secrets on its
    Secrets
-<!-- tui -->
-   tab. Choose the one they learned and, in More (`m`), **Reveal the
-   Secret**.
-<!-- /tui -->
-<!-- gui -->
    chapter. Choose the one they learned and click **Reveal**.
-<!-- /gui -->
    It shows in the grove's Known section, dated, and the Diary says so.
    A secret written as one long piece? **Split by Paragraph** first.
 6. **At the table, show and reveal at once.** While a Session is under
@@ -2154,23 +1829,12 @@ each of you plays a magus in the other's story.
    and set his role to **Storyguide**. The saga now has two storyguides,
    and every storyguide's window opens **Playing**.
 2. **Switch to your storyguide role.**
-<!-- tui -->
-   **Player View**, in More (`m`) on the saga, switches between Playing
-   and your storyguide role.
-<!-- /tui -->
-<!-- gui -->
    Click the eye in the title bar: it reads **Playing** or
    **Storyguide**.
-<!-- /gui -->
    The host's log notes each switch.
 3. **Take your stories.** On the threat's page choose **Its
    Storyguide**
-<!-- tui -->
-   (More, `m`)
-<!-- /tui -->
-<!-- gui -->
    (its Manage chapter)
-<!-- /gui -->
    and pick yourself. Bruno does the same for the faerie court. Its
    Secrets, Roll Tables and stages to come are now yours alone; Bruno
    reads it as a player would, and you read his court the same way.
@@ -2189,15 +1853,6 @@ each of you plays a magus in the other's story.
 
 The troupe meets Gottfried of Arnsberg again, and you need his page now.
 
-<!-- tui -->
-1. **Open Find.** Press **Ctrl+F** wherever you are in the workspace.
-2. **Type part of the name.** "gott" is enough: the list narrows with
-   each letter, names that start with it first.
-3. **Open it.** Press **Enter** for the first match, or **Down** to
-   choose another and then Enter. The tree moves to him and his sheet
-   shows. **Esc** closes Find without moving.
-<!-- /tui -->
-<!-- gui -->
 1. **Open Find.** Click **Find** in the top bar, or press **Ctrl+F**, on
    any page of the saga.
 2. **Type part of the name.** "gott" is enough: the list narrows with
@@ -2205,7 +1860,6 @@ The troupe meets Gottfried of Arnsberg again, and you need his page now.
 3. **Open it.** Press **Enter** for the first match, choose another with
    **Up** and **Down**, or click one. His page opens below the one you
    were on, so the trail leads back. **Esc** closes Find.
-<!-- /gui -->
 4. **Find by where, or who.** Type a place ("Drachenfels") to list
    everything there, a Tribunal ("Rhine") for what lies in its lands, or
    a member's name for the factions they belong to. The reason shows
@@ -2222,20 +1876,6 @@ The troupe meets Gottfried of Arnsberg again, and you need his page now.
 The magi will break into the ruined tower next session, and in it waits a
 summa on Ignem and a wand nobody has held for a century.
 
-<!-- tui -->
-1. **Make the book.** Choose **The Armarium** in the tree and press `a`.
-   Fill in the book form as for any book; its Owner starts at
-   "(none - unassigned)", so it waits here, held by nobody.
-2. **Make the device.** Choose **The Custodia Mirabilium** and press `a`.
-   Its Holder starts at "(none - unassigned)". Add its effects later, once
-   someone holds it, from that holder's Enchanted Devices.
-3. **Keep track of what waits.** Set the Holder filter to **Unassigned**
-   to list only what nobody holds.
-4. **When the players find it,** choose its row and press `m` (More),
-   **Give**, and choose who takes it: the covenant's library, a
-   laboratory or the magus who carried it home. Their Diary records it.
-<!-- /tui -->
-<!-- gui -->
 1. **Make the book.** In the saga page's **Compendium**, open
    **The Armarium** and click **Add**. Fill in the book form as for any
    book; its Owner starts at "(none - unassigned)", so it waits here,
@@ -2248,7 +1888,6 @@ summa on Ignem and a wand nobody has held for a century.
 4. **When the players find it,** choose its row and click **Give**, and
    choose who takes it: the covenant's library, a laboratory or the
    magus who carried it home. Their Diary records it.
-<!-- /gui -->
 
 Neither list is shown to the players, and their Find doesn't list what
 nobody holds, so nothing gives the find away early. A talisman found
@@ -2270,13 +1909,7 @@ one of those sagas, so you can do each step yourself as you read.
    for reading on a phone, in the app's `data/tutorials` folder.
 2. **Start the tutorial.** On the title page choose **Learn**, then
    **Tutorials**
-<!-- tui -->
-   (or, on the saga list, press `m` for More and choose **Start a
-   tutorial**),
-<!-- /tui -->
-<!-- gui -->
    (or click **Start a Tutorial** on the Sagas page),
-<!-- /gui -->
    and choose the guide you are reading. The list gives each guide's
    number, title and the season its saga opens in.
 3. **Follow along.** A fresh copy of the saga joins your sagas under the
@@ -2295,7 +1928,7 @@ the Move.
 **See also:** [Saga picker](help:saga-picker), [Getting started](help:guide-getting-started)
 
 # How to roll at the table
-<!-- help: guide-rolling; gui -->
+<!-- help: guide-rolling -->
 
 Preview: turn on Virtual Tabletop in Settings.
 
@@ -2318,7 +1951,7 @@ Friday's game has started round your desk, and Ana's magus Aelfric is climbing a
 **See also:** [The Chronicle](help:chronicle), [Free roll](help:free-roll), [Roll from the sheet](help:sheet-roll), [Roll requests](help:roll-requests), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [Writing a Handout](help:handouts-written)
 
 ## Storyguide at a Remote seat
-<!-- help: guide-rolling-seat; gui -->
+<!-- help: guide-rolling-seat -->
 
 When you run the evening from a Remote seat rather than at the host's computer, as when the saga lives on another computer, your forms roll there as at the host.
 
@@ -2334,27 +1967,17 @@ When you run the evening from a Remote seat rather than at the host's computer, 
 
 Friday's game is set: Ana and Bruno are coming, Clara is away.
 
-<!-- tui -->
-1. **Add the Session.** Open **Saga Content**, its
-   [Sessions tab](help:tab-content-sessions), and press `a`. Type the
-   Date (2026-11-14), leave Played unticked, and set Clara to **Away**.
-   The game season and year are optional: a Session may span seasons.
-<!-- /tui -->
-<!-- gui -->
 1. **Add the Session.** Open the saga page's **Saga Management**
    chapter, its [Sessions](help:tab-content-sessions) section, and click
    **Add**. Type the Date (2026-11-14), leave Played unticked,
    and set Clara to **Away**. The game season and year are optional: a
    Session may span seasons.
-<!-- /gui -->
 2. **Check who plays whom.** **Next** shows Who Played Whom, filled in
    from who usually plays each character. A character two coming
    Players share is left for you: pick who plays it tonight.
 3. **Look at Needs You.** An open story about a character only Clara
    plays is named there as **Away**: keep it for another evening.
-<!-- gui -->
    The Troupe shows the Session as Next Session.
-<!-- /gui -->
 4. **After the game,** edit the Session and tick **Played**, changing
    Who Played Whom if the evening went differently.
 5. **Pooled grogs.** In a grog's Biographical Detail, choose a
@@ -2364,7 +1987,7 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
 **See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players)
 
 # How to choose a theme
-<!-- help: guide-themes; gui -->
+<!-- help: guide-themes -->
 
 Your magus is a Bonisagus, and you'd like the app to look like their House's
 books.
@@ -2383,7 +2006,7 @@ books.
 **See also:** [The Settings window](help:settings-window)
 
 # How to join a saga as a player
-<!-- help: guide-join-saga; gui -->
+<!-- help: guide-join-saga -->
 
 Your storyguide hosts the saga on their own computer, and tonight you'll
 play from yours, over the internet.
@@ -2420,7 +2043,7 @@ the call. A seat that has ended needs a new Invite.
 **See also:** [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
 
 # How to invite a player to a Remote seat
-<!-- help: guide-invite-player; gui -->
+<!-- help: guide-invite-player -->
 
 Clara lives two towns away and has her own Armarius. You'd like her at the
 table from her own computer.
@@ -2458,7 +2081,7 @@ sign-in, never a passcode.
 **See also:** [Host for Players](help:host-for-players-window), [Issue Invite](help:issue-invite), [Requests](help:remote-seats-requests), [How to join a saga as a player](help:guide-join-saga), [How to host a saga](help:guide-hosting)
 
 # How to change or reset your passcode
-<!-- help: guide-passcode; gui -->
+<!-- help: guide-passcode -->
 
 You joined from your own computer, and you'd like a passcode that's easier
 to remember. Or you've forgotten it altogether.
@@ -2494,9 +2117,6 @@ before the next session.
    seat needs the same major version as the host, the first number.
 2. **See which version you have.** The title page shows it, and so does
    the About page in Help.
-<!-- tui -->
-   The saga list shows it under the list too.
-<!-- /tui -->
 3. **Download the new one.** The app tells you when one is out (see
    [How to check for an App update](help:guide-app-update)), and its
    **Download page** opens the Release. Or find it yourself on the app's
@@ -2505,8 +2125,8 @@ before the next session.
    `Armarius-X.Y.Z-windows.zip`.
 4. **Unzip it beside the old one.** Extract it next to the old version's
    folder. It makes a folder of its own, `Armarius-X.Y.Z`.
-5. **Start the new version.** Start **Armarius** from the new folder, or
-   **armarius-terminal** for the terminal version. Windows may say
+5. **Start the new version.** Start **Armarius** from the new folder.
+   Windows may say
    "Windows protected your PC" once for each version. Click **More info**,
    then **Run anyway**.
 6. **Check your sagas.** They're kept in your
@@ -2526,10 +2146,9 @@ A saga hosted on a server or NAS is updated there, on its own (see
    work instead, which may not be released yet.) Or download the
    release's **Source code (zip)** and extract it beside the old folder.
 2. **Start it as before.** On Windows, double-click `run-gui.bat`. On any
-   system, run `uv run python gui.py` for the desktop version or
-   `uv run python main.py` for the terminal version, in the folder. Both
-   bring the app's libraries up to date first, so the first start after an
-   update takes longer.
+   system, run `uv run python gui.py` in the folder. It brings the app's
+   libraries up to date first, so the first start after an update takes
+   longer.
 
 **See also:** [How to download and run the app](help:guide-download), [How to check for an App update](help:guide-app-update), [Saga picker](help:saga-picker)
 
@@ -2544,19 +2163,10 @@ watching its GitHub page.
    check never holds the app up. If GitHub can't be reached, it says
    nothing and tries again next time.
 2. **See the notice.**
-<!-- gui -->
    When a newer version is out, the title page shows "! Armarius X.Y.Z is
    available" beside the version line, and the settings gear at the top
    right wears a small "!" seal. Click either to open the
    [Settings window](help:settings-window) at its Update row.
-<!-- /gui -->
-<!-- tui -->
-   When a newer version is out, the title page lists **Update** last, with
-   "Armarius X.Y.Z is available" beside it. The first saga you open shows
-   the same line once at the foot of the screen. Choose Update, or press
-   Ctrl+P and choose **Update**, to open the
-   [Update screen](help:update-screen).
-<!-- /tui -->
 3. **Read what's new.** The Update row shows the new version, its date and
    the first lines of its notes. **What's new** shows all of them.
 4. **Get it.** **Download page** opens the Release's page in your browser.
@@ -2578,10 +2188,9 @@ seat needs the host's major version.
 
 **Turning it off.** Untick **Check for updates when Armarius starts** on
 the Update row: the app then checks only when you choose Check now, and
-shows no notice. The desktop and terminal apps share the setting. Setting
-the environment variable `ARMARIUS_UPDATES=off` turns every check off,
-Check now included. A copy a host runs for a player, the host itself, and
-a saga self-hosted on a server never check.
+shows no notice. Setting the environment variable `ARMARIUS_UPDATES=off`
+turns every check off, Check now included. A saga self-hosted on a server
+never checks.
 
 **See also:** [How to update the app](help:guide-update), [Title page](help:title-page)
 
@@ -2592,31 +2201,13 @@ You'd like your sagas on another drive, or in a folder your own backups
 already copy.
 
 1. **See where they are now.**
-<!-- tui -->
-   Under the saga list, **Save folder** names the folder and what chose
-   it.
-<!-- /tui -->
-<!-- gui -->
    The line under the Sagas page's title names the folder.
-<!-- /gui -->
    That folder holds your sagas and their backups, your exports, portraits
    and settings.
 2. **Open Change Save Folder.**
-<!-- tui -->
-   On the saga list, press `m` for More and choose **Change save
-   folder**.
-<!-- /tui -->
-<!-- gui -->
    Click **Change Save Folder** on the Sagas page.
-<!-- /gui -->
 3. **Choose the new folder.**
-<!-- tui -->
-   Choose **New folder** to open the folder browser. Enter opens a folder,
-   **Up** goes to its parent, or type a path. Then press **Choose**.
-<!-- /tui -->
-<!-- gui -->
    Pick it in the folder window that opens.
-<!-- /gui -->
    The app checks it can save there, and says so if it can't.
 4. **Move the saves, or not.** **Move the saves there** starts ticked, so
    your sagas, their backups, exports and settings go across. Untick it to
@@ -2651,14 +2242,8 @@ Last season went badly wrong, or the saga won't open at all, and you want
 it back as it was.
 
 1. **Try Undo Last Season first.**
-<!-- tui -->
-   Choose the saga at the top of the tree, press `m` for More and choose
-   **Undo Last Season**.
-<!-- /tui -->
-<!-- gui -->
    On the saga's page, choose **Seasons** in the rail and click **Undo
    Last Season** beside Set Date.
-<!-- /gui -->
    It goes back one advance at a time, up to five, with no files to copy
    (see [Undoing a mistake](help:guide-seasons-undo)). Use the steps below
    only when it can't help.
@@ -2691,10 +2276,8 @@ Copy the saga's file somewhere else from time to time yourself (see
 [Keeping backups](help:guide-import-export-backups)). A saga hosted on a
 server or NAS has its own nightly backups (see
 [Backups off the server](help:guide-self-hosting-backups)).
-<!-- gui -->
 A saga you joined from your own computer is restored on the host's
 computer, by the storyguide who hosts it.
-<!-- /gui -->
 
 **See also:** [Undoing a mistake](help:guide-seasons-undo), [Keeping backups](help:guide-import-export-backups), [Advancing a season](help:advance-season)
 
@@ -2705,21 +2288,11 @@ Your magus means to reach Creo 15 by 1230, and you'd like the app to plan
 the seasons that get there.
 
 1. **Find Notes & Goals.** Open your character's
-<!-- tui -->
-   Personality tab.
-<!-- /tui -->
-<!-- gui -->
    Description chapter.
-<!-- /gui -->
    **Notes & Goals** shows on a character a player plays or stewards. Its
    first row is your private notes, and each goal follows.
 2. **Add the goal.**
-<!-- tui -->
-   Press `a`.
-<!-- /tui -->
-<!-- gui -->
    Click **Add**.
-<!-- /gui -->
    Type the **Goal** in your own words, such as "Become the covenant's
    finest enchanter".
 3. **Give it a score to reach.** Choose the **Art or Ability**, type the
@@ -2729,22 +2302,12 @@ the seasons that get there.
    only the character's players, its Steward and its storyguide read the
    goal. Tick it, and anyone who reads the character does. Save the goal.
 5. **Plan the way there.** Choose the goal and
-<!-- tui -->
-   press `m` for More, then **Plan the Study Path**.
-<!-- /tui -->
-<!-- gui -->
    click **Plan**.
-<!-- /gui -->
    [Study Path](help:study-path) opens filled in from it. **Find** shows
    the path, and **Plan These Seasons** plans it. Seasons already planned
    stay as they are.
 6. **Write your notes.** Choose the **Private notes** row and
-<!-- tui -->
-   press `e`.
-<!-- /tui -->
-<!-- gui -->
    click **Edit**.
-<!-- /gui -->
    They're for plans and suspicions, such as what your magus really thinks
    of the princeps, and take **bold** and *italic*.
 
@@ -2767,19 +2330,13 @@ fixed. A bug report on the project's GitHub page does that.
 2. **Say what happened, and how.** Write what you did, step by step, and
    what you saw, so someone else can make it happen again.
 3. **Give the version.**
-<!-- tui -->
-   It's in the title bar, as "Armarius v4.13.0", and on Help's About page.
-<!-- /tui -->
-<!-- gui -->
    It's on the title page, under Armarius's name, and on Help's About
    page.
-<!-- /gui -->
    For a saga on a headless host, it's `ARMARIUS_VERSION` in its `.env`
    (see [How to self-host a saga](help:guide-self-hosting)).
 4. **Add whatever helps.** The form's last box, **Anything else**, is
-   for where it runs (the Desktop app, the Terminal app, a Remote seat
-   in a hosted saga, or a
-   headless host), your operating system, and any error text the app
+   for where it runs (the app on your own computer, a Remote seat in a
+   hosted saga, or a headless host), your operating system, and any error text the app
    showed.
 5. **If the app closed itself without a word**, open `crash.log` in your
    save folder and paste what it holds into **Anything else**. The Sagas

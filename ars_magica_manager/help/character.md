@@ -1,23 +1,6 @@
 # Character sheet
 <!-- help: character -->
 
-<!-- tui -->
-The character sheet holds one character of the saga: a magus, companion or
-grog. The top panel, with the name and Characteristics, stays on screen
-above the tabs. Below it are the numbered tabs, opened with `1` to `8`. A
-character who isn't a magus has no Hermetic Magic tab, so the later tabs
-move up a number. The last tab, Secrets, is the storyguide's alone. On a
-tab with a list, the details panel at the bottom shows the chosen row,
-including the rules text of a Virtue, Flaw, Ability or spell.
-
-A new character starts In Creation. The button beside Edit in the top
-panel shows which mode the character is in. Clicking it, or choosing In
-Creation / In Play from More (`m`) with the top panel focused, moves the
-character between the two after asking. While the character is In
-Creation, More also offers the Creation Worksheet, which walks through the
-creation steps. The button beside the mode opens it too.
-<!-- /tui -->
-<!-- gui -->
 The character sheet holds one character of the saga: a magus, companion or
 grog. The header shows the name, Confidence, Warping, Decrepitude and how
 the character is faring. It and the Characteristic cards under it stay on
@@ -45,9 +28,7 @@ A new character starts In Creation. The header shows the mode: In Creation
 two after asking. While the character is In Creation, the sheet is drawn
 on ruled drafting vellum, and **Worksheet** under the mode opens the
 Creation Worksheet, which walks through the creation steps.
-<!-- /gui -->
 
-<!-- gui -->
 The frame over the rail, the height of the header, holds the character's
 portrait. Click it to choose a picture from anywhere on the computer.
 Click it again and a question offers **Choose Another** or **Remove**
@@ -69,20 +50,12 @@ the portrait first, marks the character wherever they appear:
 A magus's **Sanctum** button opens their laboratory below their sheet, so
 the trail leads back to them. While they have no laboratory it reads **New
 Sanctum** and creates one that's theirs.
-<!-- /gui -->
 
 **See also:** [How the app handles advancement](help:guide-advancement), [How to plan and run a season](help:guide-seasons), [How to create a character, covenant or laboratory](help:guide-creation)
 
 ### Character info
 <!-- help: section-char-info -->
 
-<!-- tui -->
-The top panel names the character. You type the Setting, Covenant, Type,
-Confidence Score and Confidence Points, the Size, and for a magus the
-Assigned Laboratory. The True Faith Score and Faith Points show only for a
-character who can have them.
-<!-- /tui -->
-<!-- gui -->
 The header names the character. Its **Edit** button edits the Setting,
 Covenant, Type, Confidence Score and Confidence Points, the Size, and for a
 magus the Assigned Laboratory. The True Faith Score and Faith Points show
@@ -113,7 +86,6 @@ Realms of Power: The Divine p. 43 lists the leaders of other faiths too:
 
 Metropolitans count as Archbishop, and crowned kings of any faith as King
 (crowned).
-<!-- /gui -->
 
 The app works out the Age from Year Born, in Biographical Detail, and the
 saga's current year. It shows the current year and season dimmed, because
@@ -129,14 +101,6 @@ on Edit while the character is In Play. The app writes "Faith won in play"
 in the Diary, and adds the True Faith Virtue if the character had none.
 Miracles aren't worked out.
 
-<!-- tui -->
-With the top panel focused, `d` deletes the character after saying what
-happens to what they own and counting what else changes (see Delete
-below). More (`m`) offers Export, which writes the
-character to a file another saga can import, and Update from a File, which
-reads such a file back over them.
-<!-- /tui -->
-
 How much of a character is written down is their detail level:
 
 - **Line**: a name and who they are.
@@ -150,13 +114,7 @@ parts a level doesn't show keep what they hold. Promoting a Sketch to Full
 moves them In Creation and opens the Creation Worksheet on what the sketch
 already has.
 
-<!-- tui -->
-Both are in More (`m`) on the top panel.
-<!-- /tui -->
-<!-- gui -->
 Both are in the **Manage** chapter.
-<!-- /gui -->
-<!-- gui -->
 **Manage**, the sheet's last chapter, offers:
 
 - **Export**, which writes the character to a file another saga can import
@@ -174,7 +132,6 @@ familiar's and creature's sheet opened after, on this computer rather than
 in the saga. A card too narrow for its whole
 word shows the books' abbreviation (Int, Per, Str, Sta, Pre, Com, Dex,
 Qik, and Cun for an animal's Cunning).
-<!-- /gui -->
 
 Everything else that named them lets them go: charter seals, ships,
 links, pins and season plans. Favours, a neighbour they ruled, a
@@ -188,10 +145,6 @@ doesn't change. Every Delete of a whole record warns this way.
 ### Characteristics
 <!-- help: section-char-characteristics -->
 
-<!-- tui -->
-The eight Characteristics, typed in with `e`. They're always on screen.
-<!-- /tui -->
-<!-- gui -->
 The eight Characteristics, as cards in the header. While the character
 is In Creation, all eight are typed in at once with the **Characteristics** button
 at the end of the name's row, by the bookmark; In Play that button is
@@ -217,7 +170,6 @@ creation points: spent and left of the budget, as the score changes, and
 a warning for a score bought outside -3 to +3 or too many points spent
 (p. 48).
 A warning never stops the score being saved.
-<!-- /gui -->
 
 So much of the sheet is worked out from them: Soak, Encumbrance, Casting
 Scores and combat totals all use them.
@@ -230,24 +182,12 @@ Saga"), and for a Sketch their Characteristics, the Arts and Abilities that
 matter, their Virtues and Flaws, signature spells, Personality and
 Reputations. **Abilities not listed count as 0.**
 
-<!-- tui -->
-Each part is edited where it lives: "In the Saga" with the character's
-Edit, the rest on its own tab.
-<!-- /tui -->
-<!-- gui -->
 Each part is edited where it lives: "In the Saga" with the character's
 Edit, the rest in its own chapter.
-<!-- /gui -->
 
 A Line or Sketch character has no Inventory or Planning, since they aren't
 played season by season. A Line character has no Abilities, Virtues and
 Flaws or Hermetic Magic either.
-
-### The statblock
-<!-- help: section-char-statblock; tui -->
-
-The statblock as one block, redrawn whenever one of its parts changes on
-another tab.
 
 ## Description
 <!-- help: tab-description -->
@@ -256,11 +196,9 @@ Who the character is and how they're faring: background, personality,
 reputation, the records they're connected to (see
 [Connections](help:section-connections)), age and health.
 
-<!-- gui -->
 At a Glance, at the top, lists the Age, Covenant, Laboratory, Type, Size
 and any True Faith. A magus's familiar has its card here, which opens its
 page.
-<!-- /gui -->
 
 **You type:** each section's entries, as below.
 
@@ -274,32 +212,19 @@ Winter aging roll and the year's Warping Points.
 ### Hermetic Background
 <!-- help: section-hermetic-background -->
 
-<!-- tui -->
-A magus's House, Domus Magna, Primus, Parens, Covenant of Apprenticeship,
-Age of Apprenticeship and Wizard's Sigil, all typed in with `e`.
-<!-- /tui -->
-<!-- gui -->
 A magus's House, Domus Magna, Primus, Parens, Covenant of Apprenticeship,
 Age of Apprenticeship and Wizard's Sigil, all typed in with the section's
 **Edit** button.
-<!-- /gui -->
 
 The House decides which Virtue is the magus's free House Virtue, which then
 counts no points on [Virtues & Flaws](help:tab-vf). Reads Lab Texts of
 lists the authors whose Lab Texts this magus can read.
 
-<!-- tui -->
-The Lab Texts Read button, or Lab Texts Read in More (`m`), sets an
-author, the level the magus reads them to (0 forgets the author) and
-whether the magus decoded them or was taught.
-<!-- /tui -->
-<!-- gui -->
 The **Texts Read** button sets an author, the level the magus reads them
 to (0 forgets the author) and whether the magus decoded them or was
 taught. It's beside the section, and beside the Lab Texts of the magus's
 laboratory. While a magus has no familiar, a blank **Bind Familiar** card
 stands under the section, where the familiar would be.
-<!-- /gui -->
 
 For a magus of House Tremere, **Holds own voting sigil** records that
 they've beaten their parens in certamen for their sigil. Until then the
@@ -347,13 +272,8 @@ Who the character is on paper:
 - Height, Weight, Hair, Eyes, Handedness, Physical Description
 - the free-text Biography
 
-<!-- tui -->
-The Biography is in the second column. All of it is typed in with `e`.
-<!-- /tui -->
-<!-- gui -->
 Physical Description and the Biography sit under Appearance and Biography.
 All of it is typed in with the section's **Edit** button.
-<!-- /gui -->
 
 The app works out the character's Age from Year Born.
 
@@ -401,16 +321,9 @@ are private.
 The list's first row is the notes, then each goal, with the score it aims
 at and who reads it. Everything is written out in full below the list.
 
-<!-- tui -->
-`a` adds a goal, `e` edits the notes or the goal chosen and `d` deletes a
-goal after asking. On a goal with a score to reach, More (`m`) offers
-**Plan the Study Path**.
-<!-- /tui -->
-<!-- gui -->
 **Add** adds a goal, **Edit** edits the notes or the goal chosen and
 **Delete** deletes a goal after asking. On a goal with a score to reach,
 **Plan** opens Plan the Study Path.
-<!-- /gui -->
 
 **You type:** for a goal, its words and whether to share it. For a score
 to reach, also the **Art or Ability**, the **Score** and the year to reach
@@ -456,31 +369,16 @@ below 0 keeps its Score, with its **XP toward the next step**: 10 xp from
 reaches 0 with only what's left over toward +1, which then costs 5 as an
 Ability's does (Errata p. 68).
 
-<!-- tui -->
-On a grog who serves a covenant, More (`m`) here offers
-[Reward or Punish](help:grog-discipline) and [Pension](help:grog-pension).
-<!-- /tui -->
-<!-- gui -->
 On a grog who serves a covenant, **Reward or Punish** and **Pension** are
 in the [Deeds chapter](help:tab-deeds), under Covenfolk.
-<!-- /gui -->
 
 A grog's Loyal to Covenant begins within 3 of the covenant's Prevailing
 Loyalty (DE p. 185).
 
-<!-- tui -->
-More (`m`) here offers
-[Confidence through Sin](help:confidence-through-sin) on a character with
-a sinful trait. It offers [Infernal Influence](help:infernal-influence) on
-a sinner, or one who knows Infernal Lore. It offers
-[Holy Influence](help:holy-influence) on one of holy standing.
-<!-- /tui -->
-<!-- gui -->
 **Confidence through Sin** and **Infernal Influence** are in the
 [Deeds chapter](help:tab-deeds) under The Infernal, for a sinner or one
 who knows Infernal Lore. **Holy Influence**, for one of holy standing, is
 in the Religion chapter.
-<!-- /gui -->
 
 **Sympathy Traits.** A Personality Trait can be a faerie **Sympathy
 Trait**. Tick *Faerie Sympathy Trait?* on its form, and the list shows it
@@ -510,7 +408,6 @@ Form.
 
 The Traits a tinted aura gives everyone in it are plain Personality Traits
 (p. 104).
-
 
 ### Reputations
 <!-- help: section-reputations -->
@@ -571,16 +468,9 @@ it gathers the experience to rise you may lower the old one by a point
 instead, ticked by default. An old Reputation lowered to 0 is gone. The
 Reputations list marks a new one "replacing" the old.
 
-<!-- tui -->
-More (`m`) here offers **House Acclaim** to magi of Bonisagus and
-Flambeau, and **Reputation Roll** to anyone with a Reputation.
-<!-- /tui -->
-<!-- gui -->
 **House Acclaim**, for magi of Bonisagus and Flambeau, and **Reputation
 Roll**, for anyone with a Reputation, are in the
 [Deeds chapter](help:tab-deeds) under Session & Reputation.
-<!-- /gui -->
-
 
 ### Lineage
 <!-- help: section-char-lineage -->
@@ -604,15 +494,9 @@ This is the same record, shown here too.
 ### Aging & Warping
 <!-- help: section-aging -->
 
-<!-- tui -->
-Decrepitude, the Effects of Aging and the Warping Score and Points, typed
-in with `e`.
-<!-- /tui -->
-<!-- gui -->
 Decrepitude, the Effects of Aging and the Warping Score and Points, typed
 in with the **Edit** button of the Aging section. Warping and Decrepitude
 also show as dials in the header.
-<!-- /gui -->
 
 The same form has Gain Warping Points now, for points gained from one
 event. Two or more at once take a magus to the edge of Wizard's Twilight,
@@ -742,44 +626,17 @@ specialty, on a stress die.
 ### Health
 <!-- help: section-char-health -->
 
-<!-- tui -->
-The left column shows Soak, Encumbrance and the Wound Penalty, worked out
-from Stamina, armour, Virtues and the load of the character's Personal
-Gear. Below them it shows:
-
-- how far the character moves in a combat round: 10 + Quickness -
-  Encumbrance paces at a walk, twice that hurrying, four times running
-  (DE p. 395)
-- what they can carry, lift and drag: a Burden of Strength + 5, + 7 and +
-  12. A Load point is about 7 pounds. A clawed or hoofed four-footed
-  beast's Strength counts half again, not a bird's or fish's (Grogs pp.
-  47-48).
-- how far they can push themselves in a day on good roads: 15 + 2 x
-  Athletics miles on foot, with Encumbrance taken off Athletics. Riding,
-  it's 30 + 2 x Ride, or 20 without Ride. It costs two Long-Term Fatigue
-  levels (Grogs pp. 51-52).
-- the wounds as typed
-<!-- /tui -->
-<!-- gui -->
 The wounds as typed, on the Damage Table for the character's Size, then
 the Fatigue Level, then Soak, Encumbrance, the Wound Penalty and the total
 penalty from wounds and fatigue. Soak, Encumbrance and the Wound Penalty
 are worked out from Stamina, armour, Virtues and the load of the
 character's Personal Gear.
-<!-- /gui -->
 
 Enduring Constitution makes the wound and fatigue penalties 1 better, and
 Low Tolerance 1 worse (DE, Chapter 11: Obstacles). A creature with the No
 Fatigue Quality takes no fatigue penalty at all (Realms of Power: Magic
 p. 40).
 
-<!-- tui -->
-The right column shows the Fatigue Level, the total penalty from wounds
-and fatigue, and the Damage Table for the character's Size. `e` edits the
-wounds and a Soak adjustment. The Edit Fatigue button, or Edit Fatigue in
-More (`m`), sets the Fatigue Level.
-<!-- /tui -->
-<!-- gui -->
 Click a Fatigue level (Fresh to Unconscious) to set the Fatigue Level to
 it at once, with no form. The lit one is the level now. Click the Light,
 Medium or Heavy box to add one wound of that kind; the box shows how many
@@ -791,7 +648,6 @@ A click changes only that box: not Fatigue, and no Diary entry. The
 penalties change with each click. The **Wounds** button beside the
 section still edits all the wounds at once, with a Soak adjustment and,
 with Art & Academe's medicine on, the Recovery conditions and diseases.
-<!-- /gui -->
 
 Wounds and Fatigue take their penalty from every roll and total, the
 Casting Score and certamen included, but not from Soak or Recovery rolls.
@@ -853,26 +709,14 @@ Penalty, and a botch means an immediate Recovery roll. With Art &
 Academe's medicine, first aid is rolled from
 [Recovery Roll](help:recovery-roll), which gives its rules.
 
-<!-- tui -->
-More (`m`) on Health offers [Take Harm](help:take-harm) and a
-[Recovery Roll](help:recovery-roll).
-<!-- /tui -->
-<!-- gui -->
 **Take Harm** and **Recovery Roll**, beside Health's Edit buttons, harm the
 character or roll for their wounds now.
-<!-- /gui -->
 
 ## Boost a Spell
 <!-- help: boost-spell -->
 
-<!-- tui -->
-More (`m`) on Known Spells offers it, for a magus who may boost one of
-them.
-<!-- /tui -->
-<!-- gui -->
 **Boost a Spell** is on Known Spells, for a magus who may boost one of
 them.
-<!-- /gui -->
 
 Boosted Magic boosts any Formulaic spell (DE p. 72). A Boosted spell needs
 Boosted or Mutantum Magic, and Boosted Casting comes with Mastery (Houses
@@ -888,12 +732,7 @@ spell is cast at the table at its own level.
 ## Resolve Twilight
 <!-- help: resolve-twilight -->
 
-<!-- tui -->
-More (`m`) on [Aging & Warping](help:section-aging) offers it.
-<!-- /tui -->
-<!-- gui -->
 It's in the Aging section of [Aging & Warping](help:section-aging).
-<!-- /gui -->
 
 After a Twilight the app has rolled, this applies the storyguide's choice
 (DE pp. 229-230). The Twilight's Diary line says how many points it gave
@@ -1088,14 +927,8 @@ offers:
 ## End of Session
 <!-- help: end-of-session -->
 
-<!-- tui -->
-More (`m`) on [Reputations](help:section-reputations) offers **End of
-Session**, for what a session of play gave the character.
-<!-- /tui -->
-<!-- gui -->
 **End of Session**, in the [Deeds chapter](help:tab-deeds) under Session &
 Reputation, opens a form for what a session of play gave the character.
-<!-- /gui -->
 
 If they were played for a good part of it and contributed, each award
 ticked is a Confidence Point:
@@ -1116,48 +949,10 @@ for the deeds that support it and the other noteworthy deeds apart. See
 [Reputations](help:section-reputations) for both rules. The Diary records
 the session.
 
-<!-- tui -->
-**Tournament** (More, `m`, on Reputations, while Lords of Men is in play)
-counts a season on the tourney circuit (Lords of Men pp. 64-69). Choose
-the knight's Prudhomme Reputation, or start one. It's a
-[Noble Reputation](help:section-reputations), at 1 when it's their first,
-else at 0.
-
-Tick what they did as a knight. Only the highest counts (p. 68):
-
-- 1 experience point each: riding at the head of a company, ransoming a
-  well-matched opponent, a feat of daring or of unquestionable honour
-- 2: ransoming a stronger opponent, or winning a prize
-
-As patron, hosting one or more tournaments that season is 1 point, a
-lavish one 2, and an artist's record of aesthetic quality at least their
-Prudhomme 1 more. Patrons hosting together share the points equally,
-rounded down (p. 69). Each ransom they didn't pay is an experience point
-toward a fitting bad Reputation (p. 67). Add that Reputation first, then
-choose it.
-
-The result says:
-
-- what a tournament they host should cost, 10 pounds a point of their
-  Prudhomme
-- what a prize for them is worth, a pound a point
-- the Labor Points a season on the circuit makes them, from their
-  Dexterity + Single or Great Weapon x their Wealth Multiplier
-- how many seasons a year keep an errant knight, at 36 Labor Points a year
-  (p. 69)
-
-It's written in their Diary.
-<!-- /tui -->
-
 ## Melee Event
 <!-- help: melee-event -->
 
-<!-- tui -->
-More (`m`) on Reputations offers **Melee Event**.
-<!-- /tui -->
-<!-- gui -->
 **Melee Event** is in the Deeds chapter, under Knightly.
-<!-- /gui -->
 
 It rolls the Melee Events Table for a tournament's grand charge (Lords of
 Men p. 68). The roll is a stress die + the knight's Prudhomme Reputation +
@@ -1179,24 +974,16 @@ ransom, are played out. Ransoms taken or left unpaid count on Tournament.
 Melee Event and Tournament are offered only while Lords of Men is among the
 saga's books in play, as is every action a supplement brings.
 
-<!-- gui -->
 Tournament is in A Season's Work, under This Season on the Planning
 chapter.
-<!-- /gui -->
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Labor Points from a Story
 <!-- help: labor-from-story -->
 
-<!-- tui -->
-More (`m`) on [This Season](help:section-char-season) offers **Labor
-Points from a Story**.
-<!-- /tui -->
-<!-- gui -->
 **Labor Points from a Story** is in A Season's Work, under This Season on
 the Planning chapter.
-<!-- /gui -->
 
 It records the Labor Points a story gives a craftsman or merchant when its
 central issue is resolved (City & Guild p. 39). Choose the award, from the
@@ -1237,13 +1024,8 @@ raise their Social Status at once.
 ## Sell Finished Goods
 <!-- help: sell-finished-goods -->
 
-<!-- tui -->
-More (`m`) on a craftsman's This Season offers **Sell Finished Goods**.
-<!-- /tui -->
-<!-- gui -->
 **Sell Finished Goods** is in A Season's Work, under This Season on the
 Planning chapter.
-<!-- /gui -->
 
 It settles a sale the story calls for with a roll, rather than leaving it
 off-stage (City & Guild pp. 75-76). Give the goods, the guild's standard
@@ -1299,14 +1081,8 @@ store supplies themselves, and otherwise the best apothecary at their
 covenant does. Each theriac or reagent made from it costs 1 Labor Point
 per 5 levels, the level times the doses, and each ligature 1.
 
-<!-- tui -->
-More (`m`) on This Season offers **Apothecary's Store**, which rolls one
-of two things.
-<!-- /tui -->
-<!-- gui -->
 **Apothecary's Store**, in A Season's Work under This Season on the
 Planning chapter, rolls one of two things.
-<!-- /gui -->
 
 Each is written in the apothecary's Diary.
 
@@ -1341,14 +1117,8 @@ A magus with Philosophic Alchemy, which builds on Hermetic Alchemy, settles
 an alchemical vis extraction to digest by itself while they do other work
 (The Mysteries Revised Edition pp. 40-41).
 
-<!-- tui -->
-More (`m`) on This Season offers **Philosophic Alchemy**, which settles
-one starting this season.
-<!-- /tui -->
-<!-- gui -->
 **Philosophic Alchemy**, in A Season's Work under This Season on the
 Planning chapter, settles one starting this season.
-<!-- /gui -->
 
 - **It makes**: Vim vis, a Form's vis, or **open spaces in a device**. A
   Form's vis is Hermetic Alchemy's twentieth of the Lab Total, or a tenth
@@ -1399,12 +1169,7 @@ A magus with the Great Elixir drinks the potion they've enchanted and tests
 it (The Mysteries Revised Edition pp. 43-44). The Virtue needs Unaging and
 the Lesser Elixir.
 
-<!-- tui -->
-More (`m`) on Aging & Warping offers **Test the Great Elixir**.
-<!-- /tui -->
-<!-- gui -->
 **Test the Great Elixir** is in the Aging section.
-<!-- /gui -->
 
 It asks for:
 
@@ -1435,14 +1200,8 @@ their Diary.
 A magus with Dream Magic sends their spirit into a dream while their body
 lies in a trance (The Mysteries Revised Edition pp. 102-107).
 
-<!-- tui -->
-**Dream Working**, in More (`m`) on their record or Known Spells, rolls one
-of five things and writes it in their Diary.
-<!-- /tui -->
-<!-- gui -->
 **Dream Working**, in Magic Outside the Lab under Raw Vis, rolls one of
 five things and writes it in their Diary.
-<!-- /gui -->
 
 - **A spell in the dream.** Every spell is Imaginem there. They cast with
   their Technique and Imaginem whatever the effect's Form, using that
@@ -1490,14 +1249,8 @@ stands for 1 pawn, up to a lion for 6. A beast created or altered by magic
 is never acceptable. The deity must cooperate, since forcing the spirit
 with Hermetic Synthemata spoils the altar (Errata p. 51).
 
-<!-- tui -->
-**Hermetic Sacrifice**, in More (`m`) on their record or Known Spells,
-takes one of the magus's known Rituals, or a level typed.
-<!-- /tui -->
-<!-- gui -->
 **Hermetic Sacrifice**, in Magic Outside the Lab under Raw Vis, takes one
 of the magus's known Rituals, or a level typed.
-<!-- /gui -->
 
 It shows the vis still needed: a pawn a magnitude, halved with Mercurian
 Magic and a third more with Waster of Vis, less the sacrifice, never below
@@ -1527,15 +1280,9 @@ Neither book says they're one Reputation. Merging them is the app's
 reading, and it lets workshop seasons raise a score that Art & Academe
 raises by an artist's own deeds only.
 
-<!-- tui -->
-More (`m`) offers **An Artist's Career**, which rolls or records what
-happens between the artist's seasons.
-<!-- /tui -->
-<!-- gui -->
 **An Artist's Career**, in A Season's Work under This Season on the
 Planning chapter, rolls or records what happens between the artist's
 seasons.
-<!-- /gui -->
 
 Each is written in the artist's Diary.
 
@@ -1578,15 +1325,9 @@ A muse's bond gives 1 Warping Point a year, or 3 for a major muse.
 ## A Scholar's Career
 <!-- help: scholar-career -->
 
-<!-- tui -->
-More (`m`) offers **A Scholar's Career**, which rolls or records a
-scholar's steps between their seasons.
-<!-- /tui -->
-<!-- gui -->
 **A Scholar's Career**, in A Season's Work under This Season on the
 Planning chapter, rolls or records a scholar's steps between their
 seasons.
-<!-- /gui -->
 
 Each is written in the scholar's Diary.
 
@@ -1622,18 +1363,12 @@ Each is written in the scholar's Diary.
 ## Byzantine Customs
 <!-- help: theban-customs -->
 
-<!-- tui -->
-With The Sundered Eagle in play, More (`m`) on a person's record offers the
-Theban Tribunal's customs.
-<!-- /tui -->
-<!-- gui -->
 With The Sundered Eagle in play, the Theban Tribunal's customs are spread
 by what they are. Hermetic Letter and Invoke a Broken Oath are in the
 [Deeds chapter](help:tab-deeds) under Tribunal & Order. Make Greek Fire,
 which takes a season, is in A Season's Work on the Planning chapter. Paint
 an Icon, Venerate an Icon and A Mother's Curse are in the Religion
 chapter's Faith.
-<!-- /gui -->
 
 - **Hermetic Letter**: a letter in the Theban magi's rhetorical style, a
   far-fetched tale of the writer's patron standing for their covenant and
@@ -1690,16 +1425,9 @@ chapter's Faith.
 ## Devotion and the Saints
 <!-- help: devotion -->
 
-<!-- tui -->
-More (`m`) in the Faith section of a Christian's
-[Religion tab](help:tab-religion) offers invoking the saints, and with The
-Church in play, Devotions and acts of piety:
-<!-- /tui -->
-<!-- gui -->
 The Faith section of a Christian's [Religion chapter](help:tab-religion)
 offers invoking the saints, and with The Church in play, Devotions and
 acts of piety:
-<!-- /gui -->
 
 - **Invoke a Saint**, with Realms of Power: The Divine, The Church, The
   Sundered Eagle, The Contested Isle or The Cradle and the Crescent in
@@ -1866,19 +1594,10 @@ Diary.
 ## Mystic Paths
 <!-- help: mystic-path -->
 
-<!-- tui -->
-More (`m`) in the Faith section of a Christian's
-[Religion tab](help:tab-religion) offers, with The Church in play, their
-**Mystic Path**. It's there once they're Pious and tied to the Divine, or
-already on a path. On that path it also offers **Spiritual Path** or
-**Monistic Revelation**.
-<!-- /tui -->
-<!-- gui -->
 The Faith section of a Christian's [Religion chapter](help:tab-religion)
 offers, with The Church in play, their **Mystic Path**. It's there once
 they're Pious and tied to the Divine, or already on a path. On that path
 it also offers **Spiritual Path** or **Monistic Revelation**.
-<!-- /gui -->
 
 - **Mystic Path** (The Church pp. 19-24): contemplative mysticism, the
   imitation of Christ, or monistic mysticism, the self lost in God. Only
@@ -1963,12 +1682,7 @@ it. The roll and what each Revelation needs are in
 Leading others to virtue, or tempering a Divine aura (Realms of Power: The
 Divine, Holy Influence and Tempers, pp. 38-41). It's offered to a
 Christian, Jew or Muslim of holy standing,
-<!-- tui -->
-in More on the character's sheet.
-<!-- /tui -->
-<!-- gui -->
 in the Faith section of [Religion](help:tab-religion).
-<!-- /gui -->
 Holy standing is clergy, a monk, True Faith, Temporal Influence,
 Inspirational, or Dominion Lore. A rabbi has it over their community
 (p. 125).
@@ -2036,14 +1750,8 @@ records the prayer.
 ## Font of Knowledge
 <!-- help: font-of-knowledge -->
 
-<!-- tui -->
-More (`m`) offers it on one with Font of Knowledge (DE p. 165; Antagonists
-p. 109).
-<!-- /tui -->
-<!-- gui -->
 It's in the [Deeds chapter](help:tab-deeds) under Insight, for one with
 Font of Knowledge (DE p. 165; Antagonists p. 109).
-<!-- /gui -->
 
 The roll is Intelligence + Font of Knowledge + stress die, against 6 + 3
 for each time they've drawn on it today, failures counted. Succeeding,
@@ -2056,14 +1764,8 @@ shows the chance, and the Diary the roll.
 ## Commanding Aura
 <!-- help: commanding-aura -->
 
-<!-- tui -->
-More (`m`) offers **Commanding Aura** on one with a Church office or crown
-(Biographical Detail), or the Commanding Aura Virtue.
-<!-- /tui -->
-<!-- gui -->
 **Commanding Aura** is beside Health's buttons, for one with a Church
 office or crown, or the Commanding Aura Virtue.
-<!-- /gui -->
 
 It shows the office's Magic Resistance, its Soak (a fifth of it), and an
 Aura of Rightful Authority to Voice range, Penetration 0 (DE pp. 74, 420).
@@ -2221,12 +1923,7 @@ In the Faerie Realm, a character with an unspent fable point may bargain with th
 ## Invest Time or Money
 <!-- help: merchant-investment -->
 
-<!-- tui -->
-**Invest Time or Money**, in More (`m`) on [This Season](help:section-char-season), records what a character does with surplus Labor Points or money (City & Guild Chapter Seven).
-<!-- /tui -->
-<!-- gui -->
 **Invest Time or Money**, in A Season's Work under This Season on the Planning chapter, opens a form for what a character does with surplus Labor Points or money (City & Guild Chapter Seven).
-<!-- /gui -->
 
 Anyone who works for Labor Points can **put money into the business**. The pounds come from the silver on Personal Gear, and buy Labor Points at the money table read the other way, 9 for a quarter of the year's income (p. 40; Errata p. 56). A trader can also invest (pp. 110-114). That's anyone with the Merchant, Merchant Adventurer, Factor, Capo, Partner or Redcap Virtue.
 
@@ -2249,12 +1946,7 @@ Investments that are time, not points, take a season, so plan it as a Merchant v
 ## Command the Beast
 <!-- help: command-beast -->
 
-<!-- tui -->
-On a tamed animal's sheet, **Command the Beast** in More (`m`) on its Personality Traits rolls a command.
-<!-- /tui -->
-<!-- gui -->
 On a tamed animal's sheet, **Command the Beast** beside its Personality Traits rolls a command.
-<!-- /gui -->
 Choose who gives it, with Animal Handling (Ride for a mount, Magic Lore for a tamed elemental), and the task. The roll is Presence + that Ability + a stress die against the task's Ease Factor:
 
 - none for something it has done many times
@@ -2355,12 +2047,7 @@ Don't list these here:
 - Parma Magica, the Aegis of the Hearth or a familiar's bond, which don't warp
 - an effect on something they live in rather than on them, such as a flying castle.
 
-<!-- tui -->
-`a` adds one, `e` edits the chosen one and `d` deletes it.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** act on the row last clicked.
-<!-- /gui -->
 **The Effect** at the foot of its form says what it will give.
 
 ## Place Aging Points
@@ -2374,12 +2061,7 @@ An aging roll of 10-12 gives an Aging Point in any Characteristic. A 13 or 22+ g
 - A character who survives a disease's Crisis gains an Aging Point in a fitting Characteristic, the storyguide's choice (Art & Academe p. 47).
 
 Until they're placed, the Aging section lists them. Advance Season asks for each one before it plays the next season, and Cancel leaves the date where it is.
-<!-- tui -->
-**Place Aging Points** is also in More (`m`) on the Aging section.
-<!-- /tui -->
-<!-- gui -->
 **Place Aging Points** is also on the Aging section, beside its Edit.
-<!-- /gui -->
 Each point counts toward Decrepitude. Once a Characteristic's Aging Points pass its score, it falls by one, as for an aging roll.
 
 An Aging Crisis takes the following season to recover from. An Unaging character isn't harmed by a Crisis that can't kill (DE p. 114). A leper also takes a Heavy Wound with every Crisis (DE p. 135). The Aging section warns at two points (DE p. 392):
@@ -2415,26 +2097,13 @@ With the **Art & Academe medicine** rule option (Saga Settings, with Art & Acade
 
 Every Ability the character has, in one list grouped by category.
 
-<!-- tui -->
-**You type:** each Ability's total XP and its Specialty. `a` picks a new
-Ability from the catalog; the picker shows the highlighted Ability's
-description under the list.
-<!-- /tui -->
-<!-- gui -->
 **You type:** each Ability's total XP and its Specialty. **Add** picks a
 new Ability from the catalog; the list shows the chosen Ability's
 description beside it.
-<!-- /gui -->
 A long Ability, such as Hex or Corpse Magic, shows its summary instead,
 and [Read in full](help:read-in-full) opens the whole of it.
-<!-- tui -->
-Press `m` for More and choose **Read in full**, or click the link at the
-foot of its details; in the Add list, press `F4`.
-<!-- /tui -->
-<!-- gui -->
 Click **Read in full** under its summary in the inspector, or under the
 preview in the Add list.
-<!-- /gui -->
 
 The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Category** (General, Academic, Arcane, Martial, Supernatural or Hedge Art, in the book's order) and **Book**. A familiar's Add list, and the one that chooses a specialist's Ability for a new covenant, have the same two. It offers Abilities from books in play and not hidden in this saga; **Show everything** (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
 
@@ -2454,45 +2123,24 @@ Some Abilities' details give their rules:
 - **Guile** gives the Disguise roll and talking in disguise (see [Disguise Roll](help:disguise-roll)).
 - **Persona** counts its identities, one a point, with the roll to take one or return and each persona's Reputation (see [Covers](help:section-char-covers)). It also says how the change shows to magic. That's a Muto Corpus 10 effect, a magnitude less each sunrise or sunset, and level 5 x Persona to other magic (DE p. 169; Societates pp. 89-90).
 
-<!-- gui -->
 Each Ability has a mark beside its name, cut like the Art symbols: a dark block with a light figure, such as a quill for every Dead Language or a shield for Parma Magica. The chosen Ability's mark is shown larger, with its engraved lines, in the panel beside the list.
 
 The hedge traditions' Arts and Abilities have marks of their own. Each rune of the Vitkir is its Elder Futhark letter, all cut at one size, and the gruagachan's are taken from the Pictish symbol stones. The other hedge books' powers, Methods and Arts have theirs too, from the faerie rites and Goetic Arts to the Amazons' Vowels and the Hunters' Arts. An Ability the app has no mark for shows its category's.
 
 The way to the next score is drawn as a gold line along a dotted rule, ending in a red lozenge as far as the XP reaches, with the XP over the next total after it.
-<!-- /gui -->
 
 With Art & Academe in play, a character can dispute with another
 (see [Disputatio](help:disputatio)).
 
-<!-- tui -->
-On one who holds a Goetic Art, More (`m`) offers [Ars Goetia](help:ars-goetia)
-from their record or their tradition's tab.
-<!-- /tui -->
-<!-- gui -->
 **Ars Goetia**, in the [Deeds chapter](help:tab-deeds) under The Infernal, works out a
 Goetic Art's total for one who holds one.
-<!-- /gui -->
 
-<!-- tui -->
-On a magus with a Mystery of spirit magic or theurgy, More (`m`) offers
-[Spirits and Names](help:spirits-and-names) from their record or Known Spells.
-<!-- /tui -->
-<!-- gui -->
 **Spirits and Names**, in **Magic Outside the Lab** under Raw Vis on the Hermetic Magic chapter, works out the
 figures of a Mystery of spirit magic or theurgy.
-<!-- /gui -->
 
-<!-- tui -->
-With Apprentices in play, on a Gifted character More (`m`) offers
-[Turbulence](help:turbulence). On an apprentice it also offers
-[The Gauntlet](help:gauntlet) and [Lose the Gift](help:lose-the-gift).
-<!-- /tui -->
-<!-- gui -->
 With Apprentices in play, **Turbulence** is in the [Deeds chapter](help:tab-deeds) under
 Apprenticeship for a Gifted character, and in A Season's Work on the Planning chapter.
 **The Gauntlet** and **Lose the Gift** are beside it for an apprentice.
-<!-- /gui -->
 
 **See also:** [Virtues & Flaws](help:tab-vf),
 [Planning](help:tab-planning), [How the app handles advancement](help:guide-advancement)
@@ -2500,14 +2148,8 @@ Apprenticeship for a Gifted character, and in A Season's Work on the Planning ch
 ## Disputatio
 <!-- help: disputatio -->
 
-<!-- tui -->
-More (`m`) > **Disputatio**, on a character's sheet with Art & Academe in
-play, stages a schoolmen's debate with another character.
-<!-- /tui -->
-<!-- gui -->
 **Disputatio**, in the [Deeds chapter](help:tab-deeds) under Scholarly with Art & Academe
 in play, stages a schoolmen's debate with another character.
-<!-- /gui -->
 Choose these:
 
 - who they dispute with
@@ -2607,31 +2249,18 @@ The total is Com + Music + Galdor Wisdom + the Song + the item's bonuses + the a
 ## A tradition's chapter
 <!-- help: tradition-chapter -->
 
-<!-- tui -->
-A character who belongs to a non-Hermetic tradition, such as the folk witches or the vitkir, has a tab named after the tradition's magic, such as Folk Witch Magic or Rune Magic, as a magus has Hermetic Magic.
-<!-- /tui -->
-<!-- gui -->
 A character who belongs to a non-Hermetic tradition, such as the folk witches or the vitkir, has a chapter named after the tradition's magic, such as Folk Witch Magic or Rune Magic, as a magus has Hermetic Magic.
-<!-- /gui -->
 It lists the tradition's Arts and Abilities the character has, grouped by the part they play: Techniques, Forms, Runes, then the tradition's other Abilities. These leave the character's Abilities while they belong to the tradition.
 
 A sahir's Sihr is usually of the Magic realm, and versions of the other realms exist (The Cradle and the Crescent, p. 47). One with the Sihr Ability chooses its realm on the **Traditions** form. Their summoning then reads the aura by that realm, for the total and the botch dice, and the Summoning rule says what that version changes in the bargain. The Solomonic arts stay Magic, since the book aligns only Sihr.
 
 A sahir may have another summoning art in place of Sihr: (Faerie) Summoning, as most yatus do, the Goetic Summoning or Elementalist Summoning. The Summoning rule lists each one they have, read by that art's realm. With **Yatu Magic**, all their magic counts as Magic or Faerie, whichever suits the aura best, for its total and its botch dice. An aligned Sihr may use its own realm too. They gain no Warping from living in Magic or Faerie auras (The Cradle and the Crescent, pp. 30-31).
 
-<!-- tui -->
-**You type:** `a` adds one of the tradition's Arts or Abilities, `e` sets
-its XP and Specialty, and `d` deletes it. More's **Traditions** (`m`, `t`)
-on the character chooses the traditions they belong to. Only those the
-saga offers are listed (see [Traditions Offered](help:section-traditions)).
-<!-- /tui -->
-<!-- gui -->
 **You type:** **Add** adds one of the tradition's Arts or Abilities,
 **Edit** sets its XP and Specialty, and **Delete** deletes it. The
 **Traditions** button in the Abilities chapter chooses the traditions the
 character belongs to. Only those the saga offers are listed (see
 [Traditions Offered](help:section-traditions)).
-<!-- /gui -->
 
 Ticking a tradition the character didn't belong to joins it. The Virtues and Social Status its members need are added, and a note says what was added. Leaving a tradition takes nothing away, and its Arts and Abilities move back among the character's Abilities.
 
@@ -2650,13 +2279,8 @@ The Goetic traditions (Witch-Hammers, Dread Host, Mulhidun, Witches of Thessaly,
 
 The spells, charms, rune scripts, rites and powers the character knows of the tradition, and the items they've made (amulets, chartae, fetishes, potions, tattoos, wondrous items). Each names the way of casting it uses, one of the tradition's in [Casting](help:tradition-casting). It also names its Arts, Ability or runes, its level and its Range, Duration and Target.
 
-<!-- tui -->
-**You type:** `a` adds one, `e` edits the chosen one, and `d` deletes it.
-<!-- /tui -->
-<!-- gui -->
 **You type:** **Add** adds one, **Edit** edits the chosen one, and
 **Delete** deletes it.
-<!-- /gui -->
 An item also keeps its charges or doses left, which you count down.
 
 **The app works out:** each one's Casting Score in the covenant's aura, and the die it needs so that (Casting Score + die) / divisor reaches its level. Where the tradition casts up to 10 short, it also gives the die for a Fatigue level. A power whose magnitude is its Ability, such as a folk witch's, needs no die for a level. Cast against an Ease Factor, it shows the die that Ease Factor needs and the level the power counts as, 5 x the Ability (Hedge Magic RE p. 36). A stressed casting shows its botch dice. An item made by a Lab Total shows that Lab Total.
@@ -2846,13 +2470,8 @@ Add a member with Traditions, then plan Undergo an Initiation with the cult's Sc
 
 The beings bound to the character by the tradition, such as a folk witch's familiar, a gruagach's fetch, or any spirit, statue or beast the troupe binds. Each names the kind of bond, as the tradition's book gives it, and the Bestiary creature it is, if the saga has one. It also names the bonus its bond adds to the character's totals.
 
-<!-- tui -->
-**You type:** `a` adds one, `e` edits the chosen one, and `d` deletes it.
-<!-- /tui -->
-<!-- gui -->
 **You type:** **Add** adds one, **Edit** edits the chosen one, and
 **Delete** deletes it.
-<!-- /gui -->
 The bonus is typed in. A folk witch's familiar adds its Intelligence + its Folk Witch Magic Theory to the witch's Lab Totals.
 
 **The app works out:** the bonus, added to the tradition's casting totals or its Lab Totals, whichever the bond applies to. It shows in [Casting](help:tradition-casting), [Effects and Items](help:tradition-effects) and [Seasons](help:tradition-seasons). Below the list is each bond the tradition's book describes, with how it's made and what it gives.
@@ -2910,12 +2529,7 @@ The points the character keeps in each of the tradition's pools, for a tradition
 
 A Hyperborean hymnist's **Power levels** pool lists each hymn they hold. It shows the levels its score holds (15 a point), the levels their infused Powers already use, and the levels left. Their infused Powers are their effects on the Infuse a Power rule. The points you type are kept apart from these, for the extra levels bought with vis, a level a pawn (Ancient Magic p. 109).
 
-<!-- tui -->
-**You type:** `e` sets the points in each pool.
-<!-- /tui -->
-<!-- gui -->
 **You type:** **Edit** sets the points in each pool.
-<!-- /gui -->
 
 **Not yet:** filling or spending a pool for you. Set the points by hand.
 
@@ -2962,14 +2576,8 @@ The Cradle and the Crescent pp. 44-45.
 ## Virtues & Flaws
 <!-- help: tab-vf -->
 
-<!-- tui -->
-The character's Virtues and Flaws, side by side, with one details panel
-below both that shows the chosen one's effects and rules text.
-<!-- /tui -->
-<!-- gui -->
 The character's Virtues and Flaws, side by side, each a card. Clicking one
 shows its effects and rules text in the inspector.
-<!-- /gui -->
 
 **You type:** nothing. You pick each Virtue or Flaw from the catalog, and choose what it names from a list, such as Puissant's Ability, Affinity's Art or a Great Characteristic's Characteristic.
 
@@ -2982,44 +2590,21 @@ shows its effects and rules text in the inspector.
 <!-- help: section-vf-virtues -->
 
 The character's Virtues, each with its tier: Minor, Major or Free.
-<!-- tui -->
-`a` opens the catalog on its Virtues. `e` changes what the chosen one
-names, such as Puissant Magic Theory to Puissant Finesse, and it keeps its
-place in the list.
-<!-- /tui -->
-<!-- gui -->
 **Add** opens the catalog on its Virtues. **Edit** changes what the chosen
 one names, such as Puissant Magic Theory to Puissant Finesse, and it keeps its
 place in the list.
-<!-- /gui -->
-<!-- tui -->
-**Gain or Lose in Play**, in More, records a Virtue or Flaw that comes or
-goes during the saga, with how, in the Diary ([help](help:vf-change)).
-<!-- /tui -->
-<!-- gui -->
 **Gain or Lose in Play**, on the During the Saga strip under the Virtues
 and Flaws, records a Virtue or Flaw that comes or goes during the saga, with
 how, in the Diary ([help](help:vf-change)).
-<!-- /gui -->
 The choices are the ones Add offers. So a second Puissant Magic Theory is still refused, and a Great Characteristic can only move to a Characteristic at +3. Changing a Great or Poor Characteristic moves both scores. Great Intelligence to Great Stamina takes Intelligence down a point and Stamina up one, and the form says so before you save. A new choice counts from now on, and xp already earned stays where it is. To take a different Virtue, delete this one and add the other. A Virtue that names nothing has nothing to change.
 
 A Virtue or Flaw whose text runs past 750 characters, such as an Inner Mystery with its Initiation Script, shows its one-line summary beside the list instead of the whole text. [Read in full](help:read-in-full) opens all of it.
-<!-- tui -->
-Press `m` for More and choose **Read in full**, or click the link at the foot of its details.
-<!-- /tui -->
-<!-- gui -->
 Click **Read in full** under its summary in the inspector.
-<!-- /gui -->
 
 The Add list shows a long entry's summary too, and [Read in full](help:read-in-full) opens it before you take it.
 
 The Add list runs A to Z, with the [filters](help:workspace-keys) above it: **Type** (Virtue, Flaw, Quality or Inferiority), **Tier** (Minor, Major or Free), **Category** (General, Hermetic, Supernatural and the rest) and **Book**. Every picker of Virtues and Flaws has the same four, in character creation and during the saga alike. One printed under two categories, or in two books, is found under each. The Add list offers only what the character may take, from books in play.
-<!-- tui -->
-F3 lists the rest too,
-<!-- /tui -->
-<!-- gui -->
 **Show everything** lists the rest too,
-<!-- /gui -->
 each marked with why, such as "(book not in play)" or "(needs The Gift)". A Virtue the rules don't allow can still be taken this way, as the troupe decides.
 
 Choosing a Mythic Companion's status Virtue, or a magus's House Virtue where the House offers a choice, uses the same list and filters. It offers what is from books in play and not hidden in this saga, and Show everything (`F3`) lists the rest, marked "(book not in play)" or "(hidden in this saga)".
@@ -3043,31 +2628,17 @@ A Faerie God's blood may name its Olympian. Choose "Faerie God: Zeus", or Hera, 
 <!-- help: section-vf-flaws -->
 
 The character's Flaws, each with its tier. The section title shows the points they come to.
-<!-- tui -->
-Like Virtues, Flaws can be added, changed and deleted. `a` opens the catalog
-on its Flaws, and `e` changes what the chosen one names, such as Poor
-Perception to Poor Dexterity.
-<!-- /tui -->
-<!-- gui -->
 Like Virtues, Flaws can be added, changed and deleted. **Add** opens the
 catalog on its Flaws, and **Edit** changes what the chosen one names, such
 as Poor Perception to Poor Dexterity.
-<!-- /gui -->
 
 ### Read in full
 <!-- help: read-in-full -->
 
 A long Virtue or Flaw, Ability, or covenant Boon or Hook, one whose text runs past 750 characters, shows only its summary beside the list and in the Add list. Read in full opens the whole entry to read: its name, its tier and type, its category, the summary, then all of its text, with its source at the foot. It changes nothing, and a player at a Remote seat can read it too.
-<!-- tui -->
-Choose the entry, then press `m` for More and choose **Read in full**, or click **Read in full** at the foot of its details. It opens on a page of its own that scrolls; `Esc` closes it.
-
-In the Add Virtue or Flaw, Add Ability or Add Boon or Hook list, highlight a long entry and press `F4`. `Esc` takes you back to the list, your search as you left it.
-<!-- /tui -->
-<!-- gui -->
 Choose the entry's card or row, then click **Read in full** under its summary in the inspector. It opens on vellum in a window of its own, as a Handout does; **Close** closes it.
 
 In the Add Virtue or Flaw, Add Ability or Add Boon or Hook list, highlight a long entry and click **Read in full** under its preview. **Close** takes you back to the list, your search as you left it.
-<!-- /gui -->
 
 A Virtue or Flaw's text can have paragraphs (a blank line between them), \*\*bold\*\* and \*italic\*, lists (lines starting `- `) and tables, as a House Rules entry's can. A table is drawn only on the Read in full page, so an entry with one always opens there, however short it is. Write it with bars between its cells and a rule of dashes under its header:
 
@@ -3098,14 +2669,8 @@ Each row shows the power's Initiative, Fatigue and Penetration. Under the list a
 - a Personal Power neither Personal nor constant.
 
 Adding or editing a power, **The Power** at the foot of the form says what it costs and what its Virtue has left.
-<!-- tui -->
-`a` adds a power, `e` edits the chosen one and `d` deletes it. Choosing
-one shows it in the panel below.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** act on the powers. Click one to read it
 in full.
-<!-- /gui -->
 
 Conciatta's breakthroughs (Legends of Hermes pp. 14-16) are Hermetic Virtues gained by research or integration.
 
@@ -3116,13 +2681,6 @@ Conciatta's breakthroughs (Legends of Hermes pp. 14-16) are Hermetic Virtues gai
 ## Hermetic Magic
 <!-- help: tab-hermetic -->
 
-<!-- tui -->
-A magus's Arts, what they can cast, their raw vis and the spells they know,
-with their research goals on the [Research tab](help:tab-research). Only a
-magus has this tab. The line at the top names the magus's Talisman, how far
-it's opened and its attunements.
-<!-- /tui -->
-<!-- gui -->
 A magus's Arts, what they can cast, their raw vis, the spells they know and
 their research. Only a magus has this chapter.
 
@@ -3132,24 +2690,15 @@ and the aura their casting counts there. Its button sets it
 Raw Vis, holds the rest of what they can do with their magic. That's Craft by
 Magic and Certamen, and Cast in a Lacuna, Spirits and Names, Dream Working,
 Hermetic Sacrifice and Open a Tunnel when they can use them.
-<!-- /gui -->
 
 **You type:** the Arts' XP, the raw vis and each spell's Mastery.
 
 **The app works out:** the Art scores, Casting Scores, Magic Resistance,
 Penetration and Certamen totals.
-<!-- gui -->
 The Certamen totals are under the Casting Scores.
-<!-- /gui -->
 
-<!-- tui -->
-**Certamen**, in More on Known Spells, plays a duel with another magus of
-the saga (see [Certamen](help:certamen-duel)).
-<!-- /tui -->
-<!-- gui -->
 **Certamen**, in Magic Outside the Lab, plays a duel with another magus of
 the saga (see [Certamen](help:certamen-duel)).
-<!-- /gui -->
 
 The casting notes end with **craft magic**. Rego craft, shaping raw materials, is Perception + Finesse. Creo craft, making the thing, is Intelligence + Finesse. Each adds a stress die, against the Ease Factors for Creating and Crafting Objects (DE pp. 306-308).
 
@@ -3159,28 +2708,17 @@ The casting notes end with **craft magic**. Rego craft, shaping raw materials, i
 ### Magical Arts
 <!-- help: section-arts -->
 
-<!-- tui -->
-The five Techniques and ten Forms, each with its score and XP. `e` edits
-every Art at once.
-<!-- /tui -->
-<!-- gui -->
 The five Techniques and ten Forms, side by side, each with its symbol,
 score and XP. Clicking an Art shows it in the inspector. The section's
 **Edit** button edits every Art at once.
-<!-- /gui -->
 You type the XP and the app works out the score (Ars Magica Definitive Edition, Chapter 3: Characters, Advancement Table). It's shown beside the XP as you type, with the total XP the next score needs (Next at). A fixed bonus from a Virtue, such as Puissant, shows the score used in brackets.
 
 ### Casting Scores
 <!-- help: section-casting -->
 
 The Casting Score for every pair of Technique and Form is worked out, not typed, from the Arts, Stamina and the aura of the magus's covenant (Ars Magica Definitive Edition, Chapter 7: Hermetic Magic).
-<!-- tui -->
-The lines below it give Magic Resistance, Penetration and the Certamen totals.
-<!-- /tui -->
-<!-- gui -->
 It's drawn as a grid with the Forms across and the Techniques down. Clicking
 a cell shows how its score is made up.
-<!-- /gui -->
 It changes as the Arts, Characteristics or covenant change. The Virtues and Flaws that change it are counted, and named where they apply:
 
 - words and gestures, such as Mute, Quiet Magic, Deft Form, and Afflicted Tongue's -2 to a spell spoken aloud
@@ -3329,29 +2867,13 @@ A holder of a **Secret of the Grigori** has a note of its three Arts. Their vis 
 <!-- help: section-raw-vis-hermetic -->
 
 The pawns of raw vis the magus holds, by Art. It's the same pool as the Raw Vis section in [Inventory](help:section-raw-vis-inventory).
-<!-- tui -->
-[Give](help:give) in More (`m`) gives vis to a covenant, laboratory or
-another magus, and both sides' Diaries record it.
-<!-- /tui -->
-<!-- gui -->
 **Give**, beside Add, Edit and Delete, gives the chosen Art's vis to a
 covenant, laboratory or another magus ([Give](help:give)). Both sides'
 Diaries record it.
-<!-- /gui -->
 
 ### Known Spells
 <!-- help: section-known-spells -->
 
-<!-- tui -->
-The spells the magus knows, chosen with `a` from the spell catalog and the
-saga's own spells. The picker shows the highlighted spell's details under
-the list, description included, so you can compare spells before choosing.
-`e` edits the spell's Mastery score and XP, its Mastery Abilities and
-**Favourite** (shown on the [cast at a glance](help:cast-glance)). The
-details panel shows the spell and what the magus casts it at. Share Spell
-in More (`m`) makes a spell the magus invented available to the whole saga.
-<!-- /tui -->
-<!-- gui -->
 The spells the magus knows, chosen with **Add** from the spell catalog and
 the saga's own spells. The list shows the chosen spell's details beside it,
 description included, so you can compare spells before choosing. **Edit**
@@ -3362,15 +2884,11 @@ at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the
 whole saga. The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
-<!-- /gui -->
 Once shared, a spell stays shared.
 
 The filter bar above the list searches the spells' names and
 descriptions, and offers the same filters as the picker below:
 **Technique**, **Form**, **Level**, **Type** and **Book**.
-<!-- tui -->
-`/` moves to the search box.
-<!-- /tui -->
 **Clear filters** sets them all back to any, and the count beside it says
 how many spells are listed. The filters, not the search, are kept on this
 computer for every character's Known Spells, and come back the next time
@@ -3390,12 +2908,7 @@ one level (DE p. 314), so Level filters it by that level; one known at no
 recorded level is listed only while Level is open.
 It offers only spells from books in play that the magus doesn't know
 yet, and a spell is never learnt twice.
-<!-- tui -->
-F3 lists the spells of books out of play too,
-<!-- /tui -->
-<!-- gui -->
 **Show everything** lists the spells of books out of play too,
-<!-- /gui -->
 each marked "(book not in play)", when there are any. A spell the magus
 knows already is never listed.
 A spell already known from a book that goes out of play stays, marked "(not in play)".
@@ -3418,32 +2931,15 @@ Two Mastery abilities are read by name:
 - **Apotropaic Mastery** adds Mastery Score x Hierarchy to the level of effect of a spell on Infernal Might (pp. 122-123).
 - **Goetic Mastery** adds the fitting Goetic Art to a spirit spell's Casting Total, and Hierarchy x 5 to its Penetration against a demon (p. 124).
 
-<!-- tui -->
-More (`m`) here offers [Craft by Magic](help:craft-magic).
-<!-- /tui -->
-<!-- gui -->
 **Craft by Magic**, in **Magic Outside the Lab** under Raw Vis, works out a craft
 spell's Finesse roll ([Craft by Magic](help:craft-magic)).
-<!-- /gui -->
 
-<!-- tui -->
-With Houses of Hermes: Societates in play, More (`m`) here also offers
-[Cast in a Lacuna](help:cast-in-lacuna).
-<!-- /tui -->
-<!-- gui -->
 **Cast in a Lacuna**, in **Magic Outside the Lab** under Raw Vis (with
 Houses of Hermes: Societates in play), works out a spell cast in a city
 ([Cast in a Lacuna](help:cast-in-lacuna)).
-<!-- /gui -->
 
-<!-- tui -->
-With the saga option Learning cantations in play, More (`m`) here offers
-[Learn a Cantation](help:learn-cantation).
-<!-- /tui -->
-<!-- gui -->
 With the saga option Learning cantations in play, a button beside Known
 Spells offers [Learn a Cantation](help:learn-cantation).
-<!-- /gui -->
 
 ## Current Location
 <!-- help: whereabouts -->
@@ -3452,14 +2948,8 @@ A character's Casting Scores and Penetration, and their tradition's and
 Mysteries' totals, count the aura where they are. At home, that's their
 covenant's.
 
-<!-- tui -->
-**Current Location**, in More on Casting Scores, sets where they are now
-when away.
-<!-- /tui -->
-<!-- gui -->
 **Current Location**, the button at the top of the Hermetic Magic chapter
 under the line saying where they are, sets where they are now when away.
-<!-- /gui -->
 Choose a place of the saga, whose aura and its kind are used, or somewhere
 else, with its aura and realm typed. A foreign realm's aura then counts as
 the realms' interactions say (DE pp. 410-411). A Magic magus's casting is
@@ -3480,15 +2970,9 @@ hospitality*, usually for a payment or a service (DE p. 381). Guests count
 their stays in seasons, and are charged for their quills, vellum and ink
 (Covenants pp. 96-98).
 
-<!-- tui -->
-**Stay as Guest**, in More on Casting Scores, makes the magus a guest of
-another covenant of the saga.
-<!-- /tui -->
-<!-- gui -->
 **Stay as Guest**, a button under Current Location at the top of the
 Hermetic Magic chapter, makes the magus a guest of another covenant of the
 saga.
-<!-- /gui -->
 
 - **Staying at**: the host, any covenant but their own. **Not a guest
   anywhere** ends the stay.
@@ -3613,14 +3097,8 @@ caster.
 ## Open a Tunnel
 <!-- help: open-tunnel -->
 
-<!-- tui -->
-**Open a Tunnel**, in More on a magus's Known Spells, is offered once they
-know a tunnel spell.
-<!-- /tui -->
-<!-- gui -->
 **Open a Tunnel**, in Magic Outside the Lab under Raw Vis, is offered once
 the magus knows a tunnel spell.
-<!-- /gui -->
 It works out a Wizard's War tunnel (Hermetic Projects pp. 78-81; DE pp.
 219, 372). Choose:
 
@@ -3733,14 +3211,8 @@ Houses of Hermes: Mystery Cults p. 119).
 ## Divination
 <!-- help: tmre-divination -->
 
-<!-- tui -->
-More on a Hermetic diviner's record (Divination & Augury, or Hermetic
-Dream Interpreter).
-<!-- /tui -->
-<!-- gui -->
 In the Deeds chapter under Insight, for a Hermetic diviner (Divination &
 Augury, or Hermetic Dream Interpreter).
-<!-- /gui -->
 A divination answers one question as a Momentary Intellego spell of any
 Form would. Its Ease Factor is that spell's level (The Mysteries Revised
 Edition pp. 59-60). It makes the Ease Factor or fails, since it isn't
@@ -3778,14 +3250,8 @@ point of a non-Magic aura. **Roll** rolls it and keeps it in the Diary.
 ## Astrology
 <!-- help: tmre-astrology -->
 
-<!-- tui -->
-More on the record of a magus with Planetary or Celestial Magic, a
-Periapt, or the Astrology method of divination.
-<!-- /tui -->
-<!-- gui -->
 In the Deeds chapter under Insight, for a magus with Planetary or
 Celestial Magic, a Periapt, or the Astrology method of divination.
-<!-- /gui -->
 Each reckoning is a roll of Intelligence + Artes Liberales (Astronomy),
 kept in the Diary.
 
@@ -3828,12 +3294,7 @@ least one pawn is still paid (p. 49).
 ## House Acclaim
 <!-- help: house-acclaim -->
 
-<!-- tui -->
-More on a magus's Reputations.
-<!-- /tui -->
-<!-- gui -->
 In the Deeds chapter, under Session & Reputation.
-<!-- /gui -->
 It's shown for a magus of House Bonisagus or House Flambeau, or anyone who
 already holds House Acclaim. It keeps the House's own Reputation, House
 Acclaim, which grows like an Ability: 5, 15, 30 and 50 points reach 1 to
@@ -3915,12 +3376,7 @@ once it's held, what it does.
 ## Reputation Roll
 <!-- help: reputation-roll -->
 
-<!-- tui -->
-More on a character's Reputations.
-<!-- /tui -->
-<!-- gui -->
 In the Deeds chapter, under Session & Reputation.
-<!-- /gui -->
 Has someone heard of one of the character's Reputations? A stress die +
 the Reputation's score (a bad one's size) must equal or beat the Ease
 Factor for where the listener is (DE pp. 28-29). The Reputation's type says
@@ -3943,14 +3399,8 @@ Diary.
 ## Gain or Lose in Play
 <!-- help: vf-change -->
 
-<!-- tui -->
-More on a character's Virtues or Flaws: a Virtue or Flaw that comes or
-goes during the saga, kept in the Diary with what happened.
-<!-- /tui -->
-<!-- gui -->
 The button on the During the Saga strip under a character's Virtues and
 Flaws, above Powers: a Virtue or Flaw that comes or goes during the saga.
-<!-- /gui -->
 Saving adds a Diary entry for the season. It says what changed, how it
 came about, the story you gave it and the rules it follows.
 
@@ -4119,13 +3569,7 @@ Enigmatic Wisdom of the old path's stations, which are listed as set
 aside. Rejoining, they regain them. Only the Primus keeps theirs on the
 Path of the Mirror (p. 58).
 
-<!-- tui -->
-e changes the path, the guide, a ghostly Primus's Presence and the path
-their head binding suits. m (More) offers Follow an Avenue.
-<!-- /tui -->
-<!-- gui -->
 Change Path and Follow an Avenue sit beside the title.
-<!-- /gui -->
 
 ### Stations
 <!-- help: section-char-criamon-stations -->
@@ -4203,19 +3647,12 @@ A magus's Arcane Discovery, which Houses of Hermes: True Lineages calls
 original research. It holds the goals they're working towards and every
 season spent on them (DE Chapter 8, Experimentation and Arcane
 Discovery).
-<!-- tui -->
-Only a magus has this tab. Choosing a goal shows where it stands and the
-odds of its next season. Choosing a season of the log shows its roll on
-the Extraordinary Results chart.
-<!-- /tui -->
-<!-- gui -->
 Only a magus has this chapter. Each goal is a card with the road of its
 research drawn under it. The steps behind it are filled in green, and the
 one it's on is ringed in red. Clicking a goal shows it in the inspector
 with the odds of its next season. Choosing a season of the log draws its
 roll on the Extraordinary Results chart below the log, with the band it
 landed in filled in.
-<!-- /gui -->
 
 **You type:** the research goals, and the points the storyguide sets for
 a secret target.
@@ -4365,13 +3802,7 @@ points and Warping it gave.
 <!-- help: tab-inventory -->
 
 What the character carries and owns: raw vis (magi only), Personal Gear,
-<!-- tui -->
-Enchanted Devices and Books. The three lists below Raw Vis share one
-details panel.
-<!-- /tui -->
-<!-- gui -->
 Enchanted Devices and Books. Clicking a row shows it in the inspector.
-<!-- /gui -->
 
 **You type:** each item of gear, each enchanted device and its effects,
 and each book.
@@ -4389,24 +3820,13 @@ turns into Encumbrance.
 The magus's raw vis, by Art. It's the same pool as Raw Vis on
 [Hermetic Magic](help:section-raw-vis-hermetic), so a change in one shows
 in both, and it's given away the same way.
-<!-- tui -->
-[Give](help:give) is in More (`m`).
-<!-- /tui -->
-<!-- gui -->
 **Give** is beside Add, Edit and Delete.
-<!-- /gui -->
 
 ### Personal Gear
 <!-- help: section-inventory -->
 
-<!-- tui -->
-The character's Weapons, Armor and Other Items, in one list. `a` asks
-which kind first, in a menu: `1` Weapon, `2` Armor, `3` Item.
-<!-- /tui -->
-<!-- gui -->
 The character's Weapons, Armor and Other Items, each kind in its own
 table. **Add** asks which kind first, in a menu dropped from the button.
-<!-- /gui -->
 Choosing a weapon shows its Initiative, Attack, Defence and Damage totals
 and the character's Soak, worked out from the weapon and the character (DE
 Chapter 11: Obstacles). A weapon typed in by hand rather than chosen from
@@ -4539,32 +3959,18 @@ only.
 
 The title also shows the character's silver, in pounds, when they have
 any. Type it in the character's details (Silver).
-<!-- tui -->
-[Give](help:give) in More hands the chosen gear to another character or
-the covenant, and **Give Silver** gives pounds from the purse.
-<!-- /tui -->
-<!-- gui -->
 **Give**, beside Add, Edit and Delete, hands the gear last clicked to
 another character or the covenant ([Give](help:give)). **Give Silver**
 gives pounds from the purse.
-<!-- /gui -->
 
 ### Enchanted Devices
 <!-- help: section-char-devices -->
 
 The enchanted devices the character holds, each followed by its effects.
-<!-- tui -->
-The magus's Talisman is one of them. More (`m`) offers Instill an Effect
-on a device that can take another effect, Use a Charge on a Charged Item,
-and Use an Effect on a finished effect of an invested device or lesser
-enchantment.
-<!-- /tui -->
-<!-- gui -->
 The magus's Talisman is one of them. Beside Add, Edit and Delete, the
 **Instill** button instills an effect in the chosen device when it can
 take another. **Use Charge** uses a charge of a Charged Item, and **Use**
 uses a finished effect once.
-<!-- /gui -->
 The device form's **Holder** may be "(none - unassigned)". The device then
 leaves this list and waits, held by nobody, in
 [the Custodia Mirabilium](help:custodia).
@@ -4632,12 +4038,7 @@ their Bond, their resistance and their resources. The Bond is the
 Personality Trait that ties them to you, with its score. The resistance is
 a number, "impressed" once the first roll is made, and "agent" once
 they're yours.
-<!-- tui -->
-The details panel shows the chosen one in full.
-<!-- /tui -->
-<!-- gui -->
 Clicking a row shows the chosen one in full in the inspector.
-<!-- /gui -->
 It lists the Agent Recruitment Table lines that set their starting
 resistance (p. 23):
 
@@ -4688,17 +4089,6 @@ Gathering news they hear anyway needs no roll (p. 24).
 **Resolving the task.** Once the agent takes it on, they make their own
 roll (see [Resolve the Task](help:agent-task-resolve)).
 
-<!-- tui -->
-`a` adds an agent, `e` edits the chosen one and `d` deletes them. More
-(`m`) offers:
-
-- **Impress**, only for one not yet impressed
-- **Spend Agency Experience**, for an impressed one while there's
-  experience to spend, or an agent's Bond
-- **Set a Task**, only for an agent with a Bond of +1
-- **Resolve the Task**, for any agent.
-<!-- /tui -->
-<!-- gui -->
 **Add**, **Edit** and **Delete** act on the agents. These act on the
 chosen one, and are greyed out where they can't:
 
@@ -4707,7 +4097,6 @@ chosen one, and are greyed out where they can't:
   experience to spend, or an agent's Bond
 - **Set a Task**, only for an agent with a Bond of +1
 - **Resolve the Task**, for any agent.
-<!-- /gui -->
 The agent form's **The Agent** shows the resistance your choices give
 them. Set a Task's **The Task** shows the Ease Factor, the persuasion
 total and the botch dice before you roll.
@@ -4790,12 +4179,7 @@ is. For a Christian, also their patron saint, their Devotions, their
 mystic path and the saints who have refused their invocations. Then their
 Pious trait, and a line on what their faith gives them.
 
-<!-- tui -->
-`e` edits their religion. `m` (More) offers what their faith lets them do:
-<!-- /tui -->
-<!-- gui -->
 Edit Religion sits beside the title, with what their faith lets them do:
-<!-- /gui -->
 
 - **A Christian:**
   - [Invoke a Saint](help:devotion), and Threaten a Saint once a saint has
@@ -4817,14 +4201,8 @@ Edit Religion sits beside the title, with what their faith lets them do:
   is in a magic spirit (a Spirit Votary, DE p. 58) or in faerie (Realms of
   Power: Faerie p. 134).
 
-<!-- tui -->
-A pagan's dealings with them are in More on their record: Ars Fabulosa, A
-Faerie Bargain and An Offer to Faerie.
-<!-- /tui -->
-<!-- gui -->
 A pagan's dealings with them are in the Deeds chapter under Dealings with
 Faerie: Ars Fabulosa, A Faerie Bargain and An Offer to Faerie.
-<!-- /gui -->
 
 ## Invoke Baraka
 <!-- help: baraka -->
@@ -4929,13 +4307,8 @@ The app warns, but never stops the ordination.
 - Excommunicated: shown while a guilty verdict of excommunication stands
   against them in the Canon Court.
 
-<!-- tui -->
-`e` edits Holy Orders. `m` (More) performs an exorcism, for a clergyman.
-<!-- /tui -->
-<!-- gui -->
 Edit Holy Orders sits beside the title, and Perform an Exorcism for a
 clergyman.
-<!-- /gui -->
 A clergyman is one in orders, or a Clerk, Priest, Senior Clergy or
 Mendicant Friar. A monk or nun who is Religious only isn't (p. 34).
 
@@ -5100,7 +4473,7 @@ Irregular cleric can't use Faith Points (p. 37), and the calculator warns.
 - Whether a botched examination bars them until a petition succeeds.
 
 ## Deeds
-<!-- help: tab-deeds; gui -->
+<!-- help: tab-deeds -->
 
 What the character can do in play that the saga's books bring, gathered in
 one chapter instead of as buttons on the sections they touch. Each action
@@ -5140,18 +4513,11 @@ chapter.
 ## Interests
 <!-- help: interests -->
 
-<!-- tui -->
-More (`m`) on a person's record offers **Interests**: a tick for each kind
-of deed the saga's books bring, with a line on what it is.
-<!-- /tui -->
-<!-- gui -->
 **Interests**, in a person's Manage chapter, opens a window of cards, one
 for each kind of deed.
-<!-- /gui -->
 The kinds are Knightly, Scholarly, Insight, Religion, Agents, Research,
 Hermetic Mysteries, Mystery Cults, Craft & Trade, Tribunal & Order,
 Dealings with Faerie, The Infernal, Apprenticeship and Covenfolk.
-<!-- gui -->
 A card says what the interest is and how many actions it adds in this
 saga, counting those whose book is in play. So one may read "2 actions, 4
 more with other books". Click a card to see it in the Inspector. It shows
@@ -5167,16 +4533,10 @@ leaves things as they were, and Keep Editing goes back to the window.
 A card whose books aren't in play is faded and its switch is locked. The
 character's choice is kept, so the interest comes back as you left it when
 a book arrives.
-<!-- /gui -->
 
 Turn off the ones the character won't take up, such as a magus's Knightly
 or a blacksmith's Scholarly, and their actions leave the sheet.
-<!-- tui -->
-More no longer offers them.
-<!-- /tui -->
-<!-- gui -->
 They leave the Deeds chapter's heading, A Season's Work and More alike.
-<!-- /gui -->
 Session & Reputation (End of Session and the Reputation rolls) is every
 character's and is always on.
 
@@ -5194,12 +4554,7 @@ the sheet. An agent on record, or research under way, keeps it on.
 Research and Hermetic Mysteries are for magi, so other characters don't
 see them.
 
-<!-- tui -->
-**A covenant has Interests too**, in More on its record.
-<!-- /tui -->
-<!-- gui -->
 **A covenant has Interests too**, on its own Manage chapter.
-<!-- /gui -->
 Its Creation Worksheet has a Review Interests step for them. **Manors**
 hides the covenant's Manors and **Ships** the Ships list on Possessions,
 for a covenant that will never take them up. A manor or a ship on record
@@ -5254,7 +4609,7 @@ update instead, applied in Winter.
 [How to plan and run a season](help:guide-seasons)
 
 ### A Season's Work
-<!-- help: section-char-season-work; gui -->
+<!-- help: section-char-season-work -->
 
 Below This Season on the Planning chapter: the season-long work the saga's
 books bring, each button beside a line saying what it does. These show
@@ -5269,7 +4624,7 @@ while their book is in play and they fit the character:
 - Philosophic Alchemy.
 
 This Season's own buttons keep to planning the season: Plan, Edit, Clear
-and copying. The terminal offers the same in More on This Season.
+and copying.
 
 **See also:** [Deeds](help:tab-deeds), [Planning](help:tab-planning)
 
@@ -5277,14 +4632,8 @@ and copying. The terminal offers the same in More on This Season.
 <!-- help: section-char-season -->
 
 The plan for the current season, named in the title, and what it gives.
-<!-- tui -->
-`a` or `e` plans the season or changes the plan, and `d` clears the plan
-after asking.
-<!-- /tui -->
-<!-- gui -->
 **Plan** plans the season, **Edit** changes the plan, and **Clear** clears
 it after asking.
-<!-- /gui -->
 Some results, such as a die roll, are only settled when the season is
 applied. Below the plan it lists what the character carries from season
 to season:
@@ -5296,13 +4645,8 @@ to season:
 - the past Ordeals still lowering an Initiation's Target (see
   [How to initiate a character into a Mystery](help:guide-initiation)).
 
-<!-- tui -->
-For a grog, `e` sets up the yearly update (Grogs, Chapter 5).
-<!-- /tui -->
-<!-- gui -->
 For a grog, **Yearly Update** sets up the yearly update (Grogs, Chapter
 5).
-<!-- /gui -->
 
 Below the Labor Points line it says what they're worth in money to the
 business. 9 Labor Points are about a quarter of a year's income (City &
@@ -5330,14 +4674,8 @@ too:
 - a brokered marriage's Social Contacts
 - a charity, and the crowd it can call.
 
-<!-- tui -->
-More (`m`) here offers **Labor Points from a Story** and, for a trader or
-anyone with Labor Points, **Invest Time or Money**.
-<!-- /tui -->
-<!-- gui -->
 **Labor Points from a Story** and **Invest Time or Money** sit beside
 Plan, Edit and Clear.
-<!-- /gui -->
 
 [Turbulence](help:turbulence) is offered here too, for an apprentice
 assisting in a stressful laboratory season.
@@ -5412,14 +4750,8 @@ Asks for another Player's character to teach. A student's plan to be
 taught by a character their Player doesn't play or steward becomes an
 ask. The student's This Season says "Waiting for Bruno to teach Latin",
 and storyguides see it on [Needs You](help:section-attention).
-<!-- tui -->
-The teacher's Player sees it in the teacher's **Teaching Requests**, in
-More on This Season.
-<!-- /tui -->
-<!-- gui -->
 The teacher's Player sees it on The Troupe, and in the teacher's
 **Teaching Requests** on This Season.
-<!-- /gui -->
 
 **You type:** on the teacher, choose the ask, then **Accept** or
 **Decline**. Accept plans both seasons, so the student is taught and the
@@ -5433,17 +4765,10 @@ The three seasons after this one, named in the title, each with what's
 planned for it or "nothing planned". With This Season above it, a
 character can be planned a full year ahead. When the season is advanced,
 the next one becomes This Season and another joins the list.
-<!-- tui -->
-Highlight a season to see its plan and what it will give under the list.
-`e` plans it or changes its plan, `a` plans the first season with nothing
-planned, and `d` clears the highlighted season's plan after asking.
-<!-- /tui -->
-<!-- gui -->
 Click a season to see its plan and what it will give under the list.
 **Edit** plans it or changes its plan, **Plan** plans the first season
 with nothing planned, and **Clear** clears the chosen season's plan after
 asking.
-<!-- /gui -->
 What a season ahead will give is worked out from the character as the
 seasons planned before it will leave them. The xp, books read, vis spent
 and lab work of the earlier seasons all count, and the details say so
@@ -5459,32 +4784,15 @@ Lab work in a season ahead is planned on the laboratory's Planning, as for
 this season. A grog has no Seasons Ahead, since their yearly update covers
 the year.
 
-### Calendar
-<!-- help: section-char-calendar; tui -->
-
-The character's seasons as a calendar: a line per year, newest first, from
-three years ago to the last season planned, with Spring, Summer, Autumn
-and Winter across. A season already played shows its Diary entry's
-activity. A planned one is in italics, with what it's expected to give on
-the line under it, worked out as the Seasons Ahead are. That's the score
-it leaves ("Ignem 7 (+15 xp)"), "8/15 points" or "die not rolled". The
-current season is in bold. The calendar only shows. Plan or change a
-season in This Season or Seasons Ahead above it.
-
 ## Diary
 <!-- help: tab-diary -->
 
-<!-- tui -->
-A record of the character's seasons, in one list with a details panel.
-<!-- /tui -->
-<!-- gui -->
 A record of the character's seasons. Seasons at the top is a calendar, a
 row per year, of what the character did each season and plans to do. A
 planned season has a dashed outline, and also says what it's expected to
 give, worked out as for the [Seasons Ahead](help:section-char-ahead).
 Clicking one shows it in the inspector. The Diary below lists the
 entries.
-<!-- /gui -->
 
 **You type:** entries of your own, with a year, season, activity and
 notes. You can also edit or delete any entry.

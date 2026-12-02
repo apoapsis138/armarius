@@ -1,5 +1,4 @@
-"""The desktop Help page: the same help pages the terminal's Help shows
-(help_text.py), opened with ? or F1 or the top bar's Help on the help for the
+"""The Help page: the help pages (help_text.py), opened with ? or F1 or the top bar's Help on the help for the
 page on show.
 
 The topics are listed on the left under THIS PAGE, REFERENCE, HOW-TO
@@ -47,7 +46,8 @@ from .style.pieces import data_font, serif
 from .style.tokens import DATA, VALUE, L, M, S
 from .themes import Palette
 
-#: The list's group headings, as the terminal's Help names them.
+#: The list's heading for the topics of the page on show, as
+#: help_text.contents names it.
 _HERE_HEADING = "THIS SCREEN"
 #: An entry's topic id, on its list item.
 _TOPIC = Qt.ItemDataRole.UserRole
@@ -106,7 +106,7 @@ class HelpPage(QWidget):
     ) -> None:
         super().__init__()
         self.p = p
-        self.book = ht.book(ht.GUI)
+        self.book = ht.book()
         self.here = here
         self.places = places or {}
         self.go = go

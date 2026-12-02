@@ -3,35 +3,19 @@
 
 The familiar sheet holds a magus's familiar, a magical creature bound to
 them (DE Chapter 8: Laboratory, Familiars).
-<!-- tui -->
-A magus has one familiar at a time, bound with Bind Familiar in New (`n`).
-<!-- /tui -->
-<!-- gui -->
 A magus has one familiar at a time. Bind it with the **Bind Familiar** card
 on the magus's sheet, or the **Bind Familiar** button beside Planning in
 their laboratory's Seasons chapter.
-<!-- /gui -->
 Binding gives both the magus and the familiar the True Friend Virtue and a
 Loyal (Partner) +3 Personality Trait. A familiar made **Bound already** gets
 them at once, any other when the binding season is played (DE p. 267).
 
-<!-- tui -->
-To remove a familiar, press `d` on its tree node or its Familiar Info panel.
-<!-- /tui -->
-<!-- gui -->
 To remove a familiar, use **Delete** in its page's **Manage** chapter.
-<!-- /gui -->
 After you confirm, it's deleted and the bond is broken. The magus loses the
 True Friend Virtue and Loyal (Partner) Trait the bond gave them, and any
 planned seasons of binding or empowering it. The magus's sheet is shown
 afterwards.
 
-<!-- tui -->
-The Familiar Info panel stays above the tabs whichever tab is open, and the
-tabs open with `1` to `5`. On a tab with a list, the details panel at the
-bottom shows the chosen row, including the rules text of a Virtue or Flaw.
-<!-- /tui -->
-<!-- gui -->
 The header and the Characteristic cards under it stay on the page whichever
 chapter is open. The header shows the familiar's name, its magus, its Size,
 Wound Multiplier, Base Soak, Magic Resistance and Magic Might. It lines up
@@ -57,7 +41,6 @@ Per, Str and so on).
 
 Clicking a row or card shows it in the inspector on the right, including
 the rules text of a Virtue or Flaw.
-<!-- /gui -->
 Most of a familiar's figures are typed in as the rules give them, rather
 than worked out by the app.
 
@@ -66,44 +49,25 @@ than worked out by the app.
 ### Familiar Info
 <!-- help: section-fam-info -->
 
-<!-- tui -->
-The familiar's Magus Partner, set when it was bound, and what you type with
-`e`:
-<!-- /tui -->
-<!-- gui -->
 The familiar's Magus Partner, set when it was bound, and what you type with
 the header's **Edit** button:
-<!-- /gui -->
 
 - its name and Species / Description
 - the season and year it was bound
 - its Magic Might Score and current Might Pool
 - its Size and Wound Multiplier
 
-<!-- gui -->
 The seal in the header shows the Magic Might. Its Characteristics, Base
 Soak and Magic Resistance have their own button (see
 [Characteristics](help:tab-fam-characteristics)).
-<!-- /gui -->
 
 ## Identity & Cords
 <!-- help: tab-fam-identity -->
 
-<!-- tui -->
-The bond between familiar and magus, and who the familiar is: its Virtues
-and Flaws, Personality Traits and Reputations.
-
-**You type:** all of it but the Virtues and Flaws, picked from the catalog.
-
-**The app works out:** each Cord's point cost, and the Virtues' and Flaws'
-points.
-<!-- /tui -->
-<!-- gui -->
 The bond between familiar and magus, its three Cords, each a card in its
 metal, and the familiar's Personality Traits and Reputations.
 
 **You type:** all of these. **The app works out:** each Cord's point cost.
-<!-- /gui -->
 
 **See also:** [Abilities](help:tab-fam-abilities),
 [Bond Powers](help:tab-fam-powers),
@@ -114,12 +78,7 @@ metal, and the familiar's Personality Traits and Reputations.
 
 The binding's Arts, its initial Lab Total, the target binding level and the
 vis spent on it, then the Golden, Silver and Bronze Cords with what each one
-<!-- tui -->
-does. You type all of these with `e`.
-<!-- /tui -->
-<!-- gui -->
 does. You type all of these with the **Edit** button beside The Bond.
-<!-- /gui -->
 The app works out each Cord's point cost from its score (DE Chapter 8:
 Laboratory, Familiars).
 
@@ -148,20 +107,6 @@ Leave the die blank to roll it. The result is shown, not kept.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
 
-### Virtues
-<!-- help: section-fam-vf-virtues; tui -->
-
-The familiar's Virtues, each with its tier, and their points in the title.
-`a` and `e` work as on a character's [Virtues](help:section-vf-virtues),
-and a long one shows its summary with [Read in full](help:read-in-full) in
-More (`m`). In the Add list, `F4` reads the highlighted long entry in full.
-
-### Flaws
-<!-- help: section-fam-vf-flaws; tui -->
-
-The familiar's Flaws, each with its tier, and their points in the title.
-`a` and `e` work as on a character's [Flaws](help:section-vf-flaws).
-
 ### Personality Traits
 <!-- help: section-fam-personality-traits -->
 
@@ -177,7 +122,7 @@ The familiar's Reputations, typed as a character's
 [Reputations](help:section-reputations) are.
 
 ## Virtues & Flaws
-<!-- help: tab-fam-vf; gui -->
+<!-- help: tab-fam-vf -->
 
 The familiar's Virtues and Flaws, side by side, each a card. Clicking one
 shows its effects and rules text in the inspector; a long one shows its
@@ -191,38 +136,20 @@ out:** each side's points, in the section titles.
 [How to bind and keep a familiar](help:guide-familiars)
 
 ### Virtues
-<!-- help: section-fam-vf-virtues; gui -->
+<!-- help: section-fam-vf-virtues -->
 
 The familiar's Virtues, each with its tier, and their points in the title.
 **Add** and **Edit** work as on a character's
 [Virtues](help:section-vf-virtues).
 
 ### Flaws
-<!-- help: section-fam-vf-flaws; gui -->
+<!-- help: section-fam-vf-flaws -->
 
 The familiar's Flaws, each with its tier, and their points in the title.
 **Add** and **Edit** work as on a character's [Flaws](help:section-vf-flaws).
 
 ## Characteristics
-<!-- help: tab-fam-characteristics; tui -->
-
-The familiar's Characteristics and its defences.
-
-**You type:** the eight Characteristics, the Base Soak and the Magic
-Resistance.
-
-**The app works out:** nothing here.
-
-**See also:** [Combat & Health tab](help:tab-fam-combat)
-
-### The scores
-<!-- help: section-fam-characteristics -->
-
-The eight Characteristics, with Base Soak and Magic Resistance below them.
-`e` edits all ten figures in one form.
-
-## Characteristics
-<!-- help: tab-fam-characteristics; gui -->
+<!-- help: tab-fam-characteristics -->
 
 The familiar's eight Characteristics, as cards, and its defences, Base
 Soak and Magic Resistance, in the header. The cards' **Characteristics** button, at
@@ -256,27 +183,12 @@ How hurt and tired the familiar is, and how it fights.
 Soak and penalties aren't calculated. The penalty of each wound level is
 shown beside it as a reminder.
 
-<!-- tui -->
-**See also:** [Characteristics tab](help:tab-fam-characteristics),
-[Health](help:section-char-health)
-<!-- /tui -->
-<!-- gui -->
 **See also:** [Characteristics](help:tab-fam-characteristics),
 [Health](help:section-char-health)
-<!-- /gui -->
 
 ### Health
 <!-- help: section-fam-health -->
 
-<!-- tui -->
-The familiar's Light, Medium and Heavy Wounds, whether it's Incapacitated
-or Dead, and its Fatigue Level. `e` edits the wounds. The Edit Fatigue
-button, or Edit Fatigue in More (`m`), sets the Fatigue Level.
-
-Unlike a character, the familiar has no Soak adjustment here. Its Base Soak
-is on the [Characteristics tab](help:tab-fam-characteristics).
-<!-- /tui -->
-<!-- gui -->
 The familiar's Light, Medium and Heavy Wounds, whether it's Incapacitated
 or Dead on the Damage Table for its Size, and its Fatigue Level. Click a
 Fatigue level to set the Fatigue Level to it at once, with no form. Click
@@ -292,34 +204,22 @@ so those wounds stay.
 Unlike a character, the familiar has no Soak adjustment here. Its Base Soak
 is typed in with the **Characteristics** button by the cards (see
 [Characteristics](help:tab-fam-characteristics)).
-<!-- /gui -->
 
 ### Natural Weapons & Attacks
 <!-- help: section-fam-natural-weapons -->
 
 The familiar's attacks, such as a beak or claws, each a weapon with its
 Initiative, Attack, Defence and Damage modifiers.
-<!-- tui -->
-Type them in with `a` or `e`. The details panel shows the chosen attack.
-<!-- /tui -->
-<!-- gui -->
 Type them in with **Add** or **Edit**. Clicking an attack shows it in the
 inspector.
-<!-- /gui -->
 
 ## Abilities
 <!-- help: tab-fam-abilities -->
 
 The familiar's Abilities, in one list grouped by category.
 
-<!-- tui -->
-**You type:** each Ability's total XP and its Specialty. `a` picks a new
-Ability from the catalog.
-<!-- /tui -->
-<!-- gui -->
 **You type:** each Ability's total XP and its Specialty. **Add** picks a
 new Ability from the catalog.
-<!-- /gui -->
 
 **The app works out:** the score and the XP the next score needs, as for a
 character's [Abilities](help:tab-abilities). The familiar shares its
@@ -331,14 +231,9 @@ as on a character's sheet.
 ## Bond Powers
 <!-- help: tab-fam-powers -->
 
-<!-- tui -->
-The powers the magus has given the bond, in one list with a details panel.
-<!-- /tui -->
-<!-- gui -->
 The powers the magus has given the bond, each a card with its Form's
 symbol, level, uses a day and Penetration. Clicking one shows it in the
 inspector.
-<!-- /gui -->
 
 **You type:** each power's name, level, Technique and Form, target and
 controller, uses per day, Penetration, vis spent and any cosmetic trait.

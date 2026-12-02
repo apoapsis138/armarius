@@ -1,8 +1,7 @@
 # The Atlas
-<!-- help: saga-atlas; gui -->
+<!-- help: saga-atlas -->
 
-The Atlas is a chapter of the saga's page, on the desktop only. It
-holds the saga's maps, each with a pin for the covenants, places,
+The Atlas is a chapter of the saga's page. It holds the saga's maps, each with a pin for the covenants, places,
 towns, lords and creatures on it. Pick a map from the list at the top
 right. The chapter opens on the one shown last.
 
@@ -38,7 +37,7 @@ seasons pass, even past a pin of its own.
 **See also:** [Maps](help:atlas-maps), [Pins](help:atlas-pins), [Scale and distance](help:atlas-scale), [How to add a map and place its records](help:guide-atlas)
 
 ### Maps
-<!-- help: atlas-maps; gui -->
+<!-- help: atlas-maps -->
 
 A map is a picture of a region: a PNG, WebP or JPEG you drew or
 exported, such as a map from a cartography program. It belongs to its
@@ -72,7 +71,7 @@ drawn larger. A record can have a pin on each.
   the pins then.
 
 ### The map form
-<!-- help: atlas-map-form; gui -->
+<!-- help: atlas-map-form -->
 
 - **Name**: the map's name, as the list shows it.
 - **Tribunal**: the Tribunal it belongs to. Leave it blank for the
@@ -85,7 +84,7 @@ drawn larger. A record can have a pin on each.
 - **Credit**: who drew it, and its licence, shown under the map.
 
 ### Pins
-<!-- help: atlas-pins; gui -->
+<!-- help: atlas-pins -->
 
 The pins belong to the saga. A Tribunal pack may bring its maps with a
 pin for each of its covenants and places (see
@@ -105,7 +104,7 @@ never moves them.
   shows on a map. It opens the Atlas on that map, with its pin ringed.
 
 ### Scale and distance
-<!-- help: atlas-scale; gui -->
+<!-- help: atlas-scale -->
 
 A drawn map is to no projection, so the Atlas measures it by its own
 scale bar.
@@ -126,19 +125,19 @@ scale bar.
   flies.
 
 ### Place on Map
-<!-- help: atlas-place; gui -->
+<!-- help: atlas-place -->
 
 The records that can be placed: every covenant, neighbour and creature
 with no pin of its own on this map. Search by name, or filter by kind.
 Once one is chosen, the line under the map says where to click.
 
 # How to add a map and place its records
-<!-- help: guide-atlas; gui -->
+<!-- help: guide-atlas -->
 
 You've drawn or exported a map of your saga's region, and you'd like its covenants and places pinned where they stand.
 
 ### Adding the map
-<!-- help: guide-atlas-map; gui -->
+<!-- help: guide-atlas-map -->
 
 1. **Export the map.** Save it as a PNG, WebP or JPEG from your drawing or cartography program. A map with a scale bar is best. No map drawn yet? Leave Picture blank in step 3. The Atlas draws a placeholder to pin on now, and you can add the picture later.
 2. **Start a new map.** Open the saga's page and its **The Atlas** chapter, and click **New Map**.
@@ -148,7 +147,7 @@ You've drawn or exported a map of your saga's region, and you'd like its covenan
 To use a better export later, click **Edit Map** and choose the new picture. The pins keep their places.
 
 ### Placing its records
-<!-- help: guide-atlas-place; gui -->
+<!-- help: guide-atlas-place -->
 
 1. **Choose a record.** Click **Place on Map**, and choose a covenant, neighbour or creature.
 2. **Pin it.** Click where it is on the map, and its pin appears there.
