@@ -185,29 +185,30 @@ class FilterBar(QWidget):
         layout = holder.layout()
         assert layout is not None
         clear_layout(layout)
-        chosen = self._chosen[each.name]
         layout.addWidget(
             chip_row(
                 f"{each.name}:",
                 [
-                    (
-                        words,
-                        v == chosen,
-                        lambda v=v: self._pick_chip(each, v),
+                    (words, lit, lambda v=v: self._pick_chip(each, v))
+                    for (words, v), lit in zip(
+                        values, self._lit(each, values), strict=True
                     )
-                    for words, v in values
                 ],
                 self.p,
             )
         )
+
+    def _lit(self, each: Facet, values: list[tuple[str, str]]) -> list[bool]:
+        """Whether each of `values` is `each`'s choice now, in order."""
+        chosen = self._chosen[each.name]
+        return [v == chosen for _words, v in values]
 
     def _light_chips(self, each: Facet) -> None:
         """Light `each`'s chips as its choice now stands, in place: the row
         is not drawn again, so the chip clicked keeps the focus (drawn
         again, the focus would fall to what follows the bar, a table whose
         first row would open)."""
-        chosen = self._chosen[each.name]
-        lit = [v == chosen for _words, v in self._chips[each]]
+        lit = self._lit(each, self._chips[each])
         relight_chips(self.controls[each.name], lit, self.p)
 
     def _pick_chip(self, each: Facet, value: str) -> None:
