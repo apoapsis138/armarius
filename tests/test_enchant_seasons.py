@@ -256,6 +256,28 @@ def test_a_lab_text_instils_an_effect_in_one_season():
     assert found == ["There's no experimenting while working from a Lab Text."]
 
 
+def test_a_lab_text_of_other_arts_is_no_use():
+    saga = _saga()
+    _device(saga, "staff").pawns_opened = 6
+    text = _text(saga, "staff", "fire", form="Aquam")
+    plan = _plan(
+        es.INSTIL, device_id="staff", effect_id="fire", vis_art="Creo", book_id=text.id
+    )
+    found, _ = _work(saga, plan)
+    assert found == ["Lab Text: Fire is Creo Aquam; Fire is Creo Ignem."]
+
+
+def test_enchanting_needs_its_device_and_effect():
+    saga = _saga()
+    assert _work(saga, _plan(es.INSTIL))[0] == [
+        "Choose the enchanted device (they're kept on the Inventory tabs)."
+    ]
+    _device(saga, "staff").pawns_opened = 6
+    assert _work(saga, _plan(es.INSTIL, device_id="staff", vis_art="Creo"))[0] == [
+        "Choose the effect (add it to the device on its Inventory tab)."
+    ]
+
+
 def test_an_effect_instilled_from_a_text_keeps_its_experimental_effects():
     saga = _saga()
     _device(saga, "staff").pawns_opened = 6

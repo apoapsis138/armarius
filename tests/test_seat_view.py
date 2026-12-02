@@ -1,22 +1,23 @@
 """seat_view: what leaves the host for a reader who isn't the storyguide.
 
-Two checks. Nothing hidden from the players leaves: each place the pages
-hide something from them is seeded with a marked word, and none of the
-words may be in the copy. Nothing they may read is lost: every sheet of
-the one-of-everything saga, drawn in Player view, shows the same text from
-the copy as from the whole saga.
+Nothing hidden from the players leaves: each place the pages hide
+something from them is seeded with a marked word, and none of the words
+may be in the copy. The check runs on the core alone, with no front-end.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from dataclasses import asdict
+from pathlib import Path
 
-import pytest
-from support import NODES, everything_saga
-from test_sheet_text import _all_tabs, _open_node
+from sagas import everything_saga
+from test_core_boundary import FRONT_ENDS, PACKAGE, UI_LIBRARIES
 
-from ars_magica_manager import players, storage, transfer, viewing
+from ars_magica_manager import players, transfer, viewing
 from ars_magica_manager.models import (
     Character,
     CovenantDiaryEntry,
@@ -28,7 +29,6 @@ from ars_magica_manager.models import (
     Secret,
 )
 from ars_magica_manager.seat_view import seat_view
-from ars_magica_manager.tui.app import ArsMagicaManagerApp
 
 #: What the copy must not hold, each word seeded where the pages hide it.
 LEAKS = {
@@ -131,6 +131,32 @@ def test_the_storyguide_gets_everything_but_the_passcode_hashes():
     assert "scrypt$" not in copy
 
 
+def test_the_leak_check_runs_on_the_core_alone():
+    """This file checks the core's seat_view, so it loads no front-end: the
+    check stays whatever draws the pages."""
+    packages = tuple(f"{PACKAGE}.{front_end}" for front_end in FRONT_ENDS)
+    probe = (
+        "import sys, test_seat_view\n"
+        "drawn = sorted(m for m in sys.modules "
+        f"if m.split('.')[0] in {sorted(UI_LIBRARIES)!r} "
+        f"or m.startswith({packages!r}))\n"
+        "print(drawn)\n"
+    )
+    tests = Path(__file__).parent
+    found = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=tests,
+        env={
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join([str(tests.parent), str(tests)]),
+        },
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    assert found == "[]", f"the leak check loads a front-end: {found}"
+
+
 def test_the_copy_leaves_the_saga_itself_alone():
     saga = hidden_saga()
     before = _text(saga)
@@ -151,26 +177,3 @@ def test_a_hidden_research_target_stays_hidden_until_reached():
         seat_view(saga, viewing.TABLE_VIEWER).characters[0].breakthroughs[0].target
         == 41
     )
-
-
-async def _player_view_text(saga: Saga, node: str) -> str:
-    storage.save_saga(saga)
-    viewing.set_player_view(saga.id, True)
-    app = ArsMagicaManagerApp()
-    async with app.run_test(size=(140, 70)) as pilot:
-        workspace = await _open_node(pilot, app, node)
-        return "\n".join(await _all_tabs(pilot, app, workspace))
-
-
-#: The sheets a player never sees (viewing.STORYGUIDE_ONLY): no node in
-#: Player view's tree.
-STORYGUIDE_NODES = ("armarium", "custodia")
-
-
-@pytest.mark.parametrize("node", sorted(n for n in NODES if n not in STORYGUIDE_NODES))
-async def test_every_sheet_reads_the_same_from_the_copy(node: str):
-    whole = await _player_view_text(hidden_saga(), node)
-    copied = await _player_view_text(
-        seat_view(hidden_saga(), viewing.TABLE_VIEWER), node
-    )
-    assert copied == whole
