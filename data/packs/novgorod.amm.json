@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.15.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "The Dragon and the Bear: the Novgorod Tribunal",
   "from_saga": "The Dragon and the Bear: the Novgorod Tribunal",
@@ -126,19 +126,25 @@
             "title": "Zashya Miyovna's secret",
             "text": "Zashya Miyovna has a daughter by a Rurikid prince, and her granddaughter is Nastassia Baramov of Thousand Caves.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "438e7bcad64a",
+            "part_of": []
           },
           {
             "title": "Vis at Three Lakes",
             "text": "Vis stores: 300 pawns (Animal 30, Aquam 30, Auram 20, Corpus 10, Creo 20, Herbam 45, Ignem 20, Imaginem 15, Intellego 10, Mentem 30, Muto 5, Perdo 10, Rego 5, Terram 40, Vim 10)\nVis: 50 pawns a year (Animal 5, Aquam 8, Auram 4, Corpus 4, Herbam 15, Mentem 4, Terram 10)",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "cd5b389d542e",
+            "part_of": []
           },
           {
             "title": "Library at Three Lakes",
             "text": "Library: spells of about 3,000 levels, most in InMe, ReMe and MuCo; Aegis 35. Summae: Animal L16 Q8, Herbam L18 Q8, Intellego L20 Q9, Mentem L23 Q9, Rego L19 Q10, the rest about L15 Q7. Mundane: Hermetic Law L6 Q7, travellers' tales, Nordic lore, maps of the north and the Baltic, merchant law, Russian chronicles and the Tribunal's records",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "c76e6d4ada21",
+            "part_of": []
           }
         ],
         "known": true,
@@ -256,13 +262,17 @@
             "title": "Vis at Thousand Caves",
             "text": "Vis stores: 150 pawns (Animal 25, Aquam 20, Auram 15, Corpus 10, Herbam 20, Imaginem 15, Intellego 5, Mentem 5, Terram 20, Vim 15)\nVis: 60 pawns a year (Animal 10, Aquam 5, Auram 6, Corpus 5, Herbam 7, Imaginem 5, Intellego 5, Mentem 5, Terram 6, Vim 6)",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "e06f6c28da39",
+            "part_of": []
           },
           {
             "title": "Library at Thousand Caves",
             "text": "Library: spells of about 1,200 levels (CrVi, InVi, MuVi; Malincka's aura spells, Nastassia's shapechanging, Nastassia's and Yakim's CrIg, Basyl's faerie CrIm and ReIm); Aegis 35. Summae of every Art at L5 Q5; Malincka's four tractatus (Vim Q5 and Q6, Intellego Q7 and Q5). Mundane: Legend Lore (Slavic) L8 Q6, Legend Lore (Greek) L5 Q5, Magic Theory L7 Q5; Volkhv ritual, folklore and magic; a copy of the Yannes Discourse",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "0884e89d6da6",
+            "part_of": []
           }
         ],
         "known": true,
@@ -380,19 +390,25 @@
             "title": "Miya Cossuri's great-granddaughter",
             "text": "Miya Cossuri does not know that Nastassia Baramov of Thousand Caves, whom the covenant loathes, is her own great-granddaughter.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "e61385b9697d",
+            "part_of": []
           },
           {
             "title": "Vis at Pripet Maior",
             "text": "Vis stores: 400 pawns (Animal 40, Aquam 50, Auram 10, Corpus 10, Creo 45, Herbam 5, Ignem 10, Imaginem 10, Intellego 15, Mentem 15, Muto 45, Perdo 25, Rego 10, Terram 40, Vim 25)\nVis: 30 pawns a year (Animal 3, Aquam 7, Creo 5, Herbam 7, Muto 5, Terram 3), once far more",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "d4b8964c4ffa",
+            "part_of": []
           },
           {
             "title": "Library at Pripet Maior",
             "text": "Library: spells of about 1,200 levels (MuCo; weather in CrAu, MuAu, ReAu; plants in CrHe, MuHe, ReHe); Aegis 40, its causeway tied to it. Summae: Animal L28 Q11, Corpus L24 Q9, Herbam L20 Q10, Muto L27 Q12; the rest damp and neglected, about L4 Q3. Mundane: over a hundred books of natural philosophy and the liberal arts, all spoilt",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "39a7084ba03c",
+            "part_of": []
           }
         ],
         "known": true,
@@ -510,13 +526,17 @@
             "title": "Vis at Leczyca",
             "text": "Vis stores: 200 pawns (Animal 5, Aquam 10, Auram 10, Corpus 15, Creo 10, Herbam 15, Ignem 15, Imaginem 5, Intellego 20, Mentem 15, Muto 5, Perdo 20, Rego 20, Terram 25, Vim 10)\nVis: 60 pawns a year (Auram 4, Corpus 6, Herbam 6, Ignem 6, Intellego 6, Mentem 6, Perdo 8, Rego 8, Terram 10)",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "94fd9c84232b",
+            "part_of": []
           },
           {
             "title": "Library at Leczyca",
             "text": "Library: spells of about 2,700 levels, mostly destructive and defensive (CrAu, CrIg, PeMe, MuMe, PeCo, MuCo, ReTe, PeTe); Aegis 30. Summae: Creo L17 Q6, Auram L19 Q9, Ignem L16 Q7, Mentem L20 Q10, Perdo L21 Q8, Terram L18 Q8, the rest about L12 Q6, with tractatus on its magi's specialties. Mundane: Civil and Canon Law L8 Q7, Polish chronicles and papal rulings on German-Polish disputes; the Yannes Discourse",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "247a109c195d",
+            "part_of": []
           }
         ],
         "known": true,
@@ -578,7 +598,7 @@
             "intrigue_aim": "",
             "intrigue_parma": true,
             "intrigue_blatant": false,
-            "id": "9926b8dfc396"
+            "id": "3cdd0842736b"
           },
           {
             "title": "Meddling with mundanes at Thousand Caves",
@@ -610,7 +630,7 @@
             "intrigue_aim": "",
             "intrigue_parma": true,
             "intrigue_blatant": false,
-            "id": "9d193ab6efbc"
+            "id": "2ef82167ffd1"
           },
           {
             "title": "Lelya Danichev's motion on the Volkhvy",
@@ -642,7 +662,7 @@
             "intrigue_aim": "",
             "intrigue_parma": true,
             "intrigue_blatant": false,
-            "id": "4d264c58e097"
+            "id": "15de7a716f07"
           }
         ],
         "rulings": [
@@ -651,21 +671,21 @@
             "year": 1039,
             "says": "The Tribunal's council has formal authority over the settlement of every new covenant in the Slavic lands. Pushed through after the fall of Grand Silesia, when the Rhine's first attempt to move the border was only narrowly defeated at Grand Tribunal; it has been used several times since to eject trespassing bands of foreign magi, and some now say it has slowed the Tribunal's growth.",
             "case_id": "",
-            "id": "105943f55260"
+            "id": "06fa2fd847a9"
           },
           {
             "title": "The Royal Embargo",
             "year": 1132,
             "says": "No member of the Tribunal may reveal himself to any member of the Russian royal house. Made after the death of Mstislav the Great, when every alliance with a prince had ended in disaster; Yury Beslav of Three Lakes shaped it. Later extended to the Polish royal house. Leczyca and Pavel Chedyav resent it.",
             "case_id": "",
-            "id": "ebd51df91711"
+            "id": "f0195b923a35"
           },
           {
             "title": "Leczyca's fine",
             "year": 1190,
             "says": "Leczyca was found guilty of serious breaches of the Royal Embargo for giving Silesian nobles magically gained word of German raids, and paid a heavy fine in vis. The book dates it about thirty years before 1220.",
             "case_id": "",
-            "id": "ed86e66b0b1d"
+            "id": "7d3273906cfa"
           }
         ],
         "treasury": [],
@@ -677,7 +697,7 @@
             "details": "With Princess Olga driving off the Volkhvy, a Byzantine expedition under Michael of Amastris tries to found a covenant in the Drevlianian lands. Two magi are lost in Arcadia, one is killed by Volkhvy and one stoned in Kiev.",
             "changes": [],
             "margin": "",
-            "id": "a775e3779c68"
+            "id": "0e1423057f43"
           },
           {
             "year": 962,
@@ -686,7 +706,7 @@
             "details": "Sviatoslav, a pagan who cares only for war, lets Olga's policy lapse; the Volkhvy return in force and Michael flees to Constantinople before they strike.",
             "changes": [],
             "margin": "",
-            "id": "e3fc1d4cfa6e"
+            "id": "803ea3049c74"
           },
           {
             "year": 992,
@@ -695,7 +715,7 @@
             "details": "The Theban Tribunal founds Rodnya on the Dnieper, about eighty miles south of Kiev.",
             "changes": [],
             "margin": "",
-            "id": "cbf71680d8d9"
+            "id": "4c799bc876b4"
           },
           {
             "year": 993,
@@ -704,7 +724,7 @@
             "details": "The Rhine founds Grand Silesia between the Oder and the Warta, heavily backed by Crintera; Transylvania founds Pripet Maior in the Pripet marshes (the book's sidebar says 994).",
             "changes": [],
             "margin": "",
-            "id": "269a4180f80a"
+            "id": "f63471fd0f20"
           },
           {
             "year": 1006,
@@ -713,7 +733,7 @@
             "details": "Ordered by Thebes to join a strike on a Carpathian covenant, the quaesitor Patrick of Dunderry refuses and denounces the order as diabolical madness; Rodnya backs him, and the three covenants begin a quiet reconciliation.",
             "changes": [],
             "margin": "",
-            "id": "adac7d99734e"
+            "id": "24d24dcf32a3"
           },
           {
             "year": 1008,
@@ -722,7 +742,7 @@
             "details": "The three covenants shed their sponsors and declare themselves a Tribunal; the Grand Tribunal after the Schism War ratifies it.",
             "changes": [],
             "margin": "",
-            "id": "ca175b736fec"
+            "id": "d72e51dcde0c"
           },
           {
             "year": 1009,
@@ -731,7 +751,7 @@
             "details": "Attacked by Thebans and Transylvanians alike, Rodnya is abandoned; Patrick leads its magi north. Grand Silesia is damaged and its refugees flee to Pripet Maior.",
             "changes": [],
             "margin": "",
-            "id": "c1a31d85085b"
+            "id": "630295506554"
           },
           {
             "year": 1012,
@@ -740,7 +760,7 @@
             "details": "Between lakes Onega, Beloe and Ilmen, equidistant from Novgorod, Beloozero and Ladoga.",
             "changes": [],
             "margin": "",
-            "id": "42dfa8eacab9"
+            "id": "0a466db3b37c"
           },
           {
             "year": 1039,
@@ -749,7 +769,7 @@
             "details": "Resettled in 1013, Grand Silesia is destroyed by anti-pagan knights when Casimir the Restorer returns to power; the Rhine makes its first attempt on the border.",
             "changes": [],
             "margin": "",
-            "id": "de6053459a1f"
+            "id": "319f71a35414"
           },
           {
             "year": 1052,
@@ -758,7 +778,7 @@
             "details": "Once Casimir has driven the Czechs from Silesia, Grand Silesia's survivors found Leczyca between the Vistula and the Warta; many stay at Pripet Maior, the root of its bond with House Bjornaer.",
             "changes": [],
             "margin": "",
-            "id": "48f745452937"
+            "id": "9d2a956feff9"
           },
           {
             "year": 1053,
@@ -767,7 +787,7 @@
             "details": "The Tribunal drops 'New' from its name and takes Novgorod's.",
             "changes": [],
             "margin": "",
-            "id": "75aa104e8d51"
+            "id": "72fd6bc2a33e"
           },
           {
             "year": 1069,
@@ -776,7 +796,7 @@
             "details": "Vseslav of Polotsk, a prince and a Volkhv, takes Kiev; the Tribunal, as in 1054, chooses to do nothing, and he is soon driven out. He dies in 1101, having written his dangerous lore in six great tomes of black serpent skin.",
             "changes": [],
             "margin": "",
-            "id": "e191af867b2d"
+            "id": "08fd4165656b"
           },
           {
             "year": 1132,
@@ -785,7 +805,7 @@
             "details": "After the death of Mstislav the Great the Tribunal forbids its members to reveal themselves to the Russian royal house.",
             "changes": [],
             "margin": "",
-            "id": "5ac372761a93"
+            "id": "c2147edefe70"
           },
           {
             "year": 1147,
@@ -794,7 +814,7 @@
             "details": "Roslav of Pripet Maior is summoned to Crintera to become Primus of House Bjornaer, which he is for almost thirty years.",
             "changes": [],
             "margin": "",
-            "id": "7ccd0e732d76"
+            "id": "d444066ebf98"
           },
           {
             "year": 1185,
@@ -803,7 +823,7 @@
             "details": "On the urging of Malincka Capcek, the Tribunal grants a charter for a covenant in a gorge of the western Urals; Nastassia Baramov passes her Gauntlet at Three Lakes the day before.",
             "changes": [],
             "margin": "",
-            "id": "3c7fe99cba6d"
+            "id": "c180a4b41acd"
           },
           {
             "year": 1190,
@@ -812,7 +832,7 @@
             "details": "Leczyca pays a heavy vis fine for aiding Silesian nobles against German raids.",
             "changes": [],
             "margin": "",
-            "id": "5a7a2cadbc06"
+            "id": "ab56ea5196b6"
           },
           {
             "year": 1194,
@@ -821,7 +841,7 @@
             "details": "The oldest covenant of the Tribunal marks two hundred years.",
             "changes": [],
             "margin": "",
-            "id": "5aae872d341e"
+            "id": "48c074ec6913"
           },
           {
             "year": 1206,
@@ -830,7 +850,7 @@
             "details": "The Criamon Yannes Kolski of Leczyca spends at least two weeks in Twilight, prophesying; his words, the Yannes Discourse, are kept at Leczyca. He never works magic again.",
             "changes": [],
             "margin": "",
-            "id": "c1063b5f2b0e"
+            "id": "2b324e531f94"
           },
           {
             "year": 1212,
@@ -839,7 +859,7 @@
             "details": "A special council finds that no apprentice has passed a Gauntlet at Three Lakes in thirty-five years; four apprentices are taken in the five years after.",
             "changes": [],
             "margin": "",
-            "id": "61006d037125"
+            "id": "30fdc64f66b0"
           },
           {
             "year": 1214,
@@ -848,7 +868,7 @@
             "details": "Thousand Caves and Pripet Maior trade accusations; Malincka speaks for hours on how the Volkhvy temper auras. The Quaesitores confer in private, then dismiss the meeting, announcing a delegation to both covenants. They are also asked whether Yannes Kolski has passed into Final Twilight.",
             "changes": [],
             "margin": "",
-            "id": "353af26769df"
+            "id": "4a2b3e1ab8cb"
           },
           {
             "year": 1215,
@@ -857,7 +877,7 @@
             "details": "A quaesitorial delegation backed by magi of every covenant visits Pripet Maior and Thousand Caves over 1215 and 1216, and finds both in breach of the Code.",
             "changes": [],
             "margin": "",
-            "id": "a03b4cb57fc2"
+            "id": "3c1a3abd7d9c"
           },
           {
             "year": 1216,
@@ -866,7 +886,7 @@
             "details": "After a disruptive visit to Thousand Caves, Yannes Kolski is lost near Vladimir-in-Suzdalia while its magi escort him back.",
             "changes": [],
             "margin": "",
-            "id": "740ce5dadd8a"
+            "id": "b3776ae7dfe2"
           },
           {
             "year": 1217,
@@ -875,7 +895,7 @@
             "details": "Pripet Maior strikes Thousand Caves without declaring Wizard's War. It fails: the local animals stay loyal, two attackers fall into Twilight, and Otto Rattstein drives off Casimi Ljech as he is about to kill Nastassia Baramov.",
             "changes": [],
             "margin": "",
-            "id": "cf8e1843efa6"
+            "id": "a26138e1fd52"
           },
           {
             "year": 1218,
@@ -884,7 +904,7 @@
             "details": "Zashya Miyovna complains of Pripet Maior to the elders at Crintera, who summon Pripet to judgement but promise nothing to make it come.",
             "changes": [],
             "margin": "",
-            "id": "ddc6e4905dc2"
+            "id": "9f2756b5a2f4"
           }
         ],
         "package_data": {},
@@ -894,13 +914,17 @@
             "title": "Thousand Caves' real purpose",
             "text": "Malincka Capcek hid her real purpose when she asked for Thousand Caves' charter in 1185: not a wilderness covenant but a way to blend Volkhv ritual with Hermetic magic, temper an aura with mundane worship and a faerie god, and make Hermes that god.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "5e8d89a72ff0",
+            "part_of": []
           },
           {
             "title": "Zashya Miyovna's child",
             "text": "Zashya Miyovna of Three Lakes, daughter of the Praeco, bore a child to a prince of the House of Rurik before the Royal Embargo; her granddaughter is Nastassia Baramov of Thousand Caves.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "c965617d5458",
+            "part_of": []
           }
         ],
         "storyguide_id": "",
@@ -1604,13 +1628,17 @@
             "title": "Mikhail and the Church",
             "text": "The Church may be brought in if Mikhail finds solid proof of supernatural meddling.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "2c342f6f7aaa",
+            "part_of": []
           },
           {
             "title": "Pripet Maior in the district",
             "text": "Pripet Maior is no secret in the district.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "id": "7f5494c92fe8",
+            "part_of": []
           }
         ],
         "known": true,
@@ -2566,17 +2594,18 @@
       {
         "id": "the_mongol_conquest",
         "name": "The Mongol Conquest",
-        "kind": "threat",
+        "kind": "story",
         "summary": "As 1220 opens Genghis Khan is camped before Bukhara with a great part of his horde. He has come for the Khwarazm-shah, whose governor at Otrar killed his merchants and who shamed and killed his envoys, and the shah's empire from the Jaxartes to the Gulf is about to fall. The cities the Mongols sack and leave empty may take Infernal auras of wrath, which draw lesser demons, dark faeries, ghuls and evil jinn in the horde's wake, and the unburied dead wander.\n\nIf history holds, the Mongols take Persia, Georgia, Armenia, northern Iraq and Asia Minor in the decades after, sack Baghdad in 1258, and are stopped only by Egypt's Mamluks in Syria in 1260. The Levant's magi know almost nothing of them yet.\n\nIn Russia and Poland, if history holds, they come twice: a reconnaissance that breaks the princes on the Kalka in 1223, and from 1237 a conquest that burns Ryazan, Vladimir, Chernigov and Kiev, ravages Poland and Hungary, and lays the Mongol yoke on Russia for two centuries. Their spirits run ahead of them: since 1206 wingless thunder wyrms have raided Slavic Arcadia in the Onslaught, and their spies and shamans work among the princes long before the horde returns.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_southern_steppe",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Genghis Khan and his horde",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "Genghis Khan and his horde",
           "position": 0,
           "stages": [
             {
@@ -2673,7 +2702,14 @@
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_southern_steppe",
+            "note": "",
+            "id": "b2ce222266e3"
+          }
+        ],
         "arms": {},
         "secrets": [],
         "known": true,
@@ -2682,17 +2718,18 @@
       {
         "id": "the_trial_of_pripet_maior",
         "name": "The Trial of Pripet Maior",
-        "kind": "threat",
+        "kind": "story",
         "summary": "The raid of 1217 cannot go unpunished, yet Pripet Maior ignores every summons, Casimi Ljech is all but ungovernable, Crintera will not force the magi to come, and too many of the Tribunal's magi owe Pripet old loyalties. The meeting of 1221 must try it, and Thousand Caves too, with the Grand Tribunal of 1228 and the Rhine watching for a scandal.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_valley_of_three_lakes",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Pripet Maior's defiance",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "Pripet Maior's defiance",
           "position": 0,
           "stages": [
             {
@@ -2714,19 +2751,25 @@
             "kind": "characters",
             "target_id": "casimi_ljech",
             "note": "Led the raid",
-            "id": "b9bb0babbc1c"
+            "id": "dca4f4b3759d"
           },
           {
             "kind": "characters",
             "target_id": "andrei_soitkchin",
             "note": "Must judge it",
-            "id": "5f146fbc5d62"
+            "id": "555c7d6fbb14"
           },
           {
             "kind": "characters",
             "target_id": "lelya_danichev",
             "note": "Wants an apology",
-            "id": "c06ac4e32f04"
+            "id": "0c7a39be955d"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_valley_of_three_lakes",
+            "note": "",
+            "id": "11941883dcce"
           }
         ],
         "arms": {},
@@ -2737,17 +2780,18 @@
       {
         "id": "draining_the_pripet",
         "name": "Draining the Pripet",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Mikhail of Turov has hunted the marsh's monsters, talked of Norwegian harpoonists, and now means to dig canals to the Pripet and drain the land for pasture, crushing anyone who objects. The army that digs will meet Pripet Maior's raids and hauntings, and if he finds proof of magic he may call the Church. Crintera will claim Pripet's legacy if it falls.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_great_pripet_marsh",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Mikhail of Turov",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "neighbours:mikhail_of_turov",
           "position": 1,
           "stages": [
             {
@@ -2779,13 +2823,19 @@
             "kind": "places",
             "target_id": "mikhail_of_turov",
             "note": "Means to drain the marsh",
-            "id": "64ca57644c18"
+            "id": "2eb880b11b44"
           },
           {
             "kind": "covenants",
             "target_id": "pripet_maior",
             "note": "Its marsh",
-            "id": "1455bb68cb50"
+            "id": "13d1982f0be9"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_great_pripet_marsh",
+            "note": "",
+            "id": "f280fd5801fc"
           }
         ],
         "arms": {},
@@ -2796,17 +2846,18 @@
       {
         "id": "malincka_s_great_work",
         "name": "Malincka's Great Work",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Malincka is designing a spell of magnitude 11, a development of Read the Magic Sphere with something of Plumb the Magical Scent, at Touch, with a Mentem requisite, to let other magi see auras exactly and how minds move them. Her Lab Total is 69; even so she must experiment to finish within the year. With it she hopes to win the Tribunal at the meeting of 1221 and then devise a Hermetic Great Ritual. Whether aura-making can succeed is the troupe's to decide (p. 120).",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_valley_of_a_thousand_caves",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Time, and Malincka's own ambition",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "Time, and Malincka's own ambition",
           "position": 0,
           "stages": [
             {
@@ -2828,7 +2879,13 @@
             "kind": "characters",
             "target_id": "malincka_capcek",
             "note": "Her spell",
-            "id": "0c099e1db3ae"
+            "id": "84a1bcd0e739"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_valley_of_a_thousand_caves",
+            "note": "",
+            "id": "1e11b03c43fe"
           }
         ],
         "arms": {},
@@ -2839,17 +2896,18 @@
       {
         "id": "the_return_of_hermes",
         "name": "The Return of Hermes",
-        "kind": "threat",
+        "kind": "story",
         "summary": "For thirty years Thousand Caves has preached Hermes to its tribes, hoping a great faerie will take up the god's part. Surges of magic and ecstatic dreams have begun, Basyl has visions of Hermes's coming, and the girl Stenya Vassanovna, Gifted, says Lord Hermes speaks to her and preaches him persuasively; even Rehamchi half believes her. The magi fear they will draw a demon instead.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_valley_of_a_thousand_caves",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Whatever answers the worship",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Whatever answers the worship",
           "position": 1,
           "stages": [
             {
@@ -2871,19 +2929,25 @@
             "kind": "characters",
             "target_id": "rehamchi_danichev",
             "note": "Half believes",
-            "id": "42d4c0d21a8a"
+            "id": "3e1ae94dd7c6"
           },
           {
             "kind": "characters",
             "target_id": "basyl_karrimichi",
             "note": "Sees visions",
-            "id": "e0b08ee17cc3"
+            "id": "ac26b0291e2d"
           },
           {
             "kind": "places",
             "target_id": "the_cult_of_hermes",
             "note": "Its cult",
-            "id": "65086f68a140"
+            "id": "22db6a66fe1d"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_valley_of_a_thousand_caves",
+            "note": "",
+            "id": "3c8a5a421c4c"
           }
         ],
         "arms": {},
@@ -2894,17 +2958,18 @@
       {
         "id": "where_is_yannes_kolski",
         "name": "Where Is Yannes Kolski?",
-        "kind": "threat",
+        "kind": "story",
         "summary": "The Mad Magus of the East vanished near Vladimir-in-Suzdalia in 1216, still reciting his vision of the black serpent from the east. Is he dead, in Final Twilight, taken by faeries, or gone east to meet what he foresaw? The Yannes Discourse at Leczyca may say more than anyone has read in it.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_russian_principalities",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "The vision itself",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "The vision itself",
           "position": 0,
           "stages": [
             {
@@ -2927,7 +2992,13 @@
             "kind": "characters",
             "target_id": "yannes_kolski",
             "note": "Vanished",
-            "id": "7fe46af030ab"
+            "id": "be8429f18690"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_russian_principalities",
+            "note": "",
+            "id": "fa9086d4ffbf"
           }
         ],
         "arms": {},
@@ -2938,17 +3009,18 @@
       {
         "id": "stolitzya_the_swimmer",
         "name": "Stolitzya the Swimmer",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Pripet Maior's founder, lost forty years in her turtle heart-beast, may still brood in the marsh's heart, its queen. If the draining or a war reaches her, she will rise.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_great_pripet_marsh",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Stolitzya",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Stolitzya",
           "position": 0,
           "stages": [
             {
@@ -2971,7 +3043,13 @@
             "kind": "creatures",
             "target_id": "stolitzya_the_swimmer",
             "note": "The Swimmer",
-            "id": "1c78c0e63b36"
+            "id": "383c0b4e0c43"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_great_pripet_marsh",
+            "note": "",
+            "id": "9ba02eb3a5a9"
           }
         ],
         "arms": {},
@@ -2982,17 +3060,18 @@
       {
         "id": "zashya_s_secret",
         "name": "Zashya's Secret",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Zashya Miyovna bore a daughter to a Rurikid prince, and her granddaughter is Nastassia Baramov. Revealed, it would shame Zashya before the Royal Embargo's makers, make Nastassia a prince's kin, and tell Miya Cossuri that the maga Pripet loathes is her great-granddaughter.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_valley_of_three_lakes",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Whoever learns it",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Whoever learns it",
           "position": 0,
           "stages": [
             {
@@ -3015,19 +3094,25 @@
             "kind": "characters",
             "target_id": "zashya_miyovna",
             "note": "Her secret",
-            "id": "ecc1bb187a90"
+            "id": "771688f670a4"
           },
           {
             "kind": "characters",
             "target_id": "nastassia_baramov",
             "note": "Her granddaughter",
-            "id": "175dc7a7f625"
+            "id": "b16aac64db3a"
           },
           {
             "kind": "characters",
             "target_id": "miya_cossuri",
             "note": "Her mother",
-            "id": "99bfb77fc757"
+            "id": "385c33ea077d"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_valley_of_three_lakes",
+            "note": "",
+            "id": "2b899889114a"
           }
         ],
         "arms": {},
@@ -3038,17 +3123,18 @@
       {
         "id": "leczyca_and_the_rhine",
         "name": "Leczyca and the Rhine",
-        "kind": "threat",
+        "kind": "story",
         "summary": "Rhine interlopers raid Polish vis, Durenmar's agents work against Leczyca, and Leczyca's sympathy for the Polish nobles tempts it to intervene by magic against the Germans, as it did before its fine.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "leczyca_s_ridge",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Durenmar and the lesser Rhine covenants",
-          "moves": "A track",
+          "story_kind": "Threat",
+          "movement": "Along a track",
+          "lead": "Durenmar and the lesser Rhine covenants",
           "position": 0,
           "stages": [
             {
@@ -3071,7 +3157,13 @@
             "kind": "covenants",
             "target_id": "leczyca",
             "note": "In the Rhine's sights",
-            "id": "3f657983d759"
+            "id": "456cf7c02a34"
+          },
+          {
+            "kind": "places",
+            "target_id": "leczyca_s_ridge",
+            "note": "",
+            "id": "79c97bb6f43e"
           }
         ],
         "arms": {},
@@ -3082,17 +3174,18 @@
       {
         "id": "the_gathering_of_the_twelve_years",
         "name": "The Gathering of the Twelve Years",
-        "kind": "threat",
+        "kind": "story",
         "summary": "House Bjornaer's Gathering is due in 1227, and Pripet Maior and Thousand Caves have both put their cases at Crintera. The raid has raised the stakes; the Gathering is bound to be explosive.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_russian_principalities",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "House Bjornaer's Wilderists",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "House Bjornaer's Wilderists",
           "position": 0,
           "stages": [
             {
@@ -3110,7 +3203,14 @@
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_russian_principalities",
+            "note": "",
+            "id": "e2deaf353b14"
+          }
+        ],
         "arms": {},
         "secrets": [],
         "known": true,
@@ -3119,17 +3219,18 @@
       {
         "id": "durenmar_s_motion",
         "name": "Durenmar's Motion",
-        "kind": "threat",
+        "kind": "story",
         "summary": "At every Grand Tribunal Durenmar moves that the Rhine's eastern border be reassessed. If the quarrel over Thousand Caves reaches the Grand Tribunal of 1228 as a scandal, the Rhine may at last take the 'vacant' Polish lands.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
         "realm": "",
-        "place_id": "the_kingdom_of_poland",
+        "place_id": null,
         "place_level": 0,
         "details": {
-          "antagonist": "Durenmar",
-          "moves": "Fixed dates",
+          "story_kind": "Threat",
+          "movement": "By dates",
+          "lead": "Durenmar",
           "position": 0,
           "stages": [
             {
@@ -3147,7 +3248,14 @@
         },
         "attitudes": [],
         "favours": [],
-        "links": [],
+        "links": [
+          {
+            "kind": "places",
+            "target_id": "the_kingdom_of_poland",
+            "note": "",
+            "id": "eee590df30d5"
+          }
+        ],
         "arms": {},
         "secrets": [],
         "known": true,
@@ -3837,7 +3945,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Scrupulous",
@@ -3847,7 +3956,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Severe",
@@ -3857,7 +3967,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -3869,7 +3980,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Over-formal (Novgorod magi)",
@@ -3879,7 +3991,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -3926,6 +4039,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -4507,6 +4621,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -5296,7 +5411,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Gregarious",
@@ -5306,7 +5422,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Shrewd",
@@ -5316,7 +5433,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -5328,7 +5446,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Venerable patriarch (Novgorod district)",
@@ -5338,7 +5457,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Politician (Order of Hermes)",
@@ -5348,7 +5468,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -5395,6 +5516,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -6006,6 +6128,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -6202,6 +6325,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -6870,7 +6994,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Conciliatory",
@@ -6880,7 +7005,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Passionate",
@@ -6890,7 +7016,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -6902,7 +7029,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Great beauty (Novgorod district)",
@@ -6912,7 +7040,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -6959,6 +7088,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -7563,6 +7693,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -8194,6 +8325,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -8802,6 +8934,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -9398,6 +9531,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -10097,7 +10231,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Impetuous",
@@ -10107,7 +10242,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Proud",
@@ -10117,7 +10253,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -10129,7 +10266,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Radical (Novgorodian magi)",
@@ -10139,7 +10277,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -10186,6 +10325,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -10835,7 +10975,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Determined",
@@ -10845,7 +10986,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Overbearing",
@@ -10855,7 +10997,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -10867,7 +11010,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Radical (House Bjornaer)",
@@ -10877,7 +11021,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Intemperate (Order of Hermes)",
@@ -10887,7 +11032,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -10934,6 +11080,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -11421,7 +11568,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Patient",
@@ -11431,7 +11579,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -11443,7 +11592,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Hedge wizard (Novgorod Tribunal)",
@@ -11453,7 +11603,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -11500,6 +11651,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -11993,6 +12145,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -12492,6 +12645,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13130,6 +13284,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -13638,6 +13793,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14186,6 +14342,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -14947,7 +15104,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Secretive",
@@ -14957,7 +15115,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Wary",
@@ -14967,7 +15126,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Protective",
@@ -14977,7 +15137,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -14989,7 +15150,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Respected (House Bjornaer)",
@@ -14999,7 +15161,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -15046,6 +15209,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -15670,6 +15834,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -16364,6 +16529,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17079,6 +17245,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -17731,6 +17898,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -18512,7 +18680,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Argumentative",
@@ -18522,7 +18691,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Stubborn",
@@ -18532,7 +18702,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -18544,7 +18715,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Political hack (Order of Hermes)",
@@ -18554,7 +18726,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -18601,6 +18774,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19231,6 +19405,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -19822,6 +19997,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -20467,6 +20643,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21015,6 +21192,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21602,6 +21780,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -21886,6 +22065,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22642,7 +22822,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Inscrutable",
@@ -22652,7 +22833,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -22664,7 +22846,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Passed into Final Twilight (Novgorod Tribunal)",
@@ -22674,7 +22857,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "raw_vis": {},
@@ -22721,6 +22905,7 @@
         "advanced": {},
         "in_creation": false,
         "interests_off": [],
+        "interests_chosen": true,
         "creation_xp": [],
         "creation_conditions": {
           "lab_seasons": 0,
@@ -22819,7 +23004,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Valiant",
@@ -22829,7 +23015,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -22840,7 +23027,7 @@
             "attack": 13,
             "defense": 13,
             "damage": 8,
-            "id": "cd10b55d18e7"
+            "id": "84ab1da81653"
           },
           {
             "name": "Faerie lance",
@@ -22848,7 +23035,7 @@
             "attack": 13,
             "defense": 10,
             "damage": 7,
-            "id": "d7a7bf808a92"
+            "id": "e276a8a15271"
           },
           {
             "name": "Faerie bow",
@@ -22856,7 +23043,7 @@
             "attack": 13,
             "defense": 10,
             "damage": 9,
-            "id": "b6b6f75fa27e"
+            "id": "59e1ac705d51"
           }
         ],
         "soak": 10,
@@ -22908,7 +23095,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 10)",
-            "id": "0687e09504c5"
+            "id": "4758be2818aa"
           },
           {
             "name": "Change of Size",
@@ -22922,7 +23109,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: grows or shrinks by steps of Size (Base 3, +2 Sun). RoP:F p. 60 (the book's Change Size 5)",
-            "id": "472294b56327"
+            "id": "4c5dcdafec28"
           },
           {
             "name": "Control of Auram",
@@ -22936,7 +23123,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Auram effect up to level 30 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "4e1aff5ba62d"
+            "id": "36ced2001073"
           },
           {
             "name": "Control of Aquam",
@@ -22950,7 +23137,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Aquam effect up to level 30 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "c458abd73acf"
+            "id": "2a2e26a490e4"
           },
           {
             "name": "Curse",
@@ -22964,7 +23151,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Major Flaw): lays a Major Flaw on a victim; 5 levels and 1 Might more to curse a family or household. It cannot kill outright. RoP:F p. 57 (the book's Curse 10)",
-            "id": "e59e5e948759"
+            "id": "ac61b9e59444"
           },
           {
             "name": "Elfshot",
@@ -22978,7 +23165,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Cause Sickness: an unseen dart that strikes a serious illness into its victim. RoP:F p. 58 (the book's Elfshot 10)",
-            "id": "83ffbc679a6a"
+            "id": "01b0795062e0"
           },
           {
             "name": "Glamour",
@@ -22992,7 +23179,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 35 (the book's rating of 12), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "391a0eafb57a"
+            "id": "61c2d0da8f78"
           },
           {
             "name": "Healing",
@@ -23006,7 +23193,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo Corpus effect that heals up to level 30 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "df64e53f78c2"
+            "id": "60b5afaa58b5"
           },
           {
             "name": "Shapechange to Animal",
@@ -23020,7 +23207,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a beast's shape, as the Shape of the Woodland Prowler (MuCo(An) 15) (the book's Shapechange to Animal 10)",
-            "id": "b23897be0385"
+            "id": "6c65e9943cdb"
           }
         ],
         "vis": [],
@@ -23082,7 +23269,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -23093,7 +23281,7 @@
             "attack": 11,
             "defense": 9,
             "damage": 3,
-            "id": "3fe761ca4b82"
+            "id": "b935ff1f689e"
           }
         ],
         "soak": 5,
@@ -23138,7 +23326,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 6)",
-            "id": "c953a687f695"
+            "id": "7a69324a12b7"
           },
           {
             "name": "Change of Size",
@@ -23152,7 +23340,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: grows or shrinks by steps of Size (Base 3, +2 Sun). RoP:F p. 60 (the book's Change Size 4)",
-            "id": "55da2faddee5"
+            "id": "17f448afbc41"
           },
           {
             "name": "Control Animals",
@@ -23166,7 +23354,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Animal effect up to level 20 (the book's rating of 4), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "24470aa06d17"
+            "id": "eb6819686ff4"
           },
           {
             "name": "Control Fertility",
@@ -23180,7 +23368,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Creo effect on the fertility of fields, beasts and people (Herbam, Animal or Corpus) up to level 20 (the book's rating of 12), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "b46ea67d9cb0"
+            "id": "0947a46de51c"
           },
           {
             "name": "Curse",
@@ -23194,7 +23382,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 6)",
-            "id": "b971903b6d83"
+            "id": "7b72d3c3e5c0"
           },
           {
             "name": "Glamour",
@@ -23208,7 +23396,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 20 (the book's rating of 8), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "c5868427e404"
+            "id": "d97d2181ab10"
           },
           {
             "name": "Shapechange to Animal",
@@ -23222,7 +23410,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a beast's shape, as the Shape of the Woodland Prowler (MuCo(An) 15) (the book's Shapechange to Animal 7)",
-            "id": "54dd7a6f2294"
+            "id": "4cdd04155e8b"
           },
           {
             "name": "Transform Victim into an Animal",
@@ -23236,7 +23424,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Turns one who hears it into a land animal, chosen when the faerie was made. RoP:F p. 60 (the book's Shapechange Other to Animal 7)",
-            "id": "207412947a15"
+            "id": "ac8e296745d8"
           }
         ],
         "vis": [
@@ -23244,7 +23432,7 @@
             "pawns": 15,
             "art": "Herbam",
             "where": "in its body",
-            "id": "0b8ea996826f"
+            "id": "8c08f81f9d56"
           }
         ],
         "equipment": "",
@@ -23305,7 +23493,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Vicious",
@@ -23315,7 +23504,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -23326,7 +23516,7 @@
             "attack": 9,
             "defense": 11,
             "damage": 5,
-            "id": "4e93ec44627c"
+            "id": "9329071cd6fe"
           }
         ],
         "soak": 3,
@@ -23371,7 +23561,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 8)",
-            "id": "b21285058e29"
+            "id": "65a66b735fc1"
           },
           {
             "name": "Control of Herbam",
@@ -23385,7 +23575,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Herbam effect up to level 10 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "155e5baef967"
+            "id": "7fd393608714"
           },
           {
             "name": "Control Fertility",
@@ -23399,7 +23589,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Creo effect on the fertility of fields, beasts and people (Herbam, Animal or Corpus) up to level 10 (the book's rating of 16), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "d11e6286bd92"
+            "id": "6f9b02b8170b"
           },
           {
             "name": "Curse",
@@ -23413,7 +23603,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 8)",
-            "id": "067babb0f49d"
+            "id": "a58a7ece899b"
           },
           {
             "name": "Healing",
@@ -23427,7 +23617,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo Corpus effect that heals up to level 10 (the book's rating of 4), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "033a1edb26bc"
+            "id": "440e32fe4582"
           }
         ],
         "vis": [
@@ -23435,7 +23625,7 @@
             "pawns": 7,
             "art": "Herbam",
             "where": "in its body",
-            "id": "0ab68f267d31"
+            "id": "2970f7a20468"
           }
         ],
         "equipment": "",
@@ -23496,7 +23686,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -23507,7 +23698,7 @@
             "attack": 9,
             "defense": 10,
             "damage": 6,
-            "id": "99fcee15b14e"
+            "id": "be0a8ae6827e"
           }
         ],
         "soak": 5,
@@ -23552,7 +23743,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Mentem effect on people up to level 10 (the book's rating of 4), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "1a0574b5ac82"
+            "id": "ec0e4782bbd3"
           },
           {
             "name": "Control of Aquam",
@@ -23566,7 +23757,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Aquam effect up to level 10 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "eaf7c545a191"
+            "id": "9a7dfdf95934"
           },
           {
             "name": "Curse",
@@ -23580,7 +23771,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 10)",
-            "id": "8828dec3ee17"
+            "id": "d5eeb22ae76c"
           },
           {
             "name": "Dread",
@@ -23594,7 +23785,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 5)",
-            "id": "e47e7d3dbbd4"
+            "id": "32162572730e"
           },
           {
             "name": "Glamour",
@@ -23608,7 +23799,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 10 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "09a4e4fddb61"
+            "id": "008be6572a84"
           },
           {
             "name": "Infatuation",
@@ -23622,7 +23813,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills those who hear it with desire for the faerie; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Infatuation 5)",
-            "id": "584174aa21a4"
+            "id": "ecf04cf0b4bb"
           },
           {
             "name": "Shapechange to Animal",
@@ -23636,7 +23827,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a beast's shape, as the Shape of the Woodland Prowler (MuCo(An) 15) (the book's Shapechange to Animal 5)",
-            "id": "8def01f94a26"
+            "id": "c64f6020a6f9"
           }
         ],
         "vis": [
@@ -23644,13 +23835,13 @@
             "pawns": 6,
             "art": "Aquam",
             "where": "in its body",
-            "id": "040e15b85a8d"
+            "id": "f99b47c8823b"
           },
           {
             "pawns": 4,
             "art": "Perdo",
             "where": "in its body",
-            "id": "7385d3de04de"
+            "id": "d1ea0dd3647e"
           }
         ],
         "equipment": "",
@@ -23711,7 +23902,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Unreliable",
@@ -23721,7 +23913,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -23732,7 +23925,7 @@
             "attack": 8,
             "defense": 9,
             "damage": 4,
-            "id": "5f7d016a8835"
+            "id": "834f21e6e36e"
           }
         ],
         "soak": 5,
@@ -23777,7 +23970,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Aquam effect up to level 10 (the book's rating of 7), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "cbe9f2fdadc6"
+            "id": "69f45b6be6df"
           },
           {
             "name": "Control Fertility",
@@ -23791,7 +23984,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Creo effect on the fertility of fields, beasts and people (Herbam, Animal or Corpus) up to level 10 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "e55c4069ad34"
+            "id": "dc527f034572"
           },
           {
             "name": "Curse",
@@ -23805,7 +23998,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 6)",
-            "id": "0891ac88a2f1"
+            "id": "76adb209cc97"
           },
           {
             "name": "Dread",
@@ -23819,7 +24012,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 3)",
-            "id": "3327db1c033f"
+            "id": "794a3083f2c0"
           },
           {
             "name": "Infatuation",
@@ -23833,7 +24026,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills those who hear it with desire for the faerie; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Infatuation 4)",
-            "id": "2d21707d4986"
+            "id": "b06f0e5a21b0"
           }
         ],
         "vis": [
@@ -23841,13 +24034,13 @@
             "pawns": 4,
             "art": "Aquam",
             "where": "in its body",
-            "id": "d6cc549335c0"
+            "id": "8daed10fd936"
           },
           {
             "pawns": 3,
             "art": "Perdo",
             "where": "in its body",
-            "id": "7c054fb91720"
+            "id": "b8fe9ea92f74"
           }
         ],
         "equipment": "",
@@ -23908,7 +24101,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Secretive",
@@ -23918,7 +24112,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -23929,7 +24124,7 @@
             "attack": 12,
             "defense": 15,
             "damage": 5,
-            "id": "0272eff3c54a"
+            "id": "718008715e95"
           }
         ],
         "soak": 4,
@@ -23974,7 +24169,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 5)",
-            "id": "ec0debaad640"
+            "id": "88ecb3498bb9"
           },
           {
             "name": "Change of Size",
@@ -23988,7 +24183,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: grows or shrinks by steps of Size (Base 3, +2 Sun). RoP:F p. 60 (the book's Change Size 2)",
-            "id": "b9d0836290d6"
+            "id": "3a5d670ff27d"
           },
           {
             "name": "Curse",
@@ -24002,7 +24197,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 5)",
-            "id": "4d3a2bb8c62c"
+            "id": "0cdd82f0120d"
           },
           {
             "name": "Unseen",
@@ -24016,7 +24211,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: as the Veil of Invisibility (PeIm 20) (the book's Invisibility 5)",
-            "id": "29026d4fcd4c"
+            "id": "c5b011baa4d6"
           },
           {
             "name": "Insubstantial Form",
@@ -24030,7 +24225,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing of air that blades pass through (MuCo(Au), Base 15, +2 Sun) (the book's Insubstantial Form 5)",
-            "id": "3e87809521bb"
+            "id": "8d0b392b2a05"
           },
           {
             "name": "Prophecy",
@@ -24044,7 +24239,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power with no Hermetic equivalent, as Hermetic magic cannot see the future: a glimpse of what is to come, given in its own way (the book's Prophecy 5)",
-            "id": "463cf204f002"
+            "id": "cc6df1dfc032"
           },
           {
             "name": "Shapechange to Object",
@@ -24058,7 +24253,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing, a gatepost, a stone or a log (Base 25, +2 Sun) (the book's Shapechange to Object 6)",
-            "id": "b82a1738a1d3"
+            "id": "a8e69a2b0fb3"
           }
         ],
         "vis": [],
@@ -24120,7 +24315,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Demanding",
@@ -24130,7 +24326,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -24141,7 +24338,7 @@
             "attack": 9,
             "defense": 11,
             "damage": 5,
-            "id": "588e1b3395c5"
+            "id": "dbd6c796ebb3"
           }
         ],
         "soak": 5,
@@ -24186,7 +24383,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 5)",
-            "id": "223bc13f4972"
+            "id": "b7ceef91e681"
           },
           {
             "name": "Change of Size",
@@ -24200,7 +24397,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: grows or shrinks by steps of Size (Base 3, +2 Sun). RoP:F p. 60 (the book's Change Size 2)",
-            "id": "39a76b0d4dcb"
+            "id": "0f02ebf60da5"
           },
           {
             "name": "Speech with Animal",
@@ -24214,7 +24411,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Intellego effect that speaks with Animal up to level 8 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "beb78573e8cf"
+            "id": "696090d586a4"
           },
           {
             "name": "Control Fertility",
@@ -24228,7 +24425,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Creo effect on the fertility of fields, beasts and people (Herbam, Animal or Corpus) up to level 8 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "59e4cf60fe6a"
+            "id": "76d8de98d64c"
           },
           {
             "name": "Curse",
@@ -24242,7 +24439,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 5)",
-            "id": "9a9abd098cb3"
+            "id": "34268dc9cc57"
           },
           {
             "name": "Infatuation",
@@ -24256,7 +24453,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills those who hear it with desire for the faerie; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Infatuation 6)",
-            "id": "95b9ed8e68e7"
+            "id": "68103780f2b4"
           },
           {
             "name": "Shapechange to Animal",
@@ -24270,7 +24467,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a beast's shape, as the Shape of the Woodland Prowler (MuCo(An) 15) (the book's Shapechange to Animal 4)",
-            "id": "0658eb8cf828"
+            "id": "c586b3918d97"
           },
           {
             "name": "Shapechange to Object",
@@ -24284,7 +24481,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing, a gatepost, a stone or a log (Base 25, +2 Sun) (the book's Shapechange to Object 4)",
-            "id": "4244a5c31e30"
+            "id": "49a8033509e5"
           }
         ],
         "vis": [],
@@ -24346,7 +24543,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Easily offended",
@@ -24356,7 +24554,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -24367,7 +24566,7 @@
             "attack": 12,
             "defense": 16,
             "damage": 5,
-            "id": "275ab5ed0418"
+            "id": "85c3e1aa7c8a"
           }
         ],
         "soak": 4,
@@ -24412,7 +24611,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Aquam effect up to level 5 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "80f95da2959c"
+            "id": "706f7774a383"
           },
           {
             "name": "Insubstantial Form",
@@ -24426,7 +24625,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing of air that blades pass through (MuCo(Au), Base 15, +2 Sun) (the book's Insubstantial Form 5)",
-            "id": "8cbca7c59361"
+            "id": "809c713f423e"
           },
           {
             "name": "Unseen",
@@ -24440,7 +24639,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: as the Veil of Invisibility (PeIm 20) (the book's Invisibility 4)",
-            "id": "847f4bebfccc"
+            "id": "41979fa754aa"
           },
           {
             "name": "Prophecy",
@@ -24454,7 +24653,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power with no Hermetic equivalent, as Hermetic magic cannot see the future: a glimpse of what is to come, given in its own way (the book's Prophecy 5)",
-            "id": "5a9d534faf63"
+            "id": "cb1564d96e83"
           }
         ],
         "vis": [],
@@ -24516,7 +24715,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Lazy",
@@ -24526,7 +24726,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -24537,7 +24738,7 @@
             "attack": 12,
             "defense": 16,
             "damage": 5,
-            "id": "8ebfbe2091e0"
+            "id": "830bf5d07892"
           }
         ],
         "soak": 6,
@@ -24582,7 +24783,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Ignem effect up to level 8 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "b27ba650c291"
+            "id": "835c305cda88"
           },
           {
             "name": "Curse",
@@ -24596,7 +24797,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 5)",
-            "id": "43811c91435d"
+            "id": "52e944703912"
           },
           {
             "name": "Elfshot",
@@ -24610,7 +24811,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Cause Sickness: an unseen dart that strikes a serious illness into its victim. RoP:F p. 58 (the book's Elfshot 5)",
-            "id": "2c3bff5e3eb4"
+            "id": "957f5bdb69a7"
           },
           {
             "name": "Shapechange to Animal",
@@ -24624,7 +24825,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a beast's shape, as the Shape of the Woodland Prowler (MuCo(An) 15) (the book's Shapechange to Animal 4)",
-            "id": "bf9efae1addd"
+            "id": "40d6de9102e3"
           }
         ],
         "vis": [
@@ -24632,7 +24833,7 @@
             "pawns": 3,
             "art": "Ignem",
             "where": "in its body",
-            "id": "725f8415ab49"
+            "id": "8ccdfb1e6ac2"
           }
         ],
         "equipment": "",
@@ -24693,7 +24894,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Benevolent",
@@ -24703,7 +24905,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -24742,7 +24945,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 5)",
-            "id": "2d9168cdbef7"
+            "id": "851bfe322d7a"
           },
           {
             "name": "Control of Ignem",
@@ -24756,7 +24959,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Ignem effect up to level 5 (the book's rating of 4), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "25cfb14ab953"
+            "id": "fda25417a5a7"
           },
           {
             "name": "Control Fertility",
@@ -24770,7 +24973,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Creo effect on the fertility of fields, beasts and people (Herbam, Animal or Corpus) up to level 5 (the book's rating of 5), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "114cb4b4da3f"
+            "id": "bae2b7a5a6a7"
           },
           {
             "name": "Curse",
@@ -24784,7 +24987,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 5)",
-            "id": "249d3a8167c8"
+            "id": "5da48ea86b9f"
           },
           {
             "name": "Prophecy",
@@ -24798,7 +25001,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power with no Hermetic equivalent, as Hermetic magic cannot see the future: a glimpse of what is to come, given in its own way (the book's Prophecy 5)",
-            "id": "9e8567ecd652"
+            "id": "bdc85159966f"
           }
         ],
         "vis": [
@@ -24806,7 +25009,7 @@
             "pawns": 3,
             "art": "Intellego",
             "where": "in its body",
-            "id": "54a6162cdd56"
+            "id": "2c8606a1bec1"
           }
         ],
         "equipment": "",
@@ -24867,7 +25070,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Aggressive",
@@ -24877,7 +25081,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -24888,7 +25093,7 @@
             "attack": 14,
             "defense": 12,
             "damage": 13,
-            "id": "fc091c9b5e76"
+            "id": "51a93f56ad37"
           },
           {
             "name": "Tackle (knocks down)",
@@ -24896,7 +25101,7 @@
             "attack": 9,
             "defense": 9,
             "damage": 12,
-            "id": "5c439dfbe44c"
+            "id": "cbadb09ecf2e"
           }
         ],
         "soak": 19,
@@ -24941,7 +25146,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 10)",
-            "id": "32162f43a33c"
+            "id": "fa4ed9e8e766"
           },
           {
             "name": "Control Animals",
@@ -24955,7 +25160,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Animal effect up to level 15 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "3707273450d8"
+            "id": "93fe4e8520f9"
           },
           {
             "name": "Control of Herbam",
@@ -24969,7 +25174,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Herbam effect up to level 15 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "e790300565c5"
+            "id": "74756c69fd10"
           },
           {
             "name": "Control Fertility",
@@ -24983,7 +25188,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Creo effect on the fertility of fields, beasts and people (Herbam, Animal or Corpus) up to level 15 (the book's rating of 8), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "6223a0d042ae"
+            "id": "a173cff1fb0f"
           },
           {
             "name": "Curse",
@@ -24997,7 +25202,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 10)",
-            "id": "67a922d8eddf"
+            "id": "2b6caf70e4f5"
           },
           {
             "name": "Prophecy",
@@ -25011,7 +25216,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power with no Hermetic equivalent, as Hermetic magic cannot see the future: a glimpse of what is to come, given in its own way (the book's Prophecy 10)",
-            "id": "a5629b6d22c9"
+            "id": "a3deaecbbb09"
           },
           {
             "name": "Shapechange to Object",
@@ -25025,7 +25230,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing, a gatepost, a stone or a log (Base 25, +2 Sun) (the book's Shapechange to Object 6)",
-            "id": "fdcbce7bdb94"
+            "id": "023ae095e65c"
           }
         ],
         "vis": [
@@ -25033,13 +25238,13 @@
             "pawns": 8,
             "art": "Animal",
             "where": "in its body",
-            "id": "d1587d6d9b54"
+            "id": "45686f0ae332"
           },
           {
             "pawns": 3,
             "art": "Vim",
             "where": "in its body",
-            "id": "9cc0f5cf2721"
+            "id": "b18ac2f3c592"
           }
         ],
         "equipment": "",
@@ -25100,7 +25305,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Greedy",
@@ -25110,7 +25316,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -25121,7 +25328,7 @@
             "attack": 13,
             "defense": 9,
             "damage": 12,
-            "id": "9d6c25e8b0f4"
+            "id": "5c06373747da"
           }
         ],
         "soak": 6,
@@ -25166,7 +25373,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 10)",
-            "id": "11d5b6197320"
+            "id": "3f2d130983a0"
           },
           {
             "name": "Brew Faerie Potions",
@@ -25180,7 +25387,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Craft Magical Trinket: a potion of glamour that lets its drinker use a Minor Virtue once; 15 Might for a Major one. RoP:F p. 58 (the book's Brew Faerie Potions 5)",
-            "id": "d5cfc0ed7178"
+            "id": "80ef0bb3d07e"
           },
           {
             "name": "Change of Size",
@@ -25194,7 +25401,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: grows or shrinks by steps of Size (Base 3, +2 Sun). RoP:F p. 60 (the book's Change Size 6)",
-            "id": "abbe25e442ed"
+            "id": "6159f2f627c8"
           },
           {
             "name": "Human Speech",
@@ -25208,7 +25415,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: speaks and understands the tongues of men; its spare levels made it cost nothing. RoP:F p. 61 (the book's Communication with Humans 10)",
-            "id": "c0f760364a90"
+            "id": "687e58ef69d4"
           },
           {
             "name": "Control Animals",
@@ -25222,7 +25429,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Animal effect up to level 30 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "eb81136f9d1e"
+            "id": "f300c4601fe8"
           },
           {
             "name": "Control Person",
@@ -25236,7 +25443,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Mentem effect on people up to level 40 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "077ea7fa9838"
+            "id": "7c517678d605"
           },
           {
             "name": "Control of Aquam",
@@ -25250,7 +25457,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Aquam effect up to level 40 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "c38336ee48ce"
+            "id": "8fd2644c1413"
           },
           {
             "name": "Curse",
@@ -25264,7 +25471,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Major Flaw): lays a Major Flaw on a victim; 5 levels and 1 Might more to curse a family or household. It cannot kill outright. RoP:F p. 57 (the book's Curse 10)",
-            "id": "432b8a91f0ce"
+            "id": "94a1c025cd5e"
           },
           {
             "name": "Enchant Objects",
@@ -25278,7 +25485,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Craft Magical Trinket: a trinket of glamour that lets its holder use a Minor Virtue once; 15 Might for a Major one. RoP:F p. 58 (the book's Enchant Objects 5)",
-            "id": "57ef5b9700a6"
+            "id": "c6e43e4814f9"
           },
           {
             "name": "Glamour",
@@ -25292,7 +25499,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 40 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "07f4851c5da7"
+            "id": "b904609d2a9a"
           },
           {
             "name": "Prophecy",
@@ -25306,7 +25513,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power with no Hermetic equivalent, as Hermetic magic cannot see the future: a glimpse of what is to come, given in its own way (the book's Prophecy 10)",
-            "id": "07984aec1a75"
+            "id": "089b98d07d4b"
           },
           {
             "name": "Human Shape",
@@ -25320,7 +25527,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a human shape (Base 10, +2 Sun) (the book's Shapechange to Human 5)",
-            "id": "cc53e82eac58"
+            "id": "a044eaf815e2"
           }
         ],
         "vis": [
@@ -25328,19 +25535,19 @@
             "pawns": 15,
             "art": "Aquam",
             "where": "in its body",
-            "id": "3eeb9ce07440"
+            "id": "761ac0a83c49"
           },
           {
             "pawns": 5,
             "art": "Mentem",
             "where": "in its body",
-            "id": "ecd6fbd0d73b"
+            "id": "240b9fcab74a"
           },
           {
             "pawns": 5,
             "art": "Intellego",
             "where": "in its body",
-            "id": "617527869739"
+            "id": "1911b86fb250"
           }
         ],
         "equipment": "",
@@ -25401,7 +25608,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Thief",
@@ -25411,7 +25619,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -25422,7 +25631,7 @@
             "attack": 13,
             "defense": 18,
             "damage": 12,
-            "id": "686fa0258ce3"
+            "id": "19a113b30be8"
           }
         ],
         "soak": 7,
@@ -25467,7 +25676,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 10)",
-            "id": "99b6faaff2ea"
+            "id": "0e6b9efe9298"
           },
           {
             "name": "Control of Ignem",
@@ -25481,7 +25690,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Ignem effect up to level 50 (the book's rating of 15), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "da2e51e12a6f"
+            "id": "5826efac5695"
           },
           {
             "name": "Curse",
@@ -25495,7 +25704,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Major Flaw): lays a Major Flaw on a victim; 5 levels and 1 Might more to curse a family or household. It cannot kill outright. RoP:F p. 57 (the book's Curse 10)",
-            "id": "b0dba4ee3f1e"
+            "id": "4675c6269587"
           },
           {
             "name": "Faerie Road",
@@ -25509,7 +25718,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power: is at once in any place it knows, as the Leap of Homecoming (ReCo 35) (the book's Travel 21)",
-            "id": "1d6970a9ae61"
+            "id": "a1067899a6e2"
           }
         ],
         "vis": [
@@ -25517,7 +25726,7 @@
             "pawns": 30,
             "art": "Ignem",
             "where": "in its body",
-            "id": "adc5ffbd7228"
+            "id": "20d83c7d92d4"
           }
         ],
         "equipment": "",
@@ -25578,7 +25787,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -25589,7 +25799,7 @@
             "attack": 14,
             "defense": 11,
             "damage": 9,
-            "id": "984c705af83e"
+            "id": "add72a4e1102"
           }
         ],
         "soak": 6,
@@ -25634,7 +25844,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Virtue): bestows a Minor Virtue the faerie's nature suits, for as long as it chooses or until a condition is broken; the Might returns when it is withdrawn. RoP:F pp. 56-57 (the book's Bless 10)",
-            "id": "e0b1e455fbf5"
+            "id": "fae6e234dab1"
           },
           {
             "name": "Speech with Animal",
@@ -25648,7 +25858,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Intellego effect that speaks with Animal up to level 30 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "b79ceb5a969b"
+            "id": "65df4eae7a1e"
           },
           {
             "name": "Control of Auram",
@@ -25662,7 +25872,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Auram effect up to level 30 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "b953877f554d"
+            "id": "ae4f792d8661"
           },
           {
             "name": "Curse",
@@ -25676,7 +25886,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Major Flaw): lays a Major Flaw on a victim; 5 levels and 1 Might more to curse a family or household. It cannot kill outright. RoP:F p. 57 (the book's Curse 10)",
-            "id": "8040b9415863"
+            "id": "00facebd192c"
           },
           {
             "name": "Dread",
@@ -25690,7 +25900,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 10)",
-            "id": "08e9e2d2a0f9"
+            "id": "8cebca41cc21"
           },
           {
             "name": "Insubstantial Form",
@@ -25704,7 +25914,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing of air that blades pass through (MuCo(Au), Base 15, +2 Sun) (the book's Insubstantial Form 5)",
-            "id": "50569d041727"
+            "id": "bb385f1d1699"
           },
           {
             "name": "Faerie Road",
@@ -25718,7 +25928,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power: is at once in any place it knows, as the Leap of Homecoming (ReCo 35) (the book's Travel 28)",
-            "id": "18d191fafcf0"
+            "id": "3a36575e546f"
           }
         ],
         "vis": [
@@ -25726,13 +25936,13 @@
             "pawns": 10,
             "art": "Animal",
             "where": "in its body",
-            "id": "483fbca437e4"
+            "id": "cdf9f5aee6df"
           },
           {
             "pawns": 10,
             "art": "Auram",
             "where": "in its body",
-            "id": "2bd9f6996be6"
+            "id": "93046e36a344"
           }
         ],
         "equipment": "",
@@ -25793,7 +26003,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -25832,7 +26043,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 2)",
-            "id": "139b1724c830"
+            "id": "ec9736af8584"
           },
           {
             "name": "Prophecy",
@@ -25846,7 +26057,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Greater Power with no Hermetic equivalent, as Hermetic magic cannot see the future: a glimpse of what is to come, given in its own way (the book's Prophecy 3)",
-            "id": "22618044144d"
+            "id": "5e62eb3b4c54"
           }
         ],
         "vis": [],
@@ -25908,7 +26119,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -25919,7 +26131,7 @@
             "attack": 9,
             "defense": 9,
             "damage": 5,
-            "id": "da692ed8a8cf"
+            "id": "f6bab8b258d7"
           }
         ],
         "soak": 4,
@@ -25964,7 +26176,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Mentem effect on people up to level 10 (the book's rating of 8), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "a5e9cba9c22f"
+            "id": "0eb962780a13"
           },
           {
             "name": "Curse",
@@ -25978,7 +26190,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Grant (Minor Flaw): lays a Minor Flaw on a victim, now or when a taboo is broken; 5 levels and 1 Might more to curse a family or household. RoP:F p. 57 (the book's Curse 5)",
-            "id": "51100567107a"
+            "id": "f1e263573dea"
           },
           {
             "name": "Dread",
@@ -25992,7 +26204,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 8)",
-            "id": "a4730ba5c700"
+            "id": "5253a6ec0c31"
           },
           {
             "name": "Glamour",
@@ -26006,7 +26218,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 10 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "3952c6f7eedd"
+            "id": "f874fd629013"
           },
           {
             "name": "Possession",
@@ -26020,7 +26232,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthrallment: takes complete control of a person for a day by meeting his eye. RoP:F p. 58 (the book's Possession 10)",
-            "id": "a07bc7ab116c"
+            "id": "cbedd59448ec"
           }
         ],
         "vis": [
@@ -26028,13 +26240,13 @@
             "pawns": 3,
             "art": "Perdo",
             "where": "in its body",
-            "id": "889f6cd36357"
+            "id": "1830c60a827a"
           },
           {
             "pawns": 2,
             "art": "Vim",
             "where": "in its body",
-            "id": "b647ef834e8d"
+            "id": "d172758484e1"
           }
         ],
         "equipment": "",
@@ -26095,7 +26307,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26106,7 +26319,7 @@
             "attack": 11,
             "defense": 8,
             "damage": 24,
-            "id": "001c09af76fc"
+            "id": "08f20475c913"
           }
         ],
         "soak": 14,
@@ -26151,7 +26364,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 20)",
-            "id": "c1b0c16a0b1f"
+            "id": "081fe24100ce"
           },
           {
             "name": "Fiery Breath",
@@ -26165,7 +26378,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A cone of fire thirty to forty paces long and five wide at its end: +35 damage to all within it, which metal armour does not stop. The book's CrIg 35, priced as a Greater Power.",
-            "id": "1aa368e75f3a"
+            "id": "cc04ec9e8007"
           }
         ],
         "vis": [
@@ -26173,25 +26386,25 @@
             "pawns": 10,
             "art": "Animal",
             "where": "in its body",
-            "id": "2af22132c065"
+            "id": "1ded03ef4525"
           },
           {
             "pawns": 10,
             "art": "Ignem",
             "where": "in its body",
-            "id": "b05fa5d8c47e"
+            "id": "f7bbc1979f20"
           },
           {
             "pawns": 10,
             "art": "Perdo",
             "where": "in its body",
-            "id": "f21f76355e19"
+            "id": "46150e4012a3"
           },
           {
             "pawns": 5,
             "art": "Vim",
             "where": "in its body",
-            "id": "f9dcbc4f46af"
+            "id": "908bf3b5510c"
           }
         ],
         "equipment": "",
@@ -26252,7 +26465,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Murderous",
@@ -26262,7 +26476,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26273,7 +26488,7 @@
             "attack": 12,
             "defense": 9,
             "damage": 22,
-            "id": "d8eddff5cf98"
+            "id": "0e6a29408b40"
           }
         ],
         "soak": 11,
@@ -26318,7 +26533,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Craft Magical Trinket: a potion of glamour that lets its drinker use a Minor Virtue once; 15 Might for a Major one. RoP:F p. 58 (the book's Brew Faerie Potions 5)",
-            "id": "d72363e94e95"
+            "id": "c398c8b56d47"
           },
           {
             "name": "Change of Size",
@@ -26332,7 +26547,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: grows or shrinks by steps of Size (Base 3, +2 Sun). RoP:F p. 60 (the book's Change Size 6)",
-            "id": "50d3be71b10c"
+            "id": "6844d63776a2"
           },
           {
             "name": "Control Person",
@@ -26346,7 +26561,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Rego Mentem effect on people up to level 50 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "66c407083d03"
+            "id": "01394a7b925c"
           },
           {
             "name": "Control of Ignem",
@@ -26360,7 +26575,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Ignem effect up to level 50 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "982cfdf451b1"
+            "id": "4c077c2fb831"
           },
           {
             "name": "Control of Auram",
@@ -26374,7 +26589,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Auram effect up to level 50 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "0b6a32655571"
+            "id": "ba6d93537283"
           },
           {
             "name": "Dread",
@@ -26388,7 +26603,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 10)",
-            "id": "86ef4207a16c"
+            "id": "3d20cc26ee42"
           },
           {
             "name": "Glamour",
@@ -26402,7 +26617,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 50 (the book's rating of 12), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "8414d29eca02"
+            "id": "0bb45ca0f3ad"
           },
           {
             "name": "Infatuation",
@@ -26416,7 +26631,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills those who hear it with desire for the faerie; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Infatuation 10)",
-            "id": "856a094d8d4f"
+            "id": "d5f5319ff063"
           },
           {
             "name": "Unseen",
@@ -26430,7 +26645,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: as the Veil of Invisibility (PeIm 20) (the book's Invisibility 5)",
-            "id": "dc5da856a6bb"
+            "id": "3e57206bd6e1"
           },
           {
             "name": "Human Shape",
@@ -26444,7 +26659,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: takes a human shape (Base 10, +2 Sun) (the book's Shapechange to Human 6)",
-            "id": "5d6dd746b063"
+            "id": "5ab265efcd1f"
           },
           {
             "name": "Shapechange to Object",
@@ -26458,7 +26673,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing, a gatepost, a stone or a log (Base 25, +2 Sun) (the book's Shapechange to Object 6)",
-            "id": "0cf975441b70"
+            "id": "fdc43dbf95bf"
           },
           {
             "name": "Fiery Breath",
@@ -26472,7 +26687,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A cone of fire thirty to forty paces long and five wide at its end: +35 damage to all within it, which metal armour does not stop. The book's CrIg 35, priced as a Greater Power.",
-            "id": "e4e9df03ba75"
+            "id": "4e4f2b71b010"
           }
         ],
         "vis": [
@@ -26480,19 +26695,19 @@
             "pawns": 5,
             "art": "Ignem",
             "where": "in its body",
-            "id": "cc252daa9de0"
+            "id": "af15a19cf30c"
           },
           {
             "pawns": 15,
             "art": "Perdo",
             "where": "in its body",
-            "id": "e404a266b8f7"
+            "id": "2ea55cedbce6"
           },
           {
             "pawns": 15,
             "art": "Vim",
             "where": "in its body",
-            "id": "8952d68c3b81"
+            "id": "871087126abe"
           }
         ],
         "equipment": "",
@@ -26553,7 +26768,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Murderous",
@@ -26563,7 +26779,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26574,7 +26791,7 @@
             "attack": 12,
             "defense": 8,
             "damage": 13,
-            "id": "a3f9455fd71c"
+            "id": "1de3c43c8aba"
           }
         ],
         "soak": 3,
@@ -26619,7 +26836,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Intellego effect that speaks with Herbam up to level 15 (the book's rating of 6), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "1266323c3097"
+            "id": "b76d4ae44c04"
           },
           {
             "name": "Control of Terram",
@@ -26633,7 +26850,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Terram effect up to level 15 (the book's rating of 8), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "9f1b447bace3"
+            "id": "92560049daab"
           },
           {
             "name": "Dread",
@@ -26647,7 +26864,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 8)",
-            "id": "7fdc37213bf3"
+            "id": "eb59672e3828"
           },
           {
             "name": "Shapechange to Object",
@@ -26661,7 +26878,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Personal Power: becomes a thing, a gatepost, a stone or a log (Base 25, +2 Sun) (the book's Shapechange to Object 6)",
-            "id": "d07d641b7fac"
+            "id": "c706ae0af4c9"
           }
         ],
         "vis": [
@@ -26669,13 +26886,13 @@
             "pawns": 6,
             "art": "Terram",
             "where": "in its body",
-            "id": "126a13996829"
+            "id": "ecd518f60a1d"
           },
           {
             "pawns": 4,
             "art": "Perdo",
             "where": "in its body",
-            "id": "4f0c71b13e93"
+            "id": "e79c90c584f4"
           }
         ],
         "equipment": "",
@@ -26736,7 +26953,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26747,7 +26965,7 @@
             "attack": 12,
             "defense": 9,
             "damage": 19,
-            "id": "272b693427fd"
+            "id": "4c8173bcd20c"
           },
           {
             "name": "Claws",
@@ -26755,7 +26973,7 @@
             "attack": 13,
             "defense": 11,
             "damage": 23,
-            "id": "f43b1cb48e55"
+            "id": "62bbd8f259d5"
           }
         ],
         "soak": 14,
@@ -26800,7 +27018,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any Intellego effect that speaks with Animal up to level 40 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "eb48f16d228a"
+            "id": "71090a244339"
           },
           {
             "name": "Control of Auram",
@@ -26814,7 +27032,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Auram effect up to level 40 (the book's rating of 15), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "2981610297fe"
+            "id": "d9eb94329815"
           },
           {
             "name": "Control of Aquam",
@@ -26828,7 +27046,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Creo, Muto, Perdo or Rego Aquam effect up to level 40 (the book's rating of 15), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "5c2bda1f29ed"
+            "id": "05d0cb9b5ddd"
           },
           {
             "name": "Dread",
@@ -26842,7 +27060,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Enthralling Sound: fills everyone who hears it with fear, or deepens a fear they have; a Personality roll of 9+ throws it off. RoP:F p. 58 (the book's Fear 12)",
-            "id": "4a77ee77b19a"
+            "id": "52868db472fb"
           },
           {
             "name": "Glamour",
@@ -26856,7 +27074,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "A Focus Power: any non-Ritual Imaginem effect up to level 40 (the book's rating of 10), at 1 Might point a magnitude; the cost shown is the most it can be. RoP:F p. 54.",
-            "id": "849559cc7ce3"
+            "id": "5c1b93b5f76c"
           }
         ],
         "vis": [
@@ -26864,25 +27082,25 @@
             "pawns": 10,
             "art": "Auram",
             "where": "in its body",
-            "id": "0ab20a23ac13"
+            "id": "3dc547b541c7"
           },
           {
             "pawns": 10,
             "art": "Aquam",
             "where": "in its body",
-            "id": "c5c4f3f17dc4"
+            "id": "1c8bc33dd8ed"
           },
           {
             "pawns": 10,
             "art": "Perdo",
             "where": "in its body",
-            "id": "dce35fd91e4a"
+            "id": "c1af3c98472d"
           },
           {
             "pawns": 10,
             "art": "Vim",
             "where": "in its body",
-            "id": "0faf62ef7b25"
+            "id": "f023043f590c"
           }
         ],
         "equipment": "",
@@ -26943,7 +27161,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [],
@@ -26954,7 +27173,7 @@
             "attack": 12,
             "defense": 11,
             "damage": 3,
-            "id": "9200c9432c91"
+            "id": "cefc9be2aefb"
           },
           {
             "name": "Strangle",
@@ -26962,7 +27181,7 @@
             "attack": 9,
             "defense": 10,
             "damage": 2,
-            "id": "9f6b0b4a99de"
+            "id": "b67e87f99f04"
           }
         ],
         "soak": 14,
@@ -27007,7 +27226,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "As the spell (ReMe 15).",
-            "id": "3c73bac615af"
+            "id": "44462f5b2ad8"
           },
           {
             "name": "Shape of the Furred Slinker",
@@ -27021,7 +27240,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Becomes a rat (MuCo 25).",
-            "id": "e03381c9404f"
+            "id": "6183599d6eeb"
           },
           {
             "name": "Broom of the Winds",
@@ -27035,7 +27254,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "As the spell (ReAu 15).",
-            "id": "3f03d3d4030d"
+            "id": "b75b0e4644a5"
           },
           {
             "name": "The Iron Grasp",
@@ -27049,7 +27268,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "+3 to its grip: Strength, and the strangle's Attack and Damage (MuCo 15).",
-            "id": "a4a2ddc7354e"
+            "id": "1f561f7ea76b"
           }
         ],
         "vis": [
@@ -27057,19 +27276,19 @@
             "pawns": 1,
             "art": "Perdo",
             "where": "diabolically tainted",
-            "id": "c59cd9047c62"
+            "id": "d1d763660895"
           },
           {
             "pawns": 1,
             "art": "Vim",
             "where": "diabolically tainted",
-            "id": "4a86eeed73c2"
+            "id": "736fae5c9f94"
           },
           {
             "pawns": 1,
             "art": "Corpus",
             "where": "diabolically tainted",
-            "id": "6b563991b845"
+            "id": "a58c74167de5"
           }
         ],
         "equipment": "",
@@ -27130,7 +27349,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Irritable",
@@ -27140,7 +27360,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "reputations": [
@@ -27152,7 +27373,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Dead (Novgorod Tribunal)",
@@ -27162,7 +27384,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           },
           {
             "name": "Legendary (House Bjornaer)",
@@ -27172,7 +27395,8 @@
             "reach": "",
             "deeds": 0,
             "replaces": "",
-            "bad": false
+            "bad": false,
+            "gains_xp": false
           }
         ],
         "attacks": [
@@ -27182,7 +27406,7 @@
             "attack": 11,
             "defense": 8,
             "damage": 10,
-            "id": "9c3419f2f723"
+            "id": "f61df182cf9e"
           }
         ],
         "soak": 19,
@@ -27227,7 +27451,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Turns a man as far off as she can see into a fish of about Size -3. The book's MuCo 35, Penetration 30. Fourth Edition: 7 points.",
-            "id": "56b553b6dd31"
+            "id": "8ff24129ff96"
           },
           {
             "name": "Steel Shell",
@@ -27241,7 +27465,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Her last defence: her shell becomes a gleaming steel dome (+15 Soak), her head drawn in under her horny forelimbs, and she sinks into deep water. The book's MuAn 40. Fourth Edition: 8 points.",
-            "id": "ae7380b6671e"
+            "id": "8b685c0dc396"
           },
           {
             "name": "Dominion of the Swamp",
@@ -27255,7 +27479,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "Whips plants and water within 300 yards into a maelstrom: +5 damage to everyone in it who fails a stress die + Dex + Swim or Athletics of 6+, and the same roll to do anything but hold position. The book's ReHe(Aq) 40. Fourth Edition: 8 points.",
-            "id": "9de15f75ff62"
+            "id": "a651d8c40105"
           },
           {
             "name": "Speech",
@@ -27269,7 +27493,7 @@
             "penetration_bonus": 0,
             "quality": "",
             "description": "She can still speak human tongues at will, though her attention is hard to hold. The book's ReAn 5.",
-            "id": "8baf729c15f4"
+            "id": "76efa05e1e38"
           }
         ],
         "vis": [],
@@ -27488,6 +27712,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -27684,6 +27909,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -27880,6 +28106,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -28076,6 +28303,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -28272,6 +28500,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -28468,6 +28697,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -28666,6 +28896,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -28862,6 +29093,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -29058,6 +29290,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -29254,6 +29487,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -29450,6 +29684,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -29646,6 +29881,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -29842,6 +30078,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -30038,6 +30275,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -30234,6 +30472,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -30430,6 +30669,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -30626,6 +30866,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -30822,6 +31063,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -31018,6 +31260,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -31214,6 +31457,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -31410,6 +31654,7 @@
       "advanced": {},
       "in_creation": false,
       "interests_off": [],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,

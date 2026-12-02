@@ -1,0 +1,1 @@
+**The packs' stories arrive linked.** A story imported from a book pack now Involves the place it plays out in and the faction behind it, and its antagonist is the record of that name where the pack has exactly one, so the story's page and the In stories list on each record show the links straight away.

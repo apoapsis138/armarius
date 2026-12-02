@@ -14,7 +14,7 @@ from typing import Any
 
 from .. import packs, transfer
 from ..models import Saga
-from . import PACKS, PACKS_DIR, BookPack
+from . import PACKS, PACKS_DIR, BookPack, stable_ids
 
 #: The saga's lists a supplement can change a record of, by the name
 #: packs.OVERLAY_KINDS knows them under.
@@ -104,14 +104,16 @@ def data(overlay: Overlay) -> dict[str, Any]:
         if overlay.book in pack.supplements
     ]
     first = sections[0]["pack"]
-    return {
-        **{k: v for k, v in first.items() if k not in ("saga", "links", "stubs")},
-        "saga": {},
-        "name": overlay.name,
-        "book": overlay.book,
-        "source": overlay.source,
-        packs.OVERLAY: sections,
-    }
+    return stable_ids.stable(
+        {
+            **{k: v for k, v in first.items() if k not in ("saga", "links", "stubs")},
+            "saga": {},
+            "name": overlay.name,
+            "book": overlay.book,
+            "source": overlay.source,
+            packs.OVERLAY: sections,
+        }
+    )
 
 
 def path_of(overlay: Overlay) -> Any:
