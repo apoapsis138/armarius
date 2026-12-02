@@ -16,11 +16,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication
 from support import everything_saga
 
-from ars_magica_manager import storage
+from ars_magica_manager import chronicle, storage, viewing, virtual_tabletop
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.models import Session
 
 #: Places the walk can't reach in this saga, each with why.
 ONLY_SOMETIMES = {
@@ -68,7 +69,11 @@ def test_every_declared_place_is_asked_for(app: Any, monkeypatch: Any) -> None:
 
     monkeypatch.setattr(menu_forms, "placed", spy_placed)
     monkeypatch.setattr(menu_forms, "lives_at", spy_lives_at)
+    # The preview's Chronicle chapter, and Now playing on a Session under way.
+    virtual_tabletop.set_on(True)
     saga = everything_saga()
+    saga.sessions.append(Session("tonight"))
+    chronicle.begin(saga, saga.sessions[-1], by=viewing.HOST)
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.open_saga(saga.id)
