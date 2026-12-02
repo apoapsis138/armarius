@@ -197,6 +197,14 @@ _Avoid_: DM, private message
 The character whose words and rolls a person's Chronicle line makes, or none, for out of character. A player may speak as a character they play tonight, or a shared grog they Steward that no one plays tonight; the Session's storyguide as any character or Bestiary creature.
 _Avoid_: persona, voice, alias
 
+**Chronicle line**:
+Where someone at a Session types Messages and Chronicle commands into its Chronicle, at the foot of the Chronicle pane.
+_Avoid_: chat box, input
+
+**Chronicle command**:
+A word starting with `/` typed in the Chronicle line that does one thing at the table, such as `/w` for a Whisper or `/as` to change Speaking as.
+_Avoid_: slash command, macro
+
 **Condition**:
 A named state a spell or effect leaves on a character for a duration (Paralysed, Blinded, Flying), shown on the sheet until it lapses.
 _Avoid_: status, buff

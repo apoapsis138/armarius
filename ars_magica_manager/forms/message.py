@@ -52,15 +52,44 @@ def _key(ref: references.Ref) -> str:
     return f"{ref.kind}:{ref.id}"
 
 
-def _audience(saga: Saga, session: Session, to: list[str]) -> str:
-    """Who will read a Message sent to `to`, in words."""
-    if not to:
-        return "The Table: everyone at the Session"
-    storyguide = chronicle.storyguide_of(session, saga)
-    names = [chronicle.name_at(saga, session, t) for t in to if t != storyguide]
-    if not names:
-        return "A Whisper to the storyguide"
-    return f"A Whisper to {', '.join(names)}, which the storyguide also sees"
+def _linkable_by_key(saga: Saga, who: str) -> dict[str, references.Ref]:
+    return {_key(r): r for r in linkable(saga, chronicle.viewer_of(saga, who))}
+
+
+def _link_chooser(
+    saga: Saga, refs: dict[str, references.Ref], apply: Callable[[Any], Any]
+) -> Choose:
+    """Choose one of `refs` to link, each with its kind to filter by (the
+    kinds read now, while every record is still there)."""
+    kinds = {
+        key: references.kind_word(references.find(saga, r.kind, r.id))
+        for key, r in refs.items()
+    }
+    return Choose(
+        "Link a record",
+        lambda: [
+            Choice(escape(r.name), key, facets=((KIND, kinds[key]),))
+            for key, r in refs.items()
+        ],
+        apply,
+        empty="No records to link.",
+        kind=PickerKind.RECORD,
+        picker="message_link",
+    )
+
+
+def link_a_record(
+    saga: Saga, who: str, linked: Callable[[references.Ref], None]
+) -> Choose:
+    """Choose a record `who` may open, for `linked` (the Chronicle line,
+    which writes its name in and links it when the line is sent)."""
+    refs = _linkable_by_key(saga, who)
+
+    def chosen(key: Any) -> Picked:
+        linked(refs[str(key)])
+        return Picked(key)
+
+    return _link_chooser(saga, refs, chosen)
 
 
 def message_form(
@@ -73,12 +102,8 @@ def message_form(
     """A Message by `who` at `session`, spoken as `speaker` (none: out of
     character), handed to `send`, which speaks it as `speaker` too."""
     people = [p for p in chronicle.at_session(saga, session) if p != who]
-    refs = {_key(r): r for r in linkable(saga, chronicle.viewer_of(saga, who))}
-    # Each one's kind, read while every record is still there.
-    kinds = {
-        key: references.kind_word(references.find(saga, r.kind, r.id))
-        for key, r in refs.items()
-    }
+    refs = _linkable_by_key(saga, who)
+    records = _link_chooser(saga, refs, Picked)
 
     def person(each: Any) -> str:
         return chronicle.name_at(saga, session, str(each))
@@ -98,17 +123,7 @@ def message_form(
         return found.name if found is not None else str(each)
 
     def choose_record(_current: Any = None) -> Choose:
-        return Choose(
-            "Link a record",
-            lambda: [
-                Choice(escape(r.name), key, facets=((KIND, kinds[key]),))
-                for key, r in refs.items()
-            ],
-            Picked,
-            empty="No records to link.",
-            kind=PickerKind.RECORD,
-            picker="message_link",
-        )
+        return records
 
     def name_new_links(values: dict[str, Any]) -> dict[str, Any]:
         words = str(values.get("words") or "")
@@ -125,7 +140,9 @@ def message_form(
                 "To",
                 "picker",
                 [],
-                display=lambda chosen: _audience(saga, session, list(chosen or [])),
+                display=lambda chosen: chronicle.audience_words(
+                    saga, session, list(chosen or [])
+                ),
                 items=ListEditor(person, choose_person, "Whisper to"),
                 hint="No one chosen: the Table. The storyguide sees every Whisper.",
             ),

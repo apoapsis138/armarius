@@ -1330,6 +1330,17 @@ def name_at(saga: Saga, session: Session, who: str) -> str:
     return found or session.names.get(who, who)
 
 
+def audience_words(saga: Saga, session: Session, to: list[str]) -> str:
+    """Who will read a Message sent to `to` (none: the Table), in words."""
+    if not to:
+        return "The Table: everyone at the Session"
+    storyguide = storyguide_of(session, saga)
+    names = [name_at(saga, session, t) for t in to if t != storyguide]
+    if not names:
+        return "A Whisper to the storyguide"
+    return f"A Whisper to {', '.join(names)}, which the storyguide also sees"
+
+
 def viewer_of(saga: Saga, who: str) -> viewing.Viewer:
     """The viewer a person at a Session reads as: the host's window as
     storyguide, a Player as themselves, anyone else as the table."""
@@ -1341,7 +1352,7 @@ def viewer_of(saga: Saga, who: str) -> viewing.Viewer:
     return viewing.viewer_for(player, hosts=False)
 
 
-def _named_at(words: str, name: str) -> int:
+def where_named(words: str, name: str) -> int:
     """Where `name` is written in `words` as a whole word, or -1."""
     found = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", words)
     return found.start() if found is not None else -1
@@ -1359,7 +1370,7 @@ def _link_problem(
         record = references.target(saga, link)
         if record is None or not viewing.readable(looking, record, saga):
             return "Link only records you may open."
-        if _named_at(words, link.name) < 0:
+        if where_named(words, link.name) < 0:
             return "A linked record's name must be in the Message."
     return None
 
@@ -1498,7 +1509,7 @@ def message_fact(entry: Entry, saga: Saga, viewer: viewing.Viewer) -> references
             if (record := references.target(saga, link)) is not None
             and viewing.readable(viewer, record, saga)
         ),
-        key=lambda link: _named_at(words, link.name),
+        key=lambda link: where_named(words, link.name),
     )
     return references.Fact(message_label(body), words, tuple(shown))
 

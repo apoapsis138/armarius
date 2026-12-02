@@ -33,6 +33,8 @@ class FakeTable:
         self.said: list[tuple[str, tuple[str, ...]]] = []
         #: Who each Message in `said` was spoken as ("": out of character).
         self.speakers: list[str] = []
+        #: The records each Message in `said` linked.
+        self.linked: list[tuple[references.Ref, ...]] = []
         self.shown: list[chronicle.ShowCall] = []
         self.opened: list[int] = []
         self.scenes_set: list[chronicle.SceneCall] = []
@@ -83,7 +85,7 @@ class FakeTable:
         links: tuple[references.Ref, ...],
         speaker: str = "",
     ) -> str | None:
-        del links
+        self.linked.append(links)
         self.said.append((words, to))
         self.speakers.append(speaker)
         return self.refuse

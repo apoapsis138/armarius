@@ -14,7 +14,9 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 
 from ars_magica_manager import (
@@ -28,12 +30,15 @@ from ars_magica_manager import (
 )
 from ars_magica_manager.gui import motion, pictures, sounds
 from ars_magica_manager.gui.chronicle_pane import (
+    FREE_ROLL,
+    LINK_RECORD,
+    ROLL_REQUEST,
     ChroniclePane,
     DiceRow,
     Die,
     remembered_collapsed,
 )
-from ars_magica_manager.gui.style.liveries import THEMES
+from ars_magica_manager.gui.style.liveries import THEMES, Theme
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
@@ -47,6 +52,7 @@ from ars_magica_manager.models import (
     Session,
 )
 from ars_magica_manager.remote import events
+from ars_magica_manager.style import palettes as pal
 
 HOST = viewing.HOST
 
@@ -593,7 +599,7 @@ def _labels(card: QWidget, name: str) -> list[str]:
 @pytest.mark.usefixtures("app")
 def test_a_roll_request_gathers_its_answers_on_one_card() -> None:
     pane, _saga_shown, _session, book, ran = _pane()
-    assert pane.request_button.isVisibleTo(pane)
+    assert pane.more_action(ROLL_REQUEST).isVisible()
 
     pane.request_rolls()
     form = ran[-1]
@@ -633,7 +639,7 @@ def test_a_roll_request_gathers_its_answers_on_one_card() -> None:
 @pytest.mark.usefixtures("app")
 def test_a_player_answers_for_their_own_character_and_asks_for_nothing() -> None:
     pane, saga, session, book, _ran = _pane("ana")
-    assert not pane.request_button.isVisibleTo(pane)
+    assert not pane.more_action(ROLL_REQUEST).isVisible()
     chronicle.request_rolls(
         book,
         saga,
@@ -848,14 +854,279 @@ def _messages_pane(
     return pane, saga, session, book, ran
 
 
+def _type(pane: ChroniclePane, words: str) -> None:
+    """Type `words` into the Chronicle line, as someone at it does."""
+    pane.line.setFocus()
+    pane.line.clear()
+    QTest.keyClicks(pane.line, words)
+
+
+def _press(pane: ChroniclePane, key: Qt.Key, *, shift: bool = False) -> None:
+    held = (
+        Qt.KeyboardModifier.ShiftModifier if shift else Qt.KeyboardModifier.NoModifier
+    )
+    QTest.keyClick(pane.line, key, held)
+
+
+def _send(pane: ChroniclePane, words: str) -> None:
+    _type(pane, words)
+    _press(pane, Qt.Key.Key_Return)
+
+
 @pytest.mark.usefixtures("app")
-def test_message_runs_the_cores_composer() -> None:
+def test_enter_sends_the_line_as_a_message_to_the_table() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    assert pane.line.isEnabled()
+    assert pane.line.accessibleName() == "Chronicle line"
+
+    _send(pane, "Hail, all.")
+
+    entry = book.entries[-1]
+    assert entry.kind == chronicle.MESSAGE and entry.body["words"] == "Hail, all."
+    assert entry.audience == chronicle.table()
+    assert pane.line.toPlainText() == ""
+    assert ran == []
+
+
+@pytest.mark.usefixtures("app")
+def test_shift_enter_breaks_the_line_and_sends_nothing() -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+    before = len(book.entries)
+
+    _type(pane, "First,")
+    _press(pane, Qt.Key.Key_Return, shift=True)
+    QTest.keyClicks(pane.line, "second.")
+
+    assert len(book.entries) == before
+    assert pane.line.toPlainText() == "First,\nsecond."
+    _press(pane, Qt.Key.Key_Return)
+    assert book.entries[-1].body["words"] == "First,\nsecond."
+
+
+@pytest.mark.usefixtures("app")
+def test_up_on_an_empty_line_brings_back_the_last_and_esc_clears() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _send(pane, "Once.")
+    _send(pane, "Twice.")
+
+    _press(pane, Qt.Key.Key_Up)
+    assert pane.line.toPlainText() == "Twice."
+    _press(pane, Qt.Key.Key_Escape)
+    assert pane.line.toPlainText() == ""
+    _type(pane, "half")
+    _press(pane, Qt.Key.Key_Up)
+    assert pane.line.toPlainText() == "half"  # Up moves within a line typed
+
+
+@pytest.mark.usefixtures("app")
+def test_the_line_says_who_will_read_it() -> None:
+    pane, *_rest = _messages_pane("ana")
+
+    assert pane.to_label.text() == "To: The Table: everyone at the Session"
+    _type(pane, "/w Ben: psst")
+    assert pane.to_label.text() == (
+        "To: A Whisper to Ben, which the storyguide also sees"
+    )
+
+
+@pytest.mark.usefixtures("app")
+def test_a_whisper_typed_reaches_only_those_named() -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+
+    _send(pane, "/w ben: Meet me at the gate.")
+
+    entry = book.entries[-1]
+    assert entry.body["words"] == "Meet me at the gate."
+    assert set(entry.audience.players) == {"ana", "ben"}
+
+
+@pytest.mark.usefixtures("app")
+def test_typing_slash_lists_the_commands_with_a_line_on_each() -> None:
+    pane, *_rest = _messages_pane("ana")
+    assert not pane.command_list.isVisibleTo(pane)
+
+    _type(pane, "/")
+    assert pane.command_list.isVisibleTo(pane)
+    listed = pane.command_list.text()
+    assert "/w Name: words" in listed and "/as Name" in listed
+    assert "Whisper" in listed
+
+    _type(pane, "/a")
+    assert "/as Name" in pane.command_list.text()
+    assert "/w Name" not in pane.command_list.text()
+
+    _type(pane, "/as Ae")
+    assert not pane.command_list.isVisibleTo(pane)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_mistyped_command_says_why_under_the_line_and_sends_nothing() -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+    before = len(book.entries)
+    assert not pane.line_error.isVisibleTo(pane)
+
+    _send(pane, "/w Ben meet me")
+
+    assert len(book.entries) == before
+    assert pane.line_error.isVisibleTo(pane)
+    assert pane.line_error.text() == "Write /w Name: words."
+    assert pane.line.toPlainText() == "/w Ben meet me"  # kept, to mend
+    QTest.keyClicks(pane.line, "!")
+    assert not pane.line_error.isVisibleTo(pane)
+
+
+@pytest.mark.usefixtures("app")
+def test_as_in_the_line_changes_speaking_as_and_sends_nothing() -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+    _choose_speaker(pane, "")
+    before = len(book.entries)
+
+    _send(pane, "/as aelf")
+
+    assert pane.speaking_as.currentData() == "aelfric"
+    assert len(book.entries) == before
+    assert pane.line.toPlainText() == ""
+    _send(pane, "Hm.")
+    assert chronicle.speaker_of(book.entries[-1].body) == "Aelfric"
+    _send(pane, "/as me")
+    assert pane.speaker() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_roll_is_a_d10_icon_button_that_opens_a_free_roll() -> None:
     pane, *_rest, ran = _messages_pane("ana")
 
-    assert pane.message_button.isEnabled()
-    pane.message_button.click()
+    assert pane.roll_button.accessibleName() == "Roll"
+    assert pane.roll_button.toolTip() == "Roll (Free roll)"
+    assert not pane.roll_button.icon().isNull()
+    assert pane.roll_button.text() == ""
+    pane.roll_button.click()
 
-    assert isinstance(ran[0], commands.Form) and ran[0].title == "Message"
+    assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Free Roll"
+
+
+def _menu(pane: ChroniclePane) -> list[str]:
+    return [a.text() for a in pane.more_menu.actions() if a.isVisible()]
+
+
+@pytest.mark.usefixtures("app")
+def test_more_holds_free_roll_and_link_a_record_for_a_player() -> None:
+    pane, *_rest, ran = _messages_pane("ana")
+
+    assert pane.more_button.accessibleName() == "More"
+    assert _menu(pane) == ["Free roll", "Link a record…"]
+    pane.more_action(FREE_ROLL).trigger()
+    assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Free Roll"
+
+
+@pytest.mark.usefixtures("app")
+def test_more_holds_the_roll_request_for_the_storyguide_on_the_host() -> None:
+    pane, *_rest, ran = _messages_pane(HOST)
+
+    # Show and Set Scene are Now playing's, not the line's.
+    assert _menu(pane) == ["Free roll", "Link a record…", "Roll Request…"]
+    pane.more_action(ROLL_REQUEST).trigger()
+    assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Roll Request"
+
+
+def _link_st_gall(pane: ChroniclePane, ran: list[commands.Command]) -> None:
+    pane.more_action(LINK_RECORD).trigger()
+    chooser = ran[-1]
+    assert isinstance(chooser, commands.Choose)
+    [abbey] = [c for c in chooser.choices() if "St Gall" in c.label]
+    chooser.apply(abbey.value)
+
+
+@pytest.mark.usefixtures("app")
+def test_link_a_record_puts_its_name_in_the_line_and_links_it() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    _type(pane, "We ride to")
+
+    _link_st_gall(pane, ran)
+
+    assert pane.line.toPlainText() == "We ride to St Gall"
+    _press(pane, Qt.Key.Key_Return)
+    entry = book.entries[-1]
+    assert entry.body["words"] == "We ride to St Gall"
+    assert ["neighbours", "abbey", "St Gall"] in [list(x) for x in entry.body["links"]]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_link_goes_with_the_line_it_was_made_in() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    _type(pane, "We ride to")
+    _link_st_gall(pane, ran)
+    _press(pane, Qt.Key.Key_Escape)
+
+    _send(pane, "St Gall is far.")
+
+    assert book.entries[-1].body.get("links", []) == []
+
+
+@pytest.mark.usefixtures("app")
+def test_a_linked_name_is_set_apart_from_the_words_around_it() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    _type(pane, "fromhere")
+    cursor = pane.line.textCursor()
+    cursor.setPosition(len("from"))
+    pane.line.setTextCursor(cursor)
+
+    _link_st_gall(pane, ran)
+
+    assert pane.line.toPlainText() == "from St Gall here"
+    _press(pane, Qt.Key.Key_Return)
+    assert book.entries[-1].body["links"]
+
+
+@pytest.mark.usefixtures("app")
+def test_tab_writes_out_the_command_that_fits() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _type(pane, "/a")
+
+    _press(pane, Qt.Key.Key_Tab)
+
+    assert pane.line.toPlainText() == "/as "
+
+
+@pytest.mark.usefixtures("app")
+def test_words_under_and_above_the_line_are_plain_text() -> None:
+    pane, *_rest = _messages_pane("ana")
+
+    _send(pane, "/w <b>Ben</b>: hi")
+
+    assert pane.line_error.textFormat() == Qt.TextFormat.PlainText
+    assert pane.line_error.text() == "<b>Ben</b> isn't at the Session."
+    assert pane.to_label.textFormat() == Qt.TextFormat.PlainText
+    assert pane.to_label.text() == "To: <b>Ben</b> isn't at the Session"
+
+
+@pytest.mark.usefixtures("app")
+def test_who_the_line_reaches_is_said_again_when_the_session_changes() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    _type(pane, "/w Ben: psst")
+
+    session.away = ["ben"]
+    pane.attach(saga, session, book, "ana")
+
+    assert pane.to_label.text() == "To: Ben isn't at the Session"
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.name)
+def test_the_roll_icon_stands_out_on_the_pane_in_every_theme(theme: Theme) -> None:
+    for p in (theme.palette, theme.drafting):
+        pane = ChroniclePane(p, lambda _c: None)
+        leaf = pane.body
+        leaf.resize(leaf.width(), 600)
+        leaf.layout().activate()
+        image = leaf.grab().toImage()
+        button = pane.roll_button
+        at = button.mapTo(leaf, button.rect().center())
+        # The leaf just above the button, where nothing else is drawn.
+        ground = image.pixelColor(at.x(), at.y() - button.height())
+        ink = QColor(pane.icon_ink())
+        ratio = pal.contrast(ink.name(), ground.name())
+        assert ratio >= pal.VISIBLE, f"{p.name}: {ratio:.2f}"
 
 
 @pytest.mark.usefixtures("app")
@@ -903,17 +1174,12 @@ def _choose_speaker(pane: ChroniclePane, speaker: str) -> None:
 
 @pytest.mark.usefixtures("app")
 def test_a_message_is_spoken_as_the_character_chosen_in_speaking_as() -> None:
-    pane, _saga, _session, book, ran = _messages_pane("ana")
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
     assert pane.speaking_as.accessibleName() == "Speaking as"
     assert _speakers(pane) == ["aelfric", ""]
 
     _choose_speaker(pane, "aelfric")
-    pane.message_button.click()
-    form = ran[-1]
-    assert isinstance(form, commands.Form)
-    assert form.validate is not None
-    assert form.validate({"words": "Hm.", "to": [], "links": []}) is None
-    assert form.apply({"words": "Hm.", "to": [], "links": []}) == []
+    _send(pane, "Hm.")
 
     assert chronicle.speaker_of(book.entries[-1].body) == "Aelfric"
     card = pane.card_list()[-1]
@@ -924,12 +1190,9 @@ def test_a_message_is_spoken_as_the_character_chosen_in_speaking_as() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_out_of_character_a_message_has_no_speaker_on_its_card() -> None:
-    pane, _saga, _session, book, ran = _messages_pane("ana")
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
     _choose_speaker(pane, "")
-    pane.message_button.click()
-    form = ran[-1]
-    assert isinstance(form, commands.Form)
-    form.apply({"words": "Snacks?", "to": [], "links": []})
+    _send(pane, "Snacks?")
 
     assert chronicle.speaker_of(book.entries[-1].body) == ""
     assert pane.card_list()[-1].findChild(QLabel, "speaker") is None
@@ -957,16 +1220,15 @@ def test_a_redraw_keeps_the_speaking_as_chosen_while_a_sheet_is_open() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_a_message_composed_as_someone_no_longer_offered_is_out_of_character() -> None:
-    pane, _saga, session, _book, ran = _messages_pane("ana")
+def test_a_line_sent_as_someone_no_longer_offered_is_out_of_character() -> None:
+    pane, _saga, session, book, _ran = _messages_pane("ana")
     _choose_speaker(pane, "aelfric")
     session.castings = []
 
-    pane.message_button.click()
-    form = ran[-1]
-    assert isinstance(form, commands.Form) and form.validate is not None
+    _send(pane, "Hm.")
 
-    assert form.validate({"words": "Hm.", "to": [], "links": []}) is None
+    assert book.entries[-1].body["words"] == "Hm."
+    assert chronicle.speaker_of(book.entries[-1].body) == ""
     assert pane.speaking_as.currentData() == ""
 
 
@@ -981,7 +1243,7 @@ def test_a_speaker_no_longer_offered_falls_back_out_of_character_not_to_another(
     _choose_speaker(pane, "aelfric")
     session.castings = [Casting(player_id="ana", character_id="brigit")]
 
-    pane.message_button.click()
+    _send(pane, "Hm.")
 
     assert pane.speaker() == ""
 
@@ -992,7 +1254,7 @@ def test_speaking_as_is_off_for_someone_not_at_the_session() -> None:
 
     pane.attach(saga, session, book, "carl")
 
-    assert not pane.message_button.isEnabled()
+    assert not pane.line.isEnabled()
     assert not pane.speaking_as.isEnabled()
 
 
