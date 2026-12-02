@@ -1,12 +1,12 @@
 """What the saga page's Stories chapter shows, worked out from the saga's
-records: Story due, the chapter's title, and its
-stories the filter lets through. The story-side counterpart of the
-Region's sheet (sheets/region.py)."""
+records: Story due, the chapter's title, and each story the filter lets
+through as a card (its kind and state, its lead and next stage, its
+kind's icon). The story-side counterpart of the Region's sheet
+(sheets/region.py)."""
 
 from __future__ import annotations
 
 from .. import stories, story_filter, viewing
-from ..grids import Grid
 from ..models import Neighbour, Saga
 from ..page_lists import NOTHING_MATCHES
 from ..references import Fact
@@ -57,29 +57,45 @@ def title(saga: Saga) -> str:
     return f"Stories ({shown} of {len(story_filter.pool(saga))})"
 
 
-def grid(saga: Saga) -> Grid:
-    """The stories the filter lets through: each one's kind, name, state
-    and its next stage due."""
-    rows = [
-        [
-            stories.kind(found).name,
-            found.name,
-            stories.state(found),
-            stories.next_text(saga, found),
-        ]
-        for found in story_filter.shown(saga)
+# -- a story as a card --
+
+
+def card_subtitle(story: Neighbour) -> str:
+    """ "Threat · Moving", "Tale · Told": its kind and how it stands."""
+    return f"{stories.kind(story).name} · {stories.state(story)}"
+
+
+def card_facts(saga: Saga, story: Neighbour) -> list[Fact]:
+    """Its lead under its kind's label, when it has one, and its next
+    stage: the storyguide's both, as on the story's own page."""
+    if not viewing.storyguide_reads(story):
+        return []
+    lead = stories.lead_fact(saga, story)
+    upcoming = stories.next_text(saga, story)
+    return [
+        *([lead] if lead.value else []),
+        *([Fact("Next", upcoming)] if upcoming else []),
     ]
+
+
+def icon_concept(story: Neighbour) -> str:
+    """The artwork concept its card shows, by kind: "tale", "threat",
+    "opportunity"."""
+    return stories.kind(story).name.lower()
+
+
+def more_cards(held_back: int) -> tuple[str, str]:
+    """The card that draws the rest of the stories: its title and the
+    line under it ("Show 2 more", "The rest of the Stories")."""
+    return f"Show {held_back} more", "The rest of the Stories"
+
+
+def empty(saga: Saga) -> str:
+    """What the chapter says in place of cards when the filter lets no
+    story through: why, and what to do."""
     held = bool(story_filter.every(saga))
-    filtered = story_filter.active(saga) and held
-    return Grid(
-        ["Kind", "Name", "State", "Next stage due"],
-        rows,
-        list(range(len(rows))),
-        NOTHING_MATCHES
-        if filtered
-        else "Every story here is told: the State filter shows them."
-        if held
-        else "None yet: add a tale, a threat or an opportunity here.",
-        caps=[12, 28, 8, 0],
-        filtered=filtered,
-    )
+    if story_filter.active(saga) and held:
+        return NOTHING_MATCHES
+    if held:
+        return "Every story here is told: the State filter shows them."
+    return "None yet: add a tale, a threat or an opportunity here."

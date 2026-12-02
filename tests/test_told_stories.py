@@ -57,7 +57,6 @@ def test_a_told_story_leaves_the_stories_list_until_the_filter_asks() -> None:
     tale = _tale(saga)
     _resolve(saga, tale)
     assert tale.name not in [n.name for n in story_filter.shown(saga)]
-    assert tale.name not in [r[1] for r in stories_sheet.grid(saga).rows]
     story_filter.choose(saga, {STATE: "Told"})
     assert [n.name for n in story_filter.shown(saga)] == [tale.name]
 

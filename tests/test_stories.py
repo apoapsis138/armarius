@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from ars_magica_manager import (
+    artwork,
     battles,
     creatures,
     neighbours,
@@ -68,16 +69,57 @@ def _with_tale(saga: Saga) -> Saga:
     return saga
 
 
-def test_the_region_lists_each_story_by_kind_name_state_and_next_stage() -> None:
+def test_a_story_card_reads_kind_and_state_its_lead_and_next_stage() -> None:
     saga = _with_tale(everything_saga())
-    grid = stories_sheet.grid(saga)
-    assert grid.columns == ["Kind", "Name", "State", "Next stage due"]
-    # The saga stands past Spring 1219, so the ford is the next to come.
-    assert grid.rows == [
-        ["Threat", "The Hollow Crown", "Moving", "The ford floods, Winter 1220"],
-        ["Tale", "The Miller's Daughter", "Waiting", "She is betrothed"],
+    # The chapter lists them as entered.
+    assert [n.name for n in story_filter.shown(saga)] == [
+        "The Hollow Crown",
+        "The Miller's Daughter",
     ]
     assert stories_sheet.title(saga) == "Stories (2)"
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    assert stories_sheet.card_subtitle(crown) == "Threat · Moving"
+    # The saga stands past Spring 1219, so the ford is the next to come.
+    assert stories_sheet.card_facts(saga, crown) == [
+        Fact("Antagonist", "A faerie king without a court"),
+        Fact("Next", "The ford floods, Winter 1220"),
+    ]
+    # A tale with no lead shows only what comes next.
+    [tale] = [n for n in story_filter.shown(saga) if n.name == "The Miller's Daughter"]
+    assert stories_sheet.card_subtitle(tale) == "Tale · Waiting"
+    assert stories_sheet.card_facts(saga, tale) == [Fact("Next", "She is betrothed")]
+
+
+def test_each_story_kind_has_its_own_icon() -> None:
+    saga = _with_tale(everything_saga())
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    chance = neighbours.add(saga, "story", "The Abbot's Offer")
+    chance.details = {"story_kind": "Opportunity"}
+    [tale] = [n for n in story_filter.shown(saga) if n.name == "The Miller's Daughter"]
+    icons = [
+        artwork.icon(stories_sheet.icon_concept(s)).name for s in (tale, crown, chance)
+    ]
+    assert icons == ["feather.svg", "skull.svg", "door-open.svg"]
+
+
+def test_a_players_story_card_has_no_lead_nor_next_stage() -> None:
+    # Both are the storyguide's, as on the story's own page.
+    saga = _with_tale(everything_saga())
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.known = True
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        subtitle, facts = (
+            stories_sheet.card_subtitle(crown),
+            stories_sheet.card_facts(saga, crown),
+        )
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert subtitle == "Threat · Waiting"
+    assert facts == []
 
 
 def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
@@ -86,15 +128,15 @@ def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
     saga = _with_tale(everything_saga())
     viewing.use(viewing.TABLE_VIEWER, saga)
     try:
-        grid = stories_sheet.grid(saga)
+        cards = [
+            (stories_sheet.card_subtitle(n), stories_sheet.card_facts(saga, n))
+            for n in story_filter.shown(saga)
+        ]
         story_filter.choose(saga, {}, "faerie king")
         searched = story_filter.shown(saga)
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER)
-    assert grid.rows == [
-        ["Threat", "The Hollow Crown", "Waiting", ""],
-        ["Tale", "The Miller's Daughter", "Waiting", ""],
-    ]
+    assert cards == [("Threat · Waiting", []), ("Tale · Waiting", [])]
     assert searched == []  # nor its lead, by searching
 
 

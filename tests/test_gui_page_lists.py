@@ -7,6 +7,7 @@ from the settings file."""
 from __future__ import annotations
 
 import os
+import re
 
 import pytest
 
@@ -14,6 +15,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -21,11 +23,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QTableView,
+    QWidget,
 )
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import (
+    artwork,
     catalog,
     neighbours,
     saga_index,
@@ -40,10 +44,11 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.laboratory import LaboratoryPage
-from ars_magica_manager.gui.pages import region_chapter, story_list_part
+from ars_magica_manager.gui.pages import region_chapter, story_list_part, symbol_label
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.stores import StorePage
 from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     Book,
@@ -599,8 +604,23 @@ def test_a_region_of_only_stories_has_no_neighbours_to_filter() -> None:
     assert "The Miller's Daughter" not in words
 
 
+def _words(card: QWidget) -> list[str]:
+    """A card's words, top to bottom, its title first: a fact's label and
+    value as one line, as drawn."""
+    return [
+        re.sub(r"<[^>]+>", "", w.text()).replace("&nbsp;", " ")
+        for w in card.findChildren(QLabel)
+        if w.text()
+    ]
+
+
+def _story_cards(part: QWidget) -> dict[str, ClickableCard]:
+    """The Stories part's cards, by title, as drawn."""
+    return {_words(c)[0]: c for c in part.findChildren(ClickableCard)}
+
+
 @pytest.mark.usefixtures("app")
-def test_the_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
+def test_the_stories_filter_by_kind_and_a_card_opens_its_story() -> None:
     saga = everything_saga()
     tale = neighbours.add(saga, "story", "The Miller's Daughter")
     tale.details = {"story_kind": "Tale"}
@@ -609,20 +629,59 @@ def test_the_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
     bar = part.findChild(FilterBar)
     assert bar is not None
     assert _count(bar) == (2, 2)
-
-    def names() -> list[str]:
-        table = part.findChild(QTableView)
-        assert table is not None
-        model = table.model()
-        return [str(model.index(r, 1).data()) for r in range(model.rowCount())]
-
-    assert names() == ["The Hollow Crown", "The Miller's Daughter"]
+    assert part.findChild(QTableView) is None
+    assert list(_story_cards(part)) == ["The Hollow Crown", "The Miller's Daughter"]
+    crown = _story_cards(part)["The Hollow Crown"]
+    assert _words(crown) == [
+        "The Hollow Crown",
+        "Threat · Moving",
+        "Antagonist  A faerie king without a court",
+        "Next  The ford floods, Winter 1220",
+    ]
     _pick(bar, pls.KIND, "Tale")
-    assert names() == ["The Miller's Daughter"]
-    table = part.findChild(QTableView)
-    assert table is not None
-    table.selectRow(0)
+    assert list(_story_cards(part)) == ["The Miller's Daughter"]
+    _story_cards(part)["The Miller's Daughter"].clicked()
     assert opened == [tale.id]
+
+
+def _icon_image(card: ClickableCard) -> QImage:
+    [icon] = [w for w in card.findChildren(QLabel) if not w.pixmap().isNull()]
+    return icon.pixmap().toImage()
+
+
+@pytest.mark.usefixtures("app")
+def test_each_kind_of_story_card_has_its_icon_and_its_kind_in_words() -> None:
+    saga = Saga(id="s", name="S")
+    for kind in ("Tale", "Threat", "Opportunity"):
+        story = neighbours.add(saga, "story", f"A {kind}")
+        story.details = {"story_kind": kind}
+    part = story_list_part(saga, SCRIPTORUM, lambda _id: None, None)
+    cards = _story_cards(part)
+    for kind, concept in (
+        ("Tale", "tale"),
+        ("Threat", "threat"),
+        ("Opportunity", "opportunity"),
+    ):
+        card = cards[f"A {kind}"]
+        assert _words(card)[1] == f"{kind} · Waiting"
+        drawn = symbol_label(artwork.icon(concept), SCRIPTORUM).pixmap()
+        assert _icon_image(card) == drawn.toImage(), kind
+    assert _icon_image(cards["A Tale"]) != _icon_image(cards["A Threat"])
+
+
+@pytest.mark.usefixtures("app")
+def test_show_n_more_draws_the_rest_of_the_stories() -> None:
+    saga = Saga(id="s", name="S")
+    for n in range(14):
+        neighbours.add(saga, "story", f"Tale {n}")
+    part = story_list_part(saga, SCRIPTORUM, lambda _id: None, None)
+    cards = _story_cards(part)
+    assert list(cards) == [*(f"Tale {n}" for n in range(12)), "Show 2 more"]
+    assert _words(cards["Show 2 more"]) == ["Show 2 more", "The rest of the Stories"]
+    cards["Show 2 more"].clicked()
+    for _ in range(4):
+        QApplication.processEvents()
+    assert list(_story_cards(part)) == [f"Tale {n}" for n in range(14)]
 
 
 def _placed_stories() -> Saga:
@@ -649,12 +708,9 @@ def test_the_stories_filter_by_region_and_involves_and_clear_them() -> None:
     assert bar is not None
 
     def seen() -> tuple[str, list[str]]:
-        table = part.findChild(QTableView)
-        model = table.model() if table is not None else None
-        rows = model.rowCount() if model is not None else 0
-        names = [str(model.index(r, 1).data()) for r in range(rows)] if model else []
         titles = [w.text() for w in part.findChildren(QLabel)]
-        return next(t for t in titles if t.startswith("Stories")), names
+        title = next(t for t in titles if t.startswith("Stories"))
+        return title, list(_story_cards(part))
 
     region = bar.controls[pls.REGION]
     assert isinstance(region, QComboBox)

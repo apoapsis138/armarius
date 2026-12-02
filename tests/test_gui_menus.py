@@ -21,7 +21,7 @@ from gui_steps import (
     section_buttons,
 )
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _saga_with_familiar, _sample_saga_with_covenant
 
 from ars_magica_manager import storage
@@ -37,7 +37,7 @@ from ars_magica_manager.gui.forms import (
 )
 from ars_magica_manager.gui.region import NeighbourPage
 from ars_magica_manager.gui.tribunal import TribunalPage
-from ars_magica_manager.gui.widgets import NewCard
+from ars_magica_manager.gui.widgets import ClickableCard, NewCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.gui.worksheet import WorksheetPage
 from ars_magica_manager.models import Neighbour, Tribunal, VirtueFlawInstance
@@ -187,7 +187,7 @@ def test_a_covenants_people_and_laboratories_open_with_new(app):
     assert lab.covenant_id == "cov1"
 
 
-def test_new_story_lists_it_in_the_stories_chapter_and_its_row_opens_it(app):
+def test_new_story_lists_it_in_the_stories_chapter_and_its_card_opens_it(app):
     window = _window(_sample_saga_with_covenant())
     _saga_chapter(window, "Stories")
     asked = answering(window, {"name": "The Miller's Daughter"})
@@ -203,15 +203,14 @@ def test_new_story_lists_it_in_the_stories_chapter_and_its_row_opens_it(app):
     _saga_chapter(window, "Stories")
     page = window.page()
     assert page is not None
-    tables = [t for t in page.findChildren(QTableView) if t.isVisibleTo(page)]
-    rows = [
-        [t.model().index(r, c).data() for c in range(t.model().columnCount())]
-        for t in tables
-        for r in range(t.model().rowCount())
+    (card,) = [
+        c
+        for c in page.findChildren(ClickableCard)
+        if c.isVisibleTo(page)
+        and "The Miller's Daughter" in [w.text() for w in c.findChildren(QLabel)]
     ]
-    assert ["Tale", "The Miller's Daughter", "Waiting", ""] in rows
-    table = next(t for t in tables if t.model().rowCount())
-    table.selectRow(0)
+    assert "Tale · Waiting" in [w.text() for w in card.findChildren(QLabel)]
+    card.clicked()
     assert window.crumb_names()[-1] == "The Miller's Daughter"
     assert isinstance(window.page(), NeighbourPage)
 
