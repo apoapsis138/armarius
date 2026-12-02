@@ -1,1 +1,0 @@
-**Gilt letters read as one letter.** On the desktop, a name's gilded initial, a handout's title and a battle's capitals now wear the gold as an even edge round each letter, with a fine ink line inside it. Before, gold along only each letter's left side looked like a second letter set behind the first.

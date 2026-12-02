@@ -182,7 +182,7 @@ def title_words(
         rest = word
         if not (skip_first and i == 0) and word[0].isupper():
             gilding.rubric_letter(g, word[0], f, QPointF(x, at.y()), p)
-            x += gilding.rubric_advance(word[0], f)
+            x += metrics.horizontalAdvance(word[0])
             rest = word[1:]
         _text(g, QPointF(x, at.y()), rest, f, p["heading"])
         x += metrics.horizontalAdvance(rest)

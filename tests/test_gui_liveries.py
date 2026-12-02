@@ -5,6 +5,8 @@ In Creation twin, and every family's form paints."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 pytest.importorskip("PySide6")
@@ -25,7 +27,6 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.style import (
     families,
     gilding,
-    illumination,
     liveries,
     pieces,
 )
@@ -359,97 +360,133 @@ def test_tytalus_paints_a_names_initial_on_a_quartered_ground() -> None:
     assert any(_near(c, pigment["vermilion"]) for c in seen)
 
 
+def _gilt_pixels(
+    draw: Callable[[QPainter, str, QFont, QPointF, pal.Palette], None],
+    word: str,
+    p: pal.Palette,
+    size: float = 40,
+) -> tuple[list[tuple[int, int]], QPainterPath]:
+    """The pixels where gold shows on `word` drawn by `draw` in
+    `p`: where it differs from the same letters filled plain in the
+    heading's ink. With the letters' outline, set at (20, 80)."""
+    font = QFont(fonts.DISPLAY)
+    font.setPointSizeF(size)
+    shape = QPainterPath()
+    shape.addText(QPointF(20, 80), font, word)
+    width = int(shape.boundingRect().right()) + 30
+
+    def image() -> QImage:
+        made = QImage(width, 110, QImage.Format.Format_ARGB32)
+        made.fill(QColor(p["background"]))
+        return made
+
+    gilt, plain = image(), image()
+    painter = QPainter(gilt)
+    draw(painter, word, font, QPointF(20, 80), p)
+    painter.end()
+    painter = QPainter(plain)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.fillPath(shape, QColor(p["heading"]))
+    painter.end()
+    return [
+        (x, y)
+        for x in range(width)
+        for y in range(110)
+        if not _near(gilt.pixelColor(x, y).name(), plain.pixelColor(x, y).name())
+    ], shape
+
+
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("theme", ["Scriptorum", "Scriptorum Dark", "Tremere"])
-def test_a_gilt_initial_is_one_letter_with_an_even_gold_edge(theme: str) -> None:
-    """A name's initial is one letter shape in the heading's ink, its gold
-    an even edge round its outline: never laid over the letter, and as
-    much on its right as on its left, so it can't read as a second letter
-    offset behind the first."""
+def test_a_gilt_initials_gold_catches_the_light_from_its_left(theme: str) -> None:
+    """A name's initial is the letter in the heading's ink with a gold
+    hairline on its outline, bright on its left and fading out across it,
+    as light catches raised gold: most of the gold lies left of the
+    letter's middle, and none of it beyond the letter's own outline."""
     found = liveries.named(theme)
     assert found is not None
-    p = found.palette
-    font = QFont(fonts.DISPLAY)
-    font.setPointSizeF(40)
-    image = QImage(120, 100, QImage.Format.Format_ARGB32)
-    image.fill(QColor(p["background"]))
-    painter = QPainter(image)
-    gilding.gilt_letter(painter, "A", font, QPointF(20, 80), p)
-    painter.end()
-    # The letter is set in by its edge's reach.
-    edges = gilding.initial_advance("A", font, p) - QFontMetricsF(
-        font
-    ).horizontalAdvance("A")
-    shape = QPainterPath()
-    shape.addText(QPointF(20 + edges / 2, 80), font, "A")
+    gold, shape = _gilt_pixels(gilding.gilt_letter, "H", found.palette)
     box = shape.boundingRect()
+    left = sum(x < box.center().x() for x, _y in gold)
+    assert left and (len(gold) - left) / left < 0.5, (left, len(gold) - left)
+    assert all(box.left() - 2 <= x <= box.right() + 2 for x, _y in gold)
 
-    def inside(x: float, y: float, by: float) -> bool:
-        return all(
-            shape.contains(QPointF(x + dx, y + dy))
-            for dx in (-by, 0, by)
-            for dy in (-by, 0, by)
+
+@pytest.mark.usefixtures("app")
+def test_a_gilt_word_burnishes_every_letter_from_its_own_left() -> None:
+    """A gilt title's every letter has its own hairline: each letter's
+    gold is brightest on that letter's left, not one sweep across the
+    word."""
+    gold, shape = _gilt_pixels(gilding.gilt_word, "HH", pal.SCRIPTORUM)
+    box = shape.boundingRect()
+    quarter = box.width() / 4
+    quarters = [
+        sum(
+            box.left() + i * quarter <= x < box.left() + (i + 1) * quarter
+            for x, _y in gold
         )
-
-    pixels = [(x, y) for x in range(120) for y in range(100)]
-    letter = [image.pixelColor(x, y).name() for x, y in pixels if inside(x, y, 1.5)]
-    assert letter and all(_near(c, p["heading"]) for c in letter)
-    edge = [
-        (x, y)
-        for x, y in pixels
-        if not shape.contains(QPointF(x + 0.5, y + 0.5))
-        and not _near(image.pixelColor(x, y).name(), p["background"])
+        for i in range(4)
     ]
-    middle = box.center().x()
-    left = sum(x < middle for x, _y in edge)
-    right = len(edge) - left
-    assert left and right
-    assert min(left, right) / max(left, right) > 0.5, (left, right)
+    # Each H's left half outshines its right half.
+    assert quarters[0] > quarters[1] and quarters[2] > quarters[3], quarters
+    assert quarters[2] > 0
 
 
 @pytest.mark.usefixtures("app")
 def test_a_gilt_word_lays_no_letters_gold_over_its_neighbour() -> None:
-    """A gilt title's letters, however close they are set ("AV"), keep
-    every letter whole in the rubric's colour: one letter's gold edge is
-    never drawn over the next."""
+    """However close two letters are set ("AV"), the V's bright left
+    hairline never crosses the A: inside the A, the pair looks as the A
+    does drawn alone."""
     p = pal.SCRIPTORUM
     font = QFont(fonts.DISPLAY)
     font.setPointSizeF(40)
-    image = QImage(160, 100, QImage.Format.Format_ARGB32)
-    image.fill(QColor(p["background"]))
-    painter = QPainter(image)
-    gilding.gilt_word(painter, "AV", font, QPointF(10, 80), p)
-    painter.end()
-    # The edge's reach on either side of the letter.
-    edges = gilding.rubric_advance("A", font) - QFontMetricsF(font).horizontalAdvance(
-        "A"
-    )
-    shape = QPainterPath()
-    shape.addText(QPointF(10 + edges / 2, 80), font, "AV")
+
+    def drawn(word: str) -> QImage:
+        image = QImage(160, 100, QImage.Format.Format_ARGB32)
+        image.fill(QColor(p["background"]))
+        painter = QPainter(image)
+        gilding.gilt_word(painter, word, font, QPointF(10, 80), p)
+        painter.end()
+        return image
+
+    pair, alone = drawn("AV"), drawn("A")
+    a = QPainterPath()
+    a.addText(QPointF(10, 80), font, "A")
     inside = [
-        image.pixelColor(x, y).name()
+        (x, y)
         for x in range(160)
         for y in range(100)
         if all(
-            shape.contains(QPointF(x + dx, y + dy))
+            a.contains(QPointF(x + dx, y + dy))
             for dx in (-1.5, 0, 1.5)
             for dy in (-1.5, 0, 1.5)
         )
     ]
-    assert inside and all(_near(c, p["heading"]) for c in inside)
+    assert inside
+    crossed = [
+        (x, y)
+        for x, y in inside
+        if not _near(pair.pixelColor(x, y).name(), alone.pixelColor(x, y).name())
+    ]
+    assert not crossed, crossed
 
 
 @pytest.mark.usefixtures("app")
-def test_a_gilt_initial_leaves_room_for_its_edge() -> None:
-    """The rest of a name starts past the gilt edge on its initial's right,
-    so the gold never touches the next letter; a plain Diedne initial
-    needs no more than its letter."""
+def test_a_gilt_initial_takes_no_more_room_than_its_letter() -> None:
+    """The hairline lies on the letter's outline, so the rest of a name
+    starts where the initial's own letter ends, gilt or plain (Diedne)."""
     font = QFont(fonts.DISPLAY)
     font.setPointSizeF(34)
     plain = QFontMetricsF(font).horizontalAdvance("L")
-    reach = illumination.gilt_width(font) / 2
-    assert gilding.initial_advance("L", font, pal.SCRIPTORUM) >= plain + reach
+    assert gilding.initial_advance("L", font, pal.SCRIPTORUM) == plain
     assert gilding.initial_advance("L", font, pal.DIEDNE) == plain
+
+
+@pytest.mark.usefixtures("app")
+def test_a_diedne_initial_wears_no_gold() -> None:
+    """Diedne's initial is the plain letter in the heading's ash."""
+    gold, _shape = _gilt_pixels(gilding.gilt_letter, "H", pal.DIEDNE)
+    assert not gold
 
 
 def _near(a: str, b: str) -> bool:
