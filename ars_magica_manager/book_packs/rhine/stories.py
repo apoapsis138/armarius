@@ -122,10 +122,10 @@ def _west(rhine: Rhine) -> None:
     w["walking_the_paths"] = b.story(
         "Walking the paths",
         kind=OPPORTUNITY,
+        lead=w["hedge_wizards_of_the_paths"],
         involves=[
             places["glade_of_seven_waterfalls"],
             rhine.magi["gunther_lupus"],
-            w["hedge_wizards_of_the_paths"],
         ],
         realm="Magic",
         summary=(
@@ -143,8 +143,8 @@ def _west(rhine: Rhine) -> None:
         "Malicious woodland spirits",
         kind=THREAT,
         movement=ALONG_A_TRACK,
+        lead=_named(b.saga.creatures, "Bockman"),
         involves=[
-            _named(b.saga.creatures, "Bockman"),
             w["bockmen"],
             places["black_forest"],
         ],
@@ -216,6 +216,7 @@ def _west(rhine: Rhine) -> None:
         "Pogroms",
         kind=THREAT,
         movement=ALONG_A_TRACK,
+        lead="Crusading mobs",
         involves=[
             valley,
             *(w[town] for town in ("speyer", "worms", "mainz", "cologne", "trier")),
@@ -285,12 +286,11 @@ def _black_forest(rhine: Rhine) -> None:
             "always refounded. In 1208 travellers found its buildings and fields "
             "in ruin, overgrown with strange dark vines in which the twisted "
             "bodies of the monks hung, their faces frozen in horror.",
-            "The Order suspected Dankmar. The matter was raised at the Tribunal "
-            "of 1214, where Jiphella, Dankmar's only delegate, denied it; the "
-            "deed would be lawful in the letter under the Guardians of the "
-            "Forests ruling, though the Tribunal would never openly approve, and "
-            "with no mundane witnesses there was no breach of the Code. A close "
-            "vote refused an investigation.",
+            "The matter was raised at the Tribunal of 1214. A magus who did it "
+            "would be within the letter of the Guardians of the Forests ruling, "
+            "though the Tribunal would never openly approve, and with no mundane "
+            "witnesses there was no breach of the Code. A close vote refused an "
+            "investigation.",
         ),
         secrets=[
             titled(
@@ -325,8 +325,8 @@ def _black_forest(rhine: Rhine) -> None:
         realm="Faerie",
         summary=(
             "The Tribunal of 1214 refused, by a close vote, to look into the "
-            "destruction of St Georgen. The magi who lost that vote, or anyone "
-            "with a grievance against Dankmar, would welcome the troupe taking up "
+            "destruction of St Georgen. The magi who lost that vote would "
+            "welcome the troupe taking up "
             "the question and bringing a case to the next Tribunal."
         ),
         secrets=[
@@ -465,23 +465,18 @@ def _lowlands(rhine: Rhine) -> None:
     )
 
     # p. 68; the errata (p. 43) set the ash's Might at 10 to 40.
-    w["ash_of_nortorf"] = b.story(
+    ash = _named(b.saga.creatures, "The Ash of Nortorf")
+    w["ash_of_nortorf"] = nortorf = b.story(
         "The Ash of Nortorf",
         kind=THREAT,
         movement=ALONG_A_TRACK,
-        lead=_named(b.saga.creatures, "The Ash of Nortorf"),
+        lead=ash,
         involves=[places["ash_of_nortorf"], w["nortorf"], lowlands],
         realm="Infernal",
         summary=(
             "A small ash seedling in Nortorf's churchyard, cut down every New Year's "
             "Night by a white rider on a white horse while a black rider on a black "
-            "horse tries and fails to stop him. Prophecy says that one day the black "
-            "rider wins, the shoot grows into a tree, and when a horse can be tied "
-            "beneath it a king comes with a great army; while his horse stays under "
-            "the tree he cannot be beaten and gains fell powers. The tree spirit is "
-            "Infernal, of Might 10 now and potentially 40, ambitious, and able to "
-            "grant victory and the gifts of entrancement, inspiration and "
-            "toughness; the white rider is Divine, the black an agent of Hell."
+            "horse tries and fails to stop him."
         ),
         stages=[
             S(
@@ -504,6 +499,10 @@ def _lowlands(rhine: Rhine) -> None:
                 ignored="A king comes with a great army and the tree's fell gifts.",
             ),
         ],
+    )
+    b.gives_away(nortorf, "New Year's Night", b.part_of(ash, "The two riders", nortorf))
+    b.gives_away(
+        nortorf, "The tree grows", b.part_of(ash, "The prophecy of the ash", nortorf)
     )
 
     # p. 79.
@@ -598,10 +597,8 @@ def _lowlands(rhine: Rhine) -> None:
             magi["lucas_von_beck"],
             lowlands,
         ],
-        summary="A master of House Jerbiton at Oculus Septentrionalis in Lübeck who "
-        "poses as the owner of the upmarket Goldenes Kalb tavern, with a "
-        "discreet brothel upstairs for rich clients, and whose third trade is "
-        "the blackmail and extortion of citizens and magi. Tall, lean and "
+        summary="A master of House Jerbiton at Oculus Septentrionalis in Lübeck, "
+        "known as the owner of the upmarket Goldenes Kalb tavern. Tall, lean and "
         "handsome, a subtle Mentem specialist with competent Imaginem for "
         "disguises; his covenant-mates find him useful despite his morals.",
         stages=[

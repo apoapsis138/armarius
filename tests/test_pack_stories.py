@@ -215,6 +215,16 @@ def test_every_secret_part_of_a_rhine_story_is_given_away_by_a_stage():
     assert not never
 
 
+def test_every_rhine_story_has_a_lead():
+    saga = rhine.build()
+    leaderless = [
+        n.name
+        for n in saga.neighbours
+        if n.kind == story_kinds.STORY and not n.details.get("lead")
+    ]
+    assert not leaderless
+
+
 def test_no_rhine_story_keeps_a_copy_of_a_secret_its_records_hold():
     saga = rhine.build()
     others = [n for n in saga.neighbours if n.kind != story_kinds.STORY]

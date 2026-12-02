@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ...models import BodyVis
+from ..builder import titled
 
 if TYPE_CHECKING:
     from . import Rhine
@@ -153,6 +154,20 @@ def _forest_spirits(rhine: Rhine) -> None:
             "will be unbeatable in a terrible battle while the horse stays "
             "there. Grown, it would be a rich source of vis."
         ),
+        secrets=[
+            titled(
+                "The prophecy of the ash",
+                "If the black rider ever wins, the shoot will grow into a tree, and "
+                "when a horse can be tied beneath it a king will come with a great "
+                "army; while his horse stays under the tree he cannot be beaten, "
+                "and fell powers are granted him.",
+            ),
+            titled(
+                "The two riders",
+                "The white rider is Divine, come to stop the prophecy; the black "
+                "rider is an agent of Hell, and the ash's spirit is Infernal.",
+            ),
+        ],
         place=places["ash_of_nortorf"],
     )
 

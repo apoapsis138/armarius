@@ -12034,26 +12034,27 @@
           "story_kind": "Opportunity",
           "movement": "Waits for the troupe",
           "position": 0,
-          "stages": []
+          "stages": [],
+          "lead": "neighbours:hedge_wizards_of_the_forest_paths"
         },
         "attitudes": [],
         "favours": [],
         "links": [
           {
-            "kind": "places",
-            "target_id": "the_glade_of_the_seven_waterfalls",
+            "kind": "neighbours",
+            "target_id": "hedge_wizards_of_the_forest_paths",
             "note": "",
             "id": "8fe5485d4d99"
           },
           {
-            "kind": "characters",
-            "target_id": "g_nther_lupus",
+            "kind": "places",
+            "target_id": "the_glade_of_the_seven_waterfalls",
             "note": "",
             "id": "b88913661f42"
           },
           {
-            "kind": "neighbours",
-            "target_id": "hedge_wizards_of_the_forest_paths",
+            "kind": "characters",
+            "target_id": "g_nther_lupus",
             "note": "",
             "id": "627ca050cd76"
           }
@@ -12078,7 +12079,8 @@
           "story_kind": "Threat",
           "movement": "Along a track",
           "position": 0,
-          "stages": []
+          "stages": [],
+          "lead": "creatures:bockman"
         },
         "attitudes": [],
         "favours": [],
@@ -12259,7 +12261,8 @@
               "stopped": "The bishop hangs the ringleaders and the killing ends.",
               "turned": ""
             }
-          ]
+          ],
+          "lead": "Crusading mobs"
         },
         "attitudes": [],
         "favours": [],
@@ -12361,7 +12364,7 @@
         "id": "the_destruction_of_st_georgen",
         "name": "The destruction of St Georgen",
         "kind": "story",
-        "summary": "The Benedictine monastery of St Georgen, founded in 1084 as a small daughter house of Hirsau, was the Dominion's deepest incursion into the Black Forest and so the greatest threat to its ancient power; its bell was carried off to the Seven Waterfalls. The wilderness attacked it again and again, it was abandoned more than once and always refounded. In 1208 travellers found its buildings and fields in ruin, overgrown with strange dark vines in which the twisted bodies of the monks hung, their faces frozen in horror.\n\nThe Order suspected Dankmar. The matter was raised at the Tribunal of 1214, where Jiphella, Dankmar's only delegate, denied it; the deed would be lawful in the letter under the Guardians of the Forests ruling, though the Tribunal would never openly approve, and with no mundane witnesses there was no breach of the Code. A close vote refused an investigation.",
+        "summary": "The Benedictine monastery of St Georgen, founded in 1084 as a small daughter house of Hirsau, was the Dominion's deepest incursion into the Black Forest and so the greatest threat to its ancient power; its bell was carried off to the Seven Waterfalls. The wilderness attacked it again and again, it was abandoned more than once and always refounded. In 1208 travellers found its buildings and fields in ruin, overgrown with strange dark vines in which the twisted bodies of the monks hung, their faces frozen in horror.\n\nThe matter was raised at the Tribunal of 1214. A magus who did it would be within the letter of the Guardians of the Forests ruling, though the Tribunal would never openly approve, and with no mundane witnesses there was no breach of the Code. A close vote refused an investigation.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -12445,7 +12448,7 @@
         "id": "reopening_st_georgen",
         "name": "Reopening St Georgen",
         "kind": "story",
-        "summary": "The Tribunal of 1214 refused, by a close vote, to look into the destruction of St Georgen. The magi who lost that vote, or anyone with a grievance against Dankmar, would welcome the troupe taking up the question and bringing a case to the next Tribunal.",
+        "summary": "The Tribunal of 1214 refused, by a close vote, to look into the destruction of St Georgen. The magi who lost that vote would welcome the troupe taking up the question and bringing a case to the next Tribunal.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -12724,7 +12727,7 @@
         "id": "the_ash_of_nortorf_2",
         "name": "The Ash of Nortorf",
         "kind": "story",
-        "summary": "A small ash seedling in Nortorf's churchyard, cut down every New Year's Night by a white rider on a white horse while a black rider on a black horse tries and fails to stop him. Prophecy says that one day the black rider wins, the shoot grows into a tree, and when a horse can be tied beneath it a king comes with a great army; while his horse stays under the tree he cannot be beaten and gains fell powers. The tree spirit is Infernal, of Might 10 now and potentially 40, ambitious, and able to grant victory and the gifts of entrancement, inspiration and toughness; the white rider is Divine, the black an agent of Hell.",
+        "summary": "A small ash seedling in Nortorf's churchyard, cut down every New Year's Night by a white rider on a white horse while a black rider on a black horse tries and fails to stop him.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -12754,7 +12757,10 @@
               "clues": "A white rider comes to cut down a seedling; a black rider rides against him.",
               "ignored": "If the Divine rider is driven off or killed he never returns, and evil gains a foothold.",
               "stopped": "The white rider cuts the ash as every year, and the seedling stays small.",
-              "turned": ""
+              "turned": "",
+              "gives_away": [
+                "f71d9362353a"
+              ]
             },
             {
               "title": "The tree grows",
@@ -12764,7 +12770,10 @@
               "clues": "The ash leafs and thickens year on year until a horse can be tied beneath it.",
               "ignored": "A king comes with a great army and the tree's fell gifts.",
               "stopped": "",
-              "turned": ""
+              "turned": "",
+              "gives_away": [
+                "0f3dcde9ec42"
+              ]
             }
           ],
           "lead": "creatures:the_ash_of_nortorf"
@@ -12942,7 +12951,7 @@
         "id": "imanitos_mendax",
         "name": "Imanitos Mendax",
         "kind": "story",
-        "summary": "A master of House Jerbiton at Oculus Septentrionalis in L\u00fcbeck who poses as the owner of the upmarket Goldenes Kalb tavern, with a discreet brothel upstairs for rich clients, and whose third trade is the blackmail and extortion of citizens and magi. Tall, lean and handsome, a subtle Mentem specialist with competent Imaginem for disguises; his covenant-mates find him useful despite his morals.",
+        "summary": "A master of House Jerbiton at Oculus Septentrionalis in L\u00fcbeck, known as the owner of the upmarket Goldenes Kalb tavern. Tall, lean and handsome, a subtle Mentem specialist with competent Imaginem for disguises; his covenant-mates find him useful despite his morals.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -32505,8 +32514,16 @@
         },
         "portrait": "",
         "detail": "Full",
-        "summary": "Master of House Jerbiton, lately so by the approval of three Fengheld magi, Apple Gild trained, Gauntleted at twenty-two after an apprenticeship at a powerful covenant of the Proven\u00e7al Tribunal. Tall, lean and handsome, black-haired and blue-eyed, in fashionable blue or black, with a serpent-and-ruby ring he means for his talisman; a vanity longevity ritual keeps him looking thirty-nine. He poses as owner of the upmarket tavern Goldenes Kalb, above which a discreet brothel for rich clients is helped along by wine that heightens lust, and his third trade is the blackmail and extortion of citizens and magi. His focus is Mentem, with competent Imaginem for disguises; his Twilight has left him a hidden forked tongue, a compelling voice and a faint smell of funerary incense. His covenant-mates find him useful despite his morals; his sanctum on the top floors of his townhouse is secret and magically guarded.",
+        "summary": "Master of House Jerbiton, lately so by the approval of three Fengheld magi, Apple Gild trained, Gauntleted at twenty-two after an apprenticeship at a powerful covenant of the Proven\u00e7al Tribunal. Tall, lean and handsome, black-haired and blue-eyed, in fashionable blue or black, with a serpent-and-ruby ring he means for his talisman; a vanity longevity ritual keeps him looking thirty-nine. He is known as the owner of the upmarket tavern Goldenes Kalb, and by a Hermetic reputation for amorality. His focus is Mentem, with competent Imaginem for disguises; his Twilight has left him a hidden forked tongue, a compelling voice and a faint smell of funerary incense. His covenant-mates find him useful despite his morals; his sanctum on the top floors of his townhouse is secret and magically guarded.",
         "secrets": [
+          {
+            "title": "The Goldenes Kalb's other trades",
+            "text": "Above the tavern, a discreet brothel serves select rich clients, helped along by wine that heightens lust; his third and most delicate trade is the blackmail and extortion of citizens and magi.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "930908c6cc4d",
+            "part_of": []
+          },
           {
             "title": "Imanitos and the pirates",
             "text": "He sells Oculus Septentrionalis's ship movements to Eric Ribecus of Waddenzee for a share of the plunder.",
@@ -32522,7 +32539,7 @@
             "text": "Optionally a diabolist of a hidden dark Jerbiton lineage, servant of the demon Radegast, corrupting L\u00fcbeck's notables through the Goldenes Kalb and posing as Radegast's prophet to the Mecklenburgs; he might swap the covenant's magestones for tainted copies.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "8d351f6191d8",
+            "id": "e867f573c0e1",
             "part_of": []
           }
         ],
@@ -62853,7 +62870,28 @@
         "links": [],
         "attitudes": [],
         "favours": [],
-        "secrets": [],
+        "secrets": [
+          {
+            "title": "The prophecy of the ash",
+            "text": "If the black rider ever wins, the shoot will grow into a tree, and when a horse can be tied beneath it a king will come with a great army; while his horse stays under the tree he cannot be beaten, and fell powers are granted him.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "0f3dcde9ec42",
+            "part_of": [
+              "the_ash_of_nortorf_2"
+            ]
+          },
+          {
+            "title": "The two riders",
+            "text": "The white rider is Divine, come to stop the prophecy; the black rider is an agent of Hell, and the ash's spirit is Infernal.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "f71d9362353a",
+            "part_of": [
+              "the_ash_of_nortorf_2"
+            ]
+          }
+        ],
         "known": true,
         "storyguide_id": ""
       },
