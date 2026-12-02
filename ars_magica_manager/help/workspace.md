@@ -285,11 +285,12 @@ Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · L
 # The saga
 <!-- help: saga -->
 
-The saga's page, opened from its card on the Sagas page. It has nine chapters, and opens on the first.
+The saga's page, opened from its card on the Sagas page. It has ten chapters, and opens on the first.
 
 - **The Troupe** gathers the player characters, the covenants the troupe plays and the pages you've bookmarked (see [The Troupe](help:saga-troupe)).
 - **The Covenants** shows its Covenants, Unassigned Characters and Unassigned Laboratories as cards. Each heading ends in a blank card that makes one more (New Covenant, New Character, New Laboratory). A covenant's card shows its aura with its Boons and Hooks counted, the same total its page shows. Each Aura Boon adds 1 (Definitive Edition p. 183).
 - **The Region** holds its Tribunals, each a card with a New Tribunal card after them, and its neighbours (see [The Region](help:region)).
+- **Stories** names the story due soonest, then lists the saga's tales, threats and opportunities, with a New Story card after them (see [Stories](help:saga-stories)).
 - **The Atlas** holds its maps, with a pin for each covenant, place and neighbour on them (see [The Atlas](help:saga-atlas)).
 - **Compendium** holds the Armarium, the Custodia Mirabilium and the Bestiary's creatures (see [Compendium](help:saga-compendium)).
 - **Conflicts** lists its fights and sieges (see [Conflicts](help:conflicts)).
@@ -369,7 +370,7 @@ To bookmark a page, open it and click the ribbon at the right of its header, bel
 - **Import** opens the Import Data dialog, for characters, covenants or laboratories exported from another saga, or books or spells from a CSV file. See [Import Data](help:import-data).
 - **Host for Players** hosts the saga for Remote seats, so the players join from their own Armarius over the internet, and **Stop Hosting** ends it. Only the storyguide's own window offers them. See [How to host a saga](help:guide-hosting).
 
-Set Date is in the Seasons chapter, and Import and Host for Players are in Saga Management. The New cards on The Region make a Tribunal or neighbour.
+Set Date is in the Seasons chapter, and Import and Host for Players are in Saga Management. The New cards on The Region make a Tribunal or neighbour, and the one on Stories a story.
 
 **See also:** [The workspace](help:workspace), [Advance Season](help:advance-season), [Import Data](help:import-data), [Creation Worksheet](help:creation-worksheet), [Getting started](help:guide-getting-started)
 
@@ -707,7 +708,7 @@ What's waiting on you and what's coming, season by season, over the seasons alre
 What in the saga is waiting on the storyguide, gathered from every part of it. Nothing here is kept as a list. Each part of the saga is asked when the list is shown, so a row goes as soon as you deal with it.
 
 - **Revisit**: a story waiting for the troupe whose Story Event's Revisit year has come (marked).
-- **Open story**: every other begun story that waits for the troupe and isn't told (see [Stories](help:section-region-stories)). Open goes to the story's page, and Take Up the Tale takes it up.
+- **Open story**: every other begun story that waits for the troupe and isn't told (see [Stories](help:saga-stories)). Open goes to the story's page, and Take Up the Tale takes it up.
 - **Describe**: a creation an experiment changed whose experimental effects you haven't described yet. That's a side effect or a special result with no words, or a modified effect that changes nothing the app works out.
   - A spell is opened through a magus who knows it, since its Mastery form holds its effects.
   - An enchanted item's effect is opened through its holder, and a bond power through its familiar.

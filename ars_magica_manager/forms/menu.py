@@ -175,7 +175,7 @@ MANAGE: dict[str, str] = {
     "memberships move to the character or creature.",
     "take_up_tale": "Write a chapter of the story's tale: what the troupe "
     "did, met or avoided, in its Diary and the troupe's covenants'.",
-    "resolve_story": "Mark the story told: it leaves the Region's Stories "
+    "resolve_story": "Mark the story told: it leaves the saga's Stories "
     "(the State filter shows it), and how it ended follows.",
     "reveal": "Tell the players of it: they see it in lists, Find and the "
     "Atlas, and its name where a page names it. A dated line goes in the "

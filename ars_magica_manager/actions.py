@@ -64,7 +64,6 @@ from .sections import (
     REGION_FACTIONS_SECTION,
     REGION_LORDS_SECTION,
     REGION_PLACES_SECTION,
-    REGION_STORIES_SECTION,
     REGION_UNIVERSITIES_SECTION,
     SCENES_SECTION,
     SESSION_INFO_SECTION,
@@ -73,6 +72,7 @@ from .sections import (
     SILVER_SECTIONS,
     SOURCES_SECTION,
     SPELL_SECTION,
+    STORIES_SECTION,
     TRADITIONS_SECTION,
     TRAIT_SECTIONS,
     TRIBUNAL_INFO_SECTION,
@@ -456,7 +456,7 @@ _NEW_RECORDS: dict[str, EmptyWords] = {
     REGION_CHURCH_SECTION: EmptyWords("Churches or Clergy", button=_NEW_NEIGHBOUR),
     REGION_UNIVERSITIES_SECTION: EmptyWords("Universities", button=_NEW_NEIGHBOUR),
     REGION_FACTIONS_SECTION: EmptyWords("Factions", button=_NEW_NEIGHBOUR),
-    REGION_STORIES_SECTION: EmptyWords(
+    STORIES_SECTION: EmptyWords(
         "Stories",
         "A tale, a threat or an opportunity goes here.",
         "New Story",

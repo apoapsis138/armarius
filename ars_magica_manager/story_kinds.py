@@ -94,7 +94,7 @@ ALONG_A_TRACK = "Along a track"
 BY_OMENS = "By an omen count"
 MOVEMENTS: tuple[str, ...] = (WAITS, BY_DATES, ALONG_A_TRACK, BY_OMENS)
 
-#: How a story stands, as the Region's Stories list shows and filters it:
+#: How a story stands, as the Stories chapter's list shows and filters it:
 #: waiting for the troupe, moving on its own, not yet begun, or told
 #: (resolved: off the list unless its filter asks for it).
 WAITING, MOVING, DORMANT_STATE, TOLD_STATE = "Waiting", "Moving", "Dormant", "Told"

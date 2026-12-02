@@ -1,7 +1,8 @@
 """What the Region and a neighbour's sheet show, worked out from the
 saga's records for either front-end: the Region's facts, a list per
-group of neighbours, its Stories and the covenants the troupe doesn't
-play, and a neighbour's own facts and details."""
+group of neighbours and the covenants the troupe doesn't play, and a
+neighbour's own facts and details. The stories are the Stories
+chapter's (sheets/stories.py)."""
 
 from __future__ import annotations
 
@@ -15,7 +16,6 @@ from .. import (
     places,
     references,
     stories,
-    story_filter,
     tribunal_packages,
     tribunals,
     viewing,
@@ -81,7 +81,6 @@ def facts(saga: Saga, showing: bool = True) -> list[Fact]:
         Fact("Neighbours", standing),
         Fact("Other covenants", str(len(others(saga)))),
         Fact("Next Tribunal", _next_meeting(tribunal)),
-        Fact("Story due", story_due(saga)),
         *(_filter_fact(saga) if showing else []),
     ]
 
@@ -91,31 +90,6 @@ def _filter_fact(saga: Saga) -> list[Fact]:
     if not neighbour_filter.active(saga):
         return []
     return [Fact("Showing", neighbour_filter.describe(saga))]
-
-
-def _soonest(saga: Saga) -> tuple[Neighbour, str] | None:
-    due = [
-        (found, n)
-        for n in saga.neighbours
-        if stories.is_story(n) and (found := stories.due(saga, n)) is not None
-    ]
-    if not due:
-        return None
-    (_when, words), story = min(due, key=lambda pair: pair[0])
-    return story, words
-
-
-def story_due(saga: Saga) -> str:
-    """The story whose next stage comes soonest: "The Hollow Crown,
-    Winter 1220"; "" if none has a dated stage to come."""
-    soonest = _soonest(saga)
-    return soonest[1] if soonest else ""
-
-
-def due_story(saga: Saga) -> Neighbour | None:
-    """The story Story due names, to open from the Region."""
-    soonest = _soonest(saga)
-    return soonest[0] if soonest else None
 
 
 def neighbours_title(saga: Saga) -> str:
@@ -216,43 +190,6 @@ def places_grid(saga: Saga) -> Grid:
         _empty(saga, "places", "None yet: add a forest, a ruin or a regio here."),
         caps=[26, 26, 10, 9, 0],
         filtered=_filtered(saga, "places"),
-    )
-
-
-def stories_title(saga: Saga) -> str:
-    """ "Stories (5)", the open ones, or "(2 of 5)" while filtered: of
-    those the list chooses among (the told ones only when asked for)."""
-    shown = len(story_filter.shown(saga))
-    if not story_filter.active(saga):
-        return f"Stories ({shown})"
-    return f"Stories ({shown} of {len(story_filter.pool(saga))})"
-
-
-def stories_grid(saga: Saga) -> Grid:
-    """The Region's Stories the filter lets through: each one's kind,
-    name, state and its next stage due."""
-    rows = [
-        [
-            stories.kind(found).name,
-            found.name,
-            stories.state(found),
-            stories.next_text(saga, found),
-        ]
-        for found in story_filter.shown(saga)
-    ]
-    held = bool(story_filter.every(saga))
-    filtered = story_filter.active(saga) and held
-    return Grid(
-        ["Kind", "Name", "State", "Next stage due"],
-        rows,
-        list(range(len(rows))),
-        NOTHING_MATCHES
-        if filtered
-        else "Every story here is told: the State filter shows them."
-        if held
-        else "None yet: add a tale, a threat or an opportunity here.",
-        caps=[12, 28, 8, 0],
-        filtered=filtered,
     )
 
 

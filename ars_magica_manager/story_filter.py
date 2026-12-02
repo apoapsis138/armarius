@@ -1,4 +1,4 @@
-"""What the Region's Stories are narrowed to: the filters of its page
+"""What the Stories chapter's list is narrowed to: the filters of its page
 list (page_lists.REGION_STORIES: a story's kind and how it stands) and
 the words typed in its search.
 
@@ -18,7 +18,7 @@ from .commands import Choice
 from .models import Neighbour, Saga
 from .story_kinds import TOLD_STATE
 
-#: The Region's Stories' page list.
+#: The Stories chapter's page list.
 PAGE = pls.REGION_STORIES
 
 

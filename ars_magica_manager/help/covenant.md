@@ -320,8 +320,8 @@ takes one of the covenant's Hooks and proposes a story from it. Its title
 is drawn from the Hook's name and the detail typed on it. The panel shows
 what the Hook says, from its description as typed or the catalogue's.
 Change the title as you like, and choose the season it's set for (the
-next by default). **Accept** makes it a Tale in the Region's
-[Stories](help:section-region-stories), concerning the covenant, with its
+next by default). **Accept** makes it a Tale in the saga's
+[Stories](help:saga-stories), concerning the covenant, with its
 Story Event in the covenant's Diary linked to the Hook, and an entry on
 Ahead in that season. Cancel leaves nothing. The app writes no story of
 its own.
@@ -2099,7 +2099,7 @@ Loyalty points. Only the Loyalty points change the sheet. They're added
 into Actions and events under Loyalty. Pounds and vis are a record.
 
 A Story Event is where a story starts. Saving a new one makes the story,
-a Tale in the Region's [Stories](help:section-region-stories), named and
+a Tale in the saga's [Stories](help:saga-stories), named and
 described by the line, and the line names it from then on. Before it is
 saved, a new Story Event also asks what it **Concerns**: the covenant,
 the Region, or one of the covenant's characters or laboratories. A

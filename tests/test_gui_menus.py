@@ -109,6 +109,7 @@ def test_the_saga_page_sets_out_its_actions_in_its_chapters(app):
         "The Troupe",
         "The Covenants",
         "The Region",
+        "Stories",
         "The Atlas",
         "Compendium",
         "Conflicts",
@@ -125,7 +126,9 @@ def test_the_saga_page_sets_out_its_actions_in_its_chapters(app):
         "New Laboratory",
     ]
     _saga_chapter(window, "The Region")
-    assert list(_new(window)) == ["New Tribunal", "New Neighbour", "New Story"]
+    assert list(_new(window)) == ["New Tribunal", "New Neighbour"]
+    _saga_chapter(window, "Stories")
+    assert list(_new(window)) == ["New Story"]
     _saga_chapter(window, "Compendium")
     assert list(_new(window)) == ["New Creature"]
     _saga_chapter(window, "Seasons")
@@ -184,9 +187,9 @@ def test_a_covenants_people_and_laboratories_open_with_new(app):
     assert lab.covenant_id == "cov1"
 
 
-def test_new_story_lists_it_in_the_regions_stories_and_its_row_opens_it(app):
+def test_new_story_lists_it_in_the_stories_chapter_and_its_row_opens_it(app):
     window = _window(_sample_saga_with_covenant())
-    _saga_chapter(window, "The Region")
+    _saga_chapter(window, "Stories")
     asked = answering(window, {"name": "The Miller's Daughter"})
     _new(window)["New Story"].on_click()
     assert asked[0].windowTitle() == "New Story"
@@ -197,7 +200,7 @@ def test_new_story_lists_it_in_the_regions_stories_and_its_row_opens_it(app):
     # It opens on its own page, as a new neighbour does.
     assert window.crumb_names()[-1] == "The Miller's Daughter"
     window.go(window.trail[:-1])
-    _saga_chapter(window, "The Region")
+    _saga_chapter(window, "Stories")
     page = window.page()
     assert page is not None
     tables = [t for t in page.findChildren(QTableView) if t.isVisibleTo(page)]

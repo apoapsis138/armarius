@@ -1,4 +1,4 @@
-"""New Story and Edit Story, and the Region's Stories' Add, Edit and
+"""New Story and Edit Story, and the Stories chapter's Add, Edit and
 Delete (commands.SectionOps), for either front-end.
 
 A story is a neighbour record of the kind "story" (ADR 0037), but its
@@ -94,7 +94,7 @@ def _delete(saga: Saga, story: Neighbour) -> Confirm:
 
 
 def stories_ops(saga: Saga) -> SectionOps:
-    """The Region's Stories: Add a story, Edit or Delete the chosen one
+    """The Stories chapter: Add a story, Edit or Delete the chosen one
     of those the filter lets through."""
 
     def shown() -> list[Neighbour]:

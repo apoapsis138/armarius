@@ -120,7 +120,7 @@ CREATURES = "creatures"
 def _which(saga: Saga) -> list[tuple[str, str]]:
     return [
         *((g.title, g.key) for g in neighbours.GROUPS),
-        # The Region's Stories, a list of their own (ADR 0037).
+        # The saga's Stories, a list of their own (ADR 0037).
         ("Stories", neighbours.STORIES),
         ("Other covenants", OTHER_COVENANTS),
         ("Non-player characters", CHARACTERS),

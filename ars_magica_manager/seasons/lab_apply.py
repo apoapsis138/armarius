@@ -1188,7 +1188,7 @@ def _stories(
     chart: ex.Extraordinary,
 ) -> list[str]:
     """Each story event, a line in the lab's Diary entry and a story in
-    the Region's Stories, its Story Event line in the covenant's Diary: a
+    the saga's Stories, its Story Event line in the covenant's Diary: a
     Tale concerning the magus (DE p. 276), or a Disaster's Threat to the
     covenant (DE p. 275)."""
     covenant = saga.covenant(lab.covenant_id) if lab.covenant_id else None

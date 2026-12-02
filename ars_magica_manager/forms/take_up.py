@@ -1,5 +1,5 @@
 """Take Up the Tale on a chosen row, for either front-end: a story in the
-Region's Stories, a covenant's Diary line naming an open story, or a
+saga's Stories, a covenant's Diary line naming an open story, or a
 story on Needs You (story_chapters writes the chapter). On a story's own
 page it acts on the story (story_chapters.take_up). A Diary line naming
 a story also opens it (open_story).
@@ -15,12 +15,12 @@ from .. import attention, stories, story_chapters, story_filter, story_lines
 from ..commands import Act, Command, Go, Refuse
 from ..models import Covenant, Neighbour, Saga
 from ..references import ref
-from ..sections import ATTENTION_SECTION, COV_DIARY_TAB, REGION_STORIES_SECTION
+from ..sections import ATTENTION_SECTION, COV_DIARY_TAB, STORIES_SECTION
 
 _NONE = Refuse(story_chapters.TAKE_UP, "Choose a story under way first.")
 
 
-def _region(saga: Saga, row: int, _covenant: Covenant | None) -> Command | None:
+def _stories(saga: Saga, row: int, _covenant: Covenant | None) -> Command | None:
     found = story_filter.shown(saga)
     if not 0 <= row < len(found) or not stories.is_under_way(found[row]):
         return None
@@ -47,7 +47,7 @@ def _attention(saga: Saga, row: int, _covenant: Covenant | None) -> Command | No
 
 #: Each list Take Up the Tale is offered on, and what its row takes up.
 LISTS: dict[str, Callable[[Saga, int, Covenant | None], Command | None]] = {
-    REGION_STORIES_SECTION: _region,
+    STORIES_SECTION: _stories,
     COV_DIARY_TAB: _diary,
     ATTENTION_SECTION: _attention,
 }

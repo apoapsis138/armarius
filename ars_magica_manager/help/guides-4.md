@@ -1545,7 +1545,7 @@ Apocalypse game. The Watchtower's due to Abnoba each Winter, unpaid,
 brings the Hollow Crown a step nearer.
 
 1. **Make the story move along a track.** Make a New Story in the
-   Region's Stories, or Edit one, and set **Movement** to *Along a
+   saga's Stories, or Edit one, and set **Movement** to *Along a
    track* or *By an omen count*. Set its position to where it stands
    now, 0 for a fresh one.
 2. **Give its stages their steps.** Add each stage with the step it
@@ -1575,7 +1575,7 @@ give. A story that waits for the troupe has no clock.
 A season's work can start a story that comes later. A salamander drawn
 by Aurelia's fire spell hangs about her laboratory, and may want to
 become her familiar (a story event may come some time after the
-experiment, DE p. 276). Each story is one of the Region's Stories, from
+experiment, DE p. 276). Each story is one of the saga's Stories, from
 its start until it's told.
 
 1. **See where stories come from.** An experiment's story event makes a
@@ -1583,11 +1583,12 @@ its start until it's told.
    concerning the covenant (DE p. 275), and Suggest a Story on a
    covenant's Hooks makes a Tale when it's accepted. Each writes its
    Story Event in the covenant's Diary.
-2. **Add your own.** Add a story in the Region's
-   [Stories](help:section-region-stories), or a Story Event in a
+2. **Add your own.** Add a story in the saga's
+   [Stories](help:saga-stories), or a Story Event in a
    covenant's Diary, with what it **Concerns**: saving it makes the
    story.
-3. **Find them.** The Region's Stories lists every story not yet told.
+3. **Find them.** The saga's Stories chapter lists every story not yet
+   told, under Story due, the one whose next stage comes soonest.
    A character's, laboratory's or covenant's Connections lists those
    that concern it, and a Story Event's **Open the Story** opens its
    story.
@@ -1611,7 +1612,7 @@ its start until it's told.
    chapter, and marks it **Told**. A told story leaves the Stories list;
    its State filter shows it again.
 
-**See also:** [Diary](help:tab-cov-diary), [A story](help:tab-nb-story), [Stories](help:section-region-stories)
+**See also:** [Diary](help:tab-cov-diary), [A story](help:tab-nb-story), [Stories](help:saga-stories)
 
 # How to clear what needs you
 <!-- help: guide-needs-you -->
@@ -1636,7 +1637,7 @@ You gathers them in one list.
 4. **Watch it go.** The row leaves the list as soon as nothing is left
    to do. There's nothing to mark as read.
 
-**See also:** [Stories](help:section-region-stories), [How to run a story](help:guide-story-hook), [Delay or Hasten](help:threat-delay)
+**See also:** [Stories](help:saga-stories), [How to run a story](help:guide-story-hook), [Delay or Hasten](help:threat-delay)
 
 # How to build a tomb
 <!-- help: guide-tomb -->

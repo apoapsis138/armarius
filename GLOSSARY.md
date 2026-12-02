@@ -580,7 +580,7 @@ _Avoid_: Plot hook, quest
 **Told**:
 Said of a story the troupe has finished: Resolve marks it told and
 writes its ending in each troupe covenant's Diary. A told story leaves
-the Region's Stories unless the filter asks for it.
+the saga's Stories chapter unless the filter asks for it.
 _Avoid_: Closed, done, finished
 
 **Story chapter**:
