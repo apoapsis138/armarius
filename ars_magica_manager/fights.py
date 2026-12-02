@@ -13,7 +13,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from . import diaries, references
+from . import chronicle, diaries, fight_posts, references
 from . import entered_dice as entering
 from .arts import FORMS, TECHNIQUES
 from .catalog_filters import KIND
@@ -197,7 +197,9 @@ def fields(saga: Saga, fight: Fight | None) -> list[DialogField]:
     ]
 
 
-def _write(fight: Fight, values: dict[str, Any]) -> None:
+def write(fight: Fight, values: dict[str, Any]) -> None:
+    """The Fight form's `values` into `fight` (its name, place, season,
+    range, aura and its two sides)."""
     fight.name = values["name"]
     fight.place = values.get("place") or ""
     fight.season = values.get("season") or fight.season
@@ -225,10 +227,10 @@ def ops(saga: Saga) -> SectionOps:
         def apply(values: dict[str, Any]) -> None:
             if fight is None:
                 made = Fight(values["name"], sides=[FightSide(), FightSide()])
-                _write(made, values)
+                write(made, values)
                 saga.fights.append(made)
             else:
-                _write(fight, values)
+                write(fight, values)
 
         return Form(
             add_title("Fight") if fight is None else "Edit a Fight",
@@ -474,7 +476,9 @@ def combatant_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     ]
 
 
-def _made(saga: Saga, values: dict[str, Any]) -> list[Combatant]:
+def combatants_of(saga: Saga, values: dict[str, Any]) -> list[Combatant]:
+    """The combatants Add Combatant's `values` make: a character, a
+    creature (as many as asked), a standard group or typed figures."""
     kind = values.get("kind") or TYPED_FIGHTER
     if kind == CHARACTER_FIGHTER:
         ref, _, weapon = str(values.get("character") or "").partition("|")
@@ -559,7 +563,7 @@ def add_combatant(saga: Saga, fight: Fight | None) -> Command:
 
     def apply(values: dict[str, Any]) -> list[str]:
         side = sides(fight)[int(values.get("side") or 0)]
-        made = _made(saga, values)
+        made = combatants_of(saga, values)
         for combatant in made:
             mounted = combatant.mounted
             _write_stance(combatant, values)
@@ -1526,31 +1530,46 @@ def next_blow(
         return Refuse("Next Blow", "Both sides need combatants first (Add Combatant).")
     dice = rng or random.Random()
 
-    def strike(blow: rules.Blow, source: random.Random, entered: bool) -> list[str]:
+    def strike(
+        blow: rules.Blow, source: random.Random, entered: bool, blind: bool
+    ) -> list[str]:
+        began = _begin(saga, fight)
+        seen = fight_posts.before(saga, fight)
         recorded = RecordingDice(source)
         played = rules.play(saga, fight, blow, recorded)
         # The chronicle's entry holds the same list of lines, which keeping
         # the dice adds to: copied first, so the dice line is said once.
         lines = list(played.lines)
         said = _keep_dice(fight, played, entering.marked(recorded.said, entered))
-        return notes(played.text, *lines, *record_ending(saga, fight), *said)
+        struck = fight_posts.Struck(played, recorded.dice, seen)
+        refused = fight_posts.post(saga, fight, [struck], began=began, blind=blind)
+        return notes(
+            played.text,
+            *lines,
+            *record_ending(saga, fight),
+            *said,
+            *([escape(refused)] if refused else []),
+        )
 
     def apply(values: dict[str, Any]) -> Any:
         blow = blow_of(values)
+        blind = values.get(fight_posts.VISIBILITY) == chronicle.BLIND
         if not entering.chosen(values):
-            return strike(blow, dice, False)
+            return strike(blow, dice, False, blind)
         return entering.entered(
             saga,
             fight.name,
-            lambda s, r: rules.play(
-                s, s.fights[entering.place(saga.fights, fight)], blow, r
-            ),
-            lambda source: strike(blow, source, True),
+            lambda s, r: rules.play(s, _trial_fight(s, saga, fight), blow, r),
+            lambda source: strike(blow, source, True, blind),
         )
 
     return Form(
         f"Next Blow: {escape(fight.name)}",
-        lambda: [*blow_fields(saga, fight), *entering.dice_fields(saga, _BOTH)],
+        lambda: [
+            *blow_fields(saga, fight),
+            *_visibility_fields(saga, fight),
+            *entering.dice_fields(saga, _BOTH),
+        ],
         apply,
         live=lambda v: blow_live(saga, fight, v),
         save_label="Strike",
@@ -1570,9 +1589,12 @@ def next_round(
     dice = rng or random.Random()
 
     def run(source: random.Random, entered: bool) -> list[str]:
+        began = _begin(saga, fight)
         recorders: list[RecordingDice] = []
+        found: list[fight_posts.Before] = []
 
         def each() -> random.Random:
+            found.append(fight_posts.before(saga, fight))
             recorders.append(RecordingDice(source))
             return recorders[-1]
 
@@ -1585,7 +1607,13 @@ def next_round(
                 *_keep_dice(fight, blow, entering.marked(recorded.said, entered)),
             )
         ]
-        return notes(*shown, *record_ending(saga, fight))
+        struck = [
+            fight_posts.Struck(blow, recorded.dice, seen)
+            for blow, recorded, seen in zip(blows, recorders, found, strict=True)
+        ]
+        refused = fight_posts.post(saga, fight, struck, began=began)
+        ending = record_ending(saga, fight)
+        return notes(*shown, *ending, *([escape(refused)] if refused else []))
 
     if not entering.dice_fields(saga):
         return Act(lambda: run(dice, False))
@@ -1596,9 +1624,7 @@ def next_round(
         return entering.entered(
             saga,
             fight.name,
-            lambda s, r: rules.play_round(
-                s, s.fights[entering.place(saga.fights, fight)], r
-            ),
+            lambda s, r: rules.play_round(s, _trial_fight(s, saga, fight), r),
             lambda source: run(source, True),
         )
 
@@ -1616,6 +1642,40 @@ _BOTH = (
     "I'll roll it asks for each die in turn, both sides', saying whose roll "
     "it is and why."
 )
+
+
+def _begin(saga: Saga, fight: Fight) -> bool:
+    """Whether the blow about to be played begins `fight` (its Initiative
+    still to roll): then it joins the Session Under way, if any."""
+    if fight.round:
+        return False
+    fight_posts.join(saga, fight)
+    return True
+
+
+def _trial_fight(copied: Saga, saga: Saga, fight: Fight) -> Fight:
+    """`fight` in the entered dice' trial copy of `saga`, begun as the real
+    blow will begin it, so the trial asks for the dice the blow will roll."""
+    found = copied.fights[entering.place(saga.fights, fight)]
+    _begin(copied, found)
+    return found
+
+
+def _visibility_fields(saga: Saga, fight: Fight) -> list[DialogField]:
+    """Who sees the blow, while it would post to a Session."""
+    if not fight_posts.posts(saga, fight):
+        return []
+    return [
+        DialogField(
+            fight_posts.VISIBILITY,
+            "Who sees the blow",
+            "select",
+            chronicle.PUBLIC,
+            options=fight_posts.VISIBILITY_OPTIONS,
+            hint="The blow posts to the Session's Chronicle; Blind keeps it "
+            "for the storyguide alone.",
+        )
+    ]
 
 
 def _keep_dice(fight: Fight, played: rules.Played, said: str) -> list[str]:

@@ -91,7 +91,7 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
     pane.attach(saga, session, book, HOST)
     _set(book, saga, session, "u-ford")
 
-    assert _strip(pane) == ["Show The Rhine", "End Scene"]
+    assert _strip(pane) == ["Show The Rhine", "Start a Fight", "End Scene"]
     shows_it = pane.now_strip.findChild(QToolButton, "now-show")
     assert isinstance(shows_it, QToolButton)
     shows_it.click()
@@ -101,16 +101,33 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
 
 
 @pytest.mark.usefixtures("app")
+def test_start_a_fight_opens_the_fight_form_on_the_scene_playing() -> None:
+    saga, session, book = _begun()
+    ran: list[commands.Command] = []
+    pane = ChroniclePane(SCRIPTORUM, ran.append)
+    pane.attach(saga, session, book, HOST)
+    _set(book, saga, session, "u-ford")
+
+    fights_it = pane.now_strip.findChild(QToolButton, "now-fight")
+    assert isinstance(fights_it, QToolButton)
+    fights_it.click()
+
+    [form] = ran
+    assert isinstance(form, commands.Form)
+    assert form.fields()[0].value == saga.scenes[0].title
+
+
+@pytest.mark.usefixtures("app")
 def test_attaching_the_same_chronicle_again_redraws_now_playing() -> None:
     """An edit to the Scene playing shows when the window attaches again."""
     saga, session, book = _begun()
     pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
     pane.attach(saga, session, book, HOST)
     _set(book, saga, session, "u-ford")
-    assert _strip(pane) == ["End Scene"]
+    assert _strip(pane) == ["Start a Fight", "End Scene"]
     saga.scenes[0].to_show = ["maps:m"]
     pane.attach(saga, session, book, HOST)
-    assert _strip(pane) == ["Show The Rhine", "End Scene"]
+    assert _strip(pane) == ["Show The Rhine", "Start a Fight", "End Scene"]
 
 
 @pytest.mark.usefixtures("app")

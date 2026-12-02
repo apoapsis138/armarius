@@ -148,6 +148,24 @@ leaves.
 - **Restart the Fight** clears the order and the chronicle. Wounds already
   written onto sheets stay.
 
+**A fight in a Session.** A fight whose first Next Blow (its Initiative)
+comes while a Session is under way, on the host's computer, belongs to
+that Session. If a Scene is playing, the fight is also that Scene's, and
+takes its realm, and its aura unless the fight has one of its own. Its turns then post to the Session's
+[Chronicle](help:chronicle-pane): **Fight begun** with the order of blows,
+a line for each blow (who struck whom, hit or miss, any wound and the
+dice), and **Fight ended** with how it ended, which also goes in the
+evening's account. What posts is what the players may read. A creature or
+someone they don't know of is "a creature" or "someone". Only their own
+fighters' Attack and Defence totals show, never a foe's figures or Might.
+The fight's own chronicle still keeps every working. While the fight
+posts, Next Blow asks **Who sees the blow**. **The storyguide alone
+(Blind)** keeps that blow from the players; Next Round's blows always go
+to the table. A fight begun outside a
+Session never posts, even later in one. To start one on the Scene
+playing, with its actors as combatants, use **Start a Fight** in
+**Now playing** (see [Setting and ending a Scene](help:scenes-play)).
+
 **Invisible fighters.** The signs that betray one are, clearest first:
 
 - **Obvious**, such as a visible sword, mud or wading

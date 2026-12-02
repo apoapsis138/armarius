@@ -917,7 +917,11 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             noun=_of("fight's side", "fights' sides", "covenant"),
         ),
     ),
-    Fight: (_f("battle_id", BATTLES, noun=_of("fight", "fights", "battle")),),
+    Fight: (
+        _f("battle_id", BATTLES, noun=_of("fight", "fights", "battle")),
+        # The Session it began in, whose Chronicle its blows post to.
+        _f("session_id", SESSIONS, noun=_of("fight", "fights", "Session")),
+    ),
     Siege: (
         _f("covenant_id", COVENANTS, noun=_of("siege", "sieges", "covenant")),
         _f("castle_id", NEIGHBOURS, noun=_of("siege", "sieges", "castle")),

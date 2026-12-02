@@ -65,7 +65,7 @@ from .. import (
     table_rules,
 )
 from ..commands import Command, Refuse
-from ..forms import free_roll, roll_request, scene_verbs
+from ..forms import free_roll, roll_request, scene_fight, scene_verbs
 from ..forms import message as message_forms
 from ..forms import show as show_forms
 from ..markup import escape
@@ -1314,6 +1314,18 @@ class ChroniclePane(QWidget):
                 )
             )
             row.addWidget(shows_it)
+        if scene_fight.why_not_here(saga, session) is None:
+            fights_it = margin_mark(
+                "now-fight",
+                "Start a Fight",
+                "Start a fight here, its actors offered as combatants",
+                p,
+                p["foreground"],
+            )
+            fights_it.clicked.connect(
+                lambda _checked=False: self.run(scene_fight.start_here(saga, session))
+            )
+            row.addWidget(fights_it)
         ends = margin_mark("now-end", "End Scene", "End the Scene", p, p["foreground"])
         ends.clicked.connect(
             lambda _checked=False: self.run(scene_verbs.end_here(saga, session))

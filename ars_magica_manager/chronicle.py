@@ -1531,6 +1531,41 @@ def scene_set_line(body: dict[str, Any]) -> str:
     return f"{line} (aura {body['aura']})" if "aura" in body else line
 
 
+# -- fights --
+
+#: A fight played in a Session (fight_posts.py): its start with the order
+#: of blows, each blow, and how it ended, each as the players may read it.
+FIGHT_BEGUN = "fight begun"
+BLOW = "blow"
+FIGHT_ENDED = "fight ended"
+
+
+def fight_begun_line(body: dict[str, Any]) -> str:
+    """A fight's start: its name and the order of blows."""
+    order = ", ".join(str(name) for name in body["order"])
+    return f"Fight: {body['fight']}. Initiative: {order}."
+
+
+def blow_line(body: dict[str, Any]) -> str:
+    """A blow: what came of it, the totals the players may know, and its
+    dice, each a sentence; "(Blind)" when it is the storyguide's alone."""
+    parts = [str(body["text"])]
+    totals = [
+        f"{label} {body[key]}"
+        for label, key in (("Attack", "attack"), ("Defence", "defence"))
+        if isinstance(body.get(key), int)
+    ]
+    if totals:
+        parts.append(" against ".join(totals) + ".")
+    kept = body.get("dice")
+    said = dice_text.whole_dice_text(kept) if isinstance(kept, list) else ""
+    if said:
+        parts.append(f"Dice: {said}.")
+    if body.get("blind"):
+        parts.append("(Blind)")
+    return " ".join(parts)
+
+
 # -- words typed into the Chronicle --
 
 
@@ -1783,6 +1818,41 @@ class SceneSetBody(TypedDict):
 class SceneEndedBody(TypedDict):
     title: str
     use: NotRequired[str]
+
+
+class FightBegunBody(TypedDict):
+    """A fight's start (fight_posts.py): its name, and its units' names
+    in the order of blows, as the players may read them."""
+
+    fight_id: str
+    fight: str
+    order: list[str]
+
+
+class BlowBody(TypedDict):
+    """A blow (fight_posts.py): its line and the names in it as the
+    players may read them; the Attack or Defence total only of a unit the
+    troupe plays, and the whole dice rolled. A Blind one (the storyguide's
+    alone) names everyone and gives both totals."""
+
+    fight_id: str
+    round: int
+    text: str
+    actor: str
+    target: NotRequired[str]
+    hit: NotRequired[bool]
+    attack: NotRequired[int]
+    defence: NotRequired[int]
+    dice: NotRequired[list[dict[str, Any]]]
+    blind: NotRequired[bool]
+
+
+class FightEndedBody(TypedDict):
+    """How a fight ended (fight_posts.py)."""
+
+    fight_id: str
+    fight: str
+    text: str
 
 
 # -- the kinds of entry --
@@ -2110,6 +2180,36 @@ KINDS: dict[str, Kind] = {
             body=SceneEndedBody,
             account=_no_account,
             untyped="The Scene's title, from the saga.",
+        ),
+        # A fight in a Session: the table's (or, a Blind blow, the
+        # storyguide's) lines, names as the players know them; the fight's
+        # own log keeps the working. One line in the account, its end.
+        Kind(
+            FIGHT_BEGUN,
+            fight_begun_line,
+            for_whom=_no_one,
+            held_back=(),
+            body=FightBegunBody,
+            account=_no_account,
+            untyped="The fight's and its units' names, from the saga.",
+        ),
+        Kind(
+            BLOW,
+            blow_line,
+            for_whom=_no_one,
+            held_back=(),
+            body=BlowBody,
+            account=_no_account,
+            untyped="Names and the fight's own words, numbers and dice.",
+        ),
+        Kind(
+            FIGHT_ENDED,
+            lambda body: f"{body['fight']}: {body['text']}",
+            for_whom=_no_one,
+            held_back=(),
+            body=FightEndedBody,
+            account=_as_read,
+            untyped="The fight's name and outcome, from the saga.",
         ),
     )
 }
