@@ -21,7 +21,7 @@ PACKAGE = ROOT / "ars_magica_manager"
 NOT_SHIPPED = {"sagas"}
 #: Files under ROOT this test leaves to others: data/ (checked against
 #: DATA_FOLDERS below) and main.py, which launch runs only from a checkout
-#: (a Build's terminal program is main.py itself).
+#: (a Build's armarius-host is main.py itself).
 CHECKED_ELSEWHERE = {"data", "main.py"}
 
 
@@ -60,7 +60,24 @@ def test_the_spec_carries_all_of_data() -> None:
     )
 
 
-def test_the_terminal_program_runs_every_word_hosting_asks_for() -> None:
+def test_the_spec_builds_the_desktop_and_the_program_hosting_runs() -> None:
+    """Hosting from a Build runs launch.HOST_PROGRAM, so the spec must make
+    a program by that name (and only it beside the desktop's)."""
+    tree = ast.parse((ROOT / "armarius.spec").read_text(encoding="utf-8"))
+    programs = {
+        keyword.value.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "EXE"
+        for keyword in node.keywords
+        if keyword.arg == "name" and isinstance(keyword.value, ast.Constant)
+    }
+    assert programs == {"Armarius", "armarius-host"}
+    assert launch.HOST_PROGRAM == "armarius-host"
+
+
+def test_armarius_host_runs_every_word_hosting_asks_for() -> None:
     assert set(main.WORDS) == set(launch.WORDS)
 
 
@@ -80,6 +97,22 @@ def test_a_bare_start_points_to_the_desktop_app_and_starts_nothing(
     said = capsys.readouterr().out
     assert len(said.strip().splitlines()) == 1
     assert "desktop" in said
+    assert "gui.py" in said
+    assert "seats" in said and "admin" in said
+
+
+def test_an_unknown_word_is_refused_by_name_and_starts_nothing(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A script still saying `play` (or a typo) must fail, not quietly
+    print the pointer and exit as if it had worked."""
+    with pytest.raises(SystemExit) as stopped:
+        main.run(["play"])
+    assert stopped.value.code == 2
+    said = capsys.readouterr()
+    assert said.out == ""
+    assert "'play'" in said.err
+    assert "seats" in said.err and "admin" in said.err
 
 
 def test_from_a_checkout_each_word_is_a_python_command() -> None:
@@ -89,13 +122,13 @@ def test_from_a_checkout_each_word_is_a_python_command() -> None:
     assert admin[1:] == ["-m", "ars_magica_manager.admin"]
 
 
-def test_in_a_build_each_word_runs_the_terminal_program(
+def test_in_a_build_each_word_runs_armarius_host(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(launch, "FROZEN", True)
     monkeypatch.setattr(launch.sys, "executable", str(Path("app") / "Armarius.exe"))
     assert launch.command(launch.SEATS, "--saga", "s1") == [
-        str(Path("app") / "armarius-terminal.exe"),
+        str(Path("app") / "armarius-host.exe"),
         "seats",
         "--saga",
         "s1",

@@ -37,7 +37,7 @@ An older version still opens a saga the newer one saved, but says so, and can't 
 ### Hosting from a download
 <!-- help: guide-download-hosting -->
 
-Hosting works from a download just as it does from the source (see [How to host a saga for your troupe](help:guide-hosting)). The first time you host, Windows asks whether to let **armarius-terminal** through the firewall, as it asks about Python when you run from the source. Allow it on **private** networks.
+Hosting works from a download just as it does from the source (see [How to host a saga for your troupe](help:guide-hosting)). The first time you host, Windows asks whether to let **armarius-host** through the firewall, as it asks about Python when you run from the source. Allow it on **private** networks.
 
 Players who join with Remote seats need the same major version of Armarius as you, the first number of the version (the 4 in 4.13.0).
 
