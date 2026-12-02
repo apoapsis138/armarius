@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from .. import chronicle, viewing
+from .. import chronicle, seat, viewing
 from ..actions import NodeKind
 from ..commands import Command
 from ..models import Saga, Session
@@ -46,8 +46,9 @@ _WHY_NOT: dict[str, Callable[[Saga, Session], str | None]] = {
     "close_session": _why_not_end_session,
 }
 
-#: The verbs whose steps change the saga, not only the Chronicle.
-_WRITE_SAGA = frozenset({"close_session", LOAD_ANOTHER})
+#: The verbs whose steps change the saga, not only the Chronicle (Show's
+#: Also reveal marks a record known).
+_WRITE_SAGA = frozenset({"close_session", "show_at_session", LOAD_ANOTHER})
 
 
 @dataclass(frozen=True)
@@ -87,10 +88,13 @@ def verbs(saga: Saga, session: Session) -> list[NowVerb]:
                     action in _WRITE_SAGA,
                 )
             )
+        # Asked of the Session, as its own page's Load a Scene is, not of
+        # whatever page is on show.
         if (
             action == "set_scene"
             and leads
-            and viewing.reads(part=SESSION_SCENES_SECTION)
+            and viewing.reads(session, part=SESSION_SCENES_SECTION)
+            and seat.may_change(saga, session)
         ):
             found.append(
                 NowVerb(

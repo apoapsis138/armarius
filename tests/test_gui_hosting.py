@@ -11,9 +11,9 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QTableView
 
-from ars_magica_manager import hosting, players, settings, storage
+from ars_magica_manager import hosting, players, settings, storage, virtual_tabletop
 from ars_magica_manager.commands import (
     Choice,
     Choose,
@@ -170,9 +170,7 @@ def test_the_players_are_in_saga_management_and_invite_from_there() -> None:
     assert answers.last(InviteDialog).issued.player == "Anna"  # type: ignore[attr-defined]
 
 
-def _player_tables(page: SagaPage) -> list:
-    from PySide6.QtWidgets import QTableView
-
+def _player_tables(page: SagaPage) -> list[QTableView]:
     return [
         t
         for t in page.findChildren(QTableView)
@@ -193,8 +191,6 @@ def _hosting_rows(page: SagaPage) -> list[QPushButton]:
 
 @pytest.mark.usefixtures("app")
 def test_with_the_preview_on_players_and_hosting_are_in_the_chronicle_chapter() -> None:
-    from ars_magica_manager import virtual_tabletop
-
     virtual_tabletop.set_on(True)
     desk = _desk()
     storage.save_saga(desk.saga)

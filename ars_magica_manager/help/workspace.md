@@ -285,7 +285,7 @@ Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · L
 # The saga
 <!-- help: saga -->
 
-The saga's page, opened from its card on the Sagas page. It has ten chapters, and opens on the first.
+The saga's page, opened from its card on the Sagas page. It has ten chapters (eleven with the Virtual Tabletop preview on), and opens on the first.
 
 - **The Troupe** gathers the player characters, the covenants the troupe plays and the pages you've bookmarked (see [The Troupe](help:saga-troupe)).
 - **The Covenants** shows its Covenants, Unassigned Characters and Unassigned Laboratories as cards. Each heading ends in a blank card that makes one more (New Covenant, New Character, New Laboratory). A covenant's card shows its aura with its Boons and Hooks counted, the same total its page shows. Each Aura Boon adds 1 (Definitive Edition p. 183).
@@ -353,7 +353,7 @@ The chapter is drawn the first time you open it, since a Tribunal pack can bring
 
 The saga page's first chapter, so the characters you play are a click away rather than inside their covenant's People.
 
-- **Next Session**: the next evening of play, with its storyguide, who's coming and who's Away, and who plays whom. Then come the other planned [Sessions](help:tab-content-sessions) and the three played most recently. Saga Management's Sessions adds and changes them.
+- **Next Session**: the next evening of play, with its storyguide, who's coming and who's Away, and who plays whom. Then come the other planned [Sessions](help:tab-content-sessions) and the three played most recently. Saga Management's Sessions adds and changes them (the Chronicle chapter's, with the Virtual Tabletop preview on).
 - **Your Characters**, while you're Playing or sit as a player: the characters you play, those that name you first, then those everyone plays. The Playing button, or `c`, opens the first of them, or the one you last opened from it (see [Jump to your sheet and back](help:guide-my-sheet)).
 - **Player Characters**: every character whose Biographical Detail, in their Description chapter, names their **Player**, or who is **Played by** one of the saga's [players](help:players-access). They're grouped by covenant, the troupe's covenants first, then the others, then those who belong to none. Click one to open their sheet. **Print the Troupe**, under the heading, prints every one of them into one PDF, each from a fresh page with a bookmark of their name (see [Printing a record](help:print-record)).
 - **Stewards**: each Player's stewarded characters, and whether each has a plan for the current season. A [Steward](help:players-access) keeps a character with no Player of its own between Sessions. This isn't shown while the saga has no players.
@@ -1123,7 +1123,7 @@ They become the saga's own spells. See [Import Spells](help:import-spells).
 
 The evenings of play at the table. Planned ones come first, the soonest at the top, with those that have no date yet after the dated ones. Then come the ones played, newest first. A Session need not sit in one season. A slow saga plays several in one season, and a fast one a year or more in one (DE p. 528).
 
-They're in the saga page's **Saga Management** chapter, the storyguide's. Players see the next Session and the recent ones on The Troupe.
+They're in the saga page's **Saga Management** chapter, the storyguide's, or its [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on. Players see the next Session and the recent ones on The Troupe.
 
 **You type:** with **Add** and **Edit**, in two steps. First:
 
@@ -1160,7 +1160,7 @@ A page to read aloud before the next Session, with what happened since the last 
 
 It runs from the saga's date when the last Session was marked Played. With no played Session, it covers the last four seasons.
 
-It's **Previously On** in the saga page's Seasons chapter, or on Saga Management's Sessions. **Print Previously On** there makes a PDF in the Scriptorum style, read as the Player view.
+It's **Previously On** in the saga page's Seasons chapter, or on Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tabletop preview on). **Print Previously On** there makes a PDF in the Scriptorum style, read as the Player view.
 
 Players see it too, as the [Player view](help:player-view) shows it. That leaves out what the world did, since its lines name neighbours they may not know of, and unknown threats and non-player characters' seasons. A chapter's cast names only the characters they know of, with no gap where another went. A storyguide sees all of it, except, with more than one storyguide, another storyguide's records the players don't know of yet. Switch to the Player view to read it aloud safely.
 
@@ -1178,7 +1178,7 @@ One page of the figures the storyguide reaches for during play, for each charact
 - their Personality Traits
 - chosen spells, those with a Mastery score and those ticked **Favourite** in their Known Spells' Mastery form
 
-Choose a Session in Saga Management's Sessions and click **Cast at a Glance**. **Print the Cast** makes a PDF in the Scriptorum style, asking for the paper first and then where to save it.
+Choose a Session in Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tabletop preview on) and click **Cast at a Glance**. **Print the Cast** makes a PDF in the Scriptorum style, asking for the paper first and then where to save it.
 
 **See also:** [Sessions](help:tab-content-sessions)
 
@@ -1314,7 +1314,11 @@ Rolls the season, the year or a project calls for (Advance Season, lab work, exp
 
 Preview: turn on Virtual Tabletop in Settings.
 
-While a Session is under way, the [Chronicle](help:chronicle) is docked on the right of the saga window. It opens when you Begin Session. It sits on a gilt leaf in your theme's own frame. Each roll is a card:
+While a Session is under way, the [Chronicle](help:chronicle) is docked on the right of the saga window. It opens when you Begin Session. It sits on a gilt leaf in your theme's own frame.
+
+At its top, **Now playing** names the Scene playing, or says No Scene playing. For the Session's storyguide it also holds the evening's verbs: **Set Scene**, **Load another…**, **Show** (with a Show for each thing the Scene has to show), **End Scene** and **End Session** (see [Setting and ending a Scene](help:scenes-play)).
+
+Each roll is a card:
 
 - **Who** rolled: the character, in small capitals, and the player in smaller type.
 - **What** it's for, in italic.
@@ -1549,7 +1553,7 @@ On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show 
 
 Each Session has a page of its own: its date, whether it's planned, under way or played, its game date, its storyguide, who's coming and who's Away, who plays whom, its notes, the Scenes loaded into it and, once it's played, [the evening](help:session-evening).
 
-On Saga Management's Sessions, choose a Session and click **Open**. The page has **Edit**, **Cast at a Glance** and **Print the Cast**, and, with the Virtual Tabletop (Preview) on, **Begin Session**, **End Session** and its **Chronicle**. Its Scenes are under its facts.
+On Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tabletop preview on), choose a Session and click **Open**. The page has **Edit**, **Cast at a Glance** and **Print the Cast**, and, with the Virtual Tabletop (Preview) on, **Begin Session**, **End Session** and its **Chronicle**. Its Scenes are under its facts.
 
 Players read a Session's page as they read the Sessions list, with nothing to change.
 

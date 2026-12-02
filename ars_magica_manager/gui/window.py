@@ -1951,16 +1951,18 @@ class MainWindow(QMainWindow):
         """Build the page on show again, at the chapter and scroll place it
         was at."""
         codex = getattr(self.page(), "codex", None)
-        chapter, scrolled = 0, 0
+        # By name: a chapter can come or go (the Virtual Tabletop preview's
+        # Chronicle chapter), moving the rest along the rail.
+        chapter, scrolled = self._chapter_on_show(), 0
         if codex is not None:
-            chapter = codex.rail.currentRow()
             area = codex.pages.currentWidget()
             if isinstance(area, QScrollArea):
                 scrolled = area.verticalScrollBar().value()
         self.go(self.trail)
         codex = getattr(self.page(), "codex", None)
         if codex is not None:
-            codex.rail.setCurrentRow(chapter)
+            if chapter in codex.chapters():
+                codex.open_chapter(chapter)
             area = codex.pages.currentWidget()
             if isinstance(area, QScrollArea):
                 body = area.widget()

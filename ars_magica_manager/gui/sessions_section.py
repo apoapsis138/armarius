@@ -1,10 +1,11 @@
-"""The Sessions section of the saga page's Saga Management: the evenings
-of play, planned soonest first then played newest first, with Add, Edit
-and Delete (the core's SectionOps), Open (the Session's own page,
-session_page.py), Cast at a Glance and Print the Cast on
-the chosen row, and Previously On beside them. With the Virtual Tabletop
-(Preview) on, the chosen row also has Begin Session, End Session and its
-Chronicle (the core's forms)."""
+"""The Sessions section of the saga page (Saga Management, or with the
+Virtual Tabletop preview on, the Chronicle chapter): the evenings of play,
+planned soonest first then played newest first, with Add, Edit and Delete
+(the core's SectionOps), Open (the Session's own page, session_page.py),
+Cast at a Glance and Print the Cast on the chosen row, and Previously On
+beside them. With the preview on, the chosen row also has Begin Session and
+its Chronicle (the core's forms); the evening is run, and ended, from the
+Chronicle pane's Now playing."""
 
 from __future__ import annotations
 

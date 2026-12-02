@@ -1352,7 +1352,7 @@ class ChroniclePane(QWidget):
                     p["foreground"],
                 )
                 shows_it.clicked.connect(
-                    lambda _checked=False, preset=preset: self.run(
+                    lambda _checked=False, preset=preset: self.run_saga(
                         show_forms.show_here(saga, session, preset)
                     )
                 )

@@ -526,10 +526,7 @@ class SagaContentPage(QWidget):
     def _handouts(self) -> QWidget:
         """The written Handouts (gui/handouts_section.py)."""
         p = self.p
-        shown = handouts_section(
-            self.saga, p, self.run, lambda t, s, m: self.inspect(t, s, m)
-        )
-        return scrolling_page(p, shown)
+        return scrolling_page(p, handouts_section(self.saga, p, self.run, self.inspect))
 
     def _house_rules(self) -> QWidget:
         """The saga's own Virtues, Flaws, Boons and Hooks as cards, edged

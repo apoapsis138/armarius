@@ -1656,9 +1656,9 @@ class SagaPage(QWidget):
         )
 
     def _who_joins(self, players: SectionHook | None) -> list[QWidget]:
-        """The Players and the hosting rows where `rows` placed them: the
-        host's alone; a storyguide joined from a Remote seat reads why not
-        (ADR 0014)."""
+        """The Players section: the host's alone; a storyguide joined from
+        a Remote seat reads why not instead (ADR 0014). The Host for Players
+        row is drawn with the chapter's other action rows."""
         p = self.p
         if not viewing.current().hosts:
             return [
@@ -1702,9 +1702,12 @@ class SagaPage(QWidget):
         if not self.plays_online:
             # Who may sign in, beside Host for Players; a remote storyguide's
             # sentence after the Sessions.
-            joins, hosts = self._who_joins(players), viewing.current().hosts
+            joins = self._who_joins(players)
             sessions_part = [sessions(self.codex.inspect)] if sessions else []
-            parts += joins + sessions_part if hosts else sessions_part + joins
+            if viewing.current().hosts:
+                parts += joins + sessions_part
+            else:
+                parts += sessions_part + joins
         return scrolling_page(p, chapter_title("Saga Management", p), *parts)
 
     def _hosting_row(self) -> tuple[QPushButton, str]:

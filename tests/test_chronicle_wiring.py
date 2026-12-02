@@ -21,7 +21,14 @@ from fake_table import FakeTable
 from PySide6.QtWidgets import QApplication
 from test_remote_events import PASSCODE, Table
 
-from ars_magica_manager import chronicle, commands, storage, viewing, virtual_tabletop
+from ars_magica_manager import (
+    at_table,
+    chronicle,
+    commands,
+    storage,
+    viewing,
+    virtual_tabletop,
+)
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.chronicle_pane import ChroniclePane, DiceRow
 from ars_magica_manager.gui.chronicle_wiring import ChronicleWiring
@@ -309,6 +316,45 @@ def test_a_new_session_at_a_seat_clears_the_last_ones_cards() -> None:
     held.take("s2", chronicle.Entry(1, "", "begin", HOST, chronicle.table()))
 
     assert pane.lines() == ["Session begun."]
+
+
+class _Seat:
+    """A Remote seat's connection, as far as the wiring uses it."""
+
+    def __init__(self, table: FakeTable) -> None:
+        self._table = table
+
+    def table(self, _held: chronicle.SeatChronicle) -> FakeTable:
+        return self._table
+
+    def follow_chronicle(self, *_args: object) -> None:
+        pass
+
+
+@pytest.mark.usefixtures("app")
+def test_a_seats_pane_is_attached_with_its_table_already_in_use(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Now playing draws its verbs as the pane attaches, and they act at
+    the seat's Table: it must be in use by then."""
+    saga = _saga()
+    saga.sessions[0].under_way = True
+    table = FakeTable(held=chronicle.SeatChronicle())
+    wiring, pane, _shown, _told = _wired()
+    seen: list[object] = []
+    attach = pane.attach
+
+    def noted(*args: object, **kwargs: object) -> None:
+        seen.append(at_table.seat())
+        attach(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(pane, "attach", noted)
+    try:
+        wiring.draw(saga, _Seat(table), "ana")  # type: ignore[arg-type]
+    finally:
+        at_table.use_seat(None)
+
+    assert seen == [table]
 
 
 def test_refresh_reads_the_file_only_when_it_has_grown(

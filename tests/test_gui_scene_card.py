@@ -97,7 +97,8 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
     saga, session, book = _begun()
     saga.scenes[0].to_show = ["maps:m"]
     ran: list[commands.Command] = []
-    pane = ChroniclePane(SCRIPTORUM, ran.append)
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.run_saga = ran.append  # Show's Also reveal changes the saga
     pane.attach(saga, session, book, HOST)
     _set(book, saga, session, "u-ford")
 
@@ -135,10 +136,10 @@ def test_the_storyguide_runs_the_evening_from_now_playing() -> None:
     _click(pane, "now-load")
     _click(pane, "now-close_session")
     assert [c.title for c in on_chronicle if isinstance(c, commands.Form)] == [
-        "Set Scene",
-        "Show",
+        "Set Scene"
     ]
-    load, end = on_saga
+    show, load, end = on_saga
+    assert isinstance(show, commands.Form) and show.title == "Show"
     assert isinstance(load, commands.Choose) and load.title == "Load a Scene"
     assert isinstance(end, commands.Confirm)
 

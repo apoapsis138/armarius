@@ -197,6 +197,27 @@ def test_player_view_leaves_the_chronicle_chapter_out(app):
         viewing.use(viewing.STORYGUIDE_VIEWER)
 
 
+def test_turning_the_preview_on_keeps_the_chapter_on_show(app):
+    """The Chronicle chapter joins the rail ahead of Saga Management: the
+    page drawn again stays at the chapter by name, not by place."""
+    virtual_tabletop.set_on(False)
+    saga = _sample_saga_with_covenant()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    page = window.page()
+    assert isinstance(page, SagaPage)
+    page.codex.open_chapter("Saga Management")
+
+    virtual_tabletop.set_on(True)
+    window.redraw()
+
+    page = window.page()
+    assert isinstance(page, SagaPage) and "Chronicle" in page.chapters()
+    item = page.codex.rail.currentItem()
+    assert item is not None and item.text() == "Saga Management"
+    window.close()
+
+
 def test_a_remote_storyguide_has_the_chapter_without_players_or_hosting(app):
     """ADR 0014: who may join is the host's alone."""
     virtual_tabletop.set_on(True)

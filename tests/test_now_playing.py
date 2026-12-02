@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from test_scene_play import HOST, _begun, _set
 
-from ars_magica_manager import chronicle, commands
+from ars_magica_manager import chronicle, commands, viewing
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.forms import menu, now_playing
-from ars_magica_manager.models import Saga, Session
+from ars_magica_manager.models import Player, Saga, Session
 
 
 def _labels(saga: Saga, session: Session) -> list[str]:
@@ -65,5 +65,24 @@ def test_each_verb_runs_its_step_and_says_whether_it_writes_the_saga() -> None:
     assert isinstance(found["End Session"].step(), commands.Confirm)
     assert [v.label for v in found.values() if v.writes_saga] == [
         "Load another…",
+        "Show",  # Also reveal marks a record known
         "End Session",
     ]
+
+
+def test_load_another_asks_of_the_session_not_the_page_on_show() -> None:
+    """A troupe-style saga: the page on show is Bea's magus, which the
+    host doesn't run; the Session is the host's, so they load into it."""
+    saga, session, _book = _begun()
+    saga.players.append(Player("bea", "Bea", role=viewing.STORYGUIDE))
+    saga.characters[0].storyguide_id = "bea"
+    was = viewing.current()
+    viewing.use(viewing.Viewer(viewing.STORYGUIDE), saga)
+    viewing.on_page(saga.characters[0])
+    try:
+        labels = _labels(saga, session)
+    finally:
+        viewing.on_page(None)
+        viewing.use(was)
+
+    assert "Load another…" in labels

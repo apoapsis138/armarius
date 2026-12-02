@@ -405,9 +405,9 @@ The app on your computer listens to **this computer only**, on port 8790 unless 
 ### Hosting and inviting
 <!-- help: guide-hosting-remote -->
 
-1. **Add the players.** Add each player on Saga Management's [Players](help:section-players) and say who plays whom, as in [Before the first session](help:guide-hosting-setup). Their passcodes need at least 14 characters.
+1. **Add the players.** Add each player on Saga Management's [Players](help:section-players) (the [Chronicle](help:chronicle-chapter) chapter's, with the Virtual Tabletop preview on) and say who plays whom, as in [Before the first session](help:guide-hosting-setup). Their passcodes need at least 14 characters.
 2. **Set up a tunnel.** Choose one from [Choosing a tunnel](help:guide-hosting-tunnels) and point it at `http://localhost:8790`.
-3. **Host.** In Saga Management click **Host for Players**, then **Host**. Give the **Tunnel address**, which **Tunnel** it is, and the **Port** (see [Host for Remote Seats](help:host-remote-seats)).
+3. **Host.** In Saga Management (or the Chronicle chapter) click **Host for Players**, then **Host**. Give the **Tunnel address**, which **Tunnel** it is, and the **Port** (see [Host for Remote Seats](help:host-remote-seats)).
 4. **Issue Invites.** **Issue Invite** to each player and send it by chat or email (see [Issue Invite](help:issue-invite)).
 5. **Check the words on the call.** Each player pastes the Invite into **Join a Saga** on their title page or Sagas shelf, and checks your six words. They read you their device's three words.
 6. **Approve.** If the three words match your screen, **Approve** the device under Requests.
