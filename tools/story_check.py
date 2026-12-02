@@ -12,9 +12,10 @@ tool's output), and the exit code is nonzero if any failed.
 
 The folder is marked busy while it runs (`folder_busy.py`), so another run
 sharing it waits before a stash, pull, branch switch or reset. Its tests
-wait for this computer's test-runner turn (`runner_turns.py`), so runs
-from other worktrees don't compete for the CPU; the wait doesn't count
-against the limits.
+run on their share of the cores (`runner_turns.py`): a slice on
+SLICE_WORKERS at once, the full suite on FULL_WORKERS once it has one of
+this computer's full-run turns, so runs from other worktrees don't swamp
+the CPU; a wait for a turn doesn't count against the limits.
 
 A test run past its limit (FULL_LIMIT, SLICE_LIMIT) is stopped with
 every worker it started, and said; the conftest also fails a test whose
@@ -49,13 +50,14 @@ from rerun_once import (
 UV = ["uv", "run"]
 #: Where flaky tests are noted, one line each (pytest's own ignored cache).
 FLAKY_LOG = ROOT / ".pytest_cache" / "flaky_tests.txt"
-PARALLEL = ["-q", "-n", "auto", "--dist", "worksteal"]
 
 
 #: The longest a test run may take (seconds) before it is stopped, every
-#: worker with it: the full suite takes about four minutes.
-FULL_LIMIT = 600
-SLICE_LIMIT = 420
+#: worker with it. On 12 workers the full suite takes about four and a half
+#: minutes alone (up to about nine beside another full run); on four, a
+#: slice (the fast tier is most of it) takes about four minutes alone.
+FULL_LIMIT = 900
+SLICE_LIMIT = 600
 #: How often a run waiting for another's test-runner turn looks again
 #: (seconds); the wait doesn't count against the limits.
 TURN_EVERY = 5.0
@@ -134,16 +136,20 @@ def tests_step(command: list[str], limit: float) -> tuple[bool, str]:
 
 def main(argv: list[str]) -> int:
     full = "--full" in argv
-    if full:
-        tests = [*UV, "python", "-m", "pytest", *PARALLEL]
-    else:
-        tests = [*UV, "python", "tools/slice_tests.py", *PARALLEL]
     bad = 0
-    # Test runs on this computer take turns (runner_turns.py); the checks
-    # after them don't wait.
-    what = f"story_check {'--full' if full else '(slice)'} in {ROOT.name}"
-    with runner_turns.turn(what, every=TURN_EVERY):
-        passed, said = tests_step(tests, FULL_LIMIT if full else SLICE_LIMIT)
+    if full:
+        # A full run waits for one of the computer's full-run turns
+        # (runner_turns.py); the checks after it don't wait.
+        spread = runner_turns.parallel(runner_turns.FULL_WORKERS)
+        tests = [*UV, "python", "-m", "pytest", "-q", *spread]
+        what = f"story_check --full in {ROOT.name}"
+        with runner_turns.turn(what, every=TURN_EVERY):
+            passed, said = tests_step(tests, FULL_LIMIT)
+    else:
+        # A slice runs at once, beside any full run, on the few workers
+        # slice_tests.py gives it (runner_turns.SLICE_WORKERS).
+        tests = [*UV, "python", "tools/slice_tests.py"]
+        passed, said = tests_step(tests, SLICE_LIMIT)
     label = "full suite" if full else "slice tests"
     if passed:
         print(f"ok    {label}" + (f"\n{said}" if full else ""))

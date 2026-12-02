@@ -12,9 +12,10 @@ The split depends only on the files collected and the durations file, so
 every runner computes the same shards, and together they are the whole
 suite, each test in exactly one.
 
-Measure again when the suite has changed a lot:
+Measure again when the suite has changed a lot, on a full run's share of
+the cores (runner_turns.FULL_WORKERS; never `-n auto` on a shared computer):
 
-    uv run python -m pytest -q -n auto --dist worksteal --durations=0 \\
+    uv run python -m pytest -q -n 12 --dist worksteal --durations=0 \\
         --durations-min=0 > durations.txt
     uv run python tools/shards.py durations.txt
 """

@@ -1,6 +1,6 @@
-"""Test runs on one computer take turns (tools/runner_turns.py): several
-worktrees may run checks at once, and runs that compete for the CPU stop
-at their limit and flake."""
+"""Test runs on one computer share a worker budget (tools/runner_turns.py):
+several worktrees may run checks at once, and runs that together ask for
+more workers than there are cores stop at their limit and flake."""
 
 import importlib.util
 import os
@@ -25,35 +25,96 @@ def turns(tmp_path, monkeypatch):
     return module
 
 
-def test_a_second_run_waits_its_turn_and_says_whose_it_is(turns) -> None:
+def _hold(turns, what: str, release: threading.Event) -> threading.Thread:
+    """A run in another thread holding a turn until `release` is set."""
+    holding = threading.Event()
+
+    def run() -> None:
+        with turns.turn(what):
+            holding.set()
+            release.wait(10)
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    assert holding.wait(10)
+    return thread
+
+
+def test_two_full_runs_go_at_once_and_a_third_waits_saying_whose(turns) -> None:
     said: list[str] = []
     order: list[str] = []
-    first_in = threading.Event()
     release = threading.Event()
+    holders = [
+        _hold(turns, "story_check --full in armarius-a", release),
+        _hold(turns, "story_check --full in armarius-b", release),
+    ]
 
-    def first() -> None:
-        with turns.turn("story_check --full in armarius-a"):
-            first_in.set()
-            release.wait(10)
-            order.append("first done")
+    def third() -> None:
+        with turns.turn(
+            "story_check --full in armarius-c", every=0.05, say=said.append
+        ):
+            order.append("third in")
 
-    holder = threading.Thread(target=first)
-    holder.start()
-    assert first_in.wait(10)
+    waiter = threading.Thread(target=third)
+    waiter.start()
+    time.sleep(0.3)
+    assert order == []  # both turns are taken: still waiting
+    release.set()
+    for thread in holders:
+        thread.join(10)
+    waiter.join(10)
+    assert order == ["third in"]
+    assert said and "armarius-a" in said[0] and "armarius-b" in said[0]
+
+
+def test_one_run_at_a_time_when_the_computer_runs_one(turns, monkeypatch) -> None:
+    monkeypatch.setattr(turns, "RUNS_AT_ONCE", 1)
+    release = threading.Event()
+    holder = _hold(turns, "story_check --full in armarius-a", release)
+    order: list[str] = []
 
     def second() -> None:
-        with turns.turn("story_check in armarius-b", every=0.05, say=said.append):
+        with turns.turn(
+            "story_check --full in armarius-b", every=0.05, say=lambda _: None
+        ):
             order.append("second in")
 
     waiter = threading.Thread(target=second)
     waiter.start()
     time.sleep(0.3)
-    assert order == []  # still waiting
+    assert order == []
     release.set()
     holder.join(10)
     waiter.join(10)
-    assert order == ["first done", "second in"]
-    assert said and "story_check --full in armarius-a" in said[0]
+    assert order == ["second in"]
+
+
+@pytest.mark.parametrize(
+    ("cores", "full", "slice_"),
+    [
+        (64, 12, 4),
+        (32, 12, 4),
+        (24, 12, 4),
+        (16, 8, 4),
+        (8, 4, 4),
+        (4, 2, 2),
+        (2, 1, 1),
+        (1, 1, 1),
+        (None, 1, 1),
+    ],
+)
+def test_each_run_gets_its_share_of_the_cores(turns, cores, full, slice_) -> None:
+    # Two full runs at once never ask for more workers than there are
+    # cores, a full run never more than twelve, a slice never more than four
+    # or a full run's share, and a run always has one.
+    assert turns.full_workers(cores) == full
+    assert turns.slice_workers(cores) == slice_
+
+
+def test_the_worker_counts_are_the_ones_every_test_run_uses(turns) -> None:
+    assert turns.FULL_WORKERS == turns.full_workers(os.process_cpu_count())
+    assert turns.SLICE_WORKERS == turns.slice_workers(os.process_cpu_count())
+    assert turns.parallel(3) == ["-n", "3", "--dist", "worksteal"]
 
 
 def _lock_seen_from(cwd: Path, home: Path) -> str:
@@ -110,7 +171,9 @@ def test_a_free_runner_is_taken_at_once_and_given_back(turns) -> None:
     assert said == []
 
 
-def test_a_run_that_died_holding_its_turn_frees_it(turns) -> None:
+def test_a_run_that_died_holding_its_turn_frees_it(turns, monkeypatch) -> None:
+    # One turn only, so the next run can't simply take another.
+    monkeypatch.setattr(turns, "RUNS_AT_ONCE", 1)
     holder = subprocess.Popen(
         [
             sys.executable,
@@ -119,6 +182,7 @@ def test_a_run_that_died_holding_its_turn_frees_it(turns) -> None:
             f"spec = importlib.util.spec_from_file_location('t', {str(TOOL)!r})\n"
             "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
             f"m.LOCK = __import__('pathlib').Path({str(turns.LOCK)!r})\n"
+            "m.RUNS_AT_ONCE = 1\n"
             "with m.turn('crashing run'):\n"
             "    print('in', flush=True)\n"
             "    time.sleep(60)\n",
