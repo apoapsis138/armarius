@@ -37,6 +37,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QComboBox,
     QDialog,
     QFrame,
     QHBoxLayout,
@@ -90,6 +91,8 @@ from .widgets import edit_button, serif, text
 
 #: The setting that remembers a collapsed pane.
 COLLAPSED = "chronicle_pane_collapsed"
+#: The setting that keeps each saga's last Speaking as choice.
+SPEAKING_AS = "chronicle_speaking_as"
 WIDTH = 340
 STRIP = 34
 PULSE_MS = 900
@@ -102,6 +105,23 @@ MOST_ON_A_LINE = 4
 
 def remembered_collapsed() -> bool:
     return settings.load_settings().get(COLLAPSED) is True
+
+
+def _kept_speakers() -> dict[str, str]:
+    """Each saga's last Speaking as choice on this computer, by saga id."""
+    kept = settings.load_settings().get(SPEAKING_AS)
+    if not isinstance(kept, dict):
+        return {}
+    return {str(k): str(v) for k, v in kept.items()}  # pyright: ignore[reportUnknownVariableType]
+
+
+def kept_speaker(saga_id: str) -> str | None:
+    """The last Speaking as chosen in saga `saga_id` here (None: none)."""
+    return _kept_speakers().get(saga_id)
+
+
+def keep_speaker(saga_id: str, speaker: str) -> None:
+    settings.update_settings(**{SPEAKING_AS: _kept_speakers() | {saga_id: speaker}})
 
 
 def number_font(size: float, *, bold: bool = True) -> QFont:
@@ -448,11 +468,17 @@ def message_card(
     p: Palette,
     fact: references.Fact,
     follow: Callable[[references.Ref], None],
+    speaker: str = "",
 ) -> Card:
-    """A Message: who it is from (and for a Whisper, to whom) in small
-    type, then its words, each record named that the reader may open a
-    link."""
+    """A Message: the character it was spoken as, set as a roll's is
+    (none out of character), who it is from (and for a Whisper, to whom)
+    in small type, then its words, each record named that the reader may
+    open a link."""
     card = Card(line, p)
+    if speaker:
+        named = text(escape(speaker), heading_ink(p), heading_font(VALUE, p, caps=True))
+        named.setObjectName("speaker")
+        card.column.addWidget(named)
     card.column.addWidget(
         text(escape(fact.label), p["label"], serif(HINT, italic=True))
     )
@@ -1075,6 +1101,29 @@ class ChroniclePane(QWidget):
         bar.rangeChanged.connect(self._grown)
         bar.valueChanged.connect(self._scrolled)
         column.addWidget(self.scroller, 1)
+        self._foot(column)
+        return leaf
+
+    def _foot(self, column: QVBoxLayout) -> None:
+        """The pane's foot: Speaking as (who this person's Messages are
+        spoken as, table_rules.speaking_as), then its buttons."""
+        p = self.p
+        row = QHBoxLayout()
+        row.setSpacing(S)
+        self.speaking_label = text("Speaking as", p["label"], serif(HINT, italic=True))
+        row.addWidget(self.speaking_label)
+        self.speaking_as = QComboBox()
+        self.speaking_as.setAccessibleName("Speaking as")
+        self.speaking_as.setToolTip(
+            "Who your Messages are spoken as; Yourself is out of character"
+        )
+        self.speaking_as.activated.connect(self._spoken_as)
+        row.addWidget(self.speaking_as, 1)
+        column.addLayout(row)
+        #: The character on the sheet open beside the pane ("": none).
+        self.sheet = ""
+        #: The saga, Session and person Speaking as was last filled for.
+        self._speakers_for: tuple[str, str, str] | None = None
         self.roll_button = edit_button("Free Roll", p, self.free_roll, "add")
         column.addWidget(self.roll_button)
         self.message_button = edit_button("Message", p, self.compose, "add")
@@ -1083,7 +1132,6 @@ class ChroniclePane(QWidget):
         self.request_button = edit_button("Roll Request", p, self.request_rolls, "add")
         self.request_button.setVisible(False)
         column.addWidget(self.request_button)
-        return leaf
 
     def set_palette(self, p: Palette) -> None:
         """Draw the pane in a new theme (its House's frame and colours)."""
@@ -1095,6 +1143,9 @@ class ChroniclePane(QWidget):
         )
         self.title.setFont(heading_font(HEADING, p, caps=True))
         self.rule.p = p
+        self.speaking_label.setStyleSheet(
+            own_sheet(f"color:{p['label']}; background:transparent")
+        )
         self.roll_button.setIcon(pictures.icon("add", p["label"], 14))
         self.message_button.setIcon(pictures.icon("add", p["label"], 14))
         self.request_button.setIcon(pictures.icon("add", p["label"], 14))
@@ -1126,6 +1177,8 @@ class ChroniclePane(QWidget):
         self.saga, self.session = saga, session
         self.roll_button.setEnabled(free_roll.may_roll(saga, session, who))
         self.message_button.setEnabled(who in chronicle.at_session(saga, session))
+        self.speaking_as.setEnabled(self.message_button.isEnabled())
+        self._fill_speakers(who)
         if same:
             # The saga may be read again since, or the Scene playing edited.
             self._draw_now()
@@ -1146,6 +1199,50 @@ class ChroniclePane(QWidget):
         self._stop = stop
         self.roll_button.setEnabled(free_roll.may_roll(saga, session, who))
         self.show()
+
+    def _fill_speakers(self, who: str) -> None:
+        """Offer whom `who` may speak as. Filled again for the same person
+        in the same Session, it keeps the choice while it is still offered,
+        and is out of character once it isn't (never another character
+        unasked); filled first, it starts at the open sheet's character,
+        else the last choice kept here, else the first."""
+        saga, session, box = self.saga, self.session, self.speaking_as
+        if saga is None or session is None:
+            return
+        offered = table_rules.speaking_as(saga, session, who)
+        filled_for = (saga.id, session.id, who)
+        current = box.currentData()
+        if filled_for == self._speakers_for:
+            still = current in [s.id for s in offered]
+            chosen = str(current) if still else table_rules.OUT_OF_CHARACTER
+        else:
+            chosen = table_rules.first_speaker(
+                offered, self.sheet, kept_speaker(saga.id)
+            )
+        self._speakers_for = filled_for
+        box.blockSignals(True)
+        box.clear()
+        for each in offered:
+            box.addItem(each.name, each.id)
+        box.setCurrentIndex(box.findData(chosen))
+        box.blockSignals(False)
+
+    def _spoken_as(self, index: int) -> None:
+        """Keep the choice made, for the next time this saga's pane opens."""
+        if self.saga is not None and index >= 0:
+            keep_speaker(self.saga.id, str(self.speaking_as.itemData(index)))
+
+    def open_sheet(self, character_id: str) -> None:
+        """A sheet opened beside the pane (""; none): Speaking as follows
+        it to its character when it is one this person may speak as."""
+        self.sheet = character_id
+        found = self.speaking_as.findData(character_id) if character_id else -1
+        if found >= 0:
+            self.speaking_as.setCurrentIndex(found)
+
+    def speaker(self) -> str:
+        """Who a Message is spoken as now ("": out of character)."""
+        return str(self.speaking_as.currentData() or table_rules.OUT_OF_CHARACTER)
 
     def detach(self) -> None:
         """Stop listening, and empty the feed."""
@@ -1402,7 +1499,13 @@ class ChroniclePane(QWidget):
         if shown == chronicle.MESSAGE_CARD and self.saga is not None:
             viewer = chronicle.viewer_of(self.saga, self.who)
             fact = chronicle.message_fact(entry, self.saga, viewer)
-            card = message_card(line, self.p, fact, lambda ref: self.open_record(ref))
+            card = message_card(
+                line,
+                self.p,
+                fact,
+                lambda ref: self.open_record(ref),
+                chronicle.speaker_of(entry.body),
+            )
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown != chronicle.ROLL_CARD:
@@ -1654,11 +1757,22 @@ class ChroniclePane(QWidget):
         self.shown_picture.open()
 
     def compose(self) -> None:
-        """Write a Message: to the Table, or a Whisper."""
+        """Write a Message: to the Table, or a Whisper, spoken as the
+        Speaking as chosen."""
         saga, session, table = self.saga, self.session, self.table
         if saga is None or session is None or table is None:
             return
-        self.run(message_forms.message_form(saga, session, self.who, table.say))
+        # The casting may have changed since: one no longer offered falls
+        # back to where Speaking as starts.
+        self._fill_speakers(self.who)
+        speaker = self.speaker()
+
+        def send(
+            words: str, to: tuple[str, ...], links: tuple[references.Ref, ...]
+        ) -> str | None:
+            return table.say(words, to, links, speaker)
+
+        self.run(message_forms.message_form(saga, session, self.who, send, speaker))
 
 
 def dice_of(card: QWidget) -> DiceRow | None:

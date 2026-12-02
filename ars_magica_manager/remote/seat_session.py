@@ -353,12 +353,15 @@ class SeatSession:
         words: str,
         to: tuple[str, ...],
         links: tuple[references.Ref, ...],
+        speaker: str = "",
     ) -> str | None:
-        """Ask the host to write a Message (to `to`, none: the Table); None
-        once it is in the Chronicle, else the host's reason (as `roll`)."""
+        """Ask the host to write a Message (to `to`, none: the Table),
+        spoken as `speaker` (none: out of character); None once it is in
+        the Chronicle, else the host's reason (as `roll`)."""
         try:
             self._loop.run(
-                self._own(lambda c: c.say(words, to, links)), timeout=ROLL_WAIT
+                self._own(lambda c: c.say(words, to, links, speaker=speaker)),
+                timeout=ROLL_WAIT,
             )
         except MessageRefused as refused:
             return refused.why
@@ -653,9 +656,13 @@ class SeatTable:
         return self.seat.answer(number, character_id, specialty)
 
     def say(
-        self, words: str, to: tuple[str, ...], links: tuple[references.Ref, ...]
+        self,
+        words: str,
+        to: tuple[str, ...],
+        links: tuple[references.Ref, ...],
+        speaker: str = "",
     ) -> str | None:
-        return self.seat.say(words, to, links)
+        return self.seat.say(words, to, links, speaker)
 
     def open_form_roll(self, opening: table_rolls.Opening) -> SeatFormRoll:
         return self.seat.open_form_roll(opening)

@@ -18,13 +18,14 @@ from ars_magica_manager import (
     references,
     show_copy,
     storage,
+    table_rules,
     viewing,
 )
 from ars_magica_manager.models import Scene, SceneUse
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.seat_session import SeatSession, SeatTable
 
-OTHERS = "Roll for a character you play tonight."
+OTHERS = table_rules.NOT_YOURS_TO_ROLL
 
 
 @pytest_asyncio.fixture
@@ -93,6 +94,33 @@ async def test_each_verb_answers_the_same_at_the_host_and_from_a_seat(
         (chronicle.ROLL, anna),
         (chronicle.MESSAGE, anna),
     ]
+
+
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_message_is_spoken_as_a_character_at_the_host_or_from_a_seat(
+    hosted: Table, where: str
+) -> None:
+    """Anna speaks as Aelfric, whom she plays; not as Brigit, whom she
+    doesn't, and that refusal writes nothing."""
+    table, seat = await _table(hosted, where)
+    try:
+        answers = [
+            await asyncio.to_thread(
+                table.say, "For the covenant!", (), (), speaker="aelfric"
+            ),
+            await asyncio.to_thread(table.say, "Psst.", (), (), speaker="brigit"),
+        ]
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+
+    assert answers == [None, table_rules.NOT_YOURS_TO_SPEAK]
+    book = chronicle.read(hosted.saga, hosted.saga.sessions[0])
+    book.refresh()
+    last = book.entries[-1]
+    assert last.kind == chronicle.MESSAGE
+    assert chronicle.speaker_of(last.body) == "Aelfric"
+    assert last.body["words"] == "For the covenant!"
 
 
 @pytest.mark.parametrize("where", ["host", "seat"])

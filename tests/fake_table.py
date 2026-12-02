@@ -31,6 +31,8 @@ class FakeTable:
         self.spent: list[tuple[int, int]] = []
         self.answered: list[tuple[int, str, bool]] = []
         self.said: list[tuple[str, tuple[str, ...]]] = []
+        #: Who each Message in `said` was spoken as ("": out of character).
+        self.speakers: list[str] = []
         self.shown: list[chronicle.ShowCall] = []
         self.opened: list[int] = []
         self.scenes_set: list[chronicle.SceneCall] = []
@@ -75,10 +77,15 @@ class FakeTable:
         return self.refuse
 
     def say(
-        self, words: str, to: tuple[str, ...], links: tuple[references.Ref, ...]
+        self,
+        words: str,
+        to: tuple[str, ...],
+        links: tuple[references.Ref, ...],
+        speaker: str = "",
     ) -> str | None:
         del links
         self.said.append((words, to))
+        self.speakers.append(speaker)
         return self.refuse
 
     def open_form_roll(self, opening: table_rolls.Opening) -> table_rolls.FormRoll:

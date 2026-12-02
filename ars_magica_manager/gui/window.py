@@ -2003,6 +2003,9 @@ class MainWindow(QMainWindow):
         self._show(page, turned)
         self._draw_trail()
         self._draw_advance()
+        if turned:
+            # Speaking as follows the sheet opened to its character.
+            self.chronicle_pane.open_sheet(self.character_id or "")
         self._draw_chronicle()
         if before is not None:
             motion.fade_from(self.stack, before, motion.MODE_FADE)

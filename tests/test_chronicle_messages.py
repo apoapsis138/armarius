@@ -8,10 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager import chronicle, references, scene_play, shows, viewing
+from ars_magica_manager import (
+    chronicle,
+    references,
+    scene_play,
+    shows,
+    table_rules,
+    viewing,
+)
 from ars_magica_manager.models import (
     Casting,
     Character,
+    Creature,
     Neighbour,
     Player,
     Saga,
@@ -133,6 +141,84 @@ def test_no_message_once_the_session_has_ended() -> None:
 
     with pytest.raises(ValueError, match="closed"):
         chronicle.message(book, saga, session, "Too late", by="ana")
+
+
+# -- Speaking as --
+
+
+def test_a_message_spoken_as_a_character_names_it_before_its_player() -> None:
+    saga, session, book = _begun()
+
+    entry = chronicle.message(
+        book, saga, session, "We ride at dawn.", speaker="aelfric", by="ana"
+    )
+    whisper = chronicle.message(
+        book, saga, session, "Psst.", to=("ben",), speaker="aelfric", by="ana"
+    )
+
+    assert chronicle.speaker_of(entry.body) == "Aelfric"
+    assert chronicle.message_label(entry.body) == "Ana"
+    assert "Aelfric (Ana): We ride at dawn." in chronicle.text(book.entries, book)
+    assert "Aelfric (Ana, whispering to Ben): Psst." in chronicle.text(
+        book.entries, book
+    )
+    assert chronicle.speaker_of(whisper.body) == "Aelfric"
+
+
+def test_a_message_with_no_character_is_out_of_character_as_before() -> None:
+    saga, session, book = _begun()
+
+    entry = chronicle.message(book, saga, session, "Pizza?", by="ana")
+
+    assert chronicle.speaker_of(entry.body) == ""
+    assert "speaker_id" not in entry.body
+    assert "Ana: Pizza?" in chronicle.text(book.entries, book)
+
+
+def test_a_message_takes_the_characters_name_from_the_saga() -> None:
+    """A seat names the character by id; the name written is the host's."""
+    saga, session, book = _begun()
+
+    entry = chronicle.message(book, saga, session, "Hm.", speaker="aelfric", by="ana")
+
+    assert entry.body["speaker_id"] == "aelfric"
+    assert entry.body["speaker_name"] == "Aelfric"
+
+
+def test_no_one_speaks_as_a_character_not_theirs_and_nothing_is_written() -> None:
+    saga, session, book = _begun()
+    why = table_rules.NOT_YOURS_TO_SPEAK
+
+    assert (
+        chronicle.why_not_message(saga, session, "Hi", (), "ben", speaker="aelfric")
+        == why
+    )
+    with pytest.raises(ValueError, match=re.escape(why)):
+        chronicle.message(book, saga, session, "Hi", speaker="nobody", by="ana")
+    assert [e.kind for e in book.entries] == ["begin"]
+
+
+def test_a_seat_reads_the_character_spoken_as_by_name_not_id() -> None:
+    saga, session, book = _begun()
+    chronicle.message(book, saga, session, "Hm.", speaker="aelfric", by="ana")
+
+    found = chronicle.feed(saga, "ben", session.id, 0)
+    assert found is not None
+    sent = events.frame(found.session_id, found.entries[-1]).body
+
+    assert "aelfric" not in str(sent)
+    held = chronicle.SeatChronicle()
+    held.take(*events.entry_of(sent))
+    assert chronicle.message_line(held.entries[-1].body) == "Aelfric (Ana): Hm."
+
+
+def test_the_storyguide_speaks_as_a_bestiary_creature() -> None:
+    saga, session, book = _begun()
+    saga.creatures = [Creature(id="wolf", name="Grey Wolf")]
+
+    entry = chronicle.message(book, saga, session, "Grr.", speaker="wolf", by=HOST)
+
+    assert chronicle.speaker_of(entry.body) == "Grey Wolf"
 
 
 # -- record links --

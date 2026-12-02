@@ -206,7 +206,8 @@ def test_a_player_rolls_only_for_a_character_they_play_tonight() -> None:
 
     gus = chronicle.RollRequest(character_id="gus")
     assert chronicle.why_not_roll(saga, session, gus, "ana") == (
-        "Roll for a character you play tonight."
+        "Roll for a character you play tonight, or a shared grog you Steward "
+        "that no one plays."
     )
     nobody = chronicle.RollRequest()
     assert chronicle.why_not_roll(saga, session, nobody, "ana") is not None

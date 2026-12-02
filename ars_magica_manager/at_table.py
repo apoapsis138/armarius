@@ -59,8 +59,16 @@ class Table(Protocol):
     def answer(self, number: int, character_id: str, specialty: bool) -> str | None: ...
 
     def say(
-        self, words: str, to: tuple[str, ...], links: tuple[references.Ref, ...]
-    ) -> str | None: ...
+        self,
+        words: str,
+        to: tuple[str, ...],
+        links: tuple[references.Ref, ...],
+        speaker: str = "",
+    ) -> str | None:
+        """Send a Message (to `to`; none: the Table) linking `links`, spoken
+        as `speaker`: a character or creature by id, or "" for out of
+        character (table_rules.speaking_as says whom)."""
+        ...
 
     def open_form_roll(self, opening: Opening) -> FormRoll:
         """A form's roll opened at the table; ValueError says why it

@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from ars_magica_manager import chronicle, table_rules, viewing
 from ars_magica_manager.forms import free_roll
-from ars_magica_manager.models import Casting, Character, Player, Saga, Session
+from ars_magica_manager.models import (
+    Casting,
+    Character,
+    Creature,
+    Player,
+    Saga,
+    Session,
+)
 
 HOST = viewing.HOST
 PUBLIC, PRIVATE, BLIND = table_rules.PUBLIC, table_rules.PRIVATE, table_rules.BLIND
-OTHERS = "Roll for a character you play tonight."
+OTHERS = (
+    "Roll for a character you play tonight, or a shared grog you Steward "
+    "that no one plays."
+)
 NOT_BLIND = "Only the Session's storyguide rolls Blind."
 
 
@@ -101,6 +113,110 @@ def test_a_form_roll_keeps_to_the_same_rule() -> None:
     assert chronicle.why_not_form_roll(saga, session, "gus", BLIND, HOST) == (
         "Gus is dead."
     )
+
+
+def _stewarded() -> Saga:
+    """Gus is a shared grog Ben Stewards; a Bestiary wolf is about."""
+    saga = _saga()
+    saga.characters[1].background.steward_id = "ben"
+    saga.creatures = [Creature(id="wolf", name="Grey Wolf")]
+    return saga
+
+
+def test_a_steward_rolls_for_a_shared_grog_no_one_plays_tonight() -> None:
+    saga = _stewarded()
+    session = saga.sessions[0]
+    assert table_rules.why_not_roll_for(saga, session, "ben", "gus", PUBLIC) is None
+    assert table_rules.rolls_for(saga, session, "ben") == {"gus"}
+    session.castings.append(Casting(player_id="ana", character_id="gus"))
+    assert table_rules.why_not_roll_for(saga, session, "ben", "gus", PUBLIC) == OTHERS
+    assert table_rules.rolls_for(saga, session, "ben") == set()
+
+
+def test_a_steward_spends_confidence_on_the_shared_grogs_roll() -> None:
+    saga = _stewarded()
+    session = saga.sessions[0]
+    saga.characters[1].background.confidence_score = 1
+    saga.characters[1].background.confidence_points = 3
+    book = chronicle.begin(saga, session, by=HOST)
+    request = chronicle.RollRequest(character_id="gus", visibility=PUBLIC)
+    rolled = chronicle.free_roll(book, saga, session, request, by="ben", rng=_Five())
+
+    assert chronicle.why_not_spend(book, saga, session, rolled.number, 1, "ben") is None
+
+
+class _Five(random.Random):
+    """Every die a 5."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return 5
+
+
+def test_a_steward_is_offered_the_shared_grog_in_the_free_roll_form() -> None:
+    saga = _stewarded()
+    session = saga.sessions[0]
+    assert free_roll.character_options(saga, session, "ben") == [("Gus", "gus")]
+
+
+def _offered(saga: Saga, who: str) -> list[str]:
+    return [s.id for s in table_rules.speaking_as(saga, saga.sessions[0], who)]
+
+
+def test_a_player_speaks_as_their_characters_tonight_or_themselves() -> None:
+    saga = _stewarded()
+    assert _offered(saga, "ana") == ["aelfric", table_rules.OUT_OF_CHARACTER]
+    assert _offered(saga, "ben") == ["gus", table_rules.OUT_OF_CHARACTER]
+    yourself = table_rules.speaking_as(saga, saga.sessions[0], "ana")[-1]
+    assert yourself.name == "Yourself (out of character)"
+
+
+def test_the_storyguide_speaks_as_anyone_or_any_creature() -> None:
+    saga = _stewarded()
+    assert _offered(saga, HOST) == [
+        table_rules.OUT_OF_CHARACTER,
+        "aelfric",
+        "gus",
+        "wolf",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("who", "speaker", "expected"),
+    [
+        ("ana", "aelfric", None),
+        ("ana", "", None),
+        ("ana", "gus", table_rules.NOT_YOURS_TO_SPEAK),
+        ("ana", "wolf", table_rules.NOT_YOURS_TO_SPEAK),
+        ("ana", "nobody", table_rules.NOT_YOURS_TO_SPEAK),
+        ("ben", "gus", None),
+        (HOST, "wolf", None),
+        (HOST, "gus", None),
+        (HOST, "nobody", table_rules.NOT_YOURS_TO_SPEAK),
+    ],
+)
+def test_who_may_speak_as_whom(who: str, speaker: str, expected: str | None) -> None:
+    saga = _stewarded()
+    assert (
+        table_rules.why_not_speak_as(saga, saga.sessions[0], who, speaker) == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("open_sheet", "last", "expected"),
+    [
+        ("aelfric", table_rules.OUT_OF_CHARACTER, "aelfric"),
+        ("gus", "aelfric", "aelfric"),  # not Ana's: the last choice
+        ("", None, "aelfric"),  # neither: the first offered
+        ("", table_rules.OUT_OF_CHARACTER, table_rules.OUT_OF_CHARACTER),
+        ("", "gone", "aelfric"),
+    ],
+)
+def test_speaking_as_starts_on_the_open_sheet_else_the_last_choice(
+    open_sheet: str, last: str | None, expected: str
+) -> None:
+    saga = _stewarded()
+    offered = table_rules.speaking_as(saga, saga.sessions[0], "ana")
+    assert table_rules.first_speaker(offered, open_sheet, last) == expected
 
 
 def test_who_plays_whom_tonight() -> None:

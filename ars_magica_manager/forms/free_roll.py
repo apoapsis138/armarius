@@ -34,11 +34,12 @@ FREE_ROLL_HELP = "free-roll"
 
 
 def character_options(saga: Saga, session: Session, who: str) -> list[tuple[str, str]]:
-    """The characters `who` may roll for: a player's own tonight, or for
-    the Session's storyguide, no one or any character."""
+    """The characters `who` may roll for: a player's own tonight and the
+    shared grogs they Steward that no one plays, or for the Session's
+    storyguide, no one or any character."""
     if who == table_rules.storyguide_of(session, saga):
         return [("(no one)", "")] + [(escape(c.name), c.id) for c in saga.characters]
-    mine = table_rules.plays(session, who)
+    mine = table_rules.rolls_for(saga, session, who)
     return [(escape(c.name), c.id) for c in saga.characters if c.id in mine]
 
 
