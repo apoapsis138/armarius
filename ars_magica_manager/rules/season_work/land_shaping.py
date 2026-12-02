@@ -50,20 +50,6 @@ def _spend(pool: dict[str, int], taken: dict[str, int], cost: dict[str, int]) ->
         cost[art] = cost.get(art, 0) + pawns
 
 
-def _paid(taken: dict[str, int]) -> str:
-    return ", ".join(f"{n} {art}" for art, n in taken.items())
-
-
-def _fatigue(cost: rituals.Cost) -> str:
-    """The Fatigue in words, with any wound past unconsciousness."""
-    if cost.lost == 0 and cost.wound is not None:
-        return f"no Fatigue level left to lose, so a {cost.wound.title()} wound"
-    text = f"{cost.lost} long-term Fatigue level(s) lost (back a level a night's rest)"
-    if cost.wound is not None:
-        text += f", and a {cost.wound.title()} wound past unconsciousness"
-    return text
-
-
 def _shape_land(
     saga: Saga,
     character: Character,
@@ -104,7 +90,7 @@ def _shape_land(
             cast += 1
             result.notes.append(
                 f"{work.name} ({work.arts} {work.level}, {work.minutes} minutes, "
-                f"{_paid(taken)} vis): {score} + stress die; {work.level}+ casts it "
+                f"{rituals.vis_text(taken)} vis): {score} + stress die; {work.level}+ casts it "
                 f"for a long-term Fatigue level, down to {work.level - 10} for two "
                 "or three, rested away before the next, and a wound past "
                 "unconsciousness for each level the magus hasn't left "
@@ -119,31 +105,31 @@ def _shape_land(
             work.technique,
             work.form,
             work.level,
-            vis_pawns=sum(taken.values()),
+            paid_pawns=sum(taken.values()),
             rng=rng,
             aura=aura,
             aura_realm=realm,
         )
         _spend(pool, taken, result.vis_cost)
         result.ritual_fatigue.append(done.fatigue)
-        tired = _fatigue(rituals.take_cost(caster, done.fatigue))
+        tired = rituals.cost_text(rituals.take_cost(caster, done.fatigue))
         if done.botched:
             result.notes.append(
                 f"{work.name} botched ({done.die.botches} zero(es)): its "
-                f"{_paid(taken)} vis is spent, {tired}, and the troupe decides "
+                f"{rituals.vis_text(taken)} vis is spent, {tired}, and the troupe decides "
                 "what the Ritual did instead."
             )
             break
         if not done.outcome.cast:
             result.notes.append(
                 f"{work.name} fails: {done.total} against level {work.level}; "
-                f"{tired} and its {_paid(taken)} vis spent."
+                f"{tired} and its {rituals.vis_text(taken)} vis spent."
             )
             break
         cast += 1
         result.notes.append(
             f"{work.name} ({work.arts} {work.level}): {done.total}, cast, "
-            f"{tired}, {_paid(taken)} vis spent."
+            f"{tired}, {rituals.vis_text(taken)} vis spent."
         )
     if cast:
         result.progress.append((LAND_KIND, project.name, total, cast))

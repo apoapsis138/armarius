@@ -34,6 +34,7 @@ from .. import apothecary as apothecary_forms
 from .. import beast as beast_forms
 from .. import boost as boost_forms
 from .. import careers
+from .. import cast_ritual as cast_ritual_forms
 from .. import certamen_duel as certamen_forms
 from .. import church as church_forms
 from .. import covers as cover_forms
@@ -80,6 +81,7 @@ from .rules import (
     boosts_spell,
     casts_hedge_magic,
     casts_in_lacuna,
+    casts_ritual,
     commands_beast,
     disputes,
     exorcises,
@@ -140,6 +142,19 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=calculator(),
         places=((NodeKind.CHARACTER, "Known Spells"),),
         in_section=boosts_spell,
+    ),
+    MoreAction(
+        "cast_ritual",
+        "r",
+        "Cast a Ritual",
+        step=cast_ritual_forms.step,
+        # Vis paid from the caster's, a laboratory's or the covenant's.
+        refresh=changes(whole_page=True),
+        places=(
+            (NodeKind.CHARACTER, "Known Spells"),
+            (NodeKind.LABORATORY, deeds.SEASON_WORK),
+        ),
+        on_record=casts_ritual,
     ),
     MoreAction(
         "give_silver",

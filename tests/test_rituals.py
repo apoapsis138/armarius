@@ -67,7 +67,7 @@ def test_the_casting_total_adds_artes_liberales_and_philosophiae() -> None:
 
 def test_a_casting_rolls_a_stress_die_and_reads_the_ritual_table() -> None:
     magus = _magus()  # Creo 10 + Terram 5 + Stamina 2 = 17
-    done = rituals.cast(None, magus, "Creo", "Terram", 30, vis_pawns=6, rng=_Dice(8))
+    done = rituals.cast(None, magus, "Creo", "Terram", 30, paid_pawns=6, rng=_Dice(8))
     assert (done.score, done.total) == (17, 25)
     # 5 short: cast, two long-term Fatigue levels.
     assert done.outcome.cast and done.fatigue == 2
@@ -83,7 +83,7 @@ def test_a_botch_counts_as_zero_and_has_a_die_a_pawn() -> None:
         "Creo",
         "Terram",
         30,
-        vis_pawns=6,
+        paid_pawns=6,
         rng=_Dice(0, 0, 3, 3, 3, 3, 3, 3),
     )
     assert done.botch_dice == 7
@@ -95,7 +95,7 @@ def test_a_botch_counts_as_zero_and_has_a_die_a_pawn() -> None:
 def test_a_botch_never_casts_even_a_low_ritual() -> None:
     # A total of 0 against level 10 would read as cast on the table.
     done = rituals.cast(
-        None, _magus(), "Creo", "Terram", 10, vis_pawns=2, rng=_Dice(0, 0, 3, 3)
+        None, _magus(), "Creo", "Terram", 10, paid_pawns=2, rng=_Dice(0, 0, 3, 3)
     )
     assert done.botched and not done.outcome.cast
     # Its Fatigue is the table's for a total of 0: three levels.
@@ -109,7 +109,7 @@ def test_a_mastered_ritual_cast_calmly_has_no_botch_dice() -> None:
         "Creo",
         "Terram",
         30,
-        vis_pawns=6,
+        paid_pawns=6,
         rng=_Dice(0),
         mastery=1,
         calm=True,

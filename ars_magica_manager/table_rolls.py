@@ -64,6 +64,7 @@ TABLE: frozenset[str] = frozenset(
         "forms.acclaim",
         "forms.agents",
         "forms.beast",
+        "forms.cast_ritual",
         "forms.church",
         "forms.covers",
         "forms.craft_magic",

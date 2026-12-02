@@ -104,6 +104,7 @@ NO_BOOK: frozenset[str] = frozenset(
         # The Definitive Edition.
         "create_familiar",
         "lab_text_access",
+        "cast_ritual",
         "take_harm",
         "recovery_roll",
         "end_session",

@@ -401,6 +401,8 @@ LAB_NOTES: dict[str, str] = {
     " none.",
     "perform_ritual": "Perform a Longevity Ritual from one of the "
     "laboratory's Lab Texts.",
+    "cast_ritual": "Cast a Ritual the owner knows, from the laboratory's vis: "
+    "not a season's work.",
 }
 
 #: The Seasons chapters' Undertakings (a covenant's and the saga's): what

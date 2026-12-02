@@ -55,6 +55,7 @@ from ...forms import (
     sheet_roll,
     show,
 )
+from ...forms import cast_ritual as cast_ritual_forms
 from ...forms import charter as charter_forms
 from ...forms import handouts as handout_forms
 from ...forms import hubris as hubris_forms
@@ -310,6 +311,25 @@ def casts_hedge_magic(facts: ActionFacts) -> bool:
         and facts.on_record()
         and character is not None
         and hedge_casting.can_cast(character)
+    )
+
+
+def casts_ritual(facts: ActionFacts) -> bool:
+    """Cast a Ritual: a character who knows one, or a laboratory whose
+    owner does and works in it (its vis is the one their casting draws)."""
+    if facts.selected_kind == NodeKind.CHARACTER:
+        character = facts.selected_character
+        return character is not None and bool(
+            cast_ritual_forms.rituals_known(facts.saga, character)
+        )
+    lab = facts.selected_laboratory
+    owner = facts.saga.character(lab.owner_id) if lab is not None else None
+    return (
+        facts.selected_kind == NodeKind.LABORATORY
+        and lab is not None
+        and owner is not None
+        and owner.assigned_lab_id == lab.id
+        and bool(cast_ritual_forms.rituals_known(facts.saga, owner))
     )
 
 

@@ -43,7 +43,9 @@ SOURCE = "Ars Magica Definitive Edition pp. 213, 216, 404"
 # -- vis --
 
 
-def _score(magus: Character, art: str) -> int:
+def art_cap(magus: Character, art: str) -> int:
+    """The most pawns of `art` vis the magus can use in a casting: their
+    score in it (DE p. 213)."""
     score, bonus = art_score(magus, art)
     return score + bonus
 
@@ -64,7 +66,7 @@ def draw_vis(
         return None
     taken: dict[str, int] = {}
     for art in (form, technique):
-        part = min(pawns, pool.get(art.lower(), 0), _score(magus, art))
+        part = min(pawns, pool.get(art.lower(), 0), art_cap(magus, art))
         if part > 0:
             taken[art] = part
             pawns -= part
@@ -102,6 +104,32 @@ class Casting:
         return self.die.botched
 
 
+def botch_dice(
+    saga: Saga | None,
+    magus: Character,
+    *,
+    vis_pawns: int,
+    aura: int = 0,
+    aura_realm: str = realms.HERMETIC,
+    mastery: int = 0,
+    calm: bool = False,
+) -> int:
+    """The botch dice a Ritual rolls: one, one a pawn of vis, and the rest
+    casting.botch_dice counts; none for a mastered Ritual cast calmly."""
+    if mastery and calm:
+        return 0
+    return casting.botch_dice(
+        vis_pawns=vis_pawns,
+        aura_realm=aura_realm,
+        aura=aura,
+        mastery=mastery,
+        golden_cord=casting.golden_cord(saga, magus),
+        saga=saga,
+        magus=magus,
+        virtues_flaws=magus.virtues_flaws,
+    )
+
+
 def cast(
     saga: Saga | None,
     magus: Character,
@@ -109,28 +137,24 @@ def cast(
     form: str,
     level: int,
     *,
-    vis_pawns: int,
+    paid_pawns: int,
     rng: random.Random,
-    aura: int = 0,
-    aura_realm: str = realms.HERMETIC,
-    mastery: int = 0,
     calm: bool = False,
+    **terms: Unpack[casting.CastingTerms],
 ) -> Casting:
-    """Roll a Ritual of `level` paid with `vis_pawns`, and read the table."""
-    breakdown = ritual_score(magus, technique, form, aura=aura, aura_realm=aura_realm)
-    botches = (
-        0
-        if mastery and calm
-        else casting.botch_dice(
-            vis_pawns=vis_pawns,
-            aura_realm=aura_realm,
-            aura=aura,
-            mastery=mastery,
-            golden_cord=casting.golden_cord(saga, magus),
-            saga=saga,
-            magus=magus,
-            virtues_flaws=magus.virtues_flaws,
-        )
+    """Roll a Ritual of `level` paid with `paid_pawns` of vis, and read the
+    table. `terms` are the Casting Score's (casting.CastingTerms): the aura,
+    and for a known spell its Mastery score, which adds to it, and its
+    requisites, which count as for any spell."""
+    breakdown = ritual_score(magus, technique, form, **terms)
+    botches = botch_dice(
+        saga,
+        magus,
+        vis_pawns=paid_pawns,
+        aura=terms.get("aura", 0),
+        aura_realm=terms.get("aura_realm", realms.HERMETIC),
+        mastery=terms.get("mastery", 0),
+        calm=calm,
     )
     die = dice.stress_die(rng, botches, saga=saga)
     total = 0 if die.botched else casting.casting_total(breakdown, die.value)
@@ -160,6 +184,22 @@ def fatigue_cost(fatigue_level: FatigueLevel, levels: int) -> Cost:
     does, without doing it."""
     left = len(FATIGUE_LEVELS) - 1 - FATIGUE_LEVELS.index(fatigue_level)
     return Cost(*casting.ritual_fatigue(left, levels))
+
+
+def vis_text(paid: Mapping[str, int]) -> str:
+    """The vis a Ritual took, for a note ("4 Terram, 2 Creo")."""
+    return ", ".join(f"{n} {art}" for art, n in paid.items())
+
+
+def cost_text(cost: Cost) -> str:
+    """What a Ritual's Fatigue did, in words, with any wound past
+    unconsciousness."""
+    if cost.lost == 0 and cost.wound is not None:
+        return f"no Fatigue level left to lose, so a {cost.wound.title()} wound"
+    text = f"{cost.lost} long-term Fatigue level(s) lost (back a level a night's rest)"
+    if cost.wound is not None:
+        text += f", and a {cost.wound.title()} wound past unconsciousness"
+    return text
 
 
 def take_cost(character: Character, levels: int) -> Cost:
