@@ -11,8 +11,10 @@ each verb asks `why_not_roll_for` and adds only what is its own."""
 
 from __future__ import annotations
 
-from . import viewing
-from .models import Character, Saga, Session
+from dataclasses import dataclass
+
+from . import sessions, viewing
+from .models import Character, Creature, Saga, Session
 
 #: Who sees a roll: everyone at the Session, its roller and the
 #: storyguide, or the storyguide alone (the roller's player is told only
@@ -44,6 +46,101 @@ def player_of(session: Session, character_id: str) -> str:
     return next(
         (c.player_id for c in session.castings if c.character_id == character_id), ""
     )
+
+
+def _stewarded_tonight(saga: Saga, session: Session, who: str) -> list[Character]:
+    """The shared grogs `who` Stewards that no one plays tonight, which
+    they roll and speak for (as a Roll request already lets them)."""
+    player = next((p for p in saga.players if p.id == who), None)
+    if player is None:
+        return []
+    return [c for c in sessions.stewarded(saga, player) if not player_of(session, c.id)]
+
+
+#: Why a player may not roll for, or spend Confidence on, that character.
+NOT_YOURS_TO_ROLL = (
+    "Roll for a character you play tonight, or a shared grog you Steward "
+    "that no one plays."
+)
+
+
+def rolls_for(saga: Saga, session: Session, who: str) -> set[str]:
+    """The characters a player rolls for tonight, by id: those they play,
+    and the shared grogs they Steward that no one plays."""
+    return plays(session, who) | {c.id for c in _stewarded_tonight(saga, session, who)}
+
+
+# -- Speaking as --
+
+#: Speaking as no character: out of character.
+OUT_OF_CHARACTER = ""
+#: Why a Message can't be spoken as that character: the same words for one
+#: not yours and one not in the saga, so a seat learns nothing of either.
+NOT_YOURS_TO_SPEAK = (
+    "Speak as a character you play tonight, a shared grog you Steward that "
+    "no one plays, or yourself."
+)
+
+
+@dataclass(frozen=True)
+class Speaker:
+    """One choice of Speaking as: a character's or creature's id and name,
+    or OUT_OF_CHARACTER."""
+
+    id: str
+    name: str
+
+
+_YOURSELF = Speaker(OUT_OF_CHARACTER, "Yourself (out of character)")
+
+
+def speaking_as(saga: Saga, session: Session, who: str) -> list[Speaker]:
+    """Whom `who` may speak as: a player, the characters they play tonight,
+    the shared grogs they Steward that no one plays, then themselves; the
+    Session's storyguide, themselves, then any character or Bestiary
+    creature."""
+    if who == storyguide_of(session, saga):
+        return [_YOURSELF, *map(_speaker, [*saga.characters, *saga.creatures])]
+    mine = plays(session, who)
+    played = [c for c in saga.characters if c.id in mine]
+    return [*map(_speaker, played + _stewarded_tonight(saga, session, who)), _YOURSELF]
+
+
+def _speaker(record: Character | Creature) -> Speaker:
+    return Speaker(record.id, record.name)
+
+
+def _offered(saga: Saga, session: Session, who: str, speaker: str) -> Speaker | None:
+    return next((s for s in speaking_as(saga, session, who) if s.id == speaker), None)
+
+
+def speaker_named(saga: Saga, session: Session, who: str, speaker: str) -> Speaker:
+    """The choice `speaker` names among `who`'s; ValueError (NOT_YOURS_TO_SPEAK)
+    when it isn't one."""
+    found = _offered(saga, session, who, speaker)
+    if found is None:
+        raise ValueError(NOT_YOURS_TO_SPEAK)
+    return found
+
+
+def why_not_speak_as(
+    saga: Saga, session: Session, who: str, speaker: str
+) -> str | None:
+    """Why `who` may not speak as `speaker` (a character's or creature's
+    id, or OUT_OF_CHARACTER), or None."""
+    return None if _offered(saga, session, who, speaker) else NOT_YOURS_TO_SPEAK
+
+
+def first_speaker(offered: list[Speaker], open_sheet: str, last: str | None) -> str:
+    """Where Speaking as starts: the open sheet's character if it is
+    offered, else the last choice (None: none kept) if it still is, else
+    the first offered."""
+    ids = [s.id for s in offered]
+    if open_sheet and open_sheet in ids:
+        return open_sheet
+    if last is not None and last in ids:
+        return last
+    return ids[0] if ids else OUT_OF_CHARACTER
 
 
 def why_not_lead(saga: Saga, session: Session, who: str, act: str) -> str | None:
@@ -92,8 +189,8 @@ def why_not_roll_for(
         return "Only the Session's storyguide rolls Blind."
     if not character_id and for_no_one:
         return None
-    if character_id not in plays(session, who):
-        return "Roll for a character you play tonight."
+    if character_id not in rolls_for(saga, session, who):
+        return NOT_YOURS_TO_ROLL
     return None
 
 

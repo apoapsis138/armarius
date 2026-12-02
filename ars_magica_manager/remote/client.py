@@ -565,18 +565,21 @@ class RemoteClient:
         words: str,
         to: tuple[str, ...] = (),
         links: tuple[references.Ref, ...] = (),
+        *,
+        speaker: str = "",
     ) -> int:
         """Ask the host to write a Message: to the Table, or a Whisper to
-        `to`, linking `links`. The number of its Chronicle entry;
-        MessageRefused with the host's reason."""
-        reply = await self.request(
-            "say",
-            {
-                "words": words,
-                "to": "\n".join(to),
-                "links": "\n".join(f"{r.kind}:{r.id}:{r.name}" for r in links),
-            },
-        )
+        `to`, linking `links`, spoken as `speaker` (a character or creature
+        by id; none: out of character, and not sent). The number of its
+        Chronicle entry; MessageRefused with the host's reason."""
+        body: Body = {
+            "words": words,
+            "to": "\n".join(to),
+            "links": "\n".join(f"{r.kind}:{r.id}:{r.name}" for r in links),
+        }
+        if speaker:
+            body["speaker"] = speaker
+        reply = await self.request("say", body)
         number = reply.body.get("number")
         if reply.type == "said" and isinstance(number, int):
             return number

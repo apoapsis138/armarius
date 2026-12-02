@@ -1220,6 +1220,7 @@ Anyone at a Session under way can put words in its [Chronicle](help:chronicle): 
 - **Nothing can be taken back.** Once sent, a Message stays as it was written, like every line of the Chronicle. Check **To** before you send.
 - **Plain words.** Letters of any language, digits, punctuation, maths signs, spaces and line breaks; at most 2,000 characters. Emoji and picture symbols, control characters, and invisible characters (zero-width ones, or ones that change the direction of the text, which could disguise a name or a link) are refused, and the one refused is named. The same rule holds for everything typed into the Chronicle.
 - **Linking a record.** Under **Link records**, choose from the records you may open; its name goes into your words. A reader who may open that record gets a link to it, and anyone else sees its name as you wrote it.
+- **Spoken as a character.** A Message is spoken as the character chosen in **Speaking as** at the foot of the [Chronicle pane](help:chronicle-pane), or out of character when you choose Yourself. Its card shows the character first, and its line reads "Aelfric (Ana): ...". A player speaks only as a character they play tonight or a shared grog they're Steward of that no one plays tonight; the Session's storyguide as any character or Bestiary creature. The host checks the choice, so a Remote seat can't speak as anyone else.
 - A Whisper to you pulses the collapsed [Chronicle pane](help:chronicle-pane); a Message to the Table only adds to its count.
 
 Messages and Whispers stay in the Chronicle's file beside the saga: they're never written into the saga, so an Export or a Content pack can't carry them. The host's computer keeps every one, as it keeps every roll.
@@ -1296,7 +1297,7 @@ Preview: turn on Virtual Tabletop in Settings.
 While a Session is under way, a form whose roll the story calls for in the moment, for a character acting in a scene, is a **Table roll**: the host rolls its dice, and the roll goes to the [Chronicle](help:chronicle). These are the Personality Trait roll, Take Harm, Invoke Baraka, a saint's or God's aid, the holy life's and Theban customs' rolls, Holy Influence, Sin, Command the Beast, craft magic, Lacunae, Cast a Power, Galdor, Ars Goetia, the spirits, divination and dreams of Mythic Europe, faerie dealings, Turbulence, Reputation and House Acclaim, a cover's disguise, an agent's risks, a ship's Stress Check and Ship Combat, Open a Tunnel, melee events, disputations and polemic, a Tribunal debate, Sell Finished Goods, the Hunt, a place's roll tables, a town court's case, Exorcism and Hubris.
 
 - Each such form gains **Who sees the roll**: Public, Private, or Blind for the Session's storyguide alone. The storyguide's start at Blind, a player's at Public. A roll made without a form, such as a place's roll table or a Tribunal debate, is Blind for the storyguide and Public for a player.
-- A form for a character is rolled as any roll is: a player rolls only for the characters they play tonight, and a character who is dead, Incapacitated or Unconscious rolls nothing. A form for no one in particular, such as a place's roll table, is anyone's to roll.
+- A form for a character is rolled as any roll is: a player rolls only for the characters they play tonight and the shared grogs they Steward that no one plays tonight, and a character who is dead, Incapacitated or Unconscious rolls nothing. A form for no one in particular, such as a place's roll table, is anyone's to roll.
 - A form's die field ("Stress die", "Blank: rolled") is hidden: the host rolls.
 - The form still works its rule and says what came of it as it always has, ending with [its dice](help:dice-line). Its Chronicle line is the form's name, the character, each die the host drew in order (a stress die with its doublings and botch dice, a simple die, and any other dice the form drew), and the form's result, word for word. A roll whose result you're asked to keep, such as Take Harm or a Disputatio, shows that result too. A form rolled at a Remote seat shows its faces as drawn, then its dice line.
 - At a Remote seat, each die is drawn from the host as the form needs it. The seat can't choose its dice or roll again quietly.
@@ -1327,8 +1328,9 @@ A roll from the sheet has a line under what it's for saying how its modifier was
 
 **Spending Confidence:** click **Confidence** beside your roll's dice, or right-click them and choose **Spend Confidence**. It's there only on a roll you may spend Confidence on (see [The Chronicle](help:chronicle)). Say how many points; the spend shows as a card of its own with the new total.
 
-- **Free Roll**, at the foot, makes a [Free roll](help:free-roll).
-- **Message**, below it, sends a [Message or a Whisper](help:chronicle-messages). A Message is a card of who it's from, in small italic, and its words; a record it names that you may open is a link.
+- **Speaking as**, at the foot, chooses who your Messages are spoken as: a character you play tonight, a shared grog you're Steward of that no one plays tonight, or **Yourself (out of character)**. The Session's storyguide may speak as any character or Bestiary creature. It starts at the character whose sheet you have open, else at your last choice in this saga on this computer, and follows each character's sheet you open, when it's one you may speak as.
+- **Free Roll**, below it, makes a [Free roll](help:free-roll).
+- **Message**, below that, sends a [Message or a Whisper](help:chronicle-messages), spoken as your choice in Speaking as. A Message is a card of the character it was spoken as, in small capitals (none out of character), who it's from, in small italic, and its words; a record it names that you may open is a link.
 - **Roll Request**, below it for the Session's storyguide on the host's computer, makes a [Roll request](help:roll-requests).
 - A [Show](help:chronicle-shows) is a card of its title and to whom, with **Open** for the copy as it was shown and, when you may read the record now, **Open the live record**.
 - A Scene's banner, when the storyguide [sets a Scene](help:scenes), is a card of its title in capitals, where it is, its aura when the table is told it, and **See the map** for its map, which opens in a window of its own, with **Close**. See [Setting and ending a Scene](help:scenes-play).
@@ -1354,7 +1356,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 - **Botch dice**: for a stress die, one most of the time, more when disaster is likelier, 0 when a botch isn't possible (DE pp. 7-8). From 0 to 10.
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.
-- **Character**: a player rolls only for the characters they play tonight. The Session's storyguide rolls for any character, or for no one.
+- **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one.
 - **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do.
 
 **Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.

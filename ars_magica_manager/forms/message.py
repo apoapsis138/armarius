@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .. import chronicle, host_table, references, viewing
+from .. import chronicle, host_table, references, table_rules, viewing
 from ..catalog_filters import KIND
 from ..commands import Choice, Choose, Form, Picked, PickerKind, Refuse, notes
 from ..form_spec import DialogField, ListEditor
@@ -63,8 +63,15 @@ def _audience(saga: Saga, session: Session, to: list[str]) -> str:
     return f"A Whisper to {', '.join(names)}, which the storyguide also sees"
 
 
-def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
-    """A Message by `who` at `session`, handed to `send`."""
+def message_form(
+    saga: Saga,
+    session: Session,
+    who: str,
+    send: Send,
+    speaker: str = table_rules.OUT_OF_CHARACTER,
+) -> Form:
+    """A Message by `who` at `session`, spoken as `speaker` (none: out of
+    character), handed to `send`, which speaks it as `speaker` too."""
     people = [p for p in chronicle.at_session(saga, session) if p != who]
     refs = {_key(r): r for r in linkable(saga, chronicle.viewer_of(saga, who))}
     # Each one's kind, read while every record is still there.
@@ -154,7 +161,9 @@ def message_form(saga: Saga, session: Session, who: str, send: Send) -> Form:
 
     def validate(values: dict[str, Any]) -> str | None:
         words, to, links = parts(values)
-        return chronicle.why_not_message(saga, session, words, to, who, links=links)
+        return chronicle.why_not_message(
+            saga, session, words, to, who, links=links, speaker=speaker
+        )
 
     def apply(values: dict[str, Any]) -> list[str]:
         refused = send(*parts(values))

@@ -889,6 +889,160 @@ def test_a_whisper_to_you_pulses_the_strip_and_a_message_to_all_does_not(
     assert pane.unseen == 2 and pane.pulses == 1
 
 
+def _speakers(pane: ChroniclePane) -> list[str]:
+    box = pane.speaking_as
+    return [str(box.itemData(i)) for i in range(box.count())]
+
+
+def _choose_speaker(pane: ChroniclePane, speaker: str) -> None:
+    """Choose `speaker` in the pane's Speaking as, as a click does."""
+    index = pane.speaking_as.findData(speaker)
+    pane.speaking_as.setCurrentIndex(index)
+    pane.speaking_as.activated.emit(index)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_message_is_spoken_as_the_character_chosen_in_speaking_as() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    assert pane.speaking_as.accessibleName() == "Speaking as"
+    assert _speakers(pane) == ["aelfric", ""]
+
+    _choose_speaker(pane, "aelfric")
+    pane.message_button.click()
+    form = ran[-1]
+    assert isinstance(form, commands.Form)
+    assert form.validate is not None
+    assert form.validate({"words": "Hm.", "to": [], "links": []}) is None
+    assert form.apply({"words": "Hm.", "to": [], "links": []}) == []
+
+    assert chronicle.speaker_of(book.entries[-1].body) == "Aelfric"
+    card = pane.card_list()[-1]
+    assert card.line == "Aelfric (Ana): Hm."
+    named = card.findChild(QLabel, "speaker")
+    assert named is not None and "Aelfric" in named.text()
+
+
+@pytest.mark.usefixtures("app")
+def test_out_of_character_a_message_has_no_speaker_on_its_card() -> None:
+    pane, _saga, _session, book, ran = _messages_pane("ana")
+    _choose_speaker(pane, "")
+    pane.message_button.click()
+    form = ran[-1]
+    assert isinstance(form, commands.Form)
+    form.apply({"words": "Snacks?", "to": [], "links": []})
+
+    assert chronicle.speaker_of(book.entries[-1].body) == ""
+    assert pane.card_list()[-1].findChild(QLabel, "speaker") is None
+
+
+@pytest.mark.usefixtures("app")
+def test_speaking_as_follows_the_open_sheet() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _choose_speaker(pane, "")
+
+    pane.open_sheet("aelfric")
+
+    assert pane.speaking_as.currentData() == "aelfric"
+
+
+@pytest.mark.usefixtures("app")
+def test_a_redraw_keeps_the_speaking_as_chosen_while_a_sheet_is_open() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    pane.open_sheet("aelfric")
+    _choose_speaker(pane, "")
+
+    pane.attach(saga, session, book, "ana")
+
+    assert pane.speaking_as.currentData() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_a_message_composed_as_someone_no_longer_offered_is_out_of_character() -> None:
+    pane, _saga, session, _book, ran = _messages_pane("ana")
+    _choose_speaker(pane, "aelfric")
+    session.castings = []
+
+    pane.message_button.click()
+    form = ran[-1]
+    assert isinstance(form, commands.Form) and form.validate is not None
+
+    assert form.validate({"words": "Hm.", "to": [], "links": []}) is None
+    assert pane.speaking_as.currentData() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_a_speaker_no_longer_offered_falls_back_out_of_character_not_to_another() -> (
+    None
+):
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    saga.characters.append(Character(id="brigit", name="Brigit", type="grog"))
+    session.castings.append(Casting(player_id="ana", character_id="brigit"))
+    pane.attach(saga, session, book, "ana")
+    _choose_speaker(pane, "aelfric")
+    session.castings = [Casting(player_id="ana", character_id="brigit")]
+
+    pane.message_button.click()
+
+    assert pane.speaker() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_speaking_as_is_off_for_someone_not_at_the_session() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+
+    pane.attach(saga, session, book, "carl")
+
+    assert not pane.message_button.isEnabled()
+    assert not pane.speaking_as.isEnabled()
+
+
+@pytest.mark.usefixtures("app")
+def test_speaking_as_ignores_a_sheet_not_offered() -> None:
+    pane, *_rest = _messages_pane("ben")
+    before = pane.speaking_as.currentData()
+
+    pane.open_sheet("aelfric")
+
+    assert pane.speaking_as.currentData() == before == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_speaking_as_starts_from_the_last_choice_kept_here() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    _choose_speaker(pane, "")
+    pane.detach()
+
+    again = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    again.attach(saga, session, book, "ana")
+
+    assert again.speaking_as.currentData() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_opening_a_sheet_in_the_window_speaks_as_its_character() -> None:
+    virtual_tabletop.set_on(True)
+    saga = _saga()
+    saga.characters.append(Character(id="brigit", name="Brigit", type="grog"))
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    chronicle.begin(window.saga, window.saga.sessions[0], by=HOST)
+    window.redraw()
+    assert window.chronicle_pane.speaker() == ""
+
+    window.open_ref(references.Ref("characters", "brigit", "Brigit"))
+
+    assert window.chronicle_pane.speaker() == "brigit"
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_storyguide_may_speak_as_any_character() -> None:
+    pane, *_rest = _messages_pane(HOST)
+
+    assert _speakers(pane) == ["", "aelfric"]
+
+
 @pytest.mark.usefixtures("app")
 def test_a_messages_line_breaks_show_on_its_card() -> None:
     pane, saga, session, book, _ran = _messages_pane("ben")

@@ -88,11 +88,22 @@ class HostTable:
         )
 
     def say(
-        self, words: str, to: tuple[str, ...], links: tuple[references.Ref, ...]
+        self,
+        words: str,
+        to: tuple[str, ...],
+        links: tuple[references.Ref, ...],
+        speaker: str = table_rules.OUT_OF_CHARACTER,
     ) -> str | None:
         return self._write(
             lambda book: chronicle.message(
-                book, self.saga, self.session, words, to=to, links=links, by=self.who
+                book,
+                self.saga,
+                self.session,
+                words,
+                to=to,
+                links=links,
+                speaker=speaker,
+                by=self.who,
             ),
             "The Message couldn't be saved.",
         )
