@@ -10,7 +10,7 @@ from textual.binding import Binding, BindingType
 from textual.reactive import reactive
 from textual.screen import Screen
 
-from .. import __version__, hosting, paths, title_page, updates
+from .. import __version__, paths, title_page, updates
 from ..commands import PickerMemory
 from ..markup import escape
 from ..models import Player
@@ -129,10 +129,6 @@ class ArsMagicaManagerApp(App[None]):
             )
 
     def on_mount(self) -> None:
-        # A hosted copy has no command palette (Ctrl+P): it is Textual's,
-        # not the app's, and its theme choice would write the host's
-        # settings for someone who hasn't signed in.
-        self.use_command_palette = not hosting.is_hosted_copy()
         # Notes about the host's data folder are the storyguide's business:
         # a player's browser copy doesn't show them.
         if self.startup_notes and not self.is_web:
@@ -157,7 +153,4 @@ class ArsMagicaManagerApp(App[None]):
         self.check_for_update()
 
     def watch_theme(self, theme_name: str) -> None:
-        # The settings are the storyguide's: only their own window saves
-        # its theme there.
-        if not hosting.is_hosted_copy():
-            update_settings(theme=theme_name)
+        update_settings(theme=theme_name)

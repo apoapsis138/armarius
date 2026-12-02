@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 #: Loaded only by the screens that need them.
-HEAVY = ("aiohttp", "keyring", "cryptography", "asyncssh")
+HEAVY = ("aiohttp", "keyring", "cryptography")
 
 #: Each front-end's first module, as the app opens it.
 FRONT_ENDS = ("ars_magica_manager.gui.window", "ars_magica_manager.tui.app")

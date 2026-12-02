@@ -28,7 +28,7 @@ from textual.widgets import (
     Static,
 )
 
-from ars_magica_manager import catalog, hosting, saga_index, settings, storage
+from ars_magica_manager import catalog, saga_index, settings, storage
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.models import (
@@ -655,15 +655,9 @@ async def test_the_region_s_bar_narrows_its_lists_and_its_filters_come_back(
         )
 
 
-@pytest.mark.parametrize("hosted", [False, True])
-async def test_the_region_drawn_again_keeps_its_search_and_filters(
-    monkeypatch: pytest.MonkeyPatch, hosted: bool
-) -> None:
+async def test_the_region_drawn_again_keeps_its_search_and_filters() -> None:
     # The sheet built again (left and opened again) starts its bar from
-    # what the core has the lists narrowed to, the words typed too, not
-    # from the settings file (which a copy hosted for a player never reads).
-    if hosted:
-        monkeypatch.setenv(hosting.TRANSPORT_VAR, "web")
+    # what the core has the lists narrowed to, the words typed too.
     storage.save_saga(everything_saga())
     app = ArsMagicaManagerApp()
     async with app.run_test(size=(140, 60)) as pilot:

@@ -89,7 +89,7 @@ about ten minutes), and review the diff of `tests/golden/`.
 ## Structure
 
 **The core never imports a UI library.** Only the front-end packages may:
-`tui/` (Textual, Rich, textual-serve, asyncssh) and `gui/` (PySide6, from
+`tui/` (Textual, Rich) and `gui/` (PySide6, from
 the `gui` dependency group). Everything else in `ars_magica_manager/` is the
 shared core both use. `tests/test_core_boundary.py` fails if a core module
 imports a UI library or a front-end module, or one front-end imports the

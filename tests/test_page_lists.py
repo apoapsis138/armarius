@@ -6,14 +6,13 @@ from __future__ import annotations
 
 import json
 
-import pytest
 from screen_helpers import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import enchanted_devices as ed
-from ars_magica_manager import hosting, settings, stores
 from ars_magica_manager import page_lists as pls
+from ars_magica_manager import settings, stores
 from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import (
     Choice,
@@ -511,22 +510,6 @@ def test_a_settings_file_that_cannot_be_written_leaves_the_filters_unkept() -> N
     page = pls.SAGA_CONTENT_SPELLS
     pls.keep(page, blank(page.filters) | {cf.FORM: "Ignem"})
     assert pls.kept(page, _spells()) == blank(page.filters)
-
-
-def test_a_players_hosted_copy_neither_keeps_nor_reads_the_filters(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    # A copy hosted for a player (browser or SSH) runs on the storyguide's
-    # computer: the settings file there is the storyguide's own.
-    page = pls.SAGA_CONTENT_SPELLS
-    entries = _spells()
-    theirs = blank(page.filters) | {cf.FORM: "Ignem"}
-    pls.keep(page, theirs)
-    monkeypatch.setenv(hosting.TRANSPORT_VAR, "web")
-    assert pls.kept(page, entries) == blank(page.filters)
-    pls.keep(page, blank(page.filters) | {cf.FORM: "Vim"})
-    monkeypatch.delenv(hosting.TRANSPORT_VAR)
-    assert pls.kept(page, entries) == theirs
 
 
 def test_a_level_range_is_saved_as_plain_json() -> None:
