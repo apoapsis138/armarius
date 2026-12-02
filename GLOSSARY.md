@@ -109,7 +109,7 @@ One evening of play at the table, with its storyguide, who came, who is away and
 _Avoid_: game, meeting, sitting
 
 **App session**:
-One run of the program, or one sign-in to the hosted app. Not a Session.
+One run of the program, or one sign-in to a hosted saga. Not a Session.
 _Avoid_: session (alone)
 
 **Steward**:
@@ -121,7 +121,7 @@ A person at the table, kept as a record on the saga. A troupe without sign-ins s
 _Avoid_: user, member
 
 **Table-only Player**:
-A Player with no passcode: named at the table, never able to sign in to the hosted app.
+A Player with no passcode: named at the table, never able to sign in from a Remote seat.
 _Avoid_: guest, offline player
 
 **Away**:
@@ -310,9 +310,8 @@ A picker over the saga's own records (characters, books, places...),
 searchable.
 
 **Menu**:
-A picker of a few things to do next, with no search: on the desktop it drops
-from the button that asked it, in the terminal it is a short numbered list on
-the same key.
+A picker of a few things to do next, with no search: it drops from the
+button that asked it.
 _Avoid_: Popup, action list
 
 **Question**:
@@ -609,19 +608,15 @@ rather than in the saga.
 ### Using the app
 
 **Front-end**:
-One of the app's two ways of being shown and used: the terminal app and the
-desktop app. Each only draws what the core describes.
+The app's way of being shown and used, over the core: the desktop app, the
+one front-end. It only draws what the core describes, so another front-end
+could be added without changing the core.
 _Avoid_: UI, client, version
 
 **Core**:
 Everything in the app that is not a front-end: the records, the rules and
 what each sheet and form holds.
 _Avoid_: Backend, engine
-
-**Terminal app**:
-The front-end drawn in text, run in a terminal and served to players in a
-browser or over SSH.
-_Avoid_: TUI (in the help), console app
 
 **Desktop app**:
 The front-end drawn as a book, one page at a time.

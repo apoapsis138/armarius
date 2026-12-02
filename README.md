@@ -14,8 +14,7 @@ and keeps a record of what happened.
 
 Each part of the app has a plain name and a name of its own;
 [CHANGELOG.md](CHANGELOG.md) lists what each version added to it. The
-version you have is on Help's About page, on the desktop's title page, and
-in the terminal version's title bar.
+version you have is on Help's About page and on the desktop's title page.
 
 | Feature | What it is |
 | --- | --- |
@@ -35,7 +34,6 @@ in the terminal version's title bar.
 | **Printing and exports** (Folia) | Sheets printed to PDF or written as Markdown, as a Player or Storyguide copy, in a House's colours, or the whole troupe at once |
 | **Desktop version** (Illuminatio) | The desktop version, drawn as a manuscript |
 | **House looks** (Liveries of the Houses) | The desktop drawn in a House's own look: its colours, paper and mark |
-| **Terminal version** (Scriptorum) | One key per verb, readable at any size |
 | **Help** (Glossa) | Help for whatever has focus (F1 or `?`), with how-to guides |
 | **Your data and upkeep** (Fundamenta) | Your sagas in a save folder of your choosing, safe saves and backups |
 | **App updates** (Renovatio) | Told when a newer version is out, with its notes |
@@ -49,14 +47,10 @@ Cradle and the Crescent*, *Lands of the Nile*, *Between Sand and Sea* and
 *Magi of Hermes*, *Legends of Hermes* and *Antagonists*. Each pack has a
 Help page saying what it assumed where its book is silent.
 
-**Playing together** shares a saga two ways: players join from their own
-copy of Armarius over the internet (Remote seats), or you host the saga on
-a private network for their browsers or SSH. Each player changes only what
+**Playing together** shares a saga with Remote seats: players join from
+their own copy of Armarius over the internet. Each player changes only what
 is theirs, and can make their own character. To keep a saga up day and
 night, host it on your own NAS or server (Self-hosting).
-
-There are two front-ends over one shared core: a desktop version (PySide6)
-and a terminal version (Textual) that can do the same things.
 
 ## A look inside
 
@@ -79,10 +73,6 @@ saga in play.
 
 *Seasons: what lies ahead for the saga.*
 
-![A covenant's sheet in the terminal version](docs/screenshots/tui-covenant.png)
-
-*Durenmar in the terminal version.*
-
 ## Getting started
 
 **New to this?** The [Armarius website](https://apoapsis138.github.io/armarius/)
@@ -96,8 +86,8 @@ Each [Release](https://github.com/apoapsis138/Armarius/releases) has a
 download for Windows and one for Linux, which need no Python:
 
 1. Download `Armarius-X.Y.Z-windows.zip` (or `-linux.zip`) and unzip it.
-2. Start **Armarius** in the folder it makes for the desktop version, or
-   **armarius-terminal** for the terminal version.
+2. Start **Armarius** in the folder it makes. (The folder's
+   **armarius-host** is the program the app starts to host for players.)
 
 On Windows the first start may show **Windows protected your PC**: the
 app isn't signed with a paid certificate, so Windows doesn't know it yet.
@@ -113,8 +103,7 @@ tested on Windows and Linux, and should run on macOS.
 
 ```bash
 uv sync
-uv run python gui.py       # the desktop version (or run-gui.bat on Windows)
-uv run python main.py      # the terminal version
+uv run python gui.py       # the app (or run-gui.bat on Windows)
 ```
 
 Start with **New Saga**, either empty or from a pack, and the Help's
@@ -122,8 +111,8 @@ how-to guides walk through the rest. Hosting a saga for players is in
 Help's guide to sharing.
 
 Your sagas, backups, exports and settings live in your **save folder**,
-by default `Armarius` in your app data folder. The saga picker shows where it is, and More (`m`) there has
-**Change save folder**. The `ARMARIUS_DATA` environment variable
+by default `Armarius` in your app data folder. The saga picker shows where it is, and has
+**Change Save Folder**. The `ARMARIUS_DATA` environment variable
 overrides it.
 
 ## Status
@@ -147,8 +136,8 @@ uv run --group build pyinstaller armarius.spec --noconfirm   # a Build, in dist/
 ```
 
 The core (`ars_magica_manager/`) holds the models, rules, storage, sheets'
-text and forms, and never imports a UI library; `ars_magica_manager/tui/`
-and `ars_magica_manager/gui/` draw them. [CONTRIBUTING.md](CONTRIBUTING.md)
+text and forms, and never imports a UI library; `ars_magica_manager/gui/`
+draws them. [CONTRIBUTING.md](CONTRIBUTING.md)
 has the working rules, [DESIGN.md](DESIGN.md) the architecture and
 [docs/adr/](docs/adr/) the reasons for each lasting decision.
 

@@ -1,8 +1,11 @@
 ---
-status: accepted
+status: superseded by ADR 0036 (the terminal's screens are gone)
 ---
 
 # Async screen work stops when its screen closes
+
+Superseded by [ADR 0036](0036-one-core-one-front-end-the-seam-stays.md):
+the terminal app this described is gone.
 
 A terminal screen often fills itself in after it opens: a picker's `on_mount` awaits its list, Help loads a long page in a worker a few sections at a time, and the creation worksheet refreshes after each dialog with `call_after_refresh`. That work waits its turn on the event loop, and the screen can be dismissed while it waits (Esc, Go there, a form's Save, or the app quitting). Textual then removes the screen's widgets, and the work's next `query_one` raises `NoMatches`. Under a loaded parallel test run this happened often enough to make several screen tests flaky, and a user closing a window quickly could see the same crash. Each screen had grown its own answer: the worksheet checked an ad-hoc `_gone()` after every await, Help's `_scroll_to` queried and gave up when nothing was found, and the fields dialog's `_refit` caught `NoMatches` whether it was open or not.
 

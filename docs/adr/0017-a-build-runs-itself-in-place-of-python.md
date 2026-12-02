@@ -1,5 +1,11 @@
 # A build runs itself in place of Python
 
+Superseded in part by [ADR 0036](0036-one-core-one-front-end-the-seam-stays.md):
+the terminal and its browser hosting are gone, so the table of words is
+`seats` and `admin` (no `play`), and the Build's second program is
+`armarius-host`, which hosts and is the one relaunched. A Build still runs
+itself in place of Python.
+
 Hosting starts more copies of the app: the desktop's Host runs the server as
 `python -m <module>`, and the terminal's browser hosting runs `python main.py`
 for each player who connects. A Build has no Python to run. Instead, each

@@ -7,8 +7,7 @@ repository's **Security** tab, choose **Report a vulnerability**. Don't
 open a public issue for it.
 
 Say what you found, which version it affects (on the desktop app,
-the title page and Help's About page; on the terminal app, its title bar
-and About; on a headless host, ARMARIUS_VERSION in `.env`), and how to reproduce it. You'll get an answer when the report has been
+the title page and Help's About page; on a headless host, ARMARIUS_VERSION in `.env`), and how to reproduce it. You'll get an answer when the report has been
 read; Armarius is a one-person project, so a fix may take a while, and
 you'll be told what is planned.
 
@@ -30,7 +29,7 @@ parts that face other people are the ones that matter most:
   them must be a plain name (lowercase letters, digits, `_` and `-`), so
   none can name a file outside its folder. They are read within size and
   depth limits (50 MB for a file, unpacked or not; 5 MB for a picture).
-- **The App update check**: the desktop and terminal apps ask GitHub's API,
+- **The App update check**: the desktop app asks GitHub's API,
   read-only, for the latest Release (at most once a day, or on Check now),
   sending only the app's version; the release notes it reads are shown as
   plain text. It downloads and installs nothing. `ARMARIUS_UPDATES=off`

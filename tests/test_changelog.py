@@ -283,6 +283,14 @@ def test_every_milestone_is_a_version():
     assert all(m.version in numbers for m in log.milestones)
 
 
+def test_scriptorum_stays_a_feature_marked_removed():
+    # Its versions still name it, so the row stays; the terminal it
+    # covered is gone, and the page says so wherever it names it.
+    assert (
+        _real().feature("Scriptorum").label == "Terminal version, removed (Scriptorum)"
+    )
+
+
 def test_every_major_version_has_a_name():
     log = _real()
     numbers = {cl.version_key(v.number)[0] for v in log.versions}

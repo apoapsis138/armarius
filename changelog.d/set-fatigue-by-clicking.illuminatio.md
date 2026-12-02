@@ -1,1 +1,1 @@
-**Set Fatigue with one click.** On the desktop, clicking a Fatigue level on a character's, familiar's or creature's Health section sets it at once, with no form, and saves it. The Fatigue button has gone from the character's and familiar's Health sections; the terminal's Edit Fatigue stays.
+**Set Fatigue with one click.** On the desktop, clicking a Fatigue level on a character's, familiar's or creature's Health section sets it at once, with no form, and saves it. The Fatigue button has gone from the character's and familiar's Health sections.
