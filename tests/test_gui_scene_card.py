@@ -83,7 +83,14 @@ def test_now_playing_links_a_known_place_for_a_player() -> None:
 
 
 #: The storyguide's verbs on Now playing while a Scene plays.
-_RUNNING = ["Set Scene", "Load another…", "Show", "End Scene", "End Session"]
+_RUNNING = [
+    "Set Scene",
+    "Load another…",
+    "Show",
+    "Start a Fight",
+    "End Scene",
+    "End Session",
+]
 
 
 def _click(pane: ChroniclePane, name: str) -> None:
@@ -107,6 +114,7 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
         "Load another…",
         "Show",
         "Show The Rhine",
+        "Start a Fight",
         "End Scene",
         "End Session",
     ]
@@ -114,6 +122,24 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
     [form] = ran
     assert isinstance(form, commands.Form) and form.title == "Show"
     assert form.fields()[0].value == "picture:maps:rhine.png"
+
+
+@pytest.mark.usefixtures("app")
+def test_start_a_fight_opens_the_fight_form_on_the_scene_playing() -> None:
+    """Start a Fight adds a Fight to the saga, so it goes through the
+    window's saga run."""
+    saga, session, book = _begun()
+    ran: list[commands.Command] = []
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.run_saga = ran.append
+    pane.attach(saga, session, book, HOST)
+    _set(book, saga, session, "u-ford")
+
+    _click(pane, "now-start_fight")
+
+    [form] = ran
+    assert isinstance(form, commands.Form)
+    assert form.fields()[0].value == saga.scenes[0].title
 
 
 @pytest.mark.usefixtures("app")

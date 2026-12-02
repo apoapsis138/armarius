@@ -13,7 +13,7 @@ from ...sections import (
     SESSION_SCENES_SECTION,
     SESSIONS_SECTION,
 )
-from .. import downtime, importing, player_handouts, scene_verbs
+from .. import downtime, importing, player_handouts, scene_fight, scene_verbs
 from .. import handouts as handout_forms
 from .. import hosting as hosting_forms
 from .. import message as message_forms
@@ -52,6 +52,7 @@ from .rules import (
     sets_scene,
     shows_at_session,
     shows_handout,
+    starts_fight,
     stops_hosting,
     withdraws_show,
 )
@@ -203,6 +204,20 @@ ENTRIES: tuple[MoreAction, ...] = (
         on_page=False,
         places=_ON_NOW_PLAYING,
         in_section=sets_scene,
+    ),
+    # A Fight on the Scene playing, its actors offered as combatants
+    # (forms/scene_fight.py).
+    MoreAction(
+        "start_fight",
+        "f",
+        "Start a Fight",
+        step=lambda page: on_session(page, scene_fight.start_here),
+        # The new Fight joins the saga's tree.
+        refresh=changes(tree=True),
+        section="section-sessions",
+        on_page=False,
+        places=_ON_NOW_PLAYING,
+        in_section=starts_fight,
     ),
     MoreAction(
         "end_scene",

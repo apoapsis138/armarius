@@ -172,8 +172,10 @@ class Fight:
     disengage_tries: dict[str, int] = field(default_factory=dict)
     #: Range increments between the sides: 0 hand to hand.
     range: int = 0
-    #: The Magic aura where they fight, for the spells cast in it.
+    #: The aura where they fight, for the spells cast in it, and its
+    #: realm ("" for Magic).
     aura: int = 0
+    aura_realm: str = ""
     grips: list[Grip] = field(default_factory=list)
     #: Each group's successful splits this round, by its unit id.
     splits: dict[str, int] = field(default_factory=dict)
@@ -191,6 +193,11 @@ class Fight:
     #: Fought amid a battle, though not one of its events: spells need a
     #: Concentration roll (Lords of Men p. 109), as in an event's fight.
     part_of_battle: bool = False
+    #: The Session it was begun in while Under way, and the use of a Scene
+    #: playing then ("" for none): a fight in a Session posts to its
+    #: Chronicle (fight_posts.py).
+    session_id: str = ""
+    scene_use_id: str = ""
     id: str = field(default_factory=new_instance_id)
 
     @classmethod
