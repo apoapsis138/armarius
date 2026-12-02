@@ -248,9 +248,13 @@ ICON_NAMES: dict[str, str] = {
     "faction": "users-three",
     # A custom: the land's lore, a scroll of it.
     "custom": "scroll",
-    "threat": "skull",
     # A story (a tale, a threat or an opportunity): a quill that writes it.
     "story": "feather",
+    # Each kind of story, on its card: a tale the quill, a threat a
+    # skull, an opportunity an open door.
+    "tale": "feather",
+    "threat": "skull",
+    "opportunity": "door-open",
     "place": "sparkle",
     "enchanted_item": "magic-wand",
     # Time and resources

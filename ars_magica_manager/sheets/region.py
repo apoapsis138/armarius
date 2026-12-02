@@ -428,8 +428,8 @@ CARDS_SHOWN = 12
 
 
 def cards_shown(members: list[Neighbour], every: bool) -> tuple[list[Neighbour], int]:
-    """The group's neighbours to draw as cards (all of them when `every`),
-    and how many more are held back."""
+    """The cards to draw from a list (a group's neighbours, or the saga's
+    stories): all of them when `every`, and how many more are held back."""
     if every or len(members) <= CARDS_SHOWN:
         return members, 0
     return members[:CARDS_SHOWN], len(members) - CARDS_SHOWN

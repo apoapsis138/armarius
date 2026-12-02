@@ -98,7 +98,6 @@ from .widgets import (
     scrolling_page,
     serif,
     set_anchor,
-    table_view,
     text,
 )
 
@@ -503,16 +502,18 @@ def neighbour_card(
 
 def more_card(
     group_key: str,
-    held_back: int,
+    words: tuple[str, str],
+    concept: str,
     p: Palette,
     every: set[str],
     redraw: Callable[[], None],
 ) -> ClickableCard:
-    """The card that draws the rest of a group's neighbours: it adds the
+    """The card that draws the rest of a group's cards: its title and the
+    line under it (`words`) beside the `concept`'s icon; a click adds the
     group to `every` and redraws the cards."""
     card = ClickableCard(p, pad=16)
-    title, line = region_sheet.more_cards(group_key, held_back)
-    card_title(card, title, line, p, symbol_label(artwork.icon("region"), p))
+    title, line = words
+    card_title(card, title, line, p, symbol_label(artwork.icon(concept), p))
 
     def show_all() -> None:
         every.add(group_key)
@@ -537,8 +538,33 @@ def group_cards(
     drawn, held_back = region_sheet.cards_shown(members, group_key in every)
     cards: list[QWidget] = [neighbour_card(saga, n, p, open_neighbour) for n in drawn]
     if held_back:
-        cards.append(more_card(group_key, held_back, p, every, redraw))
+        words = region_sheet.more_cards(group_key, held_back)
+        cards.append(more_card(group_key, words, "region", p, every, redraw))
     return card_grid(cards, 2)
+
+
+def story_card(
+    saga: Saga, story: Neighbour, p: Palette, open_neighbour: Open
+) -> ClickableCard:
+    """A story as a card that opens its page: its kind's icon, its name,
+    its kind and state, and its lead and next stage for the storyguide."""
+    card = ClickableCard(p, pad=16)
+    card_title(
+        card,
+        story.name,
+        stories_sheet.card_subtitle(story),
+        p,
+        symbol_label(artwork.icon(stories_sheet.icon_concept(story)), p),
+    )
+    facts = stories_sheet.card_facts(saga, story)
+    if facts:
+        card.column.addWidget(card_facts(facts, p))
+    card.clicked = lambda: open_neighbour(story.id)
+    return card
+
+
+#: The key the Stories chapter's Show n more card keeps in its `every`.
+_ALL_STORIES = "stories"
 
 
 def _story_due(saga: Saga, p: Palette, open_neighbour: Open) -> list[QWidget]:
@@ -572,38 +598,41 @@ def story_list_part(
     saga: Saga, p: Palette, open_neighbour: Open, new: QWidget | None
 ) -> QWidget:
     """The saga's stories: their heading, the filter bar (by kind,
-    state, region and what each Involves) while there are any, a row
-    for each the bar lets through that opens its page, and the New card
-    that adds one."""
+    state, region and what each Involves) while there are any, a card
+    for each the bar lets through that opens its page, two across in the
+    order entered (the first few, then a card that draws the rest), and
+    the New card that adds one."""
     part = QWidget()
     column = QVBoxLayout(part)
     column.setContentsMargins(0, 0, 0, 0)
     column.setSpacing(M)
-    # The heading (its count follows the filter) and the rows are drawn
+    # The heading (its count follows the filter) and the cards are drawn
     # again as the bar changes; the bar stays, so its search keeps its place.
     heading = QWidget()
     heading_column = QVBoxLayout(heading)
     heading_column.setContentsMargins(0, 0, 0, 0)
     column.addWidget(heading)
-    rows = QWidget()
-    rows_column = QVBoxLayout(rows)
-    rows_column.setContentsMargins(0, 0, 0, 0)
-
-    def choose(row: int) -> None:
-        shown = story_filter.shown(saga)
-        if 0 <= row < len(shown):
-            open_neighbour(shown[row].id)
+    deck = QWidget()
+    deck_column = QVBoxLayout(deck)
+    deck_column.setContentsMargins(0, 0, 0, 0)
+    every: set[str] = set()
 
     def fill() -> None:
         clear_layout(heading_column)
         heading_column.addWidget(chapter_title(stories_sheet.title(saga), p))
-        clear_layout(rows_column)
-        grid = stories_sheet.grid(saga)
-        rows_column.addWidget(
-            table_view(grid.table(), p, choose)
-            if grid.rows
-            else text(grid.empty, p["dim"], serif(VALUE, italic=True))
-        )
+        clear_layout(deck_column)
+        shown = story_filter.shown(saga)
+        if not shown:
+            deck_column.addWidget(
+                text(stories_sheet.empty(saga), p["dim"], serif(VALUE, italic=True))
+            )
+            return
+        drawn, held_back = region_sheet.cards_shown(shown, _ALL_STORIES in every)
+        cards: list[QWidget] = [story_card(saga, s, p, open_neighbour) for s in drawn]
+        if held_back:
+            words = stories_sheet.more_cards(held_back)
+            cards.append(more_card(_ALL_STORIES, words, "story", p, every, fill))
+        deck_column.addWidget(card_grid(cards, 2))
 
     if story_filter.every(saga):
         column.addWidget(
@@ -616,7 +645,7 @@ def story_list_part(
             )
         )
     fill()
-    column.addWidget(rows)
+    column.addWidget(deck)
     if new is not None:
         column.addWidget(card_grid(with_new([], new)))
     return part

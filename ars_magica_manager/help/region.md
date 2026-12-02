@@ -190,16 +190,25 @@ after The Region: each a tale, a threat or an opportunity (see
   every story the saga holds, whatever the filters below show. The
   leaf after it (❧) opens that story's page. A player has none: what is
   still to come is the storyguide's.
-- Under it come the stories themselves, with their filter bar, and the
-  **New Story** card.
+- Under it come the stories themselves as cards, with their filter
+  bar, and the **New Story** card.
 
 **See also:** [The Region](help:region), [How to run a story](help:guide-story-hook)
 
 ## The stories
 <!-- help: section-stories -->
 
-A row for each story shows its kind, its name, its state and its next
-stage due. Choosing a row opens the story's page.
+Each story is a card, two across, in the order the stories were
+entered. A card shows the story's name, with its kind and state under
+it ("Threat · Moving"), its lead under its kind's word for one
+(Antagonist, Offered by, Who) when it has one, and **Next**, its next
+stage and when it comes. Its icon is its kind's: a feather for a Tale,
+a skull for a Threat, an open door for an Opportunity. Click a card to
+open the story's page, where Edit, Delete and the rest are. The first
+12 cards are drawn, then a **Show n more** card that draws the rest: a
+pack can bring dozens of stories.
+
+The states are:
 
 - **Waiting**: it waits for the troupe.
 - **Moving**: it moves on its own, by dates, along a track or by an
@@ -211,8 +220,8 @@ stage due. Choosing a row opens the story's page.
   asks for them.
 
 A player sees every story they know of, not yet told, as Waiting, with
-no next stage: how a story moves, and what is still to come, are the
-storyguide's.
+no lead and no Next: who is behind a story, how it moves, and what is
+still to come are the storyguide's.
 
 The filter bar's search looks in the stories' names and leads, and its
 filters are:

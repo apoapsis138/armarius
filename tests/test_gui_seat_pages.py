@@ -21,7 +21,6 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSpinBox,
-    QTableView,
 )
 from support import everything_saga
 
@@ -141,23 +140,27 @@ def test_a_player_reads_the_stories_chapter_with_no_new_card_or_story_due(
     assert page.findChild(FleuronButton) is None
     labels = [w.text() for w in page.findChildren(QLabel) if w.isVisibleTo(page)]
     assert not [t for t in labels if "story due" in t.lower()]
-    tables = [t for t in page.findChildren(QTableView) if t.isVisibleTo(page)]
+    (card,) = [
+        c
+        for c in page.findChildren(ClickableCard)
+        if c.isVisibleTo(page)
+        and "The Hollow Crown" in [w.text() for w in c.findChildren(QLabel)]
+    ]
+    # Its kind and state, and no lead or Next under them.
+    assert [w.text() for w in card.findChildren(QLabel) if w.text()] == [
+        "The Hollow Crown",
+        "Threat · Waiting",
+    ]
     # No empty box over the list where Story due would be.
     (chapter,) = [
         a
         for a in page.findChildren(QScrollArea)
         if a.isVisibleTo(page)
         and a.widget() is not None
-        and tables[0] in a.widget().findChildren(QTableView)
+        and card in a.widget().findChildren(ClickableCard)
     ]
     first = chapter.widget().layout().itemAt(0).widget()
-    assert tables[0] in first.findChildren(QTableView)
-    rows = [
-        [t.model().index(r, c).data() for c in range(t.model().columnCount())]
-        for t in tables
-        for r in range(t.model().rowCount())
-    ]
-    assert ["Threat", "The Hollow Crown", "Waiting", ""] in rows
+    assert card in first.findChildren(ClickableCard)
 
 
 def _strength(window: MainWindow, kind: str) -> tuple[SheetHeader, ClickableCard]:

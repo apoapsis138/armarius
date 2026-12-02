@@ -1221,7 +1221,7 @@ Something the troupe did, or failed to do, pushes a story moving on its own late
 
 The troupe picks a story up again. Each chapter records what the troupe did, met or avoided, dated by season, so the Diary keeps a record of each time.
 
-- **On a story**, from its page's More, its row in the saga's [Stories](help:section-stories), a covenant's Diary line naming it, or its row on [Needs You](help:section-attention). A dormant story is begun first (Begin This Story), and a told one is taken up no more.
+- **On a story**, from its page's More (its card in the saga's [Stories](help:section-stories) opens it), a covenant's Diary line naming it, or its row on [Needs You](help:section-attention). A dormant story is begun first (Begin This Story), and a told one is taken up no more.
 - **How the Tale Ended**: **Resolve**, on a story's page's More, marks the story **Told** and asks for its last chapter, on the same form. Cancel leaves it told with none. A told story leaves the saga's Stories unless its State filter asks for told stories.
 
 **You type:** the year and season, this one unless you change it, what the troupe did, who **Went** and the **Days it took**. Who went is ticked for you from who played whom at the [Session](help:tab-content-sessions) at hand.
