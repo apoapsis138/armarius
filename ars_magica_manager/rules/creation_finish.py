@@ -1,5 +1,6 @@
 """Creation checks for Finishing Touches: Personality Traits
-(-3..+3; a grog needs Loyal, a warrior Brave), Reputations only from
+(-3..+3, or ±3 and ±6 for a Minor or Major Personality Flaw's own trait;
+a grog needs Loyal, a warrior Brave), Reputations only from
 Virtues and Flaws, Confidence (score 1 and 3 points for magi and
 companions, none for grogs), and a Merinita magus's Warping Point when
 nothing faerie touched him. The step's "Move to In Play" then shows the
@@ -16,6 +17,7 @@ from .. import catalog
 from ..markup import plural
 from ..models import Character, Saga
 from . import creation_access as access
+from . import flaw_traits
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 
 SOURCE = (
@@ -35,9 +37,8 @@ MERINITA_SOURCE = (
     "— Faerie Magic, p. 236"
 )
 
+#: A trait past it needs a Major Personality Flaw (DE p. 52).
 TRAIT_LIMIT = 3
-#: A Major Personality Flaw's matching Trait.
-FLAW_TRAIT_LIMIT = 6
 CONFIDENCE_SCORE, CONFIDENCE_POINTS = 1, 3
 #: Virtues that change the starting Confidence: (score, points) added.
 CONFIDENCE_VIRTUES: dict[str, tuple[int, int]] = {
@@ -116,6 +117,65 @@ def _check(
     return judged("finish", label, ok, detail, source, advice=advice)
 
 
+def flaw_trait_checks(character: Character) -> list[Check]:
+    """Each trait against the Personality Flaw it names, if any: a Minor
+    Flaw's trait is ±3 and a Major's ±6; past ±3 needs a Major Flaw, past
+    ±6 nothing allows; and a trait-named Flaw wants its trait (DE p. 52).
+    A trait that grows by experience (Hubris) isn't sized."""
+    flaws = flaw_traits.personality_flaws(character)
+    unnamed_major = any(
+        f.is_major and not flaw_traits.has_flaw_trait(character, f) for f in flaws
+    )
+    found: list[Check] = []
+    for trait in character.personality_traits:
+        if trait.gains_xp:
+            continue
+        shown = f"{trait.score:+d}"
+        size = abs(trait.score)
+        flaw = next(
+            (f for f in flaws if flaw_traits.names_flaw(trait.name, f.name)), None
+        )
+        if size > flaw_traits.MAJOR_FLAW_SCORE:
+            found.append(
+                _check(f"{trait.name} from -6 to +6", False, shown, flaw_traits.SOURCE)
+            )
+        elif flaw is not None:
+            found.append(
+                _check(
+                    f"{trait.name} ±{flaw.score} for {flaw.name} ({flaw.tier})",
+                    size == flaw.score,
+                    shown,
+                    flaw_traits.SOURCE,
+                    advice=True,
+                )
+            )
+        elif size > TRAIT_LIMIT:
+            wording = "names no" if unnamed_major else "needs a"
+            found.append(
+                _check(
+                    f"{trait.name} past ±{TRAIT_LIMIT} {wording} Major Personality Flaw",
+                    False,
+                    shown,
+                    flaw_traits.SOURCE,
+                    advice=True,
+                )
+            )
+    for flaw in flaws:
+        if flaw.name in flaw_traits.TRAIT_NAMED and not flaw_traits.has_flaw_trait(
+            character, flaw
+        ):
+            found.append(
+                _check(
+                    f"{flaw.name} ({flaw.tier}): add a trait of ±{flaw.score}",
+                    False,
+                    "missing",
+                    flaw_traits.SOURCE,
+                    advice=True,
+                )
+            )
+    return found
+
+
 @check("finish", CHARACTER_CHECKS)
 def finish_checks(saga: Saga, record: Record) -> list[Check]:
     assert isinstance(record, Character)
@@ -129,22 +189,7 @@ def finish_checks(saga: Saga, record: Record) -> list[Check]:
             advice=True,
         )
     ]
-    for trait in traits:
-        size = abs(trait.score)
-        if size > FLAW_TRAIT_LIMIT:
-            found.append(
-                _check(f"{trait.name} from -3 to +3", False, f"{trait.score:+d}")
-            )
-        elif size > TRAIT_LIMIT:
-            # Only a Major Personality Flaw's matching Trait goes past 3.
-            found.append(
-                _check(
-                    f"{trait.name} past 3 only from a Personality Flaw",
-                    False,
-                    f"{trait.score:+d}",
-                    advice=True,
-                )
-            )
+    found += flaw_trait_checks(character)
     if character.type == "grog":
         found.append(
             _check(
