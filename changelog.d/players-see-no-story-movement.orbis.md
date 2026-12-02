@@ -1,0 +1,1 @@
+**A player never learns how a story moves.** To a player every open story shows as Waiting, with no next stage, no search by its lead and no count of stories not yet begun, and a Remote seat's copy no longer carries how a story moves, its delay or whether it has begun.

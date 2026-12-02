@@ -1,6 +1,8 @@
-"""The saga's neighbours: the lords, towns, churches, universities,
-factions and threats of the region, its places, and its customs and
-lore, each a Neighbour record of one kind.
+"""The saga's neighbours: the lords, towns, churches, universities and
+factions of the region, its places, and its customs and lore, each a
+Neighbour record of one kind. Its stories are Neighbour records too, of
+the kind "story" (ADR 0037), listed in the Region's Stories rather than
+among the neighbours (listed).
 
 Pattern: Strategy, as a registry (KINDS), the way rules/activities.py
 registers the seasonal activities and tribunal_packages the Tribunals'
@@ -27,8 +29,9 @@ from . import (
     record_links,
     sourcebooks,
     storage,
+    stories,
     story_chapters,
-    threats,
+    story_lines,
     tombs,
     town_charter,
     town_court,
@@ -49,9 +52,9 @@ from .sections import (
     REGION_FACTIONS_SECTION,
     REGION_LORDS_SECTION,
     REGION_PLACES_SECTION,
-    REGION_THREATS_SECTION,
     REGION_UNIVERSITIES_SECTION,
 )
+from .story_kinds import STORY
 
 
 @dataclass(frozen=True)
@@ -63,13 +66,15 @@ class Group:
     section_id: str
 
 
+#: The group a story is of: the Region's Stories, not one of GROUPS.
+STORIES = "stories"
+
 #: The Region's lists of neighbours, in the order shown.
 GROUPS: tuple[Group, ...] = (
     Group("lords", "Lords and Towns", REGION_LORDS_SECTION),
     Group("church", "The Church", REGION_CHURCH_SECTION),
     Group("universities", "Universities", REGION_UNIVERSITIES_SECTION),
     Group("factions", "Factions", REGION_FACTIONS_SECTION),
-    Group("threats", "Threats", REGION_THREATS_SECTION),
     Group("places", "Places", REGION_PLACES_SECTION),
     Group("customs", "Customs and Lore", REGION_CUSTOMS_SECTION),
 )
@@ -172,19 +177,21 @@ for _kind in (
         factions.TAB,
         (place_events.TABLES_TAB, factions.DIARY_TAB),
     ),
+    # A story is a record of its own, in the Region's Stories: its group
+    # is none of GROUPS, and New Neighbour never offers it (offered).
     NeighbourKind(
-        "threat",
-        "Threat",
-        "a story that grows if left alone",
-        "threats",
+        STORY,
+        "Story",
+        "a tale, a threat or an opportunity",
+        STORIES,
         "",
-        threats.fields,
-        threats.problem,
-        lambda saga, threat: (
-            threats.facts(saga, threat) + story_chapters.threat_facts(saga, threat)
-        ),
-        threats.TAB,
-        (place_events.TABLES_TAB, story_chapters.THREAT_DIARY_TAB),
+        stories.fields,
+        stories.problem,
+        lambda saga, story: stories.facts(saga, story) + story_lines.facts(saga, story),
+        stories.TAB,
+        (place_events.TABLES_TAB, story_chapters.DIARY_TAB),
+        attitude=False,
+        hides=frozenset({"detail", "ruler", "answers_to", "realm", "where"}),
     ),
     NeighbourKind(
         sites.PLACE,
@@ -222,6 +229,26 @@ for _kind in (
 
 #: What a neighbour of a kind no longer known is taken for.
 FALLBACK = "faction"
+
+
+def listed(records: list[Neighbour]) -> list[Neighbour]:
+    """`records` less the stories: the neighbours a list or picker of
+    neighbours offers."""
+    return [n for n in records if n.kind != STORY]
+
+
+def offered() -> list[NeighbourKind]:
+    """The kinds New Neighbour and Edit Neighbour's Kind offer: every one
+    but the story."""
+    return [k for k in KINDS.values() if k.group != STORIES]
+
+
+def standing_title(kind: NeighbourKind) -> str:
+    """The page's chapter of favours and links: Standing with an attitude,
+    Links for a story, Found Here for a place or a custom."""
+    if kind.attitude:
+        return "Standing"
+    return "Links" if kind.group == STORIES else "Found Here"
 
 
 def kind_of(neighbour: Neighbour) -> NeighbourKind:

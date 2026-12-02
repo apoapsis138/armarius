@@ -10,7 +10,7 @@ Sharif's succession), ["threat_azi_dahak"] (the demon seeking a new
 host, and the Shansabani heir), ["threat_ghur"] (the demons of Ghur
 and Kabul), ["threat_merv"] (the race to copy Merv's books) and
 ["threat_durenmar"] (the apparition at the Grand Tribunal of 1228).
-Dormant (threats.DORMANT) until the storyguide begins them:
+Dormant (stories.DORMANT) until the storyguide begins them:
 ["threat_itineris_serica"], with Cartophilius of Mercere as a sketch
 Hermetic magus of no covenant (people["cartophilius"], type "magus",
 house_mercere; C20), and ["threat_iberians"] (the Followers of the

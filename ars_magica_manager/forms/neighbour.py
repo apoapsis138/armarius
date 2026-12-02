@@ -13,10 +13,10 @@ from typing import Any
 from .. import (
     neighbour_filter,
     neighbours,
-    open_stories,
     places,
     references,
     sourcebooks,
+    stories,
 )
 from ..catalog_filters import KIND
 from ..commands import (
@@ -37,7 +37,7 @@ from ..models import DETAIL_LEVELS, REALMS, Neighbour, Saga
 from ..neighbour_lists import KindBlock, KindList, block_ops
 from ..rules import realms, sites
 from ..sections import NEIGHBOUR_INFO_SECTION, REGION_STORIES_SECTION
-from . import diary as diary_forms
+from . import story as story_forms
 from . import world as world_forms
 
 
@@ -50,10 +50,13 @@ def neighbour_fields(
     known = neighbours.KINDS.get(kind)
     own = known.fields if known is not None else None
     hides = known.hides if known is not None else frozenset()
+    # Stories aren't offered as a liege, but one already chosen (a threat
+    # a lord answered to before threats were stories) stays.
     liege = [
         (escape(other.name), other.id)
         for other in saga.neighbours
         if other is not neighbour
+        and (other.id == n.answers_to or not stories.is_story(other))
     ]
     fields = [
         DialogField("name", "Name", "text", n.name, required=True),
@@ -61,7 +64,7 @@ def neighbour_fields(
     if neighbour is not None:
         kinds = [
             k
-            for k in neighbours.KINDS.values()
+            for k in neighbours.offered()
             if k.key == n.kind or neighbours.in_play(saga, k)
         ]
         fields.append(
@@ -162,7 +165,7 @@ def choose_ruler(saga: Saga, neighbour: Neighbour, current: Any) -> Choose:
         ]
         for kind in references.RULER_KINDS:
             for record in getattr(saga, kind):
-                if record is neighbour:
+                if record is neighbour or stories.is_story(record):
                     continue
                 found.append(
                     Choice(
@@ -268,7 +271,20 @@ def new_neighbour_form(saga: Saga, kind: str) -> Form:
     )
 
 
+def noun(neighbour: Neighbour) -> str:
+    """What its page calls it: "story" for a story, else "neighbour"."""
+    return "story" if stories.is_story(neighbour) else "neighbour"
+
+
+def edit_label(neighbour: Neighbour) -> str:
+    """What its page's Edit opens: Edit Story for a story."""
+    return f"Edit {noun(neighbour).capitalize()}"
+
+
 def edit_neighbour_form(saga: Saga, neighbour: Neighbour) -> Form:
+    """Edit Neighbour; for a story, Edit Story (its own form)."""
+    if stories.is_story(neighbour):
+        return story_forms.edit_story_form(saga, neighbour)
     return Form(
         f"Edit {escape(neighbour.name)}",
         lambda: neighbour_fields(saga, neighbour, neighbour.kind),
@@ -288,11 +304,7 @@ def _kind_choice(kind: neighbours.NeighbourKind) -> Choice:
 def new_neighbour(saga: Saga, group: str | None = None) -> Command:
     """New Neighbour: the kind (of `group`, if given) whose book is in
     play, then its form. With one kind to choose, its form at once."""
-    kinds = (
-        neighbours.kinds_of(group)
-        if group is not None
-        else list(neighbours.KINDS.values())
-    )
+    kinds = neighbours.kinds_of(group) if group is not None else neighbours.offered()
     offered = [k for k in kinds if neighbours.in_play(saga, k)]
     if group is not None and len(offered) == 1:
         return new_neighbour_form(saga, offered[0].key)
@@ -342,12 +354,10 @@ def group_ops(saga: Saga, group: str) -> SectionOps:
 
 def region_ops(saga: Saga) -> dict[str, SectionOps]:
     """Every list of the Region the core edits, by section id: each
-    group's, and the open stories (whose Edit is their Diary entry's)."""
+    group's and its Stories."""
     return {
         **{g.section_id: group_ops(saga, g.key) for g in neighbours.GROUPS},
-        REGION_STORIES_SECTION: open_stories.ops(
-            saga, lambda covenant: diary_forms.covenant_diary_ops(saga, covenant)
-        ),
+        REGION_STORIES_SECTION: story_forms.stories_ops(saga),
     }
 
 

@@ -27,7 +27,7 @@ import copy
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from . import chronicle, evening, memberships, threats, viewing, world
+from . import chronicle, evening, memberships, stories, viewing, world
 from .models import Pin, Player, Saga
 from .place_events import diary as place_diary
 from .place_events import tables as place_tables
@@ -128,8 +128,8 @@ def _name_only(player: Player) -> Player:
 
 
 def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
-    """Diary lines, links and members that name a record the reader
-    doesn't know of. Asked before those records go, while they can still
+    """Diary lines, links, members and Secrets' ties that name a record
+    the reader doesn't know of. Asked before those records go, while they can still
     be found."""
     for covenant in view.covenants:
         covenant.diary = [
@@ -156,6 +156,16 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
                 if (target := world.link_target(view, link)) is None
                 or viewing.may_read(viewer, target)
             ]
+    # A Secret's ties name their stories by id, made from the story's name.
+    for kind in _WITH_SECRETS:
+        for record in getattr(view, kind):
+            for secret in record.secrets:
+                secret.part_of = [
+                    story_id
+                    for story_id in secret.part_of
+                    if (story := view.neighbour(story_id)) is None
+                    or viewing.may_read(viewer, story)
+                ]
 
     def pin_kept(pin: Pin) -> bool:
         found = Ref(pin.kind, pin.record_id, "")
@@ -172,22 +182,33 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
 
 
 def _hide_threat_futures(view: Saga, held: set[int]) -> None:
-    """A threat as the players learn of it: the stages that have come or
-    been marked, never its antagonist, clock or what is still to come."""
+    """A story as the players learn of it: the stages that have come or
+    been marked, never its lead, whom it concerns, its clock, what is
+    still to come or the Secrets a stage gives away, nor whether it moves
+    on its own, is delayed or has begun: to the players each open story
+    waits for them."""
     for neighbour in view.neighbours:
-        if neighbour.kind != threats.THREAT or id(neighbour) in held:
+        if not stories.is_story(neighbour) or id(neighbour) in held:
             continue
-        stages = threats.stages(neighbour)
-        stages[:] = [s for s in stages if threats.shows_stage(view, neighbour, s)]
+        stages = stories.stages(neighbour)
+        stages[:] = [s for s in stages if stories.shows_stage(view, neighbour, s)]
         details = neighbour.details
-        details.pop("antagonist", None)
-        if not threats.by_date(neighbour):
+        details.pop("lead", None)
+        if not stories.by_date(neighbour):
             # Its position up to the last stage shown, so what has come
             # still has, and no further.
             reached = [s.get("at") or 0 for s in stages]
             details["position"] = min(
-                threats.position(neighbour), max(reached, default=0)
+                stories.position(neighbour), max(reached, default=0)
             )
+        # Each stage shown has come; marked so, since what worked that
+        # out goes.
+        for stage in stages:
+            if stories.has_come(view, neighbour, stage):
+                stage[stories.REACHED] = True
+            stage.pop(stories.GIVES_AWAY, None)
+        for key in ("movement", "delay", stories.DORMANT, stories.CONCERNS):
+            details.pop(key, None)
 
 
 def _hide_secrets(view: Saga, held: set[int]) -> None:

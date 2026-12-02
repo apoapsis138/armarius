@@ -57,12 +57,16 @@ _Avoid_: Entity, item, object
 
 **Connections**:
 The records a record is tied to, as its sheet lists them, each under a
-heading that says why (Located in, Member of, Rules, Linked from).
+heading that says why (Located in, Member of, Rules, Linked from, In
+stories).
 _Avoid_: References, backlinks
 
 **Link**:
-A tie between two records that a person typed in, with a note. Linked
-from on a sheet lists the Links made to it.
+A tie between two records that a person typed in, with a note: to a
+character, covenant, laboratory, book, possession, familiar, neighbour,
+place or creature. Linked from on a character's, covenant's,
+laboratory's, neighbour's or creature's page lists the Links made to
+it, In stories the ones a story made.
 
 **Hosted saga**:
 A saga the storyguide opens to the troupe, so each player reads and changes
@@ -468,7 +472,7 @@ _Avoid_: World, setting, map
 
 **Neighbour**:
 Anyone or anything of the Region the troupe deals with: a lord, town,
-church, university, faction, threat, place or custom. A lord neighbour is
+church, university, faction, place or custom. A lord neighbour is
 the lordship, not the man: its lands, manors, household and Diary pass from
 holder to holder at an inheritance, and the holder of the day is its ruler.
 Its name may carry the holder's name, and may change with the holder.
@@ -489,36 +493,95 @@ Any company with a will of its own, from a hedge coven to a gild to a
 noble family.
 _Avoid_: Group, organization
 
+**Story** (in the saga):
+One of the saga's tales, kept in the Region apart from its neighbours: a
+record with a story kind, a movement, a lead and stages. Not the piece of
+work of "Building the app" below.
+_Avoid_: Plot, quest, adventure
+
+**Story kind**:
+What sorts a story and gives its stages their words: Tale, Threat or
+Opportunity. A fixed list; a new kind is one more entry.
+_Avoid_: Story type, category
+
+**Tale**:
+A story kind: a story the troupe takes part in. Its lead is Who; a stage
+happens or is resolved otherwise.
+
 **Threat**:
-A story that grows if the troupe leaves it alone, through stages that come
-due by date, along a track, or by an omen count.
+A story kind: a story that grows if the troupe leaves it alone. Its lead
+is the Antagonist; a stage happens, or is stopped or turned. Before
+stories, a threat was a neighbour of its own.
 _Avoid_: Clock, front, villain
 
+**Opportunity**:
+A story kind: a chance that closes if it is not taken. Its lead is
+Offered by; a stage is missed or taken.
+
+**Lead**:
+Who drives a story, named as its kind calls it (Who, Antagonist, Offered
+by): one of the records it involves, or a name typed. Optional. Deleting
+the record keeps its name.
+_Avoid_: Villain, patron, owner
+
+**Movement**:
+How a story's stages come: it waits for the troupe, or moves on its own
+by dates, along a track or by an omen count. A story moving on its own
+has a clock, comes due and can be delayed.
+_Avoid_: Speed, pace, "moves by"
+
+**Involves**:
+The records a story is about, each a Link on the story: a character,
+covenant, laboratory, neighbour, place, creature, familiar, book or
+possession. A familiar, book or possession shows no In stories. Its page
+heads its Links section Involves.
+_Avoid_: Concerns, cast, participants
+
+**In stories**:
+The stories that involve a record, as its Connections or its page's facts
+list them: the way back from Involves, worked out when the page is drawn
+and never stored. A story's Link is listed here, not under Linked from.
+
 **Stage**:
-One step of a threat, with when it comes and the clues that show it.
+One step of a story, with when it comes and the clues that show it.
+
+**Gives away**:
+The Secrets a stage tells the players, picked on the stage's form from
+the Secrets of the records its story Involves (picking one makes it Part
+of the story). Recording the stage's outcome offers each not yet
+revealed, ticked, to Reveal. Kept by each Secret's id; deleting the
+Secret or its record drops it. The storyguide's alone: a player's seat
+never gets it.
+_Avoid_: Unlocks, reveals
 
 **Threat clock**:
-A place's trigger tied to a threat: when it comes up and the troupe fails
-it, the threat moves on.
+A place's trigger tied to a story moving along a track or by an omen
+count: when it comes up and the troupe fails it, the story moves on.
 
 **Dormant**:
-Said of a threat the storyguide hasn't begun: it reaches no stage until
+Said of a story the storyguide hasn't begun: it reaches no stage until
 it is begun.
 _Avoid_: Paused, inactive
 
 **Story event**:
-Something that happened to a covenant, character or laboratory and gives
-rise to a story, kept as an entry in the covenant's Diary. It stays open
-until it is Resolved or grows into a threat, with a year to revisit it.
-The phrase comes from the books' laboratory results (DE p. 276).
+The dated line in a covenant's Diary where a story starts (an
+experiment's, a Disaster's, a Hook's, or one written by hand), naming
+the story it starts. The phrase comes from the books' laboratory
+results (DE p. 276).
 
 **Story seed**:
 A sourcebook's short outline of a possible story, which a content pack
-brings in as a threat or as a line on the record it belongs to.
+brings in as a dormant story or as a line on the record it belongs to.
 
 **Open story**:
-A story event of a troupe covenant that hasn't been resolved yet.
+A story not yet told.
 _Avoid_: Plot hook, quest
+
+**Told**:
+Said of a story the troupe has finished: Resolve marks it told and
+writes its ending in each troupe covenant's Diary. A told story leaves
+the Region's Stories unless the filter asks for it.
+_Avoid_: Closed, done, finished
 
 **Story chapter**:
 One dated account of what the troupe did, met or avoided when it took a
@@ -570,6 +633,18 @@ _Avoid_: Contact, follower, retainer
 Something about a record only the storyguide should know, with a title,
 its words and whether and when it was revealed.
 _Avoid_: GM note, hidden note
+
+**Part of**:
+The stories a Secret is a line of, kept on the Secret by each story's id
+and chosen on the Secret's form. Deleting a story drops the ties to it.
+_Avoid_: Belongs to, tagged with
+
+**Tied line**:
+A Secret that is Part of a story, as the story's page gathers it under
+its record: worked out when the page is drawn and never stored on the
+story, each read as the reader may read its record. Another storyguide's
+hidden lines are only a count.
+_Avoid_: Story secret, clue (a stage's clues are its own)
 
 **Known to the players**:
 Said of a record of the Region the players know exists; one they don't is

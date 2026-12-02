@@ -8,7 +8,7 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import place_events, threats, towns, world, world_turns
+from ars_magica_manager import place_events, stories, towns, world, world_turns
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.models import CovenantDiaryEntry, TreasuryEntry
@@ -53,6 +53,18 @@ def test_the_review_lists_what_the_year_brought():
     assert not loan.ticked
 
 
+def test_an_opportunitys_dated_stage_comes_as_missed():
+    saga = _winter()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.details["story_kind"] = "Opportunity"
+    ford = next(s for s in stories.stages(crown) if s["title"] == "The ford floods")
+    found, _texts = _review(saga)
+    _apply(saga, found)
+    assert ford["outcome"] == "Missed"
+    assert stories.consequence(crown, ford["outcome"]) == "missed"
+
+
 def _apply(saga, found, **values):
     chosen = {f"tick_{i}": p.ticked for i, p in enumerate(found)}
     chosen.update(values)
@@ -82,7 +94,7 @@ def test_applying_writes_one_entry_and_deleting_it_undoes_it():
     )
     assert len(saga.world_turns) == 1
     assert world_turns.entry_title(turn) == "The world turns, Winter 1220"
-    stage = next(s for s in threats.stages(crown) if s["title"] == "The ford floods")
+    stage = next(s for s in stories.stages(crown) if s["title"] == "The ford floods")
     assert stage["outcome"] == "Happened"
     assert towns.fairs(soest)[0].get("last", "").startswith("1220:")
     assert len(place_events.diary(drachenfels)) == len(diary_before) + 1
@@ -109,7 +121,7 @@ def test_a_change_made_since_is_left_alone_on_undo():
     turn = _apply(saga, found)
     crown = saga.neighbour("crown")
     assert crown is not None
-    stage = next(s for s in threats.stages(crown) if s["title"] == "The ford floods")
+    stage = next(s for s in stories.stages(crown) if s["title"] == "The ford floods")
     stage["outcome"] = "Stopped"
     notes = world_turns.undo(saga, turn)
     assert notes and "left as they are" in notes[0]

@@ -1536,73 +1536,82 @@ What each faith is offered is listed in [Faith](help:section-char-faith), and ea
 
 **See also:** [Devotion and the Saints](help:devotion), [Mystic Paths](help:mystic-path), [Invoking God's Aid](help:gods-aid), [Holy Influence](help:holy-influence)
 
-# How to set up a threat's clock
+# How to set up a story's clock
 <!-- help: guide-threat-clock -->
 
-A threat can move on whenever the troupe fails something the saga asks
-of it, as a clock fills in a Powered by the Apocalypse game. The
-Watchtower's due to Abnoba each Winter, unpaid, brings the Hollow Crown
-a step nearer.
+A story, most often a threat, can move on whenever the troupe fails
+something the saga asks of it, as a clock fills in a Powered by the
+Apocalypse game. The Watchtower's due to Abnoba each Winter, unpaid,
+brings the Hollow Crown a step nearer.
 
-1. **Make the threat move along a track.** Make a New Threat, or Edit
-   one, and set **Moves by** to *A track* or *An omen count*. Set its
-   position to where it stands now, 0 for a fresh one.
+1. **Make the story move along a track.** Make a New Story in the
+   Region's Stories, or Edit one, and set **Movement** to *Along a
+   track* or *By an omen count*. Set its position to where it stands
+   now, 0 for a fresh one.
 2. **Give its stages their steps.** Add each stage with the step it
    **Comes at**, such as 2, 4 and 6. The last stage's step is the
-   clock's size, so the threat's page shows ■■□□□□ 2 of 6.
+   clock's size, so the story's page shows ■■□□□□ 2 of 6.
 3. **Tie a place's trigger to it.** In the place's Regio, add or edit a
    dated trigger, such as *Abnoba's due*, Winter, each year. Choose the
-   threat in **Moves a threat**, and how many steps failing it moves the
-   threat.
+   story in **Moves a threat**, and how many steps failing it moves the
+   story.
 4. **Play the seasons.** When the trigger's season is played, Advance
-   Season asks. **Failed** moves the threat on, and **Kept** leaves it.
-   Either is written in the threat's Diary and the place's, and the
+   Season asks. **Failed** moves the story on, and **Kept** leaves it.
+   Either is written in the story's Diary and the place's, and the
    stage it reaches comes.
 5. **Push it back when the troupe acts.** If the troupe thwarts it some
-   other way, choose **Delay or Hasten** in the threat's More and move it
+   other way, choose **Delay or Hasten** in the story's More and move it
    back, with the reason.
 
-A threat moving by fixed dates has a clock too, with a square for each
-stage. Delay or Hasten moves all its stages still to come by the
-seasons you give.
+A story moving by dates has a clock too, with a square for each stage.
+Delay or Hasten moves all its stages still to come by the seasons you
+give. A story that waits for the troupe has no clock.
 
-**See also:** [A threat](help:tab-nb-threat), [Triggers](help:section-nb-triggers), [The World Turns](help:world-turns), [Delay or Hasten](help:threat-delay)
+**See also:** [A story](help:tab-nb-story), [Triggers](help:section-nb-triggers), [The World Turns](help:world-turns), [Delay or Hasten](help:threat-delay)
 
-# How to follow a story from its start to a threat
+# How to run a story
 <!-- help: guide-story-hook -->
 
 A season's work can start a story that comes later. A salamander drawn
 by Aurelia's fire spell hangs about her laboratory, and may want to
 become her familiar (a story event may come some time after the
-experiment, DE p. 276). The app keeps each one as an open Story Event
-until it's told, or grows into a threat.
+experiment, DE p. 276). Each story is one of the Region's Stories, from
+its start until it's told.
 
-1. **See where stories come from.** An experiment's story event writes
-   one in the covenant's Diary, concerning the magus. A Disaster's
-   covenant story writes one concerning the covenant (DE p. 275), and
-   Suggest a Story on a covenant's Hooks writes one when it's accepted.
-2. **Add your own.** In the covenant's Diary, add a Story Event, Open,
-   with what it **Concerns**.
-3. **Find them.** The Region's [Open Stories](help:section-region-stories)
-   lists every open one of the troupe's covenants. A character's or
-   laboratory's Connections lists its own.
-4. **Take it up.** Each time the troupe plays some of it, **Take Up the
+1. **See where stories come from.** An experiment's story event makes a
+   Tale concerning the magus. A Disaster's covenant story makes a Threat
+   concerning the covenant (DE p. 275), and Suggest a Story on a
+   covenant's Hooks makes a Tale when it's accepted. Each writes its
+   Story Event in the covenant's Diary.
+2. **Add your own.** Add a story in the Region's
+   [Stories](help:section-region-stories), or a Story Event in a
+   covenant's Diary, with what it **Concerns**: saving it makes the
+   story.
+3. **Find them.** The Region's Stories lists every story not yet told.
+   A character's, laboratory's or covenant's Connections lists those
+   that concern it, and a Story Event's **Open the Story** opens its
+   story.
+4. **Give it its kind and stages.** On the story's page, choose its kind
+   (a Tale, a Threat or an Opportunity), how it moves, and its stages.
+   Give it a clock if a place's trigger should move it (see
+   [How to set up a story's clock](help:guide-threat-clock)).
+5. **Tie its lines.** What the players don't know yet lives in the
+   Secrets of the records it touches. Choose the story in each Secret's
+   **Part of**, and the story's [Tied lines](help:tied-lines) gather
+   them, by record. **Reveal** one there when the troupe learns it. Or
+   pick it in a stage's **Gives away**: recording that stage's outcome
+   offers it, ticked, to reveal.
+6. **Take it up.** Each time the troupe plays some of it, **Take Up the
    Tale** writes a chapter with the season, and what was done, met or
-   avoided (see [Take Up the Tale](help:take-up-tale)). The story's
-   details list its chapters.
-5. **Tell it.** When the troupe plays it out, Edit it and mark it
-   **Resolved**. The app asks for its last chapter, how it ended.
-6. **Or let it grow.** Left alone, it can become a threat of the Region.
-   **Grow into a Threat** makes one from its words, and marks the story
-   Grown.
-7. **Give the threat its stages.** Add them, and give it a clock if a
-   place's trigger should move it (see
-   [How to set up a threat's clock](help:guide-threat-clock)).
-8. **Take up the tale on the threat.** From then on, its chapters go in
-   the threat's Diary. Recording a stage's outcome can take one too, in
-   What the troupe did.
+   avoided (see [Take Up the Tale](help:take-up-tale)), in the story's
+   Diary and each troupe covenant's. Recording a stage's outcome can
+   take one too, in What the troupe did.
+7. **Tell it.** When the troupe plays it out, **Resolve** it from More
+   on its page. The app asks how it ended, writes that as its last
+   chapter, and marks it **Told**. A told story leaves the Stories list;
+   its State filter shows it again.
 
-**See also:** [Diary](help:tab-cov-diary), [Grow into a Threat](help:grow-story), [A threat](help:tab-nb-threat)
+**See also:** [Diary](help:tab-cov-diary), [A story](help:tab-nb-story), [Stories](help:section-region-stories)
 
 # How to clear what needs you
 <!-- help: guide-needs-you -->
@@ -1618,16 +1627,16 @@ You gathers them in one list.
    Choose a row to read what it needs and where.
 2. **Open it.**
    **Open**
-   goes to the record: the covenant for a story, at its Diary, the
-   magus for a spell, the holder for an enchanted item, the familiar for
-   a bond power, the threat for a stage.
-3. **Deal with it.** Tell or grow the story, or change its Revisit
-   year. Describe each experimental effect on its form. Record what
-   became of the stage, or delay the threat.
+   goes to the record: the story's page for a story, the magus for a
+   spell, the holder for an enchanted item, the familiar for a bond
+   power, the threat for a stage.
+3. **Deal with it.** Take up or Resolve the story, or change its
+   Revisit year. Describe each experimental effect on its form. Record
+   what became of the stage, or delay the threat.
 4. **Watch it go.** The row leaves the list as soon as nothing is left
    to do. There's nothing to mark as read.
 
-**See also:** [Open Stories](help:section-region-stories), [How to follow a story from its start to a threat](help:guide-story-hook), [Delay or Hasten](help:threat-delay)
+**See also:** [Stories](help:section-region-stories), [How to run a story](help:guide-story-hook), [Delay or Hasten](help:threat-delay)
 
 # How to build a tomb
 <!-- help: guide-tomb -->

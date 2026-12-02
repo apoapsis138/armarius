@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any, TypedDict, cast
 
-from . import references, viewing
+from . import references, stories, viewing
 from .catalog_filters import KIND
 from .commands import Choice, Choose, Picked, PickerKind, SectionOps
 from .form_spec import DialogField
@@ -134,13 +134,17 @@ def members_grid(saga: Saga, faction: Neighbour) -> Grid:
 
 def choose_member(saga: Saga, faction: Neighbour) -> Choose:
     """Who can be a member: any character, creature or neighbour but a
-    place and the faction itself."""
+    place, a story and the faction itself."""
 
     def choices() -> list[Choice]:
         found: list[Choice] = []
         for kind, heading in MEMBER_KINDS:
             for record in getattr(saga, kind):
-                if record is faction or sites.is_place(record):
+                if (
+                    record is faction
+                    or sites.is_place(record)
+                    or stories.is_story(record)
+                ):
                     continue
                 found.append(
                     Choice(

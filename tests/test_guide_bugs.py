@@ -699,8 +699,15 @@ def test_a_hook_suggests_a_story_accepted_as_a_story_event():
     values = {k: f.value for k, f in fields.items()}
     form.apply(values)
     entry = covenant.diary[-1]
-    assert entry.status == "Open" and entry.boon_hook_id == covenant.boons_hooks[0].id
+    assert entry.status == "Open"
+    assert (entry.boon_hook_id or "") == covenant.boons_hooks[0].id
     assert saga.calendar[-1].covenant_id == "c"
+    # A Hook is a story idea (DE p. 181): accepted, it is a Tale.
+    (story,) = saga.neighbours
+    assert entry.story_id == story.id
+    assert (story.kind, story.details["story_kind"]) == ("story", "Tale")
+    assert story.details["concerns"] == ["covenants:c"]
+    assert (entry.year, entry.season) == (values["year"], values["season"])
 
 
 def test_building_a_ship_by_a_shipwright_and_opening_her():

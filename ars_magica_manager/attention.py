@@ -3,8 +3,8 @@ every part of the saga when the list is shown rather than kept as
 notifications, so an item leaves the list as soon as it is dealt with.
 
 Each source is a function that returns its items; the list calls them
-all, in the order registered. The troupe's covenants give their open
-stories, and first those whose Revisit year has come; the creations
+all, in the order registered. The open stories waiting for the troupe
+come first, those whose Revisit year has come before the rest; the creations
 experiments changed, their experimental effects not yet described (a
 spell, through a magus who knows it; an enchanted item's effect, through
 its holder; a familiar's bond power); and the threats their dated stages
@@ -22,14 +22,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import (
-    open_stories,
     references,
     sessions,
     spotlight,
+    stories,
     story_aftermath,
     story_chapters,
+    story_lines,
     teaching,
-    threats,
     viewing,
 )
 from .commands import Act, Command, Go, Refuse, SectionOps
@@ -38,8 +38,11 @@ from .markup import escape
 from .models import (
     SEASONS,
     Character,
+    CovenantDiaryEntry,
     ExperimentalEffect,
+    Neighbour,
     Saga,
+    Session,
     Spell,
     season_order,
 )
@@ -88,46 +91,56 @@ def register(source: Source) -> Source:
 # -- the sources --
 
 
-def _revisit_due(saga: Saga, story: open_stories.Story) -> bool:
-    year = story.entry.revisit_year
+def _waiting(saga: Saga) -> list[Neighbour]:
+    """The open stories waiting for the troupe, begun: the ones only the
+    troupe moves on."""
+    return [
+        s
+        for s in story_lines.open_stories(saga)
+        if stories.is_under_way(s) and not stories.moves_on_its_own(s)
+    ]
+
+
+def _line(saga: Saga, story: Neighbour) -> CovenantDiaryEntry | None:
+    """The Story Event line that started the story, if a Diary keeps one."""
+    found = story_lines.lines_of(saga, story)
+    return found[0][1] if found else None
+
+
+def _revisit_due(saga: Saga, story: Neighbour) -> bool:
+    line = _line(saga, story)
+    year = line.revisit_year if line is not None else None
     return year is not None and year <= saga.current_year
 
 
-def _story(saga: Saga, story: open_stories.Story, need: str) -> Item:
-    entry = story.entry
-    concerns = open_stories.concerns_text(saga, story.covenant, entry)
-    detail = f"Arose {entry.season} {entry.year}; concerns {concerns}."
-    if need == REVISIT:
-        detail += f" Its Revisit year, {entry.revisit_year}, has come."
+def _story(saga: Saga, story: Neighbour, need: str) -> Item:
+    line = _line(saga, story)
+    detail = f"Arose {line.season} {line.year}" if line is not None else "Waiting"
+    if concerns := story_lines.concerns_text(saga, story):
+        detail += f"; concerns {concerns}"
+    detail += "."
+    if need == REVISIT and line is not None:
+        detail += f" Its Revisit year, {line.revisit_year}, has come."
     return Item(
         need,
-        entry.name or "(unnamed)",
-        references.ref(story.covenant),
-        f"{story.covenant.name}'s Diary",
-        detail + " Take up the tale, tell it (Resolved), grow it into a threat, "
-        "or change its Revisit.",
-        lambda: story_chapters.take_up_story(saga, story.covenant, entry),
+        story.name,
+        references.ref(story),
+        "Its page",
+        detail + " Take up the tale, or Resolve it once it is told.",
+        lambda: story_chapters.take_up(saga, story),
     )
 
 
 @register
 def _revisits(saga: Saga) -> list[Item]:
     """Open stories whose Revisit year has come."""
-    return [
-        _story(saga, s, REVISIT)
-        for s in open_stories.stories(saga)
-        if _revisit_due(saga, s)
-    ]
+    return [_story(saga, s, REVISIT) for s in _waiting(saga) if _revisit_due(saga, s)]
 
 
 @register
 def _stories(saga: Saga) -> list[Item]:
-    """The other open stories, oldest first."""
-    return [
-        _story(saga, s, STORY)
-        for s in open_stories.stories(saga)
-        if not _revisit_due(saga, s)
-    ]
+    """The other open stories waiting for the troupe."""
+    return [_story(saga, s, STORY) for s in _waiting(saga) if not _revisit_due(saga, s)]
 
 
 @register
@@ -140,28 +153,30 @@ def _away(saga: Saga) -> list[Item]:
     if session is None or session.solo or not (session.coming or session.away):
         return []
     found = []
-    for story in open_stories.stories(saga):
-        character = open_stories.concerned(saga, story.entry)
-        if not isinstance(character, Character):
-            continue
-        background = character.background
-        if background.everyone_plays or not background.player_ids:
-            continue
-        if any(i in session.coming for i in background.player_ids):
-            continue
-        found.append(
-            Item(
-                AWAY,
-                f"{character.name}: {story.entry.name or '(unnamed)'}",
-                references.ref(story.covenant),
-                f"{story.covenant.name}'s Diary",
-                f"None of {character.name}'s Players is coming to the next "
-                f"Session ({sessions.when(session)}), and this open story "
-                "concerns them. Keep it for another evening, or play them "
-                "another way.",
-            )
-        )
+    for story in _waiting(saga):
+        for character in story_lines.concerned(saga, story):
+            if not isinstance(character, Character):
+                continue
+            background = character.background
+            if background.everyone_plays or not background.player_ids:
+                continue
+            if any(i in session.coming for i in background.player_ids):
+                continue
+            found.append(_away_item(story, character, session))
     return found
+
+
+def _away_item(story: Neighbour, character: Character, session: Session) -> Item:
+    return Item(
+        AWAY,
+        f"{character.name}: {story.name}",
+        references.ref(story),
+        "Its page",
+        f"None of {character.name}'s Players is coming to the next "
+        f"Session ({sessions.when(session)}), and this open story "
+        "concerns them. Keep it for another evening, or play them "
+        "another way.",
+    )
 
 
 @register
@@ -354,16 +369,12 @@ def _overdue(saga: Saga) -> list[Item]:
     now = season_order(season=saga.current_season, year=saga.current_year)
     found = []
     for threat in saga.neighbours:
-        if (
-            threat.kind != threats.THREAT
-            or not threats.by_date(threat)
-            or threats.is_dormant(threat)
-        ):
+        if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
-        for stage in threats.stages(threat):
-            if (stage.get("outcome") or threats.PENDING) != threats.PENDING:
+        for stage in stories.stages(threat):
+            if stories.outcome_of(stage) != stories.PENDING:
                 continue
-            when = threats.comes(threat, stage)
+            when = stories.comes(threat, stage)
             if when is None or when >= now:
                 continue
             year, index = divmod(when, len(SEASONS))
@@ -376,7 +387,7 @@ def _overdue(saga: Saga) -> list[Item]:
                     f"Due {SEASONS[index]} {year} and still Pending: record "
                     "what became of it (and what the troupe did), or Delay or "
                     "Hasten the threat.",
-                    lambda threat=threat: story_chapters.take_up_threat(saga, threat),
+                    lambda threat=threat: story_chapters.take_up(saga, threat),
                 )
             )
     return found

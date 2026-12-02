@@ -179,7 +179,7 @@ def _store(saga: Saga, existing: Handout | None, values: dict[str, Any]) -> Hand
     place = values.get("place") or ""
     if place != handout.place_id:
         handout.place_id, handout.place_name = place, ""
-    handout.story_id = scenes.story_from(saga, values.get("story"))
+    handout.story_id = values.get("story") or ""
     if existing is None:
         saga.handouts.append(handout)
     return handout

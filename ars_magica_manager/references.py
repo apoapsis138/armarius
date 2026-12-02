@@ -70,10 +70,20 @@ KINDS: dict[type, str] = {
 LINK_KINDS: dict[str, str] = {
     "characters": "characters",
     "covenants": "covenants",
+    "laboratories": "laboratories",
     "familiars": "familiars",
+    "neighbours": "neighbours",
     "places": "neighbours",
     "creatures": "creatures",
 }
+
+
+def page_kind(link_kind: str) -> str:
+    """A Link's kind as a Ref's (LINK_KINDS): a place's is "neighbours";
+    a kind no page opens (a book, a possession) stays as it is, which
+    `find` finds nothing of."""
+    return LINK_KINDS.get(link_kind, link_kind)
+
 
 #: What a neighbour's ruler can be.
 RULER_KINDS: tuple[str, ...] = ("characters", "neighbours", "creatures")

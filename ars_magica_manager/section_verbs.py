@@ -189,7 +189,7 @@ def character_ops(saga: Saga, character: Character) -> dict[str, SectionOps]:
     )
     table.update(_virtue_flaw_ops(saga, character))
     table.update(_device_ops(saga, "character", character.id))
-    table.update(secrets_ops(character))
+    table.update(secrets_ops(saga, character))
     table.update(notes_goals.ops(saga, character))
     table.update(world_forms.standing_ops(saga, character))
     table[CONSTANT_EFFECTS_SECTION] = constant_forms.ops(saga, character)
@@ -318,7 +318,7 @@ def covenant_ops(saga: Saga, covenant: Covenant) -> dict[str, SectionOps]:
         **charter_forms.charter_ops(saga, covenant),
         **guest_stays.section_ops(saga, covenant),
         **mobile_covenants.section_ops(saga, covenant),
-        **secrets_ops(covenant),
+        **secrets_ops(saga, covenant),
         **hermetic_projects.covenant_ops(saga, covenant),
         BOONS_SECTION: covenant_forms.boon_hook_ops(saga, covenant, "Boon"),
         HOOKS_SECTION: covenant_forms.boon_hook_ops(saga, covenant, "Hook"),

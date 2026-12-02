@@ -15,9 +15,9 @@ from collections.abc import Callable, MutableSequence, Sequence
 from dataclasses import replace
 from typing import Any
 
-from .. import catalog, covenant_diary, open_stories, story_chapters
+from .. import catalog, covenant_diary, story_chapters, story_lines
 from ..arts import ARTS
-from ..commands import Command, Form, SectionOps, Then, delete
+from ..commands import Command, Form, SectionOps, delete, notes
 from ..form_spec import EMPHASIS_HINT, DialogField, attr, pairs
 from ..markup import escape
 from ..models import (
@@ -141,20 +141,34 @@ class _CovenantEntryForm:
             self.covenant, self.points(values), self.skip
         )
 
+    def names_story(self) -> bool:
+        """Whether the entry edited is a line naming its story, whose
+        Status follows the story and whose story keeps who it concerns."""
+        return self.existing is not None and bool(self.existing.story_id)
+
+    def old_line(self, values: dict[str, Any]) -> bool:
+        """A Story Event line not naming a story: a new one (which starts
+        a story when kept) or one told before stories were records."""
+        return self.story(values) and not self.names_story()
+
     def build(self, values: dict[str, Any]) -> CovenantDiaryEntry:
         values = {**self.points(values), "category": values["category"] or ""}
         values["vis_art"] = values.get("vis_art") or ""
-        if self.story(values):
+        if self.story(values) and self.names_story():
+            assert self.existing is not None
+            values["status"] = self.existing.status
+            values.pop("concerns", None)
+        elif self.story(values):
             values["status"] = values.get("status") or STORY_EVENT_STATUSES[0]
             values["concerns"] = values.get("concerns") or (
                 self.existing.concerns if self.existing is not None else ""
             )
         else:
+            values.pop("status", None)
             values.pop("concerns", None)
-        # What the form doesn't edit is kept: the threat a story grew into
-        # (or a chapter took up), a story's id and a chapter's story.
+        # What the form doesn't edit is kept: a line's id and the story it
+        # names, or a chapter's.
         if self.existing is not None:
-            values["threat_id"] = self.existing.threat_id
             values["id"] = self.existing.id
             values["story_id"] = self.existing.story_id
         return CovenantDiaryEntry(**values)
@@ -199,7 +213,9 @@ def covenant_entry_fields(
             "select",
             attr(existing, "status", "") or STORY_EVENT_STATUSES[0],
             options=pairs(STORY_EVENT_STATUSES),
-            show_if=form.story,
+            show_if=form.old_line,
+            hint="Open starts a story (a Tale) in the Region's Stories; its "
+            "Status then follows the story's.",
         ),
         DialogField(
             "boon_hook_id",
@@ -217,11 +233,11 @@ def covenant_entry_fields(
                     "concerns",
                     "Concerns",
                     "select",
-                    attr(existing, "concerns", ""),
-                    options=open_stories.concerns_options(saga, covenant),
-                    show_if=form.story,
-                    hint="Who or what the story is about; the Region lists every open "
-                    "story, and each record's Connections its own.",
+                    attr(existing, "concerns", "") or story_lines.concerns_of(covenant),
+                    options=story_lines.concerns_options(saga, covenant),
+                    show_if=form.old_line,
+                    hint="Who or what the story is about; each record's "
+                    "Connections lists its open stories.",
                 )
             ]
             if saga is not None
@@ -354,14 +370,20 @@ def covenant_diary_ops(saga: Saga, covenant: Covenant) -> SectionOps:
 
     def form(existing: CovenantDiaryEntry | None, save: Callable[[Any], None]) -> Form:
         build = covenant_entry_from(covenant, existing)
-        was_open = existing is not None and story_chapters.is_open(existing)
 
-        def apply(values: dict[str, Any]) -> Then | None:
+        def apply(values: dict[str, Any]) -> list[str] | None:
             entry = build(values)
             save(entry)
-            # Resolving a story asks how it ended: its last chapter.
-            if was_open and entry.status == story_chapters.RESOLVED:
-                return Then(story_chapters.ending_form(saga, covenant, entry))
+            # An open Story Event line starts its story (a Tale).
+            if (
+                story_chapters.is_story(entry)
+                and not entry.story_id
+                and entry.status == story_lines.OPEN
+            ):
+                story = story_lines.start(saga, covenant, entry)
+                return notes(
+                    escape(f"{story.name} is a Tale in the Region's Stories now.")
+                )
             return None
 
         return Form(
@@ -378,10 +400,13 @@ def covenant_diary_ops(saga: Saga, covenant: Covenant) -> SectionOps:
     assert plain_remove is not None
 
     def remove(index: int) -> Command:
-        # A story with chapters asks what becomes of them.
+        # A line told before stories were records, with chapters, asks
+        # what becomes of them; a line naming a story leaves the story.
         entry = covenant.diary[index]
-        if story_chapters.is_story(entry) and story_chapters.story_chapters(
-            covenant, entry
+        if (
+            story_chapters.is_story(entry)
+            and not entry.story_id
+            and story_chapters.story_chapters(covenant, entry)
         ):
             return story_chapters.delete_story(covenant, entry)
         return plain_remove(index)

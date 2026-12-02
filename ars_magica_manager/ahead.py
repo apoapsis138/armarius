@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
-from . import place_events, threats, tribunal_terms, tribunals, viewing
+from . import place_events, stories, tribunal_terms, tribunals, viewing
 from .grids import Grid
 from .markup import escape
 from .models import (
@@ -274,7 +274,7 @@ def _places(saga: Saga, start: int, stop: int) -> list[Entry]:
                 continue
             title = f"{place.name}: {trigger['name']}"
             if (threat := place_events.threat_of(saga, trigger)) is not None:
-                clock = threats.clock_squares(saga, threat)
+                clock = stories.clock_squares(saga, threat)
                 title = f"{clock + ' ' if clock else ''}{title} ({threat.name})"
             when = trigger.get("when")
             step = (
@@ -295,17 +295,13 @@ def _places(saga: Saga, start: int, stop: int) -> list[Entry]:
 def _threats(saga: Saga, start: int, stop: int) -> list[Entry]:
     found = []
     for threat in saga.neighbours:
-        if (
-            threat.kind != "threat"
-            or not threats.by_date(threat)
-            or threats.is_dormant(threat)
-        ):
+        if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
-        clock = threats.clock_squares(saga, threat)
-        for stage in threats.stages(threat):
-            if (stage.get("outcome") or threats.PENDING) != threats.PENDING:
+        clock = stories.clock_squares(saga, threat)
+        for stage in stories.stages(threat):
+            if stories.outcome_of(stage) != stories.PENDING:
                 continue
-            when = threats.comes(threat, stage)
+            when = stories.comes(threat, stage)
             if when is None:
                 continue
             year, season = _from_order(when)

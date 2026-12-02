@@ -44,7 +44,10 @@ def entries(saga: Saga) -> list[Choice]:
     offers too."""
     found_regions = regions(saga)
     ids = {r.id for r in found_regions}
-    shown = [(n, places.lands_of(saga, n)) for n in viewing.shown(saga.neighbours)]
+    shown = [
+        (n, places.lands_of(saga, n))
+        for n in viewing.shown(neighbours.listed(saga.neighbours))
+    ]
     offered = {lands.id for _n, lands in shown if lands is not None}
     tribunals = pls.told_apart(
         (t.id, t.name, "") for t in saga.tribunals if t.id in offered

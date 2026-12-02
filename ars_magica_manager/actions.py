@@ -64,7 +64,7 @@ from .sections import (
     REGION_FACTIONS_SECTION,
     REGION_LORDS_SECTION,
     REGION_PLACES_SECTION,
-    REGION_THREATS_SECTION,
+    REGION_STORIES_SECTION,
     REGION_UNIVERSITIES_SECTION,
     SCENES_SECTION,
     SESSION_INFO_SECTION,
@@ -456,7 +456,11 @@ _NEW_RECORDS: dict[str, EmptyWords] = {
     REGION_CHURCH_SECTION: EmptyWords("Churches or Clergy", button=_NEW_NEIGHBOUR),
     REGION_UNIVERSITIES_SECTION: EmptyWords("Universities", button=_NEW_NEIGHBOUR),
     REGION_FACTIONS_SECTION: EmptyWords("Factions", button=_NEW_NEIGHBOUR),
-    REGION_THREATS_SECTION: EmptyWords("Threats", button=_NEW_NEIGHBOUR),
+    REGION_STORIES_SECTION: EmptyWords(
+        "Stories",
+        "A tale, a threat or an opportunity goes here.",
+        "New Story",
+    ),
     REGION_PLACES_SECTION: EmptyWords(
         "Places", "A forest, a ruin or a regio goes here.", _NEW_NEIGHBOUR
     ),
@@ -521,6 +525,7 @@ CREATE_PLACES: dict[str, frozenset[NodeKind]] = {
     "create_neighbour": frozenset(
         {NodeKind.SAGA, NodeKind.REGION, NodeKind.NEIGHBOUR_GROUP, NodeKind.NEIGHBOUR}
     ),
+    "create_story": frozenset({NodeKind.SAGA, NodeKind.REGION}),
     "create_creature": frozenset({NodeKind.SAGA, NodeKind.BESTIARY, NodeKind.CREATURE}),
     "create_character": frozenset(
         {NodeKind.SAGA, NodeKind.COVENANT, NodeKind.CHARACTER_GROUP, NodeKind.CHARACTER}

@@ -1,6 +1,6 @@
 """The page lists on the filter bar (Saga Content's Spells and Handouts, a
 character's Spells, a laboratory's Lab Texts, the Armarium, the Custodia
-Mirabilium and The Region's neighbours), each declared as a picker is:
+Mirabilium and The Region's neighbours and stories), each declared as a picker is:
 what it lists and the filters it offers, a catalog's
 (catalog_filters.CATALOGS) or its own. Both front-ends build the page's
 bar from the declaration (Builder), and narrow its entries (Choices with
@@ -26,7 +26,7 @@ from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
-from . import catalog, neighbours, settings, stores
+from . import catalog, neighbours, settings, stores, story_kinds
 from . import lab_texts as lt
 from . import spells as spl
 from .arts import FORMS, TECHNIQUES
@@ -139,7 +139,20 @@ REGION_NEIGHBOURS = PageList(
     own=(
         Facet(TRIBUNAL, alphabetical=True),
         Facet(REGION, alphabetical=True),
-        Facet(KIND, tuple(k.name for k in neighbours.KINDS.values())),
+        Facet(KIND, tuple(k.name for k in neighbours.offered())),
+    ),
+)
+
+#: The Region's Stories' filter of how a story stands (story_kinds.STATES).
+STATE = "State"
+
+#: The Region's Stories: by kind and by how each stands.
+REGION_STORIES = PageList(
+    "region_stories",
+    "stories",
+    own=(
+        Facet(KIND, tuple(story_kinds.KINDS)),
+        Facet(STATE, story_kinds.STATES),
     ),
 )
 
@@ -155,6 +168,7 @@ PAGE_LISTS: dict[str, PageList] = {
         LAB_TEXTS,
         *STORE_LISTS.values(),
         REGION_NEIGHBOURS,
+        REGION_STORIES,
         HANDOUTS,
     )
 }

@@ -42,9 +42,9 @@ from . import (
     record_links,
     references,
     shapes,
+    story_lines,
     table_rules,
     viewing,
-    world,
 )
 from .handout_markup import MOST_PICTURES
 from .models import (
@@ -301,7 +301,7 @@ def why_not_ask(
     shown = set(chronicle.at_session(saga, session)) - {storyguide}
     if any(t not in shown for t in call.to):
         return "Show only to Players at the Session."
-    if call.story_id and world.open_story(saga, call.story_id) is None:
+    if call.story_id and story_lines.open_story(saga, call.story_id) is None:
         return "That story isn't open."
     return None
 
@@ -423,7 +423,7 @@ def _show(
     made.append(folder_of(saga.id) / f"{show_id}.json")
     made[-1].write_text(json.dumps(kept, ensure_ascii=False), encoding="utf-8")
     to = list(dict.fromkeys(call.to))
-    story = world.open_story(saga, call.story_id)
+    story = story_lines.open_story(saga, call.story_id)
     body: dict[str, Any] = {
         "show": show_id,
         "title": title,

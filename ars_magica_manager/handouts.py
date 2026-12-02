@@ -28,7 +28,7 @@ from typing import Any
 from . import handout_layout as layout
 from . import handout_markup as hm
 from . import page_lists as pls
-from . import picture_files, record_links, scenes, shapes, story_chapters
+from . import picture_files, record_links, scenes, shapes, stories, story_chapters
 from .commands import Choice
 from .markup import escape
 from .models import Handout, HandoutPicture, Saga
@@ -258,13 +258,21 @@ def place_name(saga: Saga, handout: Handout) -> str:
 
 def _story_words(saga: Saga) -> dict[str, str]:
     """Each Story a Handout belongs to, by its id: its name, told apart
-    from another of that name by its covenant (page_lists.told_apart)."""
+    from another of that name by its kind, or a line told before stories
+    were records by its covenant (page_lists.told_apart)."""
     wanted = {handout.story_id for handout in saga.handouts if handout.story_id}
     return pls.told_apart(
-        (entry.id, entry.name or "(unnamed)", covenant.name)
-        for covenant in saga.covenants
-        for entry in covenant.diary
-        if entry.id in wanted and story_chapters.is_story(entry)
+        [
+            (story.id, story.name, stories.kind(story).name)
+            for story in saga.neighbours
+            if story.id in wanted and stories.is_story(story)
+        ]
+        + [
+            (entry.id, entry.name or "(unnamed)", covenant.name)
+            for covenant in saga.covenants
+            for entry in covenant.diary
+            if entry.id in wanted and story_chapters.is_story(entry)
+        ]
     )
 
 

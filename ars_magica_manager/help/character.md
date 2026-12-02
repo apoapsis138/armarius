@@ -283,8 +283,9 @@ toward each player covenant, as a neighbour has. Think of a lord's
 steward, a hedge witch or a faerie knight. They also have the
 [Favours](help:section-favours) owed between them and the troupe. Then
 come the character's [Connections](help:section-connections): their
-covenant, the factions they're a member of, what they rule, and any other
-record that links to them.
+covenant, the factions they're a member of, what they rule, any other
+record that links to them, and the stories that involve them (**In
+stories**).
 
 With Art & Academe's medicine on, Edit Biographical Detail also asks for
 the character's **complexion**, the blend of the four humours (A&A pp.

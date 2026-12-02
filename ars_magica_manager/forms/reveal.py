@@ -13,15 +13,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import neighbours, places, viewing, world
+from .. import neighbours, places, tied_lines, viewing, world
 from ..commands import Confirm, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import CovenantDiaryEntry, Saga, Secret
+from ..revealing import REVEALED, set_revealed
 from . import secrets
 
-#: How a reveal's Diary line is named: "Revealed: Gottfried of Arnsberg".
-REVEALED = "Revealed: "
 REVEAL_TITLE = "Reveal to the Players"
 CONCEAL_TITLE = "Hide from the Players"
 MARK_TITLE = "Hide from the Players"
@@ -121,6 +120,8 @@ CREATURES = "creatures"
 def _which(saga: Saga) -> list[tuple[str, str]]:
     return [
         *((g.title, g.key) for g in neighbours.GROUPS),
+        # The Region's Stories, a list of their own (ADR 0037).
+        ("Stories", neighbours.STORIES),
         ("Other covenants", OTHER_COVENANTS),
         ("Non-player characters", CHARACTERS),
         ("The Bestiary", CREATURES),
@@ -214,40 +215,6 @@ SECRET_TITLE = "Reveal the Secret"
 HIDE_SECRET_TITLE = "Hide the Secret Again"
 
 
-def _secret_line_name(record: Any, secret: Secret) -> str:
-    return f"{REVEALED}{record.name}: {secrets.title_of(secret)}"
-
-
-def set_revealed(saga: Saga, record: Any, secret: Secret, on: bool) -> None:
-    """Mark `secret` of `record` revealed this season (writing its line in
-    each troupe covenant's Diary) or not (taking those lines out)."""
-    if secret.revealed == on:
-        return
-    name = _secret_line_name(record, secret)
-    covenants = world.player_covenants(saga)
-    if on:
-        secret.revealed_year = saga.current_year
-        secret.revealed_season = saga.current_season
-        for covenant in covenants:
-            covenant.diary.append(
-                CovenantDiaryEntry(
-                    saga.current_year,
-                    saga.current_season,
-                    name,
-                    secret.text.strip(),
-                    about=viewing.about(record),
-                )
-            )
-        return
-    secret.revealed_year, secret.revealed_season = None, ""
-    for covenant in covenants:
-        covenant.diary[:] = [
-            e
-            for e in covenant.diary
-            if not (e.name == name and e.about == viewing.about(record))
-        ]
-
-
 def _chosen(record: Any, row: int | None) -> Secret | None:
     if row is None or not 0 <= row < len(record.secrets):
         return None
@@ -281,6 +248,27 @@ def reveal_secret(saga: Saga, record: Any, row: int | None) -> Confirm | Refuse:
         yes_label="Reveal",
         title=SECRET_TITLE,
     )
+
+
+def reveal_tied_line(
+    saga: Saga, line: tied_lines.TiedLine, viewer: viewing.Viewer
+) -> Confirm | Refuse:
+    """Reveal a story's tied line from the story's page: the Reveal of
+    that Secret on its own record, Diary line and all, for that record's
+    own storyguide only."""
+    if not viewing.holds(viewer, line.record, saga):
+        return Refuse(
+            SECRET_TITLE,
+            "Only the storyguide of the record that keeps it reveals that line.",
+        )
+    if line.row < 0:
+        # Split, deleted or saved again since the page was drawn.
+        return Refuse(
+            SECRET_TITLE,
+            f"That line is no longer on {escape(line.record.name)}: open the "
+            "story again.",
+        )
+    return reveal_secret(saga, line.record, line.row)
 
 
 def conceal_secret(saga: Saga, record: Any, row: int | None) -> Confirm | Refuse:

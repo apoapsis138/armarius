@@ -88,6 +88,13 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_settings_window.py",
         "test_gui_join.py",
     ),
+    # Revealing a Secret: a record's Reveal, Tied lines' and a stage's.
+    "ars_magica_manager/revealing.py": (
+        "test_gui_tied_lines.py",
+        "test_gui_gives_away.py",
+    ),
+    # A story's stages and what they give away.
+    "ars_magica_manager/stories.py": ("test_gui_gives_away.py",),
     # The Armarium and the Custodia Mirabilium: their pages and Find.
     "ars_magica_manager/stores.py": (
         "test_gui_stores.py",

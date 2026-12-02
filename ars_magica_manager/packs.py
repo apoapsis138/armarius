@@ -28,7 +28,7 @@ from . import (
     shapes,
     sourcebooks,
     storage,
-    threats,
+    stories,
     transfer,
     tribunals,
 )
@@ -47,6 +47,7 @@ from .models import (
 )
 from .neighbours import kind_of
 from .rules import sites
+from .story_kinds import OLD_THREAT, STORY, moved_threat
 
 PACK = transfer.PACK
 
@@ -191,17 +192,17 @@ def handouts_of(
     neighbours: list[Neighbour],
 ) -> list[Handout]:
     """The written Handouts a pack takes: those found by a character it
-    takes, found at a place it takes, or of a story in a covenant it
-    takes."""
+    takes, found at a place it takes, or of a story it takes (or one
+    told before stories were records, in a covenant it takes)."""
     people = {c.id for c in characters}
     places_taken = {n.id for n in neighbours}
-    stories = {e.id for c in covenants for e in c.diary if e.id}
+    told = places_taken | {e.id for c in covenants for e in c.diary if e.id}
     return [
         h
         for h in saga.handouts
         if (h.found_by_id and h.found_by_id in people)
         or (h.place_id and h.place_id in places_taken)
-        or (h.story_id and h.story_id in stories)
+        or (h.story_id and h.story_id in told)
     ]
 
 
@@ -691,15 +692,22 @@ def story_key(neighbour_id: str, prefix: str = "") -> str:
     return f"{prefix}story_{neighbour_id}"
 
 
-def stories(data: dict[str, Any], saga: Saga | None = None) -> list[dict[str, Any]]:
-    """The pack's stories (its threats) that the saga doesn't already
-    have one of the same name."""
+def _is_story(record: dict[str, Any]) -> bool:
+    """Whether a pack's neighbour is a story (or a threat, as packs built
+    before stories call one)."""
+    return moved_threat(record).get("kind") == STORY
+
+
+def pack_stories(
+    data: dict[str, Any], saga: Saga | None = None
+) -> list[dict[str, Any]]:
+    """The pack's stories that the saga doesn't already have one of the
+    same name."""
     had = {n.name.casefold() for n in saga.neighbours} if saga is not None else set()
     return [
         n
         for n in _held(data, "neighbours")
-        if n.get("kind") == threats.THREAT
-        and str(n.get("name") or "").casefold() not in had
+        if _is_story(n) and str(n.get("name") or "").casefold() not in had
     ]
 
 
@@ -720,12 +728,12 @@ def _stages(record: dict[str, Any]) -> list[Any]:
 def differing_stories(data: dict[str, Any], saga: Saga) -> list[dict[str, Any]]:
     """The pack's stories the saga already has one of the same name of,
     told differently."""
-    held = {n.name.casefold(): n for n in saga.neighbours if n.kind == threats.THREAT}
+    held = {n.name.casefold(): n for n in saga.neighbours if stories.is_story(n)}
     found = []
     for story in _held(data, "neighbours"):
         own = held.get(str(story.get("name") or "").casefold())
         if (
-            story.get("kind") == threats.THREAT
+            _is_story(story)
             and own is not None
             and _stages(story) != _stages(asdict(own))
         ):
@@ -752,9 +760,10 @@ def take_story_fields(data: dict[str, Any], saga: Saga) -> list[DialogField]:
 def _take_stories(saga: Saga, data: dict[str, Any]) -> None:
     """Replace the saga's telling of each story the importer chose."""
     chosen = set(data.get(TAKE_STORIES) or [])
-    for story in _held(data, "neighbours"):
-        if story["id"] not in chosen:
+    for held in _held(data, "neighbours"):
+        if held["id"] not in chosen:
             continue
+        story = moved_threat(held)
         for neighbour in saga.neighbours:
             if neighbour.name == story.get("name") and neighbour.kind == story.get(
                 "kind"
@@ -781,12 +790,12 @@ def story_fields(
             story_key(n["id"], prefix),
             f"Begin: {escape(str(n.get('name') or ''))}",
             "check",
-            not (n.get("details") or {}).get(threats.DORMANT),
+            not (n.get("details") or {}).get(stories.DORMANT),
             hint="Unticked, it comes in dormant: Begin This Story, on its "
             "page, starts it later.",
             show_if=show_if,
         )
-        for n in stories(data, saga)
+        for n in pack_stories(data, saga)
     ]
 
 
@@ -841,8 +850,8 @@ def _begin_stories(saga: Saga, data: dict[str, Any]) -> None:
         if story["id"] not in chosen:
             continue
         for neighbour in saga.neighbours:
-            if neighbour.name == story.get("name") and threats.is_dormant(neighbour):
-                threats.begin(saga, neighbour)
+            if neighbour.name == story.get("name") and stories.is_dormant(neighbour):
+                stories.begin(saga, neighbour)
 
 
 def _dormant(data: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
@@ -852,20 +861,20 @@ def _dormant(data: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
     answered = [
         n
         for n in _held(data, "neighbours")
-        if n.get("kind") == threats.THREAT and story_key(n["id"]) in values
+        if _is_story(n) and story_key(n["id"]) in values
     ]
     asleep = {n["id"] for n in answered if not values[story_key(n["id"])]}
     woken = [
         n["id"]
         for n in answered
-        if n["id"] not in asleep and (n.get("details") or {}).get(threats.DORMANT)
+        if n["id"] not in asleep and (n.get("details") or {}).get(stories.DORMANT)
     ]
     if woken:
         data = {**data, BEGIN_STORIES: woken}
     if not asleep:
         return data
     neighbours = [
-        {**n, "details": {**(n.get("details") or {}), threats.DORMANT: True}}
+        {**n, "details": {**(n.get("details") or {}), stories.DORMANT: True}}
         if n["id"] in asleep
         else n
         for n in _held(data, "neighbours")
@@ -1038,6 +1047,26 @@ def _sections(saga: Saga, data: dict[str, Any]) -> list[dict[str, Any]]:
     return [s for s in data[OVERLAY] if s["tribunal"].strip().casefold() in held]
 
 
+def _moved(change: dict[str, Any]) -> dict[str, Any]:
+    """A change written when stories were threats, as it is to the story
+    now: kind "story", and a details value (and what it was) moved as a
+    threat's details are on load. Any other change comes back as it is."""
+    if change.get("list") != "neighbours" or change.get("kind") != OLD_THREAT:
+        return change
+    moved = {**change, "kind": STORY}
+    if change.get("field") == "details":
+        for key in ("value", "was"):
+            if isinstance(change.get(key), dict):
+                old = {"kind": OLD_THREAT, "details": change[key]}
+                moved[key] = moved_threat(old)["details"]
+    return moved
+
+
+def _changes(section: dict[str, Any]) -> list[dict[str, Any]]:
+    """A section's changes, each as it is to the saga's records now."""
+    return [_moved(change) for change in section["changes"]]
+
+
 def _record(saga: Saga, change: dict[str, Any]) -> Any:
     """The saga's record a change is to, or None."""
     return next(
@@ -1070,7 +1099,7 @@ def overlay_fields(data: dict[str, Any], saga: Saga) -> list[DialogField]:
     check_overlay(data)
     fields = []
     for section in _sections(saga, data):
-        for index, change in enumerate(section["changes"]):
+        for index, change in enumerate(_changes(section)):
             record = _record(saga, change)
             if record is None:
                 continue
@@ -1096,7 +1125,7 @@ def _apply_section(
     `values` (all, with none given). The number of records added."""
     plan = transfer.plan_import(saga, section["pack"])
     transfer.apply(saga, plan)
-    for index, change in enumerate(section["changes"]):
+    for index, change in enumerate(_changes(section)):
         if values is not None and not values.get(change_key(section, index)):
             continue
         record = _record(saga, change)
@@ -1128,7 +1157,7 @@ def _check_section(saga: Saga, section: dict[str, Any], index: int) -> None:
         plan = transfer.plan_import(saga, section["pack"])
     except (KeyError, ValueError) as problem:
         raise ValueError(f"overlay[{index}].pack: {problem}") from None
-    for change in section["changes"]:
+    for change in _changes(section):
         record = _record(saga, change) or next(
             (
                 r

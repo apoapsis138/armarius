@@ -10,7 +10,7 @@ from ars_magica_manager import (
     diaries,
     help_text,
     sections,
-    threats,
+    stories,
     transfer,
     viewing,
 )
@@ -169,6 +169,20 @@ def test_hide_from_the_players_marks_a_whole_list_at_once():
     assert not any(n.known for n in saga.neighbours if n.kind == "lord")
 
 
+def test_hide_from_the_players_can_hide_the_regions_stories():
+    saga = _saga()
+    saga.neighbours.append(
+        Neighbour(id="crown", name="The Hollow Crown", kind="story", known=True)
+    )
+    form = reveal.mark_unknown(saga)
+    assert isinstance(form, Form)
+    [which] = [f for f in form.fields() if f.key == "which"]
+    assert ("Stories", "stories") in which.options
+    form.apply({"which": "stories", "tribunal": None})
+    crown = saga.neighbour("crown")
+    assert crown is not None and not crown.known
+
+
 def test_an_app_written_diary_line_about_an_unknown_record_is_the_storyguides():
     saga = _saga()
     home, grove = saga.covenant("home"), saga.neighbour("grove")
@@ -201,9 +215,10 @@ def test_a_threat_shows_the_players_only_the_stages_come():
     threat = Neighbour(
         id="dark",
         name="The Dark",
-        kind="threat",
+        kind="story",
         details={
-            "moves": "A track",
+            "story_kind": "Threat",
+            "movement": "Along a track",
             "position": 1,
             "stages": [
                 {"title": "Whispers", "at": 1},
@@ -212,14 +227,14 @@ def test_a_threat_shows_the_players_only_the_stages_come():
         },
     )
     saga.neighbours.append(threat)
-    assert [r[0] for r in threats.stages_grid(saga, threat).rows] == [
+    assert [r[0] for r in stories.stages_grid(saga, threat).rows] == [
         "Whispers",
         "The Fall",
     ]
     _as_table(saga)
-    assert [r[0] for r in threats.stages_grid(saga, threat).rows] == ["Whispers"]
-    assert [f.label for f in threats.facts(saga, threat)] == ["Stage reached"]
-    assert threats.clock_text(saga, threat) == ""
+    assert [r[0] for r in stories.stages_grid(saga, threat).rows] == ["Whispers"]
+    assert [f.label for f in stories.facts(saga, threat)] == ["Kind", "Stage reached"]
+    assert stories.clock_text(saga, threat) == ""
 
 
 def test_the_atlas_leaves_unknown_records_off_for_the_table():

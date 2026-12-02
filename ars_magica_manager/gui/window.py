@@ -2521,7 +2521,7 @@ class MainWindow(QMainWindow):
             self.open_covenant(record_id)
         elif action == "create_tribunal":
             self.open_tribunal(record_id)
-        elif action == "create_neighbour":
+        elif action in ("create_neighbour", "create_story"):
             self.open_neighbour(record_id)
         elif action == "create_creature":
             self.open_creature(record_id)

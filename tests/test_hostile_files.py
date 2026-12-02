@@ -75,6 +75,15 @@ def test_a_hostile_link_is_refused_too():
     assert _refused_on_open("hostile").endswith(".covenant_id: not a plain id")
 
 
+def test_a_secret_tied_to_a_story_by_a_hostile_id_is_refused_over_the_network():
+    data = _data()
+    data["characters"][0]["secrets"] = [
+        {"title": "Plot", "text": "", "part_of": ["../../story"]}
+    ]
+    with pytest.raises(ValueError, match=r"part_of: not a plain id"):
+        storage.saga_from_data(data, strict=True)
+
+
 @pytest.mark.parametrize(
     "wanted", ["ash_wand_of_ingrid-1", "session-1a2b3c4d", "mag1", "a" * 200]
 )

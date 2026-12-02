@@ -89,6 +89,7 @@ NEW_ICONS: dict[str, str] = {
     "create_covenant": "covenant",
     "create_tribunal": "tribunal",
     "create_neighbour": "region",
+    "create_story": "story",
     "create_creature": "familiar",
     "create_character": "character",
     "create_laboratory": "laboratory",
