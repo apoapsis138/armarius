@@ -730,6 +730,37 @@ Academe's medicine, first aid is rolled from
 **Take Harm** and **Recovery Roll**, beside Health's Edit buttons, harm the
 character or roll for their wounds now.
 
+## Cast a Ritual
+<!-- help: cast-ritual -->
+
+**Cast a Ritual** is on Known Spells, for a magus who knows a Ritual spell,
+and on their laboratory's A Season's Work. The magus casts it now, and the
+season stays free.
+
+Choose the **Caster** and the **Ritual**. A General Ritual, such as the
+Aegis of the Hearth, can't be cast here yet, since the level a magus knows
+it at can't be set. The **Aura** is the covenant's, to start with. Untick
+**Cast calmly** when the casting is under stress. Choose where the **Vis
+from** comes from: the caster's own, their laboratory's, or the covenant's
+stores. The pawns are drawn from the Form first, then the Technique, at
+most the caster's score in each, and can be changed.
+
+The line under the form gives the Casting Total before the die, the level,
+the botch dice and the pawns. A Ritual always rolls a stress die, with
+botch dice for its vis and the aura, and none for a mastered Ritual cast
+calmly (DE pp. 213, 216). While the saga allows entered dice, **Dice**
+offers I'll roll it, which asks for each die in turn.
+
+**Cast** rolls it and pays for it at once: the vis, the long-term Fatigue
+levels the Ritual table gives, and a wound for any level past
+unconsciousness (DE p. 213). A failure or a botch still
+spends its vis and Fatigue. What a botch does is the storyguide's to
+decide. The casting goes in the Diary.
+
+**At the table.** While a Session is under way, the host rolls the dice and
+the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
+roll** says. See [Table rolls](help:table-rolls).
+
 ## Boost a Spell
 <!-- help: boost-spell -->
 
@@ -2902,7 +2933,8 @@ at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the
 whole saga. The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
-Once shared, a spell stays shared.
+Once shared, a spell stays shared. While the magus knows a Ritual spell,
+**Cast a Ritual** is here too (see [Cast a Ritual](help:cast-ritual)).
 
 The filter bar above the list searches the spells' names and
 descriptions, and offers the same filters as the picker below:

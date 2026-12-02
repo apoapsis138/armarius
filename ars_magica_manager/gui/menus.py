@@ -74,6 +74,7 @@ ICONS: dict[str, str] = {
     "previously_on": "season",
     "lab_text_access": "lab_text",
     "perform_ritual": "magic",
+    "cast_ritual": "magic",
     "research_bonuses": "library",
     "export_saga": "export",
     "export_cult": "export",

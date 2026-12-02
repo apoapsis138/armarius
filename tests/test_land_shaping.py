@@ -403,7 +403,7 @@ def test_a_dazed_magus_is_wounded_past_unconsciousness() -> None:
 
 
 def test_a_cost_all_past_unconsciousness_reads_as_just_the_wound() -> None:
-    note = lw._fatigue(rituals.Cost(0, "medium"))
+    note = rituals.cost_text(rituals.Cost(0, "medium"))
     assert note == "no Fatigue level left to lose, so a Medium wound"
 
 
