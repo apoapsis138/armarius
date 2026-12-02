@@ -13,6 +13,8 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -610,3 +612,31 @@ def test_the_regions_stories_filter_by_kind_and_a_row_opens_its_story() -> None:
     assert table is not None
     table.selectRow(0)
     assert opened == [tale.id]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_kind_chip_clicked_keeps_the_focus_and_opens_no_story() -> None:
+    """Clicking Tale, then Threat, then Tale only filters the Stories: the
+    chips stay, lit in place, and the chip clicked keeps the focus (were the
+    row drawn again, the focus would fall to the table, whose first row
+    would open)."""
+    saga = everything_saga()
+    tale = neighbours.add(saga, "story", "The Miller's Daughter")
+    tale.details = {"story_kind": "Tale"}
+    opened: list[str] = []
+    part = story_list_part(saga, SCRIPTORUM, opened.append, None)
+    part.show()
+    QApplication.processEvents()
+    bar = part.findChild(FilterBar)
+    assert bar is not None
+    chips = {c.text(): c for c in bar.controls[pls.KIND].findChildren(QPushButton)}
+    for words in ("Tale", "Threat", "Tale"):
+        chip = chips[words]
+        QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
+        for _ in range(8):
+            QApplication.processEvents()
+        assert opened == [], words
+        assert QApplication.focusWidget() is chip, words
+        assert chip.isChecked(), words
+        assert [c for c in chips.values() if c.isChecked()] == [chip], words
+    part.close()
