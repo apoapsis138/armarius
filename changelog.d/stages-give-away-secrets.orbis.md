@@ -1,0 +1,1 @@
+**Stages give away Secrets.** A stage's Gives away picks Secrets of the records its story involves, tying each to the story. Recording the stage's outcome offers those not yet revealed, ticked, to reveal on Save, with a line in the troupe's Diary. The players never see what a stage gives away.

@@ -40,6 +40,7 @@ LEAKS = {
     "a link to an unknown record": "LEAK-LINK",
     "a story's stage to come": "LEAK-STAGE",
     "a story's lead": "LEAK-LEAD",
+    "what a stage gives away": "LEAK-GIVES",
     "a season record's line of an unknown character": "LEAK-SEASON",
     "a season record's line of an unknown place's upkeep": "LEAK-UPKEEP",
     # A tie names its story by id, made from the story's name.
@@ -82,6 +83,8 @@ def hidden_saga() -> Saga:
     crown = saga.neighbour("crown")
     assert crown is not None
     crown.details["lead"] = "LEAK-LEAD"
+    # The stage come, which the players read, gives away a Secret.
+    crown.details["stages"][0]["gives_away"] = ["LEAK-GIVES"]
     crown.details["stages"].append(
         {"title": "LEAK-STAGE", "year": 1300, "season": "Winter"}
     )

@@ -45,7 +45,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Required, TypedDict, TypeIs, cast
 
-from . import diaries, references, viewing, world
+from . import diaries, references, revealing, tied_lines, viewing, world
 from .catalog_filters import KIND as KIND_FACET
 from .commands import (
     Choice,
@@ -57,7 +57,7 @@ from .commands import (
     SectionOps,
     notes,
 )
-from .form_spec import DialogField, pairs
+from .form_spec import DialogField, ListEditor, pairs
 from .grids import Grid
 from .markup import escape
 from .models import (
@@ -68,6 +68,7 @@ from .models import (
     Link,
     Neighbour,
     Saga,
+    Secret,
     details_list,
     season_order,
 )
@@ -118,6 +119,15 @@ LEAD = "lead"
 
 #: A stage still to come; its kind's outcomes say what became of it.
 PENDING = "Pending"
+
+#: The Secrets a stage Gives away, by id (Secret.id): Secrets of the
+#: records its story Involves, each tied to the story (Part of) as it is
+#: picked; recording the stage's outcome offers to Reveal them.
+GIVES_AWAY = "gives_away"
+GIVES_AWAY_LABEL = "Gives away"
+#: The stage form's tick to Reveal one given away, by the Secret's id;
+#: read on Save and never kept on the stage.
+REVEAL = "reveal_"
 
 
 @dataclass(frozen=True)
@@ -479,10 +489,11 @@ def tied(neighbour: Neighbour) -> bool:
 class Stage(TypedDict, total=False):
     """A stage of a story: its title, the clues it leaves, what follows
     each of its outcomes in its kind's words, how it came out, and when
-    it comes (a date, or the story's position it is reached at).
-    `chapter` is the form's word on what the troupe did, written as a
-    chapter and never kept on the stage. `reached` marks one that has
-    come, on a seat's copy only (REACHED)."""
+    it comes (a date, or the story's position it is reached at), and the
+    Secrets it Gives away (GIVES_AWAY). `chapter` is the form's word on
+    what the troupe did, written as a chapter and never kept on the
+    stage, as the reveal ticks (REVEAL) aren't. `reached` marks one that
+    has come, on a seat's copy only (REACHED)."""
 
     title: Required[str]
     clues: str
@@ -499,6 +510,7 @@ class Stage(TypedDict, total=False):
     at: int | None
     chapter: str
     reached: bool
+    gives_away: list[str]
 
 
 def stages(neighbour: Neighbour) -> list[Stage]:
@@ -967,6 +979,9 @@ def stage_text(saga: Saga, neighbour: Neighbour, index: int) -> str:
         for key, title in stage_words(neighbour, stage)
         if (words := str(stage.get(key) or "").strip())
     ]
+    if given := held_given(saga, neighbour, stage, viewing.current()):
+        named = ", ".join(revealing.secret_name(r, s) for r, s in given)
+        lines.append(f"[$label]{GIVES_AWAY_LABEL}:[/] {escape(named)}")
     return "\n".join(lines)
 
 
@@ -977,8 +992,125 @@ def outcomes(neighbour: Neighbour, current: str = "") -> tuple[str, ...]:
     return found if not current or current in found else (*found, current)
 
 
+def given_away(stage: Stage) -> list[str]:
+    """The ids of the Secrets `stage` gives away, as saved."""
+    found = stage.get(GIVES_AWAY)
+    if not isinstance(found, list):
+        return []
+    return [i for i in cast(list[object], found) if isinstance(i, str) and i]
+
+
+def givable(
+    saga: Saga, story: Neighbour, viewer: viewing.Viewer
+) -> list[tuple[Any, Secret]]:
+    """The Secrets `viewer` may have a stage of `story` give away, each
+    with its record: those of the records the story Involves that
+    `viewer` runs as storyguide (another storyguide's are never offered)."""
+    return [
+        (record, secret)
+        for record in involved(saga, story)
+        if viewing.holds(viewer, record, saga)
+        for secret in getattr(record, "secrets", ())
+    ]
+
+
+def secret_given(
+    saga: Saga, story: Neighbour, secret_id: str
+) -> tuple[Any, Secret] | None:
+    """The Secret a stage of `story` gives away, with the record keeping
+    it: one Part of the story first (an older save's Secrets are named
+    within their record, so two records could share an id), else any."""
+    found = [
+        (record, secret)
+        for record in tied_lines.keepers(saga)
+        for secret in record.secrets
+        if secret.id == secret_id
+    ]
+    return next((f for f in found if story.id in f[1].part_of), next(iter(found), None))
+
+
+def _gives_away_field(saga: Saga, story: Neighbour, stage: Stage | None) -> DialogField:
+    viewer = viewing.current()
+    # Those it gives away already stay pickable (and can be taken off)
+    # though their record is no longer involved.
+    held = held_given(saga, story, stage, viewer) if stage else []
+    offered = {s.id: (r, s) for r, s in [*givable(saga, story, viewer), *held]}
+
+    def name(secret_id: Any) -> str:
+        found = offered.get(str(secret_id))
+        return revealing.secret_name(*found) if found is not None else str(secret_id)
+
+    def choose(_current: Any = None) -> Choose:
+        return Choose(
+            GIVES_AWAY_LABEL,
+            lambda: [Choice(escape(name(i)), i) for i in offered],
+            Picked,
+            empty="No Secrets to give away: Involve a record and write its "
+            "Secrets first.",
+            kind=PickerKind.RECORD,
+            picker="stage_gives_away",
+        )
+
+    chosen = [i for i in given_away(stage) if i in offered] if stage else []
+    return DialogField(
+        GIVES_AWAY,
+        GIVES_AWAY_LABEL,
+        "picker",
+        chosen,
+        display=lambda picked: "; ".join(name(c) for c in picked or []) or "(none)",
+        items=ListEditor(name, choose, GIVES_AWAY_LABEL),
+        hint="Secrets of the records this story Involves that this stage "
+        "reveals: each becomes a tied line of the story.",
+    )
+
+
+def held_given(
+    saga: Saga, story: Neighbour, stage: Stage, viewer: viewing.Viewer
+) -> list[tuple[Any, Secret]]:
+    """The Secrets `stage` gives away of records `viewer` runs as
+    storyguide, each with its record; another storyguide's are left out."""
+    found = (secret_given(saga, story, i) for i in given_away(stage))
+    return [
+        (record, secret)
+        for record, secret in (f for f in found if f is not None)
+        if viewing.holds(viewer, record, saga)
+    ]
+
+
+def to_reveal(
+    saga: Saga, story: Neighbour, stage: Stage, viewer: viewing.Viewer
+) -> list[tuple[Any, Secret]]:
+    """What recording `stage`'s outcome offers to Reveal: the Secrets it
+    gives away not revealed yet, of records `viewer` runs as storyguide."""
+    return [
+        (record, secret)
+        for record, secret in held_given(saga, story, stage, viewer)
+        if not secret.revealed
+    ]
+
+
+def _reveal_fields(
+    saga: Saga, story: Neighbour, stage: Stage | None
+) -> list[DialogField]:
+    """The ticked list of what the stage gives away, shown once an outcome
+    other than Pending is chosen for a stage still pending."""
+    if stage is None or (stage.get("outcome") or PENDING) != PENDING:
+        return []
+    return [
+        DialogField(
+            f"{REVEAL}{secret.id}",
+            f"Reveal {revealing.secret_name(record, secret)}",
+            "check",
+            True,
+            hint="Revealed on Save, with a line in the troupe's Diary.",
+            show_if=lambda v: (v.get("outcome") or PENDING) != PENDING,
+        )
+        for record, secret in to_reveal(saga, story, stage, viewing.current())
+    ]
+
+
 def stage_fields(
-    _saga: Saga, neighbour: Neighbour, stage: Stage | None
+    saga: Saga, neighbour: Neighbour, stage: Stage | None
 ) -> list[DialogField]:
     s = stage or {}
     found = [
@@ -1012,6 +1144,7 @@ def stage_fields(
         DialogField(key, label, "text", str(s.get(key) or ""))
         for key, label in _words(neighbour, stage)
     ]
+    found.append(_gives_away_field(saga, neighbour, stage))
     outcome = s.get("outcome") or PENDING
     found += [
         DialogField(
@@ -1027,6 +1160,7 @@ def stage_fields(
             else "Pending waits for you; the others say it came or was kept "
             "from coming.",
         ),
+        *_reveal_fields(saga, neighbour, stage),
         DialogField(
             "chapter",
             "What the troupe did",
@@ -1052,11 +1186,60 @@ def consequence(neighbour: Neighbour, outcome: str) -> str | None:
     return None
 
 
+def _give_away(
+    saga: Saga,
+    story: Neighbour,
+    stage: Stage,
+    was: list[str],
+    offered: dict[str, tuple[Any, Secret]],
+) -> None:
+    """After the stage form: its Gives away as picked, keeping those it
+    held that the reader doesn't run (another storyguide's); each picked
+    Secret is tied to the story, the one the form offered first."""
+    viewer = viewing.current()
+    picked = given_away(stage)
+    kept = [
+        i
+        for i in was
+        if (found := secret_given(saga, story, i)) is not None
+        and not viewing.holds(viewer, found[0], saga)
+    ]
+    every = list(dict.fromkeys([*picked, *kept]))
+    if every:
+        stage[GIVES_AWAY] = every
+    else:
+        stage.pop(GIVES_AWAY, None)
+    for secret_id in picked:
+        found = offered.get(secret_id) or secret_given(saga, story, secret_id)
+        if found is not None and story.id not in found[1].part_of:
+            found[1].part_of.append(story.id)
+
+
+def _reveal_ticked(saga: Saga, story: Neighbour, stage: Stage) -> None:
+    """After the stage form: Reveal each Secret ticked in its reveal list
+    that it still gives away (each its own record's Reveal, Diary line
+    and all), once an outcome other than Pending is recorded; the ticks
+    themselves are never kept."""
+    keys = [k for k in stage if k.startswith(REVEAL)]
+    ticked = {k.removeprefix(REVEAL) for k in keys if stage.get(k)}
+    for key in keys:
+        stage.pop(key, None)
+    if (stage.get("outcome") or PENDING) == PENDING:
+        return
+    for record, secret in to_reveal(saga, story, stage, viewing.current()):
+        if secret.id in ticked:
+            revealing.set_revealed(saga, record, secret, True)
+
+
 def stage_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:
     before = {id(s): s.get("outcome") or PENDING for s in stages(neighbour)}
+    given = {id(s): given_away(s) for s in stages(neighbour)}
+    offered = {s.id: (r, s) for r, s in givable(saga, neighbour, viewing.current())}
 
     def after() -> None:
         for stage in stages(neighbour):
+            _give_away(saga, neighbour, stage, given.get(id(stage), []), offered)
+            _reveal_ticked(saga, neighbour, stage)
             words = (stage.pop("chapter", "") or "").strip()
             if words:
                 write_chapter(

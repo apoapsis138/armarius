@@ -1598,7 +1598,9 @@ its start until it's told.
 5. **Tie its lines.** What the players don't know yet lives in the
    Secrets of the records it touches. Choose the story in each Secret's
    **Part of**, and the story's [Tied lines](help:tied-lines) gather
-   them, by record. **Reveal** one there when the troupe learns it.
+   them, by record. **Reveal** one there when the troupe learns it. Or
+   pick it in a stage's **Gives away**: recording that stage's outcome
+   offers it, ticked, to reveal.
 6. **Take it up.** Each time the troupe plays some of it, **Take Up the
    Tale** writes a chapter with the season, and what was done, met or
    avoided (see [Take Up the Tale](help:take-up-tale)), in the story's

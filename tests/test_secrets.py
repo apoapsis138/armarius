@@ -238,6 +238,47 @@ def test_split_keeps_the_stories_each_part_is_part_of():
     assert record.secrets[0].part_of is not record.secrets[1].part_of
 
 
+def test_a_secret_deleted_or_split_is_dropped_from_or_kept_by_a_stage() -> None:
+    saga = everything_saga()
+    gottfried = saga.neighbour("gottfried")
+    assert gottfried is not None
+    gottfried.secrets = [
+        Secret("Debt", "In debt.", id="debt"),
+        Secret("Heir", "One.\n\nTwo.", id="heir"),
+    ]
+    stage = {"title": "Beat", "gives_away": ["debt", "heir"]}
+    saga.neighbours.append(
+        Neighbour(id="tale", name="Tale", kind="story", details={"stages": [stage]})
+    )
+    section = neighbour_forms.neighbour_ops(saga, gottfried)[SECRETS_SECTION]
+    assert section.remove is not None
+    step = section.remove(0)
+    assert isinstance(step, Confirm)
+    step.apply()
+    assert stage["gives_away"] == ["heir"]
+    # Split by Paragraph: the first part is still the Secret given away.
+    split = secret_forms.split(gottfried, 0)
+    assert isinstance(split, Confirm)
+    split.apply()
+    assert gottfried.secrets[0].id == "heir" and gottfried.secrets[1].id != "heir"
+
+
+def test_delete_takes_the_secret_chosen_though_another_has_its_words() -> None:
+    saga = everything_saga()
+    gottfried = saga.neighbour("gottfried")
+    assert gottfried is not None
+    gottfried.secrets = [
+        Secret("Debt", "Same.", id="a"),
+        Secret("Debt", "Same.", id="b"),
+    ]
+    section = neighbour_forms.neighbour_ops(saga, gottfried)[SECRETS_SECTION]
+    assert section.remove is not None
+    step = section.remove(1)
+    assert isinstance(step, Confirm)
+    step.apply()
+    assert [s.id for s in gottfried.secrets] == ["a"]
+
+
 def test_the_storyguides_list_says_whether_each_is_revealed_in_words():
     record = Neighbour(
         id="n",

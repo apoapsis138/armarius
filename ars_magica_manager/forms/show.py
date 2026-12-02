@@ -24,6 +24,7 @@ from .. import (
     print_handouts,
     record_links,
     references,
+    revealing,
     scene_aura,
     show_copy,
     shows,
@@ -189,7 +190,7 @@ def _also_reveal(saga: Saga, ref: references.Ref, rows: tuple[int, ...]) -> None
     if viewing.can_be_unknown(record):
         reveal.set_known(saga, record, True)
     for row in rows:
-        reveal.set_revealed(saga, record, record.secrets[row], True)
+        revealing.set_revealed(saga, record, record.secrets[row], True)
 
 
 def _key_of(preset: Showable | None) -> str:

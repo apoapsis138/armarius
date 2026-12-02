@@ -121,6 +121,8 @@ PICTURES = "pictures"
 PICTURE_FOLDERS: tuple[str, ...] = (PORTRAITS, MAPS, HANDOUTS)
 #: The saga's Scenes library (scenes.py).
 SCENES = "scenes"
+#: A record's Secret, by its id (Secret.id): it goes with its record.
+SECRETS = "secrets"
 #: What a Scene's actors may be, as "kind:id": who can rule a neighbour
 #: (references.RULER_KINDS, which sits a layer above; a test keeps the
 #: two the same).
@@ -339,11 +341,17 @@ def _row_slots(rows: list[Any], key: str) -> list[Slot]:
     def take(row: dict[str, Any]) -> Callable[[], None]:
         return lambda: rows.__setitem__(slice(None), [r for r in rows if r is not row])
 
-    return [
-        Slot(row[key], put(row), take(row), alone=False)
-        for row in rows
-        if isinstance(row, dict) and isinstance(row.get(key), str) and row[key]
-    ]
+    found: list[Slot] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        value = row.get(key)
+        if isinstance(value, list):
+            # A row naming several (a stage's Secrets): each goes alone.
+            found += _list_slots(value)
+        elif isinstance(value, str) and value:
+            found.append(Slot(value, put(row), take(row), alone=False))
+    return found
 
 
 def _f(name: str, *kinds: str, noun: str | tuple[str, str], **how: Any) -> LinkField:
@@ -577,6 +585,15 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             prefixed=True,
             within="roster",
             row_key="who",
+        ),
+        # The Secrets a story's stage Gives away (stories.GIVES_AWAY).
+        _f(
+            "details",
+            SECRETS,
+            noun=("Secret a stage gives away", "Secrets stages give away"),
+            on_delete=DROP,
+            within="stages",
+            row_key="gives_away",
         ),
     ),
     Creature: (_place("creature", "creatures"), _storyguide("creature", "creatures")),
@@ -1054,11 +1071,20 @@ Delete = Callable[[Saga, Any], list[Change]]
 def forget(saga: Saga, kind: str, *records: Any) -> list[Change]:
     """Once `records` (of `kind`) are taken out of the saga: every value
     that names one is dropped, cleared or turned into its name, as LINKS
-    says; history stays. One walk of the saga, however many. Returns
-    what it changed."""
+    says; history stays. One walk of the saga, however many, and one
+    more for the records' Secrets, which go with them. Returns what it
+    changed."""
     names = {r.id: getattr(r, "name", "") for r in records if r.id}
     if not names:
         return []
+    changes = _forget(saga, kind, names)
+    secrets = [s for r in records for s in getattr(r, "secrets", None) or ()]
+    if secrets and kind != SECRETS:
+        changes += forget(saga, SECRETS, *secrets)
+    return changes
+
+
+def _forget(saga: Saga, kind: str, names: dict[str, str]) -> list[Change]:
     todo = list(_naming(saga, kind, set(names)))
     dropped: list[Any] = []
     changes: list[Change] = []
