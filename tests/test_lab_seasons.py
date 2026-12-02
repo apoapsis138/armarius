@@ -7,6 +7,7 @@ import random
 from support import strip_markup
 
 from ars_magica_manager import seasons
+from ars_magica_manager import spells as spl
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -23,7 +24,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import activities as rules
-from ars_magica_manager.rules import lab_seasons
+from ars_magica_manager.rules import general_spells, lab_seasons
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from ars_magica_manager.seasons import pairs
 
@@ -525,7 +526,27 @@ def test_a_general_spell_known_at_no_level_cant_be_taught():
     seasons.set_plan(saga, plan)
     pairs.make_pairs(saga, saga.character("m"), plan)
     found, _ = _work(saga, plan)
-    assert found == ["Valeria knows Flame Ward at no recorded level: set it first."]
+    assert found == [general_spells.not_set_reason("Flame Ward", "Valeria")]
+
+
+def test_a_general_spell_is_taught_once_the_teacher_has_set_its_level():
+    saga = _saga()
+    teacher = _teacher(saga)
+    saga.spells.append(Spell("gen", "Flame Ward", "Creo", "Ignem"))
+    teacher.spells_known.append(KnownSpell("gen"))
+    known = spl.set_known_level(saga, teacher, teacher.spells_known[-1], 5)
+    teacher.spells_known[-1] = known
+    plan = _plan(
+        activity=lab_seasons.TAUGHT_SPELLS,
+        teacher_id="t",
+        taught_spell_ids=[known.spell_id],
+    )
+    seasons.set_plan(saga, plan)
+    pairs.make_pairs(saga, saga.character("m"), plan)
+    found, work = _work(saga, plan)
+    assert found == [] and work.level == 5
+    seasons.apply(saga, seasons.resolve(saga, random.Random(1)))
+    assert known.spell_id in {k.spell_id for k in saga.character("m").spells_known}
 
 
 def test_a_focus_that_records_its_arts_applies_by_them():

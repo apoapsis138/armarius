@@ -790,7 +790,8 @@ laboratory's raw vis, the magus's own, or the covenant's vis stores.
   be used. Each magus who learns from it gets a version of their own at
   that level, even from the same text (DE p. 226), named "Lab Text: ..."
   as its source, and the Lab Text they write teaches that version. A
-  teacher who knows a General spell at no recorded level can't teach it.
+  teacher who knows a General spell at no level sets its level on Known
+  Spells (Edit) before teaching it.
 - **Learn spells from a teacher** asks for the **Teacher**, any other magus
   who knows spells, and the **Spells taught**, of any Techniques and Forms.
   Scheduling plans the teacher's season as Teach. Every spell is learned in

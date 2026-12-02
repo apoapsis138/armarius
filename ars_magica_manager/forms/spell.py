@@ -210,6 +210,33 @@ def spell_effects_fields(
     return [experimental_effects.effects_field(spell.experimental_effects, spell.name)]
 
 
+def general_level_fields(spell: Spell | None) -> list[DialogField]:
+    """A General spell known at no level: the level to know it at, which
+    makes the character's own version (spells.set_known_level)."""
+    if spell is None or spell.level is not None:
+        return []
+    return [
+        DialogField(
+            "level",
+            "Level",
+            "optint",
+            None,
+            placeholder="e.g. 15",
+            hint="The level of the version they know: any level, usually a "
+            "multiple of 5 (DE p. 313). Once set it can't change; another "
+            "level is another spell (DE p. 314).",
+        )
+    ]
+
+
+def general_level_problem(values: dict[str, Any]) -> str | None:
+    """Why the level given can't be saved (None: it can)."""
+    level = values.get("level")
+    if level is not None and level < 1:
+        return "A General spell's level is 1 or more."
+    return None
+
+
 def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
     """Add, Edit (its Mastery) and Delete for the magus's Known Spells."""
     known = character.spells_known
@@ -249,15 +276,21 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
                 experimental_effects.keep(spell, values)
             if values.get("shared") and spell in character.invented_spells:
                 spl.share_invented_spell(saga, character, spell)
+            if values.get("level") is not None:
+                known[index] = spl.set_known_level(
+                    saga, character, known[index], values["level"]
+                )
 
         return Form(
             mastery_title(name),
             lambda: (
-                mastery_fields(existing)
+                general_level_fields(spell)
+                + mastery_fields(existing)
                 + spell_effects_fields(saga, character, spell)
                 + shared_fields(saga, character, spell)
             ),
             apply,
+            validate=general_level_problem,
         )
 
     return SectionOps(

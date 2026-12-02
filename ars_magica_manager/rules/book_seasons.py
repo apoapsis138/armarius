@@ -49,7 +49,7 @@ from ..models import (
     Saga,
     SeasonPlan,
 )
-from . import effects, lab_stats, library, options, scholarship
+from . import effects, general_spells, lab_stats, library, options, scholarship
 from .rounding import round_down, round_up
 from .scores import ability_level, character_source
 from .study import after_distraction, supernatural_ability
@@ -708,7 +708,9 @@ def _write_tablet(
             f"Casting Tablets are written only for a mastered spell: "
             f"{character.name} has no Mastery in {spell.name}."
         ], None
-    level = max(1, spell.level or 0)
+    if spell.level is None:
+        return [general_spells.not_set_reason(spell.name)], None
+    level = max(1, spell.level)
     copies = round_down(20 * latin / level)
     if copies <= 0:
         return [
@@ -747,12 +749,18 @@ def _lab_texts(
         if budget <= 0:
             return ["Rewriting Lab Texts needs Latin."], None
         done: list[str] = []
+        unset: list[Book] = []
         for book in sorted(mine, key=lambda b: (b.year_published or 0, b.name)):
+            if general_spells.text_at_no_level(book, saga):
+                unset.append(book)  # no level to rewrite at until it is set
+                continue
             level = text_level(book, saga)
             if level > budget:
                 break
             budget -= level
             done.append(book.id)
+        if not done and unset:
+            return [general_spells.text_not_set_reason(unset[0].name)], None
         if not done:
             return [
                 f"Latin x 20 = {20 * latin} levels a season: not enough for the "
@@ -773,6 +781,8 @@ def _lab_texts(
                 f"{character.name} must decode it first (or have it rewritten "
                 "for general use)."
             ], None
+        if general_spells.text_at_no_level(book, saga):
+            return [general_spells.text_not_set_reason(book.name)], None
         scribe = ability_level(character, "Profession: Scribe") + texts_bonus(
             saga, character, plan
         )

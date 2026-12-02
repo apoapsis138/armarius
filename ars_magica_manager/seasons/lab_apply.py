@@ -1544,25 +1544,7 @@ def _clean_copy(saga: Saga, magus: Character, flawed: Spell) -> Spell:
     """A new spell of the magus's own recreating `flawed` without its
     experimental effects. A Range, Duration or Target an effect changed
     stays as it now is, for the troupe to set back on the spell."""
-    return _own_copy(saga, magus, flawed, "Invented")
-
-
-def _own_copy(saga: Saga, magus: Character, model: Spell, source: str) -> Spell:
-    """A new spell of the magus's own, as `model` is, from `source`."""
-    spell = spl.add_invented_spell(saga, magus, model.name, model.technique, model.form)
-    for attribute in (
-        "level",
-        "description",
-        "range",
-        "duration",
-        "target",
-        "ritual",
-        "base_level",
-    ):
-        setattr(spell, attribute, getattr(model, attribute))
-    spell.requisites = list(model.requisites)
-    spell.source = source
-    return spell
+    return spl.own_copy(saga, magus, flawed, "Invented")
 
 
 def _learned(saga: Saga, magus: Character, spell: Spell) -> Spell:
@@ -1570,7 +1552,7 @@ def _learned(saga: Saga, magus: Character, spell: Spell) -> Spell:
     spell's version is a spell of his own at the text's level, apart from
     any other magus's (DE pp. 226, 313); any other is the text's spell."""
     if lab_seasons.general_version(saga, spell):
-        return _own_copy(saga, magus, spell, spell.source)
+        return spl.own_copy(saga, magus, spell, spell.source)
     return spell
 
 

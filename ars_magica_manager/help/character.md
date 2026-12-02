@@ -2949,6 +2949,16 @@ column marks it, with ✓ once shared and "Not yet" before.
 Once shared, a spell stays shared. While the magus knows a Ritual spell,
 **Cast a Ritual** is here too (see [Cast a Ritual](help:cast-ritual)).
 
+A General spell is known at the level of the version learnt: any level,
+usually a multiple of 5 (DE p. 313). One added straight from the catalog
+has no level yet, and its Level column says "level not set". Its **Edit**
+form then has a **Level**: setting it makes the magus's own version,
+named with its level, such as "Aegis of the Hearth (15)", and keeps the
+Mastery with it. The level can't change once set, since another level is
+another spell (DE p. 314): add the General spell again for a second one.
+Until it's set, the spell can't be cast in a fight, taught, or written
+as a Casting Tablet; each says to set its level first.
+
 The filter bar above the list searches the spells' names and
 descriptions, and offers the same filters as the picker below:
 **Technique**, **Form**, **Level**, **Type** and **Book**.

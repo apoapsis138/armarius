@@ -70,6 +70,7 @@ from . import (
     combat_groups,
     derived,
     dice,
+    general_spells,
     group_morale,
     magic_combat,
     options,
@@ -1355,8 +1356,15 @@ def spells_of(saga: Saga, character: Character | None) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for known in character.spells_known:
         spell = catalog.find_spell(saga, known.spell_id)
-        if spell is not None:
-            found.append((f"{spell.name} ({spell.level})", spell.id))
+        if spell is None:
+            continue
+        if general_spells.at_no_level(spell):
+            label = f"{spell.name} ({general_spells.LEVEL_NOT_SET})"
+        elif spell.name.endswith(f"({spell.level})"):
+            label = spell.name  # a General spell's version, named with it
+        else:
+            label = f"{spell.name} ({spell.level})"
+        found.append((label, spell.id))
     return found
 
 
@@ -1671,6 +1679,12 @@ def spell_odds(
         if named is not None and named.harmless and blow.damage is not None
         else ""
     )
+    # A General spell is cast only at the level known (DE p. 314).
+    unset = (
+        general_spells.not_set_reason(spell.name)
+        if spell is not None and general_spells.at_no_level(spell)
+        else ""
+    )
     precise = abilities.get(casting.PRECISE_CASTING, 0)
     return MagicOdds(
         name,
@@ -1692,7 +1706,8 @@ def spell_odds(
         aim_botch_dice=magic_combat.aim_botch_dice(precise),
         mastery=known.mastery_score if known else 0,
         penetration_breakdown=pierce,
-        blocked=harmless
+        blocked=unset
+        or harmless
         or _out_of_reach(
             fight,
             who,
