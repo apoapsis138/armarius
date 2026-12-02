@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QToolTip, QVBoxLayout, QWidg
 from ars_magica_manager import references
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.figures import linked_value
+from ars_magica_manager.gui.style.pieces import own_sheet
 from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.themes import PALETTES, Palette
 
@@ -55,13 +56,16 @@ def test_a_record_links_tooltip_is_on_the_themes_paper(
 ) -> None:
     before = app.styleSheet()
     app.setStyleSheet(style_sheet(p, "EB Garamond"))
+    # The page's own sheet reaches its children's tooltips too, as the
+    # Inspector's scroll area's did.
+    page = QWidget()
+    page.setStyleSheet(own_sheet("background:transparent"))
     try:
         fact = references.Fact(
             "Started",
             "Spring 1220, in Dammärstein's Diary",
-            refs=(references.Ref("character", "c1", "Dammärstein"),),
+            refs=(references.Ref("characters", "c1", "Dammärstein"),),
         )
-        page = QWidget()
         column = QVBoxLayout(page)
         link = linked_value(fact, p, lambda _ref: None)
         column.addWidget(link)
@@ -75,4 +79,6 @@ def test_a_record_links_tooltip_is_on_the_themes_paper(
         )
     finally:
         QToolTip.hideText()
+        page.close()
+        page.deleteLater()
         app.setStyleSheet(before)

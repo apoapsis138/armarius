@@ -10,52 +10,71 @@ written with its own selectors."""
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 GUI = Path(__file__).resolve().parent.parent / "ars_magica_manager" / "gui"
 
 
+#: The calls that build a scoped sheet: the helper, the theme's whole sheet
+#: (application-wide), and a change to a widget's sheet already set.
+SHEET_BUILDERS = {"own_sheet", "style_sheet", "replace"}
+
+#: A universal rule (`* {`), which reaches a tooltip as bare declarations
+#: do; own_sheet's `*:!window {` doesn't.
+UNIVERSAL = re.compile(r"(?:^|[\s}])\*\s*\{")
+
+
 def _literal_text(node: ast.expr) -> str | None:
-    """The literal text of a sheet built from strings and f-strings, joined;
-    None when some part isn't a literal (a call, a name)."""
+    """The literal text of a sheet built from strings, f-strings and other
+    sheets' calls, joined; None when some part's text can't be known (a
+    name, an f-string of nothing but values, another call)."""
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.JoinedStr):
-        return "".join(
-            str(part.value) for part in node.values if isinstance(part, ast.Constant)
-        )
+        parts = [str(v.value) for v in node.values if isinstance(v, ast.Constant)]
+        return "".join(parts) if parts else None
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
         left, right = _literal_text(node.left), _literal_text(node.right)
         if left is None and right is None:
             return None
         return (left or "") + (right or "")
-    if isinstance(node, ast.IfExp):
-        body, orelse = _literal_text(node.body), _literal_text(node.orelse)
-        if body is None or orelse is None:
-            return None
-        return body + orelse
+    if isinstance(node, ast.Call) and _is_builder(node):
+        return ""
     return None
 
 
+def _is_builder(call: ast.Call) -> bool:
+    func = call.func
+    name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
+    return name in SHEET_BUILDERS
+
+
+def _is_bare(sheet: ast.expr) -> bool:
+    """Whether `sheet` may reach a tooltip: declarations with no selector,
+    a universal rule, or a value whose text can't be checked."""
+    if isinstance(sheet, ast.IfExp):
+        return _is_bare(sheet.body) or _is_bare(sheet.orelse)
+    if isinstance(sheet, ast.Call):
+        return not _is_builder(sheet)
+    text = _literal_text(sheet)
+    if text is None:
+        return True
+    no_selector = bool(text.strip()) and "{" not in text
+    return no_selector or bool(UNIVERSAL.search(text))
+
+
 def _bare_sheets(source: str) -> list[int]:
-    """The lines of `setStyleSheet` calls whose sheet has no selector: a
-    literal with declarations but no `{`, or a name holding one."""
-    lines = []
-    for node in ast.walk(ast.parse(source)):
-        if not (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "setStyleSheet"
-            and node.args
-        ):
-            continue
-        sheet = node.args[0]
-        if isinstance(sheet, ast.Call):
-            continue  # own_sheet(...), style_sheet(...), a .replace on a sheet
-        text = _literal_text(sheet)
-        if text is None or (text.strip() and "{" not in text):
-            lines.append(node.lineno)
-    return lines
+    """The lines of `setStyleSheet` calls whose sheet may reach a tooltip."""
+    return [
+        node.lineno
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "setStyleSheet"
+        and node.args
+        and _is_bare(node.args[0])
+    ]
 
 
 def test_the_scan_tells_a_bare_sheet_from_a_scoped_one() -> None:
@@ -67,6 +86,16 @@ def test_the_scan_tells_a_bare_sheet_from_a_scoped_one() -> None:
     assert _bare_sheets('w.setStyleSheet("QLabel { color:red }")') == []
     assert _bare_sheets('w.setStyleSheet(f"QFrame#card {{ border:{b} }}")') == []
     assert _bare_sheets('w.setStyleSheet("")') == []
+    assert _bare_sheets('w.setStyleSheet(f"{rules}")') == [1]
+    assert _bare_sheets("w.setStyleSheet(bare_rules(p))") == [1]
+    assert _bare_sheets('w.setStyleSheet("color:red".strip())') == [1]
+    assert _bare_sheets('w.setStyleSheet("color:red" if a else "QLabel#x { }")') == [1]
+    # A universal rule reaches the tooltip as bare declarations do.
+    assert _bare_sheets('w.setStyleSheet("* { color:red }")') == [1]
+    assert _bare_sheets('w.setStyleSheet("QLabel#x { } * { color:red }")') == [1]
+    assert _bare_sheets("w.setStyleSheet(style_sheet(p, serif))") == []
+    assert _bare_sheets("w.setStyleSheet(self.styleSheet().replace(a, b))") == []
+    assert _bare_sheets('w.setStyleSheet("" if a else f"QLabel#x {{ }}")') == []
 
 
 def test_every_widget_sheet_is_scoped() -> None:
