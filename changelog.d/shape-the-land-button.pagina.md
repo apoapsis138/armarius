@@ -1,0 +1,1 @@
+**Shape the Land in the desktop app.** The covenant's Sources of Income, on its Treasury, now has a Shape the Land button while Transforming Mythic Europe is in play, so a land project can be planned. Before, nothing in the desktop app offered it.

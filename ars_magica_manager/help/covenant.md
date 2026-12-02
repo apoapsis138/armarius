@@ -1673,7 +1673,7 @@ aren't money.
 <!-- help: section-eco-land -->
 
 The covenant's works of shaping the land (Transforming Mythic Europe pp.
-53-77), as More's Shape the Land on Sources of Income plans them. Each
+53-77), as Shape the Land on Sources of Income plans them. Each
 project shows its Rituals in order, ticked (✔) once a magus's Shape the
 Land season has cast it, and the manors settled on its new land.
 The section shows once a project is planned.
@@ -1696,6 +1696,9 @@ beside the section's title, records the story that ended it: the year,
 and what settled it. Income comes back at once, Standing says when it's
 secured through, and the Diary records it. When that year passes, the
 mark returns.
+**Shape the Land**, beside the section's title while Transforming
+Mythic Europe is in play, plans an island raised by magic (see
+[Shape the Land](help:land-shaping)).
 **Improve**, beside the section's title, applies one year's Income
 Modification to the source last clicked.
 Pick an effect, see the projected income, and confirm to set the new
@@ -2264,8 +2267,9 @@ enchanted item, laboratory and specialist.
 ## Shape the Land
 <!-- help: land-shaping -->
 
-More's Shape the Land, on a covenant's Income, plans an island raised
-from the sea by magic. It's made the way Transforming Mythic Europe's
+**Shape the Land**, beside the covenant's Sources of Income on its
+Treasury while Transforming Mythic Europe is in play, plans an island
+raised from the sea by magic. It's made the way Transforming Mythic Europe's
 Island of the Magicians is (TME pp. 54-77). Once the island stands, it
 settles manors on it.
 
@@ -2316,11 +2320,27 @@ or more leaves a preternatural tether for an aura of (level - 40) / 10
 (RoP: Magic p. 10). Otherwise an aura needs natural beauty, ancient
 structures (1 a century) or magical beings (TME pp. 64-67).
 
-The Rituals are cast in a season of **Shape the land**. A Ritual cast on
-a total of its level or more costs one long-term Fatigue level. It still
-works down to 10 below its level, for two or three (DE p. 213). Once the
-wall and fill are cast, Shape the Land offers **Settle** for the project.
-It adds so many manors of new land, held as allods, to the covenant's
+The Rituals are cast in a season of **Shape the land**, in order, while
+the vis lasts. Each draws its vis Form first, then Technique, at most
+the magus's score in each Art. The Casting Total is the Casting Score +
+Artes Liberales + Philosophiae + a stress die, in the covenant's aura,
+with a botch die for each pawn of vis (DE pp. 213, 216).
+
+A Ritual cast on a total of its level or more costs one long-term
+Fatigue level. It still works down to 10 below its level, for two or
+three. A failure costs four or five, and a botch never casts: it counts
+as a total of 0 for its Fatigue (DE p. 213). The season takes the
+Fatigue from the magus. They rest it away before the next Ritual, one
+level a night (DE p. 404), so each later Ritual is cast rested, and the
+season's end finds them rested too. Fatigue past unconsciousness is a
+wound, which heals as any wound does, and its penalty counts against the
+Rituals after it:
+one level more a Light Wound, two Medium, three Heavy, four
+Incapacitating (DE p. 213). A botch or a failure spends its vis and
+Fatigue and stops the season's casting.
+
+Once the wall and fill are cast, Shape the Land offers **Settle** for
+the project. It adds so many manors of new land, held as allods, to the covenant's
 Manors.
 
 # Arms

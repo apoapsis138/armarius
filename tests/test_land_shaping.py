@@ -33,9 +33,11 @@ from ars_magica_manager.models.land_shaping import (
     STONE_FILL,
 )
 from ars_magica_manager.rules import land_shaping as ls
+from ars_magica_manager.rules import rituals
 from ars_magica_manager.rules.season_work import base as season_base
 from ars_magica_manager.rules.season_work import land_shaping as lw
 from ars_magica_manager.rules.xp import art_xp
+from ars_magica_manager.seasons import lab_apply
 
 MILE = ls.PACES_PER_MILE
 
@@ -354,6 +356,85 @@ def test_season_rolls_and_records_progress() -> None:
     whole = [w for w in cast if w.progress == [(LAND_KIND, "Insula", 3, 3)]]
     assert whole
     assert all(sum(w.vis_cost.values()) == 16 for w in whole)
+
+
+class _Dice(random.Random):
+    """A Random whose d10s come out as given, then 5s."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return self.faces.pop(0) if self.faces else 5
+
+
+def _season(
+    saga: Saga, magus: Character, rng: random.Random
+) -> season_base.SupplementWork:
+    plan = _plan()
+    work = season_base.work(saga, magus, plan, rng)
+    lab_apply.apply_supplement(saga, magus, plan, work)
+    return work
+
+
+def test_a_season_of_shaping_takes_its_long_term_fatigue() -> None:
+    # 20 + 20 + 2 + 3 + 5 = 50 against level 30: each Ritual cast for one
+    # long-term level, the magus resting between them (DE pp. 213, 404).
+    magus = _magus(creo=20, terram=20)
+    saga = _saga(magus, LandProject("i", "Insula", grassland=False))
+    work = _season(saga, magus, _Dice())
+    assert work.progress == [(LAND_KIND, "Insula", 3, 3)]
+    assert (magus.fatigue_level, magus.long_term_fatigue) == ("winded", 1)
+    assert "1 long-term Fatigue level(s) lost" in work.notes[0]
+
+
+def test_a_dazed_magus_is_wounded_past_unconsciousness() -> None:
+    # 10 + 10 + 2 + 3 - 5 (Dazed) + 7 = 27 against the wall's 30: two
+    # levels; one left before unconsciousness, so a Light wound (DE p. 213).
+    magus = _magus(creo=10, terram=10)
+    magus.fatigue_level = "dazed"
+    saga = _saga(magus, LandProject("i", "Insula", grassland=False))
+    work = _season(saga, magus, _Dice(7))
+    assert magus.wounds.light == 1
+    # One level lost, the other the wound.
+    assert "1 long-term Fatigue level(s) lost" in work.notes[0]
+    assert "a Light wound" in work.notes[0]
+
+
+def test_a_cost_all_past_unconsciousness_reads_as_just_the_wound() -> None:
+    note = lw._fatigue(rituals.Cost(0, "medium"))
+    assert note == "no Fatigue level left to lose, so a Medium wound"
+
+
+def test_the_preview_says_the_fatigue_is_long_term_and_may_wound() -> None:
+    magus = _magus()
+    saga = _saga(magus, LandProject("i", "Insula", grassland=False))
+    work = season_base.work(saga, magus, _plan(), None)
+    assert "rested away before the next" in work.notes[0]
+    assert "a wound past unconsciousness" in work.notes[0]
+
+
+def test_later_rituals_find_the_magus_rested_but_still_wounded() -> None:
+    # The wall leaves the Dazed magus a Light wound (as above). Rested, the
+    # slope rolls without Dazed's -5 but with the wound's -1: 25 - 1 + 6.
+    magus = _magus(creo=10, terram=10)
+    magus.fatigue_level = "dazed"
+    saga = _saga(magus, LandProject("i", "Insula", grassland=False))
+    work = _season(saga, magus, _Dice(7, 6))
+    assert "): 30, cast" in work.notes[1]
+
+
+def test_a_failed_ritual_still_costs_its_fatigue() -> None:
+    # 2 + 10 + 2 + 3 + 2 = 19 against 30: 11 short, failed for four
+    # levels, and the season's casting stops (DE p. 213).
+    magus = _magus(creo=2, terram=10)
+    magus.raw_vis = {"terram": 30}
+    saga = _saga(magus, LandProject("i", "Insula", grassland=False))
+    work = _season(saga, magus, _Dice(2))
+    assert work.progress == []
+    assert (magus.fatigue_level, magus.long_term_fatigue) == ("dazed", 4)
+    assert "4 long-term Fatigue level(s) lost" in work.notes[-1]
 
 
 def test_cast_count_sums_every_magus_and_resumes() -> None:

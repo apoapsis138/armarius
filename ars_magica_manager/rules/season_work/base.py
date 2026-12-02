@@ -143,6 +143,9 @@ class SupplementWork:
     #: Raw vis the season spends (Art -> pawns), taken from the pool the
     #: plan's `vis_from` names (vis.season_pool).
     vis_cost: dict[str, int] = field(default_factory=dict)
+    #: The long-term Fatigue levels each Ritual the season cast cost its
+    #: caster, in order (rules.rituals.take_season_cost).
+    ritual_fatigue: list[int] = field(default_factory=list)
     #: The Lesser Elixir reinvented with this ingredient (rules.tmre_alchemy).
     elixir_ingredient: ElixirIngredient | None = None
     #: An ordination examination sat this season (rules.clergy), kept on
