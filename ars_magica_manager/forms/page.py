@@ -58,14 +58,7 @@ class Page:
     row: int | None = None
     # -- what only the front-end knows (the desktop sets each action out
     # where it applies) --
-    #: Focus is on the record itself (its tree node or top panel), not on
-    #: one of its sections.
-    on_the_record: bool = True
-    #: Whether whoever is reading may run an action here, when the
-    #: front-end knows better than the seat (a Steward planning
-    #: seasons).
-    may: Callable[[str], bool] | None = None
-    #: What More's Give would give: the chosen row's gift.
+    #: What Give would give: the chosen row's gift.
     gift: Callable[[], giving.Gift | None] | None = None
     #: Whether a device action can act on the chosen device row.
     device_actions: Callable[[str], bool] | None = None
@@ -98,8 +91,6 @@ class Page:
         return self.section
 
     def player_may(self, action: str) -> bool:
-        if self.may is not None:
-            return self.may(action)
         # The storyguide's own window anything; a player seated here
         # (seat.py) what they may do to the record on show.
         return seat.may_act(
@@ -107,7 +98,9 @@ class Page:
         )
 
     def on_record(self) -> bool:
-        return self.on_the_record
+        # The desktop sets each action out where it applies, so every
+        # action asks as if from the record itself.
+        return True
 
     def creation_record(self) -> Character | Covenant | Laboratory | None:
         if self.kind == NodeKind.CHARACTER:

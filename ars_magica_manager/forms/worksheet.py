@@ -1273,9 +1273,7 @@ def choose_ability(saga: Saga, title: str = "Choose an Ability") -> Choose:
     )
 
 
-def specialist_fields(
-    saga: Saga, ability_picker: Callable[[Any], Any] | None = None
-) -> list[DialogField]:
+def specialist_fields(saga: Saga) -> list[DialogField]:
     """Someone bought with Build Points for a new covenant: an NPC defined
     by the Ability they serve with. A teacher costs Communication +
     Teaching + the highest Ability taught; anyone else their score."""
@@ -1295,7 +1293,6 @@ def specialist_fields(
             "picker",
             None,
             placeholder="(choose an Ability)",
-            picker=ability_picker,
             choose=lambda _current: choose_ability(saga),
             display=lambda value: bought_ability(value)[0],
             hint="A teacher: the highest Ability taught.",

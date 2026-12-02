@@ -34,14 +34,11 @@ class DialogField:
     or blank -> None), "select" (one of `options` as (label,
     value) pairs; blank -> None when `allow_blank`; a stored value that isn't
     among them is offered as "... (not in the list)"), "check" (a boolean),
-    "area" (multi-line text, trailing whitespace dropped), "picker" (a button showing `display(value)`
-    that opens the chooser `picker(value)` returns; its result becomes the
-    value; Delete clears it when `allow_blank`) or "info" (read-only text,
-    not returned).
-
-    A "picker" field's chooser comes in two forms: `picker`, a
-    callable, and `choose` or `items`, the same choice as the core's
-    command steps (commands.py), which a front-end draws.
+    "area" (multi-line text, trailing whitespace dropped), "picker" (a
+    button showing `display(value)` that opens its chooser, `choose` or
+    `items`, the core's command steps (commands.py), which the front-end
+    draws; its result becomes the value; Delete clears it when
+    `allow_blank`) or "info" (read-only text, not returned).
     """
 
     key: str
@@ -60,10 +57,7 @@ class DialogField:
     #: re-checked as the user edits. A hidden field is left out of the
     #: result and isn't checked.
     show_if: Callable[[dict[str, Any]], bool] | None = None
-    #: A "picker" field's chooser (a callable giving the new value, or
-    #: None to keep the old one) and how it shows its value on the
-    #: button.
-    picker: Callable[[Any], Any] | None = None
+    #: How a "picker" field shows its value on the button.
     display: Callable[[Any], str] | None = None
     #: Suggested values for other fields when the user changes this one
     #: (the form's current values -> {key: value}; None blanks a
