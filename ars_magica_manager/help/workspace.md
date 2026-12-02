@@ -152,7 +152,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 - A record's **Manage** chapter holds what acts on the record as a whole: Export, Update from a File, Print to PDF, Show on Map and Delete. Show on Map is there for a covenant, laboratory, neighbour or creature on one of the saga's maps (see [The Atlas](help:saga-atlas)).
 - **Advance Season**, the card at the foot of the chapters on the left, shows the present season's medallion and date. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
 - The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds and Reduce motion.
-- The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour or creature, keeps that page on [The Troupe](help:saga-troupe).
+- The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour, story or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
 
@@ -356,7 +356,7 @@ The saga page's first chapter, so the characters you play are a click away rathe
 - **Player Characters**: every character whose Biographical Detail, in their Description chapter, names their **Player**, or who is **Played by** one of the saga's [players](help:players-access). They're grouped by covenant, the troupe's covenants first, then the others, then those who belong to none. Click one to open their sheet. **Print the Troupe**, under the heading, prints every one of them into one PDF, each from a fresh page with a bookmark of their name (see [Printing a record](help:print-record)).
 - **Stewards**: each Player's stewarded characters, and whether each has a plan for the current season. A [Steward](help:players-access) keeps a character with no Player of its own between Sessions. This isn't shown while the saga has no players.
 - **Troupe Covenants**: the covenants the troupe plays, marked ✦ as on The Covenants.
-- **Bookmarked**: anything else you bookmarked, by kind (characters, covenants, laboratories, familiars, Tribunals, neighbours and creatures). A bookmarked page that's a player character or a troupe covenant is shown once, above.
+- **Bookmarked**: anything else you bookmarked, by kind (characters, covenants, laboratories, familiars, Tribunals, neighbours, stories and creatures). Places are among the neighbours; a story gets the card it has in the saga's [Stories](help:saga-stories). A bookmarked page that's a player character or a troupe covenant is shown once, above.
 
 To bookmark a page, open it and click the ribbon at the right of its header, below its buttons. A faint outline becomes a filled ribbon, and clicking it again takes the bookmark out. Bookmarks belong to whoever reads the saga. They're kept on this computer, saga by saga, and aren't saved in the saga file, so another computer, or someone else who opens the same saga, has their own. A bookmarked record that's deleted drops off the chapter.
 
