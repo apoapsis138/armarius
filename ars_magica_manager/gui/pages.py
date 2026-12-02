@@ -1222,6 +1222,11 @@ def _print_troupe_line(
     return line
 
 
+#: The Bookmarked groups drawn two across, as their own chapters draw
+#: them (stories as the Stories chapter does); the rest CARDS_ACROSS.
+_TWO_ACROSS = ("covenant", "laboratory", "tribunal", troupe.STORY_GROUP)
+
+
 def troupe_chapter(
     saga: Saga,
     p: Palette,
@@ -1252,6 +1257,8 @@ def troupe_chapter(
         ),
         "tribunal": lambda r: tribunal_card(saga, r, p, opens["tribunal"]),
         "neighbour": lambda r: neighbour_card(saga, r, p, opens["neighbour"]),
+        # A story is a neighbour record, opened as one.
+        troupe.STORY_GROUP: lambda r: story_card(saga, r, p, opens["neighbour"]),
         "creature": lambda r: creature_card(saga, r, p, opens["creature"]),
     }
 
@@ -1322,12 +1329,12 @@ def troupe_chapter(
     marked = troupe.other_bookmarks(saga)
     count = sum(len(records) for _, records in marked)
     parts.append(chapter_title(f"Bookmarked ({count})", p))
-    for kind, records in marked:
-        parts.append(divider(troupe.KIND_TITLES[kind], p))
+    for group, records in marked:
+        parts.append(divider(troupe.GROUP_TITLES[group], p))
         parts.append(
             card_grid(
-                [cards[kind](r) for r in records],
-                2 if kind in ("covenant", "laboratory", "tribunal") else CARDS_ACROSS,
+                [cards[group](r) for r in records],
+                2 if group in _TWO_ACROSS else CARDS_ACROSS,
             )
         )
     if not marked:

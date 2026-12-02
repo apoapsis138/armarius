@@ -103,6 +103,28 @@ def test_the_ribbon_bookmarks_a_page_into_the_troupe(app):
     assert not any("The Bishop" in _words(c) for c in _troupe_cards(window))
 
 
+def test_a_bookmarked_story_is_a_story_card_under_stories_that_opens_it(app):
+    saga = _saga()
+    saga.neighbours.append(Neighbour(id="tale", name="The Hollow King", kind="story"))
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.show()
+    window.open_neighbour("tale")
+    _ribbon(window).click()
+    window.open_neighbour("n1")
+    _ribbon(window).click()
+    assert troupe.bookmarks(saga.id)[0] == troupe.Bookmark("neighbour", "tale")
+    window.go(window.trail[:2])
+    words = _words(window.page().codex.chapter(0))  # type: ignore[union-attr]
+    assert words.index("Neighbours") < words.index("The Bishop")
+    assert words.index("The Bishop") < words.index("Stories")
+    assert words.index("Stories") < words.index("The Hollow King")
+    [card] = [c for c in _troupe_cards(window) if "The Hollow King" in _words(c)]
+    assert "Tale · Waiting" in _words(card)  # the Stories chapter's card
+    card.clicked()
+    assert window.crumb_names()[-1] == "The Hollow King"
+
+
 def test_every_record_page_has_its_ribbon(app):
     window = _window()
     window.open_covenant("home")

@@ -16,21 +16,33 @@ from dataclasses import dataclass
 from . import settings, viewing, world
 from .models import Character, Covenant, Saga
 from .seasons.defaults import is_player_character
+from .stories import is_story
 
 #: The settings key the bookmarks are kept under:
 #: {saga id: [[kind, id], ...]}.
 BOOKMARKS = "bookmarks"
 
-#: What can be bookmarked, in the order the Bookmarked cards are grouped,
-#: with each group's title.
-KIND_TITLES: dict[str, str] = {
+#: A story is a neighbour record, so a bookmark of one is saved as
+#: "neighbour"; it is grouped apart, under this key (group).
+STORY_GROUP = "story"
+
+#: The Bookmarked groups in the order they are drawn, with their titles:
+#: one for each kind that can be bookmarked, and Stories.
+GROUP_TITLES: dict[str, str] = {
     "character": "Characters",
     "covenant": "Covenants",
     "laboratory": "Laboratories",
     "familiar": "Familiars",
     "tribunal": "Tribunals",
     "neighbour": "Neighbours",
+    STORY_GROUP: "Stories",
     "creature": "Creatures",
+}
+
+#: What can be bookmarked: the kind a bookmark is saved as, with the
+#: title of its group.
+KIND_TITLES: dict[str, str] = {
+    kind: title for kind, title in GROUP_TITLES.items() if kind != STORY_GROUP
 }
 
 
@@ -112,21 +124,27 @@ def record(saga: Saga, mark: Bookmark) -> object | None:
     return getattr(saga, mark.kind)(mark.id)
 
 
+def group(mark: Bookmark, found: object) -> str:
+    """The Bookmarked group (a GROUP_TITLES key) of `found`, the record
+    `mark` names: a story under Stories, anything else under its kind."""
+    return STORY_GROUP if is_story(found) else mark.kind
+
+
 def other_bookmarks(saga: Saga) -> list[tuple[str, list[object]]]:
     """The bookmarked records The Troupe doesn't already show (a player
-    character or a troupe covenant), by kind in KIND_TITLES's order, each
-    group in the order it was bookmarked; a record no longer in the saga
-    is left out."""
+    character or a troupe covenant), by group in GROUP_TITLES's order,
+    each group in the order it was bookmarked; a record no longer in the
+    saga is left out."""
     shown = {Bookmark("covenant", c.id) for c in troupe_covenants(saga)} | {
         Bookmark("character", c.id)
         for _, members in player_characters(saga)
         for c in members
     }
-    marks = [m for m in bookmarks(saga.id) if m not in shown]
-    groups = []
-    for kind in KIND_TITLES:
-        records = [record(saga, m) for m in marks if m.kind == kind]
-        found = [r for r in records if r is not None and viewing.reads(r)]
-        if found:
-            groups.append((kind, found))
-    return groups
+    grouped: dict[str, list[object]] = {key: [] for key in GROUP_TITLES}
+    for mark in bookmarks(saga.id):
+        if mark in shown:
+            continue
+        found = record(saga, mark)
+        if found is not None and viewing.reads(found):
+            grouped[group(mark, found)].append(found)
+    return [(key, records) for key, records in grouped.items() if records]
