@@ -77,8 +77,6 @@ class Page:
     gift: Callable[[], giving.Gift | None] | None = None
     #: Whether a device action can act on the chosen device row.
     device_actions: Callable[[str], bool] | None = None
-    #: False where there is nowhere to send a file (over SSH).
-    sends_files: bool = True
     #: The chosen row of any section's list, when the front-end knows it.
     rows: Callable[[str], int | None] | None = None
 
@@ -148,9 +146,6 @@ class Page:
         if self.kind == NodeKind.CREATURE:
             return self.creature
         return self.creation_record()
-
-    def can_send_files(self) -> bool:
-        return self.sends_files
 
     def chosen_row(self, section: str) -> int | None:
         if self.rows is not None:

@@ -1071,8 +1071,6 @@ Checks never stop an edit. If the saga has **Enforce creation rules strictly** t
 Brings records into the saga from files. Open it from More's **Import** on the saga node.
 
 **You choose:** what to import, then the file. The terminal lists the folders and files of that kind.
-
-In a browser or over SSH, as a storyguide signed in to a hosted saga, the list shows only the host's exports folder and the folders in it, named from there (`exports/...`). Up stops at it, and a path typed outside it is refused. Copy a file into that folder on the host's computer to import it from there.
 <!-- /tui -->
 <!-- gui -->
 Brings records into the saga from files. Open it from **Import** in the saga page's **Saga Management** chapter.
@@ -1138,10 +1136,10 @@ Season plans, season records and lab projects under way stay behind.
 
 **Pictures go too.** An export whose records have pictures on this computer is written as a zip, `.amm.zip`, holding the same file and its pictures, so they reach the other computer. That's a character's portrait, and with Export Saga or a pack, a Tribunal's maps.
 
-Import reads a `.amm.zip` as it reads a `.amm.json`. It copies the maps into the maps folder, keeping one already there, since a map is named by its picture's bytes. Each portrait goes under its character's new name. Only pictures are copied (PNG, JPEG, WebP, BMP or GIF), under plain file names. A picture whose name has a folder or drive in it, or a file that isn't a picture, is left behind, and its record comes in without it. A file sent to a browser is the JSON alone, without its pictures.
+Import reads a `.amm.zip` as it reads a `.amm.json`. It copies the maps into the maps folder, keeping one already there, since a map is named by its picture's bytes. Each portrait goes under its character's new name. Only pictures are copied (PNG, JPEG, WebP, BMP or GIF), under plain file names. A picture whose name has a folder or drive in it, or a file that isn't a picture, is left behind, and its record comes in without it.
 
 <!-- tui -->
-**Export Saga**, in More on the saga node, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. In a browser copy the file downloads instead. Only the storyguide can use it. **Export a Cult** beside it writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**.
+**Export Saga**, in More on the saga node, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. Only the storyguide can use it. **Export a Cult** beside it writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**.
 <!-- /tui -->
 <!-- gui -->
 **Export Saga**, a button in the saga page's **Saga Management**, beside Import, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. **Export a Cult** there writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**.
@@ -1153,7 +1151,7 @@ Import reads a `.amm.zip` as it reads a `.amm.json`. It copies the maps into the
 A content pack is part of a saga's world written to one file, to fill another saga with it or start a new saga from it. It holds Tribunals, covenants, characters, places, neighbours and calendar entries, with their links to one another.
 
 <!-- tui -->
-**Export Pack**, in More on the saga node, writes one. Only the storyguide can use it. In a browser copy the file downloads instead.
+**Export Pack**, in More on the saga node, writes one. Only the storyguide can use it.
 <!-- /tui -->
 <!-- gui -->
 **Export Pack**, a button in the saga page's **Saga Management**, writes one.
@@ -1232,8 +1230,7 @@ familiar's sheet as a Markdown file (`.md`), plain text that any editor,
 wiki or notes app shows with its headings and tables: for your own notes,
 an Obsidian vault, or a message to the troupe.
 <!-- tui -->
-It is in More (`m`) on the record, beside Export. In a browser copy the
-file downloads to your own computer.
+It is in More (`m`) on the record, beside Export.
 <!-- /tui -->
 <!-- gui -->
 It is in the record's **Manage** chapter, beside Print to PDF.
@@ -1354,7 +1351,7 @@ Importing a pack again, or a newer copy of it, leaves every record the saga alre
 Explains what a spell CSV file looks like before you choose one, or saves an example to start from (see [The buttons](help:import-spells-buttons)). The spells imported become the saga's own spells, which you can edit on [Spells](help:tab-content-spells).
 
 <!-- tui -->
-Open it from More's Import on the saga node, then Spells. In a browser or over SSH, the example is saved in the host's exports folder, the one folder the file list there shows.
+Open it from More's Import on the saga node, then Spells.
 <!-- /tui -->
 <!-- gui -->
 Open it from **Import** in the saga page's Saga Management chapter, then Spells.
@@ -1447,19 +1444,11 @@ An open story the troupe left alone becomes a threat of the Region, a story that
 
 Open it from **Host for Players** in the saga page's **Saga Management** chapter. It's the one place you host the saga and manage who joins. It stays open beside the game, so you can keep playing while it's open.
 
-At the top, choose how **players join**:
+Players join with **Remote seats**: each player runs their own Armarius, which connects over the internet through a tunnel you set up yourself, such as Cloudflare Tunnel. See [How to host for Remote seats](help:guide-hosting-internet).
 
-- **Remote seats** (Their own Armarius, over the internet). Each player
-  runs the app, which connects through a tunnel you set up yourself, such
-  as Cloudflare Tunnel. See [How to host for Remote seats](help:guide-hosting-internet).
-- **Browser or terminal** (On your private network). The older way, over
-  Tailscale or ZeroTier. See [How to host for browsers and SSH](help:guide-hosting-local). An
-  address the internet can reach is refused unless you tick **I know this
-  is reachable from the internet**.
+The window says whether the saga is hosted, with **Host** or **Stop Hosting**. Closing the app while the saga is hosted asks first, as it ends every player's connection.
 
-Under it, the window says whether the saga is hosted, with **Host** or **Stop Hosting**. To switch the way players join, stop hosting first. Closing the app while the saga is hosted asks first, as it ends every player's connection.
-
-For Remote seats it also shows the host's **six words**, which you read aloud on your group's call. It has three pages, chosen on the rail at the left: Requests, Seats and Log. The window looks for new requests every few seconds. The title, and Requests on the rail, count those waiting.
+It also shows the host's **six words**, which you read aloud on your group's call. It has three pages, chosen on the rail at the left: Requests, Seats and Log. The window looks for new requests every few seconds. The title, and Requests on the rail, count those waiting.
 
 ### Players
 <!-- help: remote-seats-players; gui -->

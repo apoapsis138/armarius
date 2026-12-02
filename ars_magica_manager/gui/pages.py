@@ -150,9 +150,9 @@ class SagaHooks(TypedDict, total=False):
 #: Saga Management's hosting entries, drawn as one Host for Players row.
 HOSTING_ACTIONS = frozenset({"host_saga", "stop_hosting"})
 HOSTING_NOTE = (
-    "Let the players join the saga: with Armarius on their own computers, over "
-    "the internet (Remote seats), or in a browser on your private network. "
-    "Issue their invites and manage their seats there."
+    "Let the players join the saga with Armarius on their own computers, over "
+    "the internet (Remote seats). Issue their invites and manage their seats "
+    "there."
 )
 
 

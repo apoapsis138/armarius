@@ -24,11 +24,6 @@ parts that face other people are the ones that matter most:
 - **Remote seats**: players and storyguides joining a saga from their own
   copy of Armarius over the internet. Its threat model is
   [docs/threat-model-remote-seats.md](docs/threat-model-remote-seats.md).
-- **Hosting for browsers and SSH**: a saga served to players' browsers or
-  terminals. It is meant only for a private, encrypting network (Tailscale,
-  ZeroTier or a trusted home network), never a public address; its threat
-  model, with the risks accepted and the guards not yet built, is
-  [docs/threat-model-browser-and-ssh-hosting.md](docs/threat-model-browser-and-ssh-hosting.md).
 - **Files coming in**: saga files, exports, content packs, supplements
   and Mystery Cult files from someone else, which are shape-checked as
   they load, and a saga is checked again before it is saved. Every id in

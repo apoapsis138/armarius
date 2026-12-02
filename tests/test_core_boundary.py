@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent / PACKAGE
 #: Each front-end package, with the UI libraries (and the libraries only
 #: that front-end uses) that it alone may import.
 FRONT_ENDS = {
-    "tui": frozenset({"textual", "textual_serve", "rich", "asyncssh"}),
+    "tui": frozenset({"textual", "rich"}),
     "gui": frozenset({"PySide6", "shiboken6"}),
 }
 UI_LIBRARIES = frozenset().union(*FRONT_ENDS.values())

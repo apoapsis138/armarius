@@ -36,13 +36,6 @@ the extracted folder. Keep everything in that folder together, since
 moving **Armarius** out on its own breaks it. To start it from elsewhere,
 pin it or make a shortcut instead.
 
-### Windows asks about the firewall
-
-That happens the first time you host a saga for players' browsers or SSH.
-Windows asks whether to let **armarius-terminal** through. Allow it on
-**private** networks. See
-[How to host for browsers and SSH](help/guide-hosting-local/index.md).
-
 ### The window is too big for my screen
 
 On a high-resolution screen with display scaling, the window might not fit.

@@ -157,7 +157,6 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "guide-invite-player",
             "guide-passcode",
             "guide-hosting",
-            "guide-hosting-local",
             "guide-hosting-internet",
             "guide-self-hosting",
         ),

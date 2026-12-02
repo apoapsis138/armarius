@@ -30,7 +30,7 @@ saga in a browser or over SSH, from the storyguide's computer.
 ## 2. Architecture: one core, two front-ends
 
 ```
-          tui/  (Textual, Rich, textual-serve, asyncssh)
+          tui/  (Textual, Rich)
           gui/  (PySide6)
              |  draw sheets, forms, lists; bind keys, buttons, menus
              v
