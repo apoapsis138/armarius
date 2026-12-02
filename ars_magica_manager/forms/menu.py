@@ -159,7 +159,7 @@ MANAGE: dict[str, str] = {
     "edit_interests": "Tick the kinds of deed this character takes up: an "
     "interest left unticked (Knightly for a magus, Scholarly for a "
     "blacksmith) takes its actions off the Deeds chapter, A Season's Work "
-    "and More.",
+    "and the page's other buttons.",
     "promote": "Write more of it down: a line becomes a sketch with a "
     "statblock, and a sketch a full record, In Creation, keeping everything "
     "it had.",

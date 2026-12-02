@@ -315,7 +315,7 @@ OPTIONS: tuple[RuleOption, ...] = (
         effect=(
             "A spontaneous spell cast in play at least as many times as its "
             "level may be bought as a formulaic spell with that adventure's "
-            "experience, one point a level (More, Learn a Cantation, on Known "
+            "experience, one point a level (Learn a Cantation, on Known "
             "Spells); for magi as well as apprentices."
         ),
         source=(

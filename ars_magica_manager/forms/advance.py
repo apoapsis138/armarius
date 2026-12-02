@@ -777,7 +777,7 @@ def _finish(
     for character in aging_due.due(saga):
         message += (
             f" {character.name} survived a disease Crisis: place the Aging "
-            "Point (More on Aging & Warping, or asked before the next season)."
+            "Point (on Aging & Warping, or asked before the next season)."
         )
     said = " ".join((escape(message), *moved))
     if backup is not None:

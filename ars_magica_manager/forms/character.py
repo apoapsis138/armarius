@@ -287,7 +287,7 @@ def aging_fields(
             "Twilight Scars",
             "area",
             aging.twilight_scars,
-            hint="One a line; More's Resolve Twilight adds each Twilight's.",
+            hint="One a line; Resolve Twilight adds each Twilight's.",
         ),
         DialogField("warping_score", "Warping Score", "int", aging.warping_score),
         DialogField("warping_points", "Warping Points", "int", aging.warping_points),

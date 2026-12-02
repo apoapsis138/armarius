@@ -407,7 +407,7 @@ def tables_grid(_saga: Saga, place: Neighbour) -> Grid:
         ["Table", "Die", "Rows", "Last rolled"],
         rows,
         list(range(len(rows))),
-        "No roll tables: add one, then roll it with More's Roll.",
+        "No roll tables: add one, then roll it with Roll.",
         caps=[26, 10, 4, 0],
         stretch=3,
     )

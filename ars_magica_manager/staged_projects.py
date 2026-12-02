@@ -124,7 +124,7 @@ def note(project: HermeticProject) -> str:
 #: Each kind's rules, as the block shows them (with their pages).
 RULES_TEXT: dict[str, tuple[str, ...]] = {
     BURNING_CITY: (
-        "A volcano's hazards are Take Harm's (a character's Health, More): lava "
+        "A volcano's hazards are Take Harm's (a character's Health): lava "
         "+15 a round, x2 a limb, x3 half the body, x4 immersed, armour no help "
         "once it covers half; boiling mud +3; within 30 yards of lava +3 heat a "
         "Diameter; within 15 paces of a crater the fumes, an air Deprivation "
@@ -134,23 +134,23 @@ RULES_TEXT: dict[str, tuple[str, ...]] = {
         "Dormant and Active Volcano, Mineral Bath, Volcanic Spirit Forge, Hell "
         "Portal; Fumes, Pool of Lava, Thermal Spring, Volcanic Rock) are in the "
         "lab's lists (HP pp. 19, 26-27).",
-        "More's Warning Bell rolls Vulcan's Warning Bell: a stress die of days' "
+        "Warning Bell rolls Vulcan's Warning Bell: a stress die of days' "
         "warning, a 0 the botch die's hours, a botch none (HP pp. 16-17).",
     ),
     INTANGIBLE_ASSASSIN: (
-        "Its tunnels are Open a Tunnel's (a magus's Known Spells, More): what "
+        "Its tunnels are Open a Tunnel's (a magus's Known Spells): what "
         "each lets through, the Penetration it shares, and an Aegis on either "
         "end (HP pp. 78-81).",
-        "More's Gather a Connection keeps an Arcane Connection to the quarry in "
+        "Gather a Connection keeps an Arcane Connection to the quarry in "
         "a laboratory: his blood or the weapon that drew it last years, a text "
         "he wrote lately weeks, his breath hours (HP pp. 86-91).",
-        "More's Lower an Aegis works out Guttering of the Home-Fires (an Aegis "
+        "Lower an Aegis works out Guttering of the Home-Fires (an Aegis "
         "under half its level + 15) and Removing the Hearth's Keystone (under "
         "its level + 15 + a stress die); each must Penetrate the Aegis (HP pp. "
         "94-95).",
     ),
     LIVING_CORPSE: (
-        "More's Death Roll is a magus's death: the ghost his spirit becomes (the "
+        "Death Roll is a magus's death: the ghost his spirit becomes (the "
         "chart, or the contest of his Magic Lore against his Personality "
         "Traits), its Might, Season and experience, its vis and its one "
         "Personality Trait (HP pp. 107-111).",

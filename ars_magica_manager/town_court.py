@@ -390,7 +390,7 @@ def case_info(_saga: Saga, neighbour: Neighbour, row: int) -> str:
             lines.append(f"[dim]{escape(case.get('roll', ''))}[/]")
     else:
         lines.append(
-            "[$label]Verdict:[/] to be heard. More, Court Roll: Communication + "
+            "[$label]Verdict:[/] to be heard. Court Roll: Communication + "
             f"Civil and Canon Law against 6 [dim]({CG} p. 29)[/]."
         )
     found = SENTENCES.get(case.get("sentence") or "")

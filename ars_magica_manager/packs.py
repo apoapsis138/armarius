@@ -782,8 +782,8 @@ def story_fields(
             f"Begin: {escape(str(n.get('name') or ''))}",
             "check",
             not (n.get("details") or {}).get(threats.DORMANT),
-            hint="Unticked, it comes in dormant: Begin This Story, in its "
-            "More, starts it later.",
+            hint="Unticked, it comes in dormant: Begin This Story, on its "
+            "page, starts it later.",
             show_if=show_if,
         )
         for n in stories(data, saga)

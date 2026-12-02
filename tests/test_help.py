@@ -1,6 +1,7 @@
 """Help: the help files are well formed, every tab and section
 of every sheet has help, and ? / F1 open Help on what has focus."""
 
+import ast
 import re
 from pathlib import Path
 
@@ -61,6 +62,38 @@ def test_no_help_page_mentions_the_terminal():
     )
     found = [page.id for page in BOOK.pages.values() if gone.search(page.text)]
     assert not found, found
+
+
+#: How screen text named the terminal's More menu: "More's Roll", "in More
+#: (m)", "(More, Discipline or Morale)", "(More: Place Aging Points)".
+_TERMINAL_MORE = re.compile(
+    r"\bMore's [A-Z]|\bMore \(m\)|\bin (?:its )?More\b|\(More[,:)]|\bMore, [A-Z]"
+    r"|, More\)|\bMore on [A-Z]|\band More\.|\bwith More\."
+)
+
+
+def test_no_screen_text_names_the_terminals_more_menu():
+    """A hint, fact or note the app shows names an action by its own
+    button, not by the terminal's More menu. Docstrings aren't shown, so
+    they may still speak of the More registry."""
+    root = Path(ht.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        docstrings = {
+            id(node.value)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        }
+        found += [
+            f"{path.relative_to(root).as_posix()}:{node.lineno}"
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in docstrings
+            and _TERMINAL_MORE.search(node.value)
+        ]
+    assert not found, "screen text naming More: " + ", ".join(found)
 
 
 @pytest.mark.parametrize(

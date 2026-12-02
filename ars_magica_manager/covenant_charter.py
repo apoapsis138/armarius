@@ -393,7 +393,7 @@ def charter_text(saga: Saga, covenant: Covenant) -> str:
         names = ", ".join(escape(c.name) for c in out)
         lines.append(
             f"[$text-warning]Expelled but still of the covenant: {names}. "
-            "More's End Membership removes them.[/]"
+            "End Membership removes them.[/]"
         )
     return "\n".join(lines)
 

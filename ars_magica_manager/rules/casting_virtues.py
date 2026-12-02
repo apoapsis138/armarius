@@ -227,7 +227,7 @@ def _casting_reminders(magus: Character) -> list[str]:
             "Dream Magic: in a dream his spirit casts every spell as Imaginem "
             "(Technique + Imaginem), resists with Imaginem and Parma, feels no "
             "Fatigue, and works Dream rituals spontaneously with dream vis; "
-            "More's Dream Working rolls it (TMRE pp. 103-106)."
+            "Dream Working rolls it (TMRE pp. 103-106)."
         )
     if has(magus, HERMETIC_SACRIFICE):
         found.append(

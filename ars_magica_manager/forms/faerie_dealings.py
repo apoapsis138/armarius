@@ -361,7 +361,7 @@ def ars_roll(
     if power == fd.SUMMONING:
         lines.append(
             "When the summoning ends, record whether a bargain was struck "
-            "(More: A Faerie Bargain)."
+            "(A Faerie Bargain)."
         )
     _diary(saga, character, f"{ARS_TITLE}: {power}", lines)
     return notes(*lines)

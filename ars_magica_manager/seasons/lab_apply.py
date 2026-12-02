@@ -641,7 +641,7 @@ def _loyal(saga: Saga, tamer: Character, name: str) -> None:
 _FINISHED = {
     "item": "the item is made.",
     "pilgrimage": "the pilgrimage's Target Level is reached; its aim (a Virtue, "
-    "a Flaw lost, a penance met...) is claimed with More's Pilgrimage.",
+    "a Flaw lost, a penance met...) is claimed with Pilgrimage.",
     "taming": "the animal is tamed.",
     "artwork": "the work of art is finished.",
     "formula": "the formula is known.",
@@ -651,7 +651,7 @@ _FINISHED = {
     "lacunae": "the city's obvious lacunae are found; later searches are Area "
     "Lore practice.",
     # Shaping the land (TME pp. 54-77).
-    "land_shaping": "every Ritual of the land project is cast; More's Shape the "
+    "land_shaping": "every Ritual of the land project is cast; Shape the "
     "Land settles manors on the new land.",
 }
 

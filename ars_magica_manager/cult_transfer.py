@@ -40,7 +40,7 @@ def read(path: Path) -> MysteryCult:
     data = incoming.read_json(path)
     if not isinstance(data, dict) or data.get("format") != FORMAT:
         raise ValueError(
-            "not a Mystery Cult export (export one with More's Export a "
+            "not a Mystery Cult export (export one with Export a "
             "Cult on Saga Content first)"
         )
     cult = data.get("cult")

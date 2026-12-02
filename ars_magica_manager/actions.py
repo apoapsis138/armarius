@@ -423,7 +423,7 @@ _THEN: dict[str, str] = {
         "and mews must be built (LoM p. 58)."
     ),
     "section-trib-code": "The Peripheral Code's rulings go here.",
-    "section-nb-tables": "More's Roll rolls one.",
+    "section-nb-tables": "Roll rolls one.",
     "section-nb-members": "A member is a character, a creature or a neighbour.",
     "section-nb-charter-lords": "Whoever claims the land grants it (C&G p. 9).",
     "section-nb-vis-sites": (

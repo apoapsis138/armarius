@@ -375,7 +375,7 @@ def works_grid(saga: Saga, holder: Neighbour) -> Grid:
         ["Season", "Work", "Levels", "Quality"],
         rows,
         list(range(len(works))),
-        "Nothing done yet: Add a work, or More's Conjure Levels.",
+        "Nothing done yet: Add a work, or Conjure Levels.",
         styles=styles,
         caps=[16, 44, 8],
     )

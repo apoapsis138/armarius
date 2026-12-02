@@ -241,7 +241,7 @@ def export_fields(record: transfer.Record, folder: Path) -> list[DialogField]:
             "text",
             str(folder / transfer.default_file_name(record)),
             hint="Its contents travel with it: a character's familiar, devices, books "
-            "and Diary; a lab's books and devices. Import it with More's Import.",
+            "and Diary; a lab's books and devices. Import it with Import.",
         ),
     ]
     if kind == transfer.COVENANT:

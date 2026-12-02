@@ -202,7 +202,7 @@ def _teaching(saga: Saga) -> list[Item]:
                 ASK,
                 teaching.line(saga, request),
                 references.ref(teacher),
-                f"{teacher.name}'s Teaching Requests (More on This Season)",
+                f"{teacher.name}'s Teaching Requests (on This Season)",
                 "A student asks for this teacher's season: their Player (or "
                 "you) accepts, which plans both, or declines.",
             )
