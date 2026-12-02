@@ -21,13 +21,13 @@ from .. import (
     handout_layout,
     handouts,
     host_table,
-    open_stories,
     print_handouts,
     record_links,
     references,
     scene_aura,
     show_copy,
     shows,
+    story_lines,
     table_rules,
     viewing,
     virtual_tabletop,
@@ -226,11 +226,8 @@ def what_options(saga: Saga) -> list[tuple[str, str]]:
 
 
 def story_options(saga: Saga) -> list[tuple[str, str]]:
-    """The open stories a Show may belong to: those with an id (one is
-    given when a story is first taken up)."""
-    return [("(none)", "")] + [
-        (s.entry.name, s.entry.id) for s in open_stories.stories(saga) if s.entry.id
-    ]
+    """The open stories a Show may belong to."""
+    return [("(none)", "")] + [(s.name, s.id) for s in story_lines.open_stories(saga)]
 
 
 def _chosen(

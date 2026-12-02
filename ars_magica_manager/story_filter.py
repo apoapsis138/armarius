@@ -16,6 +16,7 @@ from . import page_lists as pls
 from . import stories, viewing
 from .commands import Choice
 from .models import Neighbour, Saga
+from .story_kinds import TOLD_STATE
 
 #: The Region's Stories' page list.
 PAGE = pls.REGION_STORIES
@@ -54,11 +55,20 @@ def active(saga: Saga) -> bool:
     return pls.let_through(PAGE, saga.id, lambda: entries(saga)) is not None
 
 
+def asks_for_told(saga: Saga) -> bool:
+    """Whether the State filter asks for the told stories, which the list
+    leaves out otherwise."""
+    wanted, _typed = pls.chosen(PAGE, saga.id, lambda: entries(saga))
+    return wanted.get(pls.STATE) == TOLD_STATE
+
+
 def shown(saga: Saga) -> list[Neighbour]:
     """The stories the saga's filters and search let through, as
-    entered."""
+    entered: the told ones only when the State filter asks for them."""
     found = pls.let_through(PAGE, saga.id, lambda: entries(saga))
     held = every(saga)
+    if not asks_for_told(saga):
+        held = [n for n in held if not stories.is_told(n)]
     if found is None:
         return held
     let_through = {e.value for e in found}

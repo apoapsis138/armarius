@@ -10,9 +10,8 @@ On the saga's page, The Region chapter opens with the Tribunals as
 cards, each opening its own page, and a New card that adds one. Under
 them come the Region's facts, then each group's neighbours as cards with
 their own New card, or the Region [by place](help:tab-region-by-place).
-Then come its [Stories](help:section-region-stories) and the troupe's
-[Open Stories](help:section-region-open-stories). The covenants are in
-The Covenants, whether the troupe plays them or not.
+Then come its [Stories](help:section-region-stories). The covenants are
+in The Covenants, whether the troupe plays them or not.
 
 A group with more than a dozen neighbours shows its first twelve and a
 **Show more** card that draws the rest. A Tribunal book brings hundreds,
@@ -143,29 +142,21 @@ opens the story's page.
   omen count.
 - **Dormant**: not yet begun. Open it and choose **Begin This Story** on
   its page to start it.
+- **Told**: the troupe has finished it (**Resolve**, on its page's
+  More). Told stories are left off the list unless the State filter
+  asks for them.
 
 The filter bar narrows the list by kind and by state, or by a name or
-lead typed. **New Story** adds one, which waits for the troupe until its
-Edit gives it a movement.
+lead typed. The title counts the stories shown. **New Story** adds one,
+which waits for the troupe until its Edit gives it a movement.
 
-### Open Stories
-<!-- help: section-region-open-stories -->
-
-Every open Story Event of the troupe's covenants, oldest first. Each
-shows what it concerns, the covenant whose Diary keeps it, and the
-season it arose.
-
-- An experiment's story event, a Disaster's covenant story and Suggest
-  a Story each write one. You can also add one by hand in a covenant's
-  Diary, as a Story Event.
-- Edit opens its Diary entry. Mark it **Resolved** once it's told, and
-  it leaves the list. Resolving asks for its last chapter.
-- **Take Up the Tale** writes a chapter of what the troupe did. A
-  story's chapters show under its words.
-- The Seasons page's [Needs You](help:section-attention) lists them
-  too, those whose Revisit year has come first.
-- **Grow into a Threat** on a story's card makes it one of the Region's
-  Stories, of the kind Threat (see [Grow into a Threat](help:grow-story)).
+Stories start in other places too: an experiment's story event, a
+Disaster's covenant story, Suggest a Story on a Hook, and a Story Event
+added by hand in a covenant's Diary each make one, with its line in
+that Diary. **Take Up the Tale** on a chosen row writes a chapter of
+what the troupe did (see [Take Up the Tale](help:take-up-tale)). The
+Seasons page's [Needs You](help:section-attention) lists the stories
+waiting for the troupe too, those whose Revisit year has come first.
 
 ### Places
 <!-- help: section-region-places -->
@@ -1533,8 +1524,16 @@ or **kept** it, and it stays. See
 (a button on the story's page)
 writes a chapter of what the troupe did, met or avoided. It goes in the
 story's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
-A story grown from an open story names it under **Grew from**, a link to
-the covenant whose Diary keeps it. See [Take Up the Tale](help:take-up-tale).
+See [Take Up the Tale](help:take-up-tale).
+
+Its facts say who it **Concerns** (each a link), where it **Started**
+(the season and the covenant whose Diary has its Story Event), and once
+it is told, when it was **Told**.
+
+**Resolve**, in the story's More, marks it **Told**: it leaves the
+Region's Stories (the State filter shows it again), its Story Event
+lines are marked Resolved, and its last chapter, how it ended, is asked
+next.
 
 **Delay or Hasten**, in the More of a story moving on its own, pushes it
 later or brings it sooner when something the troupe did changes it.
@@ -1596,8 +1595,8 @@ What moved the threat, season by season:
   the tale
 - each roll on its Roll Tables, with the stage it coloured
 
-A threat grown from a story shows that story and its chapters above the
-list. It works as a place's [Diary](help:section-nb-place-diary) does.
+A story from an older save keeps the chapters of the Diary line it began
+as here. It works as a place's [Diary](help:section-nb-place-diary) does.
 Add, edit or delete an entry.
 
 # A place

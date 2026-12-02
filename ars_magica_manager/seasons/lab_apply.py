@@ -9,11 +9,11 @@ from dataclasses import replace
 
 from .. import (
     book_kinds,
-    open_stories,
     research_text,
     spell_parameters,
     staged_projects,
     storage,
+    story_lines,
     vis,
 )
 from .. import books as bk
@@ -22,14 +22,12 @@ from .. import spells as spl
 from ..markup import plural
 from ..models import (
     SEASONS,
-    STORY_EVENT,
     TEXT_OTHER,
     Ability,
     ArcaneConnection,
     Book,
     Breakthrough,
     Character,
-    CovenantDiaryEntry,
     DiaryEntry,
     Laboratory,
     LabProject,
@@ -76,6 +74,7 @@ from ..rules import laboratory_seasons as ls
 from ..rules import supplement_work as sw
 from ..rules import viresculture as vc
 from ..rules.season_work import city_guild as cg
+from ..story_kinds import TALE, THREAT
 from ..world import takes_part_in_play
 from .character_effects import _add_xp, age_character, gain_warping
 from .lab_queue import (
@@ -1188,27 +1187,26 @@ def _stories(
     plan: SeasonPlan,
     chart: ex.Extraordinary,
 ) -> list[str]:
-    """Each story event, a line in the lab's Diary entry and an open Story
-    Event in the covenant's Diary, concerning the magus (a Disaster's, the
-    covenant)."""
+    """Each story event, a line in the lab's Diary entry and a story in
+    the Region's Stories, its Story Event line in the covenant's Diary: a
+    Tale concerning the magus (DE p. 276), or a Disaster's Threat to the
+    covenant (DE p. 275)."""
     covenant = saga.covenant(lab.covenant_id) if lab.covenant_id else None
     lines = []
     for story in chart.stories:
         lines.append(f"Story event: {story}")
-        if covenant is not None:
-            covenant.diary.append(
-                CovenantDiaryEntry(
-                    year=plan.year,
-                    season=plan.season,
-                    name=f"From {magus.name}'s experiment",
-                    details=story,
-                    category=STORY_EVENT,
-                    status="Open",
-                    concerns=""
-                    if story == DISASTER_STORY
-                    else open_stories.concerns_of(magus),
-                )
-            )
+        if covenant is None:
+            continue
+        disaster = story == DISASTER_STORY
+        story_lines.make(
+            saga,
+            covenant,
+            f"From {magus.name}'s experiment",
+            story,
+            kind=THREAT if disaster else TALE,
+            concerning=[story_lines.concerns_of(covenant if disaster else magus)],
+            when=(plan.year, plan.season),
+        )
     return lines
 
 

@@ -95,7 +95,8 @@ class Scene:
     #: The actors usually there: "characters:<id>", "creatures:<id>",
     #: "neighbours:<id>".
     regulars: list[str] = field(default_factory=list)
-    #: The story it plays: an open Story Event's id (story_chapters.story_id).
+    #: The story it plays: a story record's id in the Region's Stories
+    #: (story_lines.named); a Story Event's id in an older save.
     story_id: str = ""
     #: A map's picture already in the saga, by file name (paths.MAPS).
     picture: str = ""
@@ -147,8 +148,8 @@ class Handout:
     #: Where it was found: a Place's id, and its name once it is gone.
     place_id: str = ""
     place_name: str = ""
-    #: The Story it belongs to: an open Story Event's id
-    #: (story_chapters.story_id), resolved when shown, as a Scene's.
+    #: The Story it belongs to: a story record's id, resolved when shown,
+    #: as a Scene's.
     story_id: str = ""
 
     @classmethod

@@ -6,14 +6,9 @@ from __future__ import annotations
 
 from support import everything_saga
 
-from ars_magica_manager import attention, stories
+from ars_magica_manager import attention, stories, story_chapters, story_lines
 from ars_magica_manager.commands import Act, Go, Refuse
-from ars_magica_manager.models import (
-    STORY_EVENT,
-    CovenantDiaryEntry,
-    ExperimentalEffect,
-    Spell,
-)
+from ars_magica_manager.models import ExperimentalEffect, Spell
 from ars_magica_manager.rules import experiment
 
 
@@ -43,40 +38,27 @@ def test_nothing_needs_you_says_so():
     assert attention.grid(saga).empty.startswith("Nothing needs you")
 
 
+def _story(saga, covenant, name: str, when: tuple[int, str], revisit=None):
+    story, line = story_lines.make(saga, covenant, name, when=when)
+    line.revisit_year = revisit
+    return story
+
+
 def test_open_stories_come_after_those_to_revisit():
     saga, covenant = _saga()
-    covenant.diary += [
-        CovenantDiaryEntry(
-            1219, "Spring", "Old smoke", category=STORY_EVENT, status="Open"
-        ),
-        CovenantDiaryEntry(
-            1220,
-            "Spring",
-            "The salamander",
-            category=STORY_EVENT,
-            status="Open",
-            revisit_year=1220,
-        ),
-        CovenantDiaryEntry(
-            1218,
-            "Spring",
-            "Not yet",
-            category=STORY_EVENT,
-            status="Open",
-            revisit_year=1225,
-        ),
-        CovenantDiaryEntry(
-            1218, "Spring", "Told", category=STORY_EVENT, status="Resolved"
-        ),
-    ]
+    _story(saga, covenant, "Not yet", (1218, "Spring"), revisit=1225)
+    _story(saga, covenant, "Old smoke", (1219, "Spring"))
+    salamander = _story(saga, covenant, "The salamander", (1220, "Spring"), 1220)
+    told = _story(saga, covenant, "Told", (1218, "Spring"))
+    story_chapters.tell(saga, told)
     assert _needs(saga) == [
         (attention.REVISIT, "The salamander"),
         (attention.STORY, "Not yet"),
         (attention.STORY, "Old smoke"),
     ]
     item = attention.items(saga)[0]
-    assert item.ref is not None and item.ref.id == covenant.id
-    assert item.where == f"{covenant.name}'s Diary"
+    assert item.ref is not None and item.ref.id == salamander.id
+    assert item.where == "Its page"
     assert "Revisit year, 1220, has come" in item.detail
     assert attention.fact(saga).value == "3"
     assert attention.grid(saga).styles == {(0, 1): "$text-warning"}
@@ -84,10 +66,8 @@ def test_open_stories_come_after_those_to_revisit():
 
 def test_a_story_of_a_covenant_not_played_is_not_listed():
     saga, covenant = _saga()
+    _story(saga, covenant, "Elsewhere", (1219, "Spring"))
     covenant.played = False
-    covenant.diary.append(
-        CovenantDiaryEntry(1219, "Spring", "Elsewhere", category=STORY_EVENT)
-    )
     assert attention.items(saga) == []
 
 
@@ -185,13 +165,11 @@ def test_a_dated_stage_pending_after_its_season_is_overdue():
 
 def test_open_goes_to_the_record_and_refuses_with_none():
     saga, covenant = _saga()
-    covenant.diary.append(
-        CovenantDiaryEntry(1219, "Spring", "Smoke", category=STORY_EVENT)
-    )
+    smoke = _story(saga, covenant, "Smoke", (1219, "Spring"))
     step = attention.ops(saga).edit(0)
     assert isinstance(step, Act)
     end = step.apply()
-    assert isinstance(end, Go) and end.ref.id == covenant.id
+    assert isinstance(end, Go) and end.ref.id == smoke.id
     assert attention.ops(saga).rows() == ["Smoke"]
     assert isinstance(attention.ops(saga).edit(5), Refuse)
     assert "Smoke" in attention.text(saga, 0)

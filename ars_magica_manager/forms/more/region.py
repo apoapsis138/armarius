@@ -74,13 +74,6 @@ ENTRIES: tuple[MoreAction, ...] = (
         section="section-household",
         on_page=False,
     ),
-    MoreAction(
-        "grow_story",
-        "g",
-        "Grow into a Threat",
-        section="section-region-open-stories",
-        on_page=False,
-    ),
     # The Theban treasury's loans of vis.
     MoreAction(
         "lend_vis",

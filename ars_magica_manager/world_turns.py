@@ -419,11 +419,7 @@ def _threats(saga: Saga, year: int) -> list[Proposal]:
     found = []
     end = year * len(SEASONS) + len(SEASONS) - 1
     for threat in saga.neighbours:
-        if (
-            not stories.is_story(threat)
-            or not stories.by_date(threat)
-            or stories.is_dormant(threat)
-        ):
+        if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
         for index, stage in enumerate(stories.stages(threat)):
             if (stage.get("outcome") or stories.PENDING) != stories.PENDING:

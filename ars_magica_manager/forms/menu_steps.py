@@ -1148,9 +1148,16 @@ def begin_command(page: Page) -> Command:
 
 def take_up_command(page: Page) -> Command:
     record = page.record_to_delete()
-    if not isinstance(record, Neighbour) or stories.is_dormant(record):
+    if not stories.is_story(record):
         return Refuse(story_chapters.TAKE_UP, "Only a story under way is taken up.")
-    return story_chapters.take_up_threat(page.saga, record)
+    return story_chapters.take_up(page.saga, record)
+
+
+def resolve_command(page: Page) -> Command:
+    record = page.record_to_delete()
+    if not stories.is_story(record):
+        return Refuse(story_chapters.RESOLVE, "Only a story is resolved.")
+    return story_chapters.resolve_command(page.saga, record)
 
 
 def delay_command(page: Page) -> Command:

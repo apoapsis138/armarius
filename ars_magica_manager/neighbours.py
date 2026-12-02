@@ -31,6 +31,7 @@ from . import (
     storage,
     stories,
     story_chapters,
+    story_lines,
     tombs,
     town_charter,
     town_court,
@@ -186,11 +187,9 @@ for _kind in (
         "",
         stories.fields,
         stories.problem,
-        lambda saga, story: (
-            stories.facts(saga, story) + story_chapters.threat_facts(saga, story)
-        ),
+        lambda saga, story: stories.facts(saga, story) + story_lines.facts(saga, story),
         stories.TAB,
-        (place_events.TABLES_TAB, story_chapters.THREAT_DIARY_TAB),
+        (place_events.TABLES_TAB, story_chapters.DIARY_TAB),
         attitude=False,
         hides=frozenset({"detail", "ruler", "answers_to", "realm", "where"}),
     ),

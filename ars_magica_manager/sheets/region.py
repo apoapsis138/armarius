@@ -220,11 +220,11 @@ def places_grid(saga: Saga) -> Grid:
 
 
 def stories_title(saga: Saga) -> str:
-    """ "Stories (5)", or "(2 of 5)" while filtered."""
-    total = len(story_filter.every(saga))
+    """ "Stories (5)", the open ones, or "(2 of 5)" while filtered."""
+    shown = len(story_filter.shown(saga))
     if not story_filter.active(saga):
-        return f"Stories ({total})"
-    return f"Stories ({len(story_filter.shown(saga))} of {total})"
+        return f"Stories ({shown})"
+    return f"Stories ({shown} of {len(story_filter.every(saga))})"
 
 
 def stories_grid(saga: Saga) -> Grid:
@@ -239,13 +239,16 @@ def stories_grid(saga: Saga) -> Grid:
         ]
         for found in story_filter.shown(saga)
     ]
-    filtered = story_filter.active(saga) and bool(story_filter.every(saga))
+    held = bool(story_filter.every(saga))
+    filtered = story_filter.active(saga) and held
     return Grid(
         ["Kind", "Name", "State", "Next stage due"],
         rows,
         list(range(len(rows))),
         NOTHING_MATCHES
         if filtered
+        else "Every story here is told: the State filter shows them."
+        if held
         else "None yet: add a tale, a threat or an opportunity here.",
         caps=[12, 28, 8, 0],
         filtered=filtered,

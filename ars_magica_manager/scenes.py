@@ -40,7 +40,7 @@ import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
-from . import catalog, open_stories, places, references, story_chapters
+from . import catalog, places, references, story_chapters, story_lines
 from . import sessions as ss
 from .markup import escape
 from .models import REALMS, Saga, Scene, SceneUse, Session
@@ -339,37 +339,17 @@ def showable_choices(saga: Saga) -> list[tuple[str, str, str]]:
 
 
 def story_options(saga: Saga) -> list[tuple[str, str]]:
-    """The troupe's open stories, as choices. A story given no id yet is
-    offered as "#<covenant id>#<index>", given one only when chosen
-    (story_from)."""
-    found: list[tuple[str, str]] = []
-    for story in open_stories.stories(saga):
-        entry = story.entry
-        value = entry.id or f"#{story.covenant.id}#{story.index}"
-        found.append(
-            (escape(f"{entry.name or '(unnamed)'} ({story.covenant.name})"), value)
-        )
-    return found
-
-
-def story_from(saga: Saga, value: str | None) -> str:
-    """The story id a choice of story_options names, given one now if the
-    story has none yet; "" for none."""
-    if not value:
-        return ""
-    if not value.startswith("#"):
-        return value
-    _, covenant_id, index = value.split("#")
-    covenant = saga.covenant(covenant_id)
-    if covenant is None or not index.isdigit() or int(index) >= len(covenant.diary):
-        return ""
-    return story_chapters.story_id(covenant.diary[int(index)])
+    """The open stories, as choices."""
+    return [(escape(s.name), s.id) for s in story_lines.open_stories(saga)]
 
 
 def story_name(saga: Saga, story_id: str) -> str:
-    """The name of the story `story_id`, or "" when it is gone."""
+    """The name of the story `story_id`: a story record, or a Story Event
+    line told before stories were records; "" when it is gone."""
     if not story_id:
         return ""
+    if (story := story_lines.named(saga, story_id)) is not None:
+        return story.name
     for covenant in saga.covenants:
         for entry in covenant.diary:
             if entry.id == story_id and story_chapters.is_story(entry):

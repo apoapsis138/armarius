@@ -42,14 +42,28 @@ COVENANT_DIARY_CATEGORIES: tuple[str, ...] = (
     "Chapter",
 )
 #: The category whose entries have a Status, a linked Boon/Hook and a
-#: Revisit year.
+#: Revisit year: the dated line where a story started (story_lines.py).
 STORY_EVENT = "Story Event"
 #: The category of a chapter: what the troupe did when it took up a
-#: story (its `story_id`) or a threat (its `threat_id`).
+#: story (its `story_id`).
 CHAPTER = "Chapter"
-#: A Story Event's Status: still to be told, told, or grown into a
-#: threat of the Region (open_stories).
-STORY_EVENT_STATUSES: tuple[str, ...] = ("Open", "Resolved", "Grown into a threat")
+#: A Story Event's Status: still to be told, or told. A line naming a
+#: story follows it (Told is Resolved); a line naming none keeps its own.
+STORY_EVENT_STATUSES: tuple[str, ...] = ("Open", "Resolved")
+#: An older save's Status for a line whose story became a threat; the
+#: load move (story_lines.convert) turns it into a line naming that story.
+GROWN_INTO_A_THREAT = "Grown into a threat"
+
+
+def diary_entry_from(data: dict[str, Any]) -> CovenantDiaryEntry:
+    """A covenant's Diary entry from its saved data: an older save's
+    threat reference (`threat_id`, the threat a chapter took up or a story
+    grew into) is its story reference now."""
+    data = dict(data)
+    threat_id = data.pop("threat_id", None)
+    if threat_id and not data.get("story_id"):
+        data["story_id"] = threat_id
+    return CovenantDiaryEntry(**known_fields(CovenantDiaryEntry, data))
 
 
 def _inhabitant_from_dict(data: dict[str, Any]) -> Inhabitant:
@@ -67,11 +81,12 @@ class CovenantDiaryEntry:
     into the Loyalty block's Actions and Events); pounds and vis are a
     record. `status`, `boon_hook_id` (a VirtueFlawInstance.id among the
     covenant's Boons/Hooks) and `revisit_year` are for Story Events, as
-    are `concerns` (what the story is about: "" the covenant, "region",
-    or "characters:<id>" / "laboratories:<id>") and `threat_id` (the
-    threat it grew into). `id` names a story once it has a chapter; a
-    Chapter's `story_id` is its story's id, or its `threat_id` the threat
-    it took up;
+    is `concerns` on a line from before stories were records (what the
+    story was about: "" the covenant, "region", or "characters:<id>" /
+    "laboratories:<id>"). `story_id` is the story a Story Event line
+    starts or a Chapter belongs to (a story record's id; on a line told
+    before stories were records, the `id` of the Story Event it was a
+    chapter of);
     `build_points` for a Story Event linked to a Hidden Resources Boon: the
     points of that Boon's pool it unlocked."""
 
@@ -89,7 +104,6 @@ class CovenantDiaryEntry:
     revisit_year: int | None = None
     build_points: int | None = None
     concerns: str = ""
-    threat_id: str | None = None
     id: str = ""
     story_id: str = ""
     #: The records a line the app wrote is about, each "kind:id"
@@ -581,10 +595,7 @@ class Covenant:
         # The same ids every load, like a laboratory's Virtues.
         for i, bh in enumerate(d["boons_hooks"]):
             bh.id = bh.id or f"{d.get('id', '')}-bh{i}"
-        d["diary"] = [
-            CovenantDiaryEntry(**known_fields(CovenantDiaryEntry, e))
-            for e in d.get("diary", [])
-        ]
+        d["diary"] = [diary_entry_from(e) for e in d.get("diary", [])]
         d["reputations"] = [
             ScoredTrait(**known_fields(ScoredTrait, r))
             for r in d.get("reputations", [])

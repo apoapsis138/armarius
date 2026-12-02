@@ -3,7 +3,7 @@ experiment, and what it does to the season and the creation."""
 
 from test_experiment import _Dice, _plan, _saga
 
-from ars_magica_manager import catalog, seasons
+from ars_magica_manager import catalog, seasons, story_lines
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import experiment_results as er
 from ars_magica_manager.models import (
@@ -100,8 +100,8 @@ def test_the_storyguide_chooses_which_of_two_rolls_stands():
     assert effect.result == ex.SIDE_EFFECTS[6]
 
 
-def test_a_story_event_is_an_open_line_in_the_covenants_diary():
-    # Die 5; chart 8 + 1 = 9: a special result.
+def test_a_story_event_makes_a_tale_concerning_the_magus():
+    # Die 5; chart 8 + 1 = 9: a special result, a story event (DE p. 276).
     saga, worked = _resolve(5, 8)
     form = _form(saga, worked)
     form.apply(_values(form, a_s0_kind="story", a_s0_text="A salamander visits"))
@@ -112,6 +112,15 @@ def test_a_story_event_is_an_open_line_in_the_covenants_diary():
         "Open",
         "A salamander visits",
     )
+    story = story_lines.story_of(saga, entry)
+    assert story is not None
+    assert (story.name, story.summary) == (
+        "From Tiberius's experiment",
+        "A salamander visits",
+    )
+    assert story.details["story_kind"] == "Tale"
+    assert story_lines.concerns(story) == ["characters:m"]
+    assert (entry.year, entry.season) == (1220, "Spring")
 
 
 def test_extra_vis_is_paid_or_the_season_is_a_complete_failure():
@@ -172,7 +181,12 @@ def _disaster(**answers):
 def test_a_disaster_of_five_zeroes_can_threaten_the_covenant_instead():
     saga = _disaster(a_disaster="covenant")
     assert not saga.character("m").wounds.incapacitated
-    assert saga.covenants[0].diary[-1].category == STORY_EVENT
+    entry = saga.covenants[0].diary[-1]
+    assert entry.category == STORY_EVENT
+    # The Disaster's story threatens the whole covenant (DE p. 275).
+    story = story_lines.story_of(saga, entry)
+    assert story is not None and story.details["story_kind"] == "Threat"
+    assert story_lines.concerns(story) == [f"covenants:{saga.covenants[0].id}"]
     # The laboratory destroyed, by default.
     saga = _disaster()
     assert saga.character("m").wounds.incapacitated

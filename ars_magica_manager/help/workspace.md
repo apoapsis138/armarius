@@ -706,13 +706,13 @@ What's waiting on you and what's coming, season by season, over the seasons alre
 
 What in the saga is waiting on the storyguide, gathered from every part of it. Nothing here is kept as a list. Each part of the saga is asked when the list is shown, so a row goes as soon as you deal with it.
 
-- **Revisit**: an open story whose Revisit year has come (marked).
-- **Open story**: every other open Story Event of the troupe's covenants, oldest first (see [Open Stories](help:section-region-open-stories)).
+- **Revisit**: a story waiting for the troupe whose Story Event's Revisit year has come (marked).
+- **Open story**: every other begun story that waits for the troupe and isn't told (see [Stories](help:section-region-stories)). Open goes to the story's page, and Take Up the Tale takes it up.
 - **Describe**: a creation an experiment changed whose experimental effects you haven't described yet. That's a side effect or a special result with no words, or a modified effect that changes nothing the app works out.
   - A spell is opened through a magus who knows it, since its Mastery form holds its effects.
   - An enchanted item's effect is opened through its holder, and a bond power through its familiar.
 - **Overdue**: a dated stage of a threat still Pending after its season has passed (marked). Record what became of it on the threat's Stages, or [Delay or Hasten](help:threat-delay) the threat.
-- **Spotlight**: a player character with a Story Flaw or a Major Personality Flaw that no told (Resolved) story has concerned for the saga's **Story Flaw spotlight** span.
+- **Spotlight**: a player character with a Story Flaw or a Major Personality Flaw that no told story has concerned for the saga's **Story Flaw spotlight** span.
   - The span is 3 years unless changed in the saga's settings, and 0 turns it off.
   - Such a Flaw is a promise of stories (DE p. 66), so any story about the character counts, whichever Flaw it drew on.
   - A character no told story has concerned yet is counted from the first season the saga recorded.
@@ -1234,7 +1234,7 @@ Preview: turn on Virtual Tabletop in Settings.
 
 While a Session is under way, its storyguide can **Show** the players something to look at: a character's, covenant's, laboratory's or familiar's record, a [written Handout](help:handouts-written), or a picture already in the saga, such as a map or a portrait. Show it to the Table, which everyone at the Session sees, or to the Players you choose. Only the Session's storyguide shows, from the host's computer or a Remote seat.
 
-- **What, title, story, to whom.** Choose what to show; its name becomes the title, which you can change. Choose the open story it belongs to, if any (a story is listed once it has been taken up). Under **To**, no one chosen means the Table; while a [Scene plays](help:scenes-play), it starts on the players of the characters present.
+- **What, title, story, to whom.** Choose what to show; its name becomes the title, which you can change. Choose the open story it belongs to, if any (any of the Region's stories not yet told). Under **To**, no one chosen means the Table; while a [Scene plays](help:scenes-play), it starts on the players of the characters present.
 - **A copy, as the players read it now.** A record is copied once, at the moment you Show it, as the players may read it: no Secret you haven't revealed, no private notes, and "(unknown)" for any record they don't know of. A picture is copied as it is. A written Handout is copied with its Stationery, its text and its pictures as they stand. The copy never changes, even if the record or Handout does later: fixing a typo afterwards changes nothing the players already hold.
 - **A written Handout's copy** is read only through its six tags: anything else in its text is shown as words, never followed or run, and its pictures come only from the host, only to those it was shown to.
 - **Secrets to show.** For a record whose Secrets are yours to tell (among several storyguides, one you run), **Secrets to show** lists those not yet revealed, each with a tick: the ones you tick go into the copy too, as if revealed. That is all they do: in the saga they stay unrevealed. If a ticked Secret is changed or moved before you Show, you're asked to tick it again, so the players never get one you didn't choose.

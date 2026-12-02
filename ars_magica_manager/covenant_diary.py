@@ -272,9 +272,9 @@ def boon_hook_label(covenant: Covenant, boon_hook_id: str | None) -> str:
 
 
 def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -> str:
-    """The details panel for a Diary entry; given the saga, a story names
-    the threat it grew into and shows its chapters, and a chapter names
-    the threat it took up."""
+    """The details panel for a Diary entry; given the saga, a Story Event
+    names the story it started and shows its chapters, and a chapter
+    names its story."""
     if index is None:
         return "[dim]Select a Diary entry to see its details.[/]"
     entry = covenant.diary[index]
@@ -294,11 +294,9 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
         lines += _chapter_of(covenant, entry, saga)
     if entry.category == STORY_EVENT:
         lines.append(f"[b]Status:[/] {entry.status or 'Open'}")
-        threat = story_chapters.grew_into(saga, entry) if saga is not None else None
-        if threat is not None:
-            lines.append(
-                f"[b]Grew into:[/] {escape(threat.name)} (the Region's Stories)"
-            )
+        story = saga.neighbour(entry.story_id) if saga and entry.story_id else None
+        if story is not None:
+            lines.append(f"[b]Story:[/] {escape(story.name)} (the Region's Stories)")
         if entry.revisit_year is not None:
             lines.append(f"[b]Revisit:[/] {entry.revisit_year}")
         if linked := boon_hook_label(covenant, entry.boon_hook_id):
@@ -326,13 +324,13 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
 def _chapter_of(
     covenant: Covenant, entry: CovenantDiaryEntry, saga: Saga | None
 ) -> list[str]:
-    """What a chapter is a chapter of: its open story, or the story record
-    it took up."""
-    if entry.story_id:
-        story = next((e for e in covenant.diary if e.id == entry.story_id), None)
-        name = story.name if story is not None else "a story since deleted"
-        return [f"[b]Chapter of:[/] {escape(name or '(unnamed)')}"]
-    threat = saga.neighbour(entry.threat_id) if saga and entry.threat_id else None
-    if threat is not None:
-        return [f"[b]Chapter of:[/] {escape(threat.name)} (a story)"]
-    return []
+    """What a chapter is a chapter of: its story (a record in the Region's
+    Stories, or a line told before stories were records)."""
+    if not entry.story_id:
+        return []
+    record = saga.neighbour(entry.story_id) if saga is not None else None
+    if record is not None:
+        return [f"[b]Chapter of:[/] {escape(record.name)} (the Region's Stories)"]
+    story = next((e for e in covenant.diary if e.id == entry.story_id), None)
+    name = story.name if story is not None else "a story since deleted"
+    return [f"[b]Chapter of:[/] {escape(name or '(unnamed)')}"]

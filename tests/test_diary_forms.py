@@ -7,7 +7,7 @@ from typing import Any
 
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import commands, form_spec
+from ars_magica_manager import commands, form_spec, story_chapters, story_lines
 from ars_magica_manager.forms import diary as diary_forms
 from ars_magica_manager.models import (
     STORY_EVENT,
@@ -110,9 +110,14 @@ def test_a_covenant_story_event_links_a_boon_and_counts_its_points():
     entry = covenant.diary[1]
     assert isinstance(entry, CovenantDiaryEntry)
     assert (entry.status, entry.build_points) == ("Open", 100)
+    # The line's status follows its story: told, it is Resolved.
+    story = story_lines.story_of(saga, entry)
+    assert story is not None
+    story_chapters.tell(saga, story)
+    assert covenant.diary[1].status == "Resolved"
     # Edit and Delete take the entry's index in the diary itself.
     edit = ops.edit(1)
-    edit.apply(_answer(edit, {"status": "Resolved"})[0])
-    assert covenant.diary[1].status == "Resolved"
+    edit.apply(_answer(edit, {"build_points": "50"})[0])
+    assert covenant.diary[1].build_points == 50
     ops.remove(0).apply()
     assert [e.name for e in covenant.diary] == ["A hoard"]
