@@ -663,7 +663,7 @@ def _irencillia(rhine: Rhine, tribunal: Tribunal) -> None:
             "A Master of Mentem unusually young, he invents spells that plant "
             "thoughts and ideas in their targets. Tall, looking barely into "
             "his thirties, he charms with an almost hypnotic voice. His "
-            "caricature Nestor, a white crow, travels with him.",
+            "caricature Nestor travels with him.",
         ),
         secrets=[
             titled(

@@ -5329,7 +5329,7 @@
         "id": "the_ziegensteine",
         "name": "The Ziegensteine",
         "kind": "place",
-        "summary": "The Goats' Stones, a cluster of ancient graves and megaliths in the woodland near the M\u00f6nchgut peninsula, the most prominent a barrow of two great slabs on uprights beneath a giant oak. The volkhvy of the Forest Brothers bury devout believers here; the great barrow itself is empty. Only a volkhv can open the gate it holds, and they often let Bjornaer magi use it because of Crintera's friendship, which makes it useful for contact between the Rhine and Novgorod Tribunals. The aura is not given.",
+        "summary": "The Goats' Stones, a cluster of ancient graves and megaliths in the woodland near the M\u00f6nchgut peninsula, the most prominent a barrow of two great slabs on uprights beneath a giant oak. The volkhvy of the Forest Brothers bury devout believers here; the great barrow itself is empty. Only a volkhv can open it, and they often let Bjornaer magi use it because of Crintera's friendship. The aura is not given.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -53566,7 +53566,7 @@
         },
         "portrait": "",
         "detail": "Full",
-        "summary": "Master of House Merinita, leader of the Elder Gild and, after Vinaria, the covenant's most politically active magus.\n\nA Master of Mentem unusually young, he invents spells that plant thoughts and ideas in their targets. Tall, looking barely into his thirties, he charms with an almost hypnotic voice. His caricature Nestor, a white crow, travels with him.",
+        "summary": "Master of House Merinita, leader of the Elder Gild and, after Vinaria, the covenant's most politically active magus.\n\nA Master of Mentem unusually young, he invents spells that plant thoughts and ideas in their targets. Tall, looking barely into his thirties, he charms with an almost hypnotic voice. His caricature Nestor travels with him.",
         "secrets": [
           {
             "title": "The Prophet Iacob",
@@ -57612,14 +57612,22 @@
         },
         "portrait": "",
         "detail": "Full",
-        "summary": "The bastard son of Baron Sch\u00f6nburg and the villain of the Gorge, not for a player. Tall and handsome with shoulder-length black hair, clean-shaven, dressed in costly black or dark green with showy jewellery bearing his device, an eagle displayed pierced through the heart by a spear, and startling green eyes that captivate women (Int +3, Pre +2). A gentleman with the Entrancement Virtue, Arcane Lore, Educated, Premonitions and a Privileged Upbringing; Avaricious, a Black Sheep, Nocturnal and Tainted with Evil; locally reputed little more than a thug. Entrancement 5 (women), Infernal Lore 4, Charm 4, Magic Lore 3, Philosophiae 3, Premonitions 3, Latin 3, Guile 3, Rhine Lore 3, Faerie Lore 1 (the Loreley); a useless fighter who carries a sword for show. He owns some 10 pawns of mixed vis and pouches of herbs, odd stones and animal parts.\n\nSchooled in Cologne, where a mentor initiated him into the Dark Arts, he was then given the Pfalz tolls by his father and runs a gang of ruffians there in what is really piracy, gate-crashing noble gatherings to behave disgracefully.",
+        "summary": "The bastard son of Baron Sch\u00f6nburg and the villain of the Gorge, not for a player. Tall and handsome with shoulder-length black hair, clean-shaven, dressed in costly black or dark green with showy jewellery bearing his device, an eagle displayed pierced through the heart by a spear, and startling green eyes that captivate women (Int +3, Pre +2). A gentleman with the Entrancement Virtue, Arcane Lore, Educated, Premonitions and a Privileged Upbringing; Avaricious, a Black Sheep and Nocturnal; locally reputed little more than a thug. Entrancement 5 (women), Charm 4, Magic Lore 3, Philosophiae 3, Premonitions 3, Latin 3, Guile 3, Rhine Lore 3, Faerie Lore 1 (the Loreley); a useless fighter who carries a sword for show. He owns some 10 pawns of mixed vis and pouches of herbs, odd stones and animal parts.\n\nSchooled in Cologne, he was then given the Pfalz tolls by his father and runs a gang of ruffians there in what is really piracy, gate-crashing noble gatherings to behave disgracefully.",
         "secrets": [
+          {
+            "title": "Robert's initiation",
+            "text": "In Cologne a mentor initiated him into the Dark Arts: he is Tainted with Evil and has Infernal Lore 4.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "79bc672022f7",
+            "part_of": []
+          },
           {
             "title": "Robert's master",
             "text": "A committed servant of the Devil for the gains rather than from fervour; his greed grew with his initiation.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "79bc672022f7",
+            "id": "6841c129dc94",
             "part_of": []
           },
           {
@@ -57627,7 +57635,7 @@
             "text": "People shun him, which he does not mind since his bewitchment compels obedience, used frivolously.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "6841c129dc94",
+            "id": "a1f431932a43",
             "part_of": []
           },
           {
@@ -57635,7 +57643,7 @@
             "text": "Premonitions warn him when exposure nears.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "a1f431932a43",
+            "id": "b84ca4548e33",
             "part_of": []
           },
           {
@@ -57643,7 +57651,7 @@
             "text": "He works minor natural magics as rituals needing time and vis, and might grow to rival a magus by dealing with a demon directly.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "b84ca4548e33",
+            "id": "3a4beba62dd4",
             "part_of": []
           },
           {
@@ -57651,7 +57659,7 @@
             "text": "He robbed the burial mounds on the upstream island and woke their guardians.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "3a4beba62dd4",
+            "id": "2413bb47b7f7",
             "part_of": []
           },
           {
@@ -57659,7 +57667,7 @@
             "text": "He is behind the attack on his half-sister Karlotte.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "2413bb47b7f7",
+            "id": "8be3662023f3",
             "part_of": []
           },
           {
@@ -57667,7 +57675,7 @@
             "text": "His rituals use Intelligence, Infernal Lore, the aura and a stress die and Shape and Material bonuses from gemstones.",
             "revealed_year": null,
             "revealed_season": "",
-            "id": "8be3662023f3",
+            "id": "8cb5d43888c4",
             "part_of": []
           }
         ],
@@ -58266,7 +58274,7 @@
         },
         "portrait": "",
         "detail": "Sketch",
-        "summary": "Baron Sch\u00f6nburg's daughter and heir, a striking red-haired young woman with more than the family's usual share of faerie blood, who knows her half-brother and rival Robert for what he is. On a recent journey she was attacked by an unknown dark figure in the woods west of the castle, and her seemingly slight wounds have left her in a coma from which nothing wakes her. The fae of Dark Summer will reveal a cure for a price.",
+        "summary": "Baron Sch\u00f6nburg's daughter and heir, a striking red-haired young woman with more than the family's usual share of faerie blood, who knows her half-brother and rival Robert for what he is. On a recent journey she was attacked by an unknown dark figure in the woods west of the castle, and her seemingly slight wounds have left her in a coma from which nothing wakes her.",
         "secrets": [
           {
             "title": "Who is behind the attack",
@@ -77872,7 +77880,7 @@
       },
       "portrait": "",
       "detail": "Sketch",
-      "summary": "Master of House Merinita, leader of the Elder Gild and, after Vinaria, the covenant's most politically active magus.\n\nA Master of Mentem unusually young, he invents spells that plant thoughts and ideas in their targets. Tall, looking barely into his thirties, he charms with an almost hypnotic voice. His caricature Nestor, a white crow, travels with him.",
+      "summary": "Master of House Merinita, leader of the Elder Gild and, after Vinaria, the covenant's most politically active magus.\n\nA Master of Mentem unusually young, he invents spells that plant thoughts and ideas in their targets. Tall, looking barely into his thirties, he charms with an almost hypnotic voice. His caricature Nestor travels with him.",
       "secrets": [
         {
           "title": "The Prophet Iacob",

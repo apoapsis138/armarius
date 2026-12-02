@@ -1879,9 +1879,8 @@ def _east(rhine: Rhine) -> None:
         "woodland near the Mönchgut peninsula, the most prominent a barrow of two "
         "great slabs on uprights beneath a giant oak. The volkhvy of the Forest "
         "Brothers bury devout believers here; the great barrow itself is empty. "
-        "Only a volkhv can open the gate it holds, and they often let Bjornaer "
-        "magi use it because of Crintera's friendship, which makes it useful for "
-        "contact between the Rhine and Novgorod Tribunals. The aura is not given.",
+        "Only a volkhv can open it, and they often let Bjornaer magi use it "
+        "because of Crintera's friendship. The aura is not given.",
         secrets=[
             titled(
                 "The barrow's gateway",
