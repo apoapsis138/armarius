@@ -1,7 +1,8 @@
 # PyInstaller spec for a Build of Armarius: one folder holding two programs
 # over one set of files. `Armarius` is the desktop (no console window);
-# `armarius-terminal` is the console program, which hosting runs with a
-# word (seats, admin) in place of Python (docs/adr/0017).
+# `armarius-host` is the console program, which hosting runs with a word
+# (seats, admin) in place of Python (docs/adr/0017). Started with no word,
+# it points to the desktop.
 #
 #     uv run --group build pyinstaller armarius.spec --noconfirm
 #
@@ -64,7 +65,7 @@ def analysis(script):
 
 
 desktop = analysis("gui.py")
-terminal = analysis("main.py")
+host = analysis("main.py")
 
 desktop_exe = EXE(
     PYZ(desktop.pure),
@@ -75,12 +76,12 @@ desktop_exe = EXE(
     console=False,
     upx=False,
 )
-terminal_exe = EXE(
-    PYZ(terminal.pure),
-    terminal.scripts,
+host_exe = EXE(
+    PYZ(host.pure),
+    host.scripts,
     [],
     exclude_binaries=True,
-    name="armarius-terminal",
+    name="armarius-host",
     console=True,
     upx=False,
 )
@@ -89,9 +90,9 @@ COLLECT(
     desktop_exe,
     desktop.binaries,
     desktop.datas,
-    terminal_exe,
-    terminal.binaries,
-    terminal.datas,
+    host_exe,
+    host.binaries,
+    host.datas,
     name="Armarius",
     upx=False,
 )
