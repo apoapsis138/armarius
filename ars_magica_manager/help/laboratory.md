@@ -115,8 +115,8 @@ Below, in **A Season's Work**, **Bind Familiar** is there while the owner
 has no familiar. **Perform Ritual** is there while the laboratory has a
 Longevity Ritual's Lab Text (see [Lab Texts](help:section-lab-texts)).
 **Cast a Ritual** is there while the owner works there and knows a Ritual
-spell: the owner
-casts it now, from the laboratory's vis to start with, and the season stays
+spell or holds a Ritual's Casting Tablet (the laboratory's own included):
+the owner casts it now, from the laboratory's vis to start with, and the season stays
 free (see [Cast a Ritual](help:cast-ritual)). Each has a line beside it
 saying what it does.
 

@@ -7,12 +7,20 @@ calmly; long-term Fatigue by the table, a wound past unconsciousness. A
 failure or a botch still spends its vis and Fatigue; what a botch does is
 the storyguide's. The casting goes in the caster's Diary. A General Ritual
 has no level to cast it at yet, so it is refused.
+
+Cast from "A Casting Tablet" casts instead from a Ritual tablet the caster,
+their laboratory or their covenant holds, if they can read it (Artes
+Liberales 1, Latin 4: DE p. 271). The tablet fixes the spell and its vis;
+its roll is Stamina + Technique + Form + aura + stress die, with its own
+table (DE p. 263): Fatigue even when it works, Warping Points far short of
+the level, and a Twilight check at two or more, noted for the storyguide.
 """
 
 from __future__ import annotations
 
 import random
 from collections.abc import MutableMapping
+from dataclasses import replace
 from fractions import Fraction
 from typing import Any, NamedTuple
 
@@ -23,15 +31,21 @@ from ..commands import Command, Form, Refuse, notes
 from ..dice_text import die_text
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Character, KnownSpell, Saga, Spell
-from ..rules import casting, dice, house_magic, realms, rituals
+from ..models import Book, Character, KnownSpell, Saga, Spell
+from ..rules import casting, dice, house_magic, library, realms, rituals
+from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
+from ..rules.warping import opened_to_arts
 from .page import Page
 
 TITLE = "Cast a Ritual"
 #: Cast a Ritual's own help page.
 HELP_ID = "cast-ritual"
+
+#: Cast from: a Ritual the caster knows, or a Casting Tablet.
+KNOWN, TABLET = "known", "tablet"
+CAST_FROM = [("A spell they know", KNOWN), ("A Casting Tablet", TABLET)]
 
 
 # -- who casts what --
@@ -47,13 +61,35 @@ def rituals_known(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]
     return found
 
 
+def ritual_tablets(saga: Saga, magus: Character) -> list[tuple[Book, Spell]]:
+    """The Ritual Casting Tablets the magus has to hand: their own, their
+    laboratory's and their covenant's (library.can_read), for one whose
+    Arts are opened (DE p. 263). Each spell is at the tablet's level, which
+    a General Ritual's tablet sets itself (library.level_of)."""
+    if not opened_to_arts(magus):
+        return []
+    found = []
+    for book in saga.books:
+        if book.type != "Casting Tablet":
+            continue
+        spell = library.book_spell(saga, book)
+        if spell is not None and spell.ritual and library.can_read(saga, magus, book):
+            found.append((book, replace(spell, level=library.level_of(book, saga))))
+    return found
+
+
+def casts_rituals(saga: Saga, magus: Character) -> bool:
+    """Whether the magus knows a Ritual or has a Ritual tablet to hand."""
+    return bool(rituals_known(saga, magus) or ritual_tablets(saga, magus))
+
+
 def casters(saga: Saga, first: Character | None = None) -> list[Character]:
-    """Everyone who knows a Ritual and whose vis and Fatigue whoever sits
-    here may spend, `first` first."""
+    """Everyone who knows a Ritual or has a Ritual tablet, and whose vis
+    and Fatigue whoever sits here may spend, `first` first."""
     found = [
         c
         for c in saga.characters
-        if rituals_known(saga, c) and (c is first or seat.may_change(saga, c))
+        if casts_rituals(saga, c) and (c is first or seat.may_change(saga, c))
     ]
     if first is not None and first in found:
         found.remove(first)
@@ -66,17 +102,39 @@ def spell_key(magus: Character) -> str:
     return f"spell_{magus.id}"
 
 
-def _chosen(
-    saga: Saga, values: dict[str, Any]
-) -> tuple[Character | None, KnownSpell | None, Spell | None]:
+def tablet_key(magus: Character) -> str:
+    """The form's field choosing the tablet `magus` casts from."""
+    return f"tablet_{magus.id}"
+
+
+class _Choice(NamedTuple):
+    """Who casts what: from a Ritual they know, or from a tablet."""
+
+    magus: Character | None
+    spell: Spell | None
+    known: KnownSpell | None = None
+    tablet: Book | None = None
+
+
+def _from_tablet(values: dict[str, Any]) -> bool:
+    return values.get("cast_from") == TABLET
+
+
+def _chosen(saga: Saga, values: dict[str, Any]) -> _Choice:
     magus = saga.character(values.get("caster"))
     if magus is None:
-        return None, None, None
+        return _Choice(None, None)
+    if _from_tablet(values):
+        book_id = values.get(tablet_key(magus))
+        for book, spell in ritual_tablets(saga, magus):
+            if book.id == book_id:
+                return _Choice(magus, spell, tablet=book)
+        return _Choice(magus, None)
     spell_id = values.get(spell_key(magus))
     for known, spell in rituals_known(saga, magus):
         if spell.id == spell_id:
-            return magus, known, spell
-    return magus, None, None
+            return _Choice(magus, spell, known=known)
+    return _Choice(magus, None)
 
 
 def _pawns(magus: Character, spell: Spell) -> int | None:
@@ -104,7 +162,8 @@ def _split(magus: Character, spell: Spell, pool: dict[str, int]) -> tuple[int, i
 
 def _suggested(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
     """The vis split for the caster, Ritual and pool now chosen."""
-    magus, _known, spell = _chosen(saga, values)
+    choice = _chosen(saga, values)
+    magus, spell = choice.magus, choice.spell
     if magus is None or spell is None:
         return {}
     pool = dict(vis.pool_of(saga, magus, values.get("vis_from") or vis.CHARACTER))
@@ -113,6 +172,51 @@ def _suggested(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
 
 
 # -- the form --
+
+
+def _named(spell: Spell) -> str:
+    """A Ritual as the form lists it (markup)."""
+    return f"{escape(spell.name)} ({escape(spl.shorthand(spell))})"
+
+
+def _spell_fields(saga: Saga, who: list[Character], fills: Any) -> list[DialogField]:
+    """Each caster's Ritual and Casting Tablet choices, shown for them."""
+    spell_fields: list[DialogField] = []
+    for magus in who:
+        known = rituals_known(saga, magus)
+        tablets = ritual_tablets(saga, magus)
+        spell_fields += [
+            DialogField(
+                spell_key(magus),
+                "Ritual",
+                "select",
+                known[0][1].id if known else None,
+                options=[(_named(s), s.id) for _k, s in known],
+                hint="A Ritual they know.",
+                show_if=lambda values, magus_id=magus.id: (
+                    values.get("caster") == magus_id and not _from_tablet(values)
+                ),
+                fills=fills,
+            ),
+            DialogField(
+                tablet_key(magus),
+                "Casting Tablet",
+                "select",
+                tablets[0][0].id if tablets else None,
+                options=[(f"{_named(s)}: {escape(b.name)}", b.id) for b, s in tablets],
+                hint="A Ritual tablet of theirs, their laboratory's or their "
+                "covenant's. It fixes the spell and its vis (DE p. 263).",
+                show_if=lambda values, magus_id=magus.id: (
+                    values.get("caster") == magus_id and _from_tablet(values)
+                ),
+            ),
+        ]
+    return spell_fields
+
+
+def _cast_from(saga: Saga, magus: Character) -> str:
+    """Where a caster's Ritual comes from at first: one they know, if any."""
+    return KNOWN if rituals_known(saga, magus) else TABLET
 
 
 def fields(
@@ -126,36 +230,23 @@ def fields(
         return _suggested(saga, values)
 
     def caster_fills(values: dict[str, Any]) -> dict[str, Any]:
-        # The aura is where the new caster's covenant is.
+        # The aura is where the new caster's covenant is; a caster who
+        # knows no Ritual casts from a tablet.
         magus = saga.character(values.get("caster"))
         if magus is None:
             return {}
         aura, realm = realms.home_aura(saga, magus)
-        return {**_suggested(saga, values), "aura": aura, "aura_realm": realm}
+        cast_from = _cast_from(saga, magus)
+        return {
+            **_suggested(saga, values | {"cast_from": cast_from}),
+            "cast_from": cast_from,
+            "aura": aura,
+            "aura_realm": realm,
+        }
 
-    spell_fields = []
-    for magus in who:
-        known = rituals_known(saga, magus)
-        spell_fields.append(
-            DialogField(
-                spell_key(magus),
-                "Ritual",
-                "select",
-                known[0][1].id if known else None,
-                options=[
-                    (
-                        f"{escape(s.name)} ({escape(spl.shorthand(s))})",
-                        s.id,
-                    )
-                    for _k, s in known
-                ],
-                hint="A Ritual they know.",
-                show_if=lambda values, magus_id=magus.id: (
-                    values.get("caster") == magus_id
-                ),
-                fills=fills,
-            )
-        )
+    def known_shown(values: dict[str, Any]) -> bool:
+        return not _from_tablet(values)
+
     first = rituals_known(saga, caster)
     form_vis, technique_vis = (
         _split(caster, first[0][1], dict(vis.pool_of(saga, caster, vis_from)))
@@ -171,7 +262,15 @@ def fields(
             options=[(escape(c.name), c.id) for c in who],
             fills=caster_fills,
         ),
-        *spell_fields,
+        DialogField(
+            "cast_from",
+            "Cast from",
+            "select",
+            _cast_from(saga, caster),
+            options=list(CAST_FROM),
+            fills=fills,
+        ),
+        *_spell_fields(saga, who, fills),
         DialogField("aura", "Aura", "int", aura, hint="The covenant's, to start."),
         DialogField(
             "aura_realm",
@@ -187,6 +286,7 @@ def fields(
             True,
             hint="Untick when cast under stress. A mastered Ritual cast "
             "calmly has no botch dice (DE p. 213).",
+            show_if=known_shown,
         ),
         DialogField(
             "vis_from",
@@ -203,9 +303,14 @@ def fields(
             form_vis,
             hint="A pawn a magnitude, drawn from the Form first, then the "
             "Technique, at most the caster's score in each (DE p. 213).",
+            show_if=known_shown,
         ),
         DialogField(
-            "technique_vis", "Pawns of the Technique's vis", "int", technique_vis
+            "technique_vis",
+            "Pawns of the Technique's vis",
+            "int",
+            technique_vis,
+            show_if=known_shown,
         ),
         # While a Session is under way the roll is a Table roll, its dice
         # the host's.
@@ -215,12 +320,25 @@ def fields(
 
 def problem(saga: Saga, values: dict[str, Any]) -> str | None:
     """Why the form's values can't be cast, or None."""
-    magus, _known, spell = _chosen(saga, values)
+    choice = _chosen(saga, values)
+    magus, spell = choice.magus, choice.spell
     if magus is None:
         return "Choose who casts the Ritual."
+    from_tablet = _from_tablet(values)
+    if from_tablet and (why := tablet_reading_problem(magus)):
+        return escape(why)
     if spell is None:
-        return "Choose the Ritual."
+        return (
+            "Choose a Ritual tablet of theirs, their laboratory's or their covenant's."
+            if from_tablet
+            else "Choose the Ritual."
+        )
     name = escape(spell.name)
+    if spell.level is None and from_tablet:
+        return (
+            f"{name}'s tablet has no level: a General Ritual's tablet is cast at "
+            "the level it was written at, set on the tablet in the library."
+        )
     if spell.level is None:
         return (
             f"{name} is a General Ritual, cast at a level its caster knows it "
@@ -237,7 +355,7 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             f"Rigid Magic: {escape(magus.name)} can't put vis into a casting, so "
             "can't cast a Ritual."
         )
-    paid = _paid(spell, values)
+    paid = _paid(saga, choice, values)
     if any(n < 0 for n in paid.values()):
         return "Pawns of vis can't be fewer than 0."
     if sum(paid.values()) != pawns:
@@ -254,7 +372,13 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             )
         have = pool.get(art.lower(), 0)
         if n > have:
-            return f"There are only {have} pawns of {art} vis to pay from."
+            fixed = (
+                f"{name}'s tablet takes {pawns} pawns of vis "
+                f"({rituals.vis_text(paid)}). "
+                if from_tablet
+                else ""
+            )
+            return f"{fixed}There are only {have} pawns of {art} vis to pay from."
     return None
 
 
@@ -274,16 +398,47 @@ def _terms(values: dict[str, Any]) -> _Terms:
     )
 
 
-def _paid(spell: Spell, values: dict[str, Any]) -> dict[str, int]:
-    """The pawns of each Art the form pays (Art -> pawns, none of 0)."""
+def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
+    """The pawns of each Art the casting pays (Art -> pawns, none of 0):
+    the form's, or the ones a tablet fixes (Form first, from the pool)."""
+    spell = choice.spell
+    assert spell is not None
+    if choice.tablet is not None and choice.magus is not None:
+        pool = dict(_pool(saga, choice.magus, values))
+        form_vis, technique_vis = _split(choice.magus, spell, pool)
+    else:
+        form_vis = values.get("form_vis") or 0
+        technique_vis = values.get("technique_vis") or 0
     return {
         art: n
-        for art, n in (
-            (spell.form, values.get("form_vis") or 0),
-            (spell.technique, values.get("technique_vis") or 0),
-        )
+        for art, n in ((spell.form, form_vis), (spell.technique, technique_vis))
         if n
     }
+
+
+def _mastery(choice: _Choice) -> int:
+    """The Ritual's Mastery score: none from a tablet."""
+    return choice.known.mastery_score if choice.known is not None else 0
+
+
+def _score(magus: Character, choice: _Choice, terms: _Terms) -> Breakdown:
+    """The Casting Total before the die: the Ritual's, or the tablet's."""
+    spell = choice.spell
+    assert spell is not None
+    if choice.known is None:
+        return casting.tablet_casting_score(
+            magus, spell, aura=terms.aura, aura_realm=terms.aura_realm
+        )
+    return rituals.ritual_score(
+        magus,
+        spell.technique,
+        spell.form,
+        aura=terms.aura,
+        aura_realm=terms.aura_realm,
+        mastery=choice.known.mastery_score,
+        requisites=list(spell.requisites),
+        mastery_abilities=casting.mastery_counts(choice.known.mastery_abilities),
+    )
 
 
 def _pool(
@@ -312,20 +467,11 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     why = problem(saga, values)
     if why is not None:
         return why
-    magus, known, spell = _chosen(saga, values)
-    assert magus is not None and known is not None and spell is not None
+    choice = _chosen(saga, values)
+    magus, spell = choice.magus, choice.spell
+    assert magus is not None and spell is not None
     terms = _terms(values)
-    score = rituals.ritual_score(
-        magus,
-        spell.technique,
-        spell.form,
-        aura=terms.aura,
-        aura_realm=terms.aura_realm,
-        mastery=known.mastery_score,
-        requisites=list(spell.requisites),
-        mastery_abilities=casting.mastery_counts(known.mastery_abilities),
-    )
-    paid = _paid(spell, values)
+    paid = _paid(saga, choice, values)
     pawns = sum(paid.values())
     botches = rituals.botch_dice(
         saga,
@@ -333,7 +479,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
         vis_pawns=pawns,
         aura=terms.aura,
         aura_realm=terms.aura_realm,
-        mastery=known.mastery_score,
+        mastery=_mastery(choice),
         calm=terms.calm,
     )
     botch_words = (
@@ -341,27 +487,41 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
         if not botches
         else f"{botches} botch {'die' if botches == 1 else 'dice'}"
     )
+    source_words = " from a Casting Tablet" if choice.tablet is not None else ""
+    fixed = ", as the tablet fixes" if choice.tablet is not None else ""
     return (
-        f"{total_words(score)}, against level {spell.level}; "
-        f"{botch_words}; {pawns} pawns of vis ({paid.get(spell.form, 0)} "
-        f"{spell.form}, {paid.get(spell.technique, 0)} {spell.technique})."
+        f"{total_words(_score(magus, choice, terms))}{source_words}, against level "
+        f"{spell.level}; {botch_words}; {pawns} pawns of vis "
+        f"({paid.get(spell.form, 0)} {spell.form}, "
+        f"{paid.get(spell.technique, 0)} {spell.technique}){fixed}."
     )
 
 
 def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> rituals.Casting:
     """The Ritual's roll alone, changing nothing."""
-    magus, known, spell = _chosen(saga, values)
-    assert magus is not None and known is not None and spell is not None
-    assert spell.level is not None
+    choice = _chosen(saga, values)
+    magus, spell, known = choice.magus, choice.spell, choice.known
+    assert magus is not None and spell is not None and spell.level is not None
     terms = _terms(values)
+    paid_pawns = sum(_paid(saga, choice, values).values())
     dice.rolling(rng, f"{magus.name}'s {spell.name}")
+    if known is None:
+        return rituals.cast_tablet(
+            saga,
+            magus,
+            spell,
+            paid_pawns=paid_pawns,
+            rng=rng,
+            aura=terms.aura,
+            aura_realm=terms.aura_realm,
+        )
     return rituals.cast(
         saga,
         magus,
         spell.technique,
         spell.form,
         spell.level,
-        paid_pawns=sum(_paid(spell, values).values()),
+        paid_pawns=paid_pawns,
         rng=rng,
         aura=terms.aura,
         aura_realm=terms.aura_realm,
@@ -387,14 +547,19 @@ def cast(
     """Cast the Ritual: pay its vis, roll it, take its Fatigue and any
     wound, and write it in the caster's Diary. `entered`: its dice were
     entered by hand."""
-    magus, _, spell = _chosen(saga, values)
+    choice = _chosen(saga, values)
+    magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
-    paid = _paid(spell, values)
+    paid = _paid(saga, choice, values)
     done = _roll(saga, values, rng or table_rolls.dice())
     vis.pay(_pool(saga, magus, values), paid)
     tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue))
+    if warped := rituals.take_warping(magus, done.warping):
+        tired += f"; {warped}"
     spent = rituals.vis_text(paid)
     cast_as = f"{magus.name}: {spell.name} ({spl.shorthand(spell)})"
+    if choice.tablet is not None:
+        cast_as += " from a Casting Tablet"
     rolled = entering.marked(
         f"Casting Score {done.score}, {die_text(done.die)}", entered
     )

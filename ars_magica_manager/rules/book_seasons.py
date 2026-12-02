@@ -199,6 +199,34 @@ def language_score(character: Character, language: str) -> int:
     )
 
 
+#: What a reader needs to cast from a Casting Tablet: an apprentice whose
+#: Arts are opened can, with these (TABLET_SOURCE).
+TABLET_ARTES_LIBERALES, TABLET_LATIN = 1, 4
+TABLET_SOURCE = (
+    "Ars Magica Definitive Edition, Chapter 8: Laboratory, Casting Tablets, p. 271; "
+    "Apprentices p. 36"
+)
+
+
+def reads_tablets(character: Character) -> bool:
+    """Whether `character` can read a Casting Tablet to cast from it."""
+    return (
+        ability_level(character, "Artes Liberales") >= TABLET_ARTES_LIBERALES
+        and language_score(character, "Latin") >= TABLET_LATIN
+    )
+
+
+def tablet_reading_problem(character: Character) -> str | None:
+    """Why `character` can't read a Casting Tablet, or None."""
+    if reads_tablets(character):
+        return None
+    return (
+        f"{character.name} can't read a Casting Tablet: it needs Artes "
+        f"Liberales {TABLET_ARTES_LIBERALES} and Latin {TABLET_LATIN} "
+        "(DE p. 271)."
+    )
+
+
 def subject_name(saga: Saga, subject: str) -> str:
     """A subject's name to show: the Art or Ability, or "Mastery: <spell>"."""
     kind, _, name = subject.partition(":")
