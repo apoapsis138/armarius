@@ -35,7 +35,7 @@ import copy
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import MISSING, dataclass, field, fields, is_dataclass
 from functools import cache
-from typing import Any, get_args, get_origin, get_type_hints
+from typing import Any, cast, get_args, get_origin, get_type_hints
 
 from .models import (
     Agent,
@@ -322,6 +322,9 @@ def _dict_key_slots(values: dict[str, Any]) -> list[Slot]:
 
 def _key_slot(values: dict[str, Any], key: str) -> list[Slot]:
     found = values.get(key)
+    if isinstance(found, list):
+        # A list kept under the key (a story's concerns): each goes alone.
+        return _list_slots(cast(list[Any], found))
     if not isinstance(found, str) or not found:
         return []
     return [
@@ -501,6 +504,16 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
         ),
         _f("cast", CHARACTERS, noun=_of("diary line", "diary lines", "cast", "casts")),
         _f("session_id", SESSIONS, noun=_of("Chapter", "Chapters", "Session")),
+        # The story a Story Event starts or a Chapter is of: history, kept
+        # when the story goes (so the load move never makes it again); an
+        # import maps it itself (transfer), as an older line's may name a
+        # Story Event's id rather than a story.
+        _f(
+            "story_id",
+            NEIGHBOURS,
+            noun=_of("diary line", "diary lines", "story", "stories"),
+            on_delete=KEEP,
+        ),
     ),
     # -- laboratories, books, devices --
     Laboratory: (
@@ -573,6 +586,23 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             on_delete=NAME,
             prefixed=True,
             within="lead",
+        ),
+        # Who a story concerns ("kind:id", or "region": no record) and the
+        # covenant whose Diary started it (stories.CONCERNS, stories.HOME).
+        _f(
+            "details",
+            CHARACTERS,
+            LABORATORIES,
+            COVENANTS,
+            noun=_of("story", "stories", "concern"),
+            prefixed=True,
+            within="concerns",
+        ),
+        _f(
+            "details",
+            COVENANTS,
+            noun=_of("story", "stories", "home covenant"),
+            within="covenant",
         ),
         _f(
             "details",
@@ -795,6 +825,7 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             prefixed=True,
         ),
         _f("picture", PICTURES, noun="Scene picture", on_delete=KEEP, folder=MAPS),
+        _f("story_id", NEIGHBOURS, noun=_of("Scene", "Scenes", "story", "stories")),
     ),
     # -- a written Handout: who found it and where keep their names --
     Handout: (
@@ -812,6 +843,7 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             on_delete=NAME,
             name_into="place_name",
         ),
+        _f("story_id", NEIGHBOURS, noun=_of("Handout", "Handouts", "story")),
     ),
     HandoutPicture: (
         _f(

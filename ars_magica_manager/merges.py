@@ -29,7 +29,7 @@ from . import memberships, places, record_links, references
 from .commands import Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
-from .models import Character, Creature, Neighbour, Saga
+from .models import Character, Creature, Neighbour, Saga, Secret
 
 TITLE = "Merge Doubled Records"
 
@@ -142,16 +142,30 @@ def _faction_words(n: Neighbour) -> str:
     return "\n\n".join(lines)
 
 
-def _move_words(n: Neighbour, record: Character | Creature) -> None:
+def _move_words(saga: Saga, n: Neighbour, record: Character | Creature) -> None:
+    """Its words onto the record's, and its Secrets the record hasn't; a
+    stage that gave away a Secret the record already has (the same words)
+    gives away the record's."""
     words = _written(n.summary, _faction_words(n))
     if isinstance(record, Character):
         record.summary = _written(record.summary, words)
     else:
         record.notes = _written(record.notes, words)
-    record.secrets = [
-        *record.secrets,
-        *(s for s in n.secrets if s not in record.secrets),
-    ]
+    twins: dict[str, str] = {}
+    moved: list[Secret] = []
+    for secret in n.secrets:
+        kept = next((s for s in record.secrets if s == secret), None)
+        if kept is None:
+            moved.append(secret)
+        else:
+            twins[secret.id] = kept.id
+    record.secrets = [*record.secrets, *moved]
+    if twins:
+        record_links.map_ids(
+            saga,
+            lambda _kind, old: twins.get(old, old),
+            frozenset({record_links.SECRETS}),
+        )
 
 
 def _move_place(n: Neighbour, record: Character | Creature) -> None:
@@ -160,8 +174,8 @@ def _move_place(n: Neighbour, record: Character | Creature) -> None:
 
 
 def _move_ties(saga: Saga, n: Neighbour, record: Character | Creature) -> None:
-    """The factions it belongs to, the neighbours it rules, the Links to
-    it, and a creature's pins, now the record's; those that answered to it
+    """The factions it belongs to, the neighbours it rules, the stories
+    it leads, the Links to it, and a creature's pins, now the record's; those that answered to it
     answer to no one."""
     was, now = memberships.who_of(n), memberships.who_of(record)
     for pointer in record_links.links_naming(saga, "neighbours", n.id):
@@ -170,6 +184,9 @@ def _move_ties(saga: Saga, n: Neighbour, record: Character | Creature) -> None:
         for member in faction.details.get("roster") or []:
             if member.get("who") == was:
                 member["who"] = now
+        # A story it leads ("kind:id", record_links' story lead).
+        if faction.details.get("lead") == was:
+            faction.details["lead"] = now
     for ruled in references.ruled_by(saga, n):
         ruled.ruler = record.id
     for other in saga.neighbours:
@@ -204,7 +221,7 @@ def merge(saga: Saga, double: Double) -> None:
     """Make the pair one record: the character's or creature's."""
     n, record = double.neighbour, double.record
     _move_standing(n, record)
-    _move_words(n, record)
+    _move_words(saga, n, record)
     _move_place(n, record)
     _move_ties(saga, n, record)
     saga.neighbours.remove(n)

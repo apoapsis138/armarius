@@ -173,10 +173,13 @@ class Secret:
         return self.revealed_year is not None
 
     @classmethod
-    def from_dict(cls, data: object, record: str = "", at: int = 0) -> Secret:
+    def from_dict(
+        cls, data: object, record: str = "", at: int = 0, owner: str = ""
+    ) -> Secret:
         """A Secret as saved; one saved without an id (an older save) is
-        given one made from its place and words, the same at every load,
-        so two copies of the saga agree on it until it is saved."""
+        given one made from its record's id (`owner`), its place and its
+        words, the same at every load, so two copies of the saga agree on
+        it until it is saved."""
         if not isinstance(data, dict):
             raise ValueError(f"{record}: a secret should be a record, not {data!r}.")
         d = known_fields(cls, cast(dict[str, Any], data))
@@ -193,26 +196,30 @@ class Secret:
             raise ValueError(f"{record}: a secret's Part of should be a list of ids.")
         d["part_of"] = list(cast(list[str], part_of))
         if not d.get("id"):
-            d["id"] = _given_id(at, str(d.get("title", "")), str(d.get("text", "")))
+            d["id"] = _given_id(
+                owner, at, str(d.get("title", "")), str(d.get("text", ""))
+            )
         return cls(**d)
 
 
-def _given_id(at: int, title: str, text: str) -> str:
-    """An id for an older save's Secret: from its place among its record's
-    Secrets and its words, so every load gives the same one."""
-    made = hashlib.sha256(f"{at}\0{title}\0{text}".encode()).hexdigest()
+def _given_id(owner: str, at: int, title: str, text: str) -> str:
+    """An id for an older save's Secret: from its record's id, its place
+    among that record's Secrets and its words, so every load gives the
+    same one and two records' Secrets of the same words differ."""
+    made = hashlib.sha256(f"{owner}\0{at}\0{title}\0{text}".encode()).hexdigest()
     return made[:12]
 
 
-def read_secrets(value: object, record: str = "") -> list[Secret]:
+def read_secrets(value: object, record: str = "", owner: str = "") -> list[Secret]:
     """A record's saved secrets as a list: an older save's words (one
-    untitled secret, none when blank) or the list itself."""
+    untitled secret, none when blank) or the list itself. `owner`: the
+    record's id, which an older Secret's id is made from."""
     if value is None or isinstance(value, str):
         words = value.strip() if value else ""
-        return [Secret(text=words, id=_given_id(0, "", words))] if words else []
+        return [Secret(text=words, id=_given_id(owner, 0, "", words))] if words else []
     if isinstance(value, list):
         return [
-            v if isinstance(v, Secret) else Secret.from_dict(v, record, at)
+            v if isinstance(v, Secret) else Secret.from_dict(v, record, at, owner)
             for at, v in enumerate(cast(list[object], value))
         ]
     raise ValueError(f"{record}: its secrets should be a list, not {value!r}.")
@@ -254,10 +261,13 @@ def move_secrets(data: dict[str, Any], *keys: str) -> dict[str, Any]:
             found.append(hidden)
     words = "\n\n".join(part for part in found if part.strip())
     record = str(data.get("name") or data.get("id") or "a record")
+    owner = str(data.get("id") or "")
     if isinstance(saved, list):
-        data["secrets"] = read_secrets(saved, record) + read_secrets(words, record)
+        data["secrets"] = read_secrets(saved, record, owner) + read_secrets(
+            words, record, owner
+        )
     else:
-        data["secrets"] = read_secrets(words, record)
+        data["secrets"] = read_secrets(words, record, owner)
     return data
 
 

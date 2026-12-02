@@ -1544,10 +1544,12 @@ writes a chapter of what the troupe did, met or avoided. It goes in the
 story's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
 See [Take Up the Tale](help:take-up-tale).
 
-Its facts say who it **Concerns** (each a link), where it **Started**
-(the season and the covenant whose Diary has its Story Event), and once
-it is told, when it was **Told**. Whoever it concerns it also Involves,
-so the story shows under **In stories** on their Connections.
+Its facts say who it **Concerns** (each a link; the storyguide's, as
+its lead is, so the players never read it), where it **Started** (the
+season and the covenant whose Diary has its Story Event), and once it
+is told, when it was **Told**. Whoever it concerns it also Involves, so
+the story shows under **In stories** on their Connections. Deleting a
+record it concerns takes it off the story.
 
 **Resolve**, in the story's More, marks it **Told**: it leaves the
 Region's Stories (the State filter shows it again), its Story Event
@@ -1614,11 +1616,12 @@ gives away.
 ## Diary
 <!-- help: tab-nb-threat-diary -->
 
-What moved the threat, season by season:
+What moved the story, season by season:
 
 - each answer to a trigger tied to it, failed or kept
 - each Delay or Hasten and its reason
-- what came of a stage marked Happened, Stopped or Turned
+- what came of each stage marked, in its kind's words (Happened,
+  Stopped, Resolved otherwise, Taken...)
 - its chapters, marked "Chapter:": what the troupe did when it took up
   the tale
 - each roll on its Roll Tables, with the stage it coloured
@@ -1653,6 +1656,68 @@ revealing or deleting a secret shows here at once.
   they know of.
 - Deleting the story drops each secret's tie to it, and its delete
   warning counts the tied lines that go.
+
+## Involves and In stories
+<!-- help: story-involves -->
+
+A story names the records it is about in its **Involves**: the
+characters, covenants, laboratories, neighbours, places and creatures
+it touches. Each is a link, made once, on the story's page; the other
+end is worked out from it.
+
+- The story's [Involves](help:section-links), in its Links chapter:
+  **Add** asks what to link to, **Edit** changes a link's record or
+  note, **Delete** takes it off.
+- Each record it involves lists the story under **In stories** on its
+  [Connections](help:section-connections), not under Linked from. Click
+  the story's name to open it.
+- A story started concerning a character, laboratory or covenant
+  involves it from the start.
+- Its lead is chosen from what it involves, and a stage's **Gives
+  away** offers the Secrets of those records.
+- Deleting a record takes its link off the story.
+
+A player sees a story under In stories only once it is revealed to
+them.
+
+## Part of and the Tied lines
+<!-- help: story-part-of -->
+
+A Secret is **Part of** a story when it is one of the lines the story
+turns on. The tie is kept on the Secret, never on the story, so it can't
+go stale. You tie one in either of two places:
+
+- the **Part of** pick on its record's [Secrets](help:section-secrets)
+  form;
+- a stage's **Gives away**, on the story's
+  [Stages](help:section-nb-stages): each Secret picked is tied.
+
+The story's [Tied lines](help:tied-lines) gather every Secret Part of it
+each time its page is drawn, grouped by record. Deleting the story drops
+each tie; deleting a Secret takes it off the story's lines and off any
+stage that gives it away. When a neighbour is merged into a record and
+both hold the same Secret, a stage that gave away the neighbour's copy
+gives away the one kept.
+
+## Reveal from a story
+<!-- help: story-reveal -->
+
+A story's page reveals in three ways:
+
+- **Reveal to the Players**, in the story's More, tells the players of
+  the story itself, with a dated line in each troupe covenant's Diary;
+  **Hide from the Players** takes it back. They read its name, its kind,
+  what they know of it, the stages that have come and its revealed
+  lines. Never its lead, whom it concerns, its clock or what is still to
+  come.
+- **Reveal**, on a row of its [Tied lines](help:tied-lines), reveals that
+  one Secret on its record, as the record's own Secrets does.
+- Recording a stage's outcome lists the Secrets it gives away that
+  aren't revealed yet, ticked; each still ticked is revealed on Save
+  ([Stages](help:section-nb-stages)).
+
+With several storyguides, only the storyguide of a Secret's record can
+reveal it.
 
 # A place
 <!-- help: tab-nb-place -->

@@ -440,6 +440,23 @@ def test_a_whole_saga_export_carries_its_handouts():
     assert imported.story_id == written.story_id
 
 
+def test_a_story_given_a_new_id_on_import_is_still_named_by_handout_and_diary():
+    saga = _saga()
+    written = _written(saga)
+    target = Saga(id="dst", name="Target")
+    # The target already has another record under the story's id.
+    target.neighbours.append(Neighbour(id=written.story_id, name="A Mill"))
+    transfer.apply(
+        target, transfer.plan_import(target, transfer.export_saga_data(saga))
+    )
+    (imported,) = target.handouts
+    story = next(n for n in target.neighbours if n.kind == "story")
+    assert story.id != written.story_id
+    assert imported.story_id == story.id
+    lines = [e for c in target.covenants for e in c.diary if e.story_id]
+    assert lines and all(e.story_id == story.id for e in lines)
+
+
 def test_a_handout_whose_finder_or_story_isnt_here_keeps_their_names_only():
     saga = _saga()
     _written(saga)

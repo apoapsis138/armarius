@@ -3,7 +3,7 @@ character or creature becomes part of that record, and goes."""
 
 from __future__ import annotations
 
-from ars_magica_manager import memberships, merges
+from ars_magica_manager import memberships, merges, stories
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.models import (
     AtlasMap,
@@ -16,6 +16,7 @@ from ars_magica_manager.models import (
     Neighbour,
     Pin,
     Saga,
+    Secret,
     as_secrets,
     secret_words,
 )
@@ -102,6 +103,35 @@ def test_links_to_the_neighbour_follow_it_onto_the_record():
     assert [(x.kind, x.target_id) for x in tale.links] == [("creatures", "hush")]
     assert [(x.kind, x.target_id) for x in court.links] == [("creatures", "hush")]
     assert creature.id == "hush"
+
+
+def test_a_story_led_by_the_neighbour_is_led_by_the_record():
+    saga, _hush, creature = _saga()
+    tale = Neighbour(id="tale", name="The Webs", kind="story")
+    tale.details["lead"] = "neighbours:hush-n"
+    saga.neighbours.append(tale)
+    (found,) = merges.doubles(saga)
+    merges.merge(saga, found)
+    assert tale.details["lead"] == "creatures:hush"
+    assert stories.lead_record(saga, tale) is creature
+
+
+def test_a_stage_giving_away_a_dropped_twin_secret_gives_away_the_kept_one():
+    saga, hush, creature = _saga()
+    [twin] = hush.secrets
+    kept = Secret(twin.title, twin.text)
+    creature.secrets.append(kept)
+    tale = Neighbour(
+        id="tale",
+        name="The Webs",
+        kind="story",
+        details={"stages": [{"title": "Found out", "gives_away": [twin.id]}]},
+    )
+    saga.neighbours.append(tale)
+    (found,) = merges.doubles(saga)
+    merges.merge(saga, found)
+    assert [s.id for s in creature.secrets] == [kept.id]
+    assert stories.given_away(stories.stages(tale)[0]) == [kept.id]
 
 
 def test_a_character_takes_the_words_but_no_pins():

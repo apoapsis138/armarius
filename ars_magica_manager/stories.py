@@ -312,10 +312,14 @@ def state(neighbour: Neighbour) -> str:
 
 
 def counts(saga: Saga) -> tuple[int, int]:
-    """How many of the saga's stories are under way, and how many
+    """How many of the saga's untold stories are under way, and how many
     dormant: of those whoever is looking reads whole, as only their
     storyguide knows whether a story has begun."""
-    found = [n for n in saga.neighbours if is_story(n) and viewing.storyguide_reads(n)]
+    found = [
+        n
+        for n in saga.neighbours
+        if is_story(n) and not is_told(n) and viewing.storyguide_reads(n)
+    ]
     dormant = sum(1 for n in found if is_dormant(n))
     return len(found) - dormant, dormant
 
@@ -479,10 +483,13 @@ def delay(neighbour: Neighbour) -> int:
 
 
 def tied(neighbour: Neighbour) -> bool:
-    """Whether a place's trigger can move the story: one moving along a
-    track or an omen count."""
+    """Whether a place's trigger can move the story: one not told, moving
+    along a track or an omen count."""
     return (
-        is_story(neighbour) and moves_on_its_own(neighbour) and not by_date(neighbour)
+        is_story(neighbour)
+        and not is_told(neighbour)
+        and moves_on_its_own(neighbour)
+        and not by_date(neighbour)
     )
 
 
@@ -608,8 +615,9 @@ def when_text(neighbour: Neighbour, stage: Stage) -> str:
 def due(saga: Saga, neighbour: Neighbour) -> tuple[int, str] | None:
     """The next dated stage's date (sortable) and "Title, Winter 1220",
     for the Region's Story due; None if no dated stage is to come, and
-    for the players, who never see what is still to come."""
-    if not viewing.storyguide_reads(neighbour):
+    for a story not under way (dormant or told), and for the players, who
+    never see what is still to come."""
+    if not is_under_way(neighbour) or not viewing.storyguide_reads(neighbour):
         return None
     upcoming = reached(saga, neighbour).next
     if upcoming is None or not by_date(neighbour):

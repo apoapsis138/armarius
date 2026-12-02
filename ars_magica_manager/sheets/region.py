@@ -220,11 +220,12 @@ def places_grid(saga: Saga) -> Grid:
 
 
 def stories_title(saga: Saga) -> str:
-    """ "Stories (5)", the open ones, or "(2 of 5)" while filtered."""
+    """ "Stories (5)", the open ones, or "(2 of 5)" while filtered: of
+    those the list chooses among (the told ones only when asked for)."""
     shown = len(story_filter.shown(saga))
     if not story_filter.active(saga):
         return f"Stories ({shown})"
-    return f"Stories ({shown} of {len(story_filter.every(saga))})"
+    return f"Stories ({shown} of {len(story_filter.pool(saga))})"
 
 
 def stories_grid(saga: Saga) -> Grid:

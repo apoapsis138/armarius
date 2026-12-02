@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from . import stories
+from . import stories, viewing
 from .ids import generate_unique_id
 from .markup import escape
 from .models import (
@@ -185,10 +185,11 @@ def _line_concern(covenant: Covenant, entry: CovenantDiaryEntry) -> str:
 
 
 def facts(saga: Saga, story: Neighbour) -> list[Fact]:
-    """A story's top panel: who it concerns, where it started (the
-    covenant's Diary keeping its line) and when it was told."""
+    """A story's top panel: who it concerns (its storyguide's, as its
+    lead is), where it started (the covenant's Diary keeping its line)
+    and when it was told."""
     found: list[Fact] = []
-    if words := concerns_text(saga, story):
+    if viewing.storyguide_reads(story) and (words := concerns_text(saga, story)):
         found.append(Fact("Concerns", words, refs(*concerned(saga, story))))
     for covenant, entry in lines_of(saga, story)[:1]:
         found.append(

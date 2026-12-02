@@ -58,6 +58,7 @@ from ars_magica_manager.models import (
     Player,
     Possession,
     Saga,
+    Scene,
     SeasonPlan,
     SeasonRecord,
     SeasonRecordLine,
@@ -67,6 +68,7 @@ from ars_magica_manager.models import (
     TeachRequest,
     Tribunal,
 )
+from ars_magica_manager.models.covenant import STORY_EVENT
 from ars_magica_manager.paths import HANDOUTS, MAPS
 
 # -- an independent look: every place a record's id still appears --
@@ -439,6 +441,75 @@ def test_deleting_a_story_drops_the_ties_naming_it_and_warns() -> None:
     assert pointers_to(saga, "id-tale") == []
     plot, debt = _find(saga, "characters", "id-mag").secrets
     assert (plot.part_of, debt.part_of) == (["id-other"], [])
+
+
+def _story_told_at_home(saga: Saga) -> Neighbour:
+    """A Tale begun in id-cov's Diary, concerning the magus, his
+    laboratory, the covenant and the Region, named by a Scene, a Handout
+    and its Diary line."""
+    tale = Neighbour(
+        id="id-tale",
+        name="A Tale",
+        kind="story",
+        details={
+            "covenant": "id-cov",
+            "concerns": [
+                "characters:id-mag",
+                "laboratories:id-lab",
+                "covenants:id-cov",
+                "region",
+            ],
+        },
+    )
+    saga.neighbours.append(tale)
+    covenant = _find(saga, "covenants", "id-cov")
+    covenant.diary.append(
+        CovenantDiaryEntry(
+            year=1220, season="Spring", category=STORY_EVENT, story_id="id-tale"
+        )
+    )
+    saga.scenes.append(Scene(id="id-scene", title="At the mill", story_id="id-tale"))
+    saga.handouts.append(Handout(id="id-letter", title="A letter", story_id="id-tale"))
+    return tale
+
+
+def test_deleting_a_record_a_story_concerns_takes_it_off_the_story() -> None:
+    saga = _everything()
+    tale = _story_told_at_home(saga)
+    deletion.delete_character(saga, _find(saga, "characters", "id-mag"))
+    assert "characters:id-mag" not in tale.details["concerns"]
+    deletion.delete_covenant(saga, _find(saga, "covenants", "id-cov"))
+    assert tale.details["concerns"] == ["laboratories:id-lab", "region"]
+    assert "covenant" not in tale.details
+
+
+def test_deleting_a_story_clears_scene_and_handout_and_keeps_the_diary_line() -> None:
+    saga = _everything()
+    tale = _story_told_at_home(saga)
+    neighbours.delete(saga, tale)
+    assert saga.scenes[-1].story_id == "" and saga.handouts[-1].story_id == ""
+    line = _find(saga, "covenants", "id-cov").diary[-1]
+    assert line.story_id == "id-tale"  # history: the line keeps its story
+
+
+def test_import_maps_a_story_s_concerns_home_and_who_names_it() -> None:
+    saga = _everything()
+    tale = _story_told_at_home(saga)
+    here = {
+        "characters": {"id-mag": "new-mag"},
+        "covenants": {"id-cov": "new-cov"},
+        "neighbours": {"id-tale": "new-tale"},
+    }
+    for root in (tale, saga.scenes[-1], saga.handouts[-1]):
+        _imported(saga, root, here)
+    assert tale.details["concerns"] == [
+        "characters:new-mag",
+        "laboratories:id-lab",  # laboratories aren't mapped here
+        "covenants:new-cov",
+        "region",
+    ]
+    assert tale.details["covenant"] == "new-cov"
+    assert saga.scenes[-1].story_id == saga.handouts[-1].story_id == "new-tale"
 
 
 @pytest.mark.parametrize(
@@ -872,12 +943,6 @@ NOT_RECORD_LINKS: set[tuple[str, str]] = {
     # Entries inside one record, which go with it: a covenant's diary
     # lines, a Tribunal's cases, a menagerie's beasts, a lab's connections.
     ("CovenantDiaryEntry", "boon_hook_id"),
-    ("CovenantDiaryEntry", "story_id"),
-    # A Scene names its story record the way a Diary line does, resolved
-    # when shown.
-    ("Scene", "story_id"),
-    # A Handout names its story as a Scene does.
-    ("Handout", "story_id"),
     ("Censure", "case_id"),
     ("Argument", "case_id"),
     ("Ruling", "case_id"),

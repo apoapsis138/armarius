@@ -1127,6 +1127,9 @@ _MAPPED_BY_HAND: frozenset[tuple[type, str]] = frozenset(
         (Character, "lab_text_access"),
         (Possession, "lab_id"),
         (Possession, "location_id"),
+        # A Handout's story, which may name an older Story Event's line
+        # (_plan_handouts).
+        (Handout, "story_id"),
     }
 )
 
@@ -1168,6 +1171,11 @@ def _plan_covenants(job: _Import) -> None:
         # whose magus isn't here goes (a seal is a magus's, not a name), an
         # inhabitant stays as a person with no sheet.
         _relink(job, covenant)
+        # A Diary line's story, kept as history (record_links): one the
+        # file brings follows its new id; any other (an older line's Story
+        # Event id) stays as it was.
+        for entry in covenant.diary:
+            entry.story_id = job.link(NEIGHBOUR, entry.story_id) or entry.story_id
         for held in covenant.boons_hooks:
             held.vf_id = job.entry(held.vf_id)
         kept = []
@@ -1466,8 +1474,10 @@ def _plan_handouts(job: _Import) -> None:
         where = {n.id for n in [*job.target.neighbours, *job.plan.neighbours]}
         if handout.place_id not in where:
             handout.place_id = ""
-        if handout.story_id not in stories:
-            handout.story_id = ""
+        # Its story follows a new id; an older one naming a Story Event's
+        # line is kept while that line is here.
+        story = job.link(NEIGHBOUR, handout.story_id) or handout.story_id
+        handout.story_id = story if story in stories else ""
         job.plan.handouts.append(handout)
 
 

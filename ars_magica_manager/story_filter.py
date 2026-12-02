@@ -64,13 +64,20 @@ def asks_for_told(saga: Saga) -> bool:
     return wanted.get(pls.STATE) == TOLD_STATE
 
 
+def pool(saga: Saga) -> list[Neighbour]:
+    """The stories the list chooses among, as entered: every one read,
+    less the told ones unless the State filter asks for them."""
+    held = every(saga)
+    if asks_for_told(saga):
+        return held
+    return [n for n in held if not stories.is_told(n)]
+
+
 def shown(saga: Saga) -> list[Neighbour]:
     """The stories the saga's filters and search let through, as
     entered: the told ones only when the State filter asks for them."""
     found = pls.let_through(PAGE, saga.id, lambda: entries(saga))
-    held = every(saga)
-    if not asks_for_told(saga):
-        held = [n for n in held if not stories.is_told(n)]
+    held = pool(saga)
     if found is None:
         return held
     let_through = {e.value for e in found}

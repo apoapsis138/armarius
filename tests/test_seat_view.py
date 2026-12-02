@@ -17,7 +17,7 @@ from pathlib import Path
 from sagas import everything_saga
 from test_core_boundary import FRONT_ENDS, PACKAGE, UI_LIBRARIES
 
-from ars_magica_manager import players, stories, transfer, viewing
+from ars_magica_manager import players, stories, story_lines, transfer, viewing
 from ars_magica_manager.models import (
     Character,
     CovenantDiaryEntry,
@@ -41,6 +41,7 @@ LEAKS = {
     "a story's stage to come": "LEAK-STAGE",
     "a story's lead": "LEAK-LEAD",
     "what a stage gives away": "LEAK-GIVES",
+    "whom a story concerns": "LEAK-CONCERN",
     "a season record's line of an unknown character": "LEAK-SEASON",
     "a season record's line of an unknown place's upkeep": "LEAK-UPKEEP",
     # A tie names its story by id, made from the story's name.
@@ -83,6 +84,7 @@ def hidden_saga() -> Saga:
     crown = saga.neighbour("crown")
     assert crown is not None
     crown.details["lead"] = "LEAK-LEAD"
+    crown.details["concerns"] = ["characters:LEAK-CONCERN", "region"]
     # The stage come, which the players read, gives away a Secret.
     crown.details["stages"][0]["gives_away"] = ["LEAK-GIVES"]
     crown.details["stages"].append(
@@ -138,6 +140,20 @@ def test_a_known_story_reaches_a_seat_without_how_it_moves():
     assert copy is not None
     assert not {"movement", "delay", "dormant"} & set(copy.details)
     assert crown.details["movement"] == "By dates"  # the host's stays whole
+
+
+def test_the_players_read_no_concerns_on_a_story_they_know():
+    """Whom a story concerns is the storyguide's, as its lead is: neither
+    a seat's copy nor the host's player view shows it."""
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.details["concerns"] = ["region"]
+    copy = seat_view(saga, viewing.TABLE_VIEWER).neighbour("crown")
+    assert copy is not None and "concerns" not in copy.details
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        assert "Concerns" not in [f.label for f in story_lines.facts(saga, crown)]
+    assert "Concerns" in [f.label for f in story_lines.facts(saga, crown)]
 
 
 def test_a_seat_reads_the_stages_come_as_the_hosts_player_view_does():

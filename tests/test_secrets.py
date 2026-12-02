@@ -132,6 +132,22 @@ def test_an_older_saves_secrets_get_ids_the_same_at_every_load():
     )
 
 
+def test_two_records_older_secrets_of_the_same_words_get_two_ids():
+    def loaded(record_id: str, secrets: object) -> str:
+        return (
+            Neighbour.from_dict({"id": record_id, "name": "N", "secrets": secrets})
+            .secrets[0]
+            .id
+        )
+
+    listed = [{"title": "Debt", "text": "In debt."}]
+    assert loaded("a", listed) != loaded("b", listed)
+    assert loaded("a", "In debt.") != loaded("b", "In debt.")
+    # A Secret saved with its id keeps it, whatever its record.
+    kept = [{"title": "Debt", "text": "In debt.", "id": "debt1"}]
+    assert loaded("a", kept) == loaded("b", kept) == "debt1"
+
+
 def test_a_secret_keeps_its_id_and_the_stories_it_is_part_of():
     first = Neighbour(id="n", name="N", secrets=[Secret("Debt", part_of=["tale"])])
     [again] = Neighbour.from_dict(asdict(first)).secrets
