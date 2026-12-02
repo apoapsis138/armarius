@@ -1628,6 +1628,8 @@ The list of the record's secrets, each with its title, or its first words if it 
 
 **You type:** a **Title**, a few words and optional, and the **Secret** itself, as many paragraphs as you like. It supports **bold** and *italic*.
 
+**You choose:** **Part of**, the stories this secret is a line of, from the saga's stories you may read. Each story's page gathers the secrets Part of it in its [Tied lines](help:tied-lines). A tie to a story you can't read, one another storyguide keeps hidden, isn't listed and stays as it is when you save. Split keeps each part Part of the same stories.
+
 ### Known
 <!-- help: known-secrets -->
 
@@ -1670,6 +1672,7 @@ In troupe-style play several of you take turns as storyguide, each running their
 - **Its storyguide** reads it whole: its Secrets, Roll Tables, and a threat's stages still to come and its clock.
 - **Any other storyguide, the host included,** reads it as a player would, and can't change it. There's no storyguide who reads everything. Find, Looking Ahead, Needs You, the Atlas and exports follow the same rule.
 - **No storyguide:** every storyguide reads it whole, as before.
+- **A story's [Tied lines](help:tied-lines)** follow the same rule: a line on a record another storyguide runs shows only if the players could read it, and the rest is a count, such as "1 more line, run by Bruno". Tying a line to your story never lets you read it. At a Remote seat, where you hold none of their hidden lines, there is no count.
 
 **Its Storyguide**, in the record's Manage chapter, sets it.
 Any storyguide takes a record with none for themselves. Only its own storyguide releases it, by leaving it blank, or hands it on to another. Nobody takes someone else's, so nobody can read another's Secrets by taking them. The record's Connections, or its facts, say whose it is.

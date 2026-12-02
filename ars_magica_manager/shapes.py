@@ -81,6 +81,8 @@ RECORD_LINKS = frozenset(
         "more_book_ids",
         "assistant_ids",
         "handler_ids",
+        # A Secret's stories (it is Part of them).
+        "part_of",
     }
 )
 

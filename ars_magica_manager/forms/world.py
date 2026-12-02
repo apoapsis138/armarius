@@ -787,7 +787,7 @@ def record_ops(saga: Saga, record: Any) -> dict[str, SectionOps]:
     return {
         **standing_ops(saga, record),
         LINKS_SECTION: link_ops(saga, record),
-        **secrets_ops(record),
+        **secrets_ops(saga, record),
     }
 
 

@@ -20,11 +20,22 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .. import viewing, world
-from ..commands import Confirm, Form, Refuse, SectionOps, delete, notes
-from ..form_spec import EMPHASIS_HINT, DialogField
+from .. import story_filter, viewing, world
+from ..commands import (
+    Choice,
+    Choose,
+    Confirm,
+    Form,
+    Picked,
+    PickerKind,
+    Refuse,
+    SectionOps,
+    delete,
+    notes,
+)
+from ..form_spec import EMPHASIS_HINT, DialogField, ListEditor
 from ..markup import add_title, escape, fit, markdown_text
-from ..models import Secret
+from ..models import Neighbour, Saga, Secret
 from ..sections import SECRETS_SECTION
 
 #: What a Secrets chapter says while nothing is written in it.
@@ -76,7 +87,61 @@ def tab_title(record: Any) -> str:
 # -- the form --
 
 
-def secret_fields(secret: Secret | None) -> list[DialogField]:
+PART_OF = "Part of"
+
+
+def _stories(saga: Saga) -> dict[str, Neighbour]:
+    """The stories whoever is looking may read, by id, A to Z."""
+    found = sorted(story_filter.every(saga), key=lambda n: n.name.casefold())
+    return {n.id: n for n in found}
+
+
+def _part_of_field(saga: Saga, secret: Secret | None) -> DialogField:
+    readable = _stories(saga)
+
+    def name(story_id: Any) -> str:
+        found = readable.get(str(story_id))
+        return found.name if found is not None else str(story_id)
+
+    def choose(_current: Any = None) -> Choose:
+        return Choose(
+            PART_OF,
+            lambda: [Choice(escape(n.name), i) for i, n in readable.items()],
+            Picked,
+            empty="No stories yet: start one on the Region page.",
+            kind=PickerKind.RECORD,
+            picker="secret_part_of",
+        )
+
+    tied = secret.part_of if secret is not None else []
+    return DialogField(
+        "part_of",
+        PART_OF,
+        "picker",
+        [t for t in tied if t in readable],
+        display=lambda chosen: "; ".join(name(c) for c in chosen or []) or "(none)",
+        items=ListEditor(name, choose, PART_OF),
+        hint="The stories this secret is a line of: each story's page "
+        "gathers its tied lines.",
+    )
+
+
+def _kept_ties(saga: Saga, secret: Secret) -> list[str]:
+    """The Secret's ties to stories the form never offered: those whoever
+    is looking may not read, which an edit keeps as they are."""
+    readable = _stories(saga)
+    return [
+        t for t in secret.part_of if t not in readable and saga.neighbour(t) is not None
+    ]
+
+
+def _ties(saga: Saga, secret: Secret | None, values: dict[str, Any]) -> list[str]:
+    chosen = [str(c) for c in values.get("part_of") or []]
+    kept = _kept_ties(saga, secret) if secret is not None else []
+    return list(dict.fromkeys([*chosen, *kept]))
+
+
+def secret_fields(saga: Saga, secret: Secret | None) -> list[DialogField]:
     return [
         DialogField(
             "title",
@@ -94,32 +159,35 @@ def secret_fields(secret: Secret | None) -> list[DialogField]:
             hint="Only the storyguide reads this until it is revealed. "
             + EMPHASIS_HINT,
         ),
+        _part_of_field(saga, secret),
     ]
 
 
-def secret_form(record: Any, secret: Secret | None) -> Form:
+def secret_form(saga: Saga, record: Any, secret: Secret | None) -> Form:
     def apply(values: dict[str, Any]) -> None:
+        ties = _ties(saga, secret, values)
         if secret is None:
-            record.secrets.append(Secret(values["title"], values["text"]))
+            record.secrets.append(Secret(values["title"], values["text"], part_of=ties))
         else:
             secret.title, secret.text = values["title"], values["text"]
+            secret.part_of = ties
 
     return Form(
         add_title("Secret")
         if secret is None
         else f"Edit Secret of {escape(record.name)}",
-        lambda: secret_fields(secret),
+        lambda: secret_fields(saga, secret),
         apply,
         help_id=SECRETS_SECTION,
     )
 
 
-def secrets_ops(record: Any) -> dict[str, SectionOps]:
+def secrets_ops(saga: Saga, record: Any) -> dict[str, SectionOps]:
     """The Secrets list's Add, Edit and Delete, by its section id."""
     return {
         SECRETS_SECTION: SectionOps(
-            add=lambda: secret_form(record, None),
-            edit=lambda row: secret_form(record, record.secrets[row]),
+            add=lambda: secret_form(saga, record, None),
+            edit=lambda row: secret_form(saga, record, record.secrets[row]),
             remove=lambda row: delete(
                 record.secrets, row, title_of(record.secrets[row])
             ),
@@ -202,6 +270,7 @@ def split(record: Any, row: int) -> Confirm | Refuse:
                 words,
                 secret.revealed_year,
                 secret.revealed_season,
+                part_of=list(secret.part_of),
             )
             for i, words in enumerate(found)
         ]

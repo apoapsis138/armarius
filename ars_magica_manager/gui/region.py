@@ -25,6 +25,8 @@ from .. import (
     seat,
     section_verbs,
     staged_projects,
+    stories,
+    tied_lines,
     tombs,
     town_court,
     towns,
@@ -34,8 +36,10 @@ from ..commands import Act, Command, Refuse, SectionOps
 from ..forms import charter_strength as charter_strength_forms
 from ..forms import hunting as hunting_forms
 from ..forms import neighbour as neighbour_forms
+from ..forms import reveal as reveal_forms
 from ..forms import secrets as secret_forms
 from ..forms import threshold as threshold_forms
+from ..markup import escape
 from ..models import Covenant, Neighbour, Saga
 from ..models.hermetic_projects import BURNING_CITY, INTANGIBLE_ASSASSIN, LIVING_CORPSE
 from ..neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
@@ -58,6 +62,7 @@ from ..sections import (
     TOWER_SECTION,
 )
 from ..sheets import region as region_sheet
+from ..tables import Table
 from .bookmark import with_bookmark
 from .character_sheet import (
     TextBlock,
@@ -68,7 +73,7 @@ from .character_sheet import (
     section,
     side_by_side,
 )
-from .editing import Chooser, RowVerb, Run, follower, verb_buttons
+from .editing import Chooser, RowVerb, Run, follower, hint_line, verb_buttons
 from .figures import fact_grid, prose
 from .heraldry import arms_section
 from .manage import RecordControls
@@ -166,6 +171,15 @@ class NeighbourPage(QWidget):
                 more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)
             )
         self.codex.add(neighbours.standing_title(kind), "region", self._standing())
+        if stories.is_story(neighbour):
+            viewer = viewing.current()
+            found = tied_lines.of(saga, neighbour, viewer)
+            if found.groups or found.hidden or viewing.storyguide_reads(neighbour):
+                self.codex.add(
+                    tied_lines.TITLE,
+                    "secrets",
+                    tied_lines_chapter(saga, found, viewer, p, run),
+                )
         for more in (m for m in shown if m.after_standing):
             self.codex.add(
                 more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)
@@ -247,6 +261,66 @@ class NeighbourPage(QWidget):
                 attitude=neighbours.kind_of(self.neighbour).attitude,
             ),
         )
+
+
+def tied_lines_chapter(
+    saga: Saga,
+    found: tied_lines.TiedLines,
+    viewer: viewing.Viewer,
+    p: Palette,
+    run: Run,
+) -> QWidget:
+    """A story's Tied lines (tied_lines.py): for each record with a line
+    Part of the story, its In the Saga words over its lines, each with
+    Reveal for that record's own storyguide; then how many lines each
+    other storyguide keeps from the reader (`viewer`, as `found` was
+    read)."""
+    parts: list[QWidget] = []
+    for group in found.groups:
+        lines = group.lines
+        table = Table(
+            ["Line", "Revealed"],
+            [
+                [
+                    escape(secret_forms.title_of(ln.secret)),
+                    secret_forms.state_text(ln.secret),
+                ]
+                for ln in lines
+            ],
+            markup=True,
+        )
+        ops = SectionOps(
+            rows=lambda lines=lines: [secret_forms.title_of(ln.secret) for ln in lines]
+        )
+        verbs: list[RowVerb] = [
+            (
+                "Reveal",
+                "open",
+                lambda row, lines=lines: reveal_forms.reveal_tied_line(
+                    saga, lines[row], viewer
+                ),
+                lambda row, lines=lines: (
+                    0 <= row < len(lines)
+                    and tied_lines.reveals(lines[row], viewer, saga)
+                ),
+            )
+        ]
+        chooser = Chooser()
+        parts.append(
+            section(
+                group.record.name,
+                p,
+                *([prose(group.in_the_saga, p)] if group.in_the_saga else []),
+                table_view(table, p, chooser.choose),
+                TextBlock(
+                    "\n\n".join(secret_forms.secret_text(ln.secret) for ln in lines),
+                    p,
+                ),
+                buttons=verb_buttons(ops, chooser, run, p, more=verbs),
+            )
+        )
+    parts += [hint_line(words, p) for words in tied_lines.closing_lines(found)]
+    return scrolling_page(p, *parts)
 
 
 def _gloss(

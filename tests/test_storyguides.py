@@ -25,7 +25,7 @@ from ars_magica_manager import (
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import saga_content as saga_forms
 from ars_magica_manager.forms import secrets as secret_forms
-from ars_magica_manager.models import Player, Saga
+from ars_magica_manager.models import Neighbour, Player, Saga, Secret
 from ars_magica_manager.remote import audit
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.saga_delta import DeltaRefused, fold, saga_delta
@@ -49,6 +49,7 @@ def _troupe() -> tuple[Saga, Player, Player]:
         saga.neighbour("drachenfels"),
         saga.neighbour("crown"),
         saga.neighbour("grove"),
+        saga.neighbour("leak-tie"),
         saga.character("spy"),
     ):
         assert record is not None
@@ -255,6 +256,55 @@ def test_a_save_keeps_what_was_hidden_from_the_storyguide():
     kept = folded.saga.covenants[0]
     assert kept.name == "Renamed"
     assert any(e.name == "LEAK-COVDIARY" for e in kept.diary)
+
+
+def _anna_ties_her_secret() -> tuple[Saga, Player, Secret]:
+    """_troupe with Anna running the first covenant, whose hidden Secret is
+    tied to Bruno's unknown story, and a Tale of no one's beside it."""
+    saga, anna, _bruno = _troupe()
+    covenant = saga.covenants[0]
+    covenant.storyguide_id = anna.id
+    plot = next(s for s in covenant.secrets if s.text == "LEAK-SECRET")
+    plot.part_of = ["leak-tie"]
+    saga.neighbours.append(Neighbour(id="annas-tale", name="Anna's Tale", kind="story"))
+    return saga, anna, plot
+
+
+def test_a_storyguides_seat_holds_no_tie_to_anothers_hidden_story():
+    saga, anna, plot = _anna_ties_her_secret()
+    hers = seat_view(saga, viewing.viewer_for(anna))
+    seen = next(s for s in hers.covenants[0].secrets if s.id == plot.id)
+    assert seen.text == "LEAK-SECRET"  # her own Secret, whole
+    assert seen.part_of == []
+    assert "leak-tie" not in json.dumps(asdict(hers))
+
+
+def test_a_save_keeps_the_ties_hidden_from_the_storyguide():
+    saga, anna, plot = _anna_ties_her_secret()
+
+    def tie(now: dict) -> None:
+        for secret in now["covenants"][0]["secrets"]:
+            if secret["id"] == plot.id:
+                secret["part_of"] = ["annas-tale"]
+
+    folded = fold(saga, *_changed(saga, viewing.viewer_for(anna), tie), by=anna.id)
+    kept = next(s for s in folded.saga.covenants[0].secrets if s.id == plot.id)
+    assert sorted(kept.part_of) == ["annas-tale", "leak-tie"]
+
+
+def test_a_save_not_touching_the_ties_overlaps_no_tie_made_meanwhile():
+    saga, anna, plot = _anna_ties_her_secret()
+    before, after = _changed(
+        saga,
+        viewing.viewer_for(anna),
+        lambda now: now["covenants"][0].update(name="Renamed"),
+    )
+    plot.part_of.append("annas-tale")  # tied at the host meanwhile
+    folded = fold(saga, before, after, by=anna.id)
+    kept = next(s for s in folded.saga.covenants[0].secrets if s.id == plot.id)
+    assert sorted(kept.part_of) == ["annas-tale", "leak-tie"]
+    assert folded.saga.covenants[0].name == "Renamed"
+    assert not folded.overlaps
 
 
 def test_a_save_of_the_seasons_recorded_is_refused_from_a_seat_missing_lines():

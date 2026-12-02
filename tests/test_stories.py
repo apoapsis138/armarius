@@ -15,6 +15,7 @@ from ars_magica_manager import (
     stories,
     story_filter,
     story_kinds,
+    viewing,
 )
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Choose, Form, Picked
@@ -76,6 +77,24 @@ def test_the_region_lists_each_story_by_kind_name_state_and_next_stage() -> None
         ["Tale", "The Miller's Daughter", "Waiting", "She is betrothed"],
     ]
     assert region_sheet.stories_title(saga) == "Stories (2)"
+
+
+def test_a_player_sees_no_story_moving_nor_its_next_stage() -> None:
+    # The players never see what is still to come: whether a story moves
+    # on its own is the storyguide's, so each open story waits for them.
+    saga = _with_tale(everything_saga())
+    viewing.use(viewing.TABLE_VIEWER, saga)
+    try:
+        grid = region_sheet.stories_grid(saga)
+        story_filter.choose(saga, {}, "faerie king")
+        searched = story_filter.shown(saga)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert grid.rows == [
+        ["Threat", "The Hollow Crown", "Waiting", ""],
+        ["Tale", "The Miller's Daughter", "Waiting", ""],
+    ]
+    assert searched == []  # nor its lead, by searching
 
 
 def test_the_stories_filter_narrows_by_kind() -> None:

@@ -128,8 +128,8 @@ def _name_only(player: Player) -> Player:
 
 
 def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
-    """Diary lines, links and members that name a record the reader
-    doesn't know of. Asked before those records go, while they can still
+    """Diary lines, links, members and Secrets' ties that name a record
+    the reader doesn't know of. Asked before those records go, while they can still
     be found."""
     for covenant in view.covenants:
         covenant.diary = [
@@ -156,6 +156,16 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
                 if (target := world.link_target(view, link)) is None
                 or viewing.may_read(viewer, target)
             ]
+    # A Secret's ties name their stories by id, made from the story's name.
+    for kind in _WITH_SECRETS:
+        for record in getattr(view, kind):
+            for secret in record.secrets:
+                secret.part_of = [
+                    story_id
+                    for story_id in secret.part_of
+                    if (story := view.neighbour(story_id)) is None
+                    or viewing.may_read(viewer, story)
+                ]
 
     def pin_kept(pin: Pin) -> bool:
         found = Ref(pin.kind, pin.record_id, "")
@@ -173,7 +183,9 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
 
 def _hide_threat_futures(view: Saga, held: set[int]) -> None:
     """A story as the players learn of it: the stages that have come or
-    been marked, never its lead, clock or what is still to come."""
+    been marked, never its lead, clock or what is still to come, nor
+    whether it moves on its own, is delayed or has begun: to the players
+    each open story waits for them."""
     for neighbour in view.neighbours:
         if not stories.is_story(neighbour) or id(neighbour) in held:
             continue
@@ -188,6 +200,13 @@ def _hide_threat_futures(view: Saga, held: set[int]) -> None:
             details["position"] = min(
                 stories.position(neighbour), max(reached, default=0)
             )
+        # Each stage shown has come; marked so, since what worked that
+        # out goes.
+        for stage in stages:
+            if stories.has_come(view, neighbour, stage):
+                stage[stories.REACHED] = True
+        for key in ("movement", "delay", stories.DORMANT):
+            details.pop(key, None)
 
 
 def _hide_secrets(view: Saga, held: set[int]) -> None:

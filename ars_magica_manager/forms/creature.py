@@ -750,7 +750,7 @@ def creature_ops(saga: Saga, creature: Creature) -> dict[str, SectionOps]:
         ),
         **world_forms.standing_ops(saga, creature),
         LINKS_SECTION: world_forms.link_ops(saga, creature),
-        **secrets_ops(creature),
+        **secrets_ops(saga, creature),
     }
 
 

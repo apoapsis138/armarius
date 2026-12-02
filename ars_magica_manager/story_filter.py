@@ -29,12 +29,14 @@ def every(saga: Saga) -> list[Neighbour]:
 
 def entries(saga: Saga) -> list[Choice]:
     """The stories as the page list's entries: each its name, its id as
-    its value, its lead for the search, and its kind and state as facets."""
+    its value, its lead for the search (the storyguide's search only),
+    and its kind and state as facets."""
     return [
         Choice(
             story.name,
             story.id,
-            search=stories.lead(saga, story),
+            # Its lead is the storyguide's, as on its page.
+            search=stories.lead(saga, story) if viewing.storyguide_reads(story) else "",
             facets=(
                 (pls.KIND, stories.kind(story).name),
                 (pls.STATE, stories.state(story)),
