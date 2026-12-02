@@ -3,7 +3,9 @@ of the saga window while a Session is Under way, it shows the Chronicle as
 whoever sits here may see it, on a gilt leaf like the Inspector's, in the
 theme's own frame. Each roll is a card: who rolled (the character, and its
 player in smaller type), what for, the dice as ten-sided dice with their
-faces, and the outcome, set largest. A Free Roll button sits at its foot.
+faces, and the outcome, set largest. At its foot is the Chronicle line
+(chronicle_commands parses what is typed), with Speaking as, a Roll button
+and a ▾ menu.
 
 The Session's storyguide strikes a roll with the Strike beside its dice,
 or Strike on the dice's menu. A struck roll keeps its card, quietly:
@@ -23,16 +25,19 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
+    QAction,
     QColor,
     QContextMenuEvent,
     QFont,
+    QKeyEvent,
     QPainter,
     QPaintEvent,
     QPen,
     QPixmap,
     QPolygonF,
+    QTextCursor,
     QTextDocument,
 )
 from PySide6.QtWidgets import (
@@ -43,6 +48,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
+    QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSizePolicy,
@@ -56,6 +62,7 @@ from .. import (
     artwork,
     at_table,
     chronicle,
+    chronicle_commands,
     dice_text,
     host_table,
     paths,
@@ -88,8 +95,10 @@ from .style.pieces import heading_ink, own_sheet
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, S
 from .style.window_frame import Window
 from .themes import Palette
-from .widgets import FlowLayout, edit_button, serif, text
+from .widgets import FlowLayout, serif, text
 
+#: What the ▾ menu's items do, to find each by.
+FREE_ROLL, LINK_RECORD, ROLL_REQUEST = "free_roll", "link_record", "roll_request"
 #: The setting that remembers a collapsed pane.
 COLLAPSED = "chronicle_pane_collapsed"
 #: The setting that keeps each saga's last Speaking as choice.
@@ -102,6 +111,10 @@ DIE = 44
 BOTCH_DIE = 34
 #: More botch dice than this go on a line of their own.
 MOST_ON_A_LINE = 4
+#: The Roll icon's side, in pixels.
+ICON = 18
+#: How many letters of a name Speaking as shows before it is cut short.
+SPEAKER_LETTERS = 7
 
 
 def remembered_collapsed() -> bool:
@@ -1003,6 +1016,68 @@ class Leaf(QWidget):
         painter.end()
 
 
+class ChronicleLine(QPlainTextEdit):
+    """The Chronicle line: Enter sends it (`sent`), Shift+Enter breaks it,
+    Up on an empty line brings back the last line sent, Esc clears it, Tab
+    writes out a command's name (`complete`: the line completed, or None)
+    and otherwise moves on. It grows with what is typed, to a few lines."""
+
+    sent = Signal()
+    #: The most lines it grows to before it scrolls.
+    MOST_LINES = 4
+
+    def __init__(self, complete: Callable[[str], str | None]) -> None:
+        super().__init__()
+        self.complete = complete
+        self.setObjectName("chronicle-line")
+        self.setAccessibleName("Chronicle line")
+        # Short, to fit the narrow pane on one line; the tooltip says more.
+        self.setPlaceholderText("Say, or /")
+        self.setToolTip("Say something to the Table, or type / for the commands")
+        self.setTabChangesFocus(True)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        #: The lines sent from here, oldest first (in memory only).
+        self.history: list[str] = []
+        self.document().contentsChanged.connect(self._fit)
+        self._fit()
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        key = event.key()
+        shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+        if key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if shift:
+                self.insertPlainText("\n")
+            else:
+                self.sent.emit()
+            return
+        if key == Qt.Key.Key_Up and not self.toPlainText() and self.history:
+            self.setPlainText(self.history[-1])
+            self.moveCursor(QTextCursor.MoveOperation.End)
+            return
+        if key == Qt.Key.Key_Escape:
+            self.clear()
+            return
+        super().keyPressEvent(event)
+
+    def focusNextPrevChild(self, forward: bool) -> bool:
+        """Tab writes out the one command that fits what is typed; with
+        none, it moves on as Tab does."""
+        completed = self.complete(self.toPlainText()) if forward else None
+        if completed is None:
+            return super().focusNextPrevChild(forward)
+        self.setPlainText(completed)
+        self.moveCursor(QTextCursor.MoveOperation.End)
+        return True
+
+    def _fit(self) -> None:
+        """As tall as its lines, from one to MOST_LINES."""
+        lines = max(1, min(self.MOST_LINES, round(self.document().size().height())))
+        margin = round(self.document().documentMargin())
+        frame = self.frameWidth()
+        height = lines * self.fontMetrics().lineSpacing() + 2 * (margin + frame)
+        self.setFixedHeight(height)
+
+
 class ChroniclePane(QWidget):
     """The pane; `run` runs a command's steps (the window's run)."""
 
@@ -1109,33 +1184,98 @@ class ChroniclePane(QWidget):
         return leaf
 
     def _foot(self, column: QVBoxLayout) -> None:
-        """The pane's foot: Speaking as (who this person's Messages are
-        spoken as, table_rules.speaking_as), then its buttons."""
+        """The pane's foot: who the line will reach, then one row of
+        Speaking as (who this person's Messages are spoken as,
+        table_rules.speaking_as), the Chronicle line, Roll and More; under
+        it, why a line was refused, or the commands that fit what is typed."""
         p = self.p
+        self.to_label = text("", p["label"], serif(HINT, italic=True), wrap=True)
+        self.to_label.setObjectName("line-to")
+        self.to_label.setTextFormat(Qt.TextFormat.PlainText)
+        column.addWidget(self.to_label)
         row = QHBoxLayout()
-        row.setSpacing(S)
-        self.speaking_label = text("Speaking as", p["label"], serif(HINT, italic=True))
-        row.addWidget(self.speaking_label)
+        row.setSpacing(XS)
         self.speaking_as = QComboBox()
         self.speaking_as.setAccessibleName("Speaking as")
         self.speaking_as.setToolTip(
-            "Who your Messages are spoken as; Yourself is out of character"
+            "Speaking as: who your Messages are spoken as; Yourself is out of character"
         )
+        self.speaking_as.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.speaking_as.setMinimumContentsLength(SPEAKER_LETTERS)
         self.speaking_as.activated.connect(self._spoken_as)
-        row.addWidget(self.speaking_as, 1)
+        row.addWidget(self.speaking_as, 0, Qt.AlignmentFlag.AlignTop)
+        self.line = ChronicleLine(self._completed)
+        self.line.sent.connect(self.send_line)
+        self.line.textChanged.connect(self._line_changed)
+        row.addWidget(self.line, 1)
+        self.roll_button = self._icon_button("Roll", "Roll (Free roll)")
+        self.roll_button.clicked.connect(lambda _checked=False: self.free_roll())
+        row.addWidget(self.roll_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.more_menu = QMenu(self)
+        #: The ▾ menu's items, by what they do (FREE_ROLL...).
+        self._more: dict[str, QAction] = {}
+        for key, words, does in (
+            (FREE_ROLL, "Free roll", self.free_roll),
+            (LINK_RECORD, "Link a record…", self.link_record),
+            (ROLL_REQUEST, "Roll Request…", self.request_rolls),
+        ):
+            # Owned by the pane, so it lives as long as the pane does.
+            action = QAction(words, self)
+            action.triggered.connect(lambda _checked=False, does=does: does())
+            self.more_menu.addAction(action)
+            self._more[key] = action
+        self.more_button = self._icon_button("More", "More: rolls and links")
+        self.more_button.setText("▾")
+        self.more_button.setMenu(self.more_menu)
+        self.more_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        row.addWidget(self.more_button, 0, Qt.AlignmentFlag.AlignTop)
         column.addLayout(row)
+        self.line_error = text("", p["text-error"], serif(HINT), wrap=True)
+        self.line_error.setObjectName("line-error")
+        self.line_error.setTextFormat(Qt.TextFormat.PlainText)
+        self.line_error.setVisible(False)
+        column.addWidget(self.line_error)
+        self.command_list = text("", p["label"], serif(HINT), wrap=True)
+        self.command_list.setObjectName("command-list")
+        self.command_list.setVisible(False)
+        column.addWidget(self.command_list)
         #: The character on the sheet open beside the pane ("": none).
         self.sheet = ""
         #: The saga, Session and person Speaking as was last filled for.
         self._speakers_for: tuple[str, str, str] | None = None
-        self.roll_button = edit_button("Free Roll", p, self.free_roll, "add")
-        column.addWidget(self.roll_button)
-        self.message_button = edit_button("Message", p, self.compose, "add")
-        column.addWidget(self.message_button)
-        #: The storyguide's Roll request, on the host's computer.
-        self.request_button = edit_button("Roll Request", p, self.request_rolls, "add")
-        self.request_button.setVisible(False)
-        column.addWidget(self.request_button)
+        #: The records linked into the line as it stands (Link a record).
+        self.links: list[references.Ref] = []
+        self._draw_icons()
+
+    def _icon_button(self, name: str, tip: str) -> QToolButton:
+        """A small button at the line's end, named for a screen reader."""
+        button = QToolButton()
+        button.setObjectName(f"line-{name.lower()}")
+        button.setAccessibleName(name)
+        button.setToolTip(tip)
+        button.setAutoRaise(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        return button
+
+    def icon_ink(self) -> str:
+        """The colour the line's icons are drawn in."""
+        return self.p["label"]
+
+    def _draw_icons(self) -> None:
+        self.roll_button.setIcon(pictures.icon("d10", self.icon_ink(), ICON))
+        self.roll_button.setIconSize(QSize(ICON, ICON))
+        self.more_button.setStyleSheet(
+            own_sheet(
+                f"QToolButton {{ color:{self.icon_ink()}; }}"
+                " QToolButton::menu-indicator { image: none; width: 0; }"
+            )
+        )
+
+    def more_action(self, key: str) -> QAction:
+        """The ▾ menu's item that does `key` (FREE_ROLL...)."""
+        return self._more[key]
 
     def set_palette(self, p: Palette) -> None:
         """Draw the pane in a new theme (its House's frame and colours)."""
@@ -1147,12 +1287,13 @@ class ChroniclePane(QWidget):
         )
         self.title.setFont(heading_font(HEADING, p, caps=True))
         self.rule.p = p
-        self.speaking_label.setStyleSheet(
-            own_sheet(f"color:{p['label']}; background:transparent")
-        )
-        self.roll_button.setIcon(pictures.icon("add", p["label"], 14))
-        self.message_button.setIcon(pictures.icon("add", p["label"], 14))
-        self.request_button.setIcon(pictures.icon("add", p["label"], 14))
+        for label, ink in (
+            (self.to_label, p["label"]),
+            (self.command_list, p["label"]),
+            (self.line_error, p["text-error"]),
+        ):
+            label.setStyleSheet(own_sheet(f"color:{ink}; background:transparent"))
+        self._draw_icons()
         self._redraw_cards()
         self.update()
 
@@ -1173,21 +1314,26 @@ class ChroniclePane(QWidget):
         if table is None and isinstance(book, chronicle.Chronicle):
             table = host_table.HostTable(saga, session, who)
         self.table = table
-        self.request_button.setVisible(
-            isinstance(book, chronicle.Chronicle)
-            and who == chronicle.storyguide_of(session, saga)
+        # The storyguide's Roll Request, on the host's computer.
+        runs = isinstance(book, chronicle.Chronicle) and who == chronicle.storyguide_of(
+            session, saga
         )
+        self.more_action(ROLL_REQUEST).setVisible(runs)
         same = self.book is book and self.who == who
         self.saga, self.session = saga, session
-        self.roll_button.setEnabled(free_roll.may_roll(saga, session, who))
-        self.message_button.setEnabled(who in chronicle.at_session(saga, session))
-        self.speaking_as.setEnabled(self.message_button.isEnabled())
+        self._may_roll(free_roll.may_roll(saga, session, who))
+        here = who in chronicle.at_session(saga, session)
+        for each in (self.line, self.speaking_as):
+            each.setEnabled(here)
+        self.more_action(LINK_RECORD).setEnabled(here)
         self._fill_speakers(who)
         if same:
             # The saga may be read again since, or the Scene playing edited.
             self._draw_now()
+            self._line_changed()
             return
         self.detach()
+        self.links = []
         self.table = table
         self.book, self.who = book, who
         self.follow = True
@@ -1201,8 +1347,13 @@ class ChroniclePane(QWidget):
                 each()
 
         self._stop = stop
-        self.roll_button.setEnabled(free_roll.may_roll(saga, session, who))
+        self._may_roll(free_roll.may_roll(saga, session, who))
+        self._line_changed()
         self.show()
+
+    def _may_roll(self, may: bool) -> None:
+        self.roll_button.setEnabled(may)
+        self.more_action(FREE_ROLL).setEnabled(may)
 
     def _fill_speakers(self, who: str) -> None:
         """Offer whom `who` may speak as. Filled again for the same person
@@ -1791,23 +1942,89 @@ class ChroniclePane(QWidget):
         self.shown_picture = ShownPicture(shown, self.p, self)
         self.shown_picture.open()
 
-    def compose(self) -> None:
-        """Write a Message: to the Table, or a Whisper, spoken as the
-        Speaking as chosen."""
+    # -- the Chronicle line --
+
+    def _at(self) -> chronicle_commands.At | None:
+        """Who types at the line, where, through which Table, as whom."""
         saga, session, table = self.saga, self.session, self.table
         if saga is None or session is None or table is None:
-            return
+            return None
+        return chronicle_commands.At(saga, session, self.who, table, self.speaker())
+
+    def send_line(self) -> None:
+        """Send the line: a Message, or a Chronicle command carried out. A
+        refused line stays, its reason under it, and nothing is sent."""
         # The casting may have changed since: one no longer offered falls
         # back to where Speaking as starts.
         self._fill_speakers(self.who)
-        speaker = self.speaker()
+        at = self._at()
+        if at is None or not self.line.isEnabled():
+            return
+        words = self.line.toPlainText()
+        done = chronicle_commands.run_line(at, words, tuple(self.links))
+        if done.refused:
+            self.line_error.setText(done.refused)
+            self.line_error.setVisible(True)
+            return
+        if done.speaker is not None:
+            self._speak_as(done.speaker)
+        if words.strip():
+            self.line.history.append(words)
+        self.line.clear()
 
-        def send(
-            words: str, to: tuple[str, ...], links: tuple[references.Ref, ...]
-        ) -> str | None:
-            return table.say(words, to, links, speaker)
+    def _speak_as(self, speaker: str) -> None:
+        found = self.speaking_as.findData(speaker)
+        if found >= 0:
+            self.speaking_as.setCurrentIndex(found)
+            self._spoken_as(found)
 
-        self.run(message_forms.message_form(saga, session, self.who, send, speaker))
+    def _line_changed(self) -> None:
+        """What is typed changed: say who it will reach and which commands
+        fit it; a reason it was refused is mended away, and an emptied line
+        keeps no links."""
+        self.line_error.setVisible(False)
+        at = self._at()
+        words = self.line.toPlainText()
+        if not words:
+            self.links = []
+        if at is None:
+            self.to_label.setText("")
+            self.command_list.setVisible(False)
+            return
+        self.to_label.setText(chronicle_commands.audience(at, words))
+        fits = chronicle_commands.listing(at, words)
+        self.command_list.setText(
+            "<br>".join(
+                f"<b>{escape(c.usage)}</b>: {escape(c.description)}" for c in fits
+            )
+        )
+        self.command_list.setVisible(bool(fits))
+
+    def link_record(self) -> None:
+        """Choose a record to link: its name goes into the line, and a
+        reader who may open it gets a link once the line is sent."""
+        if self.saga is not None:
+            self.run(message_forms.link_a_record(self.saga, self.who, self._link))
+
+    def _completed(self, typed: str) -> str | None:
+        at = self._at()
+        return chronicle_commands.completed(at, typed) if at is not None else None
+
+    def _link(self, ref: references.Ref) -> None:
+        """Write `ref`'s name in at the cursor, set apart from the words
+        either side, and link it."""
+        cursor = self.line.textCursor()
+        document = self.line.document()
+        start, end = cursor.selectionStart(), cursor.selectionEnd()
+        before = document.characterAt(start - 1) if start > 0 else " "
+        after = document.characterAt(end)
+        cursor.insertText(
+            f"{'' if before.isspace() else ' '}{ref.name}"
+            f"{' ' if after and not after.isspace() else ''}"
+        )
+        self.line.setTextCursor(cursor)
+        self.links.append(ref)
+        self.line.setFocus()
 
 
 def dice_of(card: QWidget) -> DiceRow | None:
