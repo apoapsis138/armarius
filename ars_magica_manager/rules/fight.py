@@ -503,10 +503,18 @@ class Blow:
 
 @dataclass
 class Played:
-    """One turn played: the chronicle's line and the working."""
+    """One turn played: the chronicle's line and the working. `actor` and
+    `target`: the units' ids ("" for none); `attack` and `defence`: the
+    rolled totals of a blow struck (None when none was rolled), and `hit`
+    whether the attack beat the defence."""
 
     text: str
     lines: list[str] = field(default_factory=list)
+    actor: str = ""
+    target: str = ""
+    attack: int | None = None
+    defence: int | None = None
+    hit: bool | None = None
 
 
 def whose(name: str, roll: str) -> str:
@@ -931,6 +939,36 @@ def _strike(
         group_dice(target, lines),
         target.name,
     )
+    played = _landed(
+        saga,
+        fight,
+        (who, target, action),
+        chances,
+        (hit_total, botched, guard, guard_botched),
+        lines,
+        rng,
+        blow,
+    )
+    played.attack, played.defence = hit_total, guard
+    played.hit = not botched and hit_total > guard
+    return played
+
+
+def _landed(
+    saga: Saga,
+    fight: Fight,
+    struck: tuple[Unit, Unit, str],
+    chances: Odds,
+    rolled: tuple[int, bool, int, bool],
+    lines: list[str],
+    rng: random.Random,
+    blow: Blow | None,
+) -> Played:
+    """What a blow does once its Attack and Defence are rolled: `struck`
+    is who strikes whom with which action, `chances` its odds, `rolled`
+    the Attack total and whether it botched, then the Defence's."""
+    who, target, action = struck
+    hit_total, botched, guard, guard_botched = rolled
     if guard_botched:
         lines.append(f"{target.name} botches the defence.")
     fight.attacked_by.setdefault(target.id, []).append(who.id)
@@ -1225,6 +1263,9 @@ def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
             played = _magic(saga, fight, who, target, action, blow, rng)
         else:
             played = _strike(saga, fight, who, target, action, rng, blow)
+        if target is not None:
+            played.target = target.id
+    played.actor = who.id
     played.lines += _split(saga, fight)
     played.lines += _loosen(saga, fight)
     fight.log.append(FightEntry(fight.round, played.text, played.lines))
@@ -1505,6 +1546,11 @@ class MagicOdds:
     notes: list[str] = field(default_factory=list)
 
 
+def aura_realm(fight: Fight) -> str:
+    """The realm of the fight's aura: its Scene's, else Magic."""
+    return fight.aura_realm or realms.HERMETIC
+
+
 def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
     """A fighter's Magic Resistance against `form`, the highest it has
     (resistances don't add): a magus's Form and Parma in the fight's aura;
@@ -1516,7 +1562,7 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
         parma = (
             int(
                 penetration.magic_resistance(
-                    c, form, aura=fight.aura, aura_realm=realms.HERMETIC
+                    c, form, aura=fight.aura, aura_realm=aura_realm(fight)
                 ).total
             )
             if c.arts
@@ -1527,7 +1573,7 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
         creature = saga.creature(fighter.combatant.ref_id)
         if creature is not None and creature.realm:
             return penetration.creature_resistance(
-                creature.might, creature.realm, realms.HERMETIC, fight.aura
+                creature.might, creature.realm, aura_realm(fight), fight.aura
             )
     return fighter.combatant.resistance
 
@@ -1552,6 +1598,7 @@ def spell_odds(
             technique,
             form,
             aura=fight.aura,
+            aura_realm=aura_realm(fight),
             spontaneous=True,
             requisites=blow.casting_requisites,
         )
@@ -1567,6 +1614,7 @@ def spell_odds(
             magus,
             spell,
             aura=fight.aura,
+            aura_realm=aura_realm(fight),
             casting_requisites=blow.casting_requisites,
             mastery=known.mastery_score if known else 0,
             mastery_abilities=magic_combat.mastery_abilities(known),

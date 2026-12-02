@@ -1,0 +1,223 @@
+"""A fight played in a Session posts to its Chronicle. A fight whose
+Initiative is rolled while a Session is Under way belongs to it (and to
+the Scene playing then, whose aura and realm it takes), and each blow
+played at the host posts: "fight begun" with the order of blows, a "blow"
+for each turn, "fight ended" with how it ended. Outside a Session, or in
+a fight begun outside the one Under way, nothing posts.
+
+What posts is what the players may read: a fighter drawn from a record
+they don't know of is "a creature" or "someone", and only a unit the
+troupe plays shows its Attack or Defence total. A foe's figures, Might
+and exact wounds stay in the fight's own log, which is still its record.
+A Blind blow is the storyguide's alone, in the storyguide's own words.
+
+Pattern: each kind is a Strategy in the Chronicle's kind registry
+(chronicle.KINDS); the names a player reads come through `viewing`, the
+Protection Proxy that every page asks.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from . import at_table, chronicle, scene_play, viewing
+from .models import Character, Creature, Fight, Saga, Session
+from .recorded_dice import Die
+from .rules import fight as rules
+
+#: Next Blow's choice of who sees the blow, while it would post.
+VISIBILITY = "blow_visibility"
+VISIBILITY_OPTIONS = [
+    ("The table", chronicle.PUBLIC),
+    ("The storyguide alone (Blind)", chronicle.BLIND),
+]
+#: What a player reads for a fighter drawn from a record they don't know.
+A_CREATURE = "a creature"
+SOMEONE = "someone"
+
+
+@dataclass(frozen=True)
+class Before:
+    """The fight as a blow found it: the round, and each unit's name and
+    whether the troupe plays it (a group split by the blow is gone after)."""
+
+    round: int
+    names: dict[str, str]
+    own: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Struck:
+    """One blow played: what it did, its whole dice, the fight before it."""
+
+    played: rules.Played
+    dice: Sequence[Die]
+    before: Before
+
+
+def before(saga: Saga, fight: Fight) -> Before:
+    """The fight as it stands, for the blow about to be played."""
+    every = rules.units(saga, fight)
+    return Before(
+        max(1, fight.round),
+        {unit_id: unit.name for unit_id, unit in every.items()},
+        frozenset(i for i, unit in every.items() if _troupes(unit)),
+    )
+
+
+def _troupes(unit: rules.Unit) -> bool:
+    """Whether the troupe plays every fighter of `unit`."""
+    return all(
+        isinstance(holder := f.holder(), Character) and viewing.troupes_own(holder)
+        for f in unit.fighters
+    )
+
+
+def session_of(saga: Saga, fight: Fight) -> Session | None:
+    """The Session `fight` posts to: the one Under way, when the fight
+    began in it, and only from the host's own copy."""
+    if at_table.seat() is not None or not fight.session_id:
+        return None
+    session = chronicle.under_way(saga)
+    return session if session is not None and session.id == fight.session_id else None
+
+
+def posts(saga: Saga, fight: Fight) -> bool:
+    """Whether the next blow of `fight` posts: it belongs to the Session
+    Under way, or it hasn't begun and one is Under way here."""
+    if fight.round == 0:
+        return at_table.seat() is None and chronicle.under_way(saga) is not None
+    return session_of(saga, fight) is not None
+
+
+def join(saga: Saga, fight: Fight) -> None:
+    """A fight about to roll Initiative joins the Session Under way (none
+    outside one, or at a seat) and the Scene playing in it, whose realm it
+    takes, and its aura when the fight has none of its own. Outside a
+    Scene the realm is the fight's default again."""
+    session = chronicle.under_way(saga) if at_table.seat() is None else None
+    fight.session_id = session.id if session is not None else ""
+    fight.scene_use_id, fight.aura_realm = "", ""
+    if session is None:
+        return
+    found = scene_play.playing_scene(saga, session)
+    if found is None:
+        return
+    use, scene = found
+    fight.scene_use_id, fight.aura_realm = use.id, scene.realm
+    fight.aura = fight.aura or scene.aura
+
+
+def post(
+    saga: Saga,
+    fight: Fight,
+    blows: Sequence[Struck],
+    *,
+    began: bool,
+    blind: bool = False,
+) -> str | None:
+    """Post `blows` to the fight's Session (its start first when it
+    `began`, its end when it is over): nothing outside one. Why it
+    couldn't be written, or None."""
+    session = session_of(saga, fight)
+    if session is None:
+        return None
+    book = chronicle.read(saga, session)
+    by = chronicle.here()
+    # The table's entries always hide; a Blind blow is the storyguide's own.
+    hidden = _hidden(saga, fight)
+    name = _said(fight.name, hidden, sentence=False)
+    try:
+        if began:
+            order = [_said(n, hidden, sentence=False) for n in _order(saga, fight)]
+            body = {"fight_id": fight.id, "fight": name, "order": order}
+            book.add(chronicle.FIGHT_BEGUN, by, chronicle.table(), body)
+        audience = chronicle.storyguide_only() if blind else chronicle.table()
+        said = {} if blind else hidden
+        for struck in blows:
+            book.add(chronicle.BLOW, by, audience, _blow(fight, struck, said, blind))
+        if fight.over:
+            text = _said(fight.over, hidden)
+            ended = {"fight_id": fight.id, "fight": name, "text": text}
+            book.add(chronicle.FIGHT_ENDED, by, chronicle.table(), ended)
+    except ValueError as problem:
+        return f"The fight isn't in the Chronicle: {problem}"
+    except OSError:
+        return "The fight isn't in the Chronicle: it couldn't be saved."
+    return None
+
+
+def _order(saga: Saga, fight: Fight) -> list[str]:
+    every = rules.units(saga, fight)
+    return [every[u].name for u in fight.order if u in every]
+
+
+def _blow(
+    fight: Fight, struck: Struck, hidden: dict[str, str], blind: bool
+) -> dict[str, Any]:
+    played, seen = struck.played, struck.before
+    body: dict[str, Any] = {
+        "fight_id": fight.id,
+        "round": seen.round,
+        "text": _said(played.text, hidden),
+        "actor": _said(seen.names.get(played.actor, ""), hidden, sentence=False),
+    }
+    if played.target:
+        target = seen.names.get(played.target, "")
+        body["target"] = _said(target, hidden, sentence=False)
+    if played.hit is not None:
+        body["hit"] = played.hit
+    for key, unit_id, total in (
+        ("attack", played.actor, played.attack),
+        ("defence", played.target, played.defence),
+    ):
+        if total is not None and (blind or unit_id in seen.own):
+            body[key] = total
+    wholes = [dict(d) for d in struck.dice if "face" not in d]
+    if wholes:
+        body["dice"] = wholes
+    if blind:
+        body["blind"] = True
+    return body
+
+
+def _hidden(saga: Saga, fight: Fight) -> dict[str, str]:
+    """Each fighter's name the players may not read, with what they read
+    instead: a creature or someone they don't know of. A fighter typed with
+    no record, named as one they don't know, is someone; a group with any
+    such fighter reads as its first."""
+    unknown = viewing.unknown_names(saga)
+    found: dict[str, str] = {}
+    for unit in rules.units(saga, fight).values():
+        stand_ins = [_stand_in(f, unknown) for f in unit.fighters]
+        for fighter, stand_in in zip(unit.fighters, stand_ins, strict=True):
+            if stand_in:
+                found[fighter.name] = stand_in
+        first = next((s for s in stand_ins if s), "")
+        if first and unit.group is not None:
+            found.setdefault(unit.name, first)
+    return found
+
+
+def _stand_in(fighter: rules.Fighter, unknown: set[str]) -> str:
+    """What the players read for `fighter`: "" when they may read its name."""
+    holder = fighter.holder()
+    if holder is None:
+        return SOMEONE if fighter.name in unknown else ""
+    if viewing.is_known(holder):
+        return ""
+    return A_CREATURE if isinstance(holder, Creature) else SOMEONE
+
+
+def _said(text: str, hidden: dict[str, str], *, sentence: bool = True) -> str:
+    """`text` with each hidden name (the longest first) replaced and, in a
+    `sentence`, its first letter capitalised where a stand-in begins it."""
+    opens = False
+    for name in sorted(hidden, key=len, reverse=True):
+        pattern = rf"(?<!\w){re.escape(name)}(?!\w)"
+        opens = opens or re.match(pattern, text) is not None
+        text = re.sub(pattern, hidden[name], text)
+    return text[:1].upper() + text[1:] if opens and sentence else text

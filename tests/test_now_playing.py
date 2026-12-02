@@ -38,6 +38,7 @@ def test_end_scene_joins_while_a_scene_plays() -> None:
         "Set Scene",
         "Load another…",
         "Show",
+        "Start a Fight",
         "End Scene",
         "End Session",
     ]

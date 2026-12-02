@@ -1,6 +1,6 @@
 """The verbs on the Chronicle pane's Now playing strip (the Virtual
-Tabletop preview): Set Scene, Load another…, Show, End Scene and End
-Session, for the Session's storyguide while it is Under way.
+Tabletop preview): Set Scene, Load another…, Show, Start a Fight, End
+Scene and End Session, for the Session's storyguide while it is Under way.
 
 Which verbs, and in what order, is the More action registry's: those it
 places on Now playing (forms/more/saga.py). Each is offered while whoever
@@ -23,7 +23,7 @@ from ..actions import NodeKind
 from ..commands import Command
 from ..models import Saga, Session
 from ..sections import SESSION_SCENES_SECTION
-from . import menu, scene_verbs, show
+from . import menu, scene_fight, scene_verbs, show
 from . import scenes as scene_forms
 from .more import LABELS, PLACES, STEPS
 from .more.saga import NOW_PLAYING
@@ -42,13 +42,16 @@ def _why_not_end_session(saga: Saga, session: Session) -> str | None:
 _WHY_NOT: dict[str, Callable[[Saga, Session], str | None]] = {
     "set_scene": scene_verbs.why_not_set_here,
     "show_at_session": show.why_not_here,
+    "start_fight": scene_fight.why_not_here,
     "end_scene": scene_verbs.why_not_end_here,
     "close_session": _why_not_end_session,
 }
 
 #: The verbs whose steps change the saga, not only the Chronicle (Show's
-#: Also reveal marks a record known).
-_WRITE_SAGA = frozenset({"close_session", "show_at_session", LOAD_ANOTHER})
+#: Also reveal marks a record known; Start a Fight adds a Fight).
+_WRITE_SAGA = frozenset(
+    {"close_session", "show_at_session", "start_fight", LOAD_ANOTHER}
+)
 
 
 @dataclass(frozen=True)

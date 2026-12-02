@@ -1340,6 +1340,7 @@ A roll from the sheet has a line under what it's for saying how its modifier was
 - **Roll Request**, below it for the Session's storyguide on the host's computer, makes a [Roll request](help:roll-requests).
 - A [Show](help:chronicle-shows) is a card of its title and to whom, with **Open** for the copy as it was shown and, when you may read the record now, **Open the live record**.
 - A Scene's banner, when the storyguide [sets a Scene](help:scenes), is a card of its title in capitals, where it is, its aura when the table is told it, and **See the map** for its map, which opens in a window of its own, with **Close**. See [Setting and ending a Scene](help:scenes-play).
+- A [fight](help:fights) played in the Session posts as lines: **Fight begun** with the order of blows, each blow (who struck whom, its totals when they are yours, and its dice), and **Fight ended**. A creature you don't know of is "a creature". A Blind blow shows only to the storyguide, marked (Blind).
 - **›** collapses the pane to a thin gilt strip on the right edge, its name running up it and the count of entries come since in a small seal at its head. Click the strip to open it again. **Chronicle** in the top bar opens or collapses it too.
 - A Blind roll's number, for the Session's storyguide, the line telling you one was rolled for your character, a Whisper or a Show to you, or a Roll request offered to your character pulses the strip once. Not with **Reduce motion** on. The pane never opens by itself.
 - A roll landing plays a soft tock, with **Sounds** on.
@@ -1608,7 +1609,9 @@ Click **Set Scene** or **End Scene** in **Now playing**, at the top of the [Chro
 
 While a Scene plays, **Now playing** shows everyone at the Session the Scene's title and where it is. A place the players know of is a link that opens it, as they may read it.
 
-For the Session's storyguide, Now playing holds the evening's verbs in the order they're used, each only while it can be done: **Set Scene**, **Load another…** (a Scene from the library, or a new one, loaded into this Session), **Show**, a **Show** for each thing on the playing Scene's **To show** list that can be shown (a record with a page, or a map), which opens the [Show](help:chronicle-shows) form on it, **End Scene** and **End Session**. With no Scene playing it says "No Scene playing" above them.
+For the Session's storyguide, Now playing holds the evening's verbs in the order they're used, each only while it can be done: **Set Scene**, **Load another…** (a Scene from the library, or a new one, loaded into this Session), **Show**, a **Show** for each thing on the playing Scene's **To show** list that can be shown (a record with a page, or a map), which opens the [Show](help:chronicle-shows) form on it, **Start a Fight**, **End Scene** and **End Session**. With no Scene playing it says "No Scene playing" above them.
+
+**Start a Fight** (on the host's computer) opens the Fight form named and placed as the Scene, with its aura and realm. Each actor present is listed by name, with a choice of the **First side**, the **Second side**, or **Not fighting**; a creature starts on the second side and everyone else on the first. A character fights with the first weapon they carry, a creature with its first attack, and a neighbour with figures you type afterwards with Edit Combatant. Play it from the Fights list; its blows post to the Chronicle. See [Fights](help:fights).
 
 **See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle)
 

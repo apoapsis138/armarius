@@ -73,6 +73,7 @@ ORDER: tuple[str, ...] = (
     # The evening's order, as Now playing sets them out.
     "set_scene",
     "show_at_session",
+    "start_fight",
     "end_scene",
     "close_session",
     "show_handout",

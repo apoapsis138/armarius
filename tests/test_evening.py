@@ -96,8 +96,8 @@ def test_each_line_keeps_who_may_read_it() -> None:
 
 def test_every_kind_says_its_account_line_or_none() -> None:
     """Strategy in the kind registry: a Scene set, Roll request, roll,
-    form roll, Confidence spend, outcome and Show each give a line (a Show
-    withdrawn none); every other kind none."""
+    form roll, Confidence spend, outcome, fight's end and Show each give a
+    line (a Show withdrawn none); every other kind none."""
     saga, session, book = begun()
     every_kind(saga, session, book)
     struck = chronicle.voided(book)
@@ -116,6 +116,7 @@ def test_every_kind_says_its_account_line_or_none() -> None:
         chronicle.FORM_ROLL,
         chronicle.CONFIDENCE,
         chronicle.OUTCOME,
+        chronicle.FIGHT_ENDED,
     }
     assert {line.kind for line in evening.account_of(book)} == giving
 

@@ -117,6 +117,22 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
     book.add(chronicle.SCENE_SET, HOST, chronicle.table(), banner)
     ended = {"use": "u", "title": "The ford"}
     book.add(chronicle.SCENE_ENDED, HOST, chronicle.table(), ended)
+    fray = {"fight_id": "f", "fight": "Fray", "order": ["Aelfric", "A creature"]}
+    book.add(chronicle.FIGHT_BEGUN, HOST, chronicle.table(), fray)
+    blow = {
+        "fight_id": "f",
+        "round": 1,
+        "text": "Aelfric strikes a creature: a Light Wound",
+        "actor": "Aelfric",
+        "target": "A creature",
+        "hit": True,
+        "attack": 12,
+        "defence": 7,
+        "dice": [{"kind": "stress", "result": 6}],
+    }
+    book.add(chronicle.BLOW, HOST, chronicle.table(), blow)
+    over = {"fight_id": "f", "fight": "Fray", "text": "Ours win."}
+    book.add(chronicle.FIGHT_ENDED, HOST, chronicle.table(), over)
     chronicle.end(saga, session, by=HOST)
 
 

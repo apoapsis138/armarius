@@ -951,6 +951,9 @@ NOT_RECORD_LINKS: set[tuple[str, str]] = {
     ("Breeding", "dam_id"),
     ("SeasonPlan", "connection_id"),
     ("Covenant", "saga_id"),
+    # A fight's Scene in its Session: an entry inside that Session (its
+    # use, which goes with it), not a record.
+    ("Fight", "scene_use_id"),
     # Spells, codices and enchanted devices: Delete doesn't remove them
     # (lab_items.forget_device and the spell and library forms do their
     # own forgetting).

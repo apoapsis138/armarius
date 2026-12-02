@@ -46,7 +46,15 @@ from ...actions import (
     silver_purse,
 )
 from ...forms import acclaim as acclaim_forms
-from ...forms import careers, go_to, message, scene_verbs, sheet_roll, show
+from ...forms import (
+    careers,
+    go_to,
+    message,
+    scene_fight,
+    scene_verbs,
+    sheet_roll,
+    show,
+)
 from ...forms import charter as charter_forms
 from ...forms import handouts as handout_forms
 from ...forms import hubris as hubris_forms
@@ -946,6 +954,15 @@ def ends_scene(facts: ActionFacts, section: str) -> bool:
     session = _chosen_session(facts, section)
     return session is not None and (
         scene_verbs.why_not_end_here(facts.saga, session) is None
+    )
+
+
+def starts_fight(facts: ActionFacts, section: str) -> bool:
+    """Start a Fight, on the Session Under way, for its storyguide, while
+    a Scene plays."""
+    session = _chosen_session(facts, section)
+    return session is not None and (
+        scene_fight.why_not_here(facts.saga, session) is None
     )
 
 

@@ -60,6 +60,14 @@ def playing(session: Session, book: chronicle.HasEntries | None) -> SceneUse | N
     return next((u for u in session.scenes if found.get(u.id) == scenes.PLAYING), None)
 
 
+def playing_scene(saga: Saga, session: Session) -> tuple[SceneUse, Scene] | None:
+    """The use playing in `session` and its Scene, read from the host's
+    Chronicle; None while none plays or its Scene is gone."""
+    use = playing(session, chronicle.read(saga, session))
+    scene = scenes.find(saga, use.scene_id) if use is not None else None
+    return (use, scene) if use is not None and scene is not None else None
+
+
 def banner_playing(entries: Iterable[chronicle.Entry]) -> chronicle.Entry | None:
     """The banner of the Scene playing, from the entries alone: what a
     player's seat, which holds no Scenes, reads it from."""
