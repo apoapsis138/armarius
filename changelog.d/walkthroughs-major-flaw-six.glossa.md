@@ -1,0 +1,1 @@
+**Walkthroughs give a Major Personality Flaw its +6.** In The Walkthroughs PDF, Adelheid's Wrathful and Grete's Compassionate are now +6, as a Major Personality Flaw's trait should be, and both guides cite the rule (Definitive Edition pp. 44, 52). Guide 1's Turbulence and Guide 8's Holy Influence steps also quote the forms' current wording, with new pictures of both.
