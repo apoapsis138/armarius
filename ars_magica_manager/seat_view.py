@@ -128,8 +128,8 @@ def _name_only(player: Player) -> Player:
 
 
 def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
-    """Diary lines, links and members that name a record the reader
-    doesn't know of. Asked before those records go, while they can still
+    """Diary lines, links, members and Secrets' ties that name a record
+    the reader doesn't know of. Asked before those records go, while they can still
     be found."""
     for covenant in view.covenants:
         covenant.diary = [
@@ -156,6 +156,16 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
                 if (target := world.link_target(view, link)) is None
                 or viewing.may_read(viewer, target)
             ]
+    # A Secret's ties name their stories by id, made from the story's name.
+    for kind in _WITH_SECRETS:
+        for record in getattr(view, kind):
+            for secret in record.secrets:
+                secret.part_of = [
+                    story_id
+                    for story_id in secret.part_of
+                    if (story := view.neighbour(story_id)) is None
+                    or viewing.may_read(viewer, story)
+                ]
 
     def pin_kept(pin: Pin) -> bool:
         found = Ref(pin.kind, pin.record_id, "")

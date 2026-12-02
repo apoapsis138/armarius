@@ -613,6 +613,18 @@ Something about a record only the storyguide should know, with a title,
 its words and whether and when it was revealed.
 _Avoid_: GM note, hidden note
 
+**Part of**:
+The stories a Secret is a line of, kept on the Secret by each story's id
+and chosen on the Secret's form. Deleting a story drops the ties to it.
+_Avoid_: Belongs to, tagged with
+
+**Tied line**:
+A Secret that is Part of a story, as the story's page gathers it under
+its record: worked out when the page is drawn and never stored on the
+story, each read as the reader may read its record. Another storyguide's
+hidden lines are only a count.
+_Avoid_: Story secret, clue (a stage's clues are its own)
+
 **Known to the players**:
 Said of a record of the Region the players know exists; one they don't is
 left out of everything they see. The troupe's own records are always known.

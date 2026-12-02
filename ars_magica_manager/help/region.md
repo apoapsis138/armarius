@@ -1600,6 +1600,31 @@ A threat grown from a story shows that story and its chapters above the
 list. It works as a place's [Diary](help:section-nb-place-diary) does.
 Add, edit or delete an entry.
 
+## Tied lines
+<!-- help: tied-lines -->
+
+The secrets of the saga that are **Part of** this story: the solution
+you wrote on the lord, the clue on the creature, the debt on the
+covenant. You tie one with the Part of pick on its record's
+[Secrets](help:section-secrets) form, and it stays on that record; the
+story's page gathers its lines each time it is drawn, so editing,
+revealing or deleting a secret shows here at once.
+
+- Each record with a line here is a section of its own, under the
+  record's In the Saga words, its lines listed below them, each marked
+  "Not revealed" or "Revealed" with the season.
+- **Reveal** reveals the line chosen, as the record's own Secrets does:
+  it marks it revealed this season and writes "Revealed: the record:
+  the secret" in each troupe covenant's Diary.
+- With several storyguides, only the storyguide of the line's record can
+  Reveal it. A record another storyguide runs is read as the players
+  read it, so its hidden lines show only as a count, such as "1 more
+  line, run by Bruno".
+- A player, and Player view, sees only the revealed lines of records
+  they know of.
+- Deleting the story drops each secret's tie to it, and its delete
+  warning counts the tied lines that go.
+
 # A place
 <!-- help: tab-nb-place -->
 

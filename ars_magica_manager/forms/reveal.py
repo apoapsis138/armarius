@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import neighbours, places, viewing, world
+from .. import neighbours, places, tied_lines, viewing, world
 from ..commands import Confirm, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -283,6 +283,20 @@ def reveal_secret(saga: Saga, record: Any, row: int | None) -> Confirm | Refuse:
         yes_label="Reveal",
         title=SECRET_TITLE,
     )
+
+
+def reveal_tied_line(
+    saga: Saga, line: tied_lines.TiedLine, viewer: viewing.Viewer
+) -> Confirm | Refuse:
+    """Reveal a story's tied line from the story's page: the Reveal of
+    that Secret on its own record, Diary line and all, for that record's
+    own storyguide only."""
+    if not viewing.holds(viewer, line.record, saga):
+        return Refuse(
+            SECRET_TITLE,
+            "Only the storyguide of the record that keeps it reveals that line.",
+        )
+    return reveal_secret(saga, line.record, line.row)
 
 
 def conceal_secret(saga: Saga, record: Any, row: int | None) -> Confirm | Refuse:

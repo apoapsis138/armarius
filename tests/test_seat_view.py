@@ -42,6 +42,8 @@ LEAKS = {
     "a story's lead": "LEAK-LEAD",
     "a season record's line of an unknown character": "LEAK-SEASON",
     "a season record's line of an unknown place's upkeep": "LEAK-UPKEEP",
+    # A tie names its story by id, made from the story's name.
+    "a revealed Secret's tie to an unknown story": "leak-tie",
 }
 
 
@@ -54,7 +56,12 @@ def hidden_saga() -> Saga:
     )
     saga.neighbours.append(grove)
     saga.covenants[0].secrets.append(Secret("Plot", "LEAK-SECRET"))
-    saga.covenants[0].secrets.append(Secret("Known", "shown", 1220, "Spring"))
+    saga.neighbours.append(
+        Neighbour(id="leak-tie", name="A Hidden Tale", kind="story", known=False)
+    )
+    saga.covenants[0].secrets.append(
+        Secret("Known", "shown", 1220, "Spring", part_of=["leak-tie", "crown"])
+    )
     place = saga.neighbour("drachenfels")
     assert place is not None
     place.details["tables"] = [
@@ -109,6 +116,12 @@ def test_nothing_hidden_from_the_players_leaves():
     assert not leaked, f"left in the copy: {leaked}"
     assert "scrypt$" not in copy  # passcode hashes
     assert "Anna" in copy and "shown" in copy  # names and revealed secrets stay
+
+
+def test_a_revealed_secret_keeps_its_tie_to_a_story_the_reader_knows():
+    copy = seat_view(hidden_saga(), viewing.TABLE_VIEWER)
+    known = next(s for s in copy.covenants[0].secrets if s.title == "Known")
+    assert known.part_of == ["crown"]
 
 
 def test_a_players_export_carries_their_seat_view():

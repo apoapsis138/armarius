@@ -202,6 +202,53 @@ def _refuse_character_lines(
             raise DeltaRefused(f"{place} names another storyguide's character.")
 
 
+def _with_hidden_ties(
+    saga: Saga, viewer: viewing.Viewer, after: dict[str, Any]
+) -> dict[str, Any]:
+    """`after` with each Secret's ties to stories `viewer` may not read
+    put back from the host's record: their seat never held them
+    (seat_view), so a change to the Secret's ties would drop them."""
+    kept = dict(after)
+    for place, record in after.items():
+        found = _RECORD.match(place)
+        if found is None or not isinstance(record, dict):
+            continue
+        key, record_id = found.groups()
+        host = next(
+            (r for r in getattr(saga, key, []) if getattr(r, "id", None) == record_id),
+            None,
+        )
+        hidden = {
+            s.id: [
+                story_id
+                for story_id in s.part_of
+                if (story := saga.neighbour(story_id)) is not None
+                and not viewing.readable(viewer, story, saga)
+            ]
+            for s in getattr(host, "secrets", [])
+        }
+        secrets = record.get("secrets")
+        if not any(hidden.values()) or not isinstance(secrets, list):
+            continue
+        kept[place] = {
+            **record,
+            "secrets": [_tied_again(s, hidden) for s in secrets],
+        }
+    return kept
+
+
+def _tied_again(secret: Any, hidden: dict[str, list[str]]) -> Any:
+    """A Secret (as sent) with the hidden ties of the host's Secret of its
+    id added to its own."""
+    # Anything else is refused by the shape check after the merge.
+    if not isinstance(secret, dict) or not isinstance(secret.get("id"), str):
+        return secret
+    ties, missing = secret.get("part_of"), hidden.get(secret["id"])
+    if not missing or not isinstance(ties, list):
+        return secret
+    return {**secret, "part_of": [*ties, *(t for t in missing if t not in ties)]}
+
+
 def fold(
     saga: Saga, before: dict[str, Any], after: dict[str, Any], *, by: str = ""
 ) -> Folded:
@@ -222,6 +269,7 @@ def fold(
             raise DeltaRefused(f"{key!r} is not a list of records.")
     if by:
         _refuse_others(saga, by, places, before, after)
+        after = _with_hidden_ties(saga, chronicle.viewer_of(saga, by), after)
     advancing = any(key in after for key in DATE)
     if advancing and any(before[key] != theirs[key] for key in DATE if key in before):
         now = f"{theirs['current_season']} {theirs['current_year']}"

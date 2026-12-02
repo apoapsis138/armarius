@@ -61,6 +61,7 @@ from ars_magica_manager.models import (
     SeasonPlan,
     SeasonRecord,
     SeasonRecordLine,
+    Secret,
     Session,
     Ship,
     TeachRequest,
@@ -422,6 +423,22 @@ def test_after_deleting_a_place_nothing_points_at_it() -> None:
     saga = _everything()
     neighbours.delete(saga, _find(saga, "neighbours", "id-place"))
     assert pointers_to(saga, "id-place") == []
+
+
+def test_deleting_a_story_drops_the_ties_naming_it_and_warns() -> None:
+    saga = _everything()
+    saga.neighbours.append(Neighbour(id="id-tale", name="A Tale", kind="story"))
+    _find(saga, "characters", "id-mag").secrets = [
+        Secret("Plot", part_of=["id-tale", "id-other"]),
+        Secret("Debt", part_of=["id-tale"]),
+    ]
+    story = _find(saga, "neighbours", "id-tale")
+    lines = record_links.warning(saga, story, neighbours.delete)
+    assert "Goes: 2 tied lines." in lines
+    neighbours.delete(saga, story)
+    assert pointers_to(saga, "id-tale") == []
+    plot, debt = _find(saga, "characters", "id-mag").secrets
+    assert (plot.part_of, debt.part_of) == (["id-other"], [])
 
 
 @pytest.mark.parametrize("kind", DELETES)

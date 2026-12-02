@@ -87,6 +87,7 @@ from .models import (
     SceneUse,
     SeasonPlan,
     SeasonRecordLine,
+    Secret,
     Session,
     Ship,
     Siege,
@@ -559,6 +560,8 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
         ),
     ),
     Creature: (_place("creature", "creatures"), _storyguide("creature", "creatures")),
+    # A Secret's stories: it stops being a tied line of one deleted.
+    Secret: (_f("part_of", NEIGHBOURS, noun="tied line", on_delete=DROP),),
     Agent: (_f("neighbour_id", NEIGHBOURS, noun=_of("agent", "agents", "neighbour")),),
     Attitude: (_f("covenant_id", COVENANTS, noun="attitude", on_delete=DROP),),
     Favour: (
