@@ -66,12 +66,14 @@ def test_a_reader_sees_an_answer_against_the_ease_factor_kept_from_players() -> 
     saga, session, book = _begun()
     call = chronicle.RollCall(("aelfric",), "Perception", ease_factor=6, hide_ease=True)
     request = chronicle.request_rolls(book, saga, session, call, by=HOST)
-    chronicle.answer(book, saga, session, request.number, "aelfric", by="ana")
+    chronicle.answer(
+        book, saga, session, request.number, "aelfric", by="ana", rng=Faces(7)
+    )
     storyguide = chronicle.Reader(book, HOST, session, saga)
     ana = chronicle.Reader(book, "ana", session, saga)
 
     assert storyguide.kept_ease(request) == 6 and ana.kept_ease(request) is None
-    assert storyguide.answer_result(request, "aelfric")[-1] in "✓✗"
+    assert storyguide.answer_result(request, "aelfric") == "7 ✓"
     assert ana.answer_result(request, "aelfric") == "rolled"  # Blind: not hers
     assert not ana.may_answer(request, "aelfric")  # answered already
 
