@@ -1,7 +1,7 @@
 """Who may read what: the one check every page, list, search and export
 asks before it shows a player anything.
 
-A viewer is the storyguide, a named player signed in to a hosted copy,
+A viewer is the storyguide, a named player signed in from a Remote seat,
 or the table: the storyguide's own window in Player view, a generic
 player, for a screen the players watch. The storyguide reads everything.
 Any other viewer reads a record only while it is known to the players,
@@ -297,7 +297,7 @@ _saga: Saga | None = None
 
 def use(viewer: Viewer, saga: Saga | None = None) -> None:
     """Set who is looking at `saga` in this copy of the app. Each copy
-    (the storyguide's window, each player's browser) is its own process,
+    (the storyguide's window, each player's Remote seat) is its own process,
     so one viewer at a time is enough."""
     global _in_use, _saga
     _in_use, _saga = viewer, saga

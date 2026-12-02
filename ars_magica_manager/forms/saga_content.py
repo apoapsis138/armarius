@@ -670,8 +670,8 @@ def player_title(existing: Player | None) -> str:
 
 
 def player_fields(existing: Player | None) -> list[DialogField]:
-    """Someone who can sign in to the saga from a browser: their name, role
-    and passcode. Editing leaves the passcode blank, which keeps the old
+    """Someone who can sign in to the saga from a Remote seat: their name,
+    role and passcode. Editing leaves the passcode blank, which keeps the old
     one."""
     return [
         DialogField(

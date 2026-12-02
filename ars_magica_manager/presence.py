@@ -1,10 +1,10 @@
 """Who has which record open, across the copies of a hosted app.
 
-Every copy runs on the storyguide's computer, so each one keeps a small
+The storyguide's window, and the host for each Remote seat, keeps a small
 file in the sagas folder (".presence/<session>.json") saying who is using
 it, which saga and which record they have open, and when it last said so.
-A copy that stops saying so (closed, or its browser tab gone) drops out
-after FRESH seconds.
+One that stops saying so (closed, or its seat gone) drops out after FRESH
+seconds.
 """
 
 from __future__ import annotations

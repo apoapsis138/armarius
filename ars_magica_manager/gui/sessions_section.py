@@ -4,7 +4,7 @@ and Delete (the core's SectionOps), Open (the Session's own page,
 session_page.py), Cast at a Glance and Print the Cast on
 the chosen row, and Previously On beside them. With the Virtual Tabletop
 (Preview) on, the chosen row also has Begin Session, End Session and its
-Chronicle (the core's forms, as the terminal's More offers them)."""
+Chronicle (the core's forms)."""
 
 from __future__ import annotations
 

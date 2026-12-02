@@ -1,9 +1,9 @@
 """The saga's players and signing in.
 
-When the storyguide hosts the app (hosting.py), each browser copy asks
-who is there before opening a saga: a name from the saga's player list and
-that player's passcode. The storyguide's own window -- the app run on their
-computer, not in a browser -- never asks. The list lives in the saga, where
+When the storyguide hosts the app (hosting.py), each Remote seat signs in
+before opening a saga: a name from the saga's player list and that
+player's passcode. The storyguide's own window never asks. The list lives
+in the saga, where
 the storyguide keeps it on the Saga Content view's Players tab.
 
 Passcodes are never stored: only a salted scrypt hash of each.
