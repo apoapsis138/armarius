@@ -1494,7 +1494,19 @@ A story is one of the saga's tales, kept in the Region's
 
 New Story asks only its name; Edit Story asks its kind, its
 **movement** and its lead, and In the Saga, what it is and how it
-touches the troupe. Its movement says how its stages come:
+touches the troupe. Changing its kind keeps what its stages say: what
+follows if a stage comes by itself (ignored, happens, missed) and if
+the troupe acts (stopped, resolved otherwise, taken) move to the new
+kind's words. A Threat's "if turned" has no match; it stays, shown on
+the stage while it says anything.
+
+Its **lead** is optional (a dormant volcano needs none). Choose one of
+the records the story [Involves](help:section-links), or **Type a
+name...** for one the saga has no record of. A lead that is a record
+is a link on the story's facts. Deleting that record keeps its name as
+the lead, typed.
+
+Its movement says how its stages come:
 
 - **Waits for the troupe**: nothing comes of itself. Its stages come as
   the troupe meets them.
@@ -1503,7 +1515,9 @@ touches the troupe. Its movement says how its stages come:
   Edit moves the story's position.
 
 A save from before stories keeps each threat as a story of the kind
-Threat, moving as it did, its antagonist the lead.
+Threat, moving as it did, its antagonist the lead: the record of that
+name if exactly one has it (and the story Involves it), else the name
+as typed.
 
 Its **Stages** shows the stage it has reached and the next to come,
 worked out from the saga's date or its position. The Region's facts
@@ -1528,7 +1542,8 @@ See [Take Up the Tale](help:take-up-tale).
 
 Its facts say who it **Concerns** (each a link), where it **Started**
 (the season and the covenant whose Diary has its Story Event), and once
-it is told, when it was **Told**.
+it is told, when it was **Told**. Whoever it concerns it also Involves,
+so the story shows under **In stories** on their Connections.
 
 **Resolve**, in the story's More, marks it **Told**: it leaves the
 Region's Stories (the State filter shows it again), its Story Event

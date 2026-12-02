@@ -45,8 +45,18 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Required, TypedDict, TypeIs, cast
 
-from . import diaries, viewing, world
-from .commands import Confirm, Form, SectionOps, notes
+from . import diaries, references, viewing, world
+from .catalog_filters import KIND as KIND_FACET
+from .commands import (
+    Choice,
+    Choose,
+    Confirm,
+    Form,
+    Picked,
+    PickerKind,
+    SectionOps,
+    notes,
+)
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
@@ -55,13 +65,16 @@ from .models import (
     SEASONS,
     Covenant,
     CovenantDiaryEntry,
+    Link,
     Neighbour,
     Saga,
     details_list,
     season_order,
 )
 from .neighbour_lists import KindList, KindTab, list_ops
+from .record_links import LEADS
 from .references import Fact
+from .rules import sites
 from .sections import STAGES_SECTION
 from .story_kinds import (
     ALONG_A_TRACK,
@@ -77,6 +90,7 @@ from .story_kinds import (
     WAITING,
     WAITS,
     StoryKind,
+    counterparts,
     kind_named,
 )
 
@@ -92,6 +106,11 @@ TOLD = "told"
 #: started it ("covenant"), whose chapter carries who went.
 CONCERNS = "concerns"
 HOME = "covenant"
+
+#: Its lead: "kind:id" of a record (record_links.LEADS), as a
+#: neighbour's ruler is a record's id, or a name typed for one the saga
+#: has no record of; deleting the record leaves its name (record_links).
+LEAD = "lead"
 
 #: A stage still to come; its kind's outcomes say what became of it.
 PENDING = "Pending"
@@ -135,9 +154,93 @@ def moves_on_its_own(neighbour: Neighbour) -> bool:
     return movement(neighbour) != WAITS
 
 
-def lead(neighbour: Neighbour) -> str:
-    """Its lead (Antagonist, Offered by, Who) as a name; "" for none."""
-    return str(neighbour.details.get("lead") or "")
+def lead_value(neighbour: Neighbour) -> str:
+    """Its lead as kept: "kind:id" of a record, or a name typed; "" for
+    none."""
+    found = neighbour.details.get(LEAD)
+    return found.strip() if isinstance(found, str) else ""
+
+
+def _lead_ref(record: Any) -> str:
+    """How a lead naming `record` is kept: "kind:id"."""
+    return f"{references.KINDS[type(record)]}:{record.id}"
+
+
+def _named(saga: Saga, value: str) -> Any | None:
+    """The record a lead's `value` names ("kind:id"); None for a name
+    typed or a record gone."""
+    kind_word, _, record_id = value.partition(":")
+    return references.find(saga, kind_word, record_id) if kind_word in LEADS else None
+
+
+def _lead_text(saga: Saga, value: str) -> str:
+    """A lead's `value` as shown: the record's name, else the value as
+    kept (a name typed; a deleted record's name is kept in its place)."""
+    found = _named(saga, value)
+    return str(found.name) if found is not None else value
+
+
+def lead_record(saga: Saga, neighbour: Neighbour) -> Any | None:
+    """The record its lead names (a character, covenant, laboratory,
+    familiar, neighbour or creature); None for a name typed."""
+    found = _named(saga, lead_value(neighbour))
+    return found if found is not neighbour else None
+
+
+def lead(saga: Saga, neighbour: Neighbour) -> str:
+    """Its lead (Antagonist, Offered by, Who) as a page shows it: the
+    record's name, or the name typed; "" for none."""
+    return _lead_text(saga, lead_value(neighbour))
+
+
+def lead_fact(saga: Saga, neighbour: Neighbour) -> Fact:
+    """Its lead under its kind's label, linked to its record when it has
+    one."""
+    return Fact(
+        kind(neighbour).lead,
+        lead(saga, neighbour),
+        references.refs(lead_record(saga, neighbour)),
+    )
+
+
+def involve(story: Neighbour, link_kind: str, record_id: str) -> None:
+    """The story Involves the record (`link_kind`, a models.LINK_KINDS
+    word, and its id): a Link added unless one to that record is there
+    already (a place's as "places" or "neighbours")."""
+    target = references.LINK_KINDS.get(link_kind, link_kind)
+    if not any(
+        references.LINK_KINDS.get(link.kind, link.kind) == target
+        and link.target_id == record_id
+        for link in story.links
+    ):
+        story.links.append(Link(link_kind, record_id))
+
+
+def _link_kind(record: Any) -> str:
+    """The kind a Link to `record` has: a place is "places"."""
+    if isinstance(record, Neighbour) and sites.is_place(record):
+        return "places"
+    return references.KINDS[type(record)]
+
+
+def link_typed_lead(saga: Saga, story: Neighbour) -> None:
+    """A lead typed as the name of exactly one record it could name (not
+    a story) becomes that record, and the story Involves it; a name no
+    record has, or more than one has, stays as typed."""
+    value = lead_value(story)
+    if not value or _named(saga, value) is not None:
+        return
+    named = [
+        record
+        for kind_word in LEADS
+        for record in getattr(saga, kind_word)
+        if record.name.strip() == value and not is_story(record)
+    ]
+    if len(named) != 1:
+        return
+    [record] = named
+    story.details[LEAD] = _lead_ref(record)
+    involve(story, _link_kind(record), record.id)
 
 
 def is_dormant(record: object) -> bool:
@@ -519,7 +622,7 @@ def facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
         ]
     found = [
         Fact("Kind", own.name),
-        Fact(own.lead, lead(neighbour)),
+        lead_fact(saga, neighbour),
         Fact("Movement", movement(neighbour).lower()),
     ]
     if is_dormant(neighbour):
@@ -598,7 +701,77 @@ def clock_text(saga: Saga, neighbour: Neighbour) -> str:
 # -- the form --
 
 
-def fields(_saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
+#: The Lead chooser's entry that types a name instead.
+TYPE_A_NAME = "\0name"
+
+
+def involved(saga: Saga, neighbour: Neighbour) -> list[Any]:
+    """The records the story Involves (its Links) that a page can open,
+    each once, as linked."""
+    found: list[Any] = []
+    for link in neighbour.links:
+        record = references.find(
+            saga, references.LINK_KINDS.get(link.kind, ""), link.target_id
+        )
+        if record is not None and record is not neighbour and record not in found:
+            found.append(record)
+    return found
+
+
+def choose_lead(saga: Saga, neighbour: Neighbour | None, current: Any) -> Choose:
+    """Lead's chooser: a record the story Involves, or a name typed for
+    one it doesn't (or the saga has no record of)."""
+
+    def choices() -> list[Choice]:
+        found = [
+            Choice(
+                "Type a name...",
+                TYPE_A_NAME,
+                "A lead the story doesn't Involve: their name only.",
+                action=True,
+            )
+        ]
+        for record in involved(saga, neighbour) if neighbour is not None else []:
+            found.append(
+                Choice(
+                    escape(record.name),
+                    _lead_ref(record),
+                    escape(references.kind_word(record)),
+                    facets=((KIND_FACET, references.kind_word(record)),),
+                )
+            )
+        return found
+
+    def apply(value: Any) -> Any:
+        if value != TYPE_A_NAME:
+            return Picked(value)
+        typed = "" if _named(saga, str(current or "")) is not None else current
+        return Form(
+            "Lead",
+            lambda: [
+                DialogField(
+                    "name",
+                    "Name",
+                    "text",
+                    typed or "",
+                    required=True,
+                    placeholder="e.g. The Huntsman",
+                )
+            ],
+            lambda values: Picked((values.get("name") or "").strip()),
+        )
+
+    return Choose(
+        "Lead",
+        choices,
+        apply,
+        help_id="tab-nb-story",
+        kind=PickerKind.RECORD,
+        picker="story_lead",
+    )
+
+
+def fields(saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
     """What New Story and Edit Story keep in the story's details: its
     kind, movement, lead, and where it stands on its track or how far
     its dates are delayed."""
@@ -625,12 +798,16 @@ def fields(_saga: Saga, neighbour: Neighbour | None) -> list[DialogField]:
             "on its date, or at a number on a track or an omen count.",
         ),
         DialogField(
-            "lead",
+            LEAD,
             "Lead",
-            "text",
-            d.get("lead", ""),
-            placeholder="e.g. The Hollow Crown",
-            hint=f"Optional, as its kind calls it: {leads}.",
+            "picker",
+            (lead_value(neighbour) if neighbour is not None else "") or None,
+            allow_blank=True,
+            placeholder="(none)",
+            hint=f"Optional, as its kind calls it: {leads}. A record the story "
+            "Involves, or a name.",
+            choose=lambda current: choose_lead(saga, neighbour, current),
+            display=lambda value: _lead_text(saga, str(value or "")),
         ),
         DialogField(
             "position",
@@ -719,10 +896,43 @@ def stages_grid(saga: Saga, neighbour: Neighbour) -> Grid:
     )
 
 
-def stage_words(neighbour: Neighbour) -> tuple[tuple[str, str], ...]:
+def _words(neighbour: Neighbour, stage: Stage | None) -> list[tuple[str, str]]:
+    """What follows each outcome, by key: its kind's words, then any of
+    another kind's the stage still holds (kept when its kind changed,
+    such as a Threat's "If turned" on a Tale), while filled."""
+    found = list(kind(neighbour).words)
+    if stage is None:
+        return found
+    for other in KINDS.values():
+        for key, label in other.words:
+            if str(stage.get(key) or "").strip() and all(
+                key != k for k, _label in found
+            ):
+                found.append((key, label))
+    return found
+
+
+def rekind(neighbour: Neighbour, name: str) -> None:
+    """Make the story of the kind called `name`, its stages' words kept
+    by role: what follows if it came by itself (ignored, happened,
+    missed), and if the troupe acted (stopped, otherwise, taken). Words
+    with no counterpart (a Threat's turned) stay where they are."""
+    new = kind_named(name)
+    moves = counterparts(kind(neighbour), new)
+    for stage in stages(neighbour):
+        for was, now in moves.items():
+            if was != now and stage.get(was) and not stage.get(now):
+                stage[now] = stage.pop(was)
+    neighbour.details["story_kind"] = new.name
+
+
+def stage_words(
+    neighbour: Neighbour, stage: Stage | None = None
+) -> tuple[tuple[str, str], ...]:
     """A stage's words, by key, as the inspector titles them: its clues,
-    then what follows each outcome in its kind's words."""
-    return (("clues", "Clues"), *kind(neighbour).words)
+    then what follows each outcome in its kind's words (and another
+    kind's it still holds)."""
+    return (("clues", "Clues"), *_words(neighbour, stage))
 
 
 def stage_text(saga: Saga, neighbour: Neighbour, index: int) -> str:
@@ -741,7 +951,7 @@ def stage_text(saga: Saga, neighbour: Neighbour, index: int) -> str:
     lines.append(f"[$label]Now:[/] {escape(state_text(saga, neighbour, stage))}")
     lines += [
         f"[$label]{title}:[/] {escape(words)}"
-        for key, title in stage_words(neighbour)
+        for key, title in stage_words(neighbour, stage)
         if (words := str(stage.get(key) or "").strip())
     ]
     return "\n".join(lines)
@@ -787,7 +997,7 @@ def stage_fields(
     found.append(DialogField("clues", "Clues", "text", s.get("clues", "")))
     found += [
         DialogField(key, label, "text", str(s.get(key) or ""))
-        for key, label in kind(neighbour).words
+        for key, label in _words(neighbour, stage)
     ]
     outcome = s.get("outcome") or PENDING
     found += [
@@ -818,11 +1028,15 @@ def stage_fields(
 
 def consequence(neighbour: Neighbour, outcome: str) -> str | None:
     """The stage field saying what follows `outcome`: its kind's, or for
-    an outcome kept from before its kind changed, the kind it came from."""
-    own = kind(neighbour).consequence(outcome)
-    if own is not None:
-        return own
-    return next((key for k in KINDS.values() if (key := k.consequence(outcome))), None)
+    an outcome kept from before its kind changed, its kind's field of the
+    same role (rekind), else the field of the kind it came from."""
+    own = kind(neighbour)
+    if (key := own.consequence(outcome)) is not None:
+        return key
+    for other in KINDS.values():
+        if (key := other.consequence(outcome)) is not None:
+            return counterparts(other, own).get(key, key)
+    return None
 
 
 def stage_ops(saga: Saga, neighbour: Neighbour) -> SectionOps:

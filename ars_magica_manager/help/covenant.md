@@ -191,14 +191,12 @@ out from those records, so nothing is entered here.
   the stories.
 - **In stories**: each story whose [Involves](help:section-links)
   includes this one, with its note. A story the players don't know of is
-  left out of what they see.
-- **Open stories**: the stories not yet told that concern this
-  character, laboratory or covenant, each a link to its page.
+  left out of what they see. A story started concerning a character,
+  laboratory or covenant involves it from the start.
 
 A connection is changed where it's made. That's the faction's Members, a
 place's Tribunal's lands, the neighbour's Ruler or leader, the covenant's
-or laboratory's place, the Tribunal's gilds, the story's Involves, or
-the Story Event's Concerns in the covenant's Diary.
+or laboratory's place, the Tribunal's gilds, or the story's Involves.
 Click an underlined name to open its record. **Back** returns here.
 
 **See also:** [Following a record's links](help:record-links),

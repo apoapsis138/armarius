@@ -137,6 +137,17 @@ SHOWABLE: tuple[str, ...] = (
     MAPS_KIND,
 )
 
+#: What a story's lead may name, as "kind:id": a record a story's
+#: Involves can link that has a page (references.LINK_KINDS's kinds).
+LEADS: tuple[str, ...] = (
+    CHARACTERS,
+    COVENANTS,
+    LABORATORIES,
+    FAMILIARS,
+    NEIGHBOURS,
+    CREATURES,
+)
+
 #: What becomes of a field when the record it names is deleted.
 DROP, CLEAR, NAME, KEEP = "drop", "clear", "name", "keep"
 
@@ -545,6 +556,15 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             "details", COVENANTS, noun=_of(*_NEIGHBOUR, "claimant"), within="claimed_by"
         ),
         _f("details", TRIBUNALS, noun=_of(*_NEIGHBOUR, "Tribunal"), within="tribunal"),
+        # A story's lead: "kind:id" of a record, or a name typed.
+        _f(
+            "details",
+            *LEADS,
+            noun=_of("story", "stories", "lead"),
+            on_delete=NAME,
+            prefixed=True,
+            within="lead",
+        ),
         _f(
             "details",
             CHARACTERS,

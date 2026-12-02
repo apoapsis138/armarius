@@ -34,7 +34,7 @@ def entries(saga: Saga) -> list[Choice]:
         Choice(
             story.name,
             story.id,
-            search=stories.lead(story),
+            search=stories.lead(saga, story),
             facets=(
                 (pls.KIND, stories.kind(story).name),
                 (pls.STATE, stories.state(story)),

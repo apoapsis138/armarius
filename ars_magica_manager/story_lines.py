@@ -166,19 +166,22 @@ def _add_concerns(story: Neighbour, more: Iterable[str]) -> None:
     held += [c for c in more if c and c not in held]
     if held:
         story.details[stories.CONCERNS] = held
+    _involve_concerns(story)
+
+
+def _involve_concerns(story: Neighbour) -> None:
+    """Whoever the story concerns (not the Region) is among its Involves:
+    a Link added for each not linked yet."""
+    for reference in concerns(story):
+        kind, _, record_id = reference.partition(":")
+        if kind in _CONCERNED and record_id:
+            stories.involve(story, kind, record_id)
 
 
 def _line_concern(covenant: Covenant, entry: CovenantDiaryEntry) -> str:
     """What a line from before stories were records concerned: "" was its
     covenant."""
     return entry.concerns or concerns_of(covenant)
-
-
-def stories_concerning(saga: Saga, record: object) -> list[Neighbour]:
-    """The open stories that concern `record`."""
-    return [
-        s for s in open_stories(saga) if any(r is record for r in concerned(saga, s))
-    ]
 
 
 def facts(saga: Saga, story: Neighbour) -> list[Fact]:
@@ -198,17 +201,6 @@ def facts(saga: Saga, story: Neighbour) -> list[Fact]:
     if (when := stories.told(story)) is not None:
         found.append(Fact("Told", f"{when['season']} {when['year']}"))
     return found
-
-
-def record_facts(saga: Saga, record: object) -> list[Fact]:
-    """The open stories that concern a character, a laboratory or a
-    covenant, for its Connections, each a link that opens it."""
-    if not isinstance(record, (Character, Covenant, Laboratory)):
-        return []
-    found = stories_concerning(saga, record)
-    if not found:
-        return []
-    return [Fact("Open stories", "; ".join(s.name for s in found), refs(*found))]
 
 
 # -- making them --

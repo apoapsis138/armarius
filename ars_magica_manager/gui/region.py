@@ -135,7 +135,7 @@ class NeighbourPage(QWidget):
         )
         # The record's own Edit, as on a character's or covenant's page.
         self.edit_neighbour = changing_button("Edit", p, self._edit)
-        self.edit_neighbour.setToolTip("Edit Neighbour")
+        self.edit_neighbour.setToolTip(neighbour_forms.edit_label(neighbour))
         layout = header.layout()
         assert layout is not None
         layout.addWidget(self.edit_neighbour)
@@ -227,7 +227,8 @@ class NeighbourPage(QWidget):
                 prose(summary, p)
                 if summary
                 else text(
-                    "Not written yet: edit the neighbour to say.",
+                    f"Not written yet: edit the {neighbour_forms.noun(self.neighbour)}"
+                    " to say.",
                     p["dim"],
                     serif(VALUE, italic=True),
                     wrap=True,
