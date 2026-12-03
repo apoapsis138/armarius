@@ -793,7 +793,7 @@
     {"spell_id": "spell_phantasm_of_the_talking_head"},
     {"spell_id": "spell_aura_of_the_ennobled_presence"},
     {"spell_id": "spell_piercing_the_faerie_veil"},
-    {"name": "Piercing the Magical Veil", "level": 20, "version_of": "spell_piercing_the_faerie_veil"},
+    {"spell_id": "spell_piercing_the_magical_veil_invi"},
     {"name": "Unravelling the Fabric of Imaginem", "level": 20, "version_of": "spell_unravelling_the_fabric_of_form"},
     {"spell_id": "spell_wind_of_mundane_silence"},
     {"spell_id": "spell_circular_ward_against_demons"}
@@ -805,7 +805,7 @@
    "notes": "Short of her full Flaws: she can take another Major Flaw or three Minor ones, with Virtues to match. Charm and Folk Ken (and her Presence) could move into other early-childhood Abilities.",
    "fixes": [
     "The page's \"Phantom of the Talking Head\" is Phantasm of the Talking Head, as the Jerbiton template spells it.",
-    "Piercing the Magical Veil and Unravelling the Fabric of Imaginem are versions of Piercing the Faerie Veil and Unravelling the Fabric of (Form) (Chapter Nine); creating the character adds them to the saga's own spells."
+    "Unravelling the Fabric of Imaginem is a version of Unravelling the Fabric of (Form) (Chapter Nine); creating the character adds it to the saga's own spells."
    ]
   },
   {

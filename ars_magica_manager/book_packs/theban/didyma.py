@@ -328,7 +328,8 @@ NIKOLA: StatBlock = {
         ("Unseen Arm", "ReTe", 5, 0),
         ("Sense of Magical Power", "InVi", 2, 0),
         ("Piercing the Faerie Veil", "InVi", 20, 0),
-        ("Piercing the Magic Veil", "InVi", 20, 0),
+        # The book's "Piercing the Magic Veil" is DE p. 367's Magical one.
+        ("Piercing the Magical Veil", "InVi", 20, 0),
         ("Numbness of the Gift", "InVi", 20, 0),
         ("The Invisible Eye Revealed", "InVi", 20, 0),
         ("Sense of the Lingering Magic", "InVi", 30, 0),
@@ -1812,7 +1813,8 @@ LAB_TEXTS = (
     ("Sword Ward", "Rego", "Terram", 20),
     ("Numbness of the Gift", "Intellego", "Vim", 20),
     ("Piercing the Faerie Veil", "Intellego", "Vim", 20),
-    ("Piercing the Magic Veil", "Intellego", "Vim", 20),
+    # The book's "Piercing the Magic Veil", as in Nikola's stat block.
+    ("Piercing the Magical Veil", "Intellego", "Vim", 20),
     ("Wizard's Communion", "Muto", "Vim", 10),
     ("Wizard's Communion", "Muto", "Vim", 20),
     ("Wizard's Communion", "Muto", "Vim", 35),

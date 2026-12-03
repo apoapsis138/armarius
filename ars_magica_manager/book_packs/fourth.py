@@ -60,6 +60,7 @@ from ..rules.xp import (
     score_from_xp,
 )
 from .builder import (
+    NAMED_ONLY,
     StatBlock,
     _catalog_spells,
     _spell_key,
@@ -930,11 +931,14 @@ def listed(
     `pairs` ("InMe"), each within the magus's Lab Total for it (the lower
     Art where a requisite joins: Technique + Form + Int + Magic Theory +
     aura), and above level `above`: the spells of a magus whose book says
-    only that he knows "all listed formulaics" in those Arts."""
+    only that he knows "all listed formulaics" in those Arts. A spell the
+    book only names (NAMED_ONLY) is not listed."""
     found: list[tuple[str, str, int]] = []
     for printings in _catalog_spells().values():
         spell = next((s for s in printings if s.source == "DE"), None)
-        if spell is None or not spell.level or spell.level <= above:
+        if spell is None or spell.id in NAMED_ONLY:
+            continue
+        if not spell.level or spell.level <= above:
             continue
         short = spell.technique[:2] + spell.form[:2]
         if short not in pairs:

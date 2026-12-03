@@ -74,6 +74,7 @@
               "aegis_cast_year": null,
               "aegis_cast_season": "",
               "aegis_participant_ids": [],
+              "aegis_invited": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Winter",
@@ -2503,6 +2504,7 @@
               "aegis_cast_year": null,
               "aegis_cast_season": "",
               "aegis_participant_ids": [],
+              "aegis_invited": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "",
@@ -6529,7 +6531,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -6550,27 +6552,7 @@
                   "favourite": false
                 }
               ],
-              "invented_spells": [
-                {
-                  "id": "spell_piercing_the_magical_veil",
-                  "name": "Piercing the Magical Veil",
-                  "technique": "Intellego",
-                  "form": "Vim",
-                  "level": 20,
-                  "description": "From the stat block in Through the Aegis.",
-                  "requisites": [],
-                  "range": "",
-                  "duration": "",
-                  "target": "",
-                  "ritual": false,
-                  "base_level": null,
-                  "source": "TtA",
-                  "page": "",
-                  "experimental_effects": [],
-                  "details_missing": false,
-                  "effects": []
-                }
-              ],
+              "invented_spells": [],
               "inventory": [],
               "silver": 0,
               "assigned_lab_id": null,
@@ -18057,6 +18039,7 @@
           "hidden_catalogs": [],
           "hidden_entries": {},
           "rule_options": {},
+          "who_rolls": "app",
           "traditions_off": [],
           "season_plans": [],
           "keep_season_records": true,
@@ -18627,6 +18610,7 @@
               "aegis_cast_year": null,
               "aegis_cast_season": "",
               "aegis_participant_ids": [],
+              "aegis_invited": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Spring",
@@ -24791,7 +24775,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -24812,27 +24796,7 @@
                   "favourite": false
                 }
               ],
-              "invented_spells": [
-                {
-                  "id": "spell_piercing_the_magical_veil",
-                  "name": "Piercing the Magical Veil",
-                  "technique": "Intellego",
-                  "form": "Vim",
-                  "level": 20,
-                  "description": "From the stat block in Through the Aegis.",
-                  "requisites": [],
-                  "range": "",
-                  "duration": "",
-                  "target": "",
-                  "ritual": false,
-                  "base_level": null,
-                  "source": "TtA",
-                  "page": "",
-                  "experimental_effects": [],
-                  "details_missing": false,
-                  "effects": []
-                }
-              ],
+              "invented_spells": [],
               "inventory": [],
               "silver": 0,
               "assigned_lab_id": null,
@@ -31485,6 +31449,7 @@
           "hidden_catalogs": [],
           "hidden_entries": {},
           "rule_options": {},
+          "who_rolls": "app",
           "traditions_off": [],
           "season_plans": [],
           "keep_season_records": true,
@@ -31612,6 +31577,7 @@
               "aegis_cast_year": null,
               "aegis_cast_season": "",
               "aegis_participant_ids": [],
+              "aegis_invited": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Summer",
@@ -35122,7 +35088,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -35143,25 +35109,6 @@
                   "technique": "Rego",
                   "form": "Mentem",
                   "level": 15,
-                  "description": "From the stat block in Through the Aegis.",
-                  "requisites": [],
-                  "range": "",
-                  "duration": "",
-                  "target": "",
-                  "ritual": false,
-                  "base_level": null,
-                  "source": "TtA",
-                  "page": "",
-                  "experimental_effects": [],
-                  "details_missing": false,
-                  "effects": []
-                },
-                {
-                  "id": "spell_piercing_the_magical_veil",
-                  "name": "Piercing the Magical Veil",
-                  "technique": "Intellego",
-                  "form": "Vim",
-                  "level": 20,
                   "description": "From the stat block in Through the Aegis.",
                   "requisites": [],
                   "range": "",
@@ -37012,7 +36959,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -37047,27 +36994,7 @@
                   "favourite": false
                 }
               ],
-              "invented_spells": [
-                {
-                  "id": "spell_piercing_the_magical_veil",
-                  "name": "Piercing the Magical Veil",
-                  "technique": "Intellego",
-                  "form": "Vim",
-                  "level": 20,
-                  "description": "From the stat block in Through the Aegis.",
-                  "requisites": [],
-                  "range": "",
-                  "duration": "",
-                  "target": "",
-                  "ritual": false,
-                  "base_level": null,
-                  "source": "TtA",
-                  "page": "",
-                  "experimental_effects": [],
-                  "details_missing": false,
-                  "effects": []
-                }
-              ],
+              "invented_spells": [],
               "inventory": [],
               "silver": 0,
               "assigned_lab_id": null,
@@ -46472,7 +46399,7 @@
               "level": 20,
               "quality": null,
               "spell_name": "Piercing the Magical Veil",
-              "spell_id": null,
+              "spell_id": "spell_piercing_the_magical_veil_invi",
               "raw": false,
               "author_id": null,
               "text_kind": "Spell",
@@ -49825,6 +49752,7 @@
           "hidden_catalogs": [],
           "hidden_entries": {},
           "rule_options": {},
+          "who_rolls": "app",
           "traditions_off": [],
           "season_plans": [],
           "keep_season_records": true,
@@ -51369,6 +51297,7 @@
               "aegis_cast_year": null,
               "aegis_cast_season": "",
               "aegis_participant_ids": [],
+              "aegis_invited": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Spring",
@@ -56826,7 +56755,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -56848,25 +56777,6 @@
                 }
               ],
               "invented_spells": [
-                {
-                  "id": "spell_piercing_the_magical_veil",
-                  "name": "Piercing the Magical Veil",
-                  "technique": "Intellego",
-                  "form": "Vim",
-                  "level": 20,
-                  "description": "From the stat block in Through the Aegis.",
-                  "requisites": [],
-                  "range": "",
-                  "duration": "",
-                  "target": "",
-                  "ritual": false,
-                  "base_level": null,
-                  "source": "TtA",
-                  "page": "",
-                  "experimental_effects": [],
-                  "details_missing": false,
-                  "effects": []
-                },
                 {
                   "id": "spell_scent_of_active_magics",
                   "name": "Scent of Active Magics",
@@ -65499,6 +65409,7 @@
           "hidden_catalogs": [],
           "hidden_entries": {},
           "rule_options": {},
+          "who_rolls": "app",
           "traditions_off": [],
           "season_plans": [],
           "keep_season_records": true,
@@ -66136,6 +66047,7 @@
               "aegis_cast_year": null,
               "aegis_cast_season": "",
               "aegis_participant_ids": [],
+              "aegis_invited": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Autumn",
@@ -72723,7 +72635,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magic_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -72793,25 +72705,6 @@
                   "technique": "Rego",
                   "form": "Imaginem",
                   "level": 25,
-                  "description": "From the stat block in Through the Aegis.",
-                  "requisites": [],
-                  "range": "",
-                  "duration": "",
-                  "target": "",
-                  "ritual": false,
-                  "base_level": null,
-                  "source": "TtA",
-                  "page": "",
-                  "experimental_effects": [],
-                  "details_missing": false,
-                  "effects": []
-                },
-                {
-                  "id": "spell_piercing_the_magic_veil",
-                  "name": "Piercing the Magic Veil",
-                  "technique": "Intellego",
-                  "form": "Vim",
-                  "level": 20,
                   "description": "From the stat block in Through the Aegis.",
                   "requisites": [],
                   "range": "",
@@ -86839,8 +86732,8 @@
               "loan_seasons": null
             },
             {
-              "id": "lab_text_piercing_the_magic_veil_20",
-              "name": "Lab Text: Piercing the Magic Veil (20)",
+              "id": "lab_text_piercing_the_magical_veil_20",
+              "name": "Lab Text: Piercing the Magical Veil (20)",
               "type": "Lab Text",
               "language": "Classical Greek",
               "author": "",
@@ -86853,7 +86746,7 @@
               "ability": "",
               "level": 20,
               "quality": null,
-              "spell_name": "Piercing the Magic Veil",
+              "spell_name": "Piercing the Magical Veil",
               "spell_id": null,
               "raw": false,
               "author_id": null,
@@ -93065,6 +92958,7 @@
           "hidden_catalogs": [],
           "hidden_entries": {},
           "rule_options": {},
+          "who_rolls": "app",
           "traditions_off": [],
           "season_plans": [],
           "keep_season_records": true,

@@ -42,7 +42,14 @@ from ..rules.creation_magus import (
     POINTS_A_YEAR,
 )
 from ..rules.xp import ability_xp, art_xp
-from .builder import Builder, StatBlock, _catalog_spells, _virtue_flaw, house_virtue
+from .builder import (
+    NAMED_ONLY,
+    Builder,
+    StatBlock,
+    _catalog_spells,
+    _virtue_flaw,
+    house_virtue,
+)
 
 #: The Characteristics in the order a profile's leanings are filled from.
 CHARACTERISTICS: tuple[str, ...] = (
@@ -647,12 +654,13 @@ def _arts(spell: Spell) -> str:
 def _catalog(source: str) -> tuple[Spell, ...]:
     """Each formulaic spell of the core books, in the printing the Builder
     will take for the pack's book (its own first), when that printing
-    gives a level."""
+    gives a level; not one the book only names (NAMED_ONLY)."""
     found = []
     for printings in _catalog_spells().values():
         spell = next((s for s in printings if s.source == source), printings[0])
         if (
             spell.level
+            and spell.id not in NAMED_ONLY
             and spell.source in SPELL_BOOKS
             and spell.technique in TECHNIQUES
             and spell.form in FORMS
