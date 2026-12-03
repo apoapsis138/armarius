@@ -312,7 +312,13 @@ def seen_by(visibility: str) -> tuple[str, str]:
     return _SEEN_BY[visibility]
 
 
-def default_visibility(saga: Saga, session: Session, who: str) -> str:
-    """Who sees a roll unless its roller says: the storyguide's are Blind,
-    a player's Public."""
-    return BLIND if who == storyguide_of(session, saga) else PUBLIC
+def default_visibility(
+    saga: Saga, session: Session, who: str, character_id: str = ""
+) -> str:
+    """Who sees a roll for `character_id` ("" for no one) unless its roller
+    says: a player's are Public, and the storyguide's Blind, except for a
+    character they play tonight (a Solo Session's cast), which are Public
+    as any player's are."""
+    if who != storyguide_of(session, saga):
+        return PUBLIC
+    return PUBLIC if character_id and character_id in plays(session, who) else BLIND

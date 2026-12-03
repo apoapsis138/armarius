@@ -311,7 +311,8 @@ A familiar is bound on its magus or in their laboratory.
 
 - **Current date**: the season and year the saga is in, under its name. It's also shown under the chapters, beside Advance Season, on every page with chapters.
 - **Books in play**: the sourcebooks the troupe uses, and how many of the saga's own sources are in play. They're chosen on [Saga Content](help:section-books-in-play), which says what a book out of play switches off.
-- **Optional rules**: Simple dice only, Entered dice allowed, Dominion Magic Resistance, Harsher Infernal vis, Starting income by number of magi, Enforce creation rules strictly, Extended book Quality, Bruises, Dominion growth and Auras change. Each one's effect is described on its card in the saga's settings.
+- **Optional rules**: Simple dice only, Entered dice allowed, Dominion Magic Resistance, Harsher Infernal vis, Starting income by number of magi, Enforce creation rules strictly, Extended book Quality, Bruises, Dominion growth, Auras change and The storyguide confirms spell effects. Each one's effect is described on its card in the saga's settings.
+  - **The storyguide confirms spell effects** is a house rule of the app's own, and the one optional rule on by default. While it is on, a spell's damage, wounds and Fatigue in a fight wait for the storyguide to confirm them. Turned off, they land at once. See [Spell effects](help:spell-effects).
   - Four are offered only while their book is in play. They're Harsher Infernal vis from Realms of Power: The Infernal, Extended book Quality from Covenants' Library chapter, Dominion growth from Realms of Power: The Divine, and Auras change from Realms of Power: Magic.
   - Simple dice only and Dominion Magic Resistance are house rules the Definitive Edition offers as examples, not rules of the game (Chapter 16: Sagas, Rules Questions, p. 524).
   - With Entered dice allowed on, a fight's Next Blow and Next Round let you roll its dice at the table and enter them. See [Fights](help:fights).
@@ -335,7 +336,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - A **dropdown** under a card's name shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it. A player, who can't change the saga, sees the setting as a label instead.
 - Click **Medallion Style** to see an example of every set in the Inspector, with the one in use marked. The set draws every medallion on the desktop, the seasons' and the figures', such as an aura or a covenant's Loyalty.
 - **Ruling Templates** opens as a ledger, each template's name in red beside its words. A row too long for the window ends in dots. Hover over it, or maximise the window, to read it all.
-- **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
+- **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on, except The storyguide confirms spell effects, which is on until you turn it off. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
 
 ### Compendium
 <!-- help: saga-compendium -->
@@ -1139,7 +1140,7 @@ The confirmation counts what loses the Session, such as the Chapters played at i
 
 A character is played by one person at most each evening, though it may have several Players and a Player may play several characters. Who Played Whom comes filled in from who usually plays whom. A character goes to its Player when exactly one of its Players is coming. It's left for you to choose when two or more are, as with a shared character or one everyone plays. The characters of the Players coming are listed first.
 
-In a solo saga, with no one in the Player role, no attendance or Who Played Whom is asked. A Session made then shows **Attendance not recorded** if the saga gains players later.
+In a solo saga, with no one in the Player role, no attendance is asked. A Session made then shows **Attendance not recorded** if the saga gains players later. **Next** shows **Who You Play Tonight** instead of Who Played Whom: tick each character you play that evening. They're the Session's cast, played by its storyguide, so [Cast at a Glance](help:cast-glance), Print the Cast and a loaded Scene's Present start from them. Your rolls for them start Public, as a player's do. With no characters to play, the Session saves in one step.
 
 Marking a Session **Played** keeps a copy of each player character as they stand. A character's **Session & Reputation** chapter then offers **What Changed Since the Last Session**, with their scores, spells, Virtues and Flaws, Warping, wounds, Confidence, traits and what they hold, then and now. The latest two played Sessions keep their copies. Untick Played to drop one.
 
@@ -1154,6 +1155,7 @@ Once a Session has been begun with [Begin Session](help:chronicle), End Session 
 
 A page to read aloud before the next Session, with what happened since the last one:
 
+- **Last time**: from the last played Session's [evening](help:session-evening), its Scenes, outcomes noted and Shows, as the Player view, plus any line its storyguide starred and less any they unstarred
 - its chapters, with who went
 - the seasons played since
 - what the world did each year (The World Turns)
@@ -1300,17 +1302,18 @@ A die you type in yourself reads Die 7 (entered), and adds no further line: only
 
 Preview: turn on Virtual Tabletop in Settings.
 
-While a Session is under way, a form whose roll the story calls for in the moment, for a character acting in a scene, is a **Table roll**: the host rolls its dice, and the roll goes to the [Chronicle](help:chronicle). These are the Personality Trait roll, Take Harm, Invoke Baraka, a saint's or God's aid, the holy life's and Theban customs' rolls, Holy Influence, Sin, Command the Beast, craft magic, Lacunae, Cast a Power, Galdor, Ars Goetia, the spirits, divination and dreams of Mythic Europe, faerie dealings, Turbulence, Reputation and House Acclaim, a cover's disguise, an agent's risks, a ship's Stress Check and Ship Combat, Open a Tunnel, melee events, disputations and polemic, a Tribunal debate, Sell Finished Goods, the Hunt, a place's roll tables, a town court's case, Exorcism and Hubris.
+While a Session is under way, a form whose roll the story calls for in the moment, for a character acting in a scene, is a **Table roll**: the host rolls its dice, and the roll goes to the [Chronicle](help:chronicle). These are the Personality Trait roll, Take Harm, Invoke Baraka, a saint's or God's aid, the holy life's and Theban customs' rolls, Holy Influence, Sin, Command the Beast, craft magic, Lacunae, Cast a Power, Galdor, Ars Goetia, the spirits, divination and dreams of Mythic Europe, faerie dealings, Turbulence, Reputation and House Acclaim, a cover's disguise, an agent's risks, a ship's Stress Check and Ship Combat, Open a Tunnel, melee events, disputations and polemic, a Tribunal debate, Sell Finished Goods, the Hunt, a place's roll tables, a town court's case, Exorcism, Hubris, Certamen, a battle's Raise Allies and Roll a Deployment Total, a siege's Next Siege Event, Supplies Story or Spell and Run the Stockade, and a fight's Discipline or Morale and Rally a Group.
 
-- Each such form gains **Who sees the roll**: Public, Private, or Blind for the Session's storyguide alone. The storyguide's start at Blind, a player's at Public. A roll made without a form, such as a place's roll table or a Tribunal debate, is Blind for the storyguide and Public for a player.
+- Each such form gains **Who sees the roll**: Public, Private, or Blind for the Session's storyguide alone. The storyguide's start at Blind, a player's at Public. A roll made without a form, such as a place's roll table or a Tribunal debate, is Blind for the storyguide and Public for a player. A storyguide's roll for a character they play tonight, in a solo saga, starts Public too.
 - A form for a character is rolled as any roll is: a player rolls only for the characters they play tonight and the shared grogs they Steward that no one plays tonight, and a character who is dead, Incapacitated or Unconscious rolls nothing. A form for no one in particular, such as a place's roll table, is anyone's to roll.
 - A form's die field ("Stress die", "Blank: rolled") is hidden: the host rolls.
 - The form still works its rule and says what came of it as it always has, ending with [its dice](help:dice-line). Its Chronicle line is the form's name, the character, each die the host drew in order (a stress die with its doublings and botch dice, a simple die, and any other dice the form drew), and the form's result, word for word. A roll whose result you're asked to keep, such as Take Harm or a Disputatio, shows that result too. A form rolled at a Remote seat shows its faces as drawn, then its dice line.
 - At a Remote seat, each die is drawn from the host as the form needs it. The seat can't choose its dice or roll again quietly.
 - A form that fails after its dice are drawn, or a seat that drops mid-roll, leaves its dice in the Chronicle as drawn, then cancelled.
+- A form that rolls no dice this time, such as a blockade or a group with no leader to check its Morale, posts nothing.
 - The storyguide may Strike a Table roll as any other. Confidence isn't spent on them.
 
-Rolls the season, the year or a project calls for (Advance Season, lab work, experimentation, aging, a covenant's or a manor's years) never post, even while a Session is under way, and outside a Session every form rolls as before. Fights, battles, sieges and certamen aren't Table rolls yet.
+Rolls the season, the year or a project calls for (Advance Season, lab work, experimentation, aging, a covenant's or a manor's years) never post, even while a Session is under way, and outside a Session every form rolls as before. A fight's blows go to the Chronicle as the fight is played (see [A fight](help:fights)), and its Discipline, Morale and rallies go there only while its blows do.
 
 **See also:** [The Chronicle](help:chronicle)
 
@@ -1396,7 +1399,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.
 - **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one.
-- **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do.
+- **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do. Choosing a character the storyguide plays tonight, in a solo saga, turns it to Public, and choosing anyone else turns it back to Blind.
 
 **Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. Or type it in the Chronicle line: `/roll stress +9 ef 12 for climb the wall` (see [Chronicle commands](help:chronicle-commands)). To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
 
@@ -1634,7 +1637,9 @@ Each reader sees only the lines they could see on the night: a Blind roll's only
 
 On a played Session's page, under its facts.
 
-**See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page)
+**Stars:** a filled star (★) beside a line puts it in [Previously On](help:previously-on)'s **Last time**, an empty one (☆) leaves it out. Scenes set, outcomes noted and Shows the whole table saw start starred. Click a star to add a line, such as a roll that turned the evening, or to drop one. Only the storyguide stars lines, on the host's computer. A Blind or Private line stays out of the Player view's Last time, though starred.
+
+**See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page), [Previously On](help:previously-on)
 
 ## A Session's Scenes
 <!-- help: scenes -->

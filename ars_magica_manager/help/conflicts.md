@@ -308,6 +308,11 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   - Then Penetration (Casting Total - level + Penetration) against the
     target's Magic Resistance. Any damage is stress die + X against Soak,
     with the Form's Bonus, + stress die.
+  - What the spell does once it gets through is its **effects**: damage, a
+    named wound, or Fatigue lost. **Damage** is filled in from the spell's
+    own damage, and you can change it. With the house rule The storyguide
+    confirms spell effects on, you confirm them before they land. See
+    [Spell effects](help:spell-effects).
   - A mastered spell adds its Mastery score to the Casting Score, and takes
     that many botch dice off, to none. With the Penetration Mastery ability
     it adds to Penetration too. A target who mastered the same spell has
@@ -360,6 +365,42 @@ fought, and of each side's covenant (the arms it fights under). A botch
 says so in the chronicle, and the storyguide says what goes wrong.
 
 **See also:** [How to run a fight](help:guide-fights), [Conflicts](help:conflicts)
+
+# Spell effects
+<!-- help: spell-effects -->
+
+A spell in a fight does what its effects say once it gets through the
+target's Magic Resistance, or hits when it is aimed (DE pp. 215, 223). It
+does nothing if it doesn't penetrate.
+
+- **Damage**: stress die + X against the target's Soak + its Form Bonus
+  against the spell's Form + stress die. What gets through is a wound by
+  the target's Size, as for any blow (DE p. 394). A spell with **No Soak**,
+  such as most Perdo damage, rolls against no Soak at all (DE p. 318).
+- **Wound**: a named wound, inflicted outright with no roll, such as the
+  Light Wound of The Wound that Weeps (DE p. 335).
+- **Fatigue**: the target loses that many Fatigue levels.
+
+A spell's effects land on a character's own sheet, or on a typed fighter
+in the fight.
+
+**The storyguide confirms spell effects.** This house rule of the app's
+own is on by default. When a spell gets through, Next Blow shows what it
+would do, each effect ticked. Untick any you don't want and click
+**Confirm**, and the ticked ones land. If they leave one side with nobody
+standing, the fight ends there. Cancel, and none do. With the rule
+off in [Saga Settings](help:saga-settings), they land at once and the
+blow's line says what they did.
+
+**In the Chronicle.** At a Session, the blow is written in the Chronicle,
+and what the storyguide confirmed follows it. The storyguide can **Strike**
+a spell's blow, with a reason, from its card. The wounds and Fatigue its
+effects caused are then taken back, and effects not yet confirmed can't
+be. The effects' own line then reads as struck too. A fight the blow
+ended stays over, with its Diary lines: **Restart** it to fight again. A
+blow without spell effects can't be struck.
+
+**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
 
 # A siege
 <!-- help: sieges -->
@@ -429,6 +470,8 @@ force, a spell that repairs a wall, the experts' totals, or how it ended.
 Living under siege costs Living Conditions (see **Life inside** under
 [More on a siege](help:siege-more)).
 
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Next Siege Event posts the event's dice and the supplies rolls it brings, and offers no Dice choice then. See [Table rolls](help:table-rolls).
+
 The siege's page shows the seasons it has run as medallions, drawn in the
 set the saga chooses (the saga's settings, Medallion style). The sets are
 stained glass, an illuminated letter's adornment, a wax seal, Limoges
@@ -465,6 +508,9 @@ damage levels.
   governor and its fate, written in the Diaries.
 
 A sally against the soldiers takes as many groups as you say (p. 115).
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. A Supplies Story or Spell hides its die field then, and Run the Stockade posts the dice of the supplies rolls it makes; their totals
+are in the siege's chronicle. See [Table rolls](help:table-rolls).
 
 ## Discipline, Morale and rallying
 <!-- help: group-morale -->
@@ -503,6 +549,8 @@ against the group's situation: not engaged 3, under missile fire 6, in
 melee 9, routed and hotly pursued 12. It's +1 with casualties, or +3 at
 half or more. A routed group becomes disordered, and a disordered one
 steady.
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Both hide their die field then, and the roll still goes in the fight's chronicle. A fight begun outside the Session, whose blows don't post, rolls them as before. See [Table rolls](help:table-rolls).
 
 A battle's army disordered or routed, by a failed rally after an event,
 carries that into the fight its next event is played as. Each of its
@@ -589,5 +637,5 @@ out the doublings and botches (DE p. 7). Nothing changes until the last
 die is in, so cancelling part way leaves everything as it was. The dice
 line marks those dice entered, and by whom.
 
-While a Session is Under way, an agent's rolls are the host's, as every
-Table roll is: they offer no Dice choice.
+While a Session is Under way, an agent's rolls and a siege's events are
+the host's, as every Table roll is: they offer no Dice choice.

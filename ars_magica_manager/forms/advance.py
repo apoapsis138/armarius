@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .. import (
+    aegis,
     aging_due,
     mobile_covenants,
     seasons,
@@ -86,6 +87,9 @@ class Played:
     #: (what_changed.py): their name and a line per change; only those
     #: with any.
     changed: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    #: Each Aegis lapsing next season, or lost as its Year is up (markup,
+    #: in the message too): what a Downtime run tells at its end.
+    aegis: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -774,17 +778,24 @@ def _finish(
     due = tribunal_terms.come_due(saga)
     if due:
         message += " " + " ".join(due)
+    lapsing = aegis.come_due(saga)
     for character in aging_due.due(saga):
         message += (
             f" {character.name} survived a disease Crisis: place the Aging "
             "Point (on Aging & Warping, or asked before the next season)."
         )
-    said = " ".join((escape(message), *moved))
+    said = " ".join((escape(message), *moved, *lapsing))
     if backup is not None:
         # The saga just after the advance, beside the backup from before
         # it: what Undo Last Season compares with (undo_season.py).
         storage.remember_after(saga)
-    return Played(done, said, bool(worked or done.year_end or changed), changed)
+    return Played(
+        done,
+        said,
+        bool(worked or done.year_end or changed),
+        changed,
+        tuple(lapsing),
+    )
 
 
 def records_note(saga: Saga) -> str:

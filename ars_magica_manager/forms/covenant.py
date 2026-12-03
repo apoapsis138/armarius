@@ -173,6 +173,11 @@ def apply_covenant(covenant: Covenant, values: dict[str, Any]) -> None:
         places.put(covenant, values.pop("where"))
     for attribute, value in values.items():
         setattr(covenant, attribute, value)
+    if not covenant.aegis_of_the_hearth:
+        # No Aegis: forget its date and natives, so one typed later has no
+        # date and never lapses (aegis.py).
+        covenant.aegis_cast_year, covenant.aegis_cast_season = None, ""
+        covenant.aegis_participant_ids = []
 
 
 def covenant_form(saga: Saga, covenant: Covenant) -> Form:

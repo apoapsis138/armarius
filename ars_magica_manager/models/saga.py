@@ -57,11 +57,18 @@ class Player:
         return cls(**known_fields(cls, data))
 
 
+#: A record's storyguide when the host runs it: never a Player's id, which
+#: is a slug of their name (storage.slugify). A Solo Session's Casting
+#: names it as the player when the host plays that character.
+HOST = "@host"
+
+
 @dataclass
 class Casting:
-    """Who played whom at a Session: a Player and the character they played
-    that evening, with both names as they were written, so a played
-    Session still reads right after either is renamed or deleted."""
+    """Who played whom at a Session: a Player (or HOST, the storyguide
+    playing in a Solo saga) and the character they played that evening,
+    with both names as they were written, so a played Session still reads
+    right after either is renamed or deleted."""
 
     player_id: str
     character_id: str
@@ -200,16 +207,17 @@ class AccountLine:
     (`audience`: "table", "storyguide" or "chosen", with its `players`);
     `scene` is the title of the Scene it fell in ("" outside one), and
     `play` how many Scenes had been set by then (0 before the first), so
-    a Scene played twice reads as two. A `starred` line goes into the next
-    Previously On."""
+    a Scene played twice reads as two. `pick` is its storyguide's star:
+    "added" to Previously On's "Last time", "dropped" from it though it
+    goes there unasked, or "" left as it goes (evening.star)."""
 
     kind: str
     text: str
     audience: str = "table"
     players: list[str] = field(default_factory=list)
     scene: str = ""
-    starred: bool = False
     play: int = 0
+    pick: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountLine:

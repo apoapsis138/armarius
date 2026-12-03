@@ -160,7 +160,8 @@ def test_an_indirect_spell_ignores_magic_resistance_but_is_aimed():
     assert not any(line.startswith("Penetration") for line in played.lines)
     assert any("must be aimed" in line for line in played.lines)
     assert "strikes Giant" in played.text
-    assert giant.wounds.light + giant.wounds.medium + giant.wounds.heavy >= 1
+    # The storyguide confirms the wound before it lands (on by default).
+    assert played.victim == "giant" and played.pending
 
 
 def test_an_indirect_spell_can_miss_its_aim():

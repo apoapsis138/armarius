@@ -31,6 +31,7 @@ from ars_magica_manager import (
 from ars_magica_manager.commands import Act
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
+    Casting,
     Character,
     Combatant,
     Fight,
@@ -745,6 +746,19 @@ def test_the_storyguides_other_dice_are_blind_unless_they_say() -> None:
     chronicle_commands.run_line(at, "/roll d6")
 
     assert table.diced == [chronicle.DiceRequest(1, 6, visibility=table_rules.BLIND)]
+
+
+def test_the_storyguide_rolls_public_as_a_character_they_play_tonight() -> None:
+    """A Solo evening: the storyguide plays Aelfric, so a roll as Aelfric
+    starts Public, as a player's does."""
+    at, table, _hosted = _line("host", speaker="aelfric")
+    at.session.castings = [Casting(player_id=viewing.HOST, character_id="aelfric")]
+
+    chronicle_commands.run_line(at, "/roll +2")
+    chronicle_commands.run_line(at, "/roll d6")
+
+    assert table.rolled == [chronicle.RollRequest(modifier=2, character_id="aelfric")]
+    assert table.diced == [chronicle.DiceRequest(1, 6, character_id="aelfric")]
 
 
 _WRITE_DICE = chronicle_commands.WRITE_DICE

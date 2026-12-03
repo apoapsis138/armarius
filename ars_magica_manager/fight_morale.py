@@ -10,12 +10,12 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from . import fight_posts, table_rolls
 from .commands import Form, Refuse, notes
 from .dice_text import RolledOrTyped, dice_line, value_of
 from .form_spec import DialogField
 from .markup import escape
 from .models import Fight, FightEntry, FightGroup, Saga
-from .recorded_dice import recording, showing_dice
 from .rules import combat_options as co
 from .rules import dice, options
 from .rules import fight as fight_rules
@@ -156,7 +156,7 @@ def check_form(
         )
     if not _groups(fight):
         return Refuse(CHECK_TITLE, "The fight has no group to check.")
-    dice_ = recording(rng)
+    dice_ = rng or table_rolls.dice()
 
     def apply(values: dict[str, Any]) -> list[str]:
         group = _group(fight, values.get("group"))
@@ -187,7 +187,9 @@ def check_form(
         fight.log.append(FightEntry(fight.round, text))
         return notes(escape(text))
 
-    return showing_dice(
+    return _at_its_table(
+        saga,
+        fight,
         Form(
             CHECK_TITLE,
             lambda: _check_fields(fight),
@@ -195,7 +197,6 @@ def check_form(
             save_label="Roll",
             help_id=HELP_ID,
         ),
-        dice_,
     )
 
 
@@ -213,7 +214,7 @@ def rally_form(
     groups = _groups(fight, rallying=True)
     if not groups:
         return Refuse(RALLY_TITLE, "No group is disordered or routed.")
-    dice_ = recording(rng)
+    dice_ = rng or table_rolls.dice()
 
     def apply(values: dict[str, Any]) -> list[str]:
         group = _group(fight, values.get("group"))
@@ -237,7 +238,15 @@ def rally_form(
         fight.log.append(FightEntry(fight.round, text))
         return notes(escape(text))
 
-    return showing_dice(_rally(groups, apply), dice_)
+    return _at_its_table(saga, fight, _rally(groups, apply))
+
+
+def _at_its_table(saga: Saga, fight: Fight, inner: Form) -> Form:
+    """`inner`, a Table roll while `fight`'s blows post (it belongs to the
+    Session under way); otherwise rolled as outside a Session."""
+    if fight_posts.posts(saga, fight):
+        return table_rolls.form(inner, saga, typed=("die",))
+    return table_rolls.off_the_table(inner)
 
 
 def _rally(

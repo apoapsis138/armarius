@@ -1,0 +1,1 @@
+**The Aegis lapses after a Year.** A cast Aegis of the Hearth now ends when the saga reaches the season it was cast, a year on: Advance Season warns the season before, then drops it to 0 with a line in the covenant's Diary. Recasting before then starts a new Year. A typed Aegis with no date never lapses.

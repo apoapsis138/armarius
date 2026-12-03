@@ -9,19 +9,23 @@ character has one person at most that evening while a Player may play
 several. It comes prefilled from who usually plays whom: a character is
 given to its Player when exactly one of its Players is coming, and left
 for the storyguide to choose when two or more are (a shared character,
-or one everyone in the troupe plays).
+or one everyone in the troupe plays). In a Solo saga the second step is
+Who You Play Tonight instead: a tick for each character the storyguide
+plays, saved as castings with the Session's storyguide as player.
 
 Pattern: the core Form, chained (the first step's apply returns the
 second), with Add, Edit and Delete as one commands.SectionOps."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .. import (
     at_table,
     cast_sheet,
     chronicle,
+    evening,
     host_table,
     hosting,
     recap,
@@ -47,7 +51,7 @@ from ..commands import (
 )
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Casting, Character, Player, Saga, Session
+from ..models import AccountLine, Casting, Character, Player, Saga, Session
 from ..references import Ref
 from ..seasons import defaults
 
@@ -55,6 +59,10 @@ from ..seasons import defaults
 #: choice, before the Player's or character's id.
 ATTEND = "attend_"
 PLAYED_BY = "played_by_"
+#: The key of a Solo Session's tick for a character the storyguide plays.
+PLAYS = "plays_"
+#: The title of a Solo Session's second step.
+SOLO_CAST = "Who You Play Tonight"
 
 COMING, AWAY = "coming", "away"
 ATTENDANCE = [("Coming", COMING), ("Away", AWAY)]
@@ -257,21 +265,76 @@ def _castings(saga: Saga, values: dict[str, Any]) -> list[Casting]:
     return found
 
 
+# -- who the storyguide plays tonight (Solo) --
+
+
+def solo_cast_fields(saga: Saga, existing: Session | None) -> list[DialogField]:
+    """A tick for each of the saga's characters: playing solo, the
+    storyguide may play any of them tonight."""
+    cast = {c.character_id for c in existing.castings} if existing else set()
+    return [
+        DialogField(f"{PLAYS}{c.id}", escape(c.name), "check", c.id in cast)
+        for c in saga.characters
+    ]
+
+
+def _solo_castings(
+    saga: Saga, session: Session, ticks: dict[str, Any]
+) -> list[Casting]:
+    """The characters ticked, each played by the Session's storyguide."""
+    storyguide = table_rules.storyguide_of(session, saga)
+    return [
+        Casting(player_id=storyguide, character_id=c.id)
+        for c in saga.characters
+        if ticks.get(f"{PLAYS}{c.id}")
+    ]
+
+
+def _asks_cast(saga: Saga, solo: bool) -> bool:
+    """Whether the first step's Save goes on to a second (Next): always
+    with Players (unless no one comes, decided on Next), and in Solo when
+    the saga has a character for the storyguide to play."""
+    return not solo or bool(saga.characters)
+
+
 def session_form(saga: Saga, existing: Session | None) -> Form:
     """Add (None) or Edit a Session: the first step, whose Next goes on to
-    who played whom when a Player is coming (Solo, or with no one coming,
-    it saves straight away). With the Virtual Tabletop preview on, ticking
+    who played whom when a Player is coming, or in Solo to who the
+    storyguide plays tonight (with no one coming, or no one to play, it
+    saves straight away). With the Virtual Tabletop preview on, ticking
     Played on a Session never begun asks first."""
 
+    solo = existing.solo if existing is not None else ss.is_solo(saga)
+
     def save_or_cast(values: dict[str, Any]) -> Form | list[str]:
-        solo = existing.solo if existing is not None else ss.is_solo(saga)
         coming = _coming(saga, values, solo)
+        if solo and _asks_cast(saga, solo):
+            return Form(
+                SOLO_CAST,
+                lambda: solo_cast_fields(saga, existing),
+                lambda ticks: _store(
+                    saga,
+                    existing,
+                    values,
+                    coming,
+                    solo,
+                    lambda session: _solo_castings(saga, session, ticks),
+                ),
+                help_id=SESSIONS_HELP,
+            )
         if solo or not (coming and cast_candidates(saga, coming)):
-            return _store(saga, existing, values, coming, solo, None)
+            return _store(saga, existing, values, coming, solo, lambda _session: [])
         return Form(
             "Who Played Whom",
             lambda: cast_fields(saga, existing, coming),
-            lambda cast: _store(saga, existing, values, coming, solo, cast),
+            lambda cast: _store(
+                saga,
+                existing,
+                values,
+                coming,
+                solo,
+                lambda _session: _castings(saga, cast),
+            ),
             help_id=SESSIONS_HELP,
         )
 
@@ -296,9 +359,7 @@ def session_form(saga: Saga, existing: Session | None) -> Form:
         lambda: first_fields(saga, existing),
         apply,
         validate=first_problem,
-        save_label="Save"
-        if (existing.solo if existing is not None else ss.is_solo(saga))
-        else "Next",
+        save_label="Next" if _asks_cast(saga, solo) else "Save",
         help_id=SESSIONS_HELP,
     )
 
@@ -309,8 +370,11 @@ def _store(
     values: dict[str, Any],
     coming: list[str],
     solo: bool,
-    cast: dict[str, Any] | None,
+    castings: Callable[[Session], list[Casting]],
 ) -> list[str]:
+    """Save the Session from the first step's `values`; `castings` reads
+    the second step's answers (none, Who Played Whom or Who You Play
+    Tonight) once the Session knows its storyguide."""
     session = existing or Session(id=ss.new_id(), solo=solo)
     was_played = existing is not None and existing.played
     session.real_date = (values.get("real_date") or "").strip()
@@ -323,7 +387,7 @@ def _store(
     if not solo:
         session.coming = coming
         session.away = [p.id for p in ss.table_players(saga) if p.id not in coming]
-    session.castings = _castings(saga, cast) if cast is not None else []
+    session.castings = castings(session)
     ss.keep_names(saga, session)
     if existing is None:
         saga.sessions.append(session)
@@ -546,6 +610,36 @@ def read_chronicle(saga: Saga, session: Session) -> Form | Refuse:
         lambda _values: None,
         save_label="Close",
         help_id=CHRONICLE_HELP,
+    )
+
+
+# -- Starring the evening's lines into Previously On's "Last time" --
+
+#: The account is the host's, and its picking the storyguide's.
+STAR_LINE = "star_line"
+STAR_NOT_HERE = (
+    "Only the storyguide, at the host's computer, stars the evening's lines."
+)
+STAR_GONE = "That line has changed since the page was drawn: try again."
+
+
+def may_star() -> bool:
+    """Whether whoever uses this copy may star the evening's lines."""
+    return viewing.offers(STAR_LINE)
+
+
+def star_line(session: Session, line: AccountLine) -> Act | Refuse:
+    """Star `line` of `session`'s account into "Last time", or unstar it
+    out if it is in (evening.star), as it stands when this runs."""
+    if not may_star():
+        return Refuse(recap.LAST_TIME, escape(STAR_NOT_HERE))
+    # The line itself, not one with the same words from a page drawn
+    # before the saga was read again: starring that would keep nothing.
+    if not any(x is line for x in session.account):
+        return Refuse(recap.LAST_TIME, escape(STAR_GONE))
+    return Act(
+        lambda: evening.star(line, not evening.in_last_time(line)),
+        title=recap.LAST_TIME,
     )
 
 

@@ -7,10 +7,32 @@ from ars_magica_manager.models import Saga
 from ars_magica_manager.rules import options, rounding
 
 
-def test_every_option_starts_off():
+def test_every_option_starts_at_its_default():
     saga = Saga(id="s", name="S")
-    assert all(not options.is_on(saga, o.key) for o in options.OPTIONS)
-    assert options.summary(saga).startswith("none")
+    assert all(options.is_on(saga, o.key) == o.default for o in options.OPTIONS)
+    assert [o.key for o in options.OPTIONS if o.default] == [
+        options.CONFIRM_SPELL_EFFECTS
+    ]
+    assert options.summary(saga) == "The storyguide confirms spell effects"
+
+
+def test_an_option_on_by_default_can_be_turned_off_and_saved():
+    saga = Saga(id="s", name="S")
+    saga.rule_options = options.normalized({options.CONFIRM_SPELL_EFFECTS: False})
+    assert saga.rule_options == {options.CONFIRM_SPELL_EFFECTS: False}
+    storage.save_saga(saga)
+    loaded = storage.load_saga("s")
+    assert not options.is_on(loaded, options.CONFIRM_SPELL_EFFECTS)
+    assert options.summary(loaded).startswith("none")
+
+
+def test_a_default_value_is_not_kept():
+    assert (
+        options.normalized(
+            {options.CONFIRM_SPELL_EFFECTS: True, "simple_dice_only": False}
+        )
+        == {}
+    )
 
 
 def test_an_unknown_option_is_a_mistake():
@@ -23,7 +45,9 @@ def test_turning_an_option_on_is_saved(tmp_path, monkeypatch):
     storage.save_saga(saga)
     loaded = storage.load_saga("s")
     assert options.is_on(loaded, "simple_dice_only")
-    assert options.summary(loaded) == "Simple dice only"
+    assert options.summary(loaded) == (
+        "Simple dice only, The storyguide confirms spell effects"
+    )
 
 
 def test_a_removed_option_is_dropped():

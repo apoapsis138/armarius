@@ -90,6 +90,14 @@ the season and year, and **Aegis' natives**, those who took part (DE p.
 its date and natives; an Aegis typed there without casting has no date.
 Both stay until the Aegis is cast again, or lost.
 
+A cast Aegis lasts a Year (DE p. 304). Advancing into the season before it
+ends says "The Aegis of the Hearth at (covenant) lapses next season".
+Advancing into the season it was cast, a year on, ends it: its level and
+Penetration drop to 0, its date and natives are cleared, and the covenant's
+Diary says so. Casting it again before then starts a new Year (DE p. 304;
+errata p. 32). An Aegis typed without a date never lapses, and setting the
+Aegis to 0 in Edit Covenant forgets its date and natives.
+
 Leave a Living Conditions blank and it follows the Covenant Season (DE p.
 190), and the sheet shows the season beside it. Type a number to set it
 instead.

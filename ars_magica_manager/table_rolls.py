@@ -23,8 +23,9 @@ A form that fails after drawing (its Save refused, the seat cut off)
 leaves its dice in the Chronicle as "drawn, then cancelled".
 
 Which modules roll at the table is kept here, by module (`TABLE`,
-`NOT_TABLE`, `FIGHTS`); a test checks every module that rolls is in
-exactly one.
+`NOT_TABLE`); a test checks every module that rolls is in exactly one. A
+fight's blows post through `fight_posts` as it is played; its morale,
+certamen, battles and sieges through `form`.
 
 Pattern: Decorator, twice. `RecordingDice` wraps a source of chance and
 adds recording, so every rule that takes an `rng` takes it unchanged;
@@ -44,6 +45,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from . import at_table, chronicle, dice_text, table_rules
+from . import entered_dice as entering
 from .at_table import FormRoll, Opening
 from .commands import Confirm, Form, notes
 from .form_spec import DialogField
@@ -59,12 +61,17 @@ from .rules import dice as dice_rules
 TABLE: frozenset[str] = frozenset(
     {
         "baraka",
+        "battle_muster",
         "devotion",
         "disputations",
+        "fight_morale",
+        "fight_turns",
+        "fights",
         "forms.acclaim",
         "forms.agents",
         "forms.beast",
         "forms.cast_ritual",
+        "forms.certamen_duel",
         "forms.church",
         "forms.covers",
         "forms.craft_magic",
@@ -91,6 +98,8 @@ TABLE: frozenset[str] = frozenset(
         "mystic_paths",
         "place_events",
         "selling",
+        "siege_actions",
+        "sieges",
         "theban_customs",
         "town_court",
     }
@@ -122,19 +131,6 @@ NOT_TABLE: frozenset[str] = frozenset(
         "tombs",
         "towns",
         "tribunal_packages.rhine_library",
-    }
-)
-
-#: Fights, battles, sieges and certamen: their own story, not yet sorted.
-FIGHTS: frozenset[str] = frozenset(
-    {
-        "battle_muster",
-        "fight_morale",
-        "fight_turns",
-        "fights",
-        "forms.certamen_duel",
-        "siege_actions",
-        "sieges",
     }
 )
 
@@ -335,7 +331,9 @@ def drawing(
         return
     who = chronicle.here()
     opening = Opening(
-        plain(name), character_id, table_rules.default_visibility(saga, session, who)
+        plain(name),
+        character_id,
+        table_rules.default_visibility(saga, session, who, character_id),
     )
     roll = _open(saga, session, opening, who)
     drawn = Drawing(roll.dice)
@@ -418,6 +416,18 @@ def _shown(inner: Form, values: dict[str, Any]) -> Any:
     return with_dice(result, said)
 
 
+def dice_choice(saga: Saga) -> list[DialogField]:
+    """A form's Dice choice (entered dice), outside a Session only: while
+    one is Under way a Table roll's dice are the host's."""
+    return [] if chronicle.under_way(saga) else entering.dice_fields(saga)
+
+
+def off_the_table(inner: Form) -> Form:
+    """`inner`, a Table roll form rolled where nothing posts: unchanged but
+    for its dice line under its result (`with_dice`)."""
+    return dataclasses.replace(inner, apply=lambda values: _shown(inner, values))
+
+
 def form(
     inner: Form,
     saga: Saga,
@@ -432,7 +442,7 @@ def form(
     the Chronicle when it is saved."""
     session = chronicle.under_way(saga)
     if session is None:
-        return dataclasses.replace(inner, apply=lambda values: _shown(inner, values))
+        return off_the_table(inner)
     who = chronicle.here()
     storyguide = who == chronicle.storyguide_of(session, saga)
     name = plain(inner.title)
@@ -448,7 +458,7 @@ def form(
                 VISIBILITY,
                 "Who sees the roll",
                 "select",
-                table_rules.default_visibility(saga, session, who),
+                table_rules.default_visibility(saga, session, who, character_id),
                 options=table_rules.visibility_options(storyguide),
                 hint="The host rolls the dice and keeps them in the Chronicle.",
             ),

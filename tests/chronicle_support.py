@@ -139,8 +139,17 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
         "attack": 12,
         "defence": 7,
         "dice": [{"kind": "stress", "result": 6}],
+        "effects": True,
+        "applied": [{"combatant": "c", "wound": "", "fatigue": 1}],
     }
-    book.add(chronicle.BLOW, HOST, chronicle.table(), blow)
+    struck = book.add(chronicle.BLOW, HOST, chronicle.table(), blow)
+    landed = {
+        "fight_id": "f",
+        "roll": struck.number,
+        "text": "A creature takes a Light Wound.",
+        "applied": [{"combatant": "c", "wound": "light", "fatigue": 0}],
+    }
+    book.add(chronicle.SPELL_EFFECTS, HOST, chronicle.table(), landed)
     turn = {
         "fight_id": "f",
         "fight": "Fray",

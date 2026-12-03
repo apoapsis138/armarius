@@ -572,12 +572,6 @@ def ops(character: Character) -> SectionOps:
 # -- More: Impress, Spend Agency Experience, Set a Task, Resolve the Task --
 
 
-def _dice_fields(saga: Saga) -> list[DialogField]:
-    """The Dice choice, outside a Session: while one is Under way an
-    agent's roll is a Table roll, its dice the host's."""
-    return [] if chronicle.under_way(saga) else entering.dice_fields(saga)
-
-
 def _chosen(character: Character, index: int, what: str) -> Agent | Refuse:
     if not 0 <= index < len(character.agents):
         return Refuse(what, "Choose an agent first.")
@@ -631,7 +625,7 @@ def impress(
         return said
 
     shown = f"Impress: {escape(agent.name)}"
-    fields = _dice_fields(saga)
+    fields = table_rolls.dice_choice(saga)
     if not fields:
         return Act(apply, title=shown)
 
@@ -984,7 +978,7 @@ def set_task(
     return table_rolls.form(
         Form(
             f"Set a Task: {escape(agent.name)}",
-            lambda: [*task_fields(character, agent), *_dice_fields(saga)],
+            lambda: [*task_fields(character, agent), *table_rolls.dice_choice(saga)],
             apply,
             live=task_live(character, agent),
             save_label="Roll",
@@ -1196,7 +1190,7 @@ def resolve(
     return table_rolls.form(
         Form(
             f"Resolve the Task: {escape(agent.name)}",
-            lambda: [*resolve_fields(agent), *_dice_fields(saga)],
+            lambda: [*resolve_fields(agent), *table_rolls.dice_choice(saga)],
             apply,
             validate=validate,
             live=resolve_live(agent),

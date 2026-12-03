@@ -566,6 +566,16 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
     magus = next(c for c in saga.characters if c.type == "magus")
     magus.arts["Creo"] = ArtScore(xp=6)
     magus.spells_known[0].mastery_abilities.append(MasteryAbility("Fast Casting"))
+    magus.invented_spells.append(
+        Spell(
+            id="inv2",
+            name="Flame",
+            technique="Creo",
+            form="Ignem",
+            level=15,
+            effects=[models.SpellEffect("damage", amount=10)],
+        )
+    )
     magus.breakthroughs.append(
         Breakthrough(
             "Holistic",

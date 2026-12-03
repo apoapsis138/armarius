@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .. import chronicle, table_rules
+from .. import chronicle, fight_posts, table_rules
 from ..commands import Form, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -79,7 +79,8 @@ def strike_form(
             )
         except ValueError as problem:
             return notes(str(problem))
-        return []
+        # A spell's blow takes back what its effects did.
+        return notes(*(escape(n) for n in fight_posts.undo_struck(saga, book, number)))
 
     return Form(
         f"Strike Roll {number}",
@@ -200,12 +201,19 @@ def free_roll_form(saga: Saga, session: Session, who: str, submit: Submit) -> Fo
                 "select",
                 characters[0][1] if characters else "",
                 options=characters,
+                fills=lambda values: {
+                    "visibility": table_rules.default_visibility(
+                        saga, session, who, values.get("character_id") or ""
+                    )
+                },
             ),
             DialogField(
                 "visibility",
                 "Who sees it",
                 "select",
-                table_rules.default_visibility(saga, session, who),
+                table_rules.default_visibility(
+                    saga, session, who, characters[0][1] if characters else ""
+                ),
                 options=visibility_options(saga, session, who),
             ),
         ]

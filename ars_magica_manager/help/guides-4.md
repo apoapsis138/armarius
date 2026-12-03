@@ -1113,7 +1113,7 @@ The count's army has ringed the castle, the garrison won't come out, and the tro
 3. **Describe the besiegers.** Give their miners, engines and soldiers, where each side stands at the four walls, and the experts' totals.
 4. **Link two lords.** For one lord besieging another, link **The castle in the Region** to the lord holding it and **The besieging lord** to the attacker. Leave the Garrison and the soldiers blank, and their armies fill them in. The siege then shows in both lords' Fiefs.
 5. **Play an event.** Choose **Next Siege Event**, then the besiegers' move or the garrison's sally. For an escalade or a sally, play the battlefield event out and say who won.
-6. **Watch the days pass.** The siege moves on by the castle's interval each time, and any supplies roll that comes due is made for you, each an interval after the last. Each line of the chronicle gives the day of the siege it came on. The siege's page shows every event, and the page scrolls.
+6. **Watch the days pass.** The siege moves on by the castle's interval each time, and any supplies roll that comes due is made for you, each an interval after the last. Each line of the chronicle gives the day of the siege it came on. The siege's page shows every event, and the page scrolls. While a Session is under way, the host rolls an event's dice and the roll goes to the [Chronicle](help:chronicle).
 7. **End it.** When the castle surrenders or is breached, the siege says so. If the besiegers give up, edit it and set Ended to Raised.
 
 **See also:** [A siege](help:sieges), [How to fight a battle](help:guide-battle-events)
@@ -1748,8 +1748,10 @@ with the covenant's magi taking part.
 4. **Pay and cast.** Check the vis, then **Cast**. On a success, Fengheld's
    sheet shows the Aegis, its Penetration, **Aegis cast** and **Aegis'
    natives**, and its Diary has the line.
-5. **Do it again next Winter.** A new casting replaces the last, at a
-   higher level or the same (errata p. 32), and its natives with it.
+5. **Do it again next Winter.** Advancing into Autumn says the Aegis lapses
+   next season, and advancing into Winter ends it. Cast it again in Autumn
+   or that Winter: a new casting replaces the last, at a higher level or
+   the same (errata p. 32), and its natives with it.
 
 **See also:** [Cast a Ritual](help:cast-ritual), [The top of the sheet](help:section-cov-info)
 
@@ -2009,7 +2011,9 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    Session may span seasons.
 2. **Check who plays whom.** **Next** shows Who Played Whom, filled in
    from who usually plays each character. A character two coming
-   Players share is left for you: pick who plays it tonight.
+   Players share is left for you: pick who plays it tonight. Playing
+   solo, **Next** shows Who You Play Tonight instead: tick your
+   characters for the evening, and your rolls for them start Public.
 3. **Look at Needs You.** An open story about a character only Clara
    plays is named there as **Away**: keep it for another evening.
    The Troupe shows the Session as Next Session.

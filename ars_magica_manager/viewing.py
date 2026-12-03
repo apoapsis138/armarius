@@ -50,6 +50,7 @@ from .models import (
     SeasonRecordLine,
     Tribunal,
 )
+from .models import saga as saga_records
 from .models import (
     secret_words as words_of,
 )
@@ -125,9 +126,9 @@ def viewer_for(
 
 # -- whose record it is --
 
-#: A record's storyguide when the host runs it: never a Player's id, which
-#: is a slug of their name (storage.slugify).
-HOST = "@host"
+#: A record's storyguide when the host runs it (models.saga.HOST, kept
+#: with the records so sessions.py can read a Solo cast).
+HOST = saga_records.HOST
 #: A storyguide's seat that doesn't say which storyguide sits there.
 UNNAMED = "@storyguide"
 
@@ -409,8 +410,16 @@ HOST_ONLY: frozenset[str] = frozenset({"tab-content-players", "section-players"}
 #: A downtime run is the host's too: it plays many seasons at once,
 #: each kept as it goes.
 HOST_ONLY_ACTIONS: frozenset[str] = frozenset(
-    # A Session's Chronicle is kept on the host's computer (ADR 0020).
-    {"host_saga", "stop_hosting", "downtime_run", "begin_session", "close_session"}
+    # A Session's Chronicle is kept on the host's computer (ADR 0020), and
+    # so is the account folded from it.
+    {
+        "host_saga",
+        "stop_hosting",
+        "downtime_run",
+        "begin_session",
+        "close_session",
+        "star_line",
+    }
 )
 
 #: What changes every record of the saga at once. A Remote seat holds
@@ -421,10 +430,12 @@ SEASON_WIDE: frozenset[str] = frozenset({"advance_season"})
 
 #: What only the storyguide may do, so Player view leaves it off the
 #: storyguide's own window too (a signed-in player is refused much more:
-#: see the workspace's own list). Each is a More action (forms/more).
+#: see the workspace's own list): More actions (forms/more), and the page
+#: buttons that ask viewing.offers (star_line: forms/sessions.py).
 STORYGUIDE_ONLY_ACTIONS: frozenset[str] = frozenset(
     {
         "roll_table",
+        "star_line",
         "reveal",
         "conceal",
         "mark_unknown",
