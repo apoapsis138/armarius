@@ -360,7 +360,7 @@ class TraitBar(QWidget):
         middle = track.center().x()
         share = min(abs(self.score), self.REACH) / self.REACH * track.width() / 2
         if self.score:
-            colour = p["accent"] if self.score > 0 else p["text-error"]
+            colour = p["mark"] if self.score > 0 else p["text-error"]
             left = middle if self.score > 0 else middle - share
             painter.setBrush(QColor(colour))
             painter.drawRoundedRect(QRectF(left, 4, share, 6), 3, 3)
@@ -771,8 +771,7 @@ class FatigueLadder(QWidget):
                 step.setToolTip(f"Set Fatigue to {name}")
             if current:
                 style = (
-                    f"color:{p['background']}; background:{p['accent']};"
-                    " font-weight:600;"
+                    f"color:{p['background']}; background:{p['mark']}; font-weight:600;"
                 )
             else:
                 style = f"color:{p['label']}; background:{p['panel']};"
@@ -790,8 +789,8 @@ class FatigueLadder(QWidget):
 
 class CompassRose(QWidget):
     """A laboratory's eight Characteristics as the rose of a sea chart:
-    a point each, as long as its score, gilt when it adds and red when it
-    takes away, inside a ruled ring with the dotted circle at 0."""
+    a point each, as long as its score, in the mark colour when it adds
+    and red when it takes away, inside a ruled ring with the dotted circle at 0."""
 
     REACH = 6  # the score at the rim, either way
     CENTRE, RADIUS = QPointF(150, 122), 70.0
@@ -840,7 +839,7 @@ class CompassRose(QWidget):
         n = len(self.rows)
         for i, row in enumerate(self.rows):
             degrees = 360 * i / n
-            colour = p["text-error"] if row.total < 0 else p["accent"]
+            colour = p["text-error"] if row.total < 0 else p["mark"]
             tip = self._at(degrees, self._length(row.total))
             left = self._at(degrees - 360 / (2 * n), r * 0.24)
             right = self._at(degrees + 360 / (2 * n), r * 0.24)
@@ -1088,7 +1087,7 @@ class _Bar(QWidget):
         painter.setBrush(QColor(p["panel"]))
         painter.drawRoundedRect(QRectF(0, 4, self.width(), 6), 3, 3)
         if self.share:
-            painter.setBrush(QColor(p["accent"] if self.lit else p["dim"]))
+            painter.setBrush(QColor(p["mark"] if self.lit else p["dim"]))
             painter.drawRoundedRect(QRectF(0, 4, self.width() * self.share, 6), 3, 3)
         painter.end()
 

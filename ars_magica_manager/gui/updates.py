@@ -64,8 +64,8 @@ def plain_label(words: str, colour: str, font: QFont, *, wrap: bool = False) -> 
 
 def notice_colour(notice: updates.Notice, p: Palette) -> str:
     """The theme's warning colour for a security App update or a Version
-    mismatch, else its accent."""
-    return p["text-warning"] if notice.kind != updates.UPDATE else p["accent"]
+    mismatch, else its accent made readable as words."""
+    return p["text-warning"] if notice.kind != updates.UPDATE else p["text-accent"]
 
 
 # -- the seal --
@@ -207,7 +207,7 @@ class UpdateNotices(QObject):
 
 class UpdateLine(QWidget):
     """The title page's "! Armarius X.Y.Z is available", beside the version
-    line: the seal, then the words in the theme's accent (its warning
+    line: the seal, then the words in the theme's readable accent (its warning
     colour for security fixes or a Version mismatch), the version line's
     type a little heavier. It glows softly once when it first appears, with
     motion on. A click calls `open`."""
@@ -218,7 +218,7 @@ class UpdateLine(QWidget):
         self.open = open
         self.font_ = serif(size, bold=True)
         self.words = ""
-        self.colour = p["accent"]
+        self.colour = p["text-accent"]
         self.glow = 0.0
         self._glowed = False
         self.setCursor(Qt.CursorShape.PointingHandCursor)

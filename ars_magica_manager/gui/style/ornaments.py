@@ -217,7 +217,7 @@ def ledger_entry(
 ) -> None:
     """An entry ruled off on the page, as in a muster roll: no box, a
     rubric's red rule down its left, a hairline under it, and, for the one
-    whose turn it is, a gilt double bracket."""
+    whose turn it is, a double bracket in the mark colour."""
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(
@@ -227,9 +227,9 @@ def ledger_entry(
     painter.setPen(QPen(_alpha(p["rule"], 200), 0.8))
     painter.drawLine(rect.bottomLeft() + QPointF(8, 0), rect.bottomRight())
     if marked:
-        gilt = QColor(p["accent"])
+        mark = QColor(p["mark"])
         for inset in (-6, -10):
-            painter.setPen(QPen(gilt, 1.2 if inset == -6 else 0.6))
+            painter.setPen(QPen(mark, 1.2 if inset == -6 else 0.6))
             x = rect.left() + inset
             bracket = QPainterPath(QPointF(x + 8, rect.top()))
             bracket.lineTo(x, rect.top())

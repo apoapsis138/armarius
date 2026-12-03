@@ -140,7 +140,7 @@ class SeasonPanel(QAbstractButton):
         lit = self.underMouse() or self.hasFocus()
         fill = QColor(self.p["surface"])
         fill.setAlpha(215)
-        edge = QColor(self.p["accent"] if lit else self.p["rule"])
+        edge = QColor(self.p["mark"] if lit else self.p["rule"])
         if not lit:
             edge.setAlpha(150)
         painter.setBrush(fill)

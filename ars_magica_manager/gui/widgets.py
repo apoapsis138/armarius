@@ -550,8 +550,9 @@ class TallRows(QStyledItemDelegate):
 
 class XpBarDelegate(TallRows):
     """Draws a cell's XP_BAR data, (fraction, text), as a scribe would: a
-    gilt line inked along a dotted rule as far as the experience reaches,
-    ending in a rubric lozenge, with the words in italic after it."""
+    line inked in the mark colour along a dotted rule as far as the
+    experience reaches, ending in a rubric lozenge, with the words in
+    italic after it."""
 
     def __init__(self, p: Palette, height: int = ROW_HEIGHT) -> None:
         super().__init__(height)
@@ -585,7 +586,7 @@ class XpBarDelegate(TallRows):
         painter.drawLine(QPointF(start, y), QPointF(stop, y))
         reach = start + (stop - start) * min(max(fraction, 0.0), 1.0)
         if reach > start:
-            ink = QPen(QColor(p["accent"]), 2.6)
+            ink = QPen(QColor(p["mark"]), 2.6)
             ink.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(ink)
             painter.drawLine(QPointF(start, y), QPointF(reach, y))
@@ -984,7 +985,7 @@ class ClickableCard(Card):
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
             self.styleSheet()
-            + f" QFrame#card:hover {{ border:1px solid {p['accent']}; {left} }}"
+            + f" QFrame#card:hover {{ border:1px solid {p['mark']}; {left} }}"
         )
 
     def mousePressEvent(self, event: QMouseEvent) -> None:

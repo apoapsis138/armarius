@@ -290,7 +290,7 @@ class PinItem(QGraphicsObject):
         p = self.view.p
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         disc = QRectF(-PIN / 2, -PIN / 2, PIN, PIN)
-        ring = QPen(QColor(p["accent"]), 2.5)
+        ring = QPen(QColor(p["mark"]), 2.5)
         if any(s.secret for s in self.here):
             # A secret pin's ring is dashed, not only coloured.
             ring.setStyle(Qt.PenStyle.DashLine)
