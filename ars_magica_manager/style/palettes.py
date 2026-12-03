@@ -499,7 +499,7 @@ CRIAMON_LIGHT = house(
         "rule": "#CDB89E",
         "dim": "#62566A",
         "text-accent": "#7A4E1C",
-        "selection": "#E6DCEA",
+        "selection": "#D5C6D9",
         "paper-fleck": "#4E3A52",
         "paper-sheen": "#FFFFFF",
         "shadow": "#1C1018",
@@ -641,7 +641,7 @@ TREMERE_LIGHT = house(
         "rule": "#B4BAC2",
         "dim": "#59606A",
         "text-accent": "#8A3A2A",
-        "selection": "#D5DAE2",
+        "selection": "#CDD3DC",
         "paper-fleck": "#3A424E",
         "paper-sheen": "#FFFFFF",
         "shadow": "#0E1218",
@@ -726,7 +726,7 @@ MERINITA_LIGHT = house(
         "rule": "#C7C0A6",
         "dim": "#596052",
         "text-accent": "#64478A",
-        "selection": "#E2DDEA",
+        "selection": "#D2CADB",
         "paper-fleck": "#3E4A30",
         "paper-sheen": "#FFFFFF",
         "shadow": "#10180C",
@@ -780,7 +780,7 @@ VERDITIUS_LIGHT = house(
         "rule": "#C4B6A4",
         "dim": "#62574C",
         "text-accent": "#8A4426",
-        "selection": "#E6DACB",
+        "selection": "#D9CAB8",
         "paper-fleck": "#4A3A2C",
         "paper-sheen": "#FFFFFF",
         "shadow": "#1A1008",
@@ -950,7 +950,8 @@ HOUSES: tuple[Palette, ...] = (
 #: Each theme's light palette and its dark one, by the theme's name, in the
 #: order the Settings window lists them: Scriptorum, then the Houses. A
 #: House's own palette is the one its mood was designed in; until its other
-#: half is drawn, that palette stands for both.
+#: half is drawn, that palette stands for both. A pair drawn below replaces
+#: its House's entry and keeps the House's place in the order.
 LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
     SCRIPTORUM.name: (SCRIPTORUM, SCRIPTORUM_DARK),
     **{_house.name: (_house, _house) for _house in HOUSES},
@@ -961,7 +962,8 @@ LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
 }
 
 #: Each House palette's In Creation twin, light or dark, made from its own
-#: colours.
+#: colours. Scriptorum, first, has its twins drawn by hand; a House not
+#: yet paired stands as both its halves, so it is cooled once.
 for _pair in list(LIGHT_AND_DARK.values())[1:]:
     for _half in _pair:
         IN_CREATION.setdefault(_half.name, cooled(_half))

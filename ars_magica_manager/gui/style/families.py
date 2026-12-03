@@ -62,7 +62,7 @@ from ...style.palettes import (
 )
 from . import flourish, illumination
 from .flourish import alpha, corners_of, fading, lozenge
-from .vellum import TILE, laid_paper, shade, worst_ground
+from .vellum import TILE, grain, laid_paper, shade, worst_ground
 
 #: The kinds of page: the main window's body, a dialog's sheet, and a
 #: page with no frame (a card's, a picture's).
@@ -82,13 +82,6 @@ def watermark_ink(p: Palette) -> str:
     """The colour a watermark is drawn in on `p`'s page: the paper's sheen
     on a light page, its shade on a dark one, away from the text's ink."""
     return p["shadow"] if p.dark else p["paper-sheen"]
-
-
-def grain(p: Palette) -> str:
-    """The colour a House's marks in its paper are drawn in: the paper's
-    sheen on a dark page and its fleck on a light one, so they show in
-    either brightness."""
-    return p["paper-sheen"] if p.dark else p["paper-fleck"]
 
 
 @cache
@@ -1045,7 +1038,7 @@ class Criamon(MysteryCult):
     """House Criamon: the dark of the Cave of Twisting Shadows, its walls
     marked as its magi mark their skin: loops of the infinite, rings within
     rings for the circle of time, and small spirals, worn so faint into the
-    rock they are half lost in its dark."""
+    rock they are half lost in it, dark or sunlit."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(13)
@@ -1328,7 +1321,7 @@ class Mercere(TrueLineage):
 class Tremere(TrueLineage):
     """House Tremere: the dressed setts of a Roman road (the square in the
     House's mark is one of its flagstones), laid in staggered courses, worn
-    and chisel-marked, pale on the iron dark."""
+    and chisel-marked: pale on the iron dark, shaded on the limestone."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(29)
@@ -1681,8 +1674,8 @@ def _fur(width: float, height: float) -> list[QLineF]:
 
 
 class Merinita(MysteryCult):
-    """House Merinita: the shadows of oak leaves and acorns on a moss-dark
-    page at twilight, barely there; leaves sprung from the family's rings
+    """House Merinita: the shadows of oak leaves and acorns on the page, a
+    moss-dark one at twilight or birch at midday, barely there; leaves sprung from the family's rings
     and lying along its rules, and an oak's vine through the headpiece."""
 
     sign_drawn = True
@@ -1789,7 +1782,7 @@ class Merinita(MysteryCult):
 
 
 class Verditius(MysteryCult):
-    """House Verditius: soot-dark metal at night, planished all over with
+    """House Verditius: soot-dark metal at night or ash-pale by day, planished all over with
     faint dents and catching the forge's light in a few soft glints of
     polish; a stone set in each of the family's rings, and hammer and tongs
     crossed in the headpiece."""
