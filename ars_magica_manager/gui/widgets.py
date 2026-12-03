@@ -187,18 +187,39 @@ def chip_row(
     """A line of filter pills after an italic `label`: each its words, lit
     (filled, so being chosen never shows by colour alone) or not, and what
     clicking it does (Ahead's Show, a history's records, a filter bar's
-    values)."""
+    values). Chips that don't fit the width go on to further lines,
+    starting under the first chip, rather than widen the page."""
     row = QWidget()
     line = QHBoxLayout(row)
     line.setContentsMargins(0, 0, 0, 0)
     line.setSpacing(S)
-    line.addWidget(text(label, p["label"], serif(HINT, italic=True)))
+    heading = text(label, p["label"], serif(HINT, italic=True))
+    line.addWidget(heading, 0, Qt.AlignmentFlag.AlignTop)
+    block = _ChipBlock()
     for words, lit, on_click in chips:
-        line.addWidget(
+        block.flow.addWidget(
             pill(FILTER, words, p["label"], p, on_click=on_click, chosen=lit)
         )
-    line.addStretch(1)
+    line.addWidget(block, 1)
+    # The label sits level with the first line of chips (as tall as the
+    # tallest chip, its words centred), not the block's middle.
+    if chips:
+        heading.setMinimumHeight(block.flow.one_line().height())
+        heading.setAlignment(Qt.AlignmentFlag.AlignVCenter)
     return row
+
+
+class _ChipBlock(QWidget):
+    """A chip_row's chips: asks for them all on one line, and wraps them
+    onto more (its FlowLayout) only where the width given is less."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.flow = FlowLayout(self, spacing=S, row_spacing=XS)
+        self.flow.setContentsMargins(0, 0, 0, 0)
+
+    def sizeHint(self) -> QSize:
+        return self.flow.one_line()
 
 
 def relight_chips(row: QWidget, lit: Sequence[bool], p: Palette) -> None:
@@ -292,6 +313,15 @@ class FlowLayout(QLayout):
             size = size.expandedTo(item.minimumSize())
         m = self.contentsMargins()
         return size + QSize(m.left() + m.right(), m.top() + m.bottom())
+
+    def one_line(self) -> QSize:
+        """The room every shown item takes on a single line: a holder
+        that wants them side by side where it can asks for this."""
+        hints = [item.sizeHint() for item in self._items if not item.isEmpty()]
+        m = self.contentsMargins()
+        width = sum(h.width() for h in hints) + self.spacing() * max(len(hints) - 1, 0)
+        height = max((h.height() for h in hints), default=0)
+        return QSize(width + m.left() + m.right(), height + m.top() + m.bottom())
 
     def _place(self, rect: QRect, move: bool) -> int:
         """Lay the items out in `rect` (only measuring unless `move`), and

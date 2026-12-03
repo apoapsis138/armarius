@@ -76,8 +76,12 @@ EVERYTHING = {
 # that check them. Keys are paths relative to the repo, or a folder ending
 # in "/" for everything under it.
 AREA_TESTS: dict[str, tuple[str, ...]] = {
-    # Every ruled table (RuledRows), across the pages swapped in turn.
-    "ars_magica_manager/gui/widgets.py": ("test_gui_ruled_rows.py",),
+    # Every ruled table (RuledRows), across the pages swapped in turn, and
+    # the chip rows (chip_row) that wrap on the pages showing them.
+    "ars_magica_manager/gui/widgets.py": (
+        "test_gui_ruled_rows.py",
+        "test_gui_chip_rows.py",
+    ),
     # Where Tab goes in every window: the main window's pages and forms.
     "ars_magica_manager/gui/style/tab_order.py": (
         "test_gui_focus.py",
