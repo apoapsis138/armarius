@@ -1233,7 +1233,7 @@ Anyone at a Session under way can put words in its [Chronicle](help:chronicle): 
 
 Messages and Whispers stay in the Chronicle's file beside the saga: they're never written into the saga, so an Export or a Content pack can't carry them. The host's computer keeps every one, as it keeps every roll.
 
-Type in the [Chronicle line](help:chronicle-commands) at the foot of the [Chronicle pane](help:chronicle-pane) and press Enter: plain words are a Message to the Table, and `/w Ben: words` is a Whisper to Ben. **Link a record…**, on the line's **▾** menu, writes a record's name into the line and links it. Or choose the Session under way in Sessions and click **Message** for the composer, with **To**, **Message** and **Link records** to fill in.
+Type in the [Chronicle line](help:chronicle-commands) at the foot of the [Chronicle pane](help:chronicle-pane) and press Enter: plain words are a Message to the Table, and `/w Ben: words` is a Whisper to Ben. **Link a record…**, on the die's **▾** menu, writes a record's name into the line and links it. Or choose the Session under way in Sessions and click **Message** for the composer, with **To**, **Message** and **Link records** to fill in.
 
 **See also:** [The Chronicle](help:chronicle), [The Chronicle line and its commands](help:chronicle-commands)
 
@@ -1343,12 +1343,12 @@ A roll from the sheet has a line under what it's for saying how its modifier was
 
 **Spending Confidence:** click **Confidence** beside your roll's dice, or right-click them and choose **Spend Confidence**. It's there only on a roll you may spend Confidence on (see [The Chronicle](help:chronicle)). Say how many points; the spend shows as a card of its own with the new total.
 
-At the foot, one row holds Speaking as, the Chronicle line, Roll and **▾**, with a line above it saying who will read what you type:
+At the foot, the top row holds **As** (Speaking as) and the die; under it a line says who will read what you type, and under that the Chronicle line runs the whole width of the pane. **Tab** goes from Speaking as to the die to the line, and opening the pane puts you in the line.
 
-- **Speaking as**, on the left, chooses who your Messages are spoken as: a character you play tonight, a shared grog you're Steward of that no one plays tonight, or **Yourself (out of character)**. The Session's storyguide may speak as any character or Bestiary creature. It starts at the character whose sheet you have open, else at your last choice in this saga on this computer, and follows each character's sheet you open, when it's one you may speak as.
+- **Speaking as** (**Alt+A**) chooses who your Messages are spoken as: a character you play tonight, a shared grog you're Steward of that no one plays tonight, or **Yourself (out of character)**. The Session's storyguide may speak as any character or Bestiary creature. It starts at the character whose sheet you have open, else at your last choice in this saga on this computer, and follows each character's sheet you open, when it's one you may speak as.
 - **The Chronicle line** sends a [Message or a Whisper](help:chronicle-messages), spoken as your choice in Speaking as, when you press Enter, and takes [Chronicle commands](help:chronicle-commands). A Message is a card of the character it was spoken as, in small capitals (none out of character), who it's from, in small italic, and its words; a record it names that you may open is a link.
-- **Roll**, the ten-sided die beside the line, makes a [Free roll](help:free-roll).
-- **▾** holds **Free roll** and **Link a record…**; for the Session's storyguide on the host's computer, **Roll Request…** (a [Roll request](help:roll-requests)) too. Show and Set Scene are in **Now playing**, at the top of the pane.
+- **Roll**, the ten-sided die beside Speaking as, makes a [Free roll](help:free-roll). With no character of yours at the Session, it's drawn faint, and clicking it says why under the line.
+- **▾**, beside the die, holds **Link a record…**; for the Session's storyguide on the host's computer, **Roll Request…** (a [Roll request](help:roll-requests)) too. Show and Set Scene are in **Now playing**, at the top of the pane.
 - A [Show](help:chronicle-shows) is a card of its title and to whom, with **Open** for the copy as it was shown and, when you may read the record now, **Open the live record**.
 - A Scene's banner, when the storyguide [sets a Scene](help:scenes), is a card of its title in capitals, where it is, its aura when the table is told it, and **See the map** for its map, which opens in a window of its own, with **Close**. See [Setting and ending a Scene](help:scenes-play).
 - A [fight](help:fights) played in the Session posts as lines: **Fight begun** with the order of blows, each blow (who struck whom, its totals when they are yours, and its dice), and **Fight ended**. A creature you don't know of is "a creature". A Blind blow shows only to the storyguide, marked (Blind). When a turn is yours, a line says whose it is ("Aelfric to act."), with **Act** while it's still to be taken: it opens the action card (see [The action card](help:fights)). The storyguide sees every turn's line and may act on any.
@@ -1373,7 +1373,7 @@ The **Chronicle line**, at the foot of the [Chronicle pane](help:chronicle-pane)
 - **Up**, on an empty line, brings back the last line you sent, to send again or change. **Esc** clears the line.
 - **Above the line** it says who will read what you type: "To: The Table: everyone at the Session", or "To: A Whisper to Ben, which the storyguide also sees".
 - **Typing `/`** lists the commands, each with a line on what it does; the list narrows as you type a command's name, without minding capitals. **Tab** writes out the command's name once only one fits (`/a` becomes `/as `).
-- **Link a record…**, on **▾**, writes a record's name in at the cursor and links it; the link goes only if its name is still in the line when you send it.
+- **Link a record…**, on the die's **▾**, writes a record's name in at the cursor and links it; the link goes only if its name is still in the line when you send it.
 - **A mistyped command** sends nothing: what was wrong shows under the line, in the error colour, and the line stays for you to mend.
 
 The commands:
@@ -1412,7 +1412,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 
 Preview: turn on Virtual Tabletop in Settings.
 
-The storyguide's call for chosen characters to roll, answered with one click each. Choose **Roll Request…** on the **▾** menu at the foot of the [Chronicle pane](help:chronicle-pane):
+The storyguide's call for chosen characters to roll, answered with one click each. Choose **Roll Request…** on the die's **▾** menu at the foot of the [Chronicle pane](help:chronicle-pane):
 
 - **The characters**: each character cast tonight, and each shared grog whose Steward is coming, with a tick. All are ticked to start with, or, while a [Scene plays](help:scenes-play), those present in it. Anyone listed can still be ticked.
 - **Characteristic** and **Ability**: what to roll. The host adds each character's own scores, Specialty and penalties, as for a [roll from the sheet](help:sheet-roll). A character with no score in the Ability rolls at 0 with three more botch dice.
