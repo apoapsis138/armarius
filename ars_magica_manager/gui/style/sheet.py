@@ -60,6 +60,15 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: {p["primary"]};
         border-color: {p["primary"]};
     }}
+    QCheckBox:disabled, QRadioButton:disabled, QLineEdit:disabled,
+    QPlainTextEdit:disabled, QAbstractSpinBox:disabled {{
+        color: {p["disabled"]};
+    }}
+    QCheckBox::indicator:disabled {{ border-color: {p["disabled"]}; }}
+    QCheckBox::indicator:checked:disabled {{
+        background: {p["disabled"]};
+        border-color: {p["disabled"]};
+    }}
     QTreeWidget, QListWidget {{
         background: {p["surface"]};
         border: 1px solid {p["rule-strong"]};

@@ -11,7 +11,17 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QTableView
+from PySide6.QtCore import QPoint, QRect
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QTableView,
+    QWidget,
+)
 
 from ars_magica_manager import hosting, players, settings, storage, virtual_tabletop
 from ars_magica_manager.commands import (
@@ -29,7 +39,7 @@ from ars_magica_manager.gui.forms import (
     FieldsDialog,
     NoticeDialog,
 )
-from ars_magica_manager.gui.hosting import HostingWindow, InviteDialog
+from ars_magica_manager.gui.hosting import HostingWindow, InviteDialog, RailPages
 from ars_magica_manager.gui.pages import SagaPage
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
@@ -38,6 +48,7 @@ from ars_magica_manager.remote.client import new_device_secret
 from ars_magica_manager.remote.identity import MemoryStore
 from ars_magica_manager.remote.invites import decode_invite
 from ars_magica_manager.remote.plan import RemotePlan
+from ars_magica_manager.style import palettes as pal
 
 LONG = "a passcode long enough"
 
@@ -334,3 +345,43 @@ def test_the_window_fits_at_its_size_and_at_its_narrowest(width: int) -> None:
     )
     for button in buttons:
         assert button.geometry().right() <= window.tabs.pages.width()
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", [0, 1])
+def test_a_switched_off_rail_writes_its_page_names_faint(theme: int) -> None:
+    """With no keychain the rail of pages is switched off: its names, the
+    chosen one's and its bar too, are drawn in the faint disabled ink, not
+    the label's."""
+    p = PALETTES[theme]
+    rail = RailPages(p)
+    for name in ("Requests", "Devices"):
+        rail.addTab(QWidget(), name, "new")
+    page = QFrame()
+    page.setStyleSheet(f"QFrame {{ background:{p['background']}; }}")
+    QHBoxLayout(page).addWidget(rail)
+    page.resize(400, 200)
+    page.show()
+    QApplication.processEvents()
+
+    def strongest() -> float:
+        QApplication.processEvents()
+        at = rail.rail.mapTo(page, QPoint(0, 0))
+        image = page.grab(QRect(at, rail.rail.size())).toImage()
+        # The bar at the left edge and the names after the icons: an icon
+        # fades as a disabled button's does (pictures.faded).
+        icon = range(4, 12 + rail.rail.iconSize().width())
+        return max(
+            pal.contrast(image.pixelColor(x, y).name(), p["background"])
+            for x in range(image.width())
+            if x not in icon
+            for y in range(image.height())
+        )
+
+    try:
+        assert strongest() >= pal.READABLE
+        rail.setEnabled(False)
+        faint = strongest()
+        assert faint <= pal.FAINT + 0.2, f"{faint:.2f}"
+    finally:
+        page.close()

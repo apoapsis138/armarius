@@ -490,9 +490,10 @@ def test_a_player_has_no_void_and_rolls_only_with_a_character_tonight() -> None:
     assert isinstance(dice, DiceRow) and not dice.can_strike
     assert pane.icon_ink() == SCRIPTORUM["label"]
     pane.attach(saga, session, book, "")  # the table: no one in particular
-    # Drawn dim, but its menu still opens: a click says why.
+    # Drawn faint as a switched-off control, but its menu still opens: a
+    # click says why.
     assert pane.roll_button.isEnabled()
-    assert pane.icon_ink() == SCRIPTORUM["dim"]
+    assert pane.icon_ink() == SCRIPTORUM["disabled"]
 
 
 @pytest.mark.usefixtures("app")
