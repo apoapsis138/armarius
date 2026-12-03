@@ -28,7 +28,7 @@ from typing import Any
 
 from . import cast_sheet, catalog, recap, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
-from .casting_text import halved_mark, halved_notes
+from .casting_text import halved_mark, halved_notes, known_spell_score
 from .markup import plural
 from .models import Character, Saga, ScoredTrait
 from .rules import combat, derived
@@ -1060,11 +1060,18 @@ def _spell_order(row: cs.SpellRow) -> tuple[int, int, str]:
     return (form, -(row.level or 0), row.name)
 
 
-def _casting_total(grid: dict[tuple[str, str], Breakdown], row: cs.SpellRow) -> str:
-    """A spell's Casting Total before the die, with its Mastery ("" when
-    its Arts aren't on the grid)."""
-    score = grid.get((row.technique, row.form))
-    return "" if score is None else str(int(score.total) + row.mastery)
+def _casting_total(saga: Saga, character: Character, row: cs.SpellRow) -> str:
+    """A spell's own Casting Total before the die, as its details panel
+    gives it, with the mark when it is halved ("" for a spell the saga
+    can't find or one off the Hermetic Arts)."""
+    if row.technique not in TECHNIQUES or row.form not in FORMS:
+        return ""
+    known = character.spells_known[row.index]
+    spell = catalog.find_spell(saga, known.spell_id)
+    if spell is None:
+        return ""
+    score = known_spell_score(saga, character, known, spell)
+    return f"{int(score.total)}{halved_mark(score)}"
 
 
 def _arts_level(row: cs.SpellRow) -> str:
@@ -1078,7 +1085,6 @@ def _spell_lines(saga: Saga, character: Character) -> list[Block]:
     rows = sorted(cs.spell_table(saga, character), key=_spell_order)
     if not rows:
         return []
-    grid = cs.casting_grid(saga, character)
     return [
         Heading("Spells", 2),
         Table(
@@ -1093,7 +1099,7 @@ def _spell_lines(saga: Saga, character: Character) -> list[Block]:
                     Cell(row.name, "bold"),
                     Cell(_arts_level(row)),
                     Cell(f"{row.range} / {row.duration} / {row.target}"),
-                    Cell(_casting_total(grid, row)),
+                    Cell(_casting_total(saga, character, row)),
                 )
                 for row in rows
             ),
@@ -1108,7 +1114,6 @@ def _grimoire(saga: Saga, character: Character) -> list[Block]:
     rows = cs.spell_table(saga, character)
     if not rows:
         return []
-    grid = cs.casting_grid(saga, character)
     blocks: list[Block] = [NewPage(), GrimoireTitle(character.name)]
     last = None
     for row in sorted(rows, key=_spell_order):
@@ -1116,10 +1121,15 @@ def _grimoire(saga: Saga, character: Character) -> list[Block]:
             symbol = Symbol("art", row.form) if row.form in FORMS else None
             blocks.append(Heading(row.form or "Unknown", 2, symbol))
             last = row.form
-        total = _casting_total(grid, row)
-        casting = f"Casting Total {total} + die" if total else ""
-        if row.mastery:
-            casting += f" · Mastery {row.mastery}"
+        total = _casting_total(saga, character, row)
+        casting = " · ".join(
+            part
+            for part in (
+                f"Casting Total {total} + die" if total else "",
+                f"Mastery {row.mastery}" if row.mastery else "",
+            )
+            if part
+        )
         spell = catalog.find_spell(saga, character.spells_known[row.index].spell_id)
         description = spell.description if spell else ""
         blocks.append(
