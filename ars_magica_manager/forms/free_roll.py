@@ -154,6 +154,10 @@ def confidence_form(
     )
 
 
+#: Why someone may not roll (may_roll is False).
+NO_ROLL = "You have no character at this Session to roll for."
+
+
 def may_roll(saga: Saga, session: Session, who: str) -> bool:
     """Whether `who` has anything to roll for: the Session's storyguide
     always, a player only with a character tonight."""

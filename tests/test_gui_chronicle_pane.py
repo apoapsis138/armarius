@@ -14,10 +14,18 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QColor, QTextDocumentFragment
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QStyle,
+    QStyleOptionComboBox,
+    QStyleOptionToolButton,
+    QToolButton,
+    QWidget,
+)
 
 from ars_magica_manager import (
     chronicle,
@@ -31,8 +39,8 @@ from ars_magica_manager import (
     virtual_tabletop,
 )
 from ars_magica_manager.gui import motion, pictures, sounds
+from ars_magica_manager.gui.chronicle_foot import ARROW
 from ars_magica_manager.gui.chronicle_pane import (
-    FREE_ROLL,
     LINK_RECORD,
     ROLL_REQUEST,
     ChroniclePane,
@@ -41,6 +49,8 @@ from ars_magica_manager.gui.chronicle_pane import (
     remembered_collapsed,
 )
 from ars_magica_manager.gui.style.liveries import THEMES, Theme
+from ars_magica_manager.gui.style.sheet import style_sheet
+from ars_magica_manager.gui.style.tokens import VALUE, XL
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
@@ -57,6 +67,7 @@ from ars_magica_manager.models import (
     Session,
 )
 from ars_magica_manager.remote import events
+from ars_magica_manager.style import fonts
 from ars_magica_manager.style import palettes as pal
 
 HOST = viewing.HOST
@@ -442,9 +453,11 @@ def test_a_player_has_no_void_and_rolls_only_with_a_character_tonight() -> None:
 
     dice = pane.card_list()[-1].findChild(DiceRow, "dice")
     assert isinstance(dice, DiceRow) and not dice.can_strike
-    assert pane.roll_button.isEnabled()
+    assert pane.icon_ink() == SCRIPTORUM["label"]
     pane.attach(saga, session, book, "")  # the table: no one in particular
-    assert not pane.roll_button.isEnabled()
+    # Drawn dim, but its menu still opens: a click says why.
+    assert pane.roll_button.isEnabled()
+    assert pane.icon_ink() == SCRIPTORUM["dim"]
 
 
 @pytest.mark.usefixtures("app")
@@ -1163,6 +1176,212 @@ def test_as_in_the_line_changes_speaking_as_and_sends_nothing() -> None:
     assert pane.speaker() == ""
 
 
+def _laid_out(pane: ChroniclePane) -> QWidget:
+    """The pane's leaf, laid out at its width, as on screen."""
+    leaf = pane.body
+    leaf.resize(leaf.width(), 600)
+    layout = leaf.layout()
+    assert layout is not None
+    layout.activate()
+    return leaf
+
+
+def _top(widget: QWidget, leaf: QWidget) -> int:
+    return widget.mapTo(leaf, QPoint(0, 0)).y()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_line_has_a_row_of_its_own_under_speaking_as() -> None:
+    pane, *_rest = _messages_pane("ana")
+    leaf = _laid_out(pane)
+
+    chooser_foot = _top(pane.speaking_as, leaf) + pane.speaking_as.height()
+    assert _top(pane.to_label, leaf) >= chooser_foot
+    assert _top(pane.line, leaf) > _top(pane.to_label, leaf)
+    # The leaf's width less its margins: the whole row.
+    assert pane.line.width() == leaf.contentsRect().width() - 2 * XL
+
+
+@pytest.mark.usefixtures("app")
+def test_speaking_as_shows_a_long_name_whole_at_the_pane_s_width() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    # Longer than the seven letters the chooser used to cut names to.
+    saga.characters[0].name = "Brother Wolfram"
+    pane.attach(saga, session, book, "ana")
+    pane.resize(340, 600)
+    _laid_out(pane)
+    box = pane.speaking_as
+    _choose_speaker(pane, "aelfric")
+
+    assert box.currentText() == "Brother Wolfram"
+    option = QStyleOptionComboBox()
+    box.initStyleOption(option)
+    field = box.style().subControlRect(
+        QStyle.ComplexControl.CC_ComboBox,
+        option,
+        QStyle.SubControl.SC_ComboBoxEditField,
+        box,
+    )
+    assert box.fontMetrics().horizontalAdvance(box.currentText()) <= field.width()
+
+
+@pytest.mark.usefixtures("app")
+def test_as_names_speaking_as_and_alt_a_reaches_it() -> None:
+    pane, *_rest = _messages_pane("ana")
+
+    assert pane.foot.as_label.text() == "&As"
+    assert pane.foot.as_label.buddy() is pane.speaking_as
+
+
+def _focused_after_tab(start: QWidget) -> QWidget | None:
+    start.setFocus()
+    QApplication.processEvents()
+    QTest.keyClick(start, Qt.Key.Key_Tab)
+    QApplication.processEvents()
+    return QApplication.focusWidget()
+
+
+def _active(pane: ChroniclePane) -> None:
+    """Shown in an active window, so focus lands."""
+    window = pane.window()
+    window.show()
+    window.activateWindow()
+    QTest.qWaitForWindowActive(window)
+
+
+@pytest.mark.usefixtures("app")
+def test_tab_goes_from_speaking_as_to_the_die_to_the_line() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _active(pane)
+
+    assert _focused_after_tab(pane.speaking_as) is pane.roll_button
+    assert _focused_after_tab(pane.roll_button) is pane.line
+
+
+@pytest.mark.usefixtures("app")
+def test_opening_the_pane_puts_you_in_the_line() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _active(pane)
+    pane.set_collapsed(True)
+
+    pane.set_collapsed(False)
+    QApplication.processEvents()
+
+    assert QApplication.focusWidget() is pane.line
+
+
+@pytest.mark.usefixtures("app")
+def test_one_line_fits_the_line_with_its_padding_and_no_scroll_bar() -> None:
+    pane, *_rest = _messages_pane("ana")
+    line = pane.line
+    # The app's style sheet pads every text box so.
+    line.setStyleSheet("QPlainTextEdit { border: 1px solid; padding: 3px 6px; }")
+    _active(pane)
+
+    room = line.viewport().height()
+    assert (
+        room >= line.fontMetrics().lineSpacing() + 2 * line.document().documentMargin()
+    )
+    assert not line.verticalScrollBar().isVisible()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_die_s_arrow_is_its_own_narrow_part_in_full_ink() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    pane.attach(saga, session, book, "")  # no character to roll for
+    _active(pane)
+    die = pane.roll_button
+    option = QStyleOptionToolButton()
+    die.initStyleOption(option)
+    arrow = die.style().subControlRect(
+        QStyle.ComplexControl.CC_ToolButton,
+        option,
+        QStyle.SubControl.SC_ToolButtonMenu,
+        die,
+    )
+
+    assert arrow.width() == ARROW
+    # Only the die is drawn faint: its menu still works.
+    assert pane.foot.die.ink == SCRIPTORUM["label"]
+
+
+@pytest.mark.usefixtures("app")
+def test_the_pane_appearing_on_begin_session_puts_you_in_the_line() -> None:
+    saga = _saga()
+    session = saga.sessions[0]
+    book = chronicle.begin(saga, session, by=HOST)
+    window = QWidget()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.setParent(window)
+    window.show()
+    window.activateWindow()
+    QTest.qWaitForWindowActive(window)
+
+    pane.attach(saga, session, book, "ana")
+    QApplication.processEvents()
+
+    assert QApplication.focusWidget() is pane.line
+
+
+@pytest.mark.usefixtures("app")
+def test_alt_down_on_the_die_opens_its_menu() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _active(pane)
+    shown: list[bool] = []
+
+    def seen() -> None:
+        shown.append(True)
+        QTimer.singleShot(0, pane.more_menu.close)
+
+    pane.more_menu.aboutToShow.connect(seen)
+    pane.roll_button.setFocus()
+    QTest.keyClick(pane.roll_button, Qt.Key.Key_Down, Qt.KeyboardModifier.AltModifier)
+
+    assert shown == [True]
+
+
+@pytest.mark.usefixtures("app")
+def test_the_line_fits_again_when_it_widens() -> None:
+    pane, *_rest = _messages_pane("ana")
+    line = pane.line
+    line.resize(80, line.height())
+    line.setPlainText("The abbot's ring is missing from St Gall")
+    narrow = line.height()
+
+    line.resize(900, narrow)
+    QApplication.processEvents()
+
+    assert line.height() < narrow
+
+
+@pytest.mark.usefixtures("app")
+def test_the_line_is_set_as_a_messages_words_are() -> None:
+    pane, *_rest = _messages_pane("ana")
+    # The window's own style sheet, as the desktop dresses it.
+    pane.setStyleSheet(style_sheet(SCRIPTORUM, fonts.SERIF))
+    pane.line.ensurePolished()
+
+    assert pane.line.font().family() == fonts.SERIF
+    assert pane.line.font().pointSizeF() == VALUE.size
+    assert pane.line.placeholderText() == "Say something, or type / for commands"
+
+
+@pytest.mark.usefixtures("app")
+def test_the_die_says_why_when_you_may_not_roll_and_its_menu_still_opens() -> None:
+    pane, saga, session, book, ran = _messages_pane("ana")
+    pane.attach(saga, session, book, "")  # the table: no one in particular
+
+    pane.roll_button.click()
+
+    assert ran == []
+    assert pane.line_error.isVisibleTo(pane)
+    assert (
+        pane.line_error.text() == "You have no character at this Session to roll for."
+    )
+    assert pane.roll_button.toolTip() == pane.line_error.text()
+    assert pane.roll_button.isEnabled()
+
+
 @pytest.mark.usefixtures("app")
 def test_roll_is_a_d10_icon_button_that_opens_a_free_roll() -> None:
     pane, *_rest, ran = _messages_pane("ana")
@@ -1255,21 +1474,23 @@ def _menu(pane: ChroniclePane) -> list[str]:
 
 
 @pytest.mark.usefixtures("app")
-def test_more_holds_free_roll_and_link_a_record_for_a_player() -> None:
-    pane, *_rest, ran = _messages_pane("ana")
+def test_the_dies_menu_holds_link_a_record_for_a_player() -> None:
+    pane, *_rest = _messages_pane("ana")
 
-    assert pane.more_button.accessibleName() == "More"
-    assert _menu(pane) == ["Free roll", "Link a record…"]
-    pane.more_action(FREE_ROLL).trigger()
-    assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Free Roll"
+    # The die's face is the Free roll: it isn't offered twice.
+    assert pane.roll_button.menu() is pane.more_menu
+    assert (
+        pane.roll_button.popupMode() == QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    )
+    assert _menu(pane) == ["Link a record…"]
 
 
 @pytest.mark.usefixtures("app")
-def test_more_holds_the_roll_request_for_the_storyguide_on_the_host() -> None:
+def test_the_dies_menu_holds_the_roll_request_for_the_storyguide_on_the_host() -> None:
     pane, *_rest, ran = _messages_pane(HOST)
 
     # Show and Set Scene are Now playing's, not the line's.
-    assert _menu(pane) == ["Free roll", "Link a record…", "Roll Request…"]
+    assert _menu(pane) == ["Link a record…", "Roll Request…"]
     pane.more_action(ROLL_REQUEST).trigger()
     assert isinstance(ran[-1], commands.Form) and ran[-1].title == "Roll Request"
 
