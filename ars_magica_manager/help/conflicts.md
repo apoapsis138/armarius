@@ -186,6 +186,22 @@ a Roll request does. Next Round plays the storyguide's turns and stops
 at a player's, saying whose it is. Outside a Session, Next Round plays
 every turn.
 
+**The action card.** In a fight in a Session, each turn posts a line to
+the Chronicle, such as "At the ford, round 2: Aelfric to act.", for
+whoever acts for that turn alone; the storyguide sees every one. While
+the turn is still to be taken, its card has **Act**, which opens the
+action card: the actions the fighter may take, the foes they can see
+(by name only, never their figures), and their spells and devices, as
+Next Blow asks. **Act** on the card plays the turn on the host's
+computer, every die rolled there (the defence too), the same from a
+Remote seat or the host's own window. The blow posts, then the next
+turn. Only whoever acts for the turn, or the storyguide, may take it.
+The card starts on the foe Next Blow would choose; two foes the players
+don't know read as "a creature" and "a creature (2)". The storyguide's
+card also has **Blind**, which keeps the blow for the storyguide alone.
+If the turn was taken meanwhile, from another seat or Next Blow, **Act**
+says the turn has passed.
+
 **Invisible fighters.** The signs that betray one are, clearest first:
 
 - **Obvious**, such as a visible sword, mud or wading

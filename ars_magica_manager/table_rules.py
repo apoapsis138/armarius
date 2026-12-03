@@ -205,6 +205,25 @@ def why_not_lead(saga: Saga, session: Session, who: str, act: str) -> str | None
     return None
 
 
+#: Why a player may not take a unit's turn.
+NOT_YOUR_TURN = "That turn is for whoever acts for the unit, or the storyguide."
+
+
+def why_not_take_turn(
+    saga: Saga, session: Session, fight: Fight, unit_id: str, who: str
+) -> str | None:
+    """Why `who` may not take the turn of the unit `unit_id` of `fight`,
+    or None: only whoever acts for it, or the Session's storyguide, while
+    the Session is Under way."""
+    if not session.under_way:
+        return "The Session isn't under way."
+    if who == storyguide_of(session, saga):
+        return None
+    if who != acts_for(saga, session, fight, unit_id):
+        return NOT_YOUR_TURN
+    return None
+
+
 def why_not_act(character: Character) -> str | None:
     """Why `character` can take no action now (DE p. 404: Incapacitated;
     an Unconscious or dead character neither), or None."""

@@ -11,7 +11,7 @@ terminal's More menu and the desktop's buttons run the same code.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from . import chronicle, diaries, fight_posts, references, sessions, table_rules
@@ -998,28 +998,53 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     who = rules.actor(saga, fight) if fight.round else None
     every = rules.units(saga, fight)
     side = who.side if who is not None else 0
+    # Every foe standing, the unseen too: the storyguide may Locate any.
     enemies = [u for u in every.values() if u.side != side and not u.down()]
     default = rules.default_target(saga, fight, who) if who is not None else None
+    character = who.vanguard.character if who is not None else None
+    return turn_fields(
+        rules.actions_for(saga, fight, who),
+        [(u.name, u.id) for u in enemies],
+        default.id if default else None,
+        rules.spells_of(saga, character),
+        rules.device_effects(saga, character),
+        battle=rules.in_battle(fight),
+    )
+
+
+def turn_fields(
+    actions: Sequence[str],
+    foes: Sequence[tuple[str, str]],
+    target: str | None,
+    spells: Sequence[tuple[str, str]],
+    effects: Sequence[tuple[str, str]],
+    *,
+    battle: bool = False,
+    action_hint: str = "The inspector below says what it does and what it rolls.",
+) -> list[DialogField]:
+    """What a turn asks, from what the unit may do: the action, the foe
+    (`foes`: name and id) it is against, and what a spell or a device
+    needs. Next Blow's form and a player's action card ask the same."""
     return [
         DialogField(
             "action",
             "Action",
             "select",
             rules.ATTACK,
-            options=pairs(rules.actions_for(saga, fight, who)),
-            hint="The inspector below says what it does and what it rolls.",
+            options=pairs(list(actions)),
+            hint=action_hint,
         ),
         DialogField(
             "target",
             "Against",
             "select",
-            default.id if default else None,
-            options=[(escape(u.name), u.id) for u in enemies],
+            target,
+            options=[(escape(name), id_) for name, id_ in foes],
             show_if=lambda v: (
                 v.get("action") not in (rules.DISENGAGE, rules.WAIT, rules.BREAK_FREE)
             ),
         ),
-        *_magic_fields(saga, who, rules.in_battle(fight)),
+        *_magic_fields(list(spells), list(effects), battle),
     ]
 
 
@@ -1032,15 +1057,15 @@ def _is_spontaneous(values: dict[str, Any]) -> bool:
 
 
 def _magic_fields(
-    saga: Saga, who: rules.Unit | None, battle_casting: bool = False
+    spells: list[tuple[str, str]],
+    effects: list[tuple[str, str]],
+    battle_casting: bool = False,
 ) -> list[DialogField]:
     """What Cast a Spell and Use a Device ask: the spell (or the Arts and
     level of a spontaneous one) or the device's effect, and the damage it
     does."""
-    character = who.vanguard.character if who is not None else None
-    effects = rules.device_effects(saga, character)
     return [
-        *_spell_fields(rules.spells_of(saga, character)),
+        *_spell_fields(spells),
         *_charge_fields(),
         *_cast_option_fields(battle_casting),
         # Only a fighter holding a device is asked which: an empty list
@@ -1593,7 +1618,7 @@ def next_blow(
         # The chronicle's entry holds the same list of lines, which keeping
         # the dice adds to: copied first, so the dice line is said once.
         lines = list(played.lines)
-        said = _keep_dice(fight, played, entering.marked(recorded.said, entered))
+        said = keep_dice(fight, played, entering.marked(recorded.said, entered))
         struck = fight_posts.Struck(played, recorded.dice, seen)
         refused = fight_posts.post(saga, fight, [struck], began=began, blind=blind)
         return notes(
@@ -1668,7 +1693,7 @@ def next_round(
             for blow, recorded in zip(blows, recorders, strict=True)
             for line in (
                 blow.text,
-                *_keep_dice(fight, blow, entering.marked(recorded.said, entered)),
+                *keep_dice(fight, blow, entering.marked(recorded.said, entered)),
             )
         ]
         struck = [
@@ -1781,7 +1806,7 @@ def _visibility_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     ]
 
 
-def _keep_dice(fight: Fight, played: rules.Played, said: str) -> list[str]:
+def keep_dice(fight: Fight, played: rules.Played, said: str) -> list[str]:
     """A blow's dice line, kept with its entry in the fight's
     chronicle as written and shown as markup (a player's name escaped):
     empty when no die was rolled."""

@@ -356,6 +356,36 @@ def test_a_group_whose_leader_is_down_is_its_vanguards() -> None:
     assert table_rules.acts_for(saga, saga.sessions[0], fight, "g") == "ben"
 
 
+@pytest.mark.parametrize(
+    ("who", "unit", "refused"),
+    [
+        ("ana", "c-aelfric", False),  # her own
+        ("ben", "c-aelfric", True),  # someone else's
+        ("ana", "c-wolf", True),  # the storyguide's
+        (HOST, "c-aelfric", False),  # the storyguide acts for anyone
+        (HOST, "c-wolf", False),
+    ],
+)
+def test_only_whoever_acts_for_a_unit_or_the_storyguide_takes_its_turn(
+    who: str, unit: str, refused: bool
+) -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.under_way = True
+    why = table_rules.why_not_take_turn(saga, session, fight, unit, who)
+    assert (why is not None) == refused
+
+
+def test_no_one_takes_a_turn_outside_the_session() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.under_way = False
+    why = table_rules.why_not_take_turn(saga, session, fight, "c-aelfric", "ana")
+    assert why == "The Session isn't under way."
+
+
 def test_a_named_storyguide_acts_for_whatever_no_player_does() -> None:
     saga = _stewarded()
     fight = _fight(saga)

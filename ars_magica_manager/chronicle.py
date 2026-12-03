@@ -1751,6 +1751,14 @@ def scene_set_line(body: dict[str, Any]) -> str:
 FIGHT_BEGUN = "fight begun"
 BLOW = "blow"
 FIGHT_ENDED = "fight ended"
+#: A unit's turn, for whoever acts for it (fight_turns.py): drawn as an
+#: action card, from which they act.
+TURN = "turn"
+
+
+def turn_line(body: dict[str, Any]) -> str:
+    """A turn: whose it is, in which round of which fight."""
+    return f"{body['fight']}, round {body['round']}: {body['unit']} to act."
 
 
 def fight_begun_line(body: dict[str, Any]) -> str:
@@ -2094,12 +2102,33 @@ class FightEndedBody(TypedDict):
     text: str
 
 
+class TurnBody(TypedDict):
+    """A unit's turn (fight_posts.py), for whoever acts for it: what its
+    action card offers. The actions open to it, the foes it can see and,
+    for its vanguard, the spells it knows and its devices' effects, each
+    [what it reads, its id]; names as the reader may read them."""
+
+    fight_id: str
+    fight: str
+    round: int
+    unit_id: str
+    unit: str
+    controller: str
+    actions: list[str]
+    foes: list[list[str]]
+    spells: list[list[str]]
+    effects: list[list[str]]
+    target: NotRequired[str]
+    battle: NotRequired[bool]
+
+
 # -- the kinds of entry --
 
 #: How an entry is drawn as a card (each front-end keeps its own look):
 #: a note (its line alone), a roll, a form's roll, other dice, a Roll
 #: request with its answers gathered, a Message, a Show (which opens its
-#: copy), a Scene's banner, or nothing (it amends another's card).
+#: copy), a Scene's banner, a fight's turn (its action card), or nothing
+#: (it amends another's card).
 (
     NOTE,
     ROLL_CARD,
@@ -2109,6 +2138,7 @@ class FightEndedBody(TypedDict):
     MESSAGE_CARD,
     SHOW_CARD,
     SCENE_CARD,
+    TURN_CARD,
     NO_CARD,
 ) = (
     "note",
@@ -2119,6 +2149,7 @@ class FightEndedBody(TypedDict):
     "message",
     "show",
     "scene",
+    "turn",
     "none",
 )
 
@@ -2147,6 +2178,11 @@ def _blind_number(entry: Entry, session: Session, saga: Saga | None) -> frozense
     if entry.audience.to != STORYGUIDE:
         return NO_ONE
     return frozenset({storyguide_of(session, saga)})
+
+
+def _controller(entry: Entry, _session: Session, _saga: Saga | None) -> frozenset[str]:
+    """A turn: for whoever acts for its unit."""
+    return frozenset({str(entry.body["controller"])})
 
 
 def _rolled_for(entry: Entry, _session: Session, _saga: Saga | None) -> frozenset[str]:
@@ -2464,6 +2500,19 @@ KINDS: dict[str, Kind] = {
             body=FightEndedBody,
             account=_as_read,
             untyped="The fight's name and outcome, from the saga.",
+        ),
+        # Whose turn it is, for whoever acts for the unit (the storyguide
+        # sees every turn): its card offers the actions, foes, spells and
+        # effects the turn may take.
+        Kind(
+            TURN,
+            turn_line,
+            for_whom=_controller,
+            held_back=(),
+            body=TurnBody,
+            account=_no_account,
+            untyped="Names, ids and the rules' own actions, from the saga.",
+            card=TURN_CARD,
         ),
     )
 }

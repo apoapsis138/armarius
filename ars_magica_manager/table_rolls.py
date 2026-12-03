@@ -130,6 +130,7 @@ FIGHTS: frozenset[str] = frozenset(
     {
         "battle_muster",
         "fight_morale",
+        "fight_turns",
         "fights",
         "forms.certamen_duel",
         "siege_actions",

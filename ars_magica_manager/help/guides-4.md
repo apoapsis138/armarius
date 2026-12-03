@@ -412,7 +412,8 @@ The app on your computer listens to **this computer only**, on port 8790 unless 
 5. **Check the words on the call.** Each player pastes the Invite into **Join a Saga** on their title page or Sagas shelf, and checks your six words. They read you their device's three words.
 6. **Approve.** If the three words match your screen, **Approve** the device under Requests.
 7. **Keep it running.** Keep your computer awake and the tunnel running while people play.
-8. **Stop.** Click **Stop Hosting** in the Host for Players window. Closing the app asks first, as it ends every player's connection.
+8. **Fight.** In a fight, each player's turn goes to their seat as an action card, and your computer rolls the dice when they **Act**; Next Round stops at their turns (see [How to run a fight](help:guide-fights)).
+9. **Stop.** Click **Stop Hosting** in the Host for Players window. Closing the app asks first, as it ends every player's connection.
 
 The players' side is in [Join a Saga](help:join-game), and what they can expect of you in [What a host can and can't see or do](help:what-a-host-sees).
 
@@ -1090,7 +1091,7 @@ Bandits rush the magus and two grogs on the road home, and you want the blows wo
 3. **Group the grogs.** To make grogs fight together, click **Form a Group**, tick its members, and choose the vanguard, and for a trained group the leader.
 4. **Take the first blow.** Click **Next Blow**. The first one rolls Initiative, and the ribbon at the top then shows the order of blows, as medallions in the saga's set. Choose an action and a target. **The Blow to Come** at the foot of the form says what it will roll.
 5. **Strike.** Click **Strike**. The Blow shows the working, and the chronicle below grows a line. A magus can **Cast a spell** there, and anyone holding a device can **Use a device**.
-6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing. During a Session, it plays only your turns and stops when a player's character is next, so they can choose their own blow. To let a player fight the shared grogs, choose them in **Shared grogs fought by** on Edit Fight.
+6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing. During a Session, it plays only your turns and stops when a player's character is next, so they can choose their own blow: their turn comes to them in the Chronicle, and **Act** on its card opens the action card, from their seat or at your computer. To let a player fight the shared grogs, choose them in **Shared grogs fought by** on Edit Fight.
 
 A few fighters need one more setting:
 
@@ -2045,7 +2046,12 @@ play from yours, over the internet.
    under **Your Characters** on The Troupe, and everything else is read
    only. No character yet? Click **New Character** there to make your own.
    What you change reaches your storyguide within seconds.
-6. **Come back next time.** The saga stays on your Sagas page, marked
+6. **Fight on your turn.** In a fight, your character's turn comes to you
+   alone as a line in the Chronicle with **Act**. Choose the action and
+   the foe on the action card and click **Act**: your storyguide's
+   computer rolls every die and posts the blow (see
+   [Fights](help:fights)).
+7. **Come back next time.** The saga stays on your Sagas page, marked
    **Hosted elsewhere** (see [Coming back, and leaving](help:join-game-again)).
 
 **When it won't connect.** "The host can't be reached" means your
