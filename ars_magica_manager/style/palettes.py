@@ -220,6 +220,17 @@ PAPER_DEPTH = {False: 1.26, True: 1.2}
 #: The colours words and helper text are written in: rust-coloured words,
 #: labels and grey hints.
 WORDS = ("text-accent", "label", "dim")
+#: The colour of the marks that carry meaning (Mastery stars, pips, wound
+#: boxes, gauge fills, map pins, focus and hover borders): the accent, made
+#: to stand out where the gilt alone would not.
+MARK = "mark"
+#: The contrast each readable colour keeps on every ground: words at
+#: READABLE, marks at VISIBLE (WCAG 2.2 AA, Success Criterion 1.4.11,
+#: Non-text Contrast), each plus FLOOR_MARGIN.
+FLOORS = {
+    **{key: READABLE + FLOOR_MARGIN for key in WORDS},
+    MARK: VISIBLE + FLOOR_MARGIN,
+}
 
 
 def _grounds(p: Palette) -> tuple[str, ...]:
@@ -241,14 +252,18 @@ def _grounds(p: Palette) -> tuple[str, ...]:
 
 
 def readable(p: Palette) -> Palette:
-    """`p` with each of its WORDS that falls short of READABLE plus
-    FLOOR_MARGIN on any ground moved in lightness, in its own hue, just far
-    enough to stand it on all of them: darker on a light page, lighter on a
-    dark one. A colour that already reads is left as it was chosen."""
+    """`p` with each of its WORDS, and its MARK (which starts from its
+    accent), that falls short of its floor (FLOORS) on any ground moved in
+    lightness, in its own hue, just far enough to stand it on all of them:
+    darker on a light page, lighter on a dark one. A colour that already
+    reads is left as it was chosen, and the accent itself never moves."""
     grounds = _grounds(p)
-    floor = READABLE + FLOOR_MARGIN
-    moved = {key: _stepped(p[key], grounds, floor, lighter=p.dark) for key in WORDS}
-    if all(moved[key] == p[key] for key in WORDS):
+    chosen = {**{key: p[key] for key in WORDS}, MARK: p["accent"]}
+    moved = {
+        key: _stepped(colour, grounds, FLOORS[key], lighter=p.dark)
+        for key, colour in chosen.items()
+    }
+    if all(p.colours.get(key) == colour for key, colour in moved.items()):
         return p
     return Palette(p.name, p.dark, {**p.colours, **moved}, ruled=p.ruled)
 
@@ -271,6 +286,8 @@ SCRIPTORUM = Palette(
         "text-warning": "#7A4206",
         "text-success": "#4A6741",
         "text-accent": "#614705",
+        # The gilt deepened to a mark that stands out on every ground.
+        "mark": "#7E5C08",
         "selection": "#E3D2B1",
         # A season's kind on the timeline, in manuscript pigments.
         "season-lab": "#A23B2A",
@@ -331,6 +348,8 @@ SCRIPTORUM_DARK = Palette(
         "text-warning": "#F0954A",
         "text-success": "#6FA287",
         "text-accent": "#DEC165",
+        # The gilt already stands out on the dark page.
+        "mark": "#D4AF37",
         "selection": "#2B2612",
         "season-lab": "#C8644F",
         "season-study": "#5F8CC4",
@@ -453,7 +472,8 @@ def house(name: str, base: Palette, colours: dict[str, str]) -> Palette:
     changed. Its meaningful colours keep `base`'s hues, each retuned only
     as far as it needs to stand against the new page as well as it did on
     `base`'s (text at least HEADROOM); its words and helper text are made
-    readable on every ground."""
+    readable, and its mark (from its own accent) visible, on every
+    ground."""
     merged = {**base.colours, **colours}
     ground = merged["background"]
     for key in MEANINGFUL:
@@ -487,7 +507,8 @@ def cooled(p: Palette) -> Palette:
     """`p`'s In Creation twin, made from its own colours as DRAFTING is
     from SCRIPTORUM: its page turned toward cool grey-green and greyer,
     ruled; its inks, headings and meaningful colours as they were, its
-    words and helper text made readable on the cooler grounds."""
+    words and helper text made readable, and its mark visible, on the
+    cooler grounds."""
     colours = dict(p.colours)
     for key in _COOLED:
         h, lightness, s = _hls(p[key])

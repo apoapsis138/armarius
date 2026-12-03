@@ -109,6 +109,44 @@ def test_a_dark_page_only_ever_lightens_its_words():
     assert pal.contrast(label, p["background"]) >= pal.READABLE + pal.FLOOR_MARGIN
 
 
+def test_a_mark_is_the_accent_itself_where_the_accent_stands_out():
+    """A palette's mark colour starts from its own accent: one that already
+    stands out on every ground is the mark, exactly."""
+    from ars_magica_manager.style import palettes as pal
+
+    deep = "#5A3E05"
+    p = pal.Palette(
+        "Deep Gilt", dark=False, colours={**pal.SCRIPTORUM.colours, "accent": deep}
+    )
+    assert pal.readable(p)["mark"] == deep
+
+
+def test_a_houses_mark_comes_from_its_own_accent():
+    """Not from the mark of the palette it was made from."""
+    from ars_magica_manager.style import palettes as pal
+
+    teal = "#1F4F4C"
+    p = pal.house("Teal House", pal.SCRIPTORUM, {"accent": teal})
+    assert p["mark"] == teal
+    assert pal.cooled(p)["mark"] == teal
+
+
+def test_a_faint_mark_on_a_dark_page_is_lightened_in_the_accents_hue():
+    from ars_magica_manager.style import palettes as pal
+
+    rust = "#7A3328"
+    p = pal.Palette(
+        "Rust", dark=True, colours={**pal.SCRIPTORUM_DARK.colours, "accent": rust}
+    )
+    mark = pal.readable(p)["mark"]
+    floor = pal.VISIBLE + pal.FLOOR_MARGIN
+    for ground in ("background", "surface", "panel"):
+        assert pal.contrast(mark, p[ground]) >= floor, ground
+    assert pal.luminance(mark) > pal.luminance(rust)
+    assert _hue_gap(mark, rust) < 0.02
+    assert pal.readable(p)["accent"] == rust
+
+
 def test_every_theme_has_a_light_and_a_dark_palette_in_the_core():
     """The pairing printing reads, as the desktop does: one Scriptorum with
     both brightnesses, then each House, each palette and its drafting twin

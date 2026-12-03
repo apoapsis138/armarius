@@ -1,8 +1,8 @@
 """The contrast tokens (style/palettes.py) stand out in every theme the
 desktop offers (gui/style/liveries.THEMES), In Play and In Creation: the
 words on each season's fill, the ink of a setting's value, the rule that
-divides a page and a gauge's empty track; and words and helper text read
-on every ground. A theme added to the registry is
+divides a page and a gauge's empty track; and words, helper text and the
+marks that carry meaning read on every ground. A theme added to the registry is
 checked here with no change to this file."""
 
 from __future__ import annotations
@@ -85,19 +85,26 @@ def _grounds(p: pal.Palette, paper: str) -> dict[str, str]:
 
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
-def test_words_and_helper_text_read_on_every_ground(theme: liveries.Theme) -> None:
+def test_words_helper_text_and_marks_read_on_every_ground(
+    theme: liveries.Theme,
+) -> None:
     """Rust-coloured words, labels and grey hints reach the text floor of
-    WCAG 2.2 AA (Success Criterion 1.4.3, Contrast (Minimum): 4.5:1) plus
-    a small margin (FLOOR_MARGIN) for the paper's grain, on every ground,
-    measured on the paper's darkest patch (lightest, on a dark page) with
-    cards and washes at the opacity they are drawn at: light and dark, In
-    Play and In Creation."""
+    WCAG 2.2 AA (Success Criterion 1.4.3, Contrast (Minimum): 4.5:1), and
+    the marks that carry meaning (`mark`) the non-text floor (Success
+    Criterion 1.4.11, Non-text Contrast: 3:1), each plus a small margin
+    (FLOOR_MARGIN) for the paper's grain, on every ground, measured on the
+    paper's darkest patch (lightest, on a dark page) with cards and washes
+    at the opacity they are drawn at: light and dark, In Play and In
+    Creation."""
+    floors = {
+        **{key: pal.READABLE + pal.FLOOR_MARGIN for key in pal.WORDS},
+        "mark": pal.VISIBLE + pal.FLOOR_MARGIN,
+    }
     failing = []
-    floor = pal.READABLE + pal.FLOOR_MARGIN
     for p in theme.palettes:
         paper = worst_ground(theme.look.paper(p), p.dark)
         for name, ground in _grounds(p, paper).items():
-            for key in pal.WORDS:
+            for key, floor in floors.items():
                 ratio = pal.contrast(p[key], ground)
                 if ratio < floor:
                     failing.append(f"{p.name}: {key} on {name} {ratio:.2f}")
