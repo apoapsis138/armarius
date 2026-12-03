@@ -58,6 +58,7 @@ from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
 from . import travel
 from .page import Page
+from .settled import settled
 from .spell_start import chosen_known_spell, start_spell
 
 TITLE = ritual_posts.RITUAL_ROLL
@@ -813,22 +814,33 @@ def cast_form(
     spell_id: str | None = None,
 ) -> Form:
     return table_rolls.form(
-        Form(
-            TITLE,
-            lambda: fields(saga, caster, vis_from=vis_from, spell_id=spell_id),
-            lambda values: (
-                _cast_entered(saga, values)
-                if entering.chosen(values)
-                else cast(saga, values)
-            ),
-            validate=lambda values: problem(saga, values),
-            live=lambda values: live(saga, values),
-            save_label="Cast",
-            help_id=HELP_ID,
-        ),
-        saga,
-        character_id=caster.id,
+        _form(saga, caster, vis_from, spell_id), saga, character_id=caster.id
     )
+
+
+def _form(saga: Saga, caster: Character, vis_from: str, spell_id: str | None) -> Form:
+    return Form(
+        TITLE,
+        lambda: fields(saga, caster, vis_from=vis_from, spell_id=spell_id),
+        lambda values: (
+            _cast_entered(saga, values)
+            if entering.chosen(values)
+            else cast(saga, values)
+        ),
+        validate=lambda values: problem(saga, values),
+        live=lambda values: live(saga, values),
+        save_label="Cast",
+        help_id=HELP_ID,
+    )
+
+
+def spell_form(saga: Saga, caster: Character, spell_id: str) -> Form:
+    """Cast from a Known Spells row: `caster` casts the Ritual `spell_id`
+    they know, all three settled and not shown, so only what's left to
+    decide shows. No Casting Tablet: the header's Cast a Ritual has those."""
+    fixed = {"caster": caster.id, "cast_from": KNOWN, spell_key(caster): spell_id}
+    form = settled(_form(saga, caster, vis.CHARACTER, spell_id), fixed)
+    return table_rolls.form(form, saga, character_id=caster.id)
 
 
 def step(page: Page) -> Command:

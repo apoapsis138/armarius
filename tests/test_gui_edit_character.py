@@ -13,7 +13,8 @@ import pytest
 pytest.importorskip("PySide6")
 
 from gui_steps import answering, section_buttons
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _sample_saga_with_covenant
 
@@ -21,6 +22,7 @@ from ars_magica_manager import catalog, deeds, seat, storage
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import cast_ritual as cast_ritual_forms
 from ars_magica_manager.forms import cast_spell as cast_spell_forms
+from ars_magica_manager.forms import row_cast as row_cast_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
@@ -326,6 +328,120 @@ def test_each_cast_button_opens_on_the_chosen_spell_of_its_kind(app: object):
     # Not of its kind: each starts on its first.
     assert opened(3, "Cast a Spell", spell_key) == "bolt"
     assert opened(2, "Cast a Ritual", ritual_key) == "wall"
+
+
+def _row_casts(page: CharacterSheet) -> dict[str, QPushButton]:
+    """Known Spells' row Cast buttons, by the spell name of their row as
+    the table now shows it."""
+    view = page.spell_view
+    model = view.model()
+    found: dict[str, QPushButton] = {}
+    for row in range(model.rowCount()):
+        button = view.indexWidget(model.index(row, model.columnCount() - 1))
+        if isinstance(button, QPushButton):
+            found[str(model.index(row, 0).data())] = button
+    return found
+
+
+def _asked_by(window: MainWindow, press: Callable[[], object]) -> Any:
+    """The dialog `press` opens first (closed unanswered)."""
+    asked = answering(window, None)
+    press()
+    return asked[0]
+
+
+def _page_on_magic(window: MainWindow) -> CharacterSheet:
+    page = _page(window)
+    page.open_chapter("Hermetic Magic")
+    return page
+
+
+def test_each_row_s_cast_opens_the_form_of_its_kind_with_caster_and_spell_settled(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    cast: list[str] = []
+    real = row_cast_forms.row_cast
+
+    def recorded(saga: Any, magus: Any, spell_id: str) -> Any:
+        cast.append(spell_id)
+        return real(saga, magus, spell_id)
+
+    monkeypatch.setattr(row_cast_forms, "row_cast", recorded)
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    # Sorted by name, so each button must follow its own row.
+    page.spell_view.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+    casts = _row_casts(page)
+    assert set(casts) >= {"Ward of Stones", "Lamp Without Flame"}
+    for name, title, settled in (
+        ("Ward of Stones", "Cast a Ritual", "cast_from"),
+        ("Lamp Without Flame", "Cast a Spell", "how"),
+    ):
+        dialog = _asked_by(window, _row_casts(_page_on_magic(window))[name].click)
+        assert isinstance(dialog, FieldsDialog)
+        assert plain(dialog.windowTitle()).startswith(title)
+        assert not {"caster", settled} & set(dialog.inputs)
+    assert cast == ["ward", "flame"]
+
+
+def test_a_row_the_filters_hid_has_its_cast_again_when_shown(app: object):
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    every = set(_row_casts(page))
+    proxy = page.spell_view.model()
+    proxy.show_only({0})  # pyright: ignore[reportAttributeAccessIssue]
+    assert len(_row_casts(page)) == 1
+    proxy.show_only(set(range(len(page.character.spells_known))))  # pyright: ignore[reportAttributeAccessIssue]
+    assert set(_row_casts(page)) == every
+
+
+def test_the_cast_column_does_not_sort(app: object):
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    view = page.spell_view
+    view.sortByColumn(0, Qt.SortOrder.AscendingOrder)
+    names = list(_row_casts(page))
+    header = view.horizontalHeader()
+    last = view.model().columnCount() - 1
+    QTest.mouseClick(
+        header.viewport(),
+        Qt.MouseButton.LeftButton,
+        pos=QPoint(header.sectionViewportPosition(last) + 5, 5),
+    )
+    assert header.sortIndicatorSection() == 0
+    assert list(_row_casts(page)) == names
+
+
+def test_a_row_s_cast_is_named_for_its_spell_and_pressed_from_the_keyboard(
+    app: object,
+):
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    window.show()
+    button = _row_casts(page)["Pilum of Fire"]
+    assert button.accessibleName() == "Cast Pilum of Fire"
+    assert button.focusPolicy() & Qt.FocusPolicy.TabFocus
+    for key in (Qt.Key.Key_Return, Qt.Key.Key_Space):
+        button = _row_casts(_page_on_magic(window))["Pilum of Fire"]
+        button.setFocus()
+
+        def press(button: QPushButton = button, key: Qt.Key = key) -> None:
+            QTest.keyClick(button, key)
+
+        dialog = _asked_by(window, press)
+        assert plain(dialog.windowTitle()).startswith("Cast a Spell")
+
+
+def test_a_read_only_seat_sees_no_row_cast(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    assert _row_casts(page) == {}
+    # Nor an empty column where the Casts would be.
+    view = page.spell_view
+    assert view.isColumnHidden(view.model().columnCount() - 1)
 
 
 def test_a_read_only_seat_sees_no_cast_buttons(

@@ -124,6 +124,17 @@ def test_the_aegis_asks_which_covenant_and_who_takes_part():
         assert field.show_if(aegis) and not field.show_if(wall)
 
 
+def test_from_a_row_the_aegis_still_asks_which_covenant_and_who_takes_part():
+    saga, magus = _saga()
+    for spell, asked in (("aegis20", True), ("wall", False)):
+        form = cast_ritual.spell_form(saga, magus, spell)
+        fields = form.fields()
+        values = {f.key: f.value for f in fields}
+        shown = {f.key for f in fields if f.show_if is None or f.show_if(values)}
+        aegis_keys = {cast_ritual.AEGIS_COVENANT, cast_ritual.AEGIS_PARTICIPANTS}
+        assert (aegis_keys <= shown) is asked
+
+
 def test_the_aegis_needs_a_covenant():
     saga, magus = _saga()
     values = _values(saga, magus, changes={cast_ritual.AEGIS_COVENANT: None})

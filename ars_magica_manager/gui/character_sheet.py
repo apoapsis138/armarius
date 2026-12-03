@@ -88,7 +88,7 @@ from ..forms import criamon as criamon_forms
 from ..forms import device as device_forms
 from ..forms import go_to as go_to_forms
 from ..forms import menu as menu_forms
-from ..forms import menu_steps, player_handouts
+from ..forms import menu_steps, player_handouts, row_cast
 from ..forms import notes_goals as goal_forms
 from ..forms import power as power_forms
 from ..forms import read_in_full as read_forms
@@ -539,11 +539,20 @@ def device_section(
 
 class _ShownRows(QSortFilterProxyModel):
     """A sorting model that shows only the rows whose first column's
-    UserRole is among those a filter bar lets through (all, until told)."""
+    UserRole is among those a filter bar lets through (all, until told).
+    The `unsorted` column (the row Casts) isn't sorted by: clicking its
+    header keeps the order there was."""
 
-    def __init__(self) -> None:
+    def __init__(self, unsorted: int) -> None:
         super().__init__()
         self._shown: set[int] | None = None
+        self._unsorted = unsorted
+
+    def sort(
+        self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder
+    ) -> None:
+        if column != self._unsorted:
+            super().sort(column, order)
 
     def show_only(self, shown: set[int]) -> None:
         self.beginFilterChange()
@@ -1742,6 +1751,40 @@ class CharacterSheet(QWidget):
 
         return show
 
+    def _row_casts(
+        self,
+        view: QTableView,
+        proxy: QSortFilterProxyModel,
+        rows: Sequence[cs.SpellRow],
+    ) -> None:
+        """A Cast button in each Known Spells row's last cell, casting that
+        row's spell (row_cast): set again for rows the filters bring back,
+        since a filtered-out row's button goes with it."""
+        saga, c, p = self.saga, self.character, self.p
+        named = {row.index: row.name for row in rows}
+
+        def cast(index: int) -> Callable[[], None]:
+            spell_id = c.spells_known[index].spell_id
+            return lambda: self.run(row_cast.row_cast(saga, c, spell_id))
+
+        def place(*_args: object) -> None:
+            last = proxy.columnCount() - 1
+            for r in range(proxy.rowCount()):
+                cell = proxy.index(r, last)
+                if view.indexWidget(cell) is not None:
+                    continue
+                index = proxy.index(r, 0).data(Qt.ItemDataRole.UserRole)
+                button = edit_button("Cast", p, cast(index), "magic")
+                button.setAccessibleName(f"Cast {named[index]}")
+                button.setToolTip(f"Cast {named[index]}")
+                button.setAutoDefault(True)  # Enter presses it, as Space does
+                view.setIndexWidget(cell, button)
+
+        place()
+        proxy.layoutChanged.connect(place)
+        proxy.rowsInserted.connect(place)
+        proxy.modelReset.connect(place)
+
     def _spells(self, chooser: Chooser | None = None) -> QWidget:
         """Known Spells as a table that sorts by any column, under the
         filter bar of the spells catalog's filters (page_lists), which come
@@ -1749,7 +1792,8 @@ class CharacterSheet(QWidget):
         p, saga, c = self.p, self.saga, self.character
         rows = cs.spell_table(saga, c)
         model = _spell_model(rows, p)
-        proxy = _ShownRows()
+        casts = model.columnCount() - 1
+        proxy = _ShownRows(unsorted=casts)
         proxy.setSourceModel(model)
         view = QTableView()
         view.setModel(proxy)
@@ -1766,11 +1810,23 @@ class CharacterSheet(QWidget):
         header = view.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+
+        def keep_sort(section: int, _order: Qt.SortOrder) -> None:
+            # The Casts' header isn't sorted by (_ShownRows): its arrow
+            # goes back to the column the rows are sorted by.
+            if section == casts:
+                header.setSortIndicator(proxy.sortColumn(), proxy.sortOrder())
+
+        header.sortIndicatorChanged.connect(keep_sort)
         _table_style(view, p)
         _fit_height(view, max(len(rows), 1))
         view.selectionModel().currentRowChanged.connect(self._known_spell_shower())
         if chooser is not None:
             choose_rows(view, chooser, lambda row: rows[row].index)
+        if row_cast.casts_from_rows(saga, c):
+            self._row_casts(view, proxy, rows)
+        else:
+            view.setColumnHidden(casts, True)
 
         entries = pls.known_spell_entries(saga, c)
         #: What the table says when the search and filters hide every spell.
@@ -2447,7 +2503,9 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
         "Duration",
         "Target",
         "Mastery",
-        "Shared",
+        # Each row's Cast (CharacterSheet._row_casts); empty for a seat
+        # that may not act for the magus.
+        "",
     ]
     model = QStandardItemModel(0, len(columns))
     model.setHorizontalHeaderLabels(columns)
@@ -2476,16 +2534,6 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
         mastery.setForeground(QBrush(QColor(p["accent"])))
         mastery.setToolTip(f"Mastery {row.mastery}")
         duration = row.duration + (", Ritual" if row.ritual else "")
-        # A spell they invented: a mark once the saga has it.
-        shared = _item(
-            {"Shared": "✓", "Own": "Not yet"}.get(row.invented, ""),
-        )
-        if row.invented == "Shared":
-            shared.setForeground(QBrush(QColor(p["accent"])))
-            shared.setToolTip("Invented and shared with the saga")
-        elif row.invented == "Own":
-            shared.setForeground(QBrush(QColor(p["dim"])))
-            shared.setToolTip("Invented; Edit it to share it with the saga")
         model.appendRow(
             [
                 name,
@@ -2495,7 +2543,7 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
                 _item(duration),
                 _item(row.target),
                 mastery,
-                shared,
+                _item(),
             ]
         )
     return model

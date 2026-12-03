@@ -101,6 +101,9 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_tied_lines.py",
         "test_gui_gives_away.py",
     ),
+    # Cast from a Known Spells row, and the settled form it opens.
+    "ars_magica_manager/forms/row_cast.py": ("test_gui_edit_character.py",),
+    "ars_magica_manager/forms/settled.py": ("test_gui_edit_character.py",),
     # A story's stages and what they give away.
     "ars_magica_manager/stories.py": ("test_gui_gives_away.py",),
     # A record's Overview, worked out: the pages that draw a story's and
