@@ -14,7 +14,6 @@ from ars_magica_manager.forms import world as world_forms
 from ars_magica_manager.models import Link, Saga
 from ars_magica_manager.references import Ref
 from ars_magica_manager.sheets import creature as creature_sheet
-from ars_magica_manager.sheets import region as region_sheet
 
 
 def _facts(saga: Saga, record) -> dict[str, tuple[str, tuple[Ref, ...]]]:
@@ -121,7 +120,7 @@ def test_a_place_and_a_creature_list_what_links_to_them():
     assert coven is not None and drachenfels is not None and aeolus is not None
     coven.links.append(Link("places", "drachenfels", "meets here"))
     coven.links.append(Link("creatures", "aeolus"))
-    place = {f.label: f for f in region_sheet.neighbour_facts(saga, drachenfels)}
+    place = {f.label: f for f in connections.linked_from(saga, drachenfels)}
     assert place["Linked from"].value == "The Black Pool Coven (meets here)"
     creature = {f.label: f for f in creature_sheet.facts(saga, aeolus)}
     assert creature["Linked from"].refs == (
@@ -143,7 +142,7 @@ def test_linked_from_counts_only_links_of_the_record_s_own_kind():
     assert coven is not None and drachenfels is not None and aeolus is not None
     coven.links.append(Link("lands", "drachenfels"))
     coven.links.append(Link("", "aeolus"))
-    place = {f.label: f for f in region_sheet.neighbour_facts(saga, drachenfels)}
+    place = {f.label: f for f in connections.linked_from(saga, drachenfels)}
     assert "Linked from" not in place
     creature = {f.label: f for f in creature_sheet.facts(saga, aeolus)}
     assert "Linked from" not in creature

@@ -818,6 +818,29 @@ def test_pointing_at_finds_each_link_back_to_a_record() -> None:
     assert record_links.pointing_at(saga, "characters", "nobody") == []
 
 
+def test_links_naming_finds_every_link_a_whole_walk_finds() -> None:
+    """Links naming passes over what can hold no Link; it misses none."""
+    saga = _everything()
+    typed = {
+        (found.entry.kind, found.entry.target_id)
+        for found in record_links.entries(saga)
+        if isinstance(found.entry, Link) and found.entry.kind in record_links.LINK_KIND
+    }
+    assert typed
+    for link_kind, target in typed:
+        kind = record_links.LINK_KIND[link_kind]
+        whole = [
+            (p.record, p.entry)
+            for p in record_links.pointing_at(saga, kind, target)
+            if isinstance(p.entry, Link)
+            and record_links.LINK_KIND.get(p.entry.kind) == kind
+        ]
+        assert [
+            (p.record, p.entry)
+            for p in record_links.links_naming(saga, link_kind, target)
+        ] == whole, (link_kind, target)
+
+
 def test_a_deleted_covenants_possessions_lose_their_links() -> None:
     saga = _everything()
     deletion.delete_covenant(saga, _find(saga, "covenants", "id-cov"))

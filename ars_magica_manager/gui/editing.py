@@ -236,14 +236,18 @@ def choose_cards(
     cards: Sequence[ClickableCard],
     chooser: Chooser,
     shown: SignalInstance | None = None,
+    rows: Sequence[int] | None = None,
 ) -> None:
     """Clicking a card chooses its row (as well as what it did), and the
-    chosen card is outlined. Given `shown` (the page's Inspector.shown),
-    the chosen card lets go of its outline once the inspector shows
-    something else (another section's row, a Characteristic)."""
+    chosen card is outlined. Card i is row i, or `rows[i]` for cards shown
+    in another order than their rows. Given `shown` (the page's
+    Inspector.shown), the chosen card lets go of its outline once the
+    inspector shows something else (another section's row, a
+    Characteristic)."""
     showing = False
+    indexes = list(range(len(cards))) if rows is None else list(rows)
 
-    for index, card in enumerate(cards):
+    for index, card in zip(indexes, cards, strict=True):
         before = card.clicked
 
         def clicked(index: int = index, before: Callable[[], None] = before) -> None:
@@ -258,7 +262,7 @@ def choose_cards(
         card.clicked = clicked
 
     def outline(chosen: int | None) -> None:
-        for index, card in enumerate(cards):
+        for index, card in zip(indexes, cards, strict=True):
             card.set_chosen(index == chosen)
 
     chooser.listeners.append(outline)

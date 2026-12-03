@@ -981,28 +981,33 @@ class Found:
     holder: Any
 
 
-def entries(root: Any) -> Iterator[Found]:
+def entries(root: Any, only: type | None = None) -> Iterator[Found]:
     """Every entry under `root` (a saga, or any record) that LINKS knows,
-    outermost first."""
-    yield from _walk(root, (), None)
+    outermost first; with `only`, passing over the fields whose entries
+    can hold no `only` (a Links walk skips a magus's spells)."""
+    yield from _walk(root, (), None, only)
 
 
-def _walk(value: Any, above: tuple[Any, ...], holder: Any) -> Iterator[Found]:
+def _walk(
+    value: Any, above: tuple[Any, ...], holder: Any, only: type | None
+) -> Iterator[Found]:
     if type(value) in LINKS:
         yield Found(value, above, holder)
     inside = (*above, value)
-    for name in _nested(type(value)):
+    for name, (inner, _by_key) in _nested(type(value)).items():
+        if only is not None and only not in _reaches(inner):
+            continue
         child = getattr(value, name)
         if isinstance(child, list):
             for item in child:
                 if is_dataclass(item):
-                    yield from _walk(item, inside, child)
+                    yield from _walk(item, inside, child, only)
         elif isinstance(child, dict):
             for item in child.values():
                 if is_dataclass(item):
-                    yield from _walk(item, inside, child)
+                    yield from _walk(item, inside, child, only)
         elif is_dataclass(child):
-            yield from _walk(child, inside, value)
+            yield from _walk(child, inside, value, only)
 
 
 @dataclass(frozen=True)
@@ -1014,10 +1019,12 @@ class _Naming:
     slot: Slot
 
 
-def _naming(saga: Saga, kind: str, record_ids: set[str]) -> Iterator[_Naming]:
+def _naming(
+    saga: Saga, kind: str, record_ids: set[str], only: type | None = None
+) -> Iterator[_Naming]:
     """Every value in the saga that names one of the records `kind`
-    `record_ids`."""
-    for found in entries(saga):
+    `record_ids` (with `only`, in the entries that type can hold)."""
+    for found in entries(saga, only):
         for link in LINKS[type(found.entry)]:
             if kind not in link.kinds:
                 continue
@@ -1073,8 +1080,14 @@ def pointing_at(saga: Saga, kind: str, record_id: str) -> list[Pointer]:
     """Each entry and field in the saga that names the record `kind`
     `record_id`, with the record holding it, history (KEEP) included; an
     entry naming it twice in one field is listed once."""
+    return _pointers(saga, kind, record_id)
+
+
+def _pointers(
+    saga: Saga, kind: str, record_id: str, only: type | None = None
+) -> list[Pointer]:
     found: list[Pointer] = []
-    for naming in _naming(saga, kind, {record_id}):
+    for naming in _naming(saga, kind, {record_id}, only):
         entry, link = naming.found.entry, naming.link
         if not any(p.entry is entry and p.link is link for p in found):
             found.append(Pointer(_record_of(naming.found), entry, link))
@@ -1089,9 +1102,10 @@ def links_naming(saga: Saga, link_kind: str, record_id: str) -> list[Pointer]:
     with no kind, or some other word, isn't to this record, whatever its
     id."""
     kind = LINK_KIND[link_kind]
+    # Only Links count, so the walk passes over what can hold none.
     return [
         p
-        for p in pointing_at(saga, kind, record_id)
+        for p in _pointers(saga, kind, record_id, only=Link)
         if isinstance(p.entry, Link) and LINK_KIND.get(p.entry.kind) == kind
     ]
 
@@ -1364,6 +1378,19 @@ def _nested(cls: type) -> dict[str, tuple[type, bool]]:
         if inner is not None:
             nested[each.name] = (inner, get_origin(hint) is dict)
     return nested
+
+
+@cache
+def _reaches(cls: type) -> frozenset[type]:
+    """The entry types a walk from `cls` can come to, `cls` among them."""
+    seen = {cls}
+    todo = [cls]
+    while todo:
+        for inner, _by_key in _nested(todo.pop()).values():
+            if inner not in seen:
+                seen.add(inner)
+                todo.append(inner)
+    return frozenset(seen)
 
 
 def _entry_type(hint: Any) -> type | None:

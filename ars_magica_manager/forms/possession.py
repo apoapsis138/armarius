@@ -14,7 +14,7 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from typing import Any
 
-from .. import catalog, sourcebooks, vis
+from .. import catalog, record_links, sourcebooks, vis
 from .. import places as places_core
 from .. import possessions as pos
 from ..arts import ARTS
@@ -652,10 +652,11 @@ def covenant_possession_form(
 
 
 def remove_possession(
-    covenant: Covenant, kind: str, entry: pos.PossessionEntry
+    saga: Saga, covenant: Covenant, kind: str, entry: pos.PossessionEntry
 ) -> Confirm | Refuse:
-    """Delete one of the covenant's possessions, after confirming; one
-    listed from a laboratory can't be deleted here."""
+    """Delete one of the covenant's possessions, after confirming (what
+    names it forgets it: record_links); one listed from a laboratory
+    can't be deleted here."""
     if entry.auto:
         return Refuse(
             f"Delete {escape(entry.name)}",
@@ -667,6 +668,7 @@ def remove_possession(
     def apply() -> None:
         if entry.record in covenant.possessions:
             covenant.possessions.remove(entry.record)
+            record_links.forget(saga, record_links.POSSESSIONS, entry.record)
 
     return Confirm(f"Delete {escape(entry.name or 'this entry')}?", apply)
 
@@ -680,7 +682,7 @@ def possession_ops(saga: Saga, covenant: Covenant, kind: str) -> SectionOps:
             saga, covenant, kind, entries(saga, covenant, kind)[index]
         ),
         remove=lambda index: remove_possession(
-            covenant, kind, entries(saga, covenant, kind)[index]
+            saga, covenant, kind, entries(saga, covenant, kind)[index]
         ),
         rows=lambda: [e.name or "(unnamed)" for e in entries(saga, covenant, kind)],
     )

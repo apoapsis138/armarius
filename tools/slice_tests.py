@@ -99,6 +99,12 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     ),
     # A story's stages and what they give away.
     "ars_magica_manager/stories.py": ("test_gui_gives_away.py",),
+    # A record's Overview, worked out: the pages that draw a story's and
+    # every other neighbour's (its own tests are in the fast tier).
+    "ars_magica_manager/overviews.py": (
+        "test_gui_neighbour_overview.py",
+        "test_gui_stories.py",
+    ),
     # The Armarium and the Custodia Mirabilium: their pages and Find.
     "ars_magica_manager/stores.py": (
         "test_gui_stores.py",

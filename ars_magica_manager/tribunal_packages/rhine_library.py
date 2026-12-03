@@ -1063,8 +1063,8 @@ def search_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
 
         def apply() -> None:
             searches(tribunal).remove(entry)
-            if book is not None and book in saga.books:
-                saga.books.remove(book)
+            if book is not None:
+                bk.delete(saga, book)
             ledger = ledger_of(tribunal, entry.get("magus_id", ""))
             if entry.get("credit_taken") and ledger is not None:
                 ledger["used"] = max(

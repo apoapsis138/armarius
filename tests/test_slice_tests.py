@@ -23,6 +23,14 @@ def test_a_worker_count_given_on_the_command_line_wins(own: list[str]) -> None:
     assert command[command.index(own[0]) : command.index(own[0]) + len(own)] == own
 
 
+def test_a_change_to_the_overviews_runs_the_pages_that_draw_them() -> None:
+    chosen = {
+        p.name
+        for p in slice_tests.screen_tests_for(["ars_magica_manager/overviews.py"])
+    }
+    assert {"test_gui_neighbour_overview.py", "test_gui_stories.py"} <= chosen
+
+
 @pytest.mark.parametrize("own", [["-p", "no:xdist"], ["-pno:xdist"]])
 def test_a_run_without_xdist_gets_no_worker_count(own: list[str]) -> None:
     command = slice_tests.pytest_command(own, ["tests/test_a.py"])

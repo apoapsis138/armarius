@@ -5,6 +5,8 @@ covenant's own fields."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 from .. import (
@@ -12,6 +14,7 @@ from .. import (
     creation,
     deletion,
     neighbours,
+    overviews,
     places,
     vassals,
     viewing,
@@ -502,11 +505,9 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
 
     def remove(index: int) -> Command:
         link = links[index]
-
-        def apply() -> None:
-            links.remove(link)
-
-        return Confirm(f"Delete the link to {world.link_label(saga, link)}?", apply)
+        return delete_links(
+            links, [link], f"Delete the link to {world.link_label(saga, link)}?"
+        )
 
     return SectionOps(
         add=add,
@@ -514,6 +515,77 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
         remove=remove,
         rows=lambda: [world.link_label(saga, link) for link in links],
         anchor=LINKS_ADD,
+    )
+
+
+def delete_links(links: list[Link], doomed: list[Link], question: str) -> Confirm:
+    """Asks `question`, then takes each of `doomed` off `links`: every
+    Delete of a Link, from the Links table or an Overview's card."""
+
+    def apply() -> None:
+        for link in doomed:
+            links.remove(link)
+
+    return Confirm(question, apply)
+
+
+def card_link_ops(
+    saga: Saga, record: Any, ops: SectionOps, cards: Sequence[overviews.Card]
+) -> SectionOps:
+    """`record`'s Links verbs (`ops`) over its Overview's `cards`: row i
+    is card i, so a Link the page shows no card for (its record gone,
+    unread, or the record itself) is never acted on. A record linked
+    twice shows one card, so the card stands for every Link to it: Edit
+    edits the card's Link and takes its twins off, and Delete takes off
+    them all."""
+    links: list[Link] = record.links
+
+    def link_of(index: int) -> int:
+        # A row with verbs is of the record's own Links: each card has one.
+        at = cards[index].link
+        assert at is not None
+        return at
+
+    def twins(index: int) -> list[Link]:
+        """The other Links to the record of card `index`."""
+        own = links[link_of(index)]
+        target = world.link_target(saga, own)
+        return [
+            k for k in links if k is not own and world.link_target(saga, k) is target
+        ]
+
+    def edit(index: int) -> Command:
+        assert ops.edit is not None
+        step = ops.edit(link_of(index))
+        others = twins(index)
+        if not others or not isinstance(step, Form):
+            return step
+        form = step
+
+        def apply(values: dict[str, Any]) -> None:
+            form.apply(values)
+            for twin in others:
+                links.remove(twin)
+
+        return replace(form, apply=apply)
+
+    def remove(index: int) -> Command:
+        assert ops.remove is not None
+        others = twins(index)
+        if not others:
+            return ops.remove(link_of(index))
+        doomed = [links[link_of(index)], *others]
+        return delete_links(
+            links,
+            doomed,
+            f"Delete the {len(doomed)} links to {escape(cards[index].name)}?",
+        )
+
+    return replace(
+        ops,
+        edit=None if ops.edit is None else edit,
+        remove=None if ops.remove is None else remove,
+        rows=lambda: [card.name for card in cards],
     )
 
 

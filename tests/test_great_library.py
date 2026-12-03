@@ -21,6 +21,7 @@ from ars_magica_manager.models import (
     Character,
     Covenant,
     HermeticBackground,
+    Link,
     Saga,
     SeasonPlan,
     Tribunal,
@@ -482,12 +483,18 @@ def test_deleting_a_search_returns_the_book_and_the_credit():
         saga, tribunal, (5,), magus="corvinus", sought=gl.TRACTATUS, subject="Vim"
     )
     books = len(saga.books)
+    [lent] = [b for b in saga.books if b.id == entry.get("book_id")]
+    # A record linking to the lent book loses that Link with the book.
+    keep = saga.covenants[0]
+    keep.links = [Link("books", lent.id)]
     ops = lib.search_ops(saga, tribunal)
     assert ops.remove is not None
     step = ops.remove(0)
     assert isinstance(step, Confirm) and "goes back" in step.question
     step.apply()
     assert len(saga.books) == books - 1
+    assert lent not in saga.books
+    assert keep.links == []
     assert entry not in lib.searches(tribunal)
     ledger = lib.ledger_of(tribunal, "corvinus")
     assert ledger is not None and ledger["used"] == 0

@@ -13,6 +13,7 @@ function."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from . import (
@@ -23,12 +24,14 @@ from . import (
     viewing,
 )
 from .models import (
+    Book,
     Character,
     Covenant,
     Creature,
     Familiar,
     Laboratory,
     Neighbour,
+    Possession,
     Saga,
 )
 from .references import Fact, Ref
@@ -40,28 +43,54 @@ from .tribunal_packages import rhine
 SHOWN_ON = (Character, Covenant, Laboratory)
 
 
+@dataclass(frozen=True)
+class RecordType:
+    """A type of record a Link can point at (a neighbour aside, whose
+    kind says it all): the kind a Link to it has, what an Overview's card
+    calls it and its icon's artwork concept, and whether a page shows it
+    (and so the records that link back to it)."""
+
+    link_kind: str
+    label: str
+    concept: str
+    paged: bool = True
+
+
+#: Each type of record a Link points at but a neighbour, by its type.
+RECORD_TYPES: dict[type, RecordType] = {
+    Character: RecordType("characters", "Character", "character"),
+    Covenant: RecordType("covenants", "Covenant", "covenant"),
+    Laboratory: RecordType("laboratories", "Laboratory", "laboratory"),
+    Creature: RecordType("creatures", "Creature", "creature"),
+    Familiar: RecordType("familiars", "Familiar", "familiar"),
+    Book: RecordType("books", "Book", "library", paged=False),
+    Possession: RecordType("possessions", "Possession", "enchanted_item", paged=False),
+}
+
+
 def link_kind(record: Any) -> str | None:
     """The kind a Link to `record` has (models.LINK_KINDS), or None for
-    a record no Link points at."""
+    a record no page shows the links back to."""
     if isinstance(record, Neighbour):
         return "places" if sites.is_place(record) else "neighbours"
-    return {
-        Character: "characters",
-        Covenant: "covenants",
-        Laboratory: "laboratories",
-        Creature: "creatures",
-        Familiar: "familiars",
-    }.get(type(record))
+    found = RECORD_TYPES.get(type(record))
+    return found.link_kind if found is not None and found.paged else None
+
+
+def _shown(found: list[tuple[Any, str]]) -> list[tuple[Any, str]]:
+    """`found` (each a record and a note) less any record no page shows
+    or whoever is looking may not read."""
+    return [
+        (r, note)
+        for r, note in found
+        if references.ref(r) is not None and viewing.reads(r)
+    ]
 
 
 def _named(label: str, found: list[tuple[Any, str]]) -> list[Fact]:
     """A fact naming each of `found` (a record and its note), each
     linked; none while there are none."""
-    shown = [
-        (r, note)
-        for r, note in found
-        if references.ref(r) is not None and viewing.reads(r)
-    ]
+    shown = _shown(found)
     if not shown:
         return []
     value = ", ".join(f"{r.name} ({note})" if note else r.name for r, note in shown)
@@ -86,14 +115,20 @@ def member_of(saga: Saga, record: Any) -> list[Fact]:
     return _named("Member of", list(memberships.factions_of(saga, record)))
 
 
+def readable_linking(saga: Saga, record: Any) -> list[tuple[Any, str]]:
+    """Every other record whose Links include `record`, but the stories
+    (those are In stories), each with that Link's note: those whoever is
+    looking may read."""
+    return _shown([(r, note) for r, note in _linking(saga, record) if not is_story(r)])
+
+
 def linked_from(saga: Saga, record: Any) -> list[Fact]:
     """Every other record whose Links include `record`, but the stories:
     those are In stories."""
-    found = [(r, note) for r, note in _linking(saga, record) if not is_story(r)]
-    return _named("Linked from", found)
+    return _named("Linked from", readable_linking(saga, record))
 
 
-def in_stories(saga: Saga, record: Any) -> list[Fact]:
+def story_links(saga: Saga, record: Any) -> list[tuple[Any, str]]:
     """Every story that Involves `record` (a Link on the story), each
     with that Link's note; a story the reader doesn't know of is left
     out. Only the stories' own Links are read, not the whole saga."""
@@ -101,15 +136,21 @@ def in_stories(saga: Saga, record: Any) -> list[Fact]:
     if kind is None:
         return []
     saga_kind = record_links.LINK_KIND[kind]
-    found = [
-        (story, link.note)
-        for story in saga.neighbours
-        if is_story(story) and story is not record
-        for link in story.links
-        if link.target_id == record.id
-        and record_links.LINK_KIND.get(link.kind) == saga_kind
-    ]
-    return _named("In stories", found)
+    return _shown(
+        [
+            (story, link.note)
+            for story in saga.neighbours
+            if is_story(story) and story is not record
+            for link in story.links
+            if link.target_id == record.id
+            and record_links.LINK_KIND.get(link.kind) == saga_kind
+        ]
+    )
+
+
+def in_stories(saga: Saga, record: Any) -> list[Fact]:
+    """The stories that Involve `record` (story_links), as a fact."""
+    return _named("In stories", story_links(saga, record))
 
 
 def storyguide_fact(saga: Saga, record: Any) -> list[Fact]:
@@ -121,13 +162,19 @@ def storyguide_fact(saga: Saga, record: Any) -> list[Fact]:
     return [Fact("Storyguide", viewing.storyguide_name(saga, owner))]
 
 
+def owner_and_factions(saga: Saga, record: Any) -> list[Fact]:
+    """Who runs `record` as storyguide and the factions it is a member
+    of: a neighbour page's header, whose Overview shows the records that
+    link to it and the stories it is in as cards."""
+    return storyguide_fact(saga, record) + member_of(saga, record)
+
+
 def links_back(saga: Saga, record: Any) -> list[Fact]:
     """Who runs it as storyguide, the factions `record` is a member of,
     every other record whose Links include it, then the stories it is
-    in: a neighbour's or creature's page."""
+    in: a creature's page."""
     return (
-        storyguide_fact(saga, record)
-        + member_of(saga, record)
+        owner_and_factions(saga, record)
         + linked_from(saga, record)
         + in_stories(saga, record)
     )

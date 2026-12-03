@@ -1,0 +1,1 @@
+**A story opens on its Overview.** Its Summary and latest chapter sit beside Where it stands (lead, movement, clock, stage reached, next), with the records it involves as cards under them, the lead first; Open or a double-click goes to one. The latest chapter's season opens the Diary. Stages keeps only its list.

@@ -154,6 +154,7 @@ def test_the_desktop_lists_neighbours_and_opens_one():
     assert gottfried is not None
     page = NeighbourPage(saga, gottfried, PALETTES[0])
     assert page.chapters() == [
+        "Overview",
         "Fief",
         "Manors",
         "Marriages",
@@ -678,9 +679,8 @@ def test_the_desktop_opens_a_name_on_the_page_and_a_link_s_record():
     window.open_neighbour("crown")
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    # A story holds no attitude: its favours and what it Involves are its
-    # Links chapter.
-    page.codex.open_chapter("Links")
-    section_buttons(page, "Involves")["Open"].click()
+    # What a story Involves is on its Overview; its one card is the row
+    # Open acts on.
+    section_buttons(page.codex.chapter(0), "Involves")["Open"].click()
     assert isinstance(window.page(), CreaturePage)
     window.close()

@@ -19,11 +19,14 @@ from typing import Any
 
 from . import (
     churches,
+    connections,
+    creatures,
     customs,
     factions,
     lords,
     manors,
     marriages,
+    overviews,
     place_events,
     places,
     record_links,
@@ -42,7 +45,7 @@ from . import (
     world,
 )
 from .form_spec import DialogField
-from .models import Covenant, Neighbour, Saga
+from .models import Character, Covenant, Creature, Neighbour, Saga
 from .neighbour_lists import KindTab
 from .references import Fact
 from .rules import sites
@@ -80,6 +83,26 @@ GROUPS: tuple[Group, ...] = (
 )
 
 
+def default_overview(saga: Saga, neighbour: Neighbour) -> overviews.Overview:
+    """The Overview every kind but the story shares (overviews.default):
+    its kind's facts under its chapter's title."""
+    kind = kind_of(neighbour)
+    return overviews.default(
+        saga,
+        neighbour,
+        describe,
+        kind.tab.title if kind.tab is not None else kind.name,
+        worked_out(saga, neighbour),
+    )
+
+
+def worked_out(saga: Saga, neighbour: Neighbour) -> list[Fact]:
+    """What `neighbour`'s kind works out (a lord's Fief, a place's Regio);
+    nothing for a kind that works nothing out."""
+    facts = kind_of(neighbour).facts
+    return facts(saga, neighbour) if facts is not None else []
+
+
 @dataclass(frozen=True)
 class NeighbourKind:
     """One kind of neighbour."""
@@ -106,6 +129,9 @@ class NeighbourKind:
     #: and which common fields it has no use for.
     attitude: bool = True
     hides: frozenset[str] = frozenset()
+    #: Its neighbours' Overview, the first chapter of their page
+    #: (overviews.py): the one every kind shares unless it has its own.
+    overview: Callable[[Saga, Neighbour], overviews.Overview] = default_overview
 
 
 #: Every kind, in the order New Neighbour offers them.
@@ -192,6 +218,7 @@ for _kind in (
         (place_events.TABLES_TAB, story_chapters.DIARY_TAB),
         attitude=False,
         hides=frozenset({"detail", "ruler", "answers_to", "realm", "where"}),
+        overview=lambda saga, story: overviews.story(saga, story, describe),
     ),
     NeighbourKind(
         sites.PLACE,
@@ -243,12 +270,11 @@ def offered() -> list[NeighbourKind]:
     return [k for k in KINDS.values() if k.group != STORIES]
 
 
-def standing_title(kind: NeighbourKind) -> str:
-    """The page's chapter of favours and links: Standing with an attitude,
-    Links for a story, Found Here for a place or a custom."""
-    if kind.attitude:
-        return "Standing"
-    return "Links" if kind.group == STORIES else "Found Here"
+def standing_title(kind: NeighbourKind) -> str | None:
+    """The page's chapter of its Attitude (a kind that holds one) and
+    Favours: Standing; None for a story, whose favours, when it has any,
+    are on its Overview."""
+    return None if kind.group == STORIES else "Standing"
 
 
 def kind_of(neighbour: Neighbour) -> NeighbourKind:
@@ -259,6 +285,26 @@ def icon_concept(neighbour: Neighbour) -> str:
     """The artwork concept a neighbour's picture shows: its kind's, or a
     ruin for a ruined covenant's site."""
     return "ruin" if places.is_ruin(neighbour) else kind_of(neighbour).key
+
+
+#: What a card calls a record of a type no Link is made to.
+UNKNOWN_RECORD = ("Record", "key")
+
+
+def describe(record: Any) -> tuple[str, str]:
+    """What an Overview's card says `record` is, and its icon's artwork
+    concept: a neighbour's kind, a character's type, a creature's own
+    icon, or its type's in connections.RECORD_TYPES."""
+    if isinstance(record, Neighbour):
+        return kind_of(record).name, icon_concept(record)
+    found = connections.RECORD_TYPES.get(type(record))
+    if found is None:
+        return UNKNOWN_RECORD
+    if isinstance(record, Character):
+        return record.type.capitalize(), found.concept
+    if isinstance(record, Creature):
+        return found.label, creatures.icon_concept(record)
+    return found.label, found.concept
 
 
 def group(key: str) -> Group:

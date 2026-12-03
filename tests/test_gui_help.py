@@ -13,6 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
+from support import everything_saga
 
 from ars_magica_manager import help_text as ht
 from ars_magica_manager import storage
@@ -113,6 +114,18 @@ def test_help_on_the_sagas_stories_opens_their_topic(app):
     page = _help(window)
     assert page.topic_id == "saga-stories"
     assert "Story due" in page.shown_text()
+
+
+def test_a_neighbour_s_overview_opens_help_on_the_overview_tab(app):
+    saga = everything_saga()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    for neighbour in ("gottfried", "crown"):  # a lord's and a story's
+        window.open_neighbour(neighbour)
+        window.page().codex.rail.setCurrentRow(0)
+        window.help.click()
+        assert _help(window).topic_id == "tab-nb-overview", neighbour
+        window.back()
 
 
 def test_the_covenants_attributes_and_charter_open_help_on_their_tabs(app):
