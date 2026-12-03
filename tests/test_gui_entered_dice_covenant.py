@@ -1,6 +1,7 @@
 """I'll roll it on the desktop's covenant and character rolls: a ship's
-Stress Check among the covenant's Ships and the Disguise Roll on a
-character's Covers, each clicked as the user does, the die typed in its
+Stress Check among the covenant's Ships, the Disguise Roll on a
+character's Covers and Command the Beast on a hound's Personality
+Traits, each clicked as the user does, the die typed in its
 box and the result marked as entered (answered without showing the
 dialogs, gui_steps.answering)."""
 
@@ -24,8 +25,17 @@ from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.ships import ShipEntry
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import DeepCover, Possession, Saga, Ship
+from ars_magica_manager.models import (
+    Ability,
+    AnimalForm,
+    Character,
+    DeepCover,
+    Possession,
+    Saga,
+    Ship,
+)
 from ars_magica_manager.rules import options
+from ars_magica_manager.rules.xp import ability_xp
 
 
 @pytest.fixture(scope="module")
@@ -84,4 +94,25 @@ def test_the_disguise_roll_takes_the_die_typed(app: object) -> None:
     asked = answering(window, {"dice": ENTER}, {"face": "7"})
     section_buttons(page, "Covers")["Disguise Roll"].click()
     assert asked[0].windowTitle().startswith("Disguise Roll")
+    assert _marked(window)
+
+
+def test_command_the_beast_takes_the_die_typed(app: object) -> None:
+    saga = _saga()
+    handler = saga.characters[0]
+    handler.abilities.append(Ability("Animal Handling", xp=ability_xp(4)))
+    hound = Character(
+        id="brag", name="Brag", type="companion", animal=AnimalForm("clawed", "Dog")
+    )
+    saga.characters.append(hound)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.show_character("brag")
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Description")
+    answers = {"commander": handler.id, "task": "unusual", "dice": ENTER}
+    asked = answering(window, answers, {"face": "7"})
+    section_buttons(page, "Personality Traits")["Command the Beast"].click()
+    assert asked[0].windowTitle() == "Command the Beast: Brag"
     assert _marked(window)

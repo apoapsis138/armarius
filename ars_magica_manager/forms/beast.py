@@ -123,5 +123,6 @@ def command_form(saga: Saga, animal: Character) -> Command:
         saga,
         build,
         where=animal.name,
-        also=lambda values: [str(values.get("commander") or "")],
+        # The commander's roll, and the beast's own Loyalty test (DE p. 386).
+        also=lambda values: [str(values.get("commander") or ""), animal_id],
     )

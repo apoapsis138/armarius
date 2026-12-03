@@ -754,6 +754,107 @@ def test_a_player_types_no_dice_for_a_rival_another_plays() -> None:
     assert dataclasses.asdict(saga)["characters"] == before["characters"]
 
 
+def _at_a_session(saga: Saga, ana_plays: str, ben_plays: str) -> Player:
+    """A Session under way where Ana plays one character and Ben another:
+    Ana, who is returned, is the one at the keyboard."""
+    ana, ben = Player("ana", "Ana", "player"), Player("ben", "Ben", "player")
+    saga.players = [ana, ben]
+    tonight = Session(
+        "tonight", castings=[Casting("ana", ana_plays), Casting("ben", ben_plays)]
+    )
+    saga.sessions.append(tonight)
+    chronicle.begin(saga, tonight, by=viewing.HOST)
+    return ana
+
+
+def _entered_by(saga: Saga, player: Player, command: Command, values: Any) -> Any:
+    viewing.use(viewing.Viewer(viewing.PLAYER, player))
+    try:
+        values = {**values, table_rolls.VISIBILITY: chronicle.PUBLIC}
+        return drive(_form(command), _entering(values))
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_a_player_types_no_dice_for_a_captain_another_plays() -> None:
+    """Ship Combat throws both captains' dice (C&G p. 86): Ana, who plays
+    Bjorn, may not type the Hansa's captain's, whom Ben plays."""
+    saga = _ships_saga()
+    saga.characters.append(Character(id="gerd", name="Gerd", type="companion"))
+    hansa = saga.covenants[1].possessions[0]
+    assert hansa.ship is not None
+    hansa.ship.captain_id = "gerd"
+    ana = _at_a_session(saga, "bjorn", "gerd")
+    command, values = _ram(saga)
+    outcome = _entered_by(saga, ana, command, values)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+
+
+def test_a_player_types_no_dice_for_a_beast_another_plays() -> None:
+    """A feared task asks the beast's Loyalty test (DE p. 386): Ana, who
+    plays Ulf, may not type the die of Brag, whom Ben plays."""
+    saga = _beast_saga()
+    ana = _at_a_session(saga, "u", "h")
+    command, values = _command_beast(saga)
+    outcome = _entered_by(saga, ana, command, {**values, "commander": "u"})
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+
+
+@pytest.mark.parametrize("opened", [_stress_check, _ram])
+def test_a_ship_entered_is_marked_in_the_covenants_diary(
+    opened: Callable[[Saga], Any],
+) -> None:
+    """Her Diary line gives the totals the dice made, so it carries the mark."""
+    saga = _ships_saga()
+    command, values = opened(saga)
+    drive(_form(command), _entering(values))
+    assert saga.covenants[0].diary[-1].details.endswith(MARK)
+
+
+def test_a_hunt_with_hounds_draws_on_no_hawker() -> None:
+    """A hawker left in the form from a change of mind throws no die in a
+    hunt with hounds, so one deleted meanwhile doesn't end it as gone."""
+    saga = _hunting_saga()
+    saga.characters.append(Character(id="falk", name="Falk", type="grog"))
+    command, values = _hunt_on_manor(saga)
+    falk = saga.characters[-1]
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        keys = [f.key for f in question.fields()]
+        if "face" in keys:
+            if falk in saga.characters:
+                saga.characters.remove(falk)
+            return dict.fromkeys(keys, FACE)
+        return {**values, "hawker": "falk", "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" not in " ".join(outcome.end)
+
+
+def test_a_case_judged_while_the_dice_are_entered_is_not_judged_again() -> None:
+    """Another Court Roll on the same case finished first: the entered one
+    leaves its verdict alone (C&G p. 29)."""
+    saga = _court_saga()
+    case = town_court.cases(saga.neighbours[0])[0]
+    command, values = _court_roll(saga)
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        keys = [f.key for f in question.fields()]
+        if "face" in keys:
+            case.update(verdict="guilty", roll="Decided elsewhere.")
+            return dict.fromkeys(keys, FACE)
+        return {**values, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert case["verdict"] == "guilty" and case["roll"] == "Decided elsewhere."
+
+
 def test_a_hedge_casting_with_no_die_asks_none_and_is_unmarked() -> None:
     """A ba'al shem's minor amulet rolls no die (Realms of Power: The
     Divine): I'll roll it has nothing to ask, and nothing is marked as

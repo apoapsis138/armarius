@@ -1198,8 +1198,9 @@ price for them in pence, and the customer.
   less, at most 50% either way. A botch sells for next to nothing.
 
 The app rolls the die. While the saga allows entered dice, **Dice**
-offers I'll roll it, at a Session too, which asks for each die in turn,
-the customer's too (see [Who rolls the dice](help:entered-dice)).
+offers I'll roll it, at a Session too, which asks for the seller's die
+(see [Who rolls the dice](help:entered-dice)). An important customer's
+roll is still typed whole in **The customer's roll**.
 Superior and excellent goods aren't priced by the guild, so give a higher
 standard price for them. The sale is written in the Diary, and the purse
 on Personal Gear isn't changed. This is apart from the Goods catalog's

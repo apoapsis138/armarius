@@ -659,6 +659,7 @@ def _fly(
         loyal=_int(values.get("loyal")),
         trained=bool(values.get("trained")),
         saga=ground.saga,
+        hawker=who,
     )
     lines.append(f"{who} flies the {bird.name.lower()} at a {prey.name.lower()}.")
     lines += flown.lines
@@ -786,10 +787,21 @@ def _ground_on(ground: Ground, on: Saga) -> Ground:
     return Ground(on, holder, manor, covenant)
 
 
-def _party(values: dict[str, Any]) -> list[str]:
-    """The ids of every character the roll draws dice for."""
-    hawker = [values["hawker"]] if values.get("hawker") else []
-    return [*(values.get("hunters") or []), *(values.get("huntsmen") or []), *hawker]
+def _party(ground: Ground) -> Callable[[dict[str, Any]], list[str]]:
+    """The ids of every character the hunt draws dice for: the hunters and
+    huntsmen, and the hawker when hawking or seeking a spot on the road,
+    the only rolls a hawker's dice go to."""
+
+    def named(values: dict[str, Any]) -> list[str]:
+        flies = _hawking(values) or ground.on_journey
+        hawker = [values["hawker"]] if flies and values.get("hawker") else []
+        return [
+            *(values.get("hunters") or []),
+            *(values.get("huntsmen") or []),
+            *hawker,
+        ]
+
+    return named
 
 
 def _all_here(on: Saga, ids: list[str]) -> None:
@@ -819,7 +831,7 @@ def _rolled(
 def _hunt_form(ground: Ground, rng: random.Random | None) -> Form:
     def make(here: Ground, source: random.Random) -> Form:
         def apply(values: dict[str, Any]) -> list[str]:
-            _all_here(here.saga, _party(values))
+            _all_here(here.saga, _party(here)(values))
             return hunt(here, values, source)
 
         return Form(
@@ -833,7 +845,7 @@ def _hunt_form(ground: Ground, rng: random.Random | None) -> Form:
             inspector="The Hunt",
         )
 
-    return _rolled(ground, make, rng, _party)
+    return _rolled(ground, make, rng, _party(ground))
 
 
 def hunt_on_manor(
@@ -992,6 +1004,11 @@ def seek(
     return notes(f"{who.name}: {text}")
 
 
+def _asked(values: dict[str, Any]) -> list[str]:
+    """The one Area Lore asks, whose die it throws."""
+    return [values["who"]] if values.get("who") else []
+
+
 def _lore_form(ground: Ground, rng: random.Random | None) -> Form:
     def make(here: Ground, source: random.Random) -> Form:
         def apply(values: dict[str, Any]) -> list[str]:
@@ -1010,10 +1027,6 @@ def _lore_form(ground: Ground, rng: random.Random | None) -> Form:
         )
 
     return _rolled(ground, make, rng, _asked)
-
-
-def _asked(values: dict[str, Any]) -> list[str]:
-    return [values["who"]] if values.get("who") else []
 
 
 def area_lore_on_manor(

@@ -622,7 +622,11 @@ def _keep_up(
 
 
 def _relay(
-    relay: Sequence[Huntsman], evasion: int, rng: random.Random, saga: Saga | None
+    relay: Sequence[Huntsman],
+    evasion: int,
+    rng: random.Random,
+    saga: Saga | None,
+    round_: int,
 ) -> tuple[bool, bool]:
     """The relay's round: whether fresh dogs join the pack, and whether a
     huntsman's Area Lore cuts the Terrain Bonus (once a round at most)."""
@@ -634,7 +638,7 @@ def _relay(
             evasion,
             saga,
             stress=True,
-            label=f"{man.name} places the relay",
+            label=f"Hour {round_}: {man.name} places the relay",
         )
         if not placed.succeeded:
             continue
@@ -646,14 +650,18 @@ def _relay(
                 evasion,
                 saga,
                 stress=True,
-                label=f"{man.name} cuts the ground",
+                label=f"Hour {round_}: {man.name} cuts the ground for the relay",
             )
             cut = bool(ground.succeeded)
     return fresh, cut
 
 
 def _saddle_sore(
-    done: Chase, riding: Sequence[Hunter], rng: random.Random, saga: Saga | None
+    done: Chase,
+    riding: Sequence[Hunter],
+    rng: random.Random,
+    saga: Saga | None,
+    round_: int,
 ) -> None:
     """Every third round, each hunter riding keeps his strength or loses a
     Long-Term Fatigue level."""
@@ -664,17 +672,24 @@ def _saddle_sore(
             RIDE_STAMINA_EASE,
             saga,
             stress=False,
-            label=f"{hunter.name} keeps their strength",
+            label=f"Hour {round_}: {hunter.name} keeps their strength",
         )
         if not held.succeeded:
             done.long_term[hunter.name] = done.long_term.get(hunter.name, 0) + 1
 
 
-def _tires(tiring: int, rng: random.Random, saga: Saga | None, who: str) -> bool:
+def _tires(
+    tiring: int, rng: random.Random, saga: Saga | None, who: str, round_: int
+) -> bool:
     """Whether a beast (`who`, "the hounds") loses a Fatigue level this
     round."""
     return not _roll(
-        rng, tiring, TIRING_EASE, saga, stress=False, label=f"Do {who} tire?"
+        rng,
+        tiring,
+        TIRING_EASE,
+        saga,
+        stress=False,
+        label=f"Hour {round_}: do {who} tire?",
     ).succeeded
 
 
@@ -733,7 +748,7 @@ def chase(
             stress=True,
             label=f"Hour {round_}: the {quarry.name.lower()}'s Evasion",
         ).total
-        fresh, relay_cut = _relay(relay, evasion, rng, saga)
+        fresh, relay_cut = _relay(relay, evasion, rng, saga, round_)
         hunters_cut = any(
             _roll(
                 rng,
@@ -741,7 +756,7 @@ def chase(
                 evasion,
                 saga,
                 stress=True,
-                label=f"{h.name} cuts the ground",
+                label=f"Hour {round_}: {h.name} cuts the ground riding",
             ).succeeded
             for h in riding
         )
@@ -763,11 +778,15 @@ def chase(
             + "."
         )
         hounds_lost = (
-            0 if fresh else hounds_lost + _tires(hound.tiring, rng, saga, "the hounds")
+            0
+            if fresh
+            else hounds_lost + _tires(hound.tiring, rng, saga, "the hounds", round_)
         )
-        prey_lost += _tires(quarry.tiring, rng, saga, f"the {quarry.name.lower()}")
+        prey_lost += _tires(
+            quarry.tiring, rng, saga, f"the {quarry.name.lower()}", round_
+        )
         if round_ % RIDE_STAMINA_EVERY == 0:
-            _saddle_sore(done, riding, rng, saga)
+            _saddle_sore(done, riding, rng, saga, round_)
         # Four rounds won is the book's ending; a prey spent past its last
         # Fatigue level is the app's gap-fill for a case the book leaves open.
         done.cornered = done.hounds_won >= ROUNDS_TO_WIN or spent(
@@ -979,6 +998,7 @@ def hawk(
     loyal: int = 0,
     trained: bool = False,
     saga: Saga | None = None,
+    hawker: str = "The hawker",
 ) -> Hawking:
     """Fly the bird at the prey: the hawker's roll (a simple die: the book
     names none) on p. 58's table, then the bird's strikes. At 21+ it goes
@@ -990,7 +1010,7 @@ def hawk(
         None,
         saga,
         stress=False,
-        label="The hawker's Presence + Animal Handling",
+        label=f"{hawker}'s Presence + Animal Handling",
     )
     done = Hawking(total=roll.total)
     done.result = flight(roll.total)

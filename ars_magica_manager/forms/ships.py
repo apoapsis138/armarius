@@ -476,7 +476,7 @@ def stress_check(
         )
 
     def build(on: Saga, source: random.Random) -> Form:
-        home, aboard = _found(saga, on, covenant, record)
+        home, aboard = _held_on(saga, on, covenant, record)
         return Form(
             f"{STRESS_TITLE}: {escape(aboard.name)}",
             lambda: stress_fields(rules.ship_of(aboard)),
@@ -487,10 +487,20 @@ def stress_check(
             inspector="Weathering It",
         )
 
-    return table_rolls.rolled(saga, build, rng=rng, where=record.name)
+    return table_rolls.rolled(
+        saga,
+        build,
+        rng=rng,
+        where=record.name,
+        also=lambda _values: [_captain_id(record)],
+    )
 
 
-def _found(
+def _captain_id(record: Possession) -> str:
+    return rules.ship_of(record).captain_id or ""
+
+
+def _held_on(
     saga: Saga, on: Saga, covenant: Covenant, record: Possession
 ) -> tuple[Covenant, Possession]:
     """The covenant and its ship as `on` holds them (the trial's copy, or
@@ -531,6 +541,7 @@ def roll_stress(
     text = f"{event}: {outcome} ({left} left)."
     if rules.wrecked(ship):
         text += " She is wrecked, and any enchantment in her is lost."
+    text = table_rolls.marked(text)
     diaries.write(
         saga.current_year,
         saga.current_season,
@@ -783,7 +794,7 @@ def ship_combat(
         )
 
     def build(on: Saga, source: random.Random) -> Form:
-        home, aboard = _found(saga, on, covenant, record)
+        home, aboard = _held_on(saga, on, covenant, record)
         return Form(
             f"{COMBAT_TITLE}: {escape(aboard.name)}",
             lambda: combat_fields(on, aboard),
@@ -795,7 +806,15 @@ def ship_combat(
             inspector="The Chase",
         )
 
-    return table_rolls.rolled(saga, build, rng=rng, where=record.name)
+    def captains(values: dict[str, Any]) -> list[str]:
+        """Both captains' dice are thrown: ours, and theirs when she is a
+        ship of the saga's."""
+        found = (
+            None if _typed(values) else _their_ship(saga, values.get("theirs") or "")
+        )
+        return [_captain_id(record), *([_captain_id(found[1])] if found else [])]
+
+    return table_rolls.rolled(saga, build, rng=rng, where=record.name, also=captains)
 
 
 def _total(base: int, die: dice.DieResult) -> int:
@@ -881,7 +900,7 @@ def roll_combat(
                 else ""
             )
         )
-    text = f"{rolled}. " + " ".join(lines)
+    text = table_rolls.marked(f"{rolled}. " + " ".join(lines))
     diaries.write(
         saga.current_year,
         saga.current_season,

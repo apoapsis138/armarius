@@ -709,6 +709,11 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   **Bargain with a Lord** and **Bind an Item**; **Certamen**, every die of
   the duel; and **Roll** on **Craft by Magic**, **Cast in a Lacuna** and
   **Ars Goetia**
+- **Command the Beast**, **Open a Tunnel**, **Sell Finished Goods**, the
+  **Disguise Roll**, **Turbulence** and a town's **Court Roll**
+- a ship's **Stress Check** and **Ship Combat**, both captains' dice
+- **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
+  the road
 
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a
 window named for whose roll it is ("Bero's Defence"). Type the face your

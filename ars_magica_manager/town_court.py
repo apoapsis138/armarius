@@ -286,6 +286,13 @@ def court_name(case: CourtCase) -> str:
     return "town court" if court.casefold() == "town" else f"{court} court"
 
 
+def _judged_already(case: CourtCase) -> str:
+    return (
+        f"{escape(case['accused'])} was found {case.get('verdict', '').lower()} already: "
+        "edit the case to clear its verdict and hear it again."
+    )
+
+
 def court_roll(
     saga: Saga, neighbour: Neighbour, index: int, rng: random.Random | None = None
 ) -> Command:
@@ -296,17 +303,15 @@ def court_roll(
         return Refuse("Court Roll", "Choose a case first.")
     case = listed[index]
     if case.get("verdict"):
-        return Refuse(
-            "Court Roll",
-            f"{escape(case['accused'])} was found {case.get('verdict', '').lower()} already: "
-            "edit the case to clear its verdict and hear it again.",
-        )
+        return Refuse("Court Roll", _judged_already(case))
 
     def build(on: Saga, source: random.Random) -> Form:
         town = on.neighbours[entering.place(saga.neighbours, neighbour)]
         heard = cases(town)[entering.place(cases(neighbour), case)]
 
         def apply(values: dict[str, Any]) -> list[str]:
+            if heard.get("verdict"):  # judged while the dice were entered
+                return notes(_judged_already(heard))
             if values.get("arguer"):
                 entering.found(on.character(values["arguer"]))
             p = plea(on, values)
