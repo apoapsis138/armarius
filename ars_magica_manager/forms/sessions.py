@@ -23,16 +23,28 @@ from .. import (
     cast_sheet,
     chronicle,
     host_table,
+    hosting,
     recap,
     scene_play,
     story_aftermath,
+    table_rules,
     viewing,
     virtual_tabletop,
     what_changed,
 )
 from .. import players as pl
 from .. import sessions as ss
-from ..commands import Act, Confirm, Form, Go, Refuse, SectionOps, confirm_delete, notes
+from ..commands import (
+    Act,
+    Answer,
+    Confirm,
+    Form,
+    Go,
+    Refuse,
+    SectionOps,
+    confirm_delete,
+    notes,
+)
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Casting, Character, Player, Saga, Session
@@ -428,13 +440,52 @@ def begin_session(saga: Saga, session: Session) -> Confirm | Refuse:
     def apply() -> None:
         chronicle.begin(saga, session, by=chronicle.here())
 
+    table, host_now = _who_is_at_table(saga, session)
     return Confirm(
         f"Begin the Session of {escape(ss.when(session))}? Its Chronicle opens, "
-        "and everyone at it sees what is rolled.",
+        f"and everyone at it sees what is rolled.{table}",
         apply,
         yes_label="Begin",
         title="Begin Session",
+        others=host_now,
     )
+
+
+#: Begin Session's word while the saga isn't hosted and a Player coming has
+#: a Remote seat: their seat can't connect until it is.
+NOT_HOSTED_NOTE = (
+    "The saga isn't hosted, so no Remote seat can connect. Host now hosts it "
+    "for Remote seats, as Host for Players does. Begin anyway, and they join "
+    "once it is hosted."
+)
+#: The same, while this copy hosts another saga, which one copy can't
+#: do beside this one.
+OTHER_HOSTED_NOTE = (
+    "The saga isn't hosted (another saga is hosted), so no Remote seat can "
+    "connect. Stop Hosting that one first to host this one."
+)
+
+
+def _who_is_at_table(saga: Saga, session: Session) -> tuple[str, tuple[Answer, ...]]:
+    """Begin Session's list of each Player coming and how they are at the
+    table (table_rules.at_the_table), with Host now while the saga isn't
+    hosted and one of them has a Remote seat: a warning, never a refusal.
+    Nothing for a solo saga, or with no one coming."""
+    if session.solo or ss.is_solo(saga) or not table_rules.here_tonight(saga, session):
+        return "", ()
+    # start-up: the Remote seats desk loads the keychain and crypto libraries.
+    from .remote_seats import SeatsDesk
+
+    desk = SeatsDesk(saga)
+    rows = table_rules.at_the_table(saga, session, desk.seated(), desk.connected())
+    lines = "\n".join(f"{escape(name)}: {how}" for name, how in rows)
+    text = f"\n\nAt the table:\n{lines}"
+    has_seat = any(how != table_rules.AtTable.NO_SEAT for _name, how in rows)
+    if desk.hosting_remotely() or not has_seat:
+        return text, ()
+    if hosting.HOST.running:
+        return f"{text}\n\n{OTHER_HOSTED_NOTE}", ()
+    return f"{text}\n\n{NOT_HOSTED_NOTE}", (Answer("Host now", desk.host_form),)
 
 
 def end_session(saga: Saga, session: Session) -> Confirm | Refuse:

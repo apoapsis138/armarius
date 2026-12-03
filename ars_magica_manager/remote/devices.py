@@ -314,6 +314,17 @@ class DeviceBook(SharedFile):
                 self._devices.values(), key=lambda d: (bool(d.ended), -d.last_seen)
             )
 
+    def seated_players(self) -> set[str]:
+        """The players, by id, with a device that may still sign in (not
+        ended, not idle too long). It only reads: an idle one is ended
+        where a sign-in or the Seats list meets it."""
+        with self._fresh():
+            return {
+                d.player_id
+                for d in self._devices.values()
+                if not d.ended and not self._expired(d)
+            }
+
     def expires_at(self, device: Device) -> float:
         """When `device` stops working if it goes on unused (clock time)."""
         with self._fresh():
