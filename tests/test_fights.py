@@ -394,3 +394,61 @@ def test_greek_fire_splashes_round_a_shield_into_soak():
     naffatun.inventory[0].gear_id = "weapon_long_bow"
     chances = rules.odds(saga, fight, every["naffatun"], every["sailor"], rules.ATTACK)
     assert (chances.total("defence"), len(chances.soak)) == (2, 1)
+
+
+def test_greek_fire_splashes_round_a_shield_specialty_too():
+    """A Single Weapon specialty that names the shield goes with the
+    shield's Defence when Greek Fire splashes round it (The Sundered Eagle
+    p. 47; DE p. 171)."""
+    naffatun = Character(
+        id="n",
+        name="Naffatun",
+        type="grog",
+        abilities=[Ability("Profession: Naffatun", xp=ability_xp(3))],
+        inventory=[
+            Possession(
+                id="siphon",
+                kind="weapon",
+                name="Siphon",
+                gear_id="weapon_greek_fire_siphon",
+                weapon_attack=4,
+                weapon_damage=10,
+            )
+        ],
+    )
+    sword = Possession(
+        id="sword",
+        kind="weapon",
+        name="Short Sword",
+        gear_id="weapon_short_sword",
+        weapon_attack=3,
+        weapon_defense=1,
+        weapon_damage=5,
+    )
+    shield = Possession(
+        id="shield",
+        kind="weapon",
+        name="Round Shield",
+        gear_id="weapon_round_shield",
+        weapon_defense=2,
+    )
+    sailor = Character(
+        id="t",
+        name="Sailor",
+        type="grog",
+        abilities=[
+            Ability("Single Weapon", xp=ability_xp(3), specialty="round shield")
+        ],
+        inventory=[sword, shield],
+    )
+    fight = fight_of(
+        [Combatant("Naffatun", "character", "n", id="naffatun")],
+        [Combatant("Sailor", "character", "t", id="sailor")],
+    )
+    saga = saga_with(fight, characters=[naffatun, sailor])
+    every = rules.units(saga, fight)
+    # Against missiles: Single Weapon 3 + the shield's 2 + the specialty.
+    assert every["sailor"].vanguard.figures().missile_defence == 3 + 2 + 1
+    chances = rules.odds(saga, fight, every["naffatun"], every["sailor"], rules.ATTACK)
+    assert chances.total("defence") == 3
+    assert [t.amount for t in chances.soak] == [0, 2]

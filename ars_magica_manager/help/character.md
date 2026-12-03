@@ -3921,11 +3921,14 @@ and the character's Soak, worked out from the weapon and the character (DE
 Chapter 11: Obstacles). A weapon typed in by hand rather than chosen from
 the catalog counts no Combat Ability.
 
-**Shields.** A Single Weapon weapon is fought with the best shield the
+**Shields.** A weapon of Single Weapon is fought with the best shield the
 character carries, and the two add together (DE pp. 171, 393). The totals
-name the shield. No other weapon takes one: not a Great Weapon, a bow, a
-thrown weapon, or a Brawl weapon such as a dagger, Fist, Kick or Dodge.
-The weapon's and the shield's minimum Strength are checked separately (DE
+name the shield. No other weapon takes one: not a Great Weapon, a bow or
+crossbow, a thrown weapon, a Greek Fire siphon, or a Brawl weapon such as
+a dagger, Fist, Kick or Dodge. A weapon typed in by hand keeps the
+shield, since the app doesn't know its Ability. The best shield is the one
+with the most Defence, counting the 1 a specialty naming it adds. The
+weapon's and the shield's minimum Strength are checked separately (DE
 p. 400). **Defence against missiles** counts the Combat Ability and the
 carried shield only, not the weapon (DE p. 395), whatever the weapon.
 
@@ -4023,8 +4026,10 @@ A Brawl specialty may also be worded the book's way: "dodge" or "dodging"
 for Dodge, "kick" or "kicking" for Kick, and "fist", "punch" or
 "punching" for Fist. A Single Weapon specialty that names a shield, such
 as "heater shield", counts with any weapon fought with that shield, and on
-Defence against missiles while it is carried (DE p. 171). A specialty adds
-its 1 once, even when it names both. Virtues and Flaws count too, and a **Counted** line names each:
+Defence against missiles while it is carried (DE p. 171). Greek Fire
+splashes round the shield, so its specialty goes with it there. A
+specialty adds its 1 once, even when it names both. Virtues and Flaws
+count too, and a **Counted** line names each:
 
 - Lame: -1 to Initiative, Attack and Defence, -3 Dodging
 - Missing Eye: -1 to a melee Attack, -3 with a missile

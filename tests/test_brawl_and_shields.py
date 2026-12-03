@@ -101,9 +101,44 @@ def test_defence_against_missiles_still_counts_the_carried_shield():
     assert missiles is not None and int(missiles.total) == 2 + 4 + 1 + 3
 
 
-def test_a_great_weapon_still_takes_no_shield():
+def test_only_a_single_weapon_is_fought_with_the_shield():
     fighter = _grog(Ability("Great Weapon", xp=ability_xp(4)))
     assert combat.combat_totals(fighter, POLE_AXE).shield is None
+    for gear_id in ("weapon_long_bow", "weapon_throwing_knife", "weapon_crossbow"):
+        missile = _item(gear_id, gear_id, 0, 3, 0, 5)
+        assert combat.combat_totals(fighter, missile).shield is None, gear_id
+
+
+def test_a_weapon_typed_in_by_hand_keeps_the_shield():
+    # Its Combat Ability isn't known, so the app doesn't take the shield away.
+    heirloom = Possession(
+        id="h", kind="weapon", name="Grandfather's Sword", weapon_attack=3
+    )
+    assert combat.combat_totals(_grog(), heirloom).shield is HEATER
+
+
+def test_a_beasts_dodge_takes_the_book_wording():
+    dodge = _item("natural_dodge", "Dodge", 0, None, 0, None)
+    assert _dfn(_grog(_brawl("dodging")), dodge) == 2 + 3 + 0 + 1
+
+
+def test_the_sheet_counts_a_brawl_specialty():
+    text = sheet_text.combat_text(_grog(_brawl("dodging")), DODGE)
+    assert "Counted: Brawl specialty +1 Dfn" in text
+
+
+def test_the_shield_the_specialty_names_is_the_one_fought_with():
+    # Single Weapon (round shield): the Round Shield's +2 and the
+    # specialty's +1 beat the Heater Shield's +3 alone.
+    round_shield = _item("weapon_round_shield", "Round Shield", 0, 0, 2, 0)
+    fighter = _grog(
+        Ability("Single Weapon", xp=ability_xp(5), specialty="round shield"),
+        inventory=(AXE, HEATER, round_shield),
+    )
+    totals = combat.combat_totals(fighter, AXE)
+    assert totals.shield is round_shield
+    assert totals.attack is not None and int(totals.attack.total) == 2 + 5 + 4 + 1
+    assert int(totals.defence.total) == 2 + 5 + 0 + 2 + 1
 
 
 def test_the_grizzled_veterans_axe_and_heater_shield():
