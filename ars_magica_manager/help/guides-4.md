@@ -1113,7 +1113,7 @@ The count's army has ringed the castle, the garrison won't come out, and the tro
 3. **Describe the besiegers.** Give their miners, engines and soldiers, where each side stands at the four walls, and the experts' totals.
 4. **Link two lords.** For one lord besieging another, link **The castle in the Region** to the lord holding it and **The besieging lord** to the attacker. Leave the Garrison and the soldiers blank, and their armies fill them in. The siege then shows in both lords' Fiefs.
 5. **Play an event.** Choose **Next Siege Event**, then the besiegers' move or the garrison's sally. For an escalade or a sally, play the battlefield event out and say who won.
-6. **Watch the days pass.** The siege moves on by the castle's interval each time, and any supplies roll that comes due is made for you, each an interval after the last. Each line of the chronicle gives the day of the siege it came on. The siege's page shows every event, and the page scrolls.
+6. **Watch the days pass.** The siege moves on by the castle's interval each time, and any supplies roll that comes due is made for you, each an interval after the last. Each line of the chronicle gives the day of the siege it came on. The siege's page shows every event, and the page scrolls. While a Session is under way, the host rolls an event's dice and the roll goes to the [Chronicle](help:chronicle).
 7. **End it.** When the castle surrenders or is breached, the siege says so. If the besiegers give up, edit it and set Ended to Raised.
 
 **See also:** [A siege](help:sieges), [How to fight a battle](help:guide-battle-events)

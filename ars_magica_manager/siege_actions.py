@@ -22,12 +22,11 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from . import sieges
+from . import sieges, table_rolls
 from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import WALLS, Saga, Siege, SiegeEvent
-from .recorded_dice import recording, showing_dice
 from .rules import dice
 from .rules import siege as rules
 
@@ -185,7 +184,7 @@ def _story_fields() -> list[DialogField]:
 
 
 def supplies_story(saga: Saga, siege: Siege, rng: random.Random | None = None) -> Form:
-    rolling = recording(rng)
+    rolling = rng or table_rolls.dice()
 
     def apply(values: dict[str, Any]) -> list[str]:
         story = values.get("story") or STORY_BLOCKADE
@@ -232,14 +231,15 @@ def supplies_story(saga: Saga, siege: Siege, rng: random.Random | None = None) -
         siege.events.append(rules_event(siege, text))
         return notes(escape(text), *sieges.record_ending(saga, siege))
 
-    return showing_dice(
+    return table_rolls.form(
         Form(
             "A Supplies Story or Spell",
             _story_fields,
             apply,
             help_id=HELP_ID,
         ),
-        rolling,
+        saga,
+        typed=("die",),
     )
 
 
@@ -252,8 +252,9 @@ def rules_event(siege: Siege, text: str) -> SiegeEvent:
 
 
 def run_stockade(saga: Saga, siege: Siege, rng: random.Random | None = None) -> Form:
+    dice_ = rng or table_rolls.dice()
+
     def apply(values: dict[str, Any]) -> list[str]:
-        dice_ = rng or random.Random()
         wanted = max(1, min(MOST_INTERVALS, values.get("intervals") or 1))
         told: list[str] = []
         played = 0
@@ -270,21 +271,24 @@ def run_stockade(saga: Saga, siege: Siege, rng: random.Random | None = None) -> 
         told.insert(0, f"{played} interval(s) waited: day {siege.days}.")
         return notes(*(escape(t) for t in told), *sieges.record_ending(saga, siege))
 
-    return Form(
-        "Run the Stockade",
-        lambda: [
-            DialogField(
-                "intervals",
-                "Intervals to wait",
-                "int",
-                4,
-                hint=f"The castle's interval is {rules.interval_days(siege)} days; "
-                "each brings the supplies rolls due. It stops when the siege ends.",
-            )
-        ],
-        apply,
-        save_label="Wait",
-        help_id=HELP_ID,
+    return table_rolls.form(
+        Form(
+            "Run the Stockade",
+            lambda: [
+                DialogField(
+                    "intervals",
+                    "Intervals to wait",
+                    "int",
+                    4,
+                    hint=f"The castle's interval is {rules.interval_days(siege)} days; "
+                    "each brings the supplies rolls due. It stops when the siege ends.",
+                )
+            ],
+            apply,
+            save_label="Wait",
+            help_id=HELP_ID,
+        ),
+        saga,
     )
 
 

@@ -27,13 +27,12 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from . import armies, battles, diaries, lords
+from . import armies, battles, diaries, lords, table_rolls
 from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .dice_text import RolledOrTyped, dice_line, simple, value_of
 from .form_spec import DialogField
 from .markup import escape, plural, problem
 from .models import Battle, BattleSide, Character, Neighbour, Saga
-from .recorded_dice import recording, showing_dice
 from .rules import battle, confidence, dice
 from .rules import siege as siege_rules
 from .rules.scores import ability_level
@@ -205,7 +204,7 @@ def _ally_problem(saga: Saga, values: dict[str, Any]) -> str | None:
 
 
 def raise_allies(saga: Saga, entry: Battle, rng: random.Random | None = None) -> Form:
-    rolling = recording(rng)
+    rolling = rng or table_rolls.dice()
 
     def apply(values: dict[str, Any]) -> list[str]:
         side = _side(entry, values)
@@ -226,7 +225,11 @@ def raise_allies(saga: Saga, entry: Battle, rng: random.Random | None = None) ->
         _diary(saga, entry, side, text)
         return notes(escape(text))
 
-    return showing_dice(_allies_form(saga, entry, apply), rolling)
+    return table_rolls.form(
+        _allies_form(saga, entry, apply),
+        saga,
+        typed=("die",),
+    )
 
 
 def _allies_form(
@@ -424,7 +427,7 @@ def _deploy_fields(saga: Saga, entry: Battle) -> list[DialogField]:
 def roll_deployment(
     saga: Saga, entry: Battle, rng: random.Random | None = None
 ) -> Form:
-    rolling = recording(rng)
+    rolling = rng or table_rolls.dice()
 
     def apply(values: dict[str, Any]) -> list[str]:
         side = _side(entry, values)
@@ -441,7 +444,7 @@ def roll_deployment(
         _diary(saga, entry, side, text)
         return notes(escape(text))
 
-    return showing_dice(
+    return table_rolls.form(
         Form(
             "Roll Deployment",
             lambda: _deploy_fields(saga, entry),
@@ -449,7 +452,8 @@ def roll_deployment(
             save_label="Roll",
             help_id=HELP_ID,
         ),
-        rolling,
+        saga,
+        typed=("die",),
     )
 
 

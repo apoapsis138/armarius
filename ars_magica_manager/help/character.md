@@ -3139,6 +3139,8 @@ The panel shows both duelists' totals, and the result shows every round.
 **Take the Fatigue they lose** puts it on their sheets. The vis spent
 comes off their raw vis, and both Diaries record it.
 
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The whole duel is one roll: every round's line and the result. See [Table rolls](help:table-rolls).
+
 A magus who'd change plan mid-duel, or a duel broken by a lost
 Concentration roll, is played at the table. A magus can botch (DE p. 231),
 but the book doesn't say what that does. So a botch stops the duel there.

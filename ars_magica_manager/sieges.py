@@ -11,7 +11,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from . import armies, diaries, medallions
+from . import armies, diaries, medallions, table_rolls
 from . import entered_dice as entering
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
@@ -870,7 +870,7 @@ def next_event(
         return Refuse(
             "Next Siege Event", f"The siege has ended: {escape(siege.ended)}."
         )
-    dice = rng or random.Random()
+    dice = rng or table_rolls.dice()
 
     def event(
         on: Saga, castle: Siege, values: dict[str, Any], source: random.Random
@@ -915,13 +915,16 @@ def next_event(
             lambda source: play(values, source, True),
         )
 
-    return Form(
-        f"Next Siege Event: {escape(siege.name)}",
-        lambda: [*event_fields(siege), *entering.dice_fields(saga)],
-        apply,
-        live=lambda v: event_live(siege, v),
-        save_label="Play",
-        help_id="sieges",
+    return table_rolls.form(
+        Form(
+            f"Next Siege Event: {escape(siege.name)}",
+            lambda: [*event_fields(siege), *table_rolls.dice_choice(saga)],
+            apply,
+            live=lambda v: event_live(siege, v),
+            save_label="Play",
+            help_id="sieges",
+        ),
+        saga,
     )
 
 
