@@ -262,9 +262,9 @@ class PaintedInitial(QWidget):
 
 def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     """A passage's opening letter, `size` points high: in the display face
-    in the heading's colour, or a small illuminated letter in a House
-    theme that paints its initials so."""
-    if isinstance(liveries.look(p), families.QuarteredInitials):
+    in the heading's colour, or a small illuminated letter in a Societas
+    House's theme, whose family form paints its initials so."""
+    if isinstance(liveries.look(p), families.Societas):
         return PaintedInitial(letter, p, size)
     label = QLabel(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))

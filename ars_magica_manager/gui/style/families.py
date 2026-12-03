@@ -9,7 +9,7 @@ chapter on the House's sign between the family's rules (`tail_flank`).
 Scriptorum's own look is the base class and paints as the app always
 has. A House family (True Lineage, Mystery Cult, Societas) gives its
 Houses one form: the frame, its corners, the rules under headings, the
-headpiece, the rules flanking the sign and the heading type. A House theme is a family's subclass that adds only its
+headpiece, the rules flanking the sign, the heading type and the initials. A House theme is a family's subclass that adds only its
 texture, and is given its colours (a Palette, data in style.palettes) and
 its mark.
 
@@ -404,7 +404,7 @@ class Look:
         self, painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
     ) -> None:
         """Paint a name's initial `letter` in `font` (a passage's too, in a
-        QuarteredInitials House), its line starting at `baseline`: the
+        Societas House), its line starting at `baseline`: the
         letter filled in the heading's ink, then the edge on its outline
         (initial_edge). `letter` may be a whole word: each letter is
         filled and edged in turn, so each catches the light on its own."""
@@ -887,7 +887,11 @@ class Societas(Look):
     a row of swallow-tailed pennants in the House's livery hung from a
     cord across the headpiece, as a tourney's lists are hung, big titles
     in blackletter (Manufacturing Consent) and section headings in the
-    book face's small capitals, in the House's heading colour."""
+    book face's small capitals, in the House's heading colour. A name's
+    or passage's initial is a small illuminated letter: burnished gold on
+    a square ground quartered in the House's pigments
+    (illumination.quartered_letter), in place of the gilt-edged letter; a
+    passage opens on one too (pieces.initial_letter)."""
 
     title_family = fonts.TITLE
     always_small_caps = True
@@ -900,6 +904,14 @@ class Societas(Look):
         """The colour the `i`th pennant out from the centre is dyed: the
         livery's colours in turn."""
         return p[self.livery[i % len(self.livery)]]
+
+    def paint_initial(
+        self, painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
+    ) -> None:
+        illumination.quartered_letter(painter, letter, font, baseline, pigments(p))
+
+    def initial_advance(self, letter: str, font: QFont) -> float:
+        return illumination.quartered_advance(letter, font)
 
     def frame(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         cut = 10.0
@@ -1073,22 +1085,7 @@ class Criamon(MysteryCult):
             wrapped(painter, centre, mark)
 
 
-class QuarteredInitials(Look):
-    """A House whose name's or passage's initial is a small illuminated
-    letter: burnished gold on a square ground quartered in the House's
-    pigments (illumination.quartered_letter), in place of the gilt-edged
-    letter. A passage opens on one too (pieces.initial_letter)."""
-
-    def paint_initial(
-        self, painter: QPainter, letter: str, font: QFont, baseline: QPointF, p: Palette
-    ) -> None:
-        illumination.quartered_letter(painter, letter, font, baseline, pigments(p))
-
-    def initial_advance(self, letter: str, font: QFont) -> float:
-        return illumination.quartered_advance(letter, font)
-
-
-class Tytalus(QuarteredInitials, Societas):
+class Tytalus(Societas):
     """House Tytalus: Fudarus's storm-slate sky, or the sea-washed slate
     after the storm, the sea mist rolling over it in banks and fine rain
     driven slantwise through it: weather in the page itself, the conflict
@@ -1949,7 +1946,7 @@ def _charred(size: QSize, p: Palette, ratio: float) -> QPixmap:
     return QPixmap.fromImage(image)
 
 
-class Flambeau(QuarteredInitials, Societas):
+class Flambeau(Societas):
     """House Flambeau: a page that has been through the fire, scorched in
     soft dark blots with the heat still in it: a dull ember glow under the
     scorch and a few live embers caught in its grain; by day, pale
