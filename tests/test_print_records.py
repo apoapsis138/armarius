@@ -20,6 +20,7 @@ from ars_magica_manager.models import (
     Saga,
     Secret,
 )
+from ars_magica_manager.style.palettes import Palette, in_brightness
 from ars_magica_manager.tables import Table as CoreTable
 from ars_magica_manager.viewing import STORYGUIDE_VIEWER, TABLE_VIEWER, UNKNOWN
 
@@ -298,27 +299,35 @@ def test_each_prints_in_its_houses_colours_or_scriptorum():
     assert pr.theme_for(saga, magus, "No Such Theme") == "Scriptorum"
 
 
+def _palette_printed(theme: str, textured: bool, dark: bool) -> Palette:
+    """The palette a sheet in `theme` prints in, as print_sheet asks it."""
+    options = pl.PrintOptions(textured=textured, dark=dark)
+    return in_brightness(theme, options.prints_dark)
+
+
 def test_on_the_themes_paper_a_sheet_prints_in_the_brightness_passed():
-    assert pr.printed_palette("Scriptorum", textured=True, dark=True).name == (
-        "Scriptorum Dark"
+    assert (
+        _palette_printed("Scriptorum", textured=True, dark=True).name
+        == "Scriptorum Dark"
     )
-    assert pr.printed_palette("Scriptorum", textured=True, dark=False).name == (
-        "Scriptorum"
+    assert (
+        _palette_printed("Scriptorum", textured=True, dark=False).name == "Scriptorum"
     )
-    assert pr.printed_palette("Criamon", textured=True, dark=True).name == "Criamon"
+    assert _palette_printed("Criamon", textured=True, dark=True).name == "Criamon"
 
 
 def test_on_plain_white_a_sheet_prints_in_its_themes_light_palette():
     for dark in (False, True):
-        assert pr.printed_palette("Scriptorum", textured=False, dark=dark).name == (
-            "Scriptorum"
+        assert (
+            _palette_printed("Scriptorum", textured=False, dark=dark).name
+            == "Scriptorum"
         )
-        assert pr.printed_palette("Bonisagus", textured=False, dark=dark).name == (
-            "Bonisagus"
+        assert (
+            _palette_printed("Bonisagus", textured=False, dark=dark).name == "Bonisagus"
         )
         # Every theme's light palette, never pale ink on white.
         for theme in pr.THEME_NAMES:
-            assert not pr.printed_palette(theme, textured=False, dark=dark).dark
+            assert not _palette_printed(theme, textured=False, dark=dark).dark
 
 
 def test_on_plain_white_a_dark_house_prints_in_its_own_light_half():
@@ -329,10 +338,10 @@ def test_on_plain_white_a_dark_house_prints_in_its_own_light_half():
     assert len(dark_houses) == 7
     for house in dark_houses:
         for dark in (False, True):
-            printed = pr.printed_palette(house, textured=False, dark=dark)
+            printed = _palette_printed(house, textured=False, dark=dark)
             assert printed.name == f"{house} Light"
-        assert pr.printed_palette(house, textured=True, dark=False).name == (
-            f"{house} Light"
+        assert (
+            _palette_printed(house, textured=True, dark=False).name == f"{house} Light"
         )
 
 

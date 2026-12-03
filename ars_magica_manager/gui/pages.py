@@ -1231,7 +1231,7 @@ def _print_troupe_line(
         edit_button(
             "Print the Troupe",
             p,
-            lambda: run(print_troupe(saga)),
+            lambda: run(print_troupe(saga, lambda: p.dark)),
             menu_icons.get("print", "export"),
         )
     )

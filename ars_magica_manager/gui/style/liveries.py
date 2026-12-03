@@ -73,7 +73,7 @@ class Theme:
         palette, the one named as the theme (Scriptorum's is light)."""
         found = theme_named(self.name)
         assert found is not None, f"{self.name} has no palette of its name"
-        return found[1]
+        return found.dark
 
     def palette_for(self, dark: bool, in_creation: bool = False) -> Palette:
         """Its palette, light or `dark`, for a record In Play or (with
@@ -89,16 +89,6 @@ class Theme:
             for dark in (False, True)
             for drafting in (False, True)
         )
-
-    @property
-    def palette(self) -> Palette:
-        """Its palette In Play in its own mood's brightness."""
-        return self.palette_for(self.own_dark)
-
-    @property
-    def drafting(self) -> Palette:
-        """Its drafting twin in its own mood's brightness."""
-        return self.palette_for(self.own_dark, in_creation=True)
 
     @property
     def mark(self) -> Path | None:

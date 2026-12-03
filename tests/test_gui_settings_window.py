@@ -8,6 +8,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+import shiboken6
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent, QPixmap
 from PySide6.QtTest import QTest
@@ -112,6 +113,10 @@ def test_the_light_or_dark_switch_is_one_tab_stop_the_arrows_flip() -> None:
     window.show()
     switch = window.brightness
     assert switch.accessibleName() == "Light or dark"
+    # The container never takes the keyboard, so each pill names the
+    # switch itself: read as "Light or dark: Light, checked".
+    assert switch.light_button.accessibleName() == "Light or dark: Light"
+    assert switch.dark_button.accessibleName() == "Light or dark: Dark"
     assert switch.light_button.isChecked() and not switch.dark_button.isChecked()
     assert switch.group.exclusive()
     # Right of the theme box, on its row.
@@ -222,11 +227,33 @@ def test_clicking_light_and_dark_redraws_the_app_and_remembers_it() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_settings_window_drawn_again_lets_the_old_one_go() -> None:
+    """Each flip or theme change draws the window again; the one it
+    replaces is deleted, not kept hidden, so none pile up."""
+    window = MainWindow(saga_ids=[])
+    window.open_settings()
+    first = window._settings
+    assert first is not None
+    first.brightness.dark_button.click()
+    second = window._settings
+    assert second is not None and second is not first
+    second.pick(TREMERE.name)
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(first) and not shiboken6.isValid(second)
+    shown = window._settings
+    assert shown is not None and shiboken6.isValid(shown) and shown.isVisible()
+    shown.close()
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
 def test_the_switch_leaves_a_modified_or_held_arrow_alone() -> None:
     chosen: list[tuple[str, bool]] = []
     window = SettingsWindow(SCRIPTORUM, THEMES[0], lambda *p: chosen.append(p))
     window.show()
-    light = window.brightness.light_button
+    switch = window.brightness
+    light = switch.light_button
+    light.setFocus()
     QTest.keyClick(light, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
     QTest.keyClick(light, Qt.Key.Key_Right, Qt.KeyboardModifier.ControlModifier)
     held = QKeyEvent(
@@ -237,7 +264,12 @@ def test_the_switch_leaves_a_modified_or_held_arrow_alone() -> None:
         autorep=True,
     )
     QApplication.sendEvent(light, held)
-    assert chosen == [] and light.isChecked()
+    # Up and Down are not the switch's either (the button's own arrow
+    # handling would move to the other pill and choose it).
+    QTest.keyClick(light, Qt.Key.Key_Down)
+    QTest.keyClick(light, Qt.Key.Key_Up)
+    assert chosen == [] and light.isChecked() and not switch.dark_button.isChecked()
+    assert not switch.chosen_dark()
     window.close()
 
 

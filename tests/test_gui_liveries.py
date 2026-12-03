@@ -79,8 +79,7 @@ def test_a_houses_heading_and_accent_stand_apart_in_lightness() -> None:
     close = []
     for theme in liveries.THEMES[1:]:
         for p in theme.palettes:
-            own = p is theme.palette or p is theme.drafting
-            if own and theme.name in CLOSER_IN_OWN_MOOD:
+            if p.dark == theme.own_dark and theme.name in CLOSER_IN_OWN_MOOD:
                 continue
             gap = abs(_l_star(p["heading"]) - _l_star(p["accent"]))
             if gap < LIGHTNESS_APART:
@@ -189,7 +188,7 @@ def test_a_light_half_gilds_paints_and_opens_as_its_house_does(house: str) -> No
     set for both brightnesses."""
     theme = liveries.named(house)
     assert theme is not None
-    own = theme.palette
+    own = theme.palette_for(theme.own_dark)
     for p in theme.palettes:
         assert pal.metal(p) == pal.metal(own), p.name
         assert pal.pigments(p) == pal.pigments(own), p.name
@@ -317,6 +316,47 @@ def test_flambeau_by_day_draws_its_char_once_per_page_size(
     assert len(made) == 1
 
 
+@pytest.mark.usefixtures("app")
+def test_flambeau_keeps_each_pages_char_as_pages_of_other_sizes_paint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The main window, Settings and a dialog are each their own size: one
+    painting does not throw away another's char, and only a few are kept."""
+    look = families.Flambeau(None)
+    light = pal.in_brightness("Flambeau", False)
+    _edges(look, light, 300, 200)
+    _edges(look, light, 420, 260)
+    made: list[object] = []
+    real = families.QRadialGradient
+    monkeypatch.setattr(
+        families, "QRadialGradient", lambda *a: made.append(a) or real(*a)
+    )
+    _edges(look, light, 300, 200)
+    _edges(look, light, 420, 260)
+    assert len(made) == 2  # the base shade, once per paint
+    monkeypatch.setattr(families, "QRadialGradient", real)
+    for width in range(100, 100 + 4 * families.CHARS_KEPT, 4):
+        _edges(look, light, width, 120)
+    assert len(look._char) <= families.CHARS_KEPT
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_chars_a_high_density_page_at_its_own_pixels() -> None:
+    """On a screen at twice the density the char is drawn at twice the
+    pixels, not drawn small and stretched."""
+    look = families.Flambeau(None)
+    light = pal.in_brightness("Flambeau", False)
+    image = QImage(600, 400, QImage.Format.Format_RGB32)
+    image.setDevicePixelRatio(2.0)
+    image.fill(QColor(light["background"]))
+    painter = QPainter(image)
+    look.paint_edges(painter, QRectF(0, 0, 300, 200), light)
+    painter.end()
+    [drawn] = look._char.values()
+    assert drawn.devicePixelRatio() == 2.0
+    assert (drawn.width(), drawn.height()) == (600, 400)
+
+
 class _Blots(families.Bonisagus):
     """A House whose texture would bury the text: ink blots everywhere."""
 
@@ -371,12 +411,13 @@ def test_the_registry_lists_one_scriptorum_first_and_every_house_by_family() -> 
     for theme in liveries.THEMES[1:]:
         assert theme.group in liveries.GROUPS[1:]
         assert theme.mark is not None and theme.mark.exists()
-        assert theme.palette in pal.HOUSES
-        # Its own palette is the one its mood was designed in.
-        assert theme.own_dark == theme.palette.dark
+        # Its own palette, named as the theme, is the one its mood was
+        # designed in.
+        own = theme.palette_for(theme.own_dark)
+        assert own in pal.HOUSES and own.name == theme.name
     bonisagus = liveries.named("Bonisagus")
     assert bonisagus is not None and bonisagus.group == liveries.TRUE_LINEAGES
-    assert not bonisagus.palette.dark
+    assert not bonisagus.own_dark
     assert liveries.named("Nobody") is None
 
 
@@ -510,16 +551,17 @@ def test_mercere_closes_a_chapter_on_its_mark_in_the_cap_coin_and_triangle() -> 
     # Drawn at twice the size, as on a high-density screen, so the coin's
     # few pixels are whole.
     image = QImage(240, 120, QImage.Format.Format_ARGB32)
-    image.fill(QColor(theme.palette["background"]))
+    own = theme.palette_for(theme.own_dark)
+    image.fill(QColor(own["background"]))
     painter = QPainter(image)
     painter.translate(-120, 0)
     painter.scale(2, 2)
-    theme.look.tailpiece(painter, 240, theme.palette)
+    theme.look.tailpiece(painter, 240, own)
     painter.end()
     seen = {image.pixelColor(x, y).name() for x in range(240) for y in range(120)}
     assert any(_near(c, pal.MERCERE_COIN) for c in seen)
     assert any(_near(c, pal.MERCERE_POTSHERD) for c in seen)
-    assert any(_near(c, theme.palette["heading"]) for c in seen)
+    assert any(_near(c, own["heading"]) for c in seen)
 
 
 @pytest.mark.usefixtures("app")
@@ -531,7 +573,7 @@ def test_a_house_closes_a_chapter_on_its_sign_not_a_seal_on_the_frame(
     the foot of a dialog's frame carries no seal."""
     theme = liveries.named(house)
     assert theme is not None
-    p = theme.palette
+    p = theme.palette_for(theme.own_dark)
     tail = QImage(300, 60, QImage.Format.Format_ARGB32)
     tail.fill(0)
     painter = QPainter(tail)
@@ -605,6 +647,21 @@ def test_ex_miscellanea_dyes_each_pennant_for_a_tradition() -> None:
         pal.FLAMBEAU["heading"],
         pal.FLAMBEAU["accent"],
     ]
+
+
+def test_ex_miscellanea_lifts_each_dye_once_not_on_every_paint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    look = families.ExMiscellanea(None)
+    dark = pal.in_brightness("Ex Miscellanea", True)
+    lifts: list[object] = []
+    real = families.retuned
+    monkeypatch.setattr(families, "retuned", lambda *a: lifts.append(a) or real(*a))
+    count = len(pal.EX_MISCELLANEA_MOTLEY)
+    for _paint in range(3):
+        for i in range(count):
+            look.pennant(dark, i)
+    assert len(lifts) <= count
 
 
 @pytest.mark.usefixtures("app")
@@ -925,7 +982,7 @@ def test_diedne_wears_its_rules_and_frames_but_no_other_house_does() -> None:
         image = QImage(600, 40, QImage.Format.Format_ARGB32)
         image.fill(0)
         painter = QPainter(image)
-        theme.look.heading_rule(painter, 600, 20, theme.palette)
+        theme.look.heading_rule(painter, 600, 20, theme.palette_for(theme.own_dark))
         painter.end()
         return [image.pixelColor(x, 20).alpha() > 0 for x in range(40, 300)]
 

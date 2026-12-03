@@ -2688,5 +2688,7 @@ class MainWindow(QMainWindow):
         flipped = shown.dark != self.dark
         shown.close()
         self._show_settings(shown)
+        # Deleted once its click has finished, so none are left hidden.
+        shown.deleteLater()
         if flipped and self._settings is not None:
             self._settings.brightness.focus_chosen()

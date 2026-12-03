@@ -165,7 +165,7 @@ def _theme(value: object) -> str:
     if value == HOUSE_COLOURS:
         return HOUSE_COLOURS
     found = theme_named(value)
-    return found[0] if found is not None else DEFAULT_OPTIONS.theme
+    return found.name if found is not None else DEFAULT_OPTIONS.theme
 
 
 def _kept_paper(paper: str) -> None:

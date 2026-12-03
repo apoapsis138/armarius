@@ -42,7 +42,7 @@ from .editing import (
     verb_buttons,
 )
 from .menus import ICONS
-from .themes import Palette, saved_dark
+from .themes import Palette
 from .widgets import cells_table, edit_button
 
 Inspect = Callable[[str, str, str], None]
@@ -89,7 +89,7 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
             (
                 "Print the Cast",
                 PRINT,
-                lambda row: print_cast(saga, shown[row]),
+                lambda row: print_cast(saga, shown[row], lambda: p.dark),
                 lambda row: bool(shown[row].castings),
             ),
             *(chronicle_verbs(saga, shown) if virtual_tabletop.on() else []),
@@ -101,7 +101,12 @@ def sessions_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
             lambda: run(session_forms.previously_on(saga)),
             "season",
         ),
-        edit_button("Print Previously On", p, lambda: run(print_recap(saga)), PRINT),
+        edit_button(
+            "Print Previously On",
+            p,
+            lambda: run(print_recap(saga, lambda: p.dark)),
+            PRINT,
+        ),
     ]
     return section(
         f"Sessions ({len(saga.sessions)})",
@@ -136,9 +141,13 @@ def chronicle_verbs(saga: Saga, shown: list[Session]) -> list[RowVerb]:
 
 
 def _to_pdf(
-    title: str, stem: str, document: Callable[[], print_layout.Document]
+    title: str,
+    stem: str,
+    document: Callable[[], print_layout.Document],
+    dark: Callable[[], bool],
 ) -> Command:
-    """The paper first, then where to save the PDF of `document`."""
+    """The paper first, then where to save the PDF of `document`; `dark`
+    is the brightness of the page it was asked from (the window's)."""
     folder = storage.exports_dir()
 
     def where(options: print_layout.PrintOptions) -> ChooseFile:
@@ -156,11 +165,12 @@ def _to_pdf(
             save=True,
         )
 
-    return print_forms.print_form(where, character=False, dark=saved_dark)
+    return print_forms.print_form(where, character=False, dark=dark)
 
 
-def print_cast(saga: Saga, session: Session) -> Command:
-    """The cast at a glance to a PDF, in the Scriptorum style."""
+def print_cast(saga: Saga, session: Session, dark: Callable[[], bool]) -> Command:
+    """The cast at a glance to a PDF, in the Scriptorum style, light or
+    `dark` as the page it was asked from."""
     title = f"{saga.name}: {ss.when(session)}"
     return _to_pdf(
         "Print the Cast to PDF",
@@ -168,13 +178,16 @@ def print_cast(saga: Saga, session: Session) -> Command:
         lambda: print_layout.cast_document(
             saga, title, cast_sheet.session_cast(saga, session.id)
         ),
+        dark,
     )
 
 
-def print_recap(saga: Saga) -> Command:
-    """Previously On to a PDF, as the Player view (to read aloud)."""
+def print_recap(saga: Saga, dark: Callable[[], bool]) -> Command:
+    """Previously On to a PDF, as the Player view (to read aloud), light
+    or `dark` as the page it was asked from."""
     return _to_pdf(
         "Print Previously On to PDF",
         f"{saga.name} previously on",
         lambda: print_layout.recap_document(saga, players=True),
+        dark,
     )

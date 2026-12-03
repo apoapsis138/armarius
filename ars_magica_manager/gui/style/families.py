@@ -1677,8 +1677,9 @@ def _fur(width: float, height: float) -> list[QLineF]:
 
 class Merinita(MysteryCult):
     """House Merinita: the shadows of oak leaves and acorns on the page, a
-    moss-dark one at twilight or birch at midday, barely there; leaves sprung from the family's rings
-    and lying along its rules, and an oak's vine through the headpiece."""
+    moss-dark one at twilight or birch at midday, barely there; leaves
+    sprung from the family's rings and lying along its rules, and an oak's
+    vine through the headpiece."""
 
     sign_drawn = True
 
@@ -1784,10 +1785,10 @@ class Merinita(MysteryCult):
 
 
 class Verditius(MysteryCult):
-    """House Verditius: soot-dark metal at night or ash-pale by day, planished all over with
-    faint dents and catching the forge's light in a few soft glints of
-    polish; a stone set in each of the family's rings, and hammer and tongs
-    crossed in the headpiece."""
+    """House Verditius: soot-dark metal at night or ash-pale by day,
+    planished all over with faint dents and catching the forge's light in a
+    few soft glints of polish; a stone set in each of the family's rings,
+    and hammer and tongs crossed in the headpiece."""
 
     sign_drawn = True
 
@@ -1891,15 +1892,20 @@ def _flame(
 #: How far in from a light Flambeau page's edge its char reaches: short of
 #: the top bar's crumbs and a dialog's title, so no text sits on it.
 CHAR_DEPTH = 9
+#: How many pages' char a Flambeau look keeps, each for its own size and
+#: palette: the main window, Settings and a dialog or two.
+CHARS_KEPT = 6
 
 
-def _charred(size: QSize, p: Palette) -> QPixmap:
-    """A light Flambeau page's charred edges, `size` large, on clear: a
-    burnt rim browning inward, and burns of every size, unevenly spaced and
-    long along each edge. Each edge's burns are laid from its top or left
-    end with its own fixed chance, so a larger page keeps the ones it had."""
+def _charred(size: QSize, p: Palette, ratio: float) -> QPixmap:
+    """A light Flambeau page's charred edges, `size` large, on clear, drawn
+    at the screen's `ratio` of pixels to each point: a burnt rim browning
+    inward, and burns of every size, unevenly spaced and long along each
+    edge. Each edge's burns are laid from its top or left end with its own
+    fixed chance, so a larger page keeps the ones it had."""
     width, height = size.width(), size.height()
-    image = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
+    image = QImage(size * ratio, QImage.Format.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(ratio)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -1951,6 +1957,12 @@ class Flambeau(QuarteredInitials, Societas):
     the family's lozenges, and a name's initial quartered crimson and flame
     as a knight's shield."""
 
+    def __init__(self, mark: Path | None = None) -> None:
+        super().__init__(mark)
+        #: The charred edges by day, by palette name, page size and pixel
+        #: ratio, the latest last; at most CHARS_KEPT.
+        self._char: dict[tuple[str, int, int, float], QPixmap] = {}
+
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(53)
         flame = p["heading"]
@@ -1989,12 +2001,6 @@ class Flambeau(QuarteredInitials, Societas):
         _wrapped_marks(painter, chance, 7, heat)
         _wrapped_marks(painter, chance, 16, scorch)
 
-    def __init__(self, mark: Path | None = None) -> None:
-        super().__init__(mark)
-        #: The charred edges by day, per palette: the page size they were
-        #: drawn for and the drawing.
-        self._char: dict[str, tuple[QSize, QPixmap]] = {}
-
     def paint_edges(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         """By day the fire has caught the parchment's edges: charred along
         each, unevenly, browning inward and gone CHAR_DEPTH in, before any
@@ -2003,10 +2009,16 @@ class Flambeau(QuarteredInitials, Societas):
         if p.dark:
             return
         size = rect.toRect().size()
-        drawn = self._char.get(p.name)
-        if drawn is None or drawn[0] != size:
-            drawn = self._char[p.name] = (size, _charred(size, p))
-        painter.drawPixmap(rect.topLeft(), drawn[1])
+        device = painter.device()
+        ratio = device.devicePixelRatioF() if device is not None else 1.0
+        key = (p.name, size.width(), size.height(), ratio)
+        drawn = self._char.pop(key, None)
+        if drawn is None:
+            drawn = _charred(size, p, ratio)
+            while len(self._char) >= CHARS_KEPT:
+                del self._char[next(iter(self._char))]
+        self._char[key] = drawn
+        painter.drawPixmap(rect.topLeft(), drawn)
 
     def corner_piece(
         self, painter: QPainter, x: float, y: float, sx: int, sy: int, p: Palette
@@ -2128,6 +2140,13 @@ class Jerbiton(Societas):
             _chevron(painter, cx + side * 22, cy, 6, -side, gilt)
 
 
+@cache
+def _lifted(dye: str, ground: str) -> str:
+    """`dye` lifted in its own hue until it shows on `ground` (worked out
+    once for each, not on every paint)."""
+    return retuned(dye, ground, VISIBLE)
+
+
 class ExMiscellanea(Societas):
     """House Ex Miscellanea: many parts made one whole, a patchwork of
     pages from the traditions it gathers, each ruled its own way and sewn
@@ -2141,7 +2160,7 @@ class ExMiscellanea(Societas):
         dye = EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]
         # The dyes were chosen for the linen; by night each is lifted in its
         # own hue as far as it must be to show on the dark page.
-        return retuned(dye, p["background"], VISIBLE) if p.dark else dye
+        return _lifted(dye, p["background"]) if p.dark else dye
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(71)

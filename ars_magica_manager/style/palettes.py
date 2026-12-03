@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import colorsys
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 
 @dataclass(frozen=True)
@@ -1210,9 +1210,9 @@ LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
 
 #: Each House palette's In Creation twin, light or dark, made from its own
 #: colours. Scriptorum, first, has its twins drawn by hand.
-for _pair in list(LIGHT_AND_DARK.values())[1:]:
-    for _half in _pair:
-        IN_CREATION[_half.name] = cooled(_half)
+for _light_and_dark in list(LIGHT_AND_DARK.values())[1:]:
+    for _house_palette in _light_and_dark:
+        IN_CREATION[_house_palette.name] = cooled(_house_palette)
 
 #: The theme each palette belongs to, by the palette's name (In Play).
 _THEME_OF: dict[str, str] = {
@@ -1224,20 +1224,29 @@ _NAMED: dict[str, Palette] = {
 }
 
 
-def theme_named(name: object) -> tuple[str, bool] | None:
+class ThemeChoice(NamedTuple):
+    """A theme, by name, and whether it is drawn dark."""
+
+    name: str
+    dark: bool
+
+
+def theme_named(name: object) -> ThemeChoice | None:
     """The theme a saved name means and the brightness that name is drawn
     in: a theme's own name in its mood's ("Tremere" dark), or one of its
     palettes' (an old "Scriptorum Dark", Scriptorum dark); None for a name
     no theme has. A drafting twin's name is never saved, so means none."""
     found = _NAMED.get(name) if isinstance(name, str) else None
-    return (_THEME_OF[found.name], found.dark) if found is not None else None
+    if found is None:
+        return None
+    return ThemeChoice(_THEME_OF[found.name], found.dark)
 
 
 def in_brightness(theme: str, dark: bool) -> Palette:
     """The theme called `theme` light or dark (In Play); Scriptorum's for
     a name no theme has."""
-    light, dark_one = LIGHT_AND_DARK.get(theme, LIGHT_AND_DARK[SCRIPTORUM.name])
-    return dark_one if dark else light
+    light, night = LIGHT_AND_DARK.get(theme, LIGHT_AND_DARK[SCRIPTORUM.name])
+    return night if dark else light
 
 
 def theme_of(p: Palette) -> str:

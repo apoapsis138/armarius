@@ -4,6 +4,7 @@ the Session's facts and its buttons (gui/session_page.py)."""
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import pytest
 
@@ -19,15 +20,17 @@ from ars_magica_manager import (
     evening,
     players,
     seat,
+    settings,
     storage,
     viewing,
     virtual_tabletop,
 )
-from ars_magica_manager.gui import pictures
+from ars_magica_manager.forms import printing as print_forms
+from ars_magica_manager.gui import pages, pictures
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.session_page import SessionPage
 from ars_magica_manager.gui.sessions_section import sessions_section
-from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     AccountLine,
@@ -91,6 +94,34 @@ def test_open_on_a_sessions_row_opens_its_page() -> None:
     went = step.apply()
     assert isinstance(went, commands.Go)
     assert (went.ref.kind, went.ref.id) == ("sessions", "s1")
+
+
+@pytest.mark.usefixtures("app")
+def test_every_print_button_prints_in_the_brightness_the_page_is_drawn_in(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Print the Cast, Previously On and the Troupe ask the brightness of
+    the page they are on (the window's), not the one saved on disk."""
+    settings.update_settings(desktop_theme="Scriptorum", desktop_dark=False)
+    asked: list = []
+    real = print_forms.print_form
+
+    def spy(then: Any, **options: Any) -> Any:
+        asked.append(options["dark"])
+        return real(then, **options)
+
+    monkeypatch.setattr(print_forms, "print_form", spy)
+    saga = _saga()
+    ran: list = []
+    section = sessions_section(saga, SCRIPTORUM_DARK, ran.append, lambda *_: None)
+    page = SessionPage(saga, saga.sessions[0], SCRIPTORUM_DARK, ran.append)
+    troupe = pages._print_troupe_line(saga, SCRIPTORUM_DARK, ran.append)
+    _buttons(section)["Print Previously On"].click()
+    _buttons(page)["Print the Cast"].click()
+    _buttons(troupe)["Print the Troupe"].click()
+
+    assert len(asked) == 3
+    assert all(dark() for dark in asked)
 
 
 @pytest.mark.usefixtures("app")

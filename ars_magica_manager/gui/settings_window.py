@@ -235,6 +235,10 @@ class ThemeSelector(OwnRows):
         painter.end()
 
 
+#: The keys a button in an exclusive group moves between its buttons by.
+_ARROWS = frozenset({Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down})
+
+
 class BrightnessSwitch(QWidget):
     """Light | Dark: two lit pills (pieces.light_chip) in an exclusive
     group, one Tab stop (the one chosen), the Left and Right keys moving
@@ -254,7 +258,10 @@ class BrightnessSwitch(QWidget):
         self.dark_button = QPushButton("Dark")
         for at, button in enumerate((self.light_button, self.dark_button)):
             button.setCheckable(True)
-            button.setAccessibleName(f"{button.text()} (light or dark)")
+            # The switch never takes the keyboard itself, so each pill names
+            # it: "Light or dark: Light", then its checked state.
+            button.setAccessibleName(f"{self.accessibleName()}: {button.text()}")
+            button.setAccessibleDescription(self.toolTip())
             button.installEventFilter(self)
             self.group.addButton(button, at)
             row.addWidget(button)
@@ -291,22 +298,28 @@ class BrightnessSwitch(QWidget):
         (self.dark_button if self._dark else self.light_button).setFocus()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # A bare press only: a held arrow, or one with Alt or Ctrl, is left
-        # to the window (the keypad's arrows carry their own modifier).
+        # The arrows are all the switch's, so the buttons' own arrow keys
+        # (which would move to the other pill and choose it) never act: a
+        # bare Left or Right chooses; a held arrow, one with Alt or Ctrl,
+        # and Up and Down do nothing (the keypad's arrows carry their own
+        # modifier). Shortcuts are taken before the key press, so still work.
         if (
-            isinstance(event, QKeyEvent)
-            and event.type() == QEvent.Type.KeyPress
+            not isinstance(event, QKeyEvent)
+            or event.type() != QEvent.Type.KeyPress
+            or Qt.Key(event.key()) not in _ARROWS
+        ):
+            return super().eventFilter(watched, event)
+        to_dark = {Qt.Key.Key_Left: False, Qt.Key.Key_Right: True}.get(
+            Qt.Key(event.key())
+        )
+        if (
+            to_dark is not None
             and not event.isAutoRepeat()
             and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
         ):
-            step = {Qt.Key.Key_Left: False, Qt.Key.Key_Right: True}.get(
-                Qt.Key(event.key())
-            )
-            if step is not None:
-                (self.dark_button if step else self.light_button).setFocus()
-                self.choose(step)
-                return True
-        return super().eventFilter(watched, event)
+            (self.dark_button if to_dark else self.light_button).setFocus()
+            self.choose(to_dark)
+        return True
 
 
 class SettingsWindow(FormWindow):

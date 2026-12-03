@@ -80,16 +80,11 @@ def saved_choice() -> tuple[Theme, bool]:
     install)."""
     saved = settings.load_settings()
     found = theme_named(saved.get(THEME))
-    theme = liveries.named(found[0]) if found is not None else None
+    theme = liveries.named(found.name) if found is not None else None
     dark = saved.get(DARK)
     if not isinstance(dark, bool):
-        dark = found[1] if found is not None else False
+        dark = found.dark if found is not None else False
     return (theme if theme is not None else THEMES[0]), dark
-
-
-def saved_dark() -> bool:
-    """Whether the desktop was drawn dark last (saved_choice)."""
-    return saved_choice()[1]
 
 
 def remember_theme(theme: Theme, dark: bool) -> None:

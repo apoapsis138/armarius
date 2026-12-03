@@ -94,6 +94,7 @@ class SessionPage(QWidget):
     def __init__(self, saga: Saga, session: Session, p: Palette, run: Run) -> None:
         super().__init__()
         self.saga, self.session, self.run = saga, session, run
+        self.dark = p.dark
         column = QVBoxLayout(self)
         column.setContentsMargins(L, M, M, S)
         column.setSpacing(S)
@@ -127,7 +128,11 @@ class SessionPage(QWidget):
         )
         if session.castings:
             verbs.append(
-                ("Print the Cast", PRINT, lambda: run(print_cast(saga, session)))
+                (
+                    "Print the Cast",
+                    PRINT,
+                    lambda: run(print_cast(saga, session, lambda: self.dark)),
+                )
             )
         if virtual_tabletop.on():
             verbs += self._chronicle_verbs()

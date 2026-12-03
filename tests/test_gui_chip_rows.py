@@ -212,7 +212,7 @@ def _show(app: QApplication, row: QWidget, width: int) -> None:
 
 def _row(app: QApplication, words: list[str], width: int) -> QWidget:
     """A chip row of `words`, the first lit, shown `width` wide."""
-    p = themes.THEMES[0].palette
+    p = themes.THEMES[0].palette_for(dark=False)
     row = chip_row("Show", [(w, n == 0, lambda: None) for n, w in enumerate(words)], p)
     _show(app, row, width)
     return row
@@ -229,7 +229,7 @@ def test_a_rows_size_hint_is_its_chips_on_one_line(app: QApplication) -> None:
     """A layout that places the row by its size hint (a filter bar's own
     flowing row) gives it room for every chip on one line where there is
     room, not a narrow stack."""
-    p = themes.THEMES[0].palette
+    p = themes.THEMES[0].palette_for(dark=False)
     words = ["Animal", "Aquam", "Auram", "Corpus"]
     row = chip_row("Form:", [(w, False, lambda: None) for w in words], p)
     chips = row.findChildren(QPushButton)
@@ -250,7 +250,7 @@ def test_a_wrapped_rows_chips_light_again_in_place(app: QApplication) -> None:
     chips = row.findChildren(QPushButton)
     assert len({c.y() for c in chips}) > 1
     lit = [n == 5 for n in range(8)]
-    relight_chips(row, lit, themes.THEMES[0].palette)
+    relight_chips(row, lit, themes.THEMES[0].palette_for(dark=False))
     assert [c.isChecked() for c in chips] == lit
     assert [c.text() for c in chips] == words
     row.close()
@@ -262,7 +262,7 @@ def test_clicking_a_chip_on_a_later_line_lights_it_and_keeps_the_focus(
     """A page that keeps its row lights the clicked chip in place: on a
     wrapped row the chip clicked is still the one lit, and keeps the
     focus."""
-    p = themes.THEMES[0].palette
+    p = themes.THEMES[0].palette_for(dark=False)
     words = [f"Long chip name {n}" for n in range(8)]
     holder: list[QWidget] = []
 

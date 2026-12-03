@@ -673,10 +673,11 @@ def _contrast(one: str, other: str) -> float:
 def test_the_dice_are_inked_dark_enough_in_every_theme() -> None:
     """WCAG: 4.5:1 for the numeral, 3:1 for the die's outline; both are
     drawn in the theme's ink."""
+    own = {t.name: t.palette_for(t.own_dark) for t in THEMES}
     weak = [
-        t.name
-        for t in THEMES
-        if _contrast(t.palette["foreground"], t.palette["background"]) < 4.5
+        name
+        for name, p in own.items()
+        if _contrast(p["foreground"], p["background"]) < 4.5
     ]
     assert not weak, weak
 

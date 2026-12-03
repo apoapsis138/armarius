@@ -71,7 +71,7 @@ from .sheets import character as cs
 from .sheets import covenant as cvs
 from .sheets import familiar as fs
 from .sheets import laboratory as ls
-from .style.palettes import LIGHT_AND_DARK, SCRIPTORUM, Palette, in_brightness
+from .style.palettes import LIGHT_AND_DARK, SCRIPTORUM
 from .tables import Table as CoreTable
 from .viewing import Viewer
 
@@ -895,13 +895,6 @@ def theme_for(saga: Saga | None, record: Any, choice: str) -> str:
             if _letters(name) == _letters(house):
                 return name
     return SCRIPTORUM.name
-
-
-def printed_palette(theme: str, textured: bool, dark: bool) -> Palette:
-    """The colours a sheet in `theme` is printed in: on the theme's paper,
-    the theme in brightness `dark` (the app's); on plain white always its
-    light palette, so no pale ink is put on white."""
-    return in_brightness(theme, dark and textured)
 
 
 def file_stem(name: str) -> str:

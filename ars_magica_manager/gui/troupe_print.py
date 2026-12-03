@@ -8,6 +8,7 @@ another by print_sheet.print_book (a Composite of documents)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from .. import print_layout, print_records, storage
@@ -15,11 +16,11 @@ from ..commands import ChooseFile, Command
 from ..forms import printing as print_forms
 from ..models import Saga
 from . import print_sheet
-from .themes import saved_dark
 
 
-def print_troupe(saga: Saga) -> Command:
-    """The options, then where to save the troupe's PDF."""
+def print_troupe(saga: Saga, dark: Callable[[], bool]) -> Command:
+    """The options, then where to save the troupe's PDF; light or `dark`
+    as the page it was asked from (the window's)."""
     folder = storage.exports_dir()
     title = f"{saga.name}: The Troupe"
 
@@ -45,5 +46,5 @@ def print_troupe(saga: Saga) -> Command:
         where,
         character=True,
         asks_copy=print_forms.offers_copy(saga),
-        dark=saved_dark,
+        dark=dark,
     )
