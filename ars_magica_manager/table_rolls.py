@@ -440,15 +440,19 @@ def _saying(lines: list[str], said: str, mark: str = "") -> list[str]:
     """`lines` with the dice line `said` last, `mark` after it, unless a
     line already says it: then `mark` ends the last line saying its dice,
     unless a line is marked already (Impress and Cast a Ritual mark their
-    own dice line)."""
+    own dice line, and a casting its result line): the dice line is then
+    added unmarked."""
     if not said:
         return lines
+    if mark and any(mark in line for line in lines):
+        mark = ""
     if not dice_text.already_said(lines, said):
         return [*lines, _ending(said, mark)]
-    if not mark or any(mark in line for line in lines):
+    if not mark:
         return lines
     parts = said.split("; ")
-    at = max(i for i, line in enumerate(lines) if any(p in line for p in parts))
+    naming = [i for i, line in enumerate(lines) if any(p in line for p in parts)]
+    at = naming[-1] if naming else len(lines) - 1
     return [*lines[:at], _ending(lines[at], mark), *lines[at + 1 :]]
 
 
@@ -652,18 +656,22 @@ REAL_PLAY_NEEDED_MORE = (
 )
 
 
-def _why_not_enter(saga: Saga, values: dict[str, Any], character_id: str) -> str | None:
+def _why_not_enter(
+    saga: Saga, values: dict[str, Any], character_id: str, also: Sequence[str] = ()
+) -> str | None:
     """Why the person here may not enter this roll's dice, asked before the
-    first die: a roll they may not make at the table at all, or a Blind
+    first die: a roll they may not make at the table at all, for its
+    character or for any other whose dice it draws (`also`), or a Blind
     roll's, which are the storyguide's alone."""
     session = chronicle.under_way(saga)
     if session is None:
         return None
     who = chronicle.here()
     visibility = _visibility(saga, session, values, character_id)
-    problem = chronicle.why_not_form_roll(saga, session, character_id, visibility, who)
-    if problem:
-        return problem
+    for each in (character_id, *also):
+        problem = chronicle.why_not_form_roll(saga, session, each, visibility, who)
+        if problem:
+            return problem
     if visibility == chronicle.BLIND and who != chronicle.storyguide_of(session, saga):
         return BLIND_IS_THE_STORYGUIDE_S
     return None
@@ -678,6 +686,7 @@ def rolled(
     typed: Sequence[str] = (),
     where: str = "",
     post: bool = True,
+    also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
     allows entered dice (ADR 0032, as amended). Roll for me plays it as
@@ -686,7 +695,12 @@ def rolled(
     saga with the faces entered so far, asks for each whole die it still
     needs (`entered_dice.roll_prompt`, headed `where`), and once it needs
     none plays it for real on the saga with those faces: stopping part way
-    leaves the saga, the Chronicle and every Diary as they were."""
+    leaves the saga, the Chronicle and every Diary as they were. A roll
+    that needs no die at all is played as Roll for me, unmarked. `also`
+    names, from the values, the other characters whose dice it draws (a
+    Certamen rival): the person entering must be one who may roll for
+    them too. A record gone (`entered_dice.Gone`) ends either way saying
+    so."""
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
@@ -715,7 +729,7 @@ def rolled(
             )
         except entering.Gone as gone:
             return notes(str(gone))
-        problem = _why_not_enter(saga, values, character_id)
+        problem = _why_not_enter(saga, values, character_id, others(values))
         if problem:
             return notes(problem)
         with _playing(entering.EnteringDice(faces)):
@@ -728,11 +742,28 @@ def rolled(
             except entering.NeedDie:
                 return notes(REAL_PLAY_NEEDED_MORE)
 
+    def others(values: dict[str, Any]) -> Sequence[str]:
+        return [c for c in also(values) if c] if also is not None else ()
+
+    def for_me(values: dict[str, Any]) -> Any:
+        try:
+            return outer.apply(values)
+        except entering.Gone as gone:
+            return notes(str(gone))
+
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
         if not entering.chosen(values):
-            return outer.apply(rest)
-        problem = _why_not_enter(saga, rest, character_id)
+            return for_me(rest)
+        try:
+            trial(rest, ())
+        except entering.NeedDie:
+            pass
+        except entering.Gone as gone:
+            return notes(str(gone))
+        else:
+            return for_me(rest)  # no die to enter
+        problem = _why_not_enter(saga, rest, character_id, others(rest))
         if problem:
             return notes(problem)
         return play(rest, ())

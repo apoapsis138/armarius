@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import sieges, table_rolls
+from ars_magica_manager import chronicle, sieges, table_rolls, table_rules, viewing
 from ars_magica_manager.commands import (
     CANCELLED,
     Act,
@@ -39,12 +39,15 @@ from ars_magica_manager.models import (
     Agent,
     ArtScore,
     BoundBeing,
+    Casting,
     Character,
     Characteristics,
     Covenant,
     KnownSpell,
     Laboratory,
+    Player,
     Saga,
+    Session,
     Siege,
     Spell,
     SpellEffect,
@@ -391,6 +394,9 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_witch_saga, _hedge_cast, 0),
         (_witch_saga, _conjure, 1),
         (_witch_saga, _bind, 1),
+        (_witch_saga, _bargain, 1),
+        (_magus_saga, _craft, 0),
+        (_magus_saga, _lacuna, 0),
         (_duel_saga, _certamen, 0),
         (_duel_saga, _certamen, 1),
         (_goetic_saga, _goetic, 0),
@@ -425,6 +431,68 @@ def test_the_form_asks_no_die_of_its_own_but_offers_the_dice(name: str) -> None:
     command, _values = opened(make())
     keys = [f.key for f in _form(command).fields()]
     assert "die" not in keys and "dice" in keys
+
+
+def test_a_player_types_no_dice_for_a_rival_another_plays() -> None:
+    """Certamen draws both magi's dice (DE p. 231): at a Session, Ana, who
+    plays Moratamis, may not type Carolus's, whom Ben plays."""
+    saga = _duel_saga()
+    ana, ben = Player("ana", "Ana", "player"), Player("ben", "Ben", "player")
+    saga.players = [ana, ben]
+    tonight = Session("tonight", castings=[Casting("ana", "m"), Casting("ben", "c")])
+    saga.sessions.append(tonight)
+    chronicle.begin(saga, tonight, by=viewing.HOST)
+    before = dataclasses.asdict(saga)
+    command, values = _certamen(saga)
+    viewing.use(viewing.Viewer(viewing.PLAYER, ana))
+    try:
+        values = {**values, table_rolls.VISIBILITY: chronicle.PUBLIC}
+        outcome = drive(_form(command), _entering(values))
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+    assert dataclasses.asdict(saga)["characters"] == before["characters"]
+
+
+def test_a_hedge_casting_with_no_die_asks_none_and_is_unmarked() -> None:
+    """A ba'al shem's minor amulet rolls no die (Realms of Power: The
+    Divine): I'll roll it has nothing to ask, and nothing is marked as
+    entered."""
+    adept = Character(id="a", name="Yosef", type="companion")
+    adept.traditions = ["trad_baal_shem"]
+    adept.characteristics = Characteristics(dexterity=2)
+    adept.abilities = [Ability("Craft Amulets", xp=ability_xp(4))]
+    saga = Saga(id="s", name="S", characters=[adept], rule_options=dict(ALLOWED))
+    fields = hedge_cast.fields(saga, adept)
+    [rule] = [f for f in fields if f.key == "rule"]
+    amulet = next(key for label, key in rule.options if "Minor amulet" in label)
+    values = {**{f.key: f.value for f in fields}, "rule": amulet}
+    values["casting"] = next(
+        key
+        for _label, key in next(f for f in fields if f.key == "casting").options
+        if "Craft Amulets" in key
+    )
+    command = hedge_cast.cast_form(saga, adept)
+    outcome = drive(_form(command), _entering(values))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "no die" in " ".join(outcome.end)
+    assert "entered by" not in " ".join(outcome.end)
+    assert "entered by" not in adept.diary[-1].details
+
+
+def test_a_line_marked_already_keeps_the_dice_line_under_it_unmarked() -> None:
+    """A casting marked on its own line that draws a die it doesn't say
+    (a botch's Warping) adds the dice line, and the mark stays once."""
+    lines = [f"Healing: it botches. {MARK}"]
+    said = table_rolls._saying(lines, "Stress die 0; Simple die 4", MARK)
+    assert said == [lines[0], "Stress die 0; Simple die 4"]
+
+
+def test_dice_said_across_two_lines_mark_the_last_line() -> None:
+    lines = ["Rolled Stress", "die 7 on the hour"]
+    said = table_rolls._saying(lines, "Stress\ndie 7", MARK)
+    assert said[-1].endswith(MARK) and " ".join(said).count(MARK) == 1
 
 
 def test_a_form_with_no_fields_is_an_act_when_the_app_rolls() -> None:

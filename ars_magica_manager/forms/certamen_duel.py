@@ -221,4 +221,10 @@ def duel_form(saga: Saga, magus: Character | None) -> Command:
             inspector="The Duelists",
         )
 
-    return table_rolls.rolled(saga, build, character_id=magus_id, where=magus.name)
+    return table_rolls.rolled(
+        saga,
+        build,
+        character_id=magus_id,
+        where=magus.name,
+        also=lambda values: [str(values.get("rival") or "")],
+    )

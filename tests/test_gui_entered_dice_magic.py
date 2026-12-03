@@ -85,4 +85,5 @@ def test_craft_by_magic_takes_the_die_typed(app: object) -> None:
     section_buttons(page, "Magic Outside the Lab")["Craft by Magic"].click()
     name = saga.characters[0].name
     assert asked[0].windowTitle() == f"Craft by Magic: {name}"
+    assert any(" + 7 = " in words for _title, words in window.told)
     assert _marked(window)

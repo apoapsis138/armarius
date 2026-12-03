@@ -400,9 +400,7 @@ def cast(
     the roll, landed or waiting for the storyguide; elsewhere, landed, or
     ticked first in Spell Effects (CONFIRM_SPELL_EFFECTS). A typed
     target's are only said."""
-    magus = saga.character(values.get("caster"))
-    if magus is None:  # deleted while the dice were entered
-        raise entering.Gone(entering.GONE)
+    magus = entering.found(saga.character(values.get("caster")))
     done = _roll(saga, values, rng or table_rolls.dice())
     if done.fatigue:
         spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)

@@ -725,7 +725,8 @@ A roll with more dice (a mine and the castle's defence, say) asks for each
 in turn, and a very long run of 1s carries on in the next window. The app
 works out the doublings and the botches from the faces; you never type a
 total. A fight asks die by die instead, as its blows reveal what they
-need.
+need. A roll that turns out to need no die (a power cast with none, a
+lord who agrees in play) is simply made: nothing to type, nothing marked.
 
 **Nothing changes until the last die is in.** The roll is first played on
 a copy of the saga to learn which dice it needs, then played once for

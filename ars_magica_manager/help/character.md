@@ -3262,7 +3262,7 @@ The panel shows both duelists' totals, and the result shows every round.
 **Take the Fatigue they lose** puts it on their sheets. The vis spent
 comes off their raw vis, and both Diaries record it.
 
-While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for every die of the duel in turn, both sides' (see [Who rolls the dice](help:entered-dice)).
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for every die of the duel in turn, both sides' (see [Who rolls the dice](help:entered-dice)). At a Session, only someone who may roll for both magi types them.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The whole duel is one roll: every round's line and the result. See [Table rolls](help:table-rolls).
 
