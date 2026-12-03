@@ -179,7 +179,7 @@ The Activity list offers what this character may do. Activities marked "magi" ar
   - The plan shows the examination and what each result brings. The season ordains them, or not, on [Religion](help:tab-religion). A barred cleric, after a botched examination, can't plan one until a petition lets them.
 - **Build the Great Tower** (Hermetic Projects pp. 36-38) is a master mason's season on the project they're master mason of.
   - They build new levels, at their effective Craft: Mason / 5 a season and of their Workshop Total's quality, repair a damage level, or rebuild a shoddy section as standard.
-  - It's kept in the project's Works on [Projects](help:tab-cov-projects), with Exposure in Craft: Mason. A grog mason has no season plans, so their seasons are added by hand on Works.
+  - It's kept in the project's Works on [Hermetic Works](help:tab-cov-projects), with Exposure in Craft: Mason. A grog mason has no season plans, so their seasons are added by hand on Works.
 - **Search for a lacuna:** Intelligence + the chosen Area Lore + a stress die against 9 (Houses of Hermes: Societates p. 57).
   - The first success finds the city's obvious lacunae, recorded as 'Lacunae of <city>'. The searcher then knows three small lacunae per level of that Area Lore, which the player names with the troupe.
   - Later seasons searching there are Area Lore practice, and the Area Lore's specialty may become lacunae.
@@ -373,7 +373,7 @@ After you choose Advance, the app may ask:
 
 Cancelling any of these leaves the date and the saga as they were.
 
-Once the date moves on, the message under it also tells what came due. A cast Aegis of the Hearth lasts a Year: advancing into the season before it ends says it lapses next season, and advancing into the season it was cast, a year on, drops it to 0 (see [The top of the sheet](help:section-cov-info)).
+Once the date moves on, the message under it also tells what came due. A cast Aegis of the Hearth lasts a Year: advancing into the season before it ends says it lapses next season, and advancing into the season it was cast, a year on, drops it to 0 (see [Aegis of the Hearth](help:section-cov-aegis)).
 
 ### Run Downtime
 <!-- help: downtime-run -->

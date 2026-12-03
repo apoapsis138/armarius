@@ -1008,6 +1008,11 @@ A grand magical undertaking, such as building a covenant inside a volcano,
 pursued by a magus, council or covenant through many seasons of laboratory
 work and stories. (Hermetic Projects pp. 6-7)
 
+**Hermetic Works**:
+A covenant's chapter for the magic worked on the whole covenant: its Aegis
+of the Hearth on top, its Hermetic Projects below.
+_Avoid_: Projects (the chapter's old name)
+
 ### Magic
 
 **Art**:

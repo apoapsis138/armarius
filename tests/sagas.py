@@ -34,6 +34,7 @@ from ars_magica_manager.models import (
     Fight,
     FightSide,
     HermeticBackground,
+    HermeticProject,
     IncomeSource,
     Inhabitant,
     InstilledEffect,
@@ -60,6 +61,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
     as_secrets,
 )
+from ars_magica_manager.models.hermetic_projects import CraftDevice, ProjectWork
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -123,6 +125,16 @@ def everything_saga() -> Saga:
     covenant.possessions[4].location_kind = "covenant"
     covenant.possessions[4].location_id = "cov1"
     covenant.economics.income_sources = [IncomeSource(id="inc1", name="Mill")]
+    # A Great Tower begun, so the Hermetic Works tab shows its works and
+    # craft devices.
+    covenant.hermetic_projects = [
+        HermeticProject(
+            id="hp1",
+            name="The Spire",
+            works=[ProjectWork(id="work1", name="Foundations")],
+            devices=[CraftDevice(id="dev1", name="Crane")],
+        )
+    ]
 
     magus = Character(id="mag1", name="Leandro", type="magus", covenant_id="cov1")
     magus.abilities = [

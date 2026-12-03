@@ -191,8 +191,8 @@ def test_promoting_a_sketch_covenant_starts_its_creation():
 @pytest.mark.parametrize(
     ("detail", "chapters"),
     [
-        (LINE, ["Sketch", "Charter", "Diary", "Secrets", "Manage"]),
-        (SKETCH, ["Sketch", "Charter", "Diary", "Secrets", "Manage"]),
+        (LINE, ["Sketch", "Hermetic Works", "Charter", "Diary", "Secrets", "Manage"]),
+        (SKETCH, ["Sketch", "Hermetic Works", "Charter", "Diary", "Secrets", "Manage"]),
     ],
 )
 def test_the_desktop_draws_a_sketch_covenant_on_one_chapter(detail, chapters):

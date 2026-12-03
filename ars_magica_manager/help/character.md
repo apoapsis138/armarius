@@ -780,7 +780,9 @@ caster's Penetration, or less the level alone from a tablet. The date and
 those who took part, its natives, are kept with it, and the covenant's
 Diary has the line too (DE pp. 370-371). A new casting replaces all of
 them, at a higher level or not (errata p. 32). A failure or a botch leaves
-the Aegis as it was. See [Recast the Aegis each Winter](help:guide-recast-aegis).
+the Aegis as it was. **Cast** on a covenant's
+[Aegis of the Hearth](help:section-cov-aegis) opens this form with the
+Aegis chosen. See [Recast the Aegis each Winter](help:guide-recast-aegis).
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the

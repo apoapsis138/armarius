@@ -258,6 +258,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "ahead",
                 "forms",
                 "hall",
+                # A covenant's Hermetic Works tab: its Aegis's facts and
+                # forms (Cast a Ritual among them) above its projects.
+                "hermetic_works",
                 "hibernia_meeting",
                 "meeting",
                 "markdown_sheet",
