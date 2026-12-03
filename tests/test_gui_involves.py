@@ -1,6 +1,6 @@
 """The desktop's Involves and In stories: a story Overview's Involves
 adds a link to a place, a neighbour's Links offer Neighbour and Place, and
-a name under In stories opens the story."""
+a story's card under a neighbour's In stories opens the story."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import pytest
 pytest.importorskip("PySide6")
 
 from gui_steps import answering, click, section_buttons
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel
 from support import everything_saga
 
@@ -17,6 +16,7 @@ from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import MenuDrop
 from ars_magica_manager.gui.region import NeighbourPage
+from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Link, Saga
 
@@ -56,7 +56,7 @@ def test_a_story_s_involves_add_links_a_place() -> None:
 
 
 @pytest.mark.usefixtures("app")
-def test_a_name_under_in_stories_opens_the_story() -> None:
+def test_a_story_card_under_in_stories_opens_the_story() -> None:
     saga = everything_saga()
     crown = saga.neighbour("crown")
     assert crown is not None
@@ -66,13 +66,15 @@ def test_a_name_under_in_stories_opens_the_story() -> None:
     window.open_neighbour("drachenfels")
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    [link] = [
-        label
-        for label in page.findChildren(QLabel)
-        if label.textFormat() == Qt.TextFormat.RichText
-        and "The Hollow Crown</a>" in label.text()
+    # On a neighbour's Overview, a card of its own under In stories.
+    [card] = [
+        card
+        for card in page.codex.chapter(0).findChildren(ClickableCard)
+        if any(
+            label.text() == "The Hollow Crown" for label in card.findChildren(QLabel)
+        )
     ]
-    link.linkActivated.emit(link.text().split('href="')[1].split('"')[0])
+    click(card)
     opened = window.page()
     assert isinstance(opened, NeighbourPage) and opened.neighbour.id == "crown"
     window.close()

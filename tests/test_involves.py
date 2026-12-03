@@ -13,7 +13,6 @@ from ars_magica_manager.forms import world as world_forms
 from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.references import Ref
 from ars_magica_manager.sheets import creature as creature_sheet
-from ars_magica_manager.sheets import region as region_sheet
 from ars_magica_manager.story_kinds import STORY
 
 
@@ -48,7 +47,8 @@ def test_a_neighbour_and_a_laboratory_list_what_links_to_them():
     assert keep is not None and coven is not None and tower is not None
     keep.links.append(Link("neighbours", "coven", "watches us"))
     keep.links.append(Link("laboratories", "lab1"))
-    found = {f.label: f for f in region_sheet.neighbour_facts(saga, coven)}
+    # A neighbour's are cards on its Overview, from the same facts.
+    found = {f.label: f for f in connections.linked_from(saga, coven)}
     assert found["Linked from"].value == "Keep (watches us)"
     lab = {f.label: f for f in connections.facts(saga, tower)}
     assert lab["Linked from"].refs == (Ref("covenants", "cov1", "Keep"),)
@@ -123,7 +123,7 @@ def test_in_stories_shows_on_a_neighbour_creature_and_laboratory():
     aeolus, tower = saga.creature("aeolus"), saga.laboratory("lab1")
     assert place is not None and aeolus is not None and tower is not None
     for facts in (
-        region_sheet.neighbour_facts(saga, place),
+        connections.linked_from(saga, place) + connections.in_stories(saga, place),
         creature_sheet.facts(saga, aeolus),
         connections.facts(saga, tower),
     ):

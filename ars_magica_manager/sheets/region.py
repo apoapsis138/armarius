@@ -319,7 +319,7 @@ def neighbour_facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
                 ruler_fact(saga, neighbour, "Kept by", "(not named)"),
             ),
             Fact("Book", kind.book or "core rules"),
-            *connections.links_back(saga, neighbour),
+            *connections.owner_and_factions(saga, neighbour),
         ]
     place = sites.place(saga, neighbour.place_id)
     return [
@@ -333,7 +333,7 @@ def neighbour_facts(saga: Saga, neighbour: Neighbour) -> list[Fact]:
         *connections.lands_fact(saga, neighbour),
         *below_fact(saga, neighbour),
         *connections.rules_facts(saga, neighbour),
-        *connections.links_back(saga, neighbour),
+        *connections.owner_and_factions(saga, neighbour),
     ]
 
 

@@ -176,10 +176,11 @@ linked to lists this one in its own
 neighbour's, place's or creature's page. So a link is made once and
 shows from both ends.
 
-A story's links are its **Involves**, the records the story is about,
-shown as cards on the story's [Overview](help:tab-nb-overview), where
-**Add Link**, **Edit** and **Delete** change them. Each of them lists
-the story under **In stories**, not under Linked from.
+A neighbour's or place's links are cards on its
+[Overview](help:tab-nb-overview), where **Add Link**, **Edit** and
+**Delete** change them. A story's are its **Involves**, the records the
+story is about, shown the same way. Each of them lists the story under
+**In stories**, not under Linked from.
 **Open** opens the record the chosen link points at. A book or a
 possession has no page of its own to open.
 
@@ -2402,7 +2403,7 @@ charge that breaks it, which is allowed, and of one in the same tincture
 as its field, which can't be seen.
 
 Edit Arms in the Arms section opens it. The section is on a covenant's
-Charter or Sketch, and on a neighbour's Standing. A covenant's Charter
+Charter or Sketch, and on a neighbour's Overview. A covenant's Charter
 also shows the arms of the other covenants of its Tribunal.
 
 **See also:** [Covenant sheet](help:covenant)

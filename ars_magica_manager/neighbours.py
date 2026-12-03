@@ -44,7 +44,16 @@ from . import (
     world,
 )
 from .form_spec import DialogField
-from .models import Character, Covenant, Creature, Laboratory, Neighbour, Saga
+from .models import (
+    Book,
+    Character,
+    Covenant,
+    Creature,
+    Laboratory,
+    Neighbour,
+    Possession,
+    Saga,
+)
 from .neighbour_lists import KindTab
 from .references import Fact
 from .rules import sites
@@ -82,6 +91,19 @@ GROUPS: tuple[Group, ...] = (
 )
 
 
+def default_overview(saga: Saga, neighbour: Neighbour) -> overviews.Overview:
+    """The Overview every kind but the story shares (overviews.default):
+    its kind's facts under its chapter's title."""
+    kind = kind_of(neighbour)
+    return overviews.default(
+        saga,
+        neighbour,
+        describe,
+        kind.tab.title if kind.tab is not None else kind.name,
+        kind.facts(saga, neighbour) if kind.facts is not None else [],
+    )
+
+
 @dataclass(frozen=True)
 class NeighbourKind:
     """One kind of neighbour."""
@@ -109,8 +131,8 @@ class NeighbourKind:
     attitude: bool = True
     hides: frozenset[str] = frozenset()
     #: Its neighbours' Overview, the first chapter of their page
-    #: (overviews.py); None for a kind with none yet.
-    overview: Callable[[Saga, Neighbour], overviews.Overview] | None = None
+    #: (overviews.py): the one every kind shares unless it has its own.
+    overview: Callable[[Saga, Neighbour], overviews.Overview] = default_overview
 
 
 #: Every kind, in the order New Neighbour offers them.
@@ -250,12 +272,10 @@ def offered() -> list[NeighbourKind]:
 
 
 def standing_title(kind: NeighbourKind) -> str | None:
-    """The page's chapter of favours and links: Standing with an attitude,
-    Found Here for a place or a custom; None for a story, whose links and
-    any favours are on its Overview."""
-    if kind.group == STORIES:
-        return None
-    return "Standing" if kind.attitude else "Found Here"
+    """The page's chapter of its Attitude (a kind that holds one) and
+    Favours: Standing; None for a story, whose favours, when it has any,
+    are on its Overview."""
+    return None if kind.group == STORIES else "Standing"
 
 
 def kind_of(neighbour: Neighbour) -> NeighbourKind:
@@ -271,7 +291,7 @@ def icon_concept(neighbour: Neighbour) -> str:
 def describe(record: Any) -> tuple[str, str]:
     """What an Overview's card says `record` is, and its icon's artwork
     concept: a neighbour's kind, a character's type, a creature, a
-    covenant, a laboratory or a familiar."""
+    covenant, a laboratory, a book, a possession or a familiar."""
     if isinstance(record, Neighbour):
         return kind_of(record).name, icon_concept(record)
     if isinstance(record, Character):
@@ -282,6 +302,10 @@ def describe(record: Any) -> tuple[str, str]:
         return "Covenant", "covenant"
     if isinstance(record, Laboratory):
         return "Laboratory", "laboratory"
+    if isinstance(record, Book):
+        return "Book", "library"
+    if isinstance(record, Possession):
+        return "Possession", "enchanted_item"
     return "Familiar", "familiar"
 
 

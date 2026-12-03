@@ -39,7 +39,12 @@ def _facts(saga: Saga, record: Any) -> list[Fact]:
     worked_out = neighbours.kind_of(record).facts
     if worked_out is not None:
         facts += worked_out(saga, record)
-    return facts
+    # What links to it and its stories: cards on its Overview.
+    return (
+        facts
+        + connections.linked_from(saga, record)
+        + connections.in_stories(saga, record)
+    )
 
 
 def _fact_targets(saga: Saga, record: Any) -> list[tuple[str, Ref]]:

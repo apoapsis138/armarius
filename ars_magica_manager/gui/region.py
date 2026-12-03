@@ -12,7 +12,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import (
-    arms,
     battles,
     hermetic_projects,
     lords,
@@ -73,7 +72,6 @@ from .character_sheet import (
 )
 from .editing import Chooser, RowVerb, Run, follower, hint_line, verb_buttons
 from .figures import fact_grid, prose
-from .heraldry import arms_section
 from .manage import RecordControls
 from .overview import PageParts, overview_chapter
 from .pages import page_header
@@ -158,39 +156,37 @@ class NeighbourPage(QWidget):
         self.ops = section_verbs.ops_of(saga, neighbour)
         self.kinds = KindChapters(saga, neighbour, p, run, self.ops, self.codex)
         kind = neighbours.kind_of(neighbour)
-        # A kind with an Overview opens on it, and its facts are there,
-        # not at the head of its own chapter.
-        if kind.overview is not None:
-            self.codex.add(
-                "Overview",
-                "key",
-                overview_chapter(
-                    saga,
-                    neighbour,
-                    kind.overview(saga, neighbour),
-                    PageParts(
-                        p,
-                        run,
-                        self.ops,
-                        self.codex.inspect,
-                        self.codex.inspector.shown,
-                        self._open_chapter,
-                    ),
+        # Every neighbour opens on its Overview, which holds what its kind
+        # works out; its kind's chapters hold their lists.
+        self.codex.add(
+            "Overview",
+            "key",
+            overview_chapter(
+                saga,
+                neighbour,
+                kind.overview(saga, neighbour),
+                PageParts(
+                    p,
+                    run,
+                    self.ops,
+                    self.codex.inspect,
+                    self.codex.inspector.shown,
+                    self._open_chapter,
                 ),
-            )
-        if kind.tab is not None:
+                facts_edits=self._facts_edits(),
+            ),
+        )
+        # A kind's chapter with nothing left to list (a custom's) is not
+        # drawn.
+        if kind.tab is not None and kind.tab.parts():
             self.codex.add(
-                kind.tab.title,
-                kind.tab.icon or kind.key,
-                self._kind_chapter(kind.tab, facts=kind.overview is None),
+                kind.tab.title, kind.tab.icon or kind.key, self._kind_chapter(kind.tab)
             )
         shown = [
             m for m in kind.more if m.shows(neighbour) and viewing.reads(part=m.tab_id)
         ]
         for more in (m for m in shown if not m.after_standing):
-            self.codex.add(
-                more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)
-            )
+            self.codex.add(more.title, more.icon or kind.key, self._kind_chapter(more))
         standing = neighbours.standing_title(kind)
         if standing is not None:
             self.codex.add(standing, "region", self._standing())
@@ -204,9 +200,7 @@ class NeighbourPage(QWidget):
                     tied_lines_chapter(saga, found, viewer, p, run),
                 )
         for more in (m for m in shown if m.after_standing):
-            self.codex.add(
-                more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)
-            )
+            self.codex.add(more.title, more.icon or kind.key, self._kind_chapter(more))
         if secret_forms.shown(neighbour):
             self.codex.add(
                 secret_forms.tab_title(neighbour),
@@ -228,65 +222,34 @@ class NeighbourPage(QWidget):
     def _edit(self) -> None:
         self.run(neighbour_forms.edit_neighbour_form(self.saga, self.neighbour))
 
-    def _kind_chapter(self, tab: KindTab, facts: bool = True) -> QWidget:
-        """What the neighbour's kind works out (on its first chapter),
-        then its lists."""
-        saga, n, p = self.saga, self.neighbour, self.p
-        worked_out = neighbours.kind_of(n).facts
-        head: list[QWidget] = []
-        if facts:
-            head.append(
-                section(
-                    tab.title,
-                    p,
-                    fact_grid(
-                        worked_out(saga, n) if worked_out is not None else [],
-                        p,
-                        2,
-                        follow=follower(self.run),
-                    ),
-                    edits=(
-                        {
-                            threshold_forms.TITLE: lambda: self.run(
-                                threshold_forms.threshold_form(saga, n)
-                            )
-                        }
-                        if threshold_forms.offers(saga, n)
-                        else {}
-                    ),
-                )
+    def _kind_chapter(self, tab: KindTab) -> QWidget:
+        """One of the kind's chapters: its lists."""
+        return self.kinds.chapter(tab)
+
+    def _facts_edits(self) -> dict[str, Callable[[], None]]:
+        """The edits beside the Overview's facts: a Faerie place's Cross the
+        Threshold."""
+        saga, n = self.saga, self.neighbour
+        if not threshold_forms.offers(saga, n):
+            return {}
+        return {
+            threshold_forms.TITLE: lambda: self.run(
+                threshold_forms.threshold_form(saga, n)
             )
-        return self.kinds.chapter(tab, head)
+        }
 
     def _standing(self) -> QWidget:
-        p = self.p
-        summary = self.neighbour.summary.strip()
+        """Its Attitude toward each player covenant (a kind that holds
+        one) and its Favours; its Links are cards on its Overview."""
         return scrolling_page(
-            p,
-            section(
-                "Summary",
-                p,
-                prose(summary, p)
-                if summary
-                else text(
-                    f"Not written yet: edit the {neighbour_forms.noun(self.neighbour)}"
-                    " to say.",
-                    p["dim"],
-                    serif(VALUE, italic=True),
-                    wrap=True,
-                ),
-            ),
-            *(
-                [arms_section(self.neighbour, p, self.run)]
-                if arms.bears_arms(self.neighbour)
-                else []
-            ),
+            self.p,
             *relations(
                 self.saga,
                 self.neighbour,
-                p,
+                self.p,
                 self.run,
                 attitude=neighbours.kind_of(self.neighbour).attitude,
+                links=False,
             ),
         )
 
