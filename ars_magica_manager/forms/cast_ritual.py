@@ -404,9 +404,6 @@ def fields(
             technique_vis,
             show_if=known_shown,
         ),
-        # While a Session is under way the roll is a Table roll, its dice
-        # the host's.
-        *table_rolls.dice_choice(saga),
     ]
 
 
@@ -646,21 +643,19 @@ def _sentence(text: str) -> str:
 
 
 def cast(
-    saga: Saga,
-    values: dict[str, Any],
-    rng: random.Random | None = None,
-    *,
-    entered: bool = False,
+    saga: Saga, values: dict[str, Any], rng: random.Random | None = None
 ) -> list[str]:
     """Cast the Ritual: pay its vis, roll it, take its Fatigue and any
-    wound, and write it in the caster's Diary. `entered`: its dice were
-    entered by hand. At a Session its Aegis is kept on the roll
+    wound, and write it in the caster's Diary, marked when its dice were
+    entered. At a Session its Aegis is kept on the roll
     (ritual_posts): raised at once by one who may change the covenant at
     the host, else waiting for the storyguide's Confirm; the Diary is
     written once the roll is kept."""
     choice = _chosen(saga, values)
     magus, spell = choice.magus, choice.spell
-    assert magus is not None and spell is not None
+    if magus is None:  # deleted while the dice were entered
+        raise entering.Gone(entering.GONE)
+    assert spell is not None
     covenant = saga.covenant(values.get(AEGIS_COVENANT))
     if (
         ritual_effects.is_aegis(spell)
@@ -683,9 +678,7 @@ def cast(
     cast_as = f"{magus.name}: {spell.name} ({spl.shorthand(spell)})"
     if choice.tablet is not None:
         cast_as += " from a Casting Tablet"
-    rolled = entering.marked(
-        f"Casting Score {done.score}, {die_text(done.die)}", entered
-    )
+    rolled = f"Casting Score {done.score}, {die_text(done.die)}"
     if done.botched:
         line = (
             f"{cast_as} botched ({done.die.botches} zero(es)); {rolled}. Its "
@@ -721,6 +714,8 @@ def cast(
         else:
             did = ritual_effects.apply(ritual)
         line += f" {did.text}" if did.text else ""
+    # Entered dice: the whole line, the Diary's too, ends with who entered them.
+    line = table_rolls.marked(line)
 
     def write_diary() -> None:
         diaries.write(
@@ -777,42 +772,19 @@ def _participants(saga: Saga, magus: Character, values: dict[str, Any]) -> list[
     return found
 
 
-def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:
-    """Cast with the dice the person enters, one at a time."""
-
-    def play(source: random.Random) -> list[str]:
-        if chronicle.under_way(saga):  # begun while the dice were entered
-            return notes(
-                "A Session is under way: its rolls are the host's. Cast the "
-                "Ritual again to roll at the table."
-            )
-        return cast(saga, values, source, entered=True)
-
-    magus = saga.character(values.get("caster"))
-    who = magus.name if magus is not None else TITLE
-    return entering.entered(
-        saga, who, lambda on, source: _roll(on, values, source), play
-    )
-
-
 def cast_form(saga: Saga, caster: Character, *, vis_from: str = vis.CHARACTER) -> Form:
-    return table_rolls.form(
-        Form(
+    def build(on: Saga, source: random.Random) -> Form:
+        return Form(
             TITLE,
-            lambda: fields(saga, caster, vis_from=vis_from),
-            lambda values: (
-                _cast_entered(saga, values)
-                if entering.chosen(values)
-                else cast(saga, values)
-            ),
-            validate=lambda values: problem(saga, values),
-            live=lambda values: live(saga, values),
+            lambda: fields(on, on.character(caster.id) or caster, vis_from=vis_from),
+            lambda values: cast(on, values, source),
+            validate=lambda values: problem(on, values),
+            live=lambda values: live(on, values),
             save_label="Cast",
             help_id=HELP_ID,
-        ),
-        saga,
-        character_id=caster.id,
-    )
+        )
+
+    return table_rolls.rolled(saga, build, character_id=caster.id, where=caster.name)
 
 
 def step(page: Page) -> Command:

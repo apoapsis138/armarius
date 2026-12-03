@@ -16,6 +16,7 @@ from typing import Any
 
 from . import dice_text
 from .rules import dice as dice_rules
+from .rules.dice import tell
 
 #: The most bits one draw asks for: a larger draw is made of several.
 _CHUNK = 30
@@ -71,6 +72,15 @@ class RecordingDice(DrawnDice):
         face = self._source.randint(a, b)
         self.faces.append(face)
         return face
+
+    def rolling(self, label: str) -> None:
+        tell(self._source, "rolling", label)
+
+    def throwing(self, why: str) -> None:
+        tell(self._source, "throwing", why)
+
+    def taking_botch_dice(self, count: int) -> None:
+        tell(self._source, "taking_botch_dice", count)
 
     def note(self, face: int) -> None:
         """Keep a face drawn from some other source (a watch's)."""

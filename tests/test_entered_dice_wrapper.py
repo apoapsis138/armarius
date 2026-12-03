@@ -1,0 +1,307 @@
+"""The one wrapper for entered dice (table_rolls.rolled; ADR 0032 as
+amended): a form says how to rebuild itself against a saga, and "I'll roll
+it" plays it on a copy with the faces so far, asks for each whole die it
+lacks in growing boxes, then plays it for real on the saga. Ars Magica
+Definitive Edition p. 7, Die Rolls (a stress 1 is rolled again and
+doubled; a first 0 calls for the situation's botch dice); the Errata has
+nothing on these."""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+
+from ars_magica_manager import at_table, chronicle, table_rolls, viewing
+from ars_magica_manager.commands import (
+    CANCELLED,
+    Finished,
+    Form,
+    Question,
+    drive,
+    notes,
+)
+from ars_magica_manager.entered_dice import ENTER, ROLL
+from ars_magica_manager.models import Character, Player, Saga, Session
+from ars_magica_manager.rules import dice, options
+
+HOST = viewing.HOST
+ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
+
+
+class Faces(random.Random):
+    """A d10 that shows the given faces in turn."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return self.faces.pop(0)
+
+
+def _build(on: Saga, source: random.Random) -> Form:
+    """A roll of a stress die with two botch dice that renames the saga."""
+
+    def apply(_values: dict[str, Any]) -> list[str]:
+        dice.rolling(source, "Bero's Defence")
+        die = dice.stress_die(source, 2)
+        on.name = f"rolled {die.value} with {die.botches} botches"
+        return notes(f"Bero rolled {die.value}.")
+
+    return Form("Defend", list, apply, save_label="Roll")
+
+
+def _saga() -> Saga:
+    bero = Character(id="bero", name="Bero", type="grog")
+    return Saga(id="s", name="S", characters=[bero], rule_options=dict(ALLOWED))
+
+
+class _Table:
+    """Chooses I'll roll it, then types each prompt's faces in turn (or
+    stops after `stop_after` prompts), keeping what each prompt showed."""
+
+    def __init__(self, *rolls: dict[str, int], stop_after: int = 99) -> None:
+        self.rolls = list(rolls)
+        self.asked: list[str] = []
+        self.stop_after = stop_after
+        self.values: dict[str, Any] = {}
+
+    def __call__(self, question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            self.asked.append(question.title)
+            if len(self.asked) > self.stop_after:
+                return CANCELLED
+            return self.rolls.pop(0)
+        return {**self.values, "dice": ENTER}
+
+
+def test_the_choice_is_offered_beside_the_form_s_own_fields() -> None:
+    form = table_rolls.rolled(_saga(), _build)
+    assert [f.key for f in form.fields()] == ["dice"]
+
+
+def test_no_choice_when_the_app_rolls() -> None:
+    saga = _saga()
+    saga.rule_options = {}
+    assert table_rolls.rolled(saga, _build).fields() == []
+
+
+def _seeded(saga: Saga, monkeypatch: pytest.MonkeyPatch, *faces: int) -> Any:
+    """The form rolled for me, its dice the given faces."""
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: Faces(*faces))
+    return table_rolls.rolled(saga, _build).apply({"dice": ROLL})
+
+
+def test_roll_for_me_rolls_as_before(monkeypatch: pytest.MonkeyPatch) -> None:
+    saga = _saga()
+    told = _seeded(saga, monkeypatch, 6)
+    assert saga.name == "rolled 6 with 0 botches"
+    assert told == ["Bero rolled 6.", "Stress die 6"]
+
+
+def test_a_whole_die_is_asked_in_one_prompt_named_for_the_roll() -> None:
+    saga = _saga()
+    table = _Table({"face": 1, "again_1": 1, "again_2": 4})
+    drive(table_rolls.rolled(saga, _build), table)
+    assert table.asked == ["Bero's Defence"]
+    assert saga.name == "rolled 16 with 0 botches"
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        {"face": 7},
+        {"face": 1, "again_1": 0},
+        {"face": 1, "again_1": 1, "again_2": 3},
+        {"face": 0, "botch_1": 4, "botch_2": 0},
+        {"face": 0, "botch_1": 4, "botch_2": 5},
+    ],
+)
+def test_entered_faces_play_as_the_same_faces_rolled(
+    typed: dict[str, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    keys = ("face", "again_1", "again_2", "botch_1", "botch_2")
+    seeded = _saga()
+    rolled = _seeded(seeded, monkeypatch, *(typed[k] for k in keys if k in typed))
+    entered = _saga()
+    outcome = drive(table_rolls.rolled(entered, _build), _Table(typed))
+    assert entered.name == seeded.name
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end[0] == rolled[0]
+    assert outcome.end[-1] == f"{rolled[-1]} (entered by the storyguide)"
+
+
+def test_a_roll_stopped_at_its_box_leaves_the_saga_unchanged() -> None:
+    saga = _saga()
+    drive(table_rolls.rolled(saga, _build), _Table(stop_after=0))
+    assert saga.name == "S"
+
+
+def test_a_roll_needing_a_further_run_of_ones_asks_again() -> None:
+    saga = _saga()
+    table = _Table({"face": 1, "again_1": 1, "again_2": 1, "again_3": 1}, {"face": 2})
+    drive(table_rolls.rolled(saga, _build), table)
+    assert table.asked == ["Bero's Defence", "Bero's Defence"]
+    assert saga.name == "rolled 32 with 0 botches"
+
+
+# -- at the table --
+
+
+@pytest.fixture
+def session() -> Iterator[tuple[Saga, chronicle.Chronicle]]:
+    saga = _saga()
+    saga.sessions.append(Session("tonight"))
+    book = chronicle.begin(saga, saga.sessions[-1], by=HOST)
+    yield saga, book
+
+
+def _form_rolls(book: chronicle.Chronicle) -> list[chronicle.Entry]:
+    return [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+
+
+def test_i_ll_roll_it_is_offered_during_a_session(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, _ = session
+    keys = [f.key for f in table_rolls.rolled(saga, _build).fields()]
+    assert "dice" in keys and table_rolls.VISIBILITY in keys
+
+
+def test_entered_dice_at_the_table_go_to_the_chronicle_marked(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, book = session
+    table = _Table({"face": 5})
+    table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+    drive(table_rolls.rolled(saga, _build), table)
+    [entry] = _form_rolls(book)
+    assert entry.body["faces"] == [5]
+    assert chronicle.form_roll_line(entry.body).endswith("(entered by the storyguide)")
+    # The mark ends the last line kept, not a line of its own.
+    assert entry.body["lines"] == ["Bero rolled 5. (entered by the storyguide)"]
+    assert saga.name == "rolled 5 with 0 botches"
+
+
+def test_a_trial_at_the_table_writes_nothing_to_the_chronicle(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, book = session
+    table = _Table(stop_after=0)
+    table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+    drive(table_rolls.rolled(saga, _build), table)
+    assert _form_rolls(chronicle.read(saga, saga.sessions[-1])) == []
+    assert _form_rolls(book) == []
+
+
+def test_a_blind_roll_s_dice_are_the_storyguide_s_to_enter(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, _ = session
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        table = _Table({"face": 5})
+        table.values = {table_rolls.VISIBILITY: chronicle.BLIND}
+        outcome = drive(table_rolls.rolled(saga, _build), table)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert table.asked == []
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "storyguide" in " ".join(outcome.end)
+    assert saga.name == "S"
+
+
+def test_the_storyguide_enters_a_blind_roll_s_dice(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, book = session
+    table = _Table({"face": 5})
+    table.values = {table_rolls.VISIBILITY: chronicle.BLIND}
+    drive(table_rolls.rolled(saga, _build), table)
+    [entry] = _form_rolls(book)
+    assert entry.body["faces"] == [5]
+    assert saga.name == "rolled 5 with 0 botches"
+
+
+def test_a_roll_the_person_may_not_make_is_refused_before_its_dice(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, _ = session
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        table = _Table({"face": 5})
+        table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+        outcome = drive(table_rolls.rolled(saga, _build, character_id="bero"), table)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert table.asked == []
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert saga.name == "S"
+
+
+def test_entered_dice_drawn_then_cancelled_are_marked_in_the_chronicle(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, book = session
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> list[str]:
+            dice.stress_die(source)
+            if on is saga:  # the real play fails after its die is drawn
+                raise ValueError("the roll failed")
+            return notes("tried")
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    table = _Table({"face": 5})
+    table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+    with pytest.raises(ValueError, match="the roll failed"):
+        drive(table_rolls.rolled(saga, build), table)
+    [entry] = _form_rolls(book)
+    assert entry.body["faces"] == [5]
+    assert chronicle.form_roll_line(entry.body).endswith(
+        "drawn, then cancelled (entered by the storyguide)."
+    )
+
+
+def test_a_real_play_needing_a_die_its_trial_didn_t_says_what_it_left() -> None:
+    saga = _saga()
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> list[str]:
+            dice.stress_die(source)
+            on.name = "changed"
+            if on is saga:  # the real play draws one more than its trial
+                dice.stress_die(source)
+            return notes("done")
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    outcome = drive(table_rolls.rolled(saga, build), _Table({"face": 5}))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    said = " ".join(outcome.end)
+    assert "may have changed" in said
+
+
+class _Seat:
+    """A Remote seat's Table, only as far as the choice looks."""
+
+
+def test_a_remote_seat_is_not_offered_the_choice(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, _ = session
+    at_table.use_seat(_Seat())  # type: ignore[arg-type]
+    try:
+        keys = [f.key for f in table_rolls.rolled(saga, _build).fields()]
+    finally:
+        at_table.use_seat(None)
+    assert "dice" not in keys

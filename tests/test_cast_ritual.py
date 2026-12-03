@@ -285,12 +285,17 @@ def _entering(saga: Saga, magus: Character, *faces: int) -> tuple[Any, list[str]
 
     def ask(question: Question) -> Any:
         assert isinstance(question, Form)
-        if [f.key for f in question.fields()] == ["face"]:
+        if "face" in {f.key for f in question.fields()}:
             asked.append(question.title)
-            return {"face": str(left.pop(0))}
+            return {"face": left.pop(0)}
         return {**values, "dice": ENTER}
 
     return drive(cast_ritual.cast_form(saga, magus), ask), asked
+
+
+def _offered(saga: Saga, magus: Character) -> set[str]:
+    """The keys of the Cast a Ritual dialog's fields."""
+    return {f.key for f in cast_ritual.cast_form(saga, magus).fields()}
 
 
 def test_with_entered_dice_allowed_the_person_enters_the_ritual_s_dice():
@@ -298,16 +303,18 @@ def test_with_entered_dice_allowed_the_person_enters_the_ritual_s_dice():
     from ars_magica_manager.rules import options
 
     saga, magus = _saga()
-    assert "dice" not in _values(saga, magus)  # not offered unless allowed
+    assert "dice" not in _offered(saga, magus)  # not offered unless allowed
     saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
-    assert "dice" in _values(saga, magus)
+    assert "dice" in _offered(saga, magus)
     outcome, asked = _entering(saga, magus, 9)
-    assert asked == ["Terrena's The Stone Wall: stress die"]
+    assert asked == ["Terrena's The Stone Wall"]
     assert isinstance(outcome, Finished)
     # 19 + 9 = 28: cast, and paid for once, not for the trial roll.
     assert magus.raw_vis == {"terram": 6, "creo": 8}
     assert magus.long_term_fatigue == 2
-    assert "entered by" in magus.diary[-1].details
+    # The mark closes the whole line, once.
+    assert magus.diary[-1].details.endswith("(entered by the storyguide)")
+    assert magus.diary[-1].details.count("(entered by") == 1
 
 
 def test_at_the_table_the_roll_goes_to_the_chronicle(monkeypatch: Any):
@@ -332,14 +339,14 @@ def test_at_the_table_the_roll_goes_to_the_chronicle(monkeypatch: Any):
     assert magus.raw_vis == {"terram": 6, "creo": 8}
 
 
-def test_entered_dice_aren_t_offered_while_a_session_is_under_way():
+def test_entered_dice_are_offered_while_a_session_is_under_way():
     from ars_magica_manager.models import Session
     from ars_magica_manager.rules import options
 
     saga, magus = _saga()
     saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
     saga.sessions = [Session("evening", under_way=True)]
-    assert "dice" not in _values(saga, magus)
+    assert "dice" in _offered(saga, magus)
 
 
 # -- where it is ---------------------------------------------------------------

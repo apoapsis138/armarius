@@ -877,7 +877,8 @@ def form_roll(
     same faces as whole dice, when they are known), and the form's own
     result lines, word for word, with what else it `kept` (a spell's
     effects). A form cancelled after drawing is written all the same, with
-    no result, so nobody re-rolls by cancelling."""
+    no result (its `lines` only who entered its dice, if they were), so
+    nobody re-rolls by cancelling."""
     problem = why_not_form_roll(saga, session, character_id, visibility, by)
     if problem:
         raise ValueError(problem)
@@ -887,7 +888,7 @@ def form_roll(
         "character_name": _character_name(saga, character_id),
         "faces": list(faces),
         **({"dice": [dict(d) for d in whole_dice]} if whole_dice is not None else {}),
-        "lines": [] if cancelled else list(lines),
+        "lines": list(lines),
         "cancelled": cancelled,
         **({} if cancelled or kept is None else dict(kept)),
     }
@@ -914,9 +915,10 @@ def form_roll_line(body: dict[str, Any]) -> str:
         shown = dice_text.dice_text(kept)
     else:  # written before whole dice were kept
         shown = "dice " + " ".join(str(face) for face in body["faces"])
-    if body.get("cancelled"):
-        return f"{body['form']}{who}: {shown}; drawn, then cancelled."
     said = " ".join(str(line) for line in body.get("lines", []))
+    if body.get("cancelled"):
+        entered = f" {said}" if said else ""
+        return f"{body['form']}{who}: {shown}; drawn, then cancelled{entered}."
     return f"{body['form']}{who}: {shown}; {said}".rstrip("; ")
 
 

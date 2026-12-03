@@ -1,8 +1,9 @@
 """Every module that rolls is sorted into Table rolls or not Table rolls
 (table_rolls.TABLE, NOT_TABLE; the glossary's Table roll), so a new
 rolling form must be sorted before it ships. A Table roll module takes the
-Session's die source and hands its forms to table_rolls.form (or rolls in
-table_rolls.drawing, for a roll made outside a form); a fight posts its
+Session's die source and hands its forms to table_rolls.form or
+table_rolls.rolled (or rolls in table_rolls.drawing, for a roll made outside
+a form); a fight posts its
 blows through fight_posts instead."""
 
 from __future__ import annotations
@@ -18,8 +19,11 @@ PACKAGE = Path(table_rolls.__file__).parent
 #: own drawing (a picture's jitter), which roll nothing for the rules.
 LEFT_OUT = {"chronicle", "recorded_dice", "table_rolls"}
 BUILDS_A_SOURCE = re.compile(
-    r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing)\(|\brecording\("
+    r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing|rolled)\(|\brecording\("
 )
+#: The one wrapper for a rolling form: it takes the Session's dice and hands
+#: the form to table_rolls.form itself.
+WRAPPED = "table_rolls.rolled("
 
 
 def _name(path: Path) -> str:
@@ -75,7 +79,7 @@ def test_a_table_roll_module_takes_the_sessions_dice_and_posts() -> None:
     ]
     for name in sorted(table_rolls.TABLE - POSTS_AS_ITS_FIGHT):
         text = rolling.get(name, "")
-        drawn = "table_rolls.drawing(" in text
+        drawn = "table_rolls.drawing(" in text or WRAPPED in text
         if "table_rolls.dice(" not in text and not drawn:
             problems.append(f"{name}: builds its own source of chance")
         if "table_rolls.form(" not in text and not drawn:
