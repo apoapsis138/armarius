@@ -53,10 +53,23 @@ def _d10(rng: random.Random, why: str) -> int:
     its die: "stress die", "a 1: roll again and double") is told to the
     source first, if it listens (`throwing`), so a source that asks a
     person for the face (entered_dice) can say what to throw."""
+    _throwing(rng, why)
+    return rng.randrange(10)
+
+
+def die(rng: random.Random, sides: int) -> int:
+    """One die of `sides` sides, 1 to `sides`, drawn as a d10 is: one
+    randrange from the source, told first what is thrown ("d6"). Other
+    tabletops' dice (a d6, a d100), not Ars Magica's own."""
+    _throwing(rng, f"d{sides}")
+    return rng.randrange(sides) + 1
+
+
+def _throwing(rng: random.Random, why: str) -> None:
+    """Tell `rng`, if it listens, what the next throw is."""
     listener = getattr(rng, "throwing", None)
     if callable(listener):
         listener(why)
-    return rng.randrange(10)
 
 
 def rolling(rng: random.Random, label: str) -> None:

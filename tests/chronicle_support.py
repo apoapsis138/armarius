@@ -47,7 +47,8 @@ def blind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
 def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
     """One entry of each kind the Chronicle writes, with Ana and Ben at the
     table: a Blind roll for Ana's character (and its line for her), a
-    Private and a Table roll, a form's roll, a Roll request to Ana's
+    Private and a Table roll, a form's roll, Ben's Private dice roll, a
+    Roll request to Ana's
     character with its Ease Factor kept and her Blind answer (and its
     line), a Strike, a Confidence spend, an
     outcome, a Message to the Table, Whispers each way, a Show to Ana and
@@ -70,6 +71,14 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
         by=HOST,
         whole_dice=[{"face": 4}],
     )
+    dice = chronicle.DiceRequest(
+        count=2,
+        sides=6,
+        modifier=1,
+        for_what="Which road",
+        visibility=chronicle.PRIVATE,
+    )
+    chronicle.dice_roll(book, saga, session, dice, by="ben", rng=Faces(2, 5))
     call = chronicle.RollCall(("aelfric",), "Perception", ease_factor=6, hide_ease=True)
     request = chronicle.request_rolls(book, saga, session, call, by=HOST)
     chronicle.answer(
