@@ -28,6 +28,7 @@ from typing import Any
 
 from . import cast_sheet, catalog, recap, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
+from .casting_text import halved_mark, halved_notes
 from .markup import plural
 from .models import Character, Saga, ScoredTrait
 from .rules import combat, derived
@@ -984,10 +985,14 @@ def _arts_and_casting(
             + tuple(Column(ART_ABBREVIATIONS[f], 0.083, "c") for f in FORMS),
             tuple(
                 (Cell(t, "italic", Symbol("art", t)),)
-                + tuple(Cell(str(int(grid[(t, f)].total))) for f in FORMS)
+                + tuple(
+                    Cell(f"{int(grid[t, f].total)}{halved_mark(grid[t, f])}")
+                    for f in FORMS
+                )
                 for t in TECHNIQUES
             ),
         ),
+        *(Paragraph(text, "italic", "small") for text in halved_notes(grid)),
     ]
     if note:
         blocks.append(

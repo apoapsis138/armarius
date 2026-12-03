@@ -7,6 +7,9 @@ styles (Holy or Chthonic Magic, Goetic Arts, Hermetic rites) close it."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from fractions import Fraction
+
 from . import catalog
 from . import spells as spl
 from . import vis as vis_stores
@@ -89,19 +92,23 @@ def _aligned_lines(kind: str, realm: str, aura: int) -> list[str]:
 def casting_scores_text(saga: Saga, magus: Character) -> str:
     aura, realm = present_aura(saga, magus)
     kind = present_aura_kind(saga, magus)
-    header = " " * 12 + "".join(f"{ART_ABBREVIATIONS[f]:>5}" for f in FORMS)
+    header = " " * 12 + "".join(f"{ART_ABBREVIATIONS[f]:>4} " for f in FORMS)
     rows = [header]
-    sample = None
+    grid = {
+        (technique, form): casting.casting_score(
+            magus, technique, form, aura=aura, aura_realm=realm, aura_kind=kind
+        )
+        for technique in TECHNIQUES
+        for form in FORMS
+    }
     for technique in TECHNIQUES:
-        cells = []
-        for form in FORMS:
-            score = casting.casting_score(
-                magus, technique, form, aura=aura, aura_realm=realm, aura_kind=kind
-            )
-            sample = sample or score
-            cells.append(f"{int(score.total):>5}")
-        rows.append(f"{technique:<12}" + "".join(cells))
-    assert sample is not None
+        # The mark sits after the digits, so a marked column still lines up.
+        cells = [
+            f"{int(score.total):>4}{halved_mark(score) or ' ':<1}"
+            for score in (grid[technique, form] for form in FORMS)
+        ]
+        rows.append((f"{technique:<12}" + "".join(cells)).rstrip())
+    sample = grid[TECHNIQUES[0], FORMS[0]]
     shared = [
         f"{escape(line.label)} {line.amount:+g}"
         for line in sample.lines[2:]
@@ -109,6 +116,7 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
     ]
     lines = [
         *rows,
+        *(escape(note) for note in halved_notes(grid)),
         *(
             [
                 f"[$label]Away from home:[/] {a_or_an(realm)} aura of {aura} "
@@ -125,7 +133,9 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         "",
         "Every score adds: " + ", ".join(shared) + " (firm words, bold gestures).",
         *_aligned_lines(kind, realm, aura),
-        "Formulaic: score + die >= level casts it; up to 10 short costs "
+        "Formulaic: score + die >= level casts it"
+        + _marked_formulaic(grid)
+        + "; up to 10 short costs "
         + _levels(casting.fatigue_levels(1, magus.virtues_flaws, "formulaic"))
         + ".",
         "Spontaneous: score / 5 without Fatigue; (score + stress die) / 2 for "
@@ -159,12 +169,78 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         + "."
     )
     lines += certamen_lines(magus)
-    multipliers = [line for line in sample.lines if line.multiplier is not None]
-    halved = sorted({line.label for line in multipliers})
-    if halved:
-        lines.append(f"Halved totals for: {escape(', '.join(halved))}.")
     lines += [escape(line) for line in hybrid.summary(magus)]
     return "\n".join(lines)
+
+
+#: The rule behind each multiplier a Casting Score can carry, by its line
+#: (the halving after the die: Through the Aegis p. 78 too).
+_MULTIPLIER_PAGES = {"Deficient Technique": "DE p. 125", "Deficient Form": "DE p. 125"}
+
+#: The marks for the common multipliers; another reads "×n".
+_MARKS = {Fraction(1, 2): "½", Fraction(1, 4): "¼"}
+
+
+def _mark(times: float) -> str:
+    fraction = casting.as_fraction(times)
+    return _MARKS.get(fraction, f"×{fraction}")
+
+
+def _marked_formulaic(grid: Mapping[tuple[str, str], Breakdown]) -> str:
+    """What the sheet text's Formulaic line adds for marked cells:
+    ", (score + die) × 1/2 on a ½ cell", one clause a mark."""
+    marked = sorted(
+        {casting.multiplier(s) for s in grid.values()} - {1.0}, reverse=True
+    )
+    return (
+        ", "
+        + " and ".join(
+            f"(score + die) × {casting.as_fraction(t)} on a {_mark(t)} cell"
+            for t in marked
+        )
+        if marked
+        else ""
+    )
+
+
+def halved_mark(score: Breakdown) -> str:
+    """A Casting Score's mark when its Casting Total is multiplied after
+    the die (a Deficiency, DE p. 125): "½", "¼" for two; "" when whole."""
+    times = casting.multiplier(score)
+    return "" if times == 1 else _mark(times)
+
+
+def halved_notes(grid: Mapping[tuple[str, str], Breakdown]) -> list[str]:
+    """The note under a Casting Scores grid: one line for each Art whose
+    every pair is multiplied by the same line (a Deficient Technique's
+    row, a Deficient Form's column), naming the Art, what multiplies it
+    and the rule. The one source the sheet, the desktop and print share."""
+    arts = [(t, [grid[t, f] for f in FORMS]) for t in TECHNIQUES] + [
+        (f, [grid[t, f] for t in TECHNIQUES]) for f in FORMS
+    ]
+    notes = []
+    for art, scores in arts:
+        shared = set.intersection(
+            *(
+                {
+                    (ln.label, ln.multiplier)
+                    for ln in s.lines
+                    if ln.multiplier is not None
+                }
+                for s in scores
+            )
+        )
+        for label, times in sorted(shared):
+            fraction = casting.as_fraction(times)
+            how = (
+                "halved" if fraction == Fraction(1, 2) else f"multiplied by {fraction}"
+            )
+            page = _MULTIPLIER_PAGES.get(label)
+            notes.append(
+                f"{_mark(times)} {art}: the Casting Total, die included, is {how} "
+                f"({label}{f', {page}' if page else ''})."
+            )
+    return notes
 
 
 def certamen_lines(magus: Character) -> list[str]:
