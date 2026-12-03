@@ -415,12 +415,30 @@ def load_saga(saga_id: str) -> Saga:
     text = incoming.read_text(path)
     raw = incoming.loads(text)
     saga = _from_data(raw)
-    data = _with_newer(asdict(saga), _remember_newer(path, raw))
+    newer = _remember_newer(path, raw)
+    data = _with_newer(asdict(saga), newer)
     _last_seen[str(path)] = (text, data, data)
     # After what the file held is remembered, so the next save writes it.
-    evening.fold_older(saga)
-    world.mend_links(saga)
+    _tidy(saga, newer=newer is not None)
     return saga
+
+
+def _tidy(saga: Saga, *, newer: bool = False) -> None:
+    """What opening a saga file mends: older evening notes folded, and Links
+    to nothing dropped, except in a newer app's save, whose records may be
+    kept where this one doesn't look."""
+    evening.fold_older(saga)
+    if not newer:
+        world.mend_links(saga)
+
+
+def as_opened(data: dict[str, Any]) -> dict[str, Any]:
+    """A saved copy's data (a backup, an after-copy) as opening it would
+    leave it, so it compares with the saga in use. ValueError if it can't
+    be read as a saga."""
+    saga = _from_data(data)
+    _tidy(saga, newer=_is_newer(data))
+    return asdict(saga)
 
 
 def not_saved_note(problem: Exception) -> str:

@@ -223,14 +223,14 @@ def mend_links(saga: Saga) -> None:
     """Drop every Link whose record is gone (link_target finds none): what
     an older save or a missed path left. A Link of no kind, or one the app
     doesn't know, was never to a record and stays. One walk of the saga's
-    Links; run where the saga file is opened (storage.load_saga)."""
+    Links, as a saga file is opened."""
     for found in list(record_links.entries(saga, only=Link)):
         link = found.entry
+        # The walk also passes the records that hold Links.
         if not isinstance(link, Link) or link.kind not in record_links.LINK_KIND:
             continue
-        holder = found.holder
-        if link_target(saga, link) is None and isinstance(holder, list):
-            holder[:] = [each for each in holder if each is not link]
+        if link_target(saga, link) is None:
+            record_links.drop(found)
 
 
 def link_label(saga: Saga, link: Link) -> str:

@@ -1171,7 +1171,7 @@ def _forget(saga: Saga, kind: str, names: dict[str, str]) -> list[Change]:
             continue
         changes.append(Change(_GROUP[how], link, found.entry))
         if how == DROP and slot.alone:
-            _drop(found)
+            drop(found)
             dropped.append(found.entry)
         elif how == NAME:
             _remember_name(found.entry, link, slot, names[link.id_in(slot.raw)])
@@ -1213,7 +1213,8 @@ def warning(saga: Saga, record: Any, delete: Delete) -> list[str]:
     return change_lines(delete(copied, gone))
 
 
-def _drop(found: Found) -> None:
+def drop(found: Found) -> None:
+    """Take the entry out of whatever holds it (a list, a dict, a field)."""
     holder = found.holder
     if isinstance(holder, list):
         holder[:] = [e for e in holder if e is not found.entry]
@@ -1316,7 +1317,7 @@ def _map_field(
             if name:
                 _remember_name(entry, link, slot, name)
         elif link.on_delete == DROP and slot.alone:
-            _drop(found)
+            drop(found)
             return True
         else:
             _clear(entry, link, slot)
