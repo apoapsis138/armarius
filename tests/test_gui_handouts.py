@@ -14,7 +14,12 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import assert_framed
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QColor, QFontMetricsF, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QFontMetricsF,
+    QPixmap,
+    QTextDocumentFragment,
+)
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -28,21 +33,25 @@ from PySide6.QtWidgets import (
 from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import handouts
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.commands import Form, search_prompt
+from ars_magica_manager.commands import Form, Go, search_prompt
+from ars_magica_manager.forms.handouts import handout_form, preview_handout
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.filter_bar import FilterBar
-from ars_magica_manager.gui.forms import FieldsDialog, step_dialog
+from ars_magica_manager.gui.forms import FieldsDialog, reply, step_dialog
 from ars_magica_manager.gui.handout_page import (
     PAGE_WIDTH,
+    TONES,
     Banner,
     HandoutPage,
     HandoutWindow,
+    linked,
 )
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.style.illumination import IlluminatedInitial
 from ars_magica_manager.gui.style.window_frame import Window
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK, Palette
 from ars_magica_manager.models import (
+    PAGE,
     PROCLAMATION,
     STATIONERY,
     STORY_EVENT,
@@ -52,6 +61,7 @@ from ars_magica_manager.models import (
     Handout,
     Saga,
 )
+from ars_magica_manager.references import Ref
 
 
 @pytest.fixture(scope="module")
@@ -252,6 +262,10 @@ def test_each_stationery_draws_each_tag_s_block(
     assert not drawn.isNull() and drawn.width() == PAGE_WIDTH
 
 
+def test_every_stationery_has_its_own_tone() -> None:
+    assert set(TONES) == set(STATIONERY)
+
+
 def test_the_window_s_title_keeps_bracketed_words(app: QApplication) -> None:
     laid = layout.lay_out("Writ of the [Tower] Guard", VELLUM, "")
     assert (
@@ -379,3 +393,84 @@ def test_the_handout_form_s_preview_button_draws_it_unsaved(
     assert [b.kind for b in shown.blocks] == ["heading", "initial"]
     assert window.windowTitle() == "Of the tower (A proclamation)"
     assert (saga.handouts[1].text, saga.handouts[1].stationery) == ("", "vellum")
+
+
+def test_links_are_put_in_the_words_alone_longest_name_first() -> None:
+    mill = Ref("neighbours", "n1", "The Mill")
+    short = Ref("neighbours", "n2", "Mill")
+    rich, by_href = linked(
+        '<b title="The Mill">The Mill</b> and Mill, not Millstone.', [short, mill]
+    )
+    assert rich.count("<a href") == 2
+    assert '<b title="The Mill">' in rich
+    assert ">The Mill</a></b>" in rich and ">Mill</a>," in rich
+    assert "Millstone" in rich and ">Millstone" not in rich
+    assert by_href == {"neighbours/n1": mill, "neighbours/n2": short}
+
+
+def test_a_name_running_on_past_a_tag_is_no_whole_word() -> None:
+    mill = Ref("neighbours", "n2", "Mill")
+    rich, _ = linked("Mill went to <b>Mill</b>stone and <b>a</b>Mill.", [mill])
+    assert rich.count("<a href") == 1
+    assert rich.startswith("<a href")
+
+
+def test_a_link_s_tooltip_names_its_record_as_written(app: QApplication) -> None:
+    tom = Ref("characters", "t", "Tom & Jerry")
+    laid = layout.lay_out("Notes", PAGE, "Tom & Jerry came.", links=[tom])
+    page = HandoutPage(laid, (), print)
+    (label,) = [w for w in page.findChildren(QLabel) if "<a href" in w.text()]
+    # Qt reads a tooltip as rich text only when it looks like it (<qt>
+    # says so): an escaped name in plain text would show its entities.
+    assert label.toolTip().startswith("<qt>")
+    assert QTextDocumentFragment.fromHtml(label.toolTip()).toPlainText() == (
+        "Open Tom & Jerry"
+    )
+
+
+def test_a_page_s_link_opens_its_record_from_the_list_s_preview(
+    app: QApplication,
+) -> None:
+    """Edit a Handout: choose Page, link Fengheld and Preview it (a plain
+    page; the form's own Preview links nothing), then save. The list's
+    Preview draws Fengheld as a link, and clicking it closes the window
+    and opens Fengheld's page."""
+    saga = _saga()
+    asked: list[QDialog] = []
+
+    def ask(dialog: QDialog) -> int:
+        asked.append(dialog)
+        return QDialog.DialogCode.Rejected
+
+    form = handout_form(saga, saga.handouts[0])
+    dialog = step_dialog(form, SCRIPTORUM, None, ask=ask)
+    assert isinstance(dialog, FieldsDialog)
+    (stationery,) = [f for f in form.fields() if f.key == "stationery"]
+    assert ("Page", PAGE) in stationery.options
+    dialog.set_value("stationery", PAGE)
+    dialog.set_value("text", "Fengheld keeps the tower.")
+    dialog.set_value("links", ["covenants:c"])
+    preview = dialog.findChild(QPushButton, "preview")
+    assert preview is not None
+    _clicked(preview)
+    (unsaved,) = asked
+    assert isinstance(unsaved, HandoutWindow)
+    assert unsaved.handout.laid.stationery.name == PAGE
+    assert unsaved.windowTitle() == "Of nothing (A page)"
+    assert not [w for w in unsaved.findChildren(QLabel) if "<a href" in w.text()]
+    dialog.try_save()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+    form.apply(reply(form, dialog))
+    assert saga.handouts[0].links == ["covenants:c"]
+
+    reading = preview_handout(saga, 0)
+    assert isinstance(reading, Form)
+    window = step_dialog(reading, SCRIPTORUM, None)
+    assert isinstance(window, HandoutWindow)
+    (link,) = [w for w in window.findChildren(QLabel) if "<a href" in w.text()]
+    assert ">Fengheld</a>" in link.text()
+    fengheld = Ref("covenants", "c", "Fengheld")
+    link.linkActivated.emit("covenants/c")
+    assert window.result() == QDialog.DialogCode.Accepted
+    assert reply(reading, window) == {layout.FOLLOW: fengheld}
+    assert reading.apply(reply(reading, window)) == Go(fengheld)

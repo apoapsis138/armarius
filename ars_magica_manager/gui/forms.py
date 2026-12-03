@@ -85,13 +85,13 @@ from ..commands import (
 )
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
-from ..handout_layout import Preview
+from ..handout_layout import FOLLOW, Preview
 from ..markup import escape
 from ..shows import WITHDRAWN_NOTE
 from . import shields, sounds
 from .filter_bar import FilterBar
 from .handout_copy import copy_window
-from .handout_page import preview_window
+from .handout_page import HandoutWindow, preview_window
 from .handout_print import print_handout
 from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
@@ -1588,7 +1588,7 @@ def step_dialog(
     if isinstance(step, ChooseFile):
         return file_dialog(step, parent)
     if isinstance(step, Form) and step.reading is not None:
-        window = copy_window(step.reading, p, parent)
+        window = copy_window(step.reading, p, parent, follows=True)
         if step.printed is not None:
             offer_pdf(window, window.buttons_row, step.printed, p, ask)
         return window
@@ -1657,7 +1657,11 @@ def reply(step: Step, dialog: QDialog) -> Any:
     the form's values, the chosen value, the file's path, or True (an
     Other for one of a question's other answers)."""
     if isinstance(step, Form) and step.reading is not None:
-        return {}  # a copy to read: closing it answers with no values
+        # A copy to read: closing it answers with no values, following a
+        # link with the record followed.
+        if isinstance(dialog, HandoutWindow) and dialog.followed is not None:
+            return {FOLLOW: dialog.followed}
+        return {}
     if isinstance(step, Form):
         assert isinstance(dialog, FieldsDialog | CardsDialog)
         return dialog.values

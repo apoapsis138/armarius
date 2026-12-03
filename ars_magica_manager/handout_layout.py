@@ -29,8 +29,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import handout_markup as hm
-from .markup import TAG
-from .models import PROCLAMATION, SEALED_LETTER, VELLUM
+from .markup import TAG, plain
+from .models import PAGE, PROCLAMATION, SEALED_LETTER, VELLUM
+from .references import Ref, where_named
+
+#: The key a reading's values carry when its reader followed a link: the
+#: Ref followed, which a reading Form's apply opens (commands.Go).
+FOLLOW = "follow"
 
 #: Where a block stands on the page.
 LEFT, CENTRE, RIGHT = "left", "centre", "right"
@@ -86,6 +91,7 @@ STATIONERY: dict[str, Stationery] = {
             EDGE_GILT,
             seal=True,
         ),
+        Stationery(PAGE, "A page", 1.3, 0.1, TITLE_HEADING, EDGE_NONE),
     )
 }
 
@@ -122,6 +128,9 @@ class Placed:
     caption: str = ""
     #: A table's rows, the header first, each cell safe markup.
     rows: tuple[tuple[str, ...], ...] = ()
+    #: The records linked that its words name, each a whole word: what a
+    #: front-end draws as links (only those the reader may open are given).
+    links: tuple[Ref, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -165,17 +174,28 @@ def lay_out(
     pictures: Sequence[str] = (),
     *,
     tables: bool = False,
+    links: Sequence[Ref] = (),
 ) -> Laid:
     """The Handout titled `title` laid on the Stationery `stationery_name`:
     `text` read into blocks (handout_markup.blocks), `pictures` the names
     its pictures are shown by, in order (a `[picture n]` beyond them is
-    text). `tables`: pipe tables too (a catalog entry's text)."""
+    text). `tables`: pipe tables too (a catalog entry's text). `links`:
+    the records linked that the reader may open, each given to the blocks
+    that name it."""
+
+    def named(words: str) -> tuple[Ref, ...]:
+        shown = plain(words)
+        return tuple(r for r in links if r.name and where_named(shown, r.name) >= 0)
+
     placed: list[Placed] = []
     for block in hm.blocks(text, len(pictures), tables=tables):
         align = _ALIGN.get(block.kind, LEFT)
         if block.kind == hm.INITIAL:
             letter, rest = split_initial(block.text)
-            placed.append(Placed(block.kind, rest, align, initial=letter))
+            # Its links are those named after the letter drawn large.
+            placed.append(
+                Placed(block.kind, rest, align, initial=letter, links=named(rest))
+            )
         elif block.kind == hm.TABLE:
             placed.append(Placed(block.kind, align=align, rows=block.rows))
         elif block.kind == hm.PICTURE:
@@ -184,7 +204,9 @@ def lay_out(
                 Placed(block.kind, align=align, picture=block.picture, caption=caption)
             )
         else:
-            placed.append(Placed(block.kind, block.text, align))
+            placed.append(
+                Placed(block.kind, block.text, align, links=named(block.text))
+            )
     return Laid(
         title.strip() or "(untitled)", stationery(stationery_name), tuple(placed)
     )

@@ -14,6 +14,7 @@ creature that has it, and none while two have it or none does."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -133,6 +134,19 @@ def refs(*records: Any) -> tuple[Ref, ...]:
     return tuple(r for r in map(ref, records) if r is not None)
 
 
+def key(found: Ref) -> str:
+    """A Ref as a list of links keeps it: "kind:id"."""
+    return f"{found.kind}:{found.id}"
+
+
+def from_key(saga: Saga, kept: str) -> Ref | None:
+    """The Ref a kept "kind:id" names, by the record's name now, or None
+    if it is gone."""
+    kind, _, record_id = kept.partition(":")
+    record = find(saga, kind, record_id)
+    return Ref(kind, record.id, record.name) if record is not None else None
+
+
 def target(saga: Saga, found: Ref) -> Any | None:
     """The record `found` names, or None if it is gone."""
     return find(saga, found.kind, found.id)
@@ -174,6 +188,12 @@ def ruled_by(saga: Saga, record: Any) -> list[Neighbour]:
 
 
 # -- drawing a value with its references --
+
+
+def where_named(words: str, name: str) -> int:
+    """Where `name` is written in `words` as a whole word, or -1."""
+    found = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", words)
+    return found.start() if found is not None else -1
 
 
 def segments(value: str, found: tuple[Ref, ...]) -> list[tuple[str, Ref | None]]:

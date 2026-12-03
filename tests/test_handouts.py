@@ -13,14 +13,19 @@ from ars_magica_manager import (
     commands,
     handouts,
     packs,
+    record_links,
     section_verbs,
     story_lines,
     transfer,
     viewing,
 )
+from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.commands import facet_options
+from ars_magica_manager.forms.handouts import preview_handout
+from ars_magica_manager.markup import escape
 from ars_magica_manager.models import (
+    PAGE,
     PROCLAMATION,
     STATIONERY,
     STORY_EVENT,
@@ -36,6 +41,7 @@ from ars_magica_manager.models import (
     Saga,
 )
 from ars_magica_manager.paths import HANDOUTS, MAPS, PORTRAITS
+from ars_magica_manager.references import Ref
 from ars_magica_manager.seat_view import seat_view
 from ars_magica_manager.sections import HANDOUTS_SECTION
 
@@ -120,8 +126,157 @@ def test_the_saga_keeps_handouts_and_older_saves_load_with_none():
     assert Saga.from_dict(del_data).handouts == []
 
 
-def test_there_are_three_stationeries():
-    assert STATIONERY == ("vellum", "sealed letter", "proclamation")
+def test_there_are_four_stationeries():
+    assert STATIONERY == ("vellum", "sealed letter", "proclamation", "page")
+
+
+# -- links to records --
+
+FENGHELD = Ref("covenants", "c", "Fengheld")
+DRACHENFELS = Ref("neighbours", "drachen", "The Drachenfels")
+SUE = viewing.viewer_for(Player("sg", "Sue", "storyguide"))
+ANA = viewing.viewer_for(Player("ana", "Ana"))
+
+
+def _linked() -> tuple[Saga, Handout]:
+    """A page naming Fengheld (known) and the Drachenfels, which the
+    players don't know of yet, each linked."""
+    saga = _saga()
+    drachenfels = saga.neighbour("drachen")
+    assert drachenfels is not None
+    drachenfels.known = False
+    handout = Handout(
+        "h",
+        title="Notes",
+        stationery=PAGE,
+        text="Fengheld sent us to The Drachenfels.",
+        links=["covenants:c", "neighbours:drachen"],
+    )
+    saga.handouts = [handout]
+    return saga, handout
+
+
+def test_a_handout_keeps_its_links_and_older_saves_load_with_none():
+    saga, handout = _linked()
+    assert Saga.from_dict(asdict(saga)).handouts == [handout]
+    data = asdict(handout)
+    del data["links"]
+    assert Handout.from_dict(data).links == []
+
+
+def test_a_reader_is_given_only_the_links_they_may_open():
+    saga, handout = _linked()
+    assert handouts.links_of(saga, handout, SUE) == (FENGHELD, DRACHENFELS)
+    assert handouts.links_of(saga, handout, ANA) == (FENGHELD,)
+
+
+def test_a_link_takes_its_record_s_name_now():
+    saga, handout = _linked()
+    saga.covenants[0].name = "New Fengheld"
+    (found, _) = handouts.links_of(saga, handout, SUE)
+    assert found.name == "New Fengheld"
+
+
+def test_a_deleted_record_s_link_is_dropped():
+    saga, handout = _linked()
+    gone = saga.neighbour("drachen")
+    assert gone is not None
+    saga.neighbours.remove(gone)
+    record_links.forget(saga, record_links.NEIGHBOURS, gone)
+    assert handout.links == ["covenants:c"]
+
+
+def test_the_list_s_preview_draws_the_links_the_reader_may_open():
+    saga, handout = _linked()
+    shown = handouts.preview_reading(saga, handout, viewer=ANA)
+    assert shown.laid.blocks[0].links == (FENGHELD,)
+
+
+def test_following_a_link_from_the_list_s_preview_opens_the_record():
+    saga, _handout = _linked()
+    form = preview_handout(saga, 0)
+    assert isinstance(form, commands.Form)
+    assert form.apply({layout.FOLLOW: FENGHELD}) == commands.Go(FENGHELD)
+    assert form.apply({}) is None
+
+
+def _fill_links(saga: Saga, text: str) -> str:
+    """The text once the add form's Link records has Fengheld chosen."""
+    add = _ops(saga).add
+    assert add is not None
+    fills = _fields(add())["links"].fills
+    assert fills is not None
+    return fills({"text": text, "links": ["covenants:c"]})["text"]
+
+
+def test_linking_a_record_writes_its_name_into_the_text():
+    assert _fill_links(_saga(), "We went") == "We went\nFengheld"
+    assert _fill_links(_saga(), "Fengheld it is.") == "Fengheld it is."
+
+
+def test_a_name_linked_after_a_tag_s_line_starts_its_own_line():
+    assert _fill_links(_saga(), "[picture 1]") == "[picture 1]\nFengheld"
+
+
+def test_linking_a_record_with_no_name_writes_nothing():
+    saga = _saga()
+    saga.covenants[0].name = ""
+    assert _fill_links(saga, "We went") == "We went"
+
+
+def test_a_record_renamed_since_it_was_linked_does_not_stop_an_edit():
+    saga, _handout = _linked()
+    saga.covenants[0].name = "New Fengheld"
+    edit = _ops(saga).edit
+    assert edit is not None
+    assert _problem(edit(0), {"title": "Renamed notes"}) is None
+
+
+def test_the_form_keeps_the_links_chosen():
+    saga = _saga()
+    handout = _add(
+        saga,
+        stationery=PAGE,
+        text="To The Drachenfels.",
+        links=["neighbours:drachen"],
+    )
+    assert handout.links == ["neighbours:drachen"]
+    edit = _ops(saga).edit
+    assert edit is not None
+    assert _values(edit(0))["links"] == ["neighbours:drachen"]
+
+
+def test_a_linked_record_s_name_must_be_in_the_text():
+    saga = _saga()
+    add = _ops(saga).add
+    assert add is not None
+    problem = _problem(add(), {"title": "A", "text": "x", "links": ["covenants:c"]})
+    assert problem == "A linked record's name must be in the text: Fengheld."
+
+
+def test_a_missing_name_is_written_in_the_refusal_as_typed():
+    saga = _saga()
+    saga.covenants[0].name = "[Tower] Guard"
+    add = _ops(saga).add
+    assert add is not None
+    problem = _problem(add(), {"title": "A", "text": "x", "links": ["covenants:c"]})
+    assert problem == (
+        f"A linked record's name must be in the text: {escape('[Tower] Guard')}."
+    )
+
+
+def test_a_handout_links_at_most_so_many_records():
+    many = [Ref("characters", str(n), "A") for n in range(handouts.MOST_LINKS + 1)]
+    assert handouts.why_not("A", "A", 0, many) == (
+        f"A Handout links at most {handouts.MOST_LINKS} records."
+    )
+
+
+def test_page_is_one_of_the_stationery_choices():
+    add = _ops(_saga()).add
+    assert add is not None
+    fields = _fields(add())
+    assert ("Page", PAGE) in fields["stationery"].options
 
 
 # -- the form --
@@ -137,6 +292,7 @@ def test_add_writes_a_handout_with_its_stationery_text_finder_place_and_story():
         "title",
         "stationery",
         "text",
+        "links",
         "pictures",
         "found_by",
         "place",

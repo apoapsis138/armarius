@@ -1553,7 +1553,7 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 **You type:**
 
 - its **Title**
-- its **Stationery**: vellum, a sealed letter or a proclamation, which it is drawn on
+- its **Stationery**: vellum, a sealed letter, a proclamation or a plain page, which it is drawn on
 - its **Text**, at most 20,000 characters, with \*\*bold\*\* and \*italic\* as anywhere, and six tags of its own. Each starts a line:
   - `[heading] A Proclamation`: a heading
   - `[centre] By order of the Count`: a centred line (`[center]` works too)
@@ -1563,10 +1563,11 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
   - `[picture 1]`, alone on its line: its first picture, placed there
 
   Anything else in square brackets is shown as you typed it.
+- the records it **Links**, up to 20: any character, covenant, laboratory, familiar, Tribunal, neighbour or creature you may open. Linking one writes its name on a new line of the text if it isn't there, and its name must stay there. Wherever the text names it (past an illuminated initial's letter), Preview from the Handouts list draws a link for a reader who may open that record; anyone else reads the name as plain words. A copy Shown to the table carries the words alone. If a linked record is renamed, the Handout keeps the link; it draws again once the text uses the new name.
 - its **Pictures**, up to four: a map or portrait already in the saga, or **A new picture file…**, copied into the save folder's handouts folder
 - who it was **Found by**, **Where** (a Place), and the open **Story** it belongs to
 
-Like everything the Chronicle carries, a Handout can't hold emoji or invisible characters. Deleting the character who found it, or the Place, keeps their name on the Handout.
+Like everything the Chronicle carries, a Handout can't hold emoji or invisible characters. Deleting the character who found it, or the Place, keeps their name on the Handout. Deleting a linked record takes its link off; its name stays in the text as words.
 
 **Preview** shows the Handout as it stands in the form, as the players will get it, without saving it. To read a saved one without opening Edit, choose it on the [Handouts](help:section-handouts) list and use Preview there.
 It opens in a window of its own, drawn on its Stationery:
@@ -1574,8 +1575,11 @@ It opens in a window of its own, drawn on its Stationery:
 - **Vellum**: a skin ruled in red, its title at the head in red
 - **A sealed letter**: paper folded in three, its title small at the top like a docket, closed with a red wax seal
 - **A proclamation**: heavy parchment in a gilt frame, its title in gilded red letters, a seal hanging from its foot
+- **A page**: plain paper with no frame or seal, its title at the head, for notes
 
 Each tag is drawn as it says: the initial illuminated in gold, a flourish as a leaf between two rules, each picture placed. A picture this computer hasn't got is drawn as a box naming it.
+
+The form's Preview draws linked names as plain words. Preview from the Handouts list draws each one you may open as a link: click it to close the Handout and open that record's page.
 
 On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show freezes a copy: what you change afterwards reaches only the next Show.
 
