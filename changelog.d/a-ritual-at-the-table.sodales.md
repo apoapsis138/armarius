@@ -1,0 +1,1 @@
+**A Ritual at the table.** Cast a Ritual posts to the Chronicle at a Session, and a seat casts the same way, paying only vis its player may change. A player's Aegis of the Hearth waits on its roll for the storyguide's Confirm; the storyguide's own is raised at once, and a Strike puts back the Aegis it replaced.

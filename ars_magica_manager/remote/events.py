@@ -428,10 +428,15 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         )
         kept: chronicle.FormRollKept | None = None
         if not problem and body.get("kept"):
-            # A spell's effects, which the host can't check: they wait for
-            # its storyguide to confirm, whatever the house rule says.
+            # A spell's effects or a Ritual's Aegis, which the host can't
+            # wholly check: they wait for its storyguide to confirm,
+            # whatever the house rule says.
             found = cast_posts.from_seat(
-                roll.saga, roll.opening.form, str(body["kept"])
+                roll.saga,
+                roll.opening.form,
+                str(body["kept"]),
+                character_id=roll.opening.character_id,
+                by=roll.by,
             )
             if isinstance(found, str):
                 problem = found

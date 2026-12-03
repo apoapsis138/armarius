@@ -1094,7 +1094,7 @@ def unconfirmed(book: HasEntries) -> set[int]:
             waiting.pop(e.body["fight_id"], None)
         elif (
             e.kind in (BLOW, FORM_ROLL)
-            and e.body.get("pending")
+            and (e.body.get("pending") or e.body.get("aegis"))
             and e.number not in settled
             and e.number not in struck
         ):
@@ -1971,15 +1971,40 @@ class FormRollBody(TypedDict):
     target: NotRequired[str]
     pending: NotRequired[list[PendingHarm]]
     applied: NotRequired[list[Landed]]
+    #: A Ritual cast at the table (forms.cast_ritual, ritual_posts): its
+    #: Aegis of the Hearth waiting for the storyguide; or, raised at once,
+    #: the Aegis it replaced and the one it raised, for a Strike to put the
+    #: first back while the second still stands.
+    aegis: NotRequired[AegisBody]
+    aegis_before: NotRequired[AegisBody]
+    aegis_after: NotRequired[AegisBody]
 
 
 class FormRollKept(TypedDict):
     """What a form's roll keeps besides its lines (table_rolls.Posted): a
-    spell's target, and its effects waiting or landed."""
+    spell's target (a Ritual's caster), and its effects waiting or landed."""
 
     target: str
     pending: NotRequired[list[PendingHarm]]
     applied: NotRequired[list[Landed]]
+    aegis: NotRequired[AegisBody]
+    aegis_before: NotRequired[AegisBody]
+    aegis_after: NotRequired[AegisBody]
+
+
+class AegisBody(TypedDict):
+    """An Aegis of the Hearth on a covenant (rules.ritual_effects.Aegis):
+    one waiting to be raised, with the spell or tablet it was cast from,
+    or one replaced."""
+
+    covenant: str
+    level: int
+    penetration: int
+    year: int | None
+    season: str
+    participants: list[str]
+    spell_id: NotRequired[str]
+    tablet_id: NotRequired[str]
 
 
 #: Other tabletops' dice (`dice_roll`): the dice, every face, the total;
@@ -2243,6 +2268,10 @@ class SpellEffectsBody(TypedDict):
     roll: int
     text: str
     applied: NotRequired[list[Landed]]
+    #: The Aegis a confirmed Aegis of the Hearth replaced, and the one it
+    #: raised (ritual_posts).
+    aegis_before: NotRequired[AegisBody]
+    aegis_after: NotRequired[AegisBody]
 
 
 class FightEndedBody(TypedDict):
@@ -2493,8 +2522,16 @@ KINDS: dict[str, Kind] = {
             card=FORM_ROLL_CARD,
             sounds=True,
             for_whom=_blind_number,
-            # A spell's effects: the host's, to confirm or take back.
-            held_back=("target", "pending", "applied"),
+            # A spell's effects, and a Ritual's Aegis: the host's, to
+            # confirm or take back.
+            held_back=(
+                "target",
+                "pending",
+                "applied",
+                "aegis",
+                "aegis_before",
+                "aegis_after",
+            ),
             body=FormRollBody,
             account=_as_read,
         ),
@@ -2686,7 +2723,7 @@ KINDS: dict[str, Kind] = {
             # Its blow's effects no longer wait: Confirm comes off it.
             amends=_always,
             for_whom=_no_one,
-            held_back=("applied",),
+            held_back=("applied", "aegis_before", "aegis_after"),
             body=SpellEffectsBody,
             account=_no_account,
             untyped="Names and the fight's own words, and numbers.",

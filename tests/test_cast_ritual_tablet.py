@@ -27,7 +27,7 @@ from ars_magica_manager.models import (
     Saga,
     Spell,
 )
-from ars_magica_manager.rules import warping
+from ars_magica_manager.rules import rituals, warping
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -188,7 +188,7 @@ def test_no_one_without_opened_arts_casts_from_a_tablet():
         ],
     )
     saga.characters.append(grog)
-    assert cast_ritual.ritual_tablets(saga, grog) == []
+    assert rituals.ritual_tablets(saga, grog) == []
     assert grog not in cast_ritual.casters(saga)
 
 

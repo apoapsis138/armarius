@@ -23,24 +23,32 @@ from __future__ import annotations
 
 import random
 from collections.abc import MutableMapping
-from dataclasses import replace
 from fractions import Fraction
 from typing import Any, NamedTuple
 
-from .. import catalog, chronicle, diaries, mobile_covenants, seat, table_rolls, vis
+from .. import (
+    at_table,
+    chronicle,
+    diaries,
+    mobile_covenants,
+    ritual_posts,
+    seat,
+    table_rolls,
+    viewing,
+    vis,
+)
 from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
 from ..dice_text import die_text
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
-from ..models import Book, Character, Covenant, KnownSpell, Saga, Spell
+from ..models import Book, Character, Covenant, KnownSpell, Laboratory, Saga, Spell
 from ..rules import (
     casting,
     dice,
     general_spells,
     house_magic,
-    library,
     realms,
     ritual_effects,
     rituals,
@@ -48,11 +56,10 @@ from ..rules import (
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
-from ..rules.warping import opened_to_arts
 from . import travel
 from .page import Page
 
-TITLE = "Cast a Ritual"
+TITLE = ritual_posts.RITUAL_ROLL
 #: Cast a Ritual's own help page.
 HELP_ID = "cast-ritual"
 
@@ -68,36 +75,11 @@ AEGIS_COVENANT, AEGIS_PARTICIPANTS = "aegis_covenant", "aegis_participants"
 # -- who casts what --
 
 
-def rituals_known(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]]:
-    """The Rituals the magus knows, in their Known Spells' order."""
-    found = []
-    for known in magus.spells_known:
-        spell = catalog.find_spell(saga, known.spell_id)
-        if spell is not None and spell.ritual:
-            found.append((known, spell))
-    return found
-
-
-def ritual_tablets(saga: Saga, magus: Character) -> list[tuple[Book, Spell]]:
-    """The Ritual Casting Tablets the magus has to hand: their own, their
-    laboratory's and their covenant's (library.can_read), for one whose
-    Arts are opened (DE p. 263). Each spell is at the tablet's level, which
-    a General Ritual's tablet sets itself (library.level_of)."""
-    if not opened_to_arts(magus):
-        return []
-    found = []
-    for book in saga.books:
-        if book.type != "Casting Tablet":
-            continue
-        spell = library.book_spell(saga, book)
-        if spell is not None and spell.ritual and library.can_read(saga, magus, book):
-            found.append((book, replace(spell, level=library.level_of(book, saga))))
-    return found
-
-
 def casts_rituals(saga: Saga, magus: Character) -> bool:
     """Whether the magus knows a Ritual or has a Ritual tablet to hand."""
-    return bool(rituals_known(saga, magus) or ritual_tablets(saga, magus))
+    return bool(
+        rituals.rituals_known(saga, magus) or rituals.ritual_tablets(saga, magus)
+    )
 
 
 def casters(saga: Saga, first: Character | None = None) -> list[Character]:
@@ -143,12 +125,12 @@ def _chosen(saga: Saga, values: dict[str, Any]) -> _Choice:
         return _Choice(None, None)
     if _from_tablet(values):
         book_id = values.get(tablet_key(magus))
-        for book, spell in ritual_tablets(saga, magus):
+        for book, spell in rituals.ritual_tablets(saga, magus):
             if book.id == book_id:
                 return _Choice(magus, spell, tablet=book)
         return _Choice(magus, None)
     spell_id = values.get(spell_key(magus))
-    for known, spell in rituals_known(saga, magus):
+    for known, spell in rituals.rituals_known(saga, magus):
         if spell.id == spell_id:
             return _Choice(magus, spell, known=known)
     return _Choice(magus, None)
@@ -200,8 +182,8 @@ def _spell_fields(saga: Saga, who: list[Character], fills: Any) -> list[DialogFi
     """Each caster's Ritual and Casting Tablet choices, shown for them."""
     spell_fields: list[DialogField] = []
     for magus in who:
-        known = rituals_known(saga, magus)
-        tablets = ritual_tablets(saga, magus)
+        known = rituals.rituals_known(saga, magus)
+        tablets = rituals.ritual_tablets(saga, magus)
         spell_fields += [
             DialogField(
                 spell_key(magus),
@@ -232,9 +214,48 @@ def _spell_fields(saga: Saga, who: list[Character], fills: Any) -> list[DialogFi
 
 
 def _aegis_covenants(saga: Saga) -> list[Covenant]:
-    """The covenants an Aegis may be cast on: those whoever sits here may
-    change."""
+    """The covenants an Aegis may be cast on: at a Session, any whoever
+    sits here can read, the storyguide confirming it when they may not
+    change it (ritual_posts); else those they may change."""
+    if chronicle.under_way(saga):
+        viewer = viewing.current()
+        return [c for c in saga.covenants if viewing.readable(viewer, c, saga)]
     return [c for c in saga.covenants if seat.may_change(saga, c)]
+
+
+def _vis_holder(
+    saga: Saga, magus: Character, where: str
+) -> Character | Laboratory | Covenant | None:
+    """Whose vis `where` (vis.PLACES) pays from for `magus`, if anyone's."""
+    if where == vis.LABORATORY:
+        return saga.laboratory(magus.assigned_lab_id)
+    if where == vis.COVENANT:
+        return saga.covenant(magus.covenant_id)
+    return magus
+
+
+def _may_spend(saga: Saga, magus: Character, where: str) -> bool:
+    """Whether whoever sits here may spend `magus`'s vis from `where`: a
+    pool they may change (or none at all, which holds nothing)."""
+    holder = _vis_holder(saga, magus, where)
+    return holder is None or seat.may_change(saga, holder)
+
+
+def vis_places(saga: Saga, *magi: Character) -> list[tuple[str, str]]:
+    """Where vis may come from for any of `magi`, as whoever sits here may
+    spend it."""
+    return [
+        (label, where)
+        for label, where in vis.PLACES
+        if any(_may_spend(saga, magus, where) for magus in magi)
+    ]
+
+
+def _spendable(saga: Saga, magus: Character, where: str) -> str:
+    """`where`, if whoever sits here may spend `magus`'s vis from it; else
+    the first place they may (or `where`, if none)."""
+    places = [place for _label, place in vis_places(saga, magus)]
+    return where if where in places or not places else places[0]
 
 
 def _aegis_fields(saga: Saga, caster: Character) -> list[DialogField]:
@@ -279,14 +300,17 @@ def _aegis_fields(saga: Saga, caster: Character) -> list[DialogField]:
 
 def _cast_from(saga: Saga, magus: Character) -> str:
     """Where a caster's Ritual comes from at first: one they know, if any."""
-    return KNOWN if rituals_known(saga, magus) else TABLET
+    return KNOWN if rituals.rituals_known(saga, magus) else TABLET
 
 
 def fields(
     saga: Saga, caster: Character, *, vis_from: str = vis.CHARACTER
 ) -> list[DialogField]:
-    """The form, starting on `caster`, their first Ritual and `vis_from`."""
-    who = casters(saga, caster) or [caster]
+    """The form, starting on `caster`, their first Ritual and `vis_from`.
+    At a Session only `caster` casts: the roll is theirs in the Chronicle."""
+    who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
+    places = vis_places(saga, *who)
+    vis_from = _spendable(saga, caster, vis_from)
     aura, realm = realms.home_aura(saga, caster)
 
     def fills(values: dict[str, Any]) -> dict[str, Any]:
@@ -300,9 +324,12 @@ def fields(
             return {}
         aura, realm = realms.home_aura(saga, magus)
         cast_from = _cast_from(saga, magus)
+        vis_from = _spendable(saga, magus, values.get("vis_from") or vis.CHARACTER)
+        changed = values | {"cast_from": cast_from, "vis_from": vis_from}
         return {
-            **_suggested(saga, values | {"cast_from": cast_from}),
+            **_suggested(saga, changed),
             "cast_from": cast_from,
+            "vis_from": vis_from,
             "aura": aura,
             "aura_realm": realm,
             AEGIS_COVENANT: magus.covenant_id,
@@ -311,7 +338,7 @@ def fields(
     def known_shown(values: dict[str, Any]) -> bool:
         return not _from_tablet(values)
 
-    first = rituals_known(saga, caster)
+    first = rituals.rituals_known(saga, caster)
     form_vis, technique_vis = (
         _split(caster, first[0][1], dict(vis.pool_of(saga, caster, vis_from)))
         if first
@@ -358,7 +385,7 @@ def fields(
             "Vis from",
             "select",
             vis_from,
-            options=list(vis.PLACES),
+            options=places,
             fills=fills,
         ),
         DialogField(
@@ -418,6 +445,11 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             f"Rigid Magic: {escape(magus.name)} can't put vis into a casting, so "
             "can't cast a Ritual."
         )
+    if not _may_spend(saga, magus, values.get("vis_from") or vis.CHARACTER):
+        return (
+            "That vis isn't theirs to spend here: pay from their own, their "
+            "laboratory's, or the covenant's with covenant rights."
+        )
     paid = _paid(saga, choice, values)
     if any(n < 0 for n in paid.values()):
         return "Pawns of vis can't be fewer than 0."
@@ -446,11 +478,14 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
 
 
 def _aegis_problem(saga: Saga, values: dict[str, Any]) -> str:
-    """Why the Aegis can't be cast on the covenant chosen; "" when it can."""
+    """Why the Aegis can't be cast on the covenant chosen; "" when it can.
+    A covenant not offered (_aegis_covenants) is refused: outside a Session,
+    one they may not change; at one, one they can't read, as if missing."""
     covenant = saga.covenant(values.get(AEGIS_COVENANT))
-    if covenant is None:
+    offered = any(c is covenant for c in _aegis_covenants(saga))
+    if covenant is None or (not offered and chronicle.under_way(saga)):
         return "Choose the covenant the Aegis of the Hearth protects."
-    if not seat.may_change(saga, covenant):
+    if not offered:
         return f"Only {escape(covenant.name)}'s storyguide may change its Aegis."
     return escape(mobile_covenants.aegis_refused(saga, covenant))
 
@@ -619,10 +654,25 @@ def cast(
 ) -> list[str]:
     """Cast the Ritual: pay its vis, roll it, take its Fatigue and any
     wound, and write it in the caster's Diary. `entered`: its dice were
-    entered by hand."""
+    entered by hand. At a Session its Aegis is kept on the roll
+    (ritual_posts): raised at once by one who may change the covenant at
+    the host, else waiting for the storyguide's Confirm; the Diary is
+    written once the roll is kept."""
     choice = _chosen(saga, values)
     magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
+    covenant = saga.covenant(values.get(AEGIS_COVENANT))
+    if (
+        ritual_effects.is_aegis(spell)
+        and not table_rolls.posting()
+        and (covenant is None or not seat.may_change(saga, covenant))
+    ):
+        # Opened before a Session began: the covenant was offered as one
+        # read at the table, where its Aegis waits for the storyguide.
+        return notes(
+            "A Session is under way: its rolls are the host's. Cast the "
+            "Ritual again to roll at the table."
+        )
     paid = _paid(saga, choice, values)
     done = _roll(saga, values, rng or table_rolls.dice())
     vis.pay(_pool(saga, magus, values), paid)
@@ -655,28 +705,66 @@ def cast(
     # What the Ritual did, for those the app keeps; what it changed has the
     # line in its Diary too.
     did = ritual_effects.Done()
+    posted: table_rolls.Posted | None = None
     if done.outcome.cast and not done.botched:
-        did = ritual_effects.apply(
-            ritual_effects.Cast(
-                magus,
-                spell,
-                ritual_effects.penetration(magus, spell, done.total, choice.known),
-                saga.covenant(values.get(AEGIS_COVENANT)),
-                _participants(saga, magus, values),
-                saga.current_year,
-                saga.current_season,
-            )
+        ritual = ritual_effects.Cast(
+            magus,
+            spell,
+            ritual_effects.penetration(magus, spell, done.total, choice.known),
+            covenant,
+            _participants(saga, magus, values),
+            saga.current_year,
+            saga.current_season,
         )
+        if table_rolls.posting() and ritual_effects.is_aegis(spell):
+            did, posted = _aegis_at_table(saga, choice, ritual)
+        else:
+            did = ritual_effects.apply(ritual)
         line += f" {did.text}" if did.text else ""
-    diaries.write(
-        saga.current_year,
-        saga.current_season,
-        f"{TITLE}: {spell.name}",
-        line,
-        characters=[magus],
-        covenants=list(did.covenants),
-    )
+
+    def write_diary() -> None:
+        diaries.write(
+            saga.current_year,
+            saga.current_season,
+            f"{TITLE}: {spell.name}",
+            line,
+            characters=[magus],
+            covenants=list(did.covenants),
+        )
+
+    if posted is not None:
+        return table_rolls.Posted(
+            notes(escape(line)), posted.kept, posted.unless_kept, write_diary
+        )
+    write_diary()
     return notes(escape(line))
+
+
+def _aegis_at_table(
+    saga: Saga, choice: _Choice, ritual: ritual_effects.Cast
+) -> tuple[ritual_effects.Done, table_rolls.Posted]:
+    """A Table roll's Aegis (ritual_posts): raised now by one at the host
+    who may change the covenant, its roll keeping the Aegis it replaced;
+    from a seat, or by anyone else, kept waiting for the storyguide."""
+    covenant, spell = ritual.covenant, ritual.spell
+    aegis = ritual_effects.aegis_from(ritual)
+    assert covenant is not None and aegis is not None  # problem()
+    if at_table.seat() is None and seat.may_change(saga, covenant):
+        did, kept, unless_kept = ritual_posts.raised_now(ritual.caster, covenant, aegis)
+        return did, table_rolls.Posted([], kept, unless_kept)
+    kept = ritual_posts.waiting_on(
+        ritual.caster,
+        covenant,
+        aegis,
+        spell_id=spell.id if choice.known is not None else "",
+        tablet_id=choice.tablet.id if choice.tablet is not None else "",
+    )
+    waits = ritual_effects.Done(
+        f"The Aegis of the Hearth on {covenant.name}, level {aegis.level} at "
+        f"Penetration {aegis.penetration}, waits for the storyguide to confirm "
+        "it in the Chronicle."
+    )
+    return waits, table_rolls.Posted([], kept)
 
 
 def _participants(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:

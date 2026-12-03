@@ -424,6 +424,13 @@ be. The effects' own line then reads as struck too. A fight the blow
 ended stays over, with its Diary lines: **Restart** it to fight again. A
 blow without spell effects can't be struck.
 
+**An Aegis of the Hearth from a seat.** A player's Aegis, cast with
+[Cast a Ritual](help:cast-ritual), waits on its roll the same way. Its
+**Confirm** shows the covenant, level and Penetration with **Raise the
+Aegis** ticked: leave it ticked to raise it on the covenant, or untick it
+and nothing changes. A Strike puts back the Aegis it replaced, unless
+another has been raised on the covenant since.
+
 **See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
 
 # A siege

@@ -17,6 +17,7 @@ import pytest_asyncio
 from test_remote_events import PASSCODE, Faces, Table
 
 from ars_magica_manager import chronicle, storage, table_rolls
+from ars_magica_manager.models import Covenant, KnownSpell, Spell
 from ars_magica_manager.remote import protocol
 from ars_magica_manager.remote.client import RollRefused
 from ars_magica_manager.remote.events import DICE_PER_MINUTE
@@ -26,6 +27,7 @@ from ars_magica_manager.rules import dice, options
 
 PUBLIC = table_rolls.Opening("Cast a Power", "aelfric", chronicle.PUBLIC)
 SPELL = table_rolls.Opening("Cast a Spell", "aelfric", chronicle.PUBLIC)
+RITUAL = table_rolls.Opening("Cast a Ritual", "aelfric", chronicle.PUBLIC)
 
 
 @pytest.fixture(autouse=True)
@@ -142,6 +144,44 @@ async def test_only_a_spell_s_roll_keeps_effects_from_a_seat(table: Table) -> No
     assert refused.value.why == "Only a spell's roll keeps effects."
     [entry] = _form_rolls(table)
     assert entry.body["cancelled"]
+
+
+async def test_a_seats_aegis_waits_on_its_roll_worded_by_the_host(
+    table: Table,
+) -> None:
+    table.saga.covenants = [Covenant(id="keep", saga_id=table.saga.id, name="Keep")]
+    table.saga.spells = [
+        Spell("aegis20", "Aegis of the Hearth (20)", "Rego", "Vim", 20, ritual=True)
+    ]
+    aelfric = table.saga.character("aelfric")
+    assert aelfric is not None
+    aelfric.spells_known = [KnownSpell("aegis20")]
+    storage.save_saga(table.saga)
+    # The seat says nothing of the level or the date: the host fills them.
+    sent: chronicle.FormRollKept = {
+        "target": "aelfric",
+        "aegis": {
+            "covenant": "keep",
+            "level": 99,
+            "penetration": 12,
+            "year": 1,
+            "season": "Summer",
+            "participants": ["brigit"],
+            "spell_id": "aegis20",
+        },
+    }
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(RITUAL, 0, 10)
+        await seat.form_done(["Cast a Ritual: it is cast."], sent)
+    finally:
+        await seat.close()
+
+    [entry] = _form_rolls(table)
+    assert entry.body["aegis"]["level"] == 20
+    assert entry.body["aegis"]["penetration"] == 12
+    assert entry.body["aegis"]["participants"] == ["aelfric", "brigit"]
+    assert storage.load_saga(table.saga.id).covenants[0].aegis_of_the_hearth == 0
 
 
 async def test_a_die_of_any_size_is_drawn_within_its_range(table: Table) -> None:

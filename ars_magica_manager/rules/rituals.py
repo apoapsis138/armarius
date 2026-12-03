@@ -32,12 +32,51 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Unpack
 
-from ..models import FATIGUE_LEVELS, Character, FatigueLevel, Saga, Spell
-from . import casting, dice, harm, realm_warping, realms, recovery, warping
+from .. import catalog
+from ..models import (
+    FATIGUE_LEVELS,
+    Book,
+    Character,
+    FatigueLevel,
+    KnownSpell,
+    Saga,
+    Spell,
+)
+from . import casting, dice, harm, library, realm_warping, realms, recovery, warping
 from .casting_virtues import ritual_vis
 from .lab import art_score
 
 SOURCE = "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 404"
+
+
+# -- what a magus may cast --
+
+
+def rituals_known(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]]:
+    """The Rituals the magus knows, in their Known Spells' order."""
+    found = []
+    for known in magus.spells_known:
+        spell = catalog.find_spell(saga, known.spell_id)
+        if spell is not None and spell.ritual:
+            found.append((known, spell))
+    return found
+
+
+def ritual_tablets(saga: Saga, magus: Character) -> list[tuple[Book, Spell]]:
+    """The Ritual Casting Tablets the magus has to hand: their own, their
+    laboratory's and their covenant's (library.can_read), for one whose
+    Arts are opened (DE p. 263). Each spell is at the tablet's level, which
+    a General Ritual's tablet sets itself (library.level_of)."""
+    if not warping.opened_to_arts(magus):
+        return []
+    found = []
+    for book in saga.books:
+        if book.type != "Casting Tablet":
+            continue
+        spell = library.book_spell(saga, book)
+        if spell is not None and spell.ritual and library.can_read(saga, magus, book):
+            found.append((book, replace(spell, level=library.level_of(book, saga))))
+    return found
 
 
 # -- vis --

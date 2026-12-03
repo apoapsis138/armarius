@@ -742,7 +742,8 @@ Aegis of the Hearth, is cast at the level the magus knows it at: set it on
 Known Spells with Edit first. The **Aura** is the covenant's, to start with. Untick
 **Cast calmly** when the casting is under stress. Choose where the **Vis
 from** comes from: the caster's own, their laboratory's, or the covenant's
-stores. The pawns are drawn from the Form first, then the Technique, at
+stores. A player is offered only vis they may change: the covenant's needs
+covenant rights. The pawns are drawn from the Form first, then the Technique, at
 most the caster's score in each, and can be changed.
 
 The line under the form gives the Casting Total before the die, the level,
@@ -782,7 +783,14 @@ the Aegis as it was. See [Recast the Aegis each Winter](help:guide-recast-aegis)
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
-roll** says. See [Table rolls](help:table-rolls).
+roll** says. The caster is the character the form was opened on. The
+caster's vis and Fatigue are paid at once. A player may cast the Aegis on
+any covenant they know of, with or without covenant rights: their Aegis
+waits on the roll until the storyguide presses **Confirm** on its card and
+ticks **Raise the Aegis** or not. The storyguide's own Aegis is raised at
+once. Striking the roll puts back the Aegis it replaced, unless another
+has been raised since. The Diary is written once the roll is in the
+Chronicle. See [Table rolls](help:table-rolls).
 
 ## Cast a Spell
 <!-- help: cast-spell -->
