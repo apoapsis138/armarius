@@ -379,7 +379,7 @@ def fields(
         ),
         # While a Session is under way the roll is a Table roll, its dice
         # the host's.
-        *([] if chronicle.under_way(saga) else entering.dice_fields(saga)),
+        *table_rolls.dice_choice(saga),
     ]
 
 

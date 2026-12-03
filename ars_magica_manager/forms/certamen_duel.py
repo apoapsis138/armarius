@@ -4,8 +4,11 @@ another magus of the saga, played out as each side's plan says
 each lost is taken if asked, the vis spent comes off their raw vis, and
 both Diaries record the duel and its stakes.
 
-Pattern: a commands.Form, as the other More rolls are; the duel itself is
-a plain function of the two plans.
+While a Session is Under way the whole duel posts to its Chronicle as one
+Table roll: every round's line and the result.
+
+Pattern: a commands.Form, as the other More rolls are, decorated by
+table_rolls.form; the duel itself is a plain function of the two plans.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from .. import diaries, viewing
+from .. import diaries, table_rolls, viewing
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
@@ -204,12 +207,16 @@ def duel_form(saga: Saga, magus: Character | None) -> Command:
         return Refuse(TITLE, "Choose a magus first.")
     if not offers(saga, magus):
         return Refuse(TITLE, "Certamen is between two magi of the saga.")
-    return Form(
-        f"{TITLE}: {escape(magus.name)}",
-        lambda: fields(saga, magus),
-        lambda values: duel(saga, magus, values, random.Random()),
-        live=live(saga, magus),
-        save_label="Duel",
-        help_id=HELP_ID,
-        inspector="The Duelists",
+    return table_rolls.form(
+        Form(
+            f"{TITLE}: {escape(magus.name)}",
+            lambda: fields(saga, magus),
+            lambda values: duel(saga, magus, values, table_rolls.dice()),
+            live=live(saga, magus),
+            save_label="Duel",
+            help_id=HELP_ID,
+            inspector="The Duelists",
+        ),
+        saga,
+        character_id=magus.id,
     )

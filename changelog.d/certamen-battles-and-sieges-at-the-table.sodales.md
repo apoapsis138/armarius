@@ -1,0 +1,1 @@
+**Certamen, battles and sieges at the table.** In the Virtual Tabletop preview, certamen, a battle's muster rolls, a siege's events and actions, and a fight's Discipline, Morale and Rally go to the Chronicle while a Session is under way: the host rolls, and each asks who sees the roll. A certamen duel is one roll.

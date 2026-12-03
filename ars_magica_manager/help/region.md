@@ -982,6 +982,8 @@ Leading an attack on the baggage gives 1 xp toward a bad Reputation. A
 magus casting in a battle makes a Concentration roll against 12, or 9
 if not yet engaged (p. 109). Roll it at the table.
 
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Raise Allies and Roll a Deployment Total hide their die field then. See [Table rolls](help:table-rolls).
+
 ## Battle Event
 <!-- help: battle-event -->
 

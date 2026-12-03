@@ -1,9 +1,9 @@
-"""Every module that rolls is sorted into Table rolls, not Table rolls, or
-the fights left to their own story (table_rolls.TABLE, NOT_TABLE,
-FIGHTS; the glossary's Table roll), so a new rolling form must be sorted
-before it ships. A Table roll module takes the Session's die source and
-hands its forms to table_rolls.form (or rolls in table_rolls.drawing, for
-a roll made outside a form)."""
+"""Every module that rolls is sorted into Table rolls or not Table rolls
+(table_rolls.TABLE, NOT_TABLE; the glossary's Table roll), so a new
+rolling form must be sorted before it ships. A Table roll module takes the
+Session's die source and hands its forms to table_rolls.form (or rolls in
+table_rolls.drawing, for a roll made outside a form); a fight posts its
+blows through fight_posts instead."""
 
 from __future__ import annotations
 
@@ -43,7 +43,6 @@ def test_every_rolling_module_is_sorted_once() -> None:
     lists = {
         "TABLE": table_rolls.TABLE,
         "NOT_TABLE": table_rolls.NOT_TABLE,
-        "FIGHTS": table_rolls.FIGHTS,
     }
     problems: list[str] = []
     for name in _rolling():
@@ -55,17 +54,26 @@ def test_every_rolling_module_is_sorted_once() -> None:
 
 def test_the_lists_name_only_modules_that_roll() -> None:
     rolling = _rolling()
-    named = table_rolls.TABLE | table_rolls.NOT_TABLE | table_rolls.FIGHTS
+    named = table_rolls.TABLE | table_rolls.NOT_TABLE
 
     stale = sorted(name for name in named if name not in rolling)
 
     assert not stale, f"These no longer roll: {stale}"
 
 
+#: Fights, whose blows post through fight_posts as the fight is played,
+#: rolling with the dice the Session's fight is given.
+POSTS_AS_ITS_FIGHT = {"fights", "fight_turns"}
+
+
 def test_a_table_roll_module_takes_the_sessions_dice_and_posts() -> None:
     rolling = _rolling()
-    problems: list[str] = []
-    for name in sorted(table_rolls.TABLE):
+    problems = [
+        f"{name}: its blows never reach the Chronicle"
+        for name in sorted(POSTS_AS_ITS_FIGHT)
+        if "fight_posts." not in rolling.get(name, "")
+    ]
+    for name in sorted(table_rolls.TABLE - POSTS_AS_ITS_FIGHT):
         text = rolling.get(name, "")
         drawn = "table_rolls.drawing(" in text
         if "table_rolls.dice(" not in text and not drawn:
@@ -93,12 +101,12 @@ WRITES_ITS_OWN_DIE = {
 }
 
 
-def test_every_table_roll_and_fight_says_its_dice_in_the_one_dice_line() -> None:
-    """A Table roll or a fight writes its die through dice_text, so a roll
+def test_every_table_roll_says_its_dice_in_the_one_dice_line() -> None:
+    """A Table roll (a fight's too) writes its die through dice_text, so a roll
     shows its doublings and botch dice once, in the same words everywhere."""
     rolling = _rolling()
     problems = []
-    for name in sorted(table_rolls.TABLE | table_rolls.FIGHTS):
+    for name in sorted(table_rolls.TABLE):
         if name in WRITES_ITS_OWN_DIE:
             continue
         for number, line in enumerate(rolling.get(name, "").splitlines(), 1):
@@ -109,8 +117,8 @@ def test_every_table_roll_and_fight_says_its_dice_in_the_one_dice_line() -> None
 
 def test_a_module_that_never_posts_takes_no_table_dice() -> None:
     rolling = _rolling()
-    others = table_rolls.NOT_TABLE | table_rolls.FIGHTS
-
-    found = sorted(n for n in others if "table_rolls." in rolling.get(n, ""))
+    found = sorted(
+        n for n in table_rolls.NOT_TABLE if "table_rolls." in rolling.get(n, "")
+    )
 
     assert not found, f"Not Table rolls, but using table_rolls: {found}"

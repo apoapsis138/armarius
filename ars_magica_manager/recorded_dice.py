@@ -10,13 +10,11 @@ recording, so every rule that takes an `rng` takes it unchanged.
 
 from __future__ import annotations
 
-import dataclasses
 import random
 import secrets
 from typing import Any
 
 from . import dice_text
-from .commands import Form
 from .rules import dice as dice_rules
 
 #: The most bits one draw asks for: a larger draw is made of several.
@@ -120,25 +118,3 @@ class RecordingDice(DrawnDice):
 def recording(rng: random.Random | None) -> RecordingDice:
     """`rng` (a source of its own when None), recorded."""
     return RecordingDice(rng if rng is not None else random.Random())
-
-
-def showing_dice(form: Form, dice: RecordingDice) -> Form:
-    """`form`, which rolls with `dice`, ending each save's notes with the
-    dice line of the dice that save drew (none when it drew none, as
-    with a typed die). Decorator: the form's rule is unchanged."""
-
-    def apply(values: dict[str, Any]) -> Any:
-        dice.clear()
-        result = form.apply(values)
-        said = dice.said
-        if (
-            said
-            and isinstance(result, list)
-            and all(isinstance(s, str) for s in result)
-        ):
-            lines: list[str] = result
-            if not dice_text.already_said(lines, said):
-                return [*lines, said]
-        return result
-
-    return dataclasses.replace(form, apply=apply)
