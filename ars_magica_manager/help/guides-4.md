@@ -1745,8 +1745,9 @@ with the covenant's magi taking part.
    with the Aegis chosen; choose Aurelia as the caster. **Cast a Ritual**
    on Aurelia's Known Spells does the same.
 3. **Say where and who.** **Covenant** is Aurelia's, to start. Add the
-   other magi and anyone else in the casting to **Who takes part**. They
-   and Aurelia are its natives, whom it doesn't hinder (DE p. 371).
+   other magi and anyone else in the casting to **Who takes part**: its
+   picker opens on Fengheld's own, and clearing **Covenant** lists anyone.
+   They and Aurelia are its natives, whom it doesn't hinder (DE p. 371).
 4. **Pay and cast.** Check the vis, then **Cast**. On a success, Fengheld's
    Hermetic Works shows the Aegis, its Penetration, when it was cast, when
    it lapses and who took part, and its Diary has the line.

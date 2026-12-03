@@ -27,7 +27,7 @@ from typing import Any
 from . import aegis, hermetic_projects, mobile_covenants, seat, viewing
 from .commands import Command, Confirm, Form, Refuse, SectionOps
 from .form_spec import DialogField, ListEditor, pairs
-from .forms import cast_ritual, travel
+from .forms import cast_ritual, participants, travel
 from .grids import Grid
 from .manors import manors_of
 from .markup import escape
@@ -122,12 +122,11 @@ def _participant_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
             "picker",
             list(covenant.aegis_participant_ids),
             display=lambda chosen: "; ".join(name(c) for c in chosen) or "(none)",
-            items=ListEditor(
-                name,
-                travel.choose_traveller(
-                    saga, "Participants", picker="aegis_set_participants"
-                ),
+            items=participants.participant_list(
+                saga,
                 "Participants",
+                picker="aegis_set_participants",
+                covenant_of=lambda _values: covenant.id,
             ),
             hint="Who took part in the casting: its natives until it is cast "
             "again (DE p. 371).",

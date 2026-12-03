@@ -42,7 +42,7 @@ from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
 from ..dice_text import die_text
-from ..form_spec import DialogField, ListEditor
+from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Book, Character, Covenant, KnownSpell, Laboratory, Saga, Spell
 from ..rules import (
@@ -57,7 +57,7 @@ from ..rules import (
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
-from . import travel
+from . import participants, travel
 from .page import Page
 from .settled import settled
 from .spell_start import chosen_known_spell, start_spell
@@ -332,12 +332,11 @@ def _aegis_fields(saga: Saga, covenant_id: str | None) -> list[DialogField]:
             display=lambda chosen: (
                 "; ".join(name(c) for c in chosen) or "(the caster alone)"
             ),
-            items=ListEditor(
-                name,
-                travel.choose_traveller(
-                    saga, "Who Takes Part", picker="aegis_participants"
-                ),
+            items=participants.participant_list(
+                saga,
                 "Who Takes Part",
+                picker="aegis_participants",
+                covenant_of=lambda values: values.get(AEGIS_COVENANT),
             ),
             hint="Those who take part besides the caster: they and the caster "
             "are the Aegis' natives until it is cast again (DE p. 371).",
