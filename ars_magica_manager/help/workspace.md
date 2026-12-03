@@ -1346,6 +1346,14 @@ You see only what you may: a Private roll of someone else's, or a Blind roll's n
 
 A roll from the sheet has a line under what it's for saying how its modifier was made: Dexterity +2, Athletics +3, Wounds −1.
 
+A spell cast at the table, with Cast a Spell or Cast a Ritual, is a **standard roll card**, which shows its working:
+
+- **The terms** in order, each with its number, and the Casting Score they make: Creo +10, Ignem +8, Stamina +2, Aura (Magic 3) +3, Fatigue −1 = Casting Score 22. Wound and Fatigue penalties are terms of their own.
+- **The die**, or "no die" for a Spontaneous spell cast without Fatigue, and "(entered by" and who typed it under a die someone typed in.
+- **The total**, set largest, with how the score and die made it (22 + 4 = 26; (22 + 4) / 2 = 13 for a fatiguing Spontaneous spell; 22 / 5 = 4 without Fatigue; × 1/2 for a Deficient Art), then the verdict. The verdict has a shape as well as its words, so it reads without colour: ✓ Cast, and by how much over; ◐ Cast short of the level, for a Fatigue level; ✗ Fails; ✸ Botch, with its zeros, the total in the warning colour. What it cost follows: a Fatigue level, or the long-term Fatigue a Ritual takes.
+
+Any other die the cast drew, such as an aimed spell's, is drawn under it, and the rest of the result (Penetration, what the spell does) follows as words. A cast in the Chronicle from before the standard card keeps its old card.
+
 **Striking a roll:** click **Strike** beside a roll's dice, or right-click the dice and choose **Strike this roll**. Only the Session's storyguide can. Say why, and the roll stays on its card, faded, with a fine line struck through its dice and its total, and "Struck" with the reason beneath. It no longer counts.
 
 **Spending Confidence:** click **Confidence** beside your roll's dice, or right-click them and choose **Spend Confidence**. It's there only on a roll you may spend Confidence on (see [The Chronicle](help:chronicle)). Say how many points; the spend shows as a card of its own with the new total.

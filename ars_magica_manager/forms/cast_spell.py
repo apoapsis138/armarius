@@ -357,12 +357,16 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     chosen = _chosen(saga, values)
     assert chosen is not None
     known, spell = chosen
+    # The aura's kind is known only where the magus is: an aura typed in
+    # its place is one of no kind.
+    here = realms.present_aura(saga, magus) == (aura, realm)
     return rules.formulaic(
         magus,
         spell,
         known,
         aura=aura,
         aura_realm=realm,
+        aura_kind=realms.present_aura_kind(saga, magus) if here else "",
         arcane_connection=arcane,
         target=_target(saga, values, spell.form),
         aimed=aimed,
@@ -380,12 +384,12 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     score = int(c.score.total)
     if c.spontaneous:
         words = (
-            f"Casting Total ({score} + stress die) / 2"
+            f"(Casting Score {score} + stress die) / 2"
             if c.fatiguing
-            else f"Casting Total {score} / 5"
+            else f"Casting Score {score} / 5"
         )
     else:
-        words = f"Casting Total {score} + stress die"
+        words = f"Casting Score {score} + stress die"
     line = f"{words}, against level {c.level}"
     target = c.target
     if target is not None:
@@ -415,6 +419,8 @@ def cast(
     magus = entering.found(saga.character(values.get("caster")))
     rng = rng or table_rolls.dice()
     done = _roll(saga, values, rng)
+    if done.roll is not None:
+        table_rolls.record(done.roll)
     if done.fatigue:
         spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)
     working = "; ".join(done.lines)

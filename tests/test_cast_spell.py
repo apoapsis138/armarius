@@ -148,7 +148,7 @@ def test_the_live_line_shows_the_casting_score_and_penetration_bonus():
     saga, magus, _grog = _saga()
     line = cast_spell.live(saga, _values(saga, magus, target="g"))
     # Creo 10 + Ignem 8 + Stamina 2 + aura 3 = 23.
-    assert "Casting Total 23 + stress die" in line
+    assert "Casting Score 23 + stress die" in line
     assert "level 20" in line
     assert "Penetration bonus 2" in line
     assert "no Magic Resistance" in line
@@ -235,7 +235,7 @@ def test_a_formulaic_spell_is_cast_at_its_casting_total():
     saga, magus, _grog = _saga()
     lines = cast_spell.cast(saga, _values(saga, magus), _Dice(4))
     said = " ".join(lines)
-    assert "Casting Total 23 + stress die 4 = 27" in said
+    assert "Casting Score 23 + stress die 4 = Casting Total 27" in said
     assert "Flambeau casts Pilum of Fire: 27 against level 20." in said
 
 
@@ -452,7 +452,7 @@ def test_a_fatiguing_spontaneous_spell_halves_score_and_die_for_a_fatigue_level(
     )
     said = " ".join(cast_spell.cast(saga, values, _Dice(5)))
     # Spontaneous: Creo 10 + Ignem 8 + Stamina 2 + aura 3 = 23; (23 + 5) / 2.
-    assert "Casting Total (23 + stress die 5) / 2 = 14" in said
+    assert "(Casting Score 23 + stress die 5) / 2 = Casting Total 14" in said
     assert "spends a Fatigue level" in said
     assert magus.fatigue_level == "winded"
 
@@ -469,7 +469,7 @@ def test_a_non_fatiguing_spontaneous_spell_is_a_fifth_of_the_score_with_no_die()
         fatiguing=False,
     )
     said = " ".join(cast_spell.cast(saga, values, _Dice()))
-    assert "Casting Total 23 / 5 = 4" in said
+    assert "Casting Score 23 / 5 = Casting Total 4" in said
     assert "falls short of level 5 (4)" in said
     assert magus.fatigue_level == "fresh"
 

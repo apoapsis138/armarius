@@ -831,7 +831,10 @@ waits on the roll until the storyguide presses **Confirm** on its card and
 ticks **Raise the Aegis** or not. The storyguide's own Aegis is raised at
 once. Striking the roll puts back the Aegis it replaced, unless another
 has been raised since. The Diary is written once the roll is in the
-Chronicle. See [Table rolls](help:table-rolls).
+Chronicle. Its card shows the working: each term of the Casting Score,
+Artes Liberales and Philosophiae among them, the die, the total and the
+verdict with the long-term Fatigue it cost (see [The Chronicle
+pane](help:chronicle-pane)). See [Table rolls](help:table-rolls).
 
 ## Cast a Spell
 <!-- help: cast-spell -->
@@ -908,8 +911,12 @@ always waits for the storyguide's Confirm, whatever the rule says. Struck,
 the roll's effects are taken back; the caster's Fatigue is not.
 
 **At the table.** While a Session is under way, the host rolls the dice and
-the roll goes to the Chronicle, seen as **Who sees the roll** says. A
-player casts at their Remote seat like any rolling form. See
+the roll goes to the Chronicle, seen as **Who sees the roll** says. Its
+card shows the working: each term of the Casting Score, the die (or "no
+die"), the total and the verdict, ✓ Cast, ◐ Cast short, ✗ Fails or ✸
+Botch, with the Fatigue it cost (see [The Chronicle
+pane](help:chronicle-pane)). A player casts at their Remote seat like any
+rolling form; a cast made there keeps the card of its words for now. See
 [Table rolls](help:table-rolls).
 
 ## Boost a Spell

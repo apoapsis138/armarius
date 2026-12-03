@@ -46,7 +46,7 @@ from contextvars import ContextVar
 from enum import Enum
 from typing import Any, Protocol
 
-from . import at_table, chronicle, dice_text, table_rules
+from . import at_table, chronicle, dice_text, roll_record, table_rules
 from . import entered_dice as entering
 from .at_table import FormRoll, Opening
 from .commands import Confirm, Form, notes
@@ -186,6 +186,17 @@ def _entered() -> random.Random | None:
 #: Every face a Table roll form hands out while it is being saved, from
 #: whichever source, kept whole for its dice line.
 _watching: RecordingDice | None = None
+
+#: The rolls the Table roll form being saved names (`record`), for its
+#: entry; None while none is (a trial on a copy, or off the table).
+_rolls: list[roll_record.Roll] | None = None
+
+
+def record(roll: roll_record.Roll) -> None:
+    """Keep `roll` in the Chronicle entry of the Table roll form being
+    saved, for the standard roll card; nothing anywhere else."""
+    if _rolls is not None:
+        _rolls.append(roll)
 
 
 class _TableDice(DrawnDice):
@@ -340,11 +351,14 @@ class HostRoll:
         *,
         cancelled: bool,
         kept: chronicle.FormRollKept | None = None,
+        rolls: Sequence[roll_record.Roll] = (),
     ) -> None:
         self.ended = True
         if not self._dice.faces:
             return
         book = self._book or chronicle.read(self.saga, self.session)
+        # Each roll's die is marked with who entered the faces, if anyone did.
+        kept_rolls = [r.entered(self.entered_by).as_body() for r in rolls]
         entry = chronicle.form_roll(
             book,
             self.saga,
@@ -356,16 +370,21 @@ class HostRoll:
             lines=lines,
             by=self.by,
             cancelled=cancelled,
-            thrown=chronicle.Thrown(self._dice.dice, self.entered_by),
+            thrown=chronicle.Thrown(self._dice.dice, self.entered_by, kept_rolls),
             kept=kept,
         )
         self.number = entry.number
 
     def finish(
-        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+        self,
+        lines: list[str],
+        kept: chronicle.FormRollKept | None = None,
+        rolls: Sequence[roll_record.Roll] = (),
     ) -> str | None:
+        """Write the roll with its result `lines`, what else it `kept`, and
+        its `rolls` for the standard card; why it couldn't be, or None."""
         try:
-            self._write(lines, cancelled=False, kept=kept)
+            self._write(lines, cancelled=False, kept=kept, rolls=rolls)
         except ValueError as problem:
             return str(problem)
         except OSError:
@@ -619,7 +638,7 @@ def form(
         ]
 
     def apply(values: dict[str, Any]) -> Any:
-        global _drawing
+        global _drawing, _rolls
         visibility = _visibility(saga, session, values, character_id)
         rest = {k: v for k, v in values.items() if k != VISIBILITY}
         if not session.under_way:  # ended while the form was open
@@ -629,6 +648,8 @@ def form(
         except ValueError as problem:
             return notes(str(problem))
         _drawing = roll.dice
+        outer_rolls, rolls = _rolls, []
+        _rolls = rolls
         try:
             result, said = _watched(inner, rest)
         except DiceUnavailable as problem:
@@ -639,13 +660,14 @@ def form(
             raise
         finally:
             _drawing = None
+            _rolls = outer_rolls
         lines = result_lines(result)
-        if not isinstance(roll, HostRoll):  # the host can't group a seat's dice
-            lines = _saying(lines, said)
         posted = result if isinstance(result, Posted) else None
-        refused = roll.finish(
-            _chronicled(lines), posted.kept if posted is not None else None
-        )
+        kept = posted.kept if posted is not None else None
+        if isinstance(roll, HostRoll):
+            refused = roll.finish(_chronicled(lines), kept, rolls)
+        else:  # the host can't group a seat's dice, nor read its rolls
+            refused = roll.finish(_chronicled(_saying(lines, said)), kept)
         if refused and posted is not None:
             posted.unless_kept()
             refused += " Its effects don't land."

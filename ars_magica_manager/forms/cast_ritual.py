@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import random
 from collections.abc import MutableMapping
-from fractions import Fraction
 from typing import Any, NamedTuple
 
 from .. import (
@@ -41,6 +40,7 @@ from .. import (
     diaries,
     mobile_covenants,
     ritual_posts,
+    roll_record,
     seat,
     table_rolls,
     viewing,
@@ -776,17 +776,11 @@ def _pool(
 
 
 def total_words(score: Breakdown) -> str:
-    """The Casting Total before the die, with any multiplier (a Deficient
-    Art's) that acts on the die too (casting.casting_total)."""
-    words = f"Casting Total {int(score.total)} + stress die"
-    factor = 1.0
-    for line in score.lines:
-        if line.multiplier is not None:
-            factor *= line.multiplier
-    if factor == 1.0:
-        return words
-    shown = str(Fraction(factor).limit_denominator(100))
-    return f"({words}) × {shown}"
+    """The Casting Score and the die to come, with any multiplier (a
+    Deficient Art's) that acts on the die too (casting.casting_total)."""
+    words = f"Casting Score {int(score.total)} + stress die"
+    times = roll_record.multiplier_of(score)
+    return f"({words}) × {times}" if times else words
 
 
 def live(saga: Saga, values: dict[str, Any]) -> str:
@@ -996,6 +990,9 @@ def cast(
         line = table_rolls.marked(line)
         _write_diary(saga, spell, line, members, [])
         return notes(escape(line))
+    table_rolls.record(
+        _record(magus, spell, done, _score(magus, choice, _terms(values)), chosen_vigil)
+    )
     vis.pay(_pool(saga, magus, values), paid)
     tired = _take_ritual_cost(magus, done, chosen_vigil, ended)
     line = _ritual_line(
@@ -1066,6 +1063,38 @@ def _aegis_at_table(
         "it in the Chronicle."
     )
     return waits, table_rolls.Posted([], kept)
+
+
+def _record(
+    magus: Character,
+    spell: Spell,
+    done: rituals.Casting,
+    score: Breakdown,
+    chosen: _Vigil | None,
+) -> roll_record.Roll:
+    """The Ritual's roll as the standard card keeps it: against its level,
+    or through a Vigil the level the members share (DE p. 213)."""
+    level = spell.level or 0
+    against = (
+        vigil_rules.target(level, len(chosen.members)) if chosen is not None else level
+    )
+    cost = roll_record.fatigue_words(done.fatigue, long_term=True)
+    verdict = (
+        roll_record.verdict(0, against, cast=False, botches=done.die.botches)
+        if done.botched
+        else roll_record.verdict(done.total, against, cast=done.outcome.cast, cost=cost)
+    )
+    return roll_record.Roll(
+        who=magus.name,
+        what=spell.name,
+        terms=roll_record.terms_of(score),
+        score=done.score,
+        die=done.die,
+        total=done.total,
+        multiplier=roll_record.multiplier_of(score),
+        against=against,
+        verdict=verdict,
+    )
 
 
 def _vigil_words(chosen: _Vigil | None, rolls: _Rolled, spell: Spell) -> str:

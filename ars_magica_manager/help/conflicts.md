@@ -846,7 +846,8 @@ the roll again.
 
 **The mark.** Every line with a die you typed ends "(entered by" and your
 name, or "the storyguide": the dice line under the result, the roll's line
-in the Chronicle, and the Diary.
+in the Chronicle, and the Diary. On a cast's standard roll card the mark
+sits under the die you typed.
 
 **At a Session.** I'll roll it is offered while a Session is Under way too:
 the roll goes to the Chronicle with your faces, marked. A **Blind** roll's

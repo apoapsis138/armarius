@@ -45,7 +45,16 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, NotRequired, Protocol, TypedDict
 
-from . import dice_text, paths, references, sessions, shapes, table_rules, viewing
+from . import (
+    dice_text,
+    paths,
+    references,
+    roll_record,
+    sessions,
+    shapes,
+    table_rules,
+    viewing,
+)
 from .files import held_lock
 from .markup import escape
 from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Session
@@ -873,11 +882,13 @@ def why_not_form_roll(
 @dataclass(frozen=True)
 class Thrown:
     """What a form's roll knows of its dice beyond the faces: the same
-    faces as whole dice (when known) and who typed them in (when someone
-    did)."""
+    faces as whole dice (when known), who typed them in (when someone
+    did), and the rolls they made, as the standard roll card draws them
+    (roll_record)."""
 
     whole: list[dict[str, Any]] | None = None
     entered_by: str = ""
+    rolls: Sequence[roll_record.RollBody] = ()
 
 
 #: A form's roll whose faces are all that is known of its dice.
@@ -901,10 +912,10 @@ def form_roll(
 ) -> Entry:
     """Write a Table roll made from a form: the form's name, the
     character, every face the host drew for it in order (and what is
-    `thrown`: the whole dice, who typed them in), and the form's own result
-    lines, word for word, with what else it `kept` (a spell's effects). A
-    form cancelled after drawing is written all the same, with no result,
-    so nobody re-rolls by cancelling."""
+    `thrown`: the whole dice, who typed them in, the rolls they made), and
+    the form's own result lines, word for word, with what else it `kept`
+    (a spell's effects). A form cancelled after drawing is written all the
+    same, with no result, so nobody re-rolls by cancelling."""
     problem = why_not_form_roll(saga, session, character_id, visibility, by)
     if problem:
         raise ValueError(problem)
@@ -919,6 +930,11 @@ def form_roll(
         "cancelled": cancelled,
         **({"entered_by": thrown.entered_by} if thrown.entered_by else {}),
         **({} if cancelled or kept is None else dict(kept)),
+        **(
+            {"rolls": [dict(r) for r in thrown.rolls]}
+            if thrown.rolls and not cancelled
+            else {}
+        ),
     }
     return _write_roll(
         book,
@@ -2047,6 +2063,9 @@ class FormRollBody(TypedDict):
     aegis: NotRequired[AegisBody]
     aegis_before: NotRequired[AegisBody]
     aegis_after: NotRequired[AegisBody]
+    #: Each roll the form made, as the standard roll card draws it
+    #: (roll_record), written by the host alone; none before it was kept.
+    rolls: NotRequired[list[roll_record.RollBody]]
 
 
 class FormRollKept(TypedDict):
