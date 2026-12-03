@@ -1,0 +1,1 @@
+**Characters and lords open faster.** A character's or a lord's page now builds only the chapter it opens at, and each other chapter the first time it is turned to; after an edit a character's page comes back about three times as fast.

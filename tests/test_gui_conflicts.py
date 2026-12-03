@@ -303,6 +303,8 @@ def test_a_siege_between_lords_names_and_flies_their_arms(app):
     )
     page.grab()  # the shields and the names paint from the linked lord
     fief = NeighbourPage(saga, gottfried, PALETTES[0])
+    for name in fief.chapters():
+        fief.codex.open_chapter(name)
     titles = [label.text() for label in fief.findChildren(QLabel)]
     assert any(t.startswith("Sieges (") for t in titles)
 

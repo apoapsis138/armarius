@@ -121,6 +121,8 @@ def test_holy_orders_and_the_ledgers(app):
 def test_the_faith_actions_are_in_faith_not_on_personality_traits(app):
     window, _ = _window(cleric=False)
     page = _page(window)
+    page.open_chapter("Description")
+    page.open_chapter("Religion")
     faith = list(section_buttons(page, "Faith"))
     assert faith[0] == "Edit Religion"
     assert "Invoke a Saint" in faith
@@ -134,6 +136,7 @@ def test_the_faith_actions_are_in_faith_not_on_personality_traits(app):
 def test_a_first_petition_is_added_on_petitions(app):
     window, saga_id = _window(cleric=False)
     page = _page(window)
+    page.open_chapter("Religion")
     asked = answering(
         window,
         {"ask": "A marriage blessing", "example": "A marriage blessing"},

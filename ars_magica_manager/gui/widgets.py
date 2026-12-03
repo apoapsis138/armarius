@@ -37,6 +37,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QResizeEvent,
+    QShowEvent,
     QStandardItem,
     QStandardItemModel,
 )
@@ -1104,6 +1105,9 @@ class Codex(QSplitter):
         self.pages.setMinimumWidth(self.CHAPTER_LEAST)
         #: Chapters not drawn yet, by row: built when first turned to.
         self._later: dict[int, Callable[[], QWidget]] = {}
+        #: No chapter is built until the page has the one it opens at (one
+        #: opened, or the first when shown): settle.
+        self._held = True
         self.rail.currentRowChanged.connect(self._turn_to)
         self.rail.currentRowChanged.connect(self._turned)
         self.setHandleWidth(1)
@@ -1236,7 +1240,27 @@ class Codex(QSplitter):
         page.deleteLater()
         return built
 
+    def settle(self) -> None:
+        """Build the chapter on show, now that the page has the one it
+        opens at; from now on a chapter is built when turned to. Opening a
+        chapter or showing the page settles it too."""
+        if not self._held:
+            return
+        self._held = False
+        row = self.rail.currentRow()
+        if row >= 0:
+            self.pages.setCurrentWidget(self.chapter(row))
+
+    def showEvent(self, event: QShowEvent) -> None:
+        self.settle()
+        super().showEvent(event)
+
     def _turn_to(self, row: int) -> None:
+        if self._held:
+            # Only the place: the chapter is built when the page settles.
+            self.pages.setCurrentIndex(row)
+            return
+
         def turn() -> QWidget | None:
             page = self.chapter(row) if row >= 0 else None
             self.pages.setCurrentIndex(row)
@@ -1283,7 +1307,10 @@ class Codex(QSplitter):
         return False
 
     def open_chapter(self, name: str) -> None:
+        """Turn to `name`; on a page not yet settled, it is the chapter the
+        page opens at, built now (settle)."""
         self.rail.setCurrentRow(self.chapters().index(name))
+        self.settle()
 
     def inspect(
         self,

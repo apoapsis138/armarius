@@ -510,7 +510,7 @@ def test_hold_with_no_step_chosen_holds_the_step_in_hand():
 
     def hold_button() -> QPushButton:
         page = TribunalPage(saga, tribunal, PALETTES[0], asked.append)
-        chapter = page.codex.pages.widget(page.chapters().index("Meeting"))
+        chapter = page.codex.chapter(page.chapters().index("Meeting"))
         return next(
             b for b in chapter.findChildren(QPushButton) if b.text().strip() == "Hold"
         )
@@ -550,7 +550,7 @@ def test_choosing_a_ruling_a_gild_or_a_diary_entry_shows_it_in_the_inspector():
 
     def choose(chapter: str, row: int = 0) -> str:
         index = codex.chapters().index(chapter)
-        view = codex.pages.widget(index).findChildren(QTableView)[0]
+        view = codex.chapter(index).findChildren(QTableView)[0]
         view.setCurrentIndex(view.model().index(row, 0))
         return plain(codex.inspector.body.text())
 

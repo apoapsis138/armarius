@@ -111,6 +111,11 @@ def test_a_player_reads_every_page_and_changes_nothing(
     assert window.saga is not None
     open_page(window, window.saga)
     assert not isinstance(window.page(), QLabel), "a page, not a stand-in label"
+    # Every chapter, each built when opened.
+    codex = getattr(window.page(), "codex", None)
+    if codex is not None:
+        for name in codex.chapters():
+            codex.open_chapter(name)
     shown = _shown(window)
     assert not {b for b in shown if b.startswith(CHANGING)}, kind
     # Nor a Direct edit: the Fatigue chips and wound boxes draw, but take

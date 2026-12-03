@@ -235,6 +235,7 @@ def _sheet(saga: Saga) -> CharacterSheet:
     sheet = window.sheet_area.findChild(CharacterSheet)
     assert sheet is not None
     sheet.window_ = window  # pyright: ignore[reportAttributeAccessIssue]
+    sheet.open_chapter("Hermetic Magic")  # the Known Spells' chapter
     return sheet
 
 

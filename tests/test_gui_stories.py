@@ -61,6 +61,7 @@ def test_take_up_the_tale_on_a_story_s_page_writes_a_chapter(app: QApplication) 
     window.open_neighbour(story_id)
     page = window.page()
     assert isinstance(page, NeighbourPage)
+    page.codex.open_chapter("Manage")  # More's actions
     answering(window, {"words": "We met the miller."})
     (take_up,) = buttons(page, "Take Up the Tale")
     take_up.click()
@@ -78,6 +79,7 @@ def test_resolve_on_a_story_s_page_tells_it_and_asks_how_it_ended(
     window.open_neighbour(story_id)
     page = window.page()
     assert isinstance(page, NeighbourPage)
+    page.codex.open_chapter("Manage")  # More's actions
     asked = answering(window, True, {"words": "She wed the miller."})
     (resolve,) = buttons(page, "Resolve")
     resolve.click()
@@ -368,6 +370,7 @@ def test_a_card_s_note_shows_as_typed(app: QApplication) -> None:
     assert crown is not None
     crown.links = [Link("neighbours", "soest", "<old lair> by the river")]
     page = NeighbourPage(saga, crown, PALETTES[0])
+    page.codex.open_chapter("Overview")
     [note] = [
         label
         for label in _card(page, "Soest").findChildren(QLabel)

@@ -2003,8 +2003,13 @@ class MainWindow(QMainWindow):
                 before = self.stack.grab()
             self._apply_theme()
         page = self._build(trail[-1])
-        self._reopen_chapter(trail[-1], page)
-        self._open_spot(page)
+        # One chapter is built, the one on show (Codex.settle): Find's,
+        # else the one the page was left at, else the first.
+        if not self._open_spot(page):
+            self._reopen_chapter(trail[-1], page)
+        codex = getattr(page, "codex", None)
+        if isinstance(codex, Codex):
+            codex.settle()
         self._show(page, turned)
         self._draw_trail()
         self._draw_advance()
@@ -2472,16 +2477,18 @@ class MainWindow(QMainWindow):
         if self.trail and chapter is not None:
             self._chapters[self.trail[-1]] = chapter
 
-    def _open_spot(self, page: QWidget) -> None:
+    def _open_spot(self, page: QWidget) -> bool:
         """Turn `page` to the chapter of the row Find asked for, and
-        choose the row (Codex.choose_row)."""
+        choose the row (Codex.choose_row); whether it did."""
         codex = getattr(page, "codex", None)
         if self._spot is None or not isinstance(codex, Codex):
-            return
+            return False
         chapter, spot = self._spot
-        if chapter in codex.chapters():
-            codex.open_chapter(chapter)
-            codex.choose_row(spot.list, spot.record_id)
+        if chapter not in codex.chapters():
+            return False
+        codex.open_chapter(chapter)
+        codex.choose_row(spot.list, spot.record_id)
+        return True
 
     def _reopen_chapter(self, place: Place, page: QWidget) -> None:
         """Turn `page`, before it is shown, to the chapter it was left at."""
