@@ -12,6 +12,7 @@ registered in section_verbs."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +54,8 @@ SHARE_HELP = "handouts-sharing"
 PREVIEW_TITLE = "Preview"
 #: What Share from the list is titled.
 SHARE_TITLE = "Share"
+#: A player's list's choice, and the title of the form it opens.
+WRITE_TITLE = "Write a Handout"
 #: Each Player's Reads or Edits field: this, then their id.
 GRANT = "grant:"
 
@@ -73,13 +76,18 @@ def _choose_file(_current: object) -> ChooseFile:
 
 
 def _choose_picture(saga: Saga) -> Command:
+    """A picture the saga has, or, in the host's own copy, a new file
+    copied into its handouts folder (a seat's would never reach the host,
+    which takes only pictures it has: handout_access)."""
+
     def chosen(value: str) -> Any:
         return _choose_file(None) if value == _NEW else Picked(value)
 
+    new = [Choice("A new picture file...", _NEW, action=True)]
     return Choose(
         "Choose a Picture",
         lambda: [
-            Choice("A new picture file...", _NEW, action=True),
+            *(new if viewing.current().hosts else []),
             *(
                 Choice(escape(label), ref, facets=((KIND, kind),))
                 for kind, label, ref in handouts.picture_choices(saga)
@@ -139,10 +147,16 @@ def _links_field(saga: Saga, existing: Handout | None) -> DialogField:
     )
 
 
+def _new(viewer: viewing.Viewer) -> Handout:
+    """A new Handout, `viewer`'s own (handout_access.new_owner)."""
+    return Handout(id=handouts.new_id(), owner=handout_access.new_owner(viewer))
+
+
 def _shares(existing: Handout | None) -> bool:
-    """Whether whoever sits at this copy Shares `existing`; a new one, as
-    the storyguide's (no one at the table's Player view Shares one)."""
-    return handout_access.may_share(viewing.current(), existing or Handout(id=""))
+    """Whether whoever sits at this copy Shares `existing`, or a new one
+    they write (no one at the table's Player view Shares one)."""
+    viewer = viewing.current()
+    return handout_access.may_share(viewer, existing or _new(viewer))
 
 
 def _grant_fields(saga: Saga, owner: str, grants: dict[str, str]) -> list[DialogField]:
@@ -226,8 +240,12 @@ def handout_fields(saga: Saga, existing: Handout | None) -> list[DialogField]:
             ),
             hint=escape(
                 f"Up to {handouts.MOST_PICTURES}: a map or portrait already in "
-                "the saga, or a new picture, copied into the handouts folder. "
-                "[picture 1] places the first."
+                + (
+                    "the saga, or a new picture, copied into the handouts folder. "
+                    if viewing.current().hosts
+                    else "the saga. "
+                )
+                + "[picture 1] places the first."
             ),
         ),
         DialogField(
@@ -271,7 +289,9 @@ def handout_fields(saga: Saga, existing: Handout | None) -> list[DialogField]:
         *(
             _grant_fields(
                 saga,
-                existing.owner if existing else "",
+                existing.owner
+                if existing
+                else handout_access.new_owner(viewing.current()),
                 existing.grants if existing else {},
             )
             if _shares(existing)
@@ -299,9 +319,13 @@ def _validate(
         _chosen_links(saga, values),
         held=existing.links if existing else (),
     )
+    if why is None and existing is None:
+        # Asked again on saving: another form may have written one meanwhile.
+        owner = handout_access.new_owner(viewing.current())
+        why = handout_access.why_not_more(saga, owner)
     if why is None and _shares(existing):
         # Checked before anything is stored, so Share can't refuse it after.
-        handout = existing or Handout(id="")
+        handout = existing or _new(viewing.current())
         grants = _chosen_grants(saga, handout.owner, values)
         if grants != handout.grants:
             why = handout_sharing.why_not_share(
@@ -319,7 +343,7 @@ def _share_from(saga: Saga, handout: Handout, values: dict[str, Any]) -> None:
 
 
 def _store(saga: Saga, existing: Handout | None, values: dict[str, Any]) -> Handout:
-    handout = existing or Handout(id=handouts.new_id())
+    handout = existing or _new(viewing.current())
     handout.title = (values.get("title") or "").strip()
     handout.stationery = values.get("stationery") or VELLUM
     handout.text = values.get("text") or ""
@@ -429,7 +453,14 @@ def share_handout(saga: Saga, row: int | None) -> Form | Refuse:
     if not offers_share(saga, row):
         return Refuse(SHARE_TITLE, "Choose a Handout of your own first.")
     assert row is not None
-    handout = handouts.shown(saga)[row]
+    return share_form(saga, handouts.shown(saga)[row])
+
+
+def share_form(saga: Saga, handout: Handout) -> Form | Refuse:
+    """Share `handout`: Reads, Edits or nothing for each Player but its
+    owner, for its owner alone."""
+    if not handout_access.may_share(viewing.current(), handout):
+        return Refuse(SHARE_TITLE, "Only its owner Shares a Handout.")
     if not any(p.id != handout.owner for p in saga.players):
         return Refuse(SHARE_TITLE, "The saga has no Player to Share it with yet.")
 
@@ -466,13 +497,23 @@ def handout_ops(saga: Saga) -> SectionOps:
     in the list as shown (handouts.shown: as the filter bar narrows it)."""
     return SectionOps(
         add=lambda: handout_form(saga, None),
-        edit=lambda index: _edit(saga, handouts.shown(saga)[index]),
-        remove=lambda index: _remove(saga, handouts.shown(saga)[index]),
+        edit=lambda index: edit_handout(saga, handouts.shown(saga)[index]),
+        remove=lambda index: remove_handout(saga, handouts.shown(saga)[index]),
         rows=lambda: [handouts.row(h) for h in handouts.shown(saga)],
     )
 
 
-def _edit(saga: Saga, handout: Handout) -> Form | Refuse:
+def write_handout(saga: Saga) -> Form | Refuse:
+    """Write a Handout of one's own: a player's, from their list, while
+    they keep fewer than their most (handout_access.why_not_write)."""
+    why = handout_access.why_not_write(saga, viewing.current())
+    if why is not None:
+        return Refuse(WRITE_TITLE, why)
+    # Titled as the list's choice names it.
+    return replace(handout_form(saga, None), title=WRITE_TITLE)
+
+
+def edit_handout(saga: Saga, handout: Handout) -> Form | Refuse:
     """Edit, for its owner or a Player given Edits (handout_access)."""
     if not handout_access.may_edit(viewing.current(), handout):
         return Refuse(
@@ -481,7 +522,7 @@ def _edit(saga: Saga, handout: Handout) -> Form | Refuse:
     return handout_form(saga, handout)
 
 
-def _remove(saga: Saga, handout: Handout) -> Confirm | Refuse:
+def remove_handout(saga: Saga, handout: Handout) -> Confirm | Refuse:
     """Delete, for its owner only (handout_access)."""
     if not handout_access.may_share(viewing.current(), handout):
         return Refuse("Delete", "Only its owner deletes a Handout.")

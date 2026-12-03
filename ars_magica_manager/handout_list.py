@@ -22,7 +22,7 @@ from typing import Any
 
 from . import chronicle, sessions, shapes, shows, viewing
 from . import handout_markup as hm
-from .models import Saga, Session
+from .models import Handout, Saga, Session
 
 #: What a Handout holds: a copy of a record, a picture, or a written
 #: Handout (handouts.py).
@@ -73,6 +73,24 @@ def _when(copy: Copy) -> tuple[str, int]:
     return copy.time, copy.number
 
 
+def written_key(handout_id: str) -> str:
+    """How a list and its arrangement name a written Handout: by its id,
+    whether a Show's copy of it or the Handout itself."""
+    return f"handout:{handout_id}"
+
+
+def given_to(saga: Saga, player_id: str) -> list[Handout]:
+    """Player `player_id`'s own Handouts, then those Shared with them, in
+    the saga's order: their list's (every storyguide reads the rest, but
+    a list of a player's own holds only what is theirs or given them;
+    handout_access has the rule)."""
+    if not player_id:
+        return []
+    own = [h for h in saga.handouts if h.owner == player_id]
+    given = [h for h in saga.handouts if h.owner != player_id and player_id in h.grants]
+    return [*own, *given]
+
+
 def _key(entry: chronicle.Entry) -> tuple[str, str]:
     """What a Show showed, as a key and its kind: a written Handout by its
     id, a record by kind and id, else the saga picture it copied (by
@@ -80,7 +98,7 @@ def _key(entry: chronicle.Entry) -> tuple[str, str]:
     name)."""
     handout = entry.body.get("handout")
     if isinstance(handout, str) and handout:
-        return f"handout:{handout}", WRITTEN
+        return written_key(handout), WRITTEN
     ref = entry.body.get("ref")
     if isinstance(ref, list) and len(ref) >= 2:
         return f"{ref[0]}:{ref[1]}", RECORD

@@ -257,6 +257,43 @@ def test_a_character_a_player_plays_has_a_handouts_card_on_its_diary(
 
 
 @pytest.mark.usefixtures("app")
+def test_a_player_writes_a_handout_of_their_own_from_open_handouts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Open Handouts, choose Write a Handout..., fill in the form and save:
+    the saga keeps a Handout that is Ana's."""
+    virtual_tabletop.set_on(True)
+    saga, _session, _book = _begun()
+    aelfric = saga.characters[0]
+    aelfric.background.player_ids = ["ana"]
+    storage.save_saga(saga)
+    monkeypatch.setattr(chronicle, "here", lambda: "ana")
+    window = MainWindow(saga_ids=[saga.id])
+    window.load(saga)
+    window.show_character(aelfric.id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Diary")
+    ana = viewing.viewer_for(next(p for p in saga.players if p.id == "ana"))
+    monkeypatch.setattr(viewing, "current", lambda: ana)  # as at Ana's seat
+
+    opener = section_buttons(page, "Handouts")["Open Handouts"]
+    asked = answering(
+        window,
+        lambda d: d.list.setCurrentRow(0),
+        {"title": "My diary", "text": "We reached the mill."},
+    )
+    click(opener)
+
+    chooser, form = asked
+    assert isinstance(chooser, ChooseDialog)
+    assert chooser.list.item(0).text().startswith("Write a Handout")
+    assert form.windowTitle() == "Write a Handout"
+    [written] = storage.load_saga(saga.id).handouts
+    assert (written.title, written.owner) == ("My diary", "ana")
+
+
+@pytest.mark.usefixtures("app")
 def test_handouts_asked_from_manage_drop_their_menu_from_its_button(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

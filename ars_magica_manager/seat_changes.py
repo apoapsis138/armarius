@@ -246,9 +246,7 @@ def _check_handout(
     if why == handout_access.UNREADABLE:
         raise ChangeRefused(why, field="handouts")
     if why is None and before is None and result is not None:
-        owned = sum(1 for h in saga.handouts if h.owner == player.id)
-        if owned >= handout_access.MOST_OWNED:
-            why = f"A Player keeps at most {handout_access.MOST_OWNED} Handouts."
+        why = handout_access.why_not_more(saga, player.id)
     if why is not None:
         raise ChangeRefused(why)
 

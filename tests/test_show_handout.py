@@ -13,7 +13,6 @@ from test_shows import PICTURE, _begun, _show
 
 from ars_magica_manager import (
     chronicle,
-    handout_arrangement,
     handout_layout,
     handout_list,
     paths,
@@ -169,8 +168,7 @@ def test_it_is_a_written_handout_in_the_list_and_filters_as_written() -> None:
     [kept] = handout_list.of_player(saga, "ana")
 
     assert (kept.key, kept.kind) == ("handout:letter", handout_list.WRITTEN)
-    [shown] = handout_arrangement.arranged([kept], handout_arrangement.Arrangement())
-    facets = dict(player_handouts._facets(shown))  # pyright: ignore[reportPrivateUsage]
+    facets = dict(player_handouts._facets(saga, "ana", kept, ""))  # pyright: ignore[reportPrivateUsage]
     assert facets["Kind"] == "Written"
 
 
