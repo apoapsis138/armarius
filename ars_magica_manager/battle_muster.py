@@ -28,8 +28,9 @@ from collections.abc import Callable
 from typing import Any
 
 from . import armies, battles, diaries, lords, table_rolls
+from . import entered_dice as entering
 from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
-from .dice_text import RolledOrTyped, dice_line, simple, value_of
+from .dice_text import dice_line, simple, value_of
 from .form_spec import DialogField
 from .markup import escape, plural, problem
 from .models import Battle, BattleSide, Character, Neighbour, Saga
@@ -170,13 +171,6 @@ def _ally_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             DialogField(key, label, "check", False)
             for key, (label, _amount) in ALLY_MODIFIERS.items()
         ),
-        DialogField(
-            "die",
-            "Simple die",
-            "optint",
-            None,
-            hint="Blank: rolled now. Over 12 adds troops past their own force (p. 103).",
-        ),
     ]
 
 
@@ -190,7 +184,7 @@ def _ally_live(saga: Saga, values: dict[str, Any]) -> str:
     return (
         f"[$label]Before the die[/] {total}  [dim]({', '.join(terms)})[/]\n"
         f"[i]A simple die more; the table: {', '.join(reversed(rows))} of their "
-        f"{core} core groups.[/]"
+        f"{core} core groups. Over 12 adds troops past their own force (p. 103).[/]"
     )
 
 
@@ -203,32 +197,38 @@ def _ally_problem(saga: Saga, values: dict[str, Any]) -> str | None:
     return None
 
 
+def _chosen(on: Saga, values: dict[str, Any], key: str) -> Character | None:
+    """The character `values[key]` names, looked up on the saga the roll is
+    played on: None for none chosen, Gone for one deleted meanwhile."""
+    chosen = values.get(key)
+    return entering.found(on.character(chosen)) if chosen else None
+
+
 def raise_allies(saga: Saga, entry: Battle, rng: random.Random | None = None) -> Form:
-    rolling = rng or table_rolls.dice()
+    def build(on: Saga, source: random.Random) -> Form:
+        fought = on.battles[entering.place(saga.battles, entry)]
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        side = _side(entry, values)
-        total, _terms = ally_total(saga, values)
-        typed = values.get("die")
-        die: RolledOrTyped = (
-            int(typed) if typed is not None else simple(dice.simple_die(rolling))
-        )
-        rolled = total + value_of(die)
-        _share, name = battle.allied_proportion(rolled)
-        extra = battle.allied_groups(values.get("core") or 0, rolled)
-        battles.add_groups(side, battles.ALLIES, extra)
-        called = "Crusaders" if values.get("crusade") else "Allies"
-        said = dice_line(die, [("Modifier", total)], rolled)
-        text = f"{called} called: {said}" + (
-            f": {name}, {extra} group(s) join." if extra else ": none come."
-        )
-        _diary(saga, entry, side, text)
-        return notes(escape(text))
+        def apply(values: dict[str, Any]) -> list[str]:
+            side = _side(fought, values)
+            _chosen(on, values, "commander")
+            total, _terms = ally_total(on, values)
+            die = simple(dice.simple_die(source))
+            rolled = total + value_of(die)
+            _share, name = battle.allied_proportion(rolled)
+            extra = battle.allied_groups(values.get("core") or 0, rolled)
+            battles.add_groups(side, battles.ALLIES, extra)
+            called = "Crusaders" if values.get("crusade") else "Allies"
+            said = dice_line(die, [("Modifier", total)], rolled)
+            text = f"{called} called: {said}" + (
+                f": {name}, {extra} group(s) join." if extra else ": none come."
+            )
+            _diary(on, fought, side, table_rolls.marked(text))
+            return notes(escape(text))
 
-    return table_rolls.form(
-        _allies_form(saga, entry, apply),
-        saga,
-        typed=("die",),
+        return _allies_form(on, fought, apply)
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, also=lambda values: [values.get("commander") or ""]
     )
 
 
@@ -420,40 +420,37 @@ def _deploy_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             hint="The highest magnitude of a spell that shapes the terrain or "
             "the troops' deployment (p. 105).",
         ),
-        DialogField("die", "Stress die", "optint", None, hint="Blank: rolled now."),
     ]
 
 
 def roll_deployment(
     saga: Saga, entry: Battle, rng: random.Random | None = None
 ) -> Form:
-    rolling = rng or table_rolls.dice()
+    def build(on: Saga, source: random.Random) -> Form:
+        fought = on.battles[entering.place(saga.battles, entry)]
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        side = _side(entry, values)
-        who = saga.character(values.get("who"))
-        base = deployment_total(who, (values.get("area") or "").strip())
-        typed = values.get("die")
-        die: RolledOrTyped = (
-            int(typed) if typed is not None else dice.stress_die(rolling, 0)
-        )
-        spell = values.get("spell") or 0
-        side.deployment = base + spell + value_of(die)
-        terms = [("Int + Area Lore", base)] + ([("Spell", spell)] if spell else [])
-        text = f"Deployment Total: {dice_line(die, terms, side.deployment)}."
-        _diary(saga, entry, side, text)
-        return notes(escape(text))
+        def apply(values: dict[str, Any]) -> list[str]:
+            side = _side(fought, values)
+            who = _chosen(on, values, "who")
+            base = deployment_total(who, (values.get("area") or "").strip())
+            die = dice.stress_die(source, 0)
+            spell = values.get("spell") or 0
+            side.deployment = base + spell + value_of(die)
+            terms = [("Int + Area Lore", base)] + ([("Spell", spell)] if spell else [])
+            text = f"Deployment Total: {dice_line(die, terms, side.deployment)}."
+            _diary(on, fought, side, table_rolls.marked(text))
+            return notes(escape(text))
 
-    return table_rolls.form(
-        Form(
+        return Form(
             "Roll Deployment",
-            lambda: _deploy_fields(saga, entry),
+            lambda: _deploy_fields(on, fought),
             apply,
             save_label="Roll",
             help_id=HELP_ID,
-        ),
-        saga,
-        typed=("die",),
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, also=lambda values: [values.get("who") or ""]
     )
 
 

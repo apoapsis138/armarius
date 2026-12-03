@@ -15,11 +15,16 @@ import pytest
 
 from ars_magica_manager import (
     baraka,
+    battle_muster,
     chronicle,
     devotion,
     disputations,
+    fight_morale,
+    health,
     manors,
+    melee_events,
     selling,
+    siege_actions,
     sieges,
     table_rolls,
     table_rules,
@@ -39,6 +44,7 @@ from ars_magica_manager.commands import (
 )
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import (
+    acclaim,
     advance,
     beast,
     cast_ritual,
@@ -54,6 +60,7 @@ from ars_magica_manager.forms import (
     lacuna,
     season_dice,
     ships,
+    trait_roll,
     tunnel,
     turbulence,
 )
@@ -72,8 +79,13 @@ from ars_magica_manager.models import (
     Casting,
     Character,
     Characteristics,
+    Combatant,
     Covenant,
     DeepCover,
+    Familiar,
+    Fight,
+    FightGroup,
+    FightSide,
     KnownSpell,
     Laboratory,
     Neighbour,
@@ -89,17 +101,22 @@ from ars_magica_manager.models import (
     SpellEffect,
     Tribunal,
     VirtueFlawInstance,
+    Wounds,
     XpAllocation,
 )
+from ars_magica_manager.rules import acclaim as acclaim_rules
 from ars_magica_manager.rules import devotion as saints
+from ars_magica_manager.rules import disease as disease_rules
 from ars_magica_manager.rules import galdor as galdor_rules
-from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules import group_morale, harm, options, spell_effects
 from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from tests import test_acclaim as acclaim_tests
 from tests import test_hunting as hunting_tests
 from tests import test_ships as ship_tests
+from tests import test_table_rolls_fights as fight_tests
 from tests import test_turbulence as turbulence_tests
 from tests.test_chronicle import Faces
 
@@ -746,6 +763,202 @@ def _area_lore(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return command, {**values, "who": "konrad", "sought": "village_inn"}
 
 
+def _battle_saga() -> Saga:
+    """Sir Konrad musters for Baron Eckhart (Lords of Men pp. 102-105)."""
+    saga, _entry = fight_tests._battle()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _raise_allies(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Presence + Leadership + Affinity + a simple die (LoM p. 102)."""
+    values = {"side": "0", "commander": "k", "affinity": 3, "core": 40}
+    return battle_muster.raise_allies(saga, saga.battles[0]), values
+
+
+def _deployment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Intelligence + Area Lore + a stress die (LoM p. 104)."""
+    values = {"side": "0", "who": "k", "area": "", "spell": 0}
+    return battle_muster.roll_deployment(saga, saga.battles[0]), values
+
+
+def _skirmish_saga(state: str = "") -> Saga:
+    """A group of five levies under the Morale and Discipline option (LoM
+    pp. 134-135), every id fixed so two sagas made alike compare alike."""
+    men = [Combatant(f"Levy {n}", leadership=2, id=f"levy{n}") for n in range(5)]
+    group = FightGroup(
+        "Levies", [m.id for m in men], leader=men[0].id, state=state, id="levies"
+    )
+    fight = Fight(
+        "Skirmish",
+        sides=[FightSide("Ours", combatants=men, groups=[group]), FightSide("Them")],
+    )
+    return Saga(
+        id="s",
+        name="S",
+        fights=[fight],
+        books_in_play=["LoM"],
+        rule_options={**ALLOWED, options.MORALE_DISCIPLINE: True},
+    )
+
+
+def _routed_saga() -> Saga:
+    return _skirmish_saga(group_morale.ROUTED)
+
+
+def _morale(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    values = {"group": "levies", "check": group_morale.MORALE}
+    return fight_morale.check_form(saga, saga.fights[0]), values
+
+
+def _rally(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    values = {"group": "levies", "situation": "Not engaged"}
+    return fight_morale.rally_form(saga, saga.fights[0]), values
+
+
+def _raise_the_siege(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The commander's Intelligence + Leadership + a simple die against 12
+    (LoM p. 116)."""
+    values = {"story": siege_actions.SPELL_RAISE, "resist": 3}
+    return siege_actions.supplies_story(saga, saga.sieges[0]), values
+
+
+def _stockade_saga() -> Saga:
+    """The castle in stockade, its first supplies roll due on day 1 (LoM
+    p. 112)."""
+    saga = _siege_saga()
+    fight_tests._held(saga.sieges[0])
+    return saga
+
+
+def _run_stockade(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return siege_actions.run_stockade(saga, saga.sieges[0]), {"intervals": 2}
+
+
+def _knight_saga() -> Saga:
+    """A knight at a tournament's grand charge (LoM p. 68)."""
+    knight = Character(id="k", name="Sir Konrad", type="companion")
+    knight.reputations = [ScoredTrait("Prudhomme", 2)]
+    return Saga(id="s", name="S", characters=[knight], rule_options=dict(ALLOWED))
+
+
+def _melee_event(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A stress die with a botch die more for each event rolled (p. 68)."""
+    knight = saga.characters[0]
+    values = {f.key: f.value for f in melee_events.fields(knight)}
+    return melee_events.melee_form(saga, knight), {**values, "events": 1}
+
+
+def _bonisagus_saga() -> Saga:
+    """Ludovicus of House Bonisagus (HoH: True Lineages p. 21)."""
+    ludovicus = acclaim_tests.magus(acclaim_rules.BONISAGUS, ScoredTrait("Wise", 3))
+    ludovicus.characteristics = Characteristics(intelligence=2, presence=1)
+    return Saga(id="s", name="S", characters=[ludovicus], rule_options=dict(ALLOWED))
+
+
+def _folio(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """An argument over a folio: a stress die against the other's total."""
+    ludovicus = saga.characters[0]
+    values = {f.key: f.value for f in acclaim.acclaim_fields(ludovicus)}
+    argued = {"what": acclaim.FOLIO, "opponent": 9}
+    return acclaim.acclaim_form(saga, ludovicus), {**values, **argued}
+
+
+def _cipher(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Trianoma's cipher: Intelligence + Latin + a stress die."""
+    ludovicus = saga.characters[0]
+    values = {f.key: f.value for f in acclaim.acclaim_fields(ludovicus)}
+    worked = {"what": acclaim.CIPHER, "communication": 1, "intrigue": 1}
+    return acclaim.acclaim_form(saga, ludovicus), {**values, **worked}
+
+
+def _reputation_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Has someone heard of a Reputation: a stress die (DE p. 28)."""
+    ludovicus = saga.characters[0]
+    values = {f.key: f.value for f in acclaim.roll_fields(ludovicus)}
+    return acclaim.roll_form(saga, ludovicus), values
+
+
+def _bonded_saga() -> Saga:
+    """Ulric and Corax, bound by a Silver Cord of 3 (DE p. 267)."""
+    ulric = Character(id="m", name="Ulric", type="magus")
+    ulric.personality_traits = [ScoredTrait("Brave", 2)]
+    corax = Familiar(id="f", character_id="m", name="Corax", silver_cord=3)
+    return Saga(
+        id="s",
+        name="S",
+        characters=[ulric],
+        familiars=[corax],
+        rule_options=dict(ALLOWED),
+    )
+
+
+def _trait_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A Personality Trait roll: a stress die (DE p. 28)."""
+    ulric = saga.characters[0]
+    values = {f.key: f.value for f in trait_roll.fields(saga, ulric)}
+    return trait_roll.roll_form(saga, ulric), {**values, "ease": 9}
+
+
+def _rescue(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The familiar frees a mind: 9+ on a stress die + the Silver Cord."""
+    corax = saga.familiars[0]
+    values = {f.key: f.value for f in trait_roll.fields(saga, corax)}
+    return trait_roll.roll_form(saga, corax), {**values, "kind": trait_roll.RESCUE}
+
+
+def _wounded_saga() -> Saga:
+    """Halfgrim with a Medium Wound, and Grog, who has Chirurgy, under Art &
+    Academe's medicine (pp. 61-62)."""
+    halfgrim = Character(
+        id="p",
+        name="Halfgrim",
+        type="companion",
+        characteristics=Characteristics(stamina=1),
+        wounds=Wounds(medium=1),
+    )
+    grog = Character(
+        id="g",
+        name="Grog",
+        type="grog",
+        characteristics=Characteristics(dexterity=1),
+        abilities=[Ability("Chirurgy", xp=ability_xp(2))],
+    )
+    return Saga(
+        id="s",
+        name="S",
+        characters=[halfgrim, grog],
+        rule_options={**ALLOWED, disease_rules.OPTION: True},
+    )
+
+
+def _take_harm(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A blow's damage, then Soak: a stress die each (DE p. 407)."""
+    values = {"kind": harm.INJURY, "bonus": 6, "coverage": "1"}
+    return health.take_harm_form(saga, saga.characters[0]), values
+
+
+def _starve(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A Stamina check for each period without food (DE p. 407)."""
+    values = {"kind": harm.DEPRIVATION, "deprived": "food", "periods": 2}
+    return health.take_harm_form(saga, saga.characters[0]), values
+
+
+def _recovery_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A Recovery roll for each wound: a stress die (DE p. 405)."""
+    halfgrim = saga.characters[0]
+    values = {f.key: f.value for f in health.recovery_fields(halfgrim, saga)}
+    return health.recovery_form(saga, halfgrim), {**values, "which": "all"}
+
+
+def _first_aid(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Grog's first aid: Dexterity + Chirurgy + a stress die (A&A p. 61)."""
+    halfgrim = saga.characters[0]
+    values = {f.key: f.value for f in health.recovery_fields(halfgrim, saga)}
+    aid = {"which": health.FIRST_AID, "chirurgeon": "g"}
+    return health.recovery_form(saga, halfgrim), {**values, **aid}
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -791,6 +1004,22 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "the hunt on the road": (_hunting_saga, _hunt_on_the_road),
     "hawking": (_hunting_saga, _hawking),
     "area lore": (_hunting_saga, _area_lore),
+    "raise allies": (_battle_saga, _raise_allies),
+    "roll deployment": (_battle_saga, _deployment),
+    "a group's morale": (_skirmish_saga, _morale),
+    "rally a group": (_routed_saga, _rally),
+    "raise the siege": (_siege_saga, _raise_the_siege),
+    "run the stockade": (_stockade_saga, _run_stockade),
+    "melee event": (_knight_saga, _melee_event),
+    "an argument over a folio": (_bonisagus_saga, _folio),
+    "trianoma's cipher": (_bonisagus_saga, _cipher),
+    "reputation roll": (_bonisagus_saga, _reputation_roll),
+    "personality trait roll": (_bonded_saga, _trait_roll),
+    "the familiar's rescue": (_bonded_saga, _rescue),
+    "take harm": (_wounded_saga, _take_harm),
+    "take harm, deprivation": (_wounded_saga, _starve),
+    "recovery roll": (_wounded_saga, _recovery_roll),
+    "first aid": (_wounded_saga, _first_aid),
 }
 
 
@@ -945,6 +1174,15 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_hunting_saga, _hunt_on_manor, 0),
         (_hunting_saga, _hawking, 0),
         (_hunting_saga, _area_lore, 0),
+        (_battle_saga, _raise_allies, 0),
+        (_battle_saga, _deployment, 0),
+        (_knight_saga, _melee_event, 0),
+        (_bonisagus_saga, _folio, 0),
+        (_bonisagus_saga, _reputation_roll, 0),
+        (_bonded_saga, _trait_roll, 0),
+        (_wounded_saga, _take_harm, 0),
+        (_wounded_saga, _recovery_roll, 0),
+        (_wounded_saga, _first_aid, 1),
     ],
 )
 def test_one_gone_while_the_dice_are_entered_changes_nothing(
@@ -1026,6 +1264,32 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
     [manor] = manors.manor_list(holder)
     _records_gone(saga, opened, lambda: manors.manor_list(holder).remove(manor))
     manors.manor_list(holder).append(manor)
+    assert dataclasses.asdict(saga) == before
+
+
+@pytest.mark.parametrize(
+    ("make", "opened", "records"),
+    [
+        (_battle_saga, _raise_allies, "battles"),
+        (_battle_saga, _deployment, "battles"),
+        (_skirmish_saga, _morale, "fights"),
+        (_routed_saga, _rally, "fights"),
+        (_siege_saga, _raise_the_siege, "sieges"),
+        (_stockade_saga, _run_stockade, "sieges"),
+        (_bonded_saga, _rescue, "familiars"),
+    ],
+)
+def test_a_record_gone_while_the_dice_are_entered_changes_nothing(
+    make: Callable[[], Saga], opened: Callable[[Saga], Any], records: str
+) -> None:
+    """A battle, fight, siege or familiar deleted while its dice are typed:
+    the roll says it is gone and leaves the rest of the saga as it was."""
+    saga = make()
+    held = getattr(saga, records)
+    gone = held[0]
+    before = dataclasses.asdict(saga)
+    _records_gone(saga, opened, lambda: held.remove(gone))
+    held.insert(0, gone)
     assert dataclasses.asdict(saga) == before
 
 
@@ -1187,6 +1451,19 @@ def test_a_hedge_casting_with_no_die_asks_none_and_is_unmarked() -> None:
     assert "no die" in " ".join(outcome.end)
     assert "entered by" not in " ".join(outcome.end)
     assert "entered by" not in adept.diary[-1].details
+
+
+def test_research_made_public_asks_no_die_and_is_unmarked() -> None:
+    """Acclaim for research made public is an award, not a roll (HoH: True
+    Lineages p. 21): I'll roll it has nothing to ask and marks nothing."""
+    saga = _bonisagus_saga()
+    ludovicus = saga.characters[0]
+    values = {f.key: f.value for f in acclaim.acclaim_fields(ludovicus)}
+    command = acclaim.acclaim_form(saga, ludovicus)
+    outcome = drive(_form(command), _entering(values))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "entered by" not in " ".join(outcome.end)
+    assert "entered by" not in ludovicus.diary[-1].details
 
 
 def _asked(command: Command, values: dict[str, Any]) -> list[str]:

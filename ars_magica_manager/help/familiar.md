@@ -103,9 +103,12 @@ rolls one of three things, each adding the bond's Silver Cord (DE p. 267).
   against 9, one try a day. A botch overcomes the familiar's mind too.
   It's offered only where there's a Silver Cord.
 
-Leave the die blank to roll it. The result is shown, not kept.
+The app rolls the die. While the saga allows entered dice, **Dice**
+offers I'll roll it, at a Session too, which asks for the stress die in a
+box (see [Who rolls the dice](help:entered-dice)). The result is shown,
+not kept.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ### Personality Traits
 <!-- help: section-fam-personality-traits -->

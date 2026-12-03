@@ -703,11 +703,12 @@ def _battle_saga():
 
 def test_allies_join_by_the_allied_troops_table():
     from ars_magica_manager import battle_muster as bm
+    from tests.test_chronicle import Faces
 
     saga, fight = _battle_saga()
-    form = bm.raise_allies(saga, fight)
+    form = bm.raise_allies(saga, fight, Faces(4))
     # 2 + 4 + 3 = 9, + die 4 = 13: Equal, as many again as his 40 core groups.
-    form.apply({"side": "0", "commander": "k", "affinity": 3, "core": 40, "die": 4})
+    form.apply({"side": "0", "commander": "k", "affinity": 3, "core": 40})
     assert fight.sides[0].groups == 50 and fight.sides[0].mix == {"allies": 40}
 
 
@@ -853,11 +854,13 @@ def test_allies_are_lost_after_the_sides_own_groups():
 def test_raise_the_siege_only_darkens_the_commanders_view():
     from ars_magica_manager import siege_actions as sa
     from ars_magica_manager.models import Siege
+    from tests.test_chronicle import Faces
 
     siege = Siege("The Siege", castle="Burg", besieger="Baron Eckhart")
     saga = Saga(id="s", name="S", sieges=[siege])
-    told = sa.supplies_story(saga, siege).apply(
-        {"story": sa.SPELL_RAISE, "resist": 3, "die": 2}
+    # Resist 3 + a simple die of 2 = 5 against 12 (LoM p. 116).
+    told = sa.supplies_story(saga, siege, Faces(2)).apply(
+        {"story": sa.SPELL_RAISE, "resist": 3}
     )
     assert not siege.ended
     assert "until sunset" in told[0]

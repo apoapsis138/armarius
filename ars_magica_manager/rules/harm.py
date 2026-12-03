@@ -285,6 +285,7 @@ def _stamina_check(
     saga: Saga | None,
     bonus: int = 0,
 ) -> tuple[int, bool]:
+    dice.rolling(rng, f"{character.name}'s Stamina check")
     die = dice.stress_die(rng, saga=saga)
     result = (
         character.characteristics.stamina + bonus + (0 if die.botched else die.value)
@@ -304,12 +305,14 @@ def damage(
     """A non-combat blow: (damage total, soak total, the wound it deals or
     None). `armour` False leaves the armour out of Soak (boiling water);
     `form_bonus` is the Form Bonus that adds to Soak against it."""
+    dice.rolling(rng, "The harm's damage")
     die = dice.stress_die(rng, saga=saga)
     hit = 0 if die.botched else bonus + die.value
     soak = derived.soak(character)
     base = int(soak.total) + form_bonus
     if not armour:
         base -= armour_rules.protection(character.inventory)
+    dice.rolling(rng, f"{character.name}'s Soak")
     guard = dice.stress_die(rng, 0, saga=saga)
     soaked = base + guard.value
     size = int(derived.size(character).total)

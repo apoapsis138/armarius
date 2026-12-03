@@ -119,15 +119,17 @@ def test_the_silver_cord_adds_to_a_trait_roll_and_rescues_a_mind():
     magus.personality_traits = [ScoredTrait("Brave", 2)]
     corax = Familiar(id="f", character_id="m", name="Corax", silver_cord=3)
     saga = Saga(id="s", name="S", characters=[magus], familiars=[corax])
-    form = trait_roll.roll_form(saga, magus)
+    from tests.test_chronicle import Faces
+
+    form = trait_roll.roll_form(saga, magus, Faces(4))
     # Brave 2 + Silver Cord 3 + die 4 = 9 against 9.
-    said = form.apply({"kind": trait_roll.TRAIT, "trait": "0", "ease": 9, "die": 4})
+    said = form.apply({"kind": trait_roll.TRAIT, "trait": "0", "ease": 9})
     assert said[0] == (
-        "Die 4 (entered), Brave +2, Silver Cord +3 = 9 vs 9: succeeds by 0. It holds."
+        "Stress die 4, Brave +2, Silver Cord +3 = 9 vs 9: succeeds by 0. It holds."
     )
-    rescue = trait_roll.roll_form(saga, corax)
-    said = rescue.apply({"kind": trait_roll.RESCUE, "die": 5})
-    assert said[0].startswith("The familiar's rescue: Die 5 (entered), Silver Cord +3")
+    rescue = trait_roll.roll_form(saga, corax, Faces(5))
+    said = rescue.apply({"kind": trait_roll.RESCUE})
+    assert said[0].startswith("The familiar's rescue: Stress die 5, Silver Cord +3")
     assert "vs 9: fails by 1. Not today: try tomorrow." in said[0]
 
 
@@ -209,19 +211,6 @@ def test_a_failed_morale_disorders_a_group_and_a_second_routs_it():
     saga = Saga(id="s", name="S", fights=[fight], books_in_play=["LoM"])
     assert not hasattr(fight_morale.check_form(saga, fight), "apply")  # off
     saga.rule_options[options.MORALE_DISCIPLINE] = True
-    form = fight_morale.check_form(saga, fight)
-    values = {"group": group.id, "check": "morale", "die": 1}
-    values["morale_cause"] = next(iter(group_morale.MORALE_EASE))  # 6
-    form.apply(values)  # Leadership 2 + 1 = 3 against 6
-    assert group.state == group_morale.DISORDERED
-    # Untrained and disordered: half its attacks hit (p. 135).
-    assert group_morale.hits(group, 5) == 3
-    form.apply(values)
-    assert group.state == group_morale.ROUTED
-    rally = fight_morale.rally_form(saga, fight)
-    rally.apply({"group": group.id, "situation": "Not engaged", "die": 5})
-    assert group.state == group_morale.DISORDERED
-    # STORY-2348: a rolled die shows its dice line; a typed one adds none.
     import random
 
     class Faces(random.Random):
@@ -231,6 +220,20 @@ def test_a_failed_morale_disorders_a_group_and_a_second_routs_it():
 
         def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
             return self.faces.pop(0) if self.faces else 5
+
+    form = fight_morale.check_form(saga, fight, Faces(2, 2))
+    values = {"group": group.id, "check": "morale"}
+    values["morale_cause"] = next(iter(group_morale.MORALE_EASE))  # 6
+    form.apply(values)  # Leadership 2 + 2 = 4 against 6
+    assert group.state == group_morale.DISORDERED
+    # Untrained and disordered: half its attacks hit (p. 135).
+    assert group_morale.hits(group, 5) == 3
+    form.apply(values)
+    assert group.state == group_morale.ROUTED
+    rally = fight_morale.rally_form(saga, fight, Faces(5))
+    rally.apply({"group": group.id, "situation": "Not engaged"})
+    assert group.state == group_morale.DISORDERED
+    # STORY-2348: a rolled die shows its dice line.
 
     rolled = fight_morale.rally_form(saga, fight, Faces(1, 4, 1, 3))
     assert isinstance(rolled, Form)
