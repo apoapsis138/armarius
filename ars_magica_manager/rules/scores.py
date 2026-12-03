@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from .. import catalog
 from ..models import Character, Familiar, VirtueFlawInstance
-from . import effects
+from . import conditions, effects
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Advancement Table, p. 49 "
@@ -24,6 +24,15 @@ def character_source(
     return effects.EffectSource(
         "character", virtues_flaws, catalog.load_virtue_flaw_catalog_by_id()
     )
+
+
+def sources(character: Character) -> list[effects.EffectSource]:
+    """Everything that changes a character's totals: its Virtues and Flaws
+    and the Conditions on it."""
+    return [
+        character_source(character.virtues_flaws),
+        conditions.source(character.conditions),
+    ]
 
 
 def _bonus(

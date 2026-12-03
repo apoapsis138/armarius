@@ -33,6 +33,7 @@ from .character import BOND_APPLIES as BOND_APPLIES
 from .character import BRUISE_SEVERITIES as BRUISE_SEVERITIES
 from .character import COVER as COVER
 from .character import COVER_KINDS as COVER_KINDS
+from .character import DIAMETER as DIAMETER
 from .character import FEE_KINDS as FEE_KINDS
 from .character import FEE_NONE as FEE_NONE
 from .character import FEE_SERVICE as FEE_SERVICE
@@ -51,6 +52,7 @@ from .character import BoundBeing as BoundBeing
 from .character import Breakthrough as Breakthrough
 from .character import Character as Character
 from .character import CharacterPower as CharacterPower
+from .character import Condition as Condition
 from .character import ConstantEffect as ConstantEffect
 from .character import CreationConditions as CreationConditions
 from .character import CreationXp as CreationXp

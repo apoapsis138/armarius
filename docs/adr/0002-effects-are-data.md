@@ -31,3 +31,24 @@ entry in that dict, not a new branch in the fight code.
 Effects that last are the next step: a Condition holds `Modifier`s for a
 Duration, so a spell that leaves a penalty behind carries it as the same
 modifier model, ending when its Duration does.
+
+## Amendment: healing and Conditions
+
+Two more kinds join the resolvers. Healing either heals one wound (of a
+named level, else the worst lesser one) or sets a bonus to Recovery rolls;
+only the better magical aid counts, so it shares the one `Wounds.aid`
+value. Striking it gives the healed wound back with its state as it was.
+
+A Condition is a record, `models.Condition`: its name, the spell that left
+it, its `Modifier`s, its Duration and when it began (the fight and round,
+or the date). It is held by a character's sheet or, for a typed fighter
+with no sheet, by the `Combatant`. `rules.conditions` adapts the held
+Conditions into one more source for `effects.collect()`, beside the
+Virtues and Flaws, so every total that collects a character's effects
+counts them with no change of its own; a typed fighter's written figures
+add their plain amounts. That is why a Condition's modifiers take only a
+plain amount: no multiplier, `when` or `amount_param`.
+
+A Diameter Condition ends after twenty rounds of the fight it began in
+(DE p. 304), and every one of a fight's ends when the fight is decided or
+restarted. The storyguide ends any other by hand.

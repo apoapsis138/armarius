@@ -22,11 +22,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import asdict, dataclass
+from typing import Any, cast
 
 from . import at_table, chronicle, scene_play, table_rules, viewing
-from .models import Character, Creature, Fight, Saga, Session
+from .models import Character, Condition, Creature, Fight, Saga, Session
 from .recorded_dice import Die
 from .rules import fight as rules
 from .rules import spell_effects
@@ -283,20 +283,45 @@ def _blow(
     if played.pending:
         # For the storyguide to confirm from the Chronicle (fights.py).
         body["victim"] = played.victim
-        body["pending"] = [
-            {"wound": h.wound, "fatigue": h.fatigue, "text": h.text}
-            for h in played.pending
-        ]
+        body["pending"] = [_waiting(h) for h in played.pending]
     if played.applied:
         body["applied"] = _landed(played.victim, played.applied)
     return body
+
+
+def _waiting(harm: spell_effects.Harm) -> chronicle.PendingHarm:
+    """One of a spell's effects as a blow keeps it until it is confirmed:
+    only the parts it has, so the older shape still reads the same."""
+    kept: chronicle.PendingHarm = {
+        "wound": harm.wound,
+        "fatigue": harm.fatigue,
+        "text": harm.text,
+    }
+    if harm.heal:
+        kept["heal"] = harm.heal
+    if harm.aid:
+        kept["aid"] = harm.aid
+    if harm.condition is not None:
+        kept["condition"] = cast(chronicle.ConditionBody, asdict(harm.condition))
+    return kept
 
 
 def pending(blow: chronicle.BlowBody) -> list[spell_effects.Harm]:
     """The spell's effects `blow` keeps for the storyguide to confirm, as
     `_blow` wrote them."""
     return [
-        spell_effects.Harm(h["wound"], h["fatigue"], h["text"])
+        spell_effects.Harm(
+            h["wound"],
+            h["fatigue"],
+            h["text"],
+            heal=h.get("heal", ""),
+            aid=h.get("aid", 0),
+            condition=(
+                Condition.from_dict(cast(dict[str, Any], h["condition"]))
+                if "condition" in h
+                else None
+            ),
+        )
         for h in blow.get("pending", [])
     ]
 
@@ -305,10 +330,7 @@ def _landed(
     victim: str, applied: Sequence[spell_effects.Applied]
 ) -> list[chronicle.Landed]:
     """What a spell's effects changed on `victim`, as an entry keeps it."""
-    return [
-        {"combatant": victim, "wound": each["wound"], "fatigue": each["fatigue"]}
-        for each in applied
-    ]
+    return [{"combatant": victim, **each} for each in applied]
 
 
 def last_blow(saga: Saga, fight: Fight) -> int | None:

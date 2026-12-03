@@ -58,6 +58,7 @@ from .rules import (
     casting,
     casting_virtues,
     combat_groups,
+    conditions,
     magic_combat,
     penetration,
     spell_effects,
@@ -728,6 +729,7 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
                 setattr(combatant, key, int(values.get(key) or 0))
             combatant.out = values.get("out") or ""
             _write_stance(combatant, values)
+            _end_unkept(combatant, values)
 
         return Form(
             f"Edit {escape(combatant.name)}",
@@ -735,6 +737,7 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
                 *_figure_fields(combatant, None),
                 *_stance_fields(saga, fight, combatant, lambda _v: False),
                 _out_field(combatant),
+                *_keep_fields(combatant),
             ],
             apply,
             live=lambda v: combatant_live(saga, fight, {**v, "kind": TYPED_FIGHTER}),
@@ -750,6 +753,32 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
         kind=PickerKind.RECORD,
         picker="edit_combatant",
     )
+
+
+#: A Condition's keep box on Edit Combatant: this, then its id.
+KEEP_CONDITION = "keep_condition:"
+
+
+def _keep_fields(combatant: Combatant) -> list[DialogField]:
+    """A typed combatant's Conditions, one ticked box each: untick one to
+    end it, since it has no sheet to end it from."""
+    return [
+        DialogField(
+            KEEP_CONDITION + c.id,
+            f"Condition: {escape(conditions.name(c))}",
+            "check",
+            True,
+            hint=f"Left by {escape(c.spell_name or 'a spell')}, "
+            f"{escape(c.duration)}. Untick to end it.",
+        )
+        for c in combatant.conditions
+    ]
+
+
+def _end_unkept(combatant: Combatant, values: dict[str, Any]) -> None:
+    for c in list(combatant.conditions):
+        if values.get(KEEP_CONDITION + c.id) is False:
+            conditions.end(combatant, c.id)
 
 
 def _out_field(combatant: Combatant) -> DialogField:
@@ -2019,8 +2048,9 @@ def restart(saga: Saga, fight: Fight | None) -> Command:
         return Refuse("Restart the Fight", "Choose a fight first.")
     return Confirm(
         f"Restart {escape(fight.name)}? Its chronicle is cleared and Initiative "
-        "is rolled again; wounds already taken stay.",
-        lambda: rules.restart(fight),
+        "is rolled again; wounds already taken stay, and its Diameter "
+        "Conditions end.",
+        lambda: rules.restart(saga, fight),
         yes_label="Restart",
     )
 

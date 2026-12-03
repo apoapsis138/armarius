@@ -10,7 +10,7 @@ from typing import Any
 
 from ..arts import FORMS
 from ..rules import xp as xp_rules
-from .common import ExperimentalEffect, experimental_effects, known_fields
+from .common import ExperimentalEffect, Modifier, experimental_effects, known_fields
 
 
 @dataclass
@@ -121,14 +121,19 @@ class Ability:
 
 
 #: What a spell's effect does to whoever it lands on: damage (stress die
-#: + X against Soak), a named wound inflicted outright, or Fatigue levels
-#: lost (DE pp. 318, 335, 394).
+#: + X against Soak), a named wound inflicted outright, Fatigue levels
+#: lost (DE pp. 318, 335, 394), healing (DE p. 331), or a Condition left
+#: on them for the spell's Duration.
 DAMAGE = "damage"
 WOUND = "wound"
 FATIGUE = "fatigue"
-EFFECT_KINDS: tuple[str, ...] = (DAMAGE, WOUND, FATIGUE)
+HEALING = "healing"
+CONDITION = "condition"
+EFFECT_KINDS: tuple[str, ...] = (DAMAGE, WOUND, FATIGUE, HEALING, CONDITION)
 #: The wounds a wound effect can name, least first ("dead" kills).
 WOUND_LEVELS: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating", "dead")
+#: The wounds a healing effect can name: any but death.
+HEALABLE: tuple[str, ...] = WOUND_LEVELS[:-1]
 
 
 @dataclass
@@ -139,15 +144,59 @@ class SpellEffect:
     damage: `amount` is the X of stress die + X; the target's Soak adds
     the Form Bonus of `form` (the spell's own Form when ""), and `no_soak`
     allows none (most Perdo damage, DE p. 318). wound: `wound` is one of
-    WOUND_LEVELS, inflicted outright. fatigue: `amount` levels lost."""
+    WOUND_LEVELS, inflicted outright. fatigue: `amount` levels lost.
+    healing (DE p. 331): `wound` heals one wound of that level or the
+    worst lesser one, or `amount` is a bonus to Recovery rolls.
+    condition: leaves the Condition `condition`, holding `modifiers`."""
 
     kind: str
     amount: int = 0
     form: str = ""
     no_soak: bool = False
     wound: str = ""
+    condition: str = ""
+    modifiers: list[Modifier] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        self._check_common()
+        if self.kind == WOUND and self.wound not in WOUND_LEVELS:
+            raise ValueError(
+                f"A wound effect names one of {WOUND_LEVELS}, not {self.wound!r}"
+            )
+        if self.kind == FATIGUE and self.amount < 1:
+            raise ValueError(
+                f"A Fatigue effect takes 1 level or more, not {self.amount}"
+            )
+        if self.kind == HEALING and (
+            (self.wound not in HEALABLE or self.amount)
+            if self.wound
+            else self.amount < 1
+        ):
+            raise ValueError(
+                f"A healing effect names one of {HEALABLE} or a Recovery bonus of "
+                f"1 or more, not wound {self.wound!r} and amount {self.amount}"
+            )
+        if self.kind == CONDITION and (
+            not isinstance(self.condition, str) or not self.condition.strip()
+        ):
+            raise ValueError(
+                f"A condition effect names its Condition, not {self.condition!r}"
+            )
+        if self.kind == CONDITION:
+            for m in self.modifiers:
+                # No parameters to read, and a typed fighter's figures only add.
+                if (
+                    m.amount is None
+                    or m.multiplier is not None
+                    or m.when
+                    or m.amount_param
+                ):
+                    raise ValueError(
+                        f"A Condition's {m.applies_to} modifier takes a plain "
+                        "amount: no multiplier, when or amount_param"
+                    )
+
+    def _check_common(self) -> None:
         if isinstance(self.amount, bool) or not isinstance(self.amount, int):
             raise ValueError(
                 f"A spell effect's amount is a whole number, not {self.amount!r}"
@@ -164,18 +213,14 @@ class SpellEffect:
             raise ValueError(f"A spell's damage is +0 or more, not {self.amount}")
         if self.form and self.form not in FORMS:
             raise ValueError(f"Unknown Form {self.form!r} for a spell's damage")
-        if self.kind == WOUND and self.wound not in WOUND_LEVELS:
-            raise ValueError(
-                f"A wound effect names one of {WOUND_LEVELS}, not {self.wound!r}"
-            )
-        if self.kind == FATIGUE and self.amount < 1:
-            raise ValueError(
-                f"A Fatigue effect takes 1 level or more, not {self.amount}"
-            )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> SpellEffect:
-        return cls(**known_fields(cls, data))
+        d = dict(data)
+        d["modifiers"] = [
+            Modifier(**known_fields(Modifier, m)) for m in d.get("modifiers") or []
+        ]
+        return cls(**known_fields(cls, d))
 
 
 @dataclass

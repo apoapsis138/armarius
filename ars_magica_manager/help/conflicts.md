@@ -380,6 +380,19 @@ does nothing if it doesn't penetrate.
 - **Wound**: a named wound, inflicted outright with no roll, such as the
   Light Wound of The Wound that Weeps (DE p. 335).
 - **Fatigue**: the target loses that many Fatigue levels.
+- **Healing**: either one wound of a named level is healed, or the worst
+  lesser one if there is none of that level; or a bonus is added to the
+  target's Recovery rolls (DE p. 331). Only the better of that bonus and
+  any other magical aid, such as a Zenodochium's, counts (DE p. 406).
+  Healing that isn't Momentary or Ritual only holds wounds off while it
+  lasts: the storyguide keeps track of that.
+- **Condition**: a named state, such as Slowed, with the changes it makes
+  to the target's totals. It stays on the target's sheet, or on a typed
+  fighter, and counts while it holds. A Diameter one ends by itself after
+  20 rounds of the fight (DE p. 304), or when the fight is won or
+  restarted; the storyguide ends the rest. On a sheet that's End in its
+  [Conditions](help:section-char-conditions) section; on a typed fighter,
+  untick the Condition in **Edit Combatant**.
 
 A spell's effects land on a character's own sheet, or on a typed fighter
 in the fight.
@@ -404,8 +417,8 @@ has left it: those effects never land.
 
 **In the Chronicle.** At a Session, the blow is written in the Chronicle,
 and what the storyguide confirmed follows it. The storyguide can **Strike**
-a spell's blow, with a reason, from its card. The wounds and Fatigue its
-effects caused are then taken back, and effects not yet confirmed can't
+a spell's blow, with a reason, from its card. The wounds, Fatigue,
+healing and Conditions its effects caused are then taken back, and effects not yet confirmed can't
 be. The effects' own line then reads as struck too. A fight the blow
 ended stays over, with its Diary lines: **Restart** it to fight again. A
 blow without spell effects can't be struck.

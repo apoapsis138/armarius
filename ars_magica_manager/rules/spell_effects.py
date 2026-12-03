@@ -1,5 +1,6 @@
 """A spell's effects landing on whoever it penetrates or hits: damage,
-a named wound, Fatigue (models.SpellEffect, ADR 0002).
+a named wound, Fatigue, healing, a Condition (models.SpellEffect, ADR
+0002).
 
 Two steps, so the storyguide can confirm what lands first (the option
 CONFIRM_SPELL_EFFECTS). `resolve` rolls the dice and says what each effect
@@ -16,19 +17,35 @@ damage allows no Soak (DE p. 318). A named wound is inflicted outright
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import TypedDict
+from dataclasses import dataclass, field, replace
+from typing import Any, NotRequired, TypedDict, cast
 
-from ..models import Character, Combatant, SpellEffect
+from ..models import (
+    Character,
+    Combatant,
+    Condition,
+    SpellEffect,
+    Wounds,
+    WoundState,
+)
+from ..models.character import without_one
 from ..models.common import FATIGUE_LEVELS
-from ..models.traits import DAMAGE, FATIGUE, WOUND
-from . import derived, recovery
+from ..models.traits import (
+    CONDITION,
+    DAMAGE,
+    FATIGUE,
+    HEALABLE,
+    HEALING,
+    WOUND,
+    new_instance_id,
+)
+from . import conditions, derived, recovery
 
-__all__ = ["DAMAGE", "FATIGUE", "WOUND"]
+__all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
 
 SOURCE = (
     "Ars Magica Definitive Edition, Spell Damage, p. 394; Perdo, p. 318; "
-    "The Wound that Weeps, p. 335"
+    "The Wound that Weeps, p. 335; Creo Corpus healing, p. 331"
 )
 
 #: Rolls a stress die onto a base: (label, base, whose roll) -> the total.
@@ -49,25 +66,50 @@ class Landing:
     form_bonus: Callable[[str], int]
     roll: Roll
     lines: list[str]
+    #: What a Condition it leaves starts from (Prototype): the spell's id,
+    #: name and Duration, and when it began.
+    leaves: Condition = field(default_factory=lambda: Condition(""))
 
 
 @dataclass(frozen=True)
 class Harm:
     """What one effect would do to the target: a wound (a WOUND_LEVELS
-    name) and/or Fatigue levels lost, and how it reads after the target's
-    name ("takes a Light Wound")."""
+    name) and/or Fatigue levels lost, a wound healed (`heal`, the worst
+    it reaches), a bonus to Recovery rolls (`aid`), a Condition left on
+    it, and how it reads after the target's name ("takes a Light Wound")."""
 
     wound: str = ""
     fatigue: int = 0
     text: str = ""
+    heal: str = ""
+    aid: int = 0
+    condition: Condition | None = None
+
+
+class WoundBody(TypedDict):
+    """A healed wound's state (models.WoundState), kept to give it back."""
+
+    severity: str
+    source: str
+    bonus: int
+    first_aid: int
 
 
 class Applied(TypedDict):
     """What one Harm actually changed, for undoing it: the wound added
-    ("" for none) and the Fatigue levels lost."""
+    ("" for none) and the Fatigue levels lost; when there were any, the
+    wound healed (its level, its state and the Incapacitated crisis count
+    before), the Recovery bonus set and the one it replaced, and the
+    Condition's id."""
 
     wound: str
     fatigue: int
+    healed: NotRequired[str]
+    healed_state: NotRequired[WoundBody]
+    crisis: NotRequired[int]
+    aid: NotRequired[int]
+    aid_before: NotRequired[int]
+    condition: NotRequired[str]
 
 
 def _a(word: str) -> str:
@@ -108,12 +150,33 @@ def _fatigue(effect: SpellEffect, at: Landing) -> Harm | None:
     )
 
 
+def _healing(effect: SpellEffect, at: Landing) -> Harm | None:
+    if effect.wound:
+        return Harm(
+            heal=effect.wound,
+            text=f"is healed of {_a(effect.wound.title())} Wound or less",
+        )
+    return Harm(aid=effect.amount, text=f"gets +{effect.amount} to Recovery rolls")
+
+
+def _condition(effect: SpellEffect, at: Landing) -> Harm | None:
+    made = replace(
+        at.leaves,
+        name=effect.condition,
+        modifiers=list(effect.modifiers),
+        id=new_instance_id(),
+    )
+    return Harm(condition=made, text=f"is {effect.condition}")
+
+
 #: One resolver per kind of effect (Strategy): the effect and where it
 #: lands -> what it would do (None: nothing gets through).
 RESOLVERS: dict[str, Callable[[SpellEffect, Landing], Harm | None]] = {
     DAMAGE: _damage,
     WOUND: _wound,
     FATIGUE: _fatigue,
+    HEALING: _healing,
+    CONDITION: _condition,
 }
 
 
@@ -135,17 +198,67 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     index = _fatigue_index(holder)
     after = min(len(FATIGUE_LEVELS) - 1, index + harm.fatigue)
     holder.fatigue_level = FATIGUE_LEVELS[after]
-    return {"wound": wound, "fatigue": after - index}
+    applied: Applied = {"wound": wound, "fatigue": after - index}
+    crisis = holder.wounds.crisis
+    healed = _heal(holder.wounds, harm.heal) if harm.heal else None
+    if healed is not None:
+        applied["healed"] = healed.severity
+        applied["healed_state"] = {
+            "severity": healed.severity,
+            "source": healed.source,
+            "bonus": healed.bonus,
+            "first_aid": healed.first_aid,
+        }
+        applied["crisis"] = crisis
+    if harm.aid > holder.wounds.aid:
+        # The better magical aid counts, not both (DE p. 406).
+        applied["aid_before"] = holder.wounds.aid
+        applied["aid"] = holder.wounds.aid = harm.aid
+    if harm.condition is not None:
+        held = replace(harm.condition, modifiers=list(harm.condition.modifiers))
+        holder.conditions.append(held)
+        applied["condition"] = held.id
+    return applied
+
+
+def _heal(wounds: Wounds, worst: str) -> WoundState | None:
+    """Heal one wound of `worst` or, with none, of the worst lesser level
+    there is (a spell that heals a Medium Wound heals a Light one, DE p.
+    331); the wound healed, None for none."""
+    found = recovery.states(wounds)
+    for severity in reversed(HEALABLE[: HEALABLE.index(worst) + 1]):
+        left = without_one(found, severity)
+        if len(left) < len(found):
+            recovery.set_states(wounds, left)
+            return next(s for s in found if not any(s is k for k in left))
+    return None
 
 
 def undo(applied: Applied, holder: Character | Combatant) -> None:
-    """Take back what `apply` changed."""
+    """Take back what `apply` changed: a healed wound comes back as it was,
+    and a Recovery bonus goes back to the one before unless a later spell's
+    has replaced it."""
     if applied["wound"]:
         recovery.heal_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
         holder.fatigue_level = FATIGUE_LEVELS[
             max(0, _fatigue_index(holder) - applied["fatigue"])
         ]
+    healed = applied.get("healed_state")
+    if healed is not None:
+        recovery.set_states(
+            holder.wounds,
+            [
+                *recovery.states(holder.wounds),
+                WoundState.from_dict(cast(dict[str, Any], healed)),
+            ],
+        )
+        holder.wounds.crisis = applied.get("crisis", 0)
+    if "aid" in applied and holder.wounds.aid == applied["aid"]:
+        holder.wounds.aid = applied.get("aid_before", 0)
+    left = applied.get("condition", "")
+    if left:
+        conditions.end(holder, left)
 
 
 def _wound_state(holder: Character | Combatant) -> tuple[int, int, int, bool, bool]:
