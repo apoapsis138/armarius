@@ -94,9 +94,9 @@ def test_attributes_comes_first_and_the_charter_after_it(app):
     page = _page(window)
     assert page.codex.chapters()[:4] == [
         "Overview",
-        "Hermetic Works",
         "Charter",
         "People",
+        "Covenfolk",
     ]
     assert "Boons" in _words(_chapter(page, "Overview"))
     assert "Clauses" not in _words(_chapter(page, "Overview"))

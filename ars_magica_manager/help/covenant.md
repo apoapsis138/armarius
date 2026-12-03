@@ -13,9 +13,9 @@ Loyalty and Covenant Season are medallions in the saga's set. The aura's
 medallion is in its realm's colour. Loyalty's is teal above zero and rose
 below, whatever the season.
 
-The rail on the left lists the chapters: **Overview**,
-[**Hermetic Works**](help:tab-cov-projects), **Charter**, **People**,
-**Covenfolk**, **Laboratories**, **Library**, **Treasury**,
+The rail on the left lists the chapters: **Overview**, **Charter**,
+**People**, **Covenfolk**, [**Hermetic Works**](help:tab-cov-projects),
+**Laboratories**, **Library**, **Treasury**,
 **Inventory**, **Manors**, **Seasons**, **Diary**, **History**,
 [**Secrets**](help:tab-secrets), **Build** and **Manage**. The help below calls three of them by older
 names. Covenfolk is Inhabitants, Treasury is Economics and
@@ -1261,7 +1261,8 @@ effect shows.
 <!-- help: tab-cov-projects -->
 
 The magic worked on the covenant as a whole. Every covenant has this
-chapter, right after its Overview (or its Sketch). Its Aegis of the
+chapter: between Covenfolk and Laboratories, or right after the Sketch
+of a Line or Sketch covenant. Its Aegis of the
 Hearth comes first, then its great works (Hermetic Projects):
 
 - a Great Tower (pp. 36-41)

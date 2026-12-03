@@ -1,5 +1,5 @@
-"""The desktop covenant's Hermetic Works chapter: on every covenant, after
-its first chapter; its Aegis of the Hearth with Edit Aegis and Cast, then
+"""The desktop covenant's Hermetic Works chapter: on every covenant,
+between Covenfolk and Laboratories (after a Sketch's Sketch); its Aegis of the Hearth with Edit Aegis and Cast, then
 its Hermetic Projects (begun with Begin Project, in the Seasons chapter's
 Undertakings); the tower's facts, its works and craft devices as ledger
 entries, and Stress Check and Conjure Levels as the tower's buttons
@@ -63,10 +63,20 @@ def _words(widget) -> str:
     )
 
 
-def test_the_chapter_follows_the_overview_before_any_project(app):
+FULL_ORDER = ["Covenfolk", WORKS, "Laboratories"]
+
+
+def _around_works(chapters: list[str]) -> list[str]:
+    at = chapters.index(WORKS)
+    return chapters[at - 1 : at + 2]
+
+
+def test_the_chapter_sits_between_covenfolk_and_laboratories_before_any_project(
+    app,
+):
     window, saga_id = _window(with_project=False)
     page = _page(window, "Overview")
-    assert page.chapters()[:3] == ["Overview", WORKS, "Charter"]
+    assert _around_works(page.chapters()) == FULL_ORDER
     assert "Begin Project" not in section_buttons(page, "The Covenant")
     page = _page(window, WORKS)
     words = _words(page.codex.chapter(page.codex.chapters().index(WORKS)))
@@ -80,7 +90,7 @@ def test_the_chapter_follows_the_overview_before_any_project(app):
     assert [
         p.name for p in storage.load_saga(saga_id).covenants[0].hermetic_projects
     ] == ["The Spire"]
-    assert window.page().chapters()[:2] == ["Overview", WORKS]  # type: ignore[union-attr]
+    assert _around_works(window.page().chapters()) == FULL_ORDER  # type: ignore[union-attr]
 
 
 def test_a_sketch_covenant_has_the_chapter_after_its_sketch(app):

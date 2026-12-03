@@ -260,13 +260,15 @@ class CovenantPage(QWidget):
         elif covenant is not None:
             chapters += [
                 ("Overview", "key", lambda: self._attributes(covenant)),
-                (hermetic_works.TITLE, "covenant", lambda: self._works(covenant)),
                 ("Charter", "charter", lambda: self._charter(covenant)),
             ]
         if covenant is None or covenant.detail == FULL:
             chapters.append(("People", "character", self._people))
         if covenant is not None and covenant.detail == FULL:
-            chapters.append(("Covenfolk", "players", lambda: self._covenfolk(covenant)))
+            chapters += [
+                ("Covenfolk", "players", lambda: self._covenfolk(covenant)),
+                (hermetic_works.TITLE, "covenant", lambda: self._works(covenant)),
+            ]
         full = covenant is None or covenant.detail == FULL
         if full and (covenant is not None or labs):
             chapters.append(("Laboratories", "laboratory", lambda: self._labs(labs)))
