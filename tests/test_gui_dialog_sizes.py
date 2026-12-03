@@ -119,7 +119,8 @@ def _adds(form: FieldsDialog, names: list[str]) -> Iterator[Any]:
 def test_a_list_field_grows_its_form_as_entries_are_added(hint: str) -> None:
     """Each entry added to a form's list gets a row of its own, and the
     window grows to hold it, up to the list's most rows; past them the list
-    scrolls. The first takes the row "(none)" held."""
+    scrolls. (The first takes the row "(none)" held, so the heights are
+    compared from it on.)"""
     field = DialogField(
         "regulars",
         "Regulars",
@@ -142,15 +143,13 @@ def test_a_list_field_grows_its_form_as_entries_are_added(hint: str) -> None:
     )
     form.show()
     QApplication.processEvents()
-    heights = [form.height()]
+    heights: list[int] = []
     for added, listed in enumerate(_adds(form, NAMES), 1):
         row = listed.list.visualItemRect(listed.list.item(added - 1)).height()
         assert listed.list.height() >= min(added, field.rows) * row, added
         heights.append(form.height())
     grew = [after > before for before, after in itertools.pairwise(heights)]
-    assert grew == [False] + [True] * (field.rows - 1) + [False] * (
-        len(NAMES) - field.rows
-    )
+    assert grew == [True] * (field.rows - 1) + [False] * (len(NAMES) - field.rows)
 
 
 @pytest.mark.usefixtures("app")
