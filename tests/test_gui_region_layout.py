@@ -1,7 +1,8 @@
 """The desktop Region chapter fits the window: no sideways scroll bar at
 1366x768, with its Neighbour cards two across, and the Stories chapter's
-cards two across, no wider than the chapter; and the Region's view chips
-leave the page where it was."""
+cards two across, no wider than the chapter; a story's Overview shows
+its first cards without scrolling; and the Region's view chips leave the
+page where it was."""
 
 from __future__ import annotations
 
@@ -28,9 +29,10 @@ from sagas import everything_saga
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.pages import SagaPage
+from ars_magica_manager.gui.region import NeighbourPage
 from ars_magica_manager.gui.widgets import Card, NewCard
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Neighbour, Saga
+from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.sheets import region as region_sheet
 
 #: The laptop at the table.
@@ -92,7 +94,7 @@ def _visible_saga_page(window: MainWindow) -> SagaPage | None:
     return next((p for p in window.findChildren(SagaPage) if p.isVisible()), None)
 
 
-def _shown_chapter(page: SagaPage) -> QWidget | None:
+def _shown_chapter(page: QWidget) -> QWidget | None:
     """The visible scroll area's page that holds cards (or a New card),
     once there is just one."""
     insides = [a.widget() for a in page.findChildren(QScrollArea) if a.isVisible()]
@@ -174,6 +176,64 @@ def test_stories_with_long_names_sit_two_across_inside_their_chapter(
     area = _scroll_area(stories)
     assert stories.width() <= area.viewport().width()
     assert not area.horizontalScrollBar().isVisible()
+
+
+def _story_overview(window: MainWindow) -> QWidget | None:
+    """The visible story page's Overview, once it holds its cards."""
+    page = next((p for p in window.findChildren(NeighbourPage) if p.isVisible()), None)
+    if page is None or page.chapters()[page.codex.rail.currentRow()] != "Overview":
+        return None
+    return _shown_chapter(page)
+
+
+def test_a_story_s_first_cards_show_without_scrolling_on_a_laptop(
+    app: QApplication,
+) -> None:
+    """A story with a two-line summary, a lead, its clock and a chapter
+    written opens on its Overview with its first row of Involves cards in
+    sight, two across, and nothing scrolling sideways. (A longer summary
+    pushes the cards down the page, which scrolls.)"""
+    saga = _saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.summary = "A faerie king without a court wants one. " * 4
+    crown.links += [Link("neighbours", "soest"), Link("neighbours", "cologne")]
+    crown.details["lead"] = "neighbours:cologne"
+    crown.details["diary"] = [
+        {"year": 1219, "season": "Spring", "text": "They met the king."}
+        | {"chapter": True}
+    ]
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(*LAPTOP)
+    window.show()
+    window.open_neighbour("crown")
+    overview = _wait_for(lambda: _story_overview(window), "the story's Overview")
+    area = _scroll_area(overview)
+    assert not area.horizontalScrollBar().isVisible()
+    cards = {
+        name: _card_titled(overview, name)
+        for name in ("Archbishop of Cologne", "Aeolus", "Soest")
+    }
+    tops = {
+        name: card.mapTo(overview, card.rect().topLeft())
+        for name, card in cards.items()
+    }
+    # Two across: the third card starts the next row.
+    assert tops["Aeolus"].y() == tops["Archbishop of Cologne"].y()
+    assert tops["Soest"].y() > tops["Aeolus"].y()
+    assert tops["Soest"].x() == tops["Archbishop of Cologne"].x()
+    first = cards["Archbishop of Cologne"]
+    bottom = first.mapTo(area.viewport(), first.rect().bottomLeft()).y()
+    assert bottom <= area.viewport().height()
+    window.close()
+
+
+def _card_titled(inner: QWidget, name: str) -> QWidget:
+    label = next(w for w in inner.findChildren(QLabel) if w.text() == name)
+    card = label.parentWidget()
+    assert isinstance(card, Card)
+    return card
 
 
 def test_a_view_chip_keeps_the_page_where_it_was(

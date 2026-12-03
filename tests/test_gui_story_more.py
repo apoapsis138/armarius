@@ -13,7 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, buttons, click, section_buttons
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 from support import everything_saga
 
 from ars_magica_manager import storage, stories
@@ -46,6 +46,11 @@ def _saved(saga: Saga, record_id: str = "crown") -> Neighbour:
     found = storage.load_saga(saga.id).neighbour(record_id)
     assert found is not None
     return found
+
+
+def _links(page: NeighbourPage) -> QWidget:
+    """The story's Links chapter, where its Involves is edited."""
+    return page.codex.chapter(page.chapters().index("Links"))
 
 
 def _crown(saga: Saga) -> Neighbour:
@@ -105,17 +110,15 @@ def test_a_story_s_involves_edits_and_deletes_its_link() -> None:
     saga = everything_saga()
     _crown(saga).links = [Link("places", "drachenfels", "lair")]
     window, page = _crown_page(saga)
-    page.codex.open_chapter("Links")
     answering(window, {"note": "its old lair"})
-    section_buttons(page, "Involves")["Edit"].click()
+    section_buttons(_links(page), "Involves")["Edit"].click()
     assert [(k.target_id, k.note) for k in _saved(saga).links] == [
         ("drachenfels", "its old lair")
     ]
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    page.codex.open_chapter("Links")
     asked = answering(window, True)
-    section_buttons(page, "Involves")["Delete"].click()
+    section_buttons(_links(page), "Involves")["Delete"].click()
     assert asked, "Delete asks first"
     assert _saved(saga).links == []
     window.close()
