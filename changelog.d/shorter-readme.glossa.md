@@ -1,1 +1,1 @@
-**A shorter README.** The README is half its old length and says what Armarius does now, including the Virtual Tabletop preview, Handouts, Ritual spells and the Aegis of the Hearth. The install steps point to the website's install guide.
+**A shorter README.** The README is half its old length and says what Armarius does now, including the Virtual Tabletop preview, Handouts, Ritual spells and the Aegis of the Hearth. The step-by-step install guide is now only on the website.

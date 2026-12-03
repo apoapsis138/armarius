@@ -31,7 +31,7 @@ and keeps a record of what happened.
   Scenes, rolls, Handouts, a Chronicle to type and roll in, and an
   account of the session afterwards. Off by default.
 - **Printing**: sheets to PDF or Markdown, as a Player or Storyguide copy.
-- **Help** for whatever has focus (F1), with how-to guides, and a desktop
+- **Help** for whatever has focus (F1 or `?`), with how-to guides, and a desktop
   drawn as a manuscript, in any House's livery.
 
 [CHANGELOG.md](CHANGELOG.md) has what each version added.
@@ -63,10 +63,11 @@ coding assistant) writing much of the code. I write code too. I designed
 the architecture and design patterns, the data model, how each rule is
 applied (checked against the books, Definitive Edition first) and the
 security model for connecting players through the app. The Ars Magica
-material is used under Atlas Games' open licence (see below). I review and test every change. No generative
-AI was used for any of its art (see [NOTICE.md](NOTICE.md)). Bug reports
-are welcome as issues; pull requests are open to invited collaborators
-only. To report a security problem, see [SECURITY.md](SECURITY.md).
+material is used under Atlas Games' open licence (see below). I review
+and test every change. No generative AI was used for any of its art (see
+[NOTICE.md](NOTICE.md)). Bug reports are welcome as issues; pull requests
+are open to invited collaborators only. To report a security problem, see
+[SECURITY.md](SECURITY.md).
 
 ## Developing
 
@@ -76,8 +77,9 @@ uv run python tools/story_check.py --full   # the whole suite
 uv run --group build pyinstaller armarius.spec --noconfirm   # a Build, in dist/Armarius
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the working rules; [DESIGN.md](DESIGN.md) has the architecture, and
-[docs/adr/](docs/adr/) the reasons for each lasting decision.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the working rules,
+[DESIGN.md](DESIGN.md) the architecture and [docs/adr/](docs/adr/) the
+reasons for each lasting decision.
 
 ## Licence and credits
 
@@ -91,5 +93,5 @@ code is adapted from material licensed under
 > International license 4.0 ("CC-BY-SA 4.0").
 
 This is an unofficial fan project, not endorsed by Atlas Games or Paradox
-Interactive. See [NOTICE.md](NOTICE.md) for sources, the artwork, icons,
-sounds and fonts, and trademark notices.
+Interactive. See [NOTICE.md](NOTICE.md) for sources, changes made, the
+artwork, icons, sounds and fonts, and trademark notices.
