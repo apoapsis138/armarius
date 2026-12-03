@@ -14,7 +14,14 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import at_table, chronicle, entered_dice, table_rolls, viewing
+from ars_magica_manager import (
+    at_table,
+    chronicle,
+    entered_dice,
+    table_rolls,
+    table_rules,
+    viewing,
+)
 from ars_magica_manager.commands import (
     CANCELLED,
     Finished,
@@ -266,6 +273,29 @@ def test_a_roll_drawing_another_s_dice_is_theirs_to_enter_too(
     assert table.asked == []
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert saga.name == "S"
+
+
+@pytest.mark.parametrize("entered", [True, False], ids=["allowed", "app-rolls"])
+def test_roll_for_me_drawing_another_s_dice_is_theirs_to_roll_too(
+    session: tuple[Saga, chronicle.Chronicle], entered: bool
+) -> None:
+    """Roll for me at a Session asks of the other side (`also`) what it
+    asks of the roll's own character: a player can't draw the dice of a
+    Disputatio's other disputant whom someone else plays."""
+    saga, book = session
+    if not entered:
+        saga.rule_options = {}
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        form = table_rolls.rolled(saga, _build, also=lambda _values: ["bero"])
+        told = form.apply({"dice": ROLL, table_rolls.VISIBILITY: chronicle.PUBLIC})
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert told == [table_rules.NOT_YOURS_TO_ROLL]
+    assert saga.name == "S"
+    assert _form_rolls(book) == []
 
 
 def _rolls_nothing(on: Saga, _source: random.Random) -> Form:

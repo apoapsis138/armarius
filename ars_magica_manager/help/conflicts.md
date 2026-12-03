@@ -772,5 +772,7 @@ in the Chronicle, and the Diary.
 **At a Session.** I'll roll it is offered while a Session is Under way too:
 the roll goes to the Chronicle with your faces, marked. A **Blind** roll's
 dice are the storyguide's alone to type, so a player is told to choose
-Roll for me or ask the storyguide. At a Remote seat the choice isn't
-offered yet: a seat's rolls are the host's.
+Roll for me or ask the storyguide. A roll with another side's dice (a
+Certamen rival, the other disputant, both captains) is made, either way,
+only by someone who may roll for every side. At a Remote seat the choice
+isn't offered yet: a seat's rolls are the host's.

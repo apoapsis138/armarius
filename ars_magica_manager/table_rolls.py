@@ -656,6 +656,36 @@ REAL_PLAY_NEEDED_MORE = (
 )
 
 
+def _why_not_roll(
+    saga: Saga,
+    values: dict[str, Any],
+    character_id: str,
+    each: Sequence[str],
+    *,
+    at_table: bool = True,
+) -> str | None:
+    """Why the person here may not draw the dice of every character in
+    `each` while a Session is Under way: a roll they may not make at the
+    table for one of them. A roll never made at the table (`at_table`
+    False) asks only whose dice they are."""
+    session = chronicle.under_way(saga)
+    if session is None:
+        return None
+    who = chronicle.here()
+    visibility = _visibility(saga, session, values, character_id)
+    for one in each:
+        problem = (
+            chronicle.why_not_form_roll(saga, session, one, visibility, who)
+            if at_table
+            else table_rules.why_not_roll_for(
+                saga, session, who, one, chronicle.PUBLIC, for_no_one=True
+            )
+        )
+        if problem:
+            return problem
+    return None
+
+
 def _why_not_enter(
     saga: Saga,
     values: dict[str, Any],
@@ -669,24 +699,16 @@ def _why_not_enter(
     character or for any other whose dice it draws (`also`), or a Blind
     roll's, which are the storyguide's alone. A roll never made at the
     table (`at_table` False) asks only whose dice they are."""
+    problem = _why_not_roll(
+        saga, values, character_id, (character_id, *also), at_table=at_table
+    )
     session = chronicle.under_way(saga)
-    if session is None:
-        return None
-    who = chronicle.here()
-    if not at_table:
-        for each in (character_id, *also):
-            problem = table_rules.why_not_roll_for(
-                saga, session, who, each, chronicle.PUBLIC, for_no_one=True
-            )
-            if problem:
-                return problem
-        return None
+    if problem or session is None or not at_table:
+        return problem
     visibility = _visibility(saga, session, values, character_id)
-    for each in (character_id, *also):
-        problem = chronicle.why_not_form_roll(saga, session, each, visibility, who)
-        if problem:
-            return problem
-    if visibility == chronicle.BLIND and who != chronicle.storyguide_of(session, saga):
+    if visibility == chronicle.BLIND and chronicle.here() != chronicle.storyguide_of(
+        session, saga
+    ):
         return BLIND_IS_THE_STORYGUIDE_S
     return None
 
@@ -713,8 +735,8 @@ def rolled(
     leaves the saga, the Chronicle and every Diary as they were. A roll
     that needs no die at all is played as Roll for me, unmarked. `also`
     names, from the values, the other characters whose dice it draws (a
-    Certamen rival): the person entering must be one who may roll for
-    them too. A roll never made at the table nor posted (`at_table` False:
+    Certamen rival): at a Session the person rolling, either way, must be
+    one who may roll for them too. A roll never made at the table nor posted (`at_table` False:
     Recovery, rolled abed) asks only that, not whether its character can
     act or who sees it. A record gone (`entered_dice.Gone`) ends either way
     saying so."""
@@ -726,9 +748,24 @@ def rolled(
         )
 
     outer = made(rng if rng is not None else dice())
+
+    def others(values: dict[str, Any]) -> Sequence[str]:
+        return [c for c in also(values) if c] if also is not None else ()
+
+    def for_me(values: dict[str, Any]) -> Any:
+        problem = _why_not_roll(
+            saga, values, character_id, others(values), at_table=at_table
+        )
+        if problem:
+            return notes(problem)
+        try:
+            return outer.apply(values)
+        except entering.Gone as gone:
+            return notes(str(gone))
+
     choice = entering.dice_fields(saga)
     if not choice:
-        return outer
+        return dataclasses.replace(outer, apply=for_me)
     title = plain(outer.title)
 
     def trial(values: dict[str, Any], faces: tuple[int, ...]) -> None:
@@ -760,15 +797,6 @@ def rolled(
                 return real.apply(values)
             except entering.NeedDie:
                 return notes(REAL_PLAY_NEEDED_MORE)
-
-    def others(values: dict[str, Any]) -> Sequence[str]:
-        return [c for c in also(values) if c] if also is not None else ()
-
-    def for_me(values: dict[str, Any]) -> Any:
-        try:
-            return outer.apply(values)
-        except entering.Gone as gone:
-            return notes(str(gone))
 
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
