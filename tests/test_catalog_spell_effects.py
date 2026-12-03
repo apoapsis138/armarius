@@ -50,6 +50,11 @@ def test_a_catalog_with_a_bad_effect_fails_at_load(tmp_path: Path) -> None:
         catalog.load_spell_catalog(bad)
 
 
+#: Conditions that change no total: they remind the storyguide of what the
+#: spell leaves for them to judge.
+REMINDERS = {"spell_curse_of_the_desert"}
+
+
 def test_every_catalog_condition_changes_a_total_the_rules_count() -> None:
     offenders = [
         (spell.id, effect.condition)
@@ -57,7 +62,7 @@ def test_every_catalog_condition_changes_a_total_the_rules_count() -> None:
         for effect in spell.effects
         if effect.kind == "condition"
         and (
-            not effect.modifiers
+            (not effect.modifiers and spell.id not in REMINDERS)
             or any(m.applies_to not in CONDITION_TOTALS for m in effect.modifiers)
         )
     ]
@@ -132,6 +137,25 @@ def test_a_spell_the_storyguide_judges_carries_no_effects(spell_id: str) -> None
                 )
             ],
             ("DE", "334"),
+        ),
+        # Damage armour doesn't stop.
+        (
+            "spell_wizard_s_icy_grip",
+            [SpellEffect("damage", amount=20, no_armour=True)],
+            ("DE", "346"),
+        ),
+        (
+            "spell_parching_wind",
+            [SpellEffect("damage", amount=10, no_armour=True)],
+            ("DE", "323"),
+        ),
+        (
+            "spell_curse_of_the_desert",
+            [
+                SpellEffect("damage", amount=15, no_armour=True),
+                SpellEffect("condition", condition="Curse of the Desert"),
+            ],
+            ("DE", "323"),
         ),
         # A supplement's spell carries its own book.
         (

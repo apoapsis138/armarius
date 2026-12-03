@@ -164,6 +164,8 @@ class Figures:
     shield_specialty: int = 0
     #: Its weapon is a Greek Fire siphon, whose fire splashes round shields.
     splashes: bool = False
+    #: What its armour adds to `soak` (0 when typed: not known).
+    armour: int = 0
 
 
 FIST = "weapon_fist"
@@ -296,6 +298,7 @@ class Fighter:
                 shield_defence=combat.shield_defence(c),
                 shield_specialty=totals.shield_specialty,
                 splashes=weapon.gear_id == combat.GREEK_FIRE_SIPHON,
+                armour=derived.armour_soak(c),
             )
         typed = self.combatant
         wounds = c.wounds if c is not None else typed.wounds
@@ -2160,6 +2163,7 @@ def blow_effects(
         amount=damage,
         form=own.form if own else "",
         no_soak=own.no_soak if own else False,
+        no_armour=own.no_armour if own else False,
     )
     return [hurt, *rest]
 
@@ -2191,6 +2195,7 @@ def _lands(
             ],
             lines=lines,
             leaves=_began(saga, fight, odds_),
+            armour=figures.armour,
         ),
     )
     if not harms:

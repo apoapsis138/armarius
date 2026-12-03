@@ -27,6 +27,7 @@ from ars_magica_manager.models import (
     KnownSpell,
     Modifier,
     Player,
+    Possession,
     Saga,
     Session,
     Spell,
@@ -259,6 +260,23 @@ def test_the_spell_s_damage_lands_on_a_character_it_penetrates():
     assert isinstance(said, list)
     assert "Damage 24 against Soak 2: 22 through" in " ".join(said)
     assert "Pilum of Fire takes Bertrand: Bertrand is killed." in " ".join(said)
+
+
+def test_armour_doesnt_count_against_damage_that_says_so():
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    grog.inventory = [
+        Possession(id="a", kind="armor", name="Chain", armor_protection=6, load=6)
+    ]
+    saga.spells[0].effects = [
+        SpellEffect(spell_effects.DAMAGE, amount=15, no_armour=True)
+    ]
+    values = _values(saga, magus, target="g")
+    # As above: the Chain's 6 is left out of Bertrand's Soak.
+    said = cast_spell.cast(saga, values, _Dice(4, 9, 2))
+    assert isinstance(said, list)
+    assert "Armour doesn't count (Soak -6)" in " ".join(said)
+    assert "Damage 24 against Soak 2: 22 through" in " ".join(said)
 
 
 # -- Spontaneous ---------------------------------------------------------------
