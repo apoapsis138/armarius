@@ -82,6 +82,10 @@ class EnteringDice(DrawnDice):
         self._given += 1
         return face
 
+    def unused(self) -> int:
+        """How many of the faces entered were never asked for."""
+        return len(self._faces) - self._given
+
 
 # -- a command whose dice may be entered --
 
@@ -95,6 +99,8 @@ SETTINGS = [
     ("Entered dice allowed", ALLOWED),
     ("Every die entered", EVERY_DIE),
 ]
+#: Why it can't be changed from a Remote seat (ADR 0014).
+HOST_ONLY = "Only the host changes who rolls the dice."
 
 #: The Dice choice: the app rolls, or the person enters the dice.
 ROLL = "roll"

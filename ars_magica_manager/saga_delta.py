@@ -28,7 +28,7 @@ import re
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
-from . import chronicle, handout_access, storage, viewing
+from . import chronicle, entered_dice, handout_access, storage, viewing
 from .merge import merge
 from .models import Saga
 
@@ -36,7 +36,7 @@ from .models import Saga
 #: a change to it from elsewhere is told.
 _HOST_ONLY_REFUSED = {
     "players": "Only the host changes the saga's Players.",
-    "who_rolls": "Only the host changes who rolls the dice.",
+    "who_rolls": entered_dice.HOST_ONLY,
 }
 HOST_ONLY = frozenset(_HOST_ONLY_REFUSED)
 #: The fields that say which season it is.

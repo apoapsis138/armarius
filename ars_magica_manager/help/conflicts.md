@@ -720,7 +720,9 @@ three settings, which only the host changes:
   allowed on", Every die entered asks for the dice straight away.
 
 A roll made from a Remote seat is still rolled by the app, at the host,
-and a seeded roll keeps its seed under any setting. A few rolls keep
+and so is the answer to a [Roll request](help:roll-requests), since a
+player answers from their seat. A seeded roll keeps its seed under any
+setting. A few rolls keep
 their own way under every setting for now: aging rolled on a new
 character's worksheet, Warping rolled from **Edit Aging** or a Constant
 Effect, a tomb's **Overcome It**, **Experiment on a Script** and a
@@ -777,7 +779,8 @@ These take entered dice:
 dice this season?", then a table of the season's rolls, each Roll for me
 or I'll roll it. Under Every die entered it skips the question and every
 row is I'll roll it, with **Let the app roll the rest this time** to hand
-the rest to the app, those dice marked "(rolled by the app)" (see
+the season's dice still to come to the app, those dice marked "(rolled
+by the app)" (see
 [The season's dice](help:advance-season-dice)).
 
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a

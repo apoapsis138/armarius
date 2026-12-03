@@ -6,7 +6,10 @@ Attack and Defence each take a stress die)."""
 
 from __future__ import annotations
 
+import random
 from typing import Any
+
+import pytest
 
 from ars_magica_manager import fights
 from ars_magica_manager.commands import (
@@ -67,7 +70,17 @@ def test_next_blow_offers_the_choice_only_when_the_saga_allows_entered_dice() ->
     assert "dice" not in {f.key for f in form.fields()}
 
 
-def test_under_every_die_entered_next_blow_and_next_round_ask_each_die() -> None:
+def _no_draw(*_args: object, **_kwargs: object) -> int:
+    raise AssertionError("the app drew a die")
+
+
+def test_under_every_die_entered_next_blow_and_next_round_ask_each_die(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Any die the app drew would come from a random.Random; the entered
+    # faces come from EnteringDice's own randrange.
+    monkeypatch.setattr(random.Random, "randrange", _no_draw)
+    monkeypatch.setattr(random.Random, "random", _no_draw)
     saga, fight = _fight()
     saga.who_rolls = EVERY_DIE
     form = fights.next_blow(saga, fight)

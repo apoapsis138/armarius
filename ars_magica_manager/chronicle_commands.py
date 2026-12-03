@@ -30,6 +30,7 @@ from . import (
     table_rolls,
     table_rules,
 )
+from .commands import Form
 from .models import Saga, Session
 
 PREFIX = "/"
@@ -59,7 +60,7 @@ class Done:
     refused: str | None = None
     speaker: str | None = None
     opens: str | None = None
-    then: Any = None
+    then: Form | None = None
 
 
 def anyone(_at: At) -> str | None:
@@ -386,7 +387,10 @@ def _roll(at: At, rest: str, links: tuple[references.Ref, ...]) -> Done:
     if isinstance(found, chronicle.DiceRequest):
         return Done(OTHER_DICE_ENTERED if every else at.table.roll_dice(found))
     if every:
-        return Done(then=table_rolls.entered_roll(at.saga, found, at.table.roll))
+        asked = table_rolls.entered_roll(at.saga, found, at.table.roll)
+        if isinstance(asked, Form):
+            return Done(then=asked)
+        return Done(" ".join(asked) or None)
     return Done(at.table.roll(found))
 
 

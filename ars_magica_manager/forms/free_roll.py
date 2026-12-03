@@ -27,9 +27,6 @@ from ..form_spec import DialogField
 from ..markup import escape, plural
 from ..models import Saga, Session
 
-#: Hands a request to the host, with the faces a person entered for it when
-#: they did (at_table.Table.roll); the reason it was refused, or None.
-Submit = table_rolls.Submit
 #: Hands a Confidence spend (the points) to the host; the reason it was
 #: refused, or None. The Remote seat's takes the roll's number first.
 Spend = Callable[..., str | None]
@@ -175,7 +172,10 @@ def may_roll(saga: Saga, session: Session, who: str) -> bool:
 
 
 def rolled_here(
-    saga: Saga, values: dict[str, Any], request: chronicle.RollRequest, submit: Submit
+    saga: Saga,
+    values: dict[str, Any],
+    request: chronicle.RollRequest,
+    submit: table_rolls.Submit,
 ) -> Any:
     """`request` rolled as the form's values and the saga say: its die
     entered (`table_rolls.entered_roll`) when the person rolls it, else
@@ -186,7 +186,9 @@ def rolled_here(
     return notes(refused) if refused else []
 
 
-def free_roll_form(saga: Saga, session: Session, who: str, submit: Submit) -> Form:
+def free_roll_form(
+    saga: Saga, session: Session, who: str, submit: table_rolls.Submit
+) -> Form:
     """A Free roll by `who` at `session`: with the Dice choice while the
     saga allows entered dice, its die asked for under Every die entered."""
     characters = character_options(saga, session, who)

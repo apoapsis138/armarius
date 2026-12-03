@@ -328,6 +328,20 @@ def test_free_roll_runs_the_cores_form() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_free_roll_button_offers_the_dice_choice_as_the_saga_says() -> None:
+    pane, saga, *_rest, ran = _pane()
+    for setting, offered in (("app", False), ("allowed", True), ("every", False)):
+        saga.who_rolls = setting
+        ran.clear()
+
+        pane.roll_button.click()
+
+        form = ran[0]
+        assert isinstance(form, commands.Form)
+        assert ("dice" in {f.key for f in form.fields()}) is offered
+
+
+@pytest.mark.usefixtures("app")
 def test_begin_session_opens_the_pane_in_the_saga_window() -> None:
     virtual_tabletop.set_on(True)
     saga = _saga()

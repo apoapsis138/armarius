@@ -13,6 +13,8 @@ import random
 from collections.abc import Callable, Iterator
 from typing import Any
 
+import pytest
+
 from ars_magica_manager import commands, entered_dice, seasons
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import advance, season_dice
@@ -433,7 +435,22 @@ def _app_rest(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
     return {**values, season_dice.APP_REST: True}
 
 
-def test_under_every_die_entered_the_question_is_skipped_and_each_row_fixed():
+_RANDRANGE = random.Random.randrange
+
+
+def _no_d10(rng: random.Random, start: int, *rest: Any) -> int:
+    """randrange, but a d10 (randrange(10)) is refused: the app drew a die.
+    Other draws (the seed of the season's other chances) go on."""
+    if (start, *rest) == (10,):
+        raise AssertionError("the app drew a die")
+    return _RANDRANGE(rng, start, *rest)
+
+
+def test_under_every_die_entered_the_question_is_skipped_and_each_row_fixed(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    # Every die is entered, so the season's source never draws one.
+    monkeypatch.setattr(random.Random, "randrange", _no_d10)
     saga = _vis_saga()
     saga.who_rolls = entered_dice.EVERY_DIE
     seen: list[commands.Question] = []

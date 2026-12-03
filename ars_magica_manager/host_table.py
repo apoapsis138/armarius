@@ -29,6 +29,26 @@ def _kept(_saga: Saga) -> None:
     """The window's saga, saved by the window itself."""
 
 
+#: The faces entered for a roll aren't the dice it now takes (its sheet or
+#: the saga changed while they were asked for).
+FACES_CHANGED = (
+    "The roll changed while its dice were entered, and takes other dice "
+    "now: nothing was rolled. Make the roll again."
+)
+
+
+def _fits(saga: Saga, request: chronicle.RollRequest, faces: tuple[int, ...]) -> bool:
+    """Whether `faces` are exactly the dice `request` takes (DE p. 7)."""
+    trial = entered_dice.EnteringDice(faces)
+    try:
+        chronicle.rolled_for(saga, request, trial)
+    except entered_dice.NeedDie:
+        return False
+    except ValueError:
+        return True  # free_roll refuses it, saying why
+    return trial.unused() == 0
+
+
 class HostTable:
     """The table at the host: `who` acts in `session`'s Chronicle."""
 
@@ -50,6 +70,8 @@ class HostTable:
     def roll(
         self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
+        if faces and not _fits(self.saga, request, faces):
+            return FACES_CHANGED
         return self._write(
             lambda book: chronicle.free_roll(
                 book,

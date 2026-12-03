@@ -42,7 +42,7 @@ import random
 import secrets
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Protocol
 
 from . import at_table, chronicle, dice_text, table_rules
 from . import entered_dice as entering
@@ -865,10 +865,14 @@ def away(
     )
 
 
-#: How a Free roll's request reaches the host's Chronicle (a Table's
-#: `roll`, at_table.Table.roll): the request, and the faces entered for it
-#: if any; it says why it was refused, or None.
-Submit = Callable[..., str | None]
+class Submit(Protocol):
+    """How a Free roll's request reaches the host's Chronicle (a Table's
+    `roll`, at_table.Table.roll): the request, and the faces entered for
+    it if any; it says why it was refused, or None."""
+
+    def __call__(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = (), /
+    ) -> str | None: ...
 
 
 def entered_roll(

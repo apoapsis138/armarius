@@ -197,7 +197,7 @@ def who_rolls_card(saga: Saga) -> SettingCard:
     """Who rolls the saga's dice: the app, the app or the person as each
     roll is chosen, or the person every time. Only the host changes it."""
     seat = at_table.seat() is not None
-    refused = "Only the host changes who rolls the dice." if seat else ""
+    refused = entered_dice.HOST_ONLY if seat else ""
     return SettingCard(
         WHO_ROLLS,
         "Who Rolls the Dice",

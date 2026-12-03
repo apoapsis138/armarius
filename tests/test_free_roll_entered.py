@@ -1,5 +1,4 @@
-"""Free roll, the sheet's Roll and `/roll` with entered dice (STORY-2462):
-under Entered dice allowed a Free roll offers "I'll roll it"; under Every
+"""Free roll, the sheet's Roll and `/roll` with entered dice: under Entered dice allowed a Free roll offers "I'll roll it"; under Every
 die entered it asks for its die with no choice, and `/roll` does too. The
 faces go to the Chronicle at the host, the line marked "(entered by ...)"
 (DE p. 7: a stress 1 is rolled again and doubled, a first 0 calls for its
@@ -125,6 +124,22 @@ def test_under_every_die_entered_slash_roll_asks_for_the_die() -> None:
     assert book.entries[-1].body["entered_by"] == "the storyguide"
 
 
+def test_under_every_die_entered_a_roll_that_can_t_be_made_is_refused_on_the_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    at, book = _at(EVERY_DIE)
+    before = len(book.entries)
+
+    def cannot(*_args: object) -> None:
+        raise ValueError("No one to roll for.")
+
+    monkeypatch.setattr(chronicle, "rolled_for", cannot)
+    done = chronicle_commands.run_line(at, "/roll +3", ())
+    assert done.refused == "No one to roll for."
+    assert done.then is None
+    assert len(book.entries) == before
+
+
 def test_under_every_die_entered_other_dice_are_refused() -> None:
     at, book = _at(EVERY_DIE)
     before = len(book.entries)
@@ -138,6 +153,20 @@ def test_slash_roll_is_the_app_s_while_entered_dice_are_only_allowed() -> None:
     done = chronicle_commands.run_line(at, "/roll +3", ())
     assert done.refused is None and done.then is None
     assert "entered_by" not in book.entries[-1].body
+
+
+def test_the_host_refuses_faces_that_no_longer_fit_the_roll() -> None:
+    saga, session, book = begun()
+    saga.who_rolls = EVERY_DIE
+    table = host_table.HostTable(saga, session, HOST)
+    before = len(book.entries)
+    # A stress 0 calls for a botch die that wasn't entered (the roll changed
+    # while its faces were asked for); a simple die takes one face, not two.
+    short = table.roll(chronicle.RollRequest(stress=True, botch_dice=1), (0,))
+    extra = table.roll(chronicle.RollRequest(stress=False), (4, 5))
+    assert short == host_table.FACES_CHANGED
+    assert extra == host_table.FACES_CHANGED
+    assert len(chronicle.read(saga, session).entries) == before
 
 
 def test_a_remote_seat_sends_no_faces() -> None:

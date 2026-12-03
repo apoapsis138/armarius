@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from .. import chronicle, entered_dice, medallions, ruling_templates
-from ..commands import Act, Form
+from ..commands import Act, Form, notes
 from ..form_spec import DialogField
 from ..models import Saga
 from ..rules import options as rule_options
@@ -33,7 +33,14 @@ def _setter(saga: Saga, key: str) -> Any:
     return lambda values: setattr(saga, key, values[key])
 
 
-def _who_rolls(saga: Saga, values: dict[str, Any]) -> None:
+#: The setting changed, but its Chronicle line couldn't be written.
+TABLE_NOT_TOLD = (
+    "Who rolls the dice changed, but the Chronicle couldn't be saved: tell "
+    "the table yourself."
+)
+
+
+def _who_rolls(saga: Saga, values: dict[str, Any]) -> list[str]:
     """Who rolls the dice, as chosen; while a Session is under way, the
     host tells the table in its Chronicle."""
     before = entered_dice.setting(saga)
@@ -41,12 +48,18 @@ def _who_rolls(saga: Saga, values: dict[str, Any]) -> None:
     session = chronicle.under_way(saga)
     now = entered_dice.setting(saga)
     if session is None or now == before:
-        return
-    label = next(label for label, value in entered_dice.SETTINGS if value == now)
-    book = chronicle.read(saga, session)
-    book.add(
-        chronicle.WHO_ROLLS, chronicle.here(), chronicle.table(), {"setting": label}
-    )
+        return []
+    label = {value: label for label, value in entered_dice.SETTINGS}[now]
+    try:
+        chronicle.read(saga, session).add(
+            chronicle.WHO_ROLLS,
+            chronicle.here(),
+            chronicle.table(),
+            {"setting": label},
+        )
+    except ValueError, OSError:
+        return notes(TABLE_NOT_TOLD)
+    return []
 
 
 def choice_form(saga: Saga, key: str) -> Form:
