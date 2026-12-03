@@ -385,7 +385,7 @@ class Card(QFrame):
         self.setObjectName("card")
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
-            f"QFrame#card {{ background:{translucent(p['surface'], 215)};"
+            f"QFrame#card {{ background:{translucent(p['surface'], pal.CARD_OPACITY)};"
             f" border:1px solid {translucent(p['rule'], 150)}; border-radius:6px;"
             f" {left} }}"
             " QFrame#card QWidget { background:transparent; }"

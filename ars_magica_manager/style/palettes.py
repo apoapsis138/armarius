@@ -185,6 +185,54 @@ def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
     }
 
 
+#: The small margin every readable colour keeps over its floor (WCAG 2.2
+#: AA: READABLE for text, Success Criterion 1.4.3), so the paper's grain
+#: and specks can't take it under.
+FLOOR_MARGIN = 0.25
+#: How strongly a card's surface is laid over the page (0 to 255).
+CARD_OPACITY = 215
+#: How strongly a chosen row's gold wash starts, at its left (0 to 255); a
+#: row under the pointer takes a fainter one.
+WASH, HOVER_WASH = 70, 22
+#: How far the darkest patch of any light theme's textured paper stands
+#: from its plain page, and the lightest patch of any dark one's, as a
+#: contrast ratio: the page a readable colour is measured on.
+PAPER_DEPTH = (1.26, 1.2)
+#: The colours words and helper text are written in: rust-coloured words,
+#: labels and grey hints.
+WORDS = ("text-accent", "label", "dim")
+
+
+def _grounds(p: Palette) -> tuple[str, ...]:
+    """Every ground words sit on in `p`, as drawn over the page's darkest
+    patch (lightest, on a dark page): the page, a card, a panel, and a
+    chosen and a hovered row's wash at its strongest, over the page and
+    over a card."""
+    colours = p.colours
+    page = colours["background"]
+    paper = retuned(page, page, PAPER_DEPTH[p.dark])
+    card = mixed(paper, colours["surface"], CARD_OPACITY / 255)
+    washes = (
+        mixed(under, colours["accent"], alpha / 255)
+        for alpha in (WASH, HOVER_WASH)
+        for under in (paper, card)
+    )
+    return (paper, card, colours["panel"], *washes)
+
+
+def readable(p: Palette) -> Palette:
+    """`p` with each of its WORDS that falls short of READABLE plus
+    FLOOR_MARGIN on any ground moved in lightness, in its own hue, just far
+    enough to stand it on all of them: darker on a light page, lighter on a
+    dark one. A colour that already reads is left as it was chosen."""
+    grounds = _grounds(p)
+    floor = READABLE + FLOOR_MARGIN
+    moved = {key: _standing(p[key], grounds, floor) for key in WORDS}
+    if all(moved[key] == p[key] for key in WORDS):
+        return p
+    return Palette(p.name, p.dark, {**p.colours, **moved}, ruled=p.ruled)
+
+
 SCRIPTORUM = Palette(
     "Scriptorum",
     dark=False,
@@ -196,13 +244,13 @@ SCRIPTORUM = Palette(
         "primary": "#8B0000",
         "accent": "#B8860B",
         "heading": "#8B0000",
-        "label": "#5F4F44",
+        "label": "#56483E",
         "rule": "#C9B48A",
-        "dim": "#685849",
+        "dim": "#56483D",
         "text-error": "#8B0000",
         "text-warning": "#7A4206",
         "text-success": "#4A6741",
-        "text-accent": "#6B4E06",
+        "text-accent": "#614705",
         "selection": "#E3D2B1",
         # A season's kind on the timeline, in manuscript pigments.
         "season-lab": "#A23B2A",
@@ -256,13 +304,13 @@ SCRIPTORUM_DARK = Palette(
         "primary": "#FCD34D",
         "accent": "#D4AF37",
         "heading": "#FCD34D",
-        "label": "#A39A84",
+        "label": "#C8C3B6",
         "rule": "#3A4150",
-        "dim": "#9A937F",
+        "dim": "#C7C3B8",
         "text-error": "#F87171",
         "text-warning": "#F0954A",
         "text-success": "#6FA287",
-        "text-accent": "#D4AF37",
+        "text-accent": "#DEC165",
         "selection": "#2B2612",
         "season-lab": "#C8644F",
         "season-study": "#5F8CC4",
@@ -315,8 +363,9 @@ DRAFTING = _drafting(
         "panel": "#CBD4CA",
         "rule": "#A9B5AD",
         "selection": "#D8DFD4",
-        "label": "#4E5853",
-        "dim": "#5C6560",
+        "label": "#424A46",
+        "dim": "#444B46",
+        "text-accent": "#5D4305",
         "paper-fleck": "#3C4E56",
         "shadow": "#0E1A20",
         "button-shadow": "#98A09C",
@@ -332,7 +381,9 @@ DRAFTING_DARK = _drafting(
         "rule": "#2F4A50",
         "button-shadow": "#2F4A50",
         "selection": "#1A2D31",
-        "label": "#9AA39C",
+        "label": "#C2C7C3",
+        "dim": "#C9C5BB",
+        "text-accent": "#DFC369",
         "paper-sheen": "#A8BAC2",
     },
 )
@@ -381,7 +432,8 @@ def house(name: str, base: Palette, colours: dict[str, str]) -> Palette:
     its mood) with `colours` laid over it, as a prototype is copied and
     changed. Its meaningful colours keep `base`'s hues, each retuned only
     as far as it needs to stand against the new page as well as it did on
-    `base`'s (text at least HEADROOM)."""
+    `base`'s (text at least HEADROOM); its words and helper text are made
+    readable on every ground."""
     merged = {**base.colours, **colours}
     ground = merged["background"]
     for key in MEANINGFUL:
@@ -390,7 +442,7 @@ def house(name: str, base: Palette, colours: dict[str, str]) -> Palette:
         before = contrast(base[key], base["background"])
         wanted = max(min(before, 7.0), HEADROOM if key in TEXT else 0.0)
         merged[key] = retuned(base[key], ground, wanted)
-    return Palette(name, base.dark, merged)
+    return readable(Palette(name, base.dark, merged))
 
 
 #: The colours a draft's page changes: its skin, rules and the inks of its
@@ -414,16 +466,15 @@ _COOL_HUE = 150 / 360
 def cooled(p: Palette) -> Palette:
     """`p`'s In Creation twin, made from its own colours as DRAFTING is
     from SCRIPTORUM: its page turned toward cool grey-green and greyer,
-    ruled; its inks, headings and meaningful colours as they were."""
+    ruled; its inks, headings and meaningful colours as they were, its
+    words and helper text made readable on the cooler grounds."""
     colours = dict(p.colours)
     for key in _COOLED:
         h, lightness, s = _hls(p[key])
         # Halfway round to the cool hue, the shorter way, and half as rich.
         turn = ((_COOL_HUE - h + 0.5) % 1.0) - 0.5
         colours[key] = _from_hls((h + turn * 0.6) % 1.0, lightness, s * 0.45)
-    for key in ("label", "dim"):
-        colours[key] = retuned(colours[key], colours["background"], READABLE)
-    return Palette(f"{p.name} Drafting", p.dark, colours, ruled=True)
+    return readable(Palette(f"{p.name} Drafting", p.dark, colours, ruled=True))
 
 
 #: House Bonisagus: the theorists' and Trianoma's House, keepers of the
@@ -1580,11 +1631,6 @@ BURNISH = (
     (0.90, "#FFE89A"),
     (1.00, "#8A5D14"),
 )
-
-
-#: How strongly a chosen row's gold wash starts, at its left (0 to 255); a
-#: row under the pointer takes a fainter one.
-WASH, HOVER_WASH = 70, 22
 
 
 def wash_style(p: Palette, alpha: int = WASH) -> str:
