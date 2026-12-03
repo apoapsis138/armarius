@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections.abc import Iterator, MutableMapping
 from dataclasses import dataclass
 
+from . import record_links
 from .arts import ARTS
 from .models import (
     Character,
@@ -242,7 +243,7 @@ class StorePool(MutableMapping[str, int]):
                 store.pawns -= taken
                 left -= taken
                 if store.pawns <= 0:
-                    self.covenant.possessions.remove(store)
+                    _empty(self.saga, self.covenant, store)
                 if not left:
                     break
         if change:
@@ -330,13 +331,19 @@ def pay(pool: MutableMapping[str, int], cost: dict[str, int]) -> None:
             del pool[key]
 
 
-def _debit(holder: Holder, what: Held, pawns: int) -> None:
+def _empty(saga: Saga, covenant: Covenant, store: Possession) -> None:
+    """An emptied store is gone, like a pool's emptied Art, and so is
+    whatever named it (record_links)."""
+    covenant.possessions.remove(store)
+    record_links.forget(saga, record_links.POSSESSIONS, store)
+
+
+def _debit(saga: Saga, holder: Holder, what: Held, pawns: int) -> None:
     if what.store is not None:
         assert isinstance(holder, Covenant)
         what.store.pawns -= pawns
         if what.store.pawns <= 0:
-            # An emptied store is gone, like a pool's emptied Art.
-            holder.possessions.remove(what.store)
+            _empty(saga, holder, what.store)
         return
     assert not isinstance(holder, Covenant)
     key = what.art.lower()
@@ -371,7 +378,7 @@ def move(
 ) -> None:
     """Take `pawns` of `what` from `source` and give them to `destination`,
     writing a Diary entry on both sides."""
-    _debit(source, what, pawns)
+    _debit(saga, source, what, pawns)
     _credit(destination, what.art, pawns, what.store)
     amount = f"{pawns} pawn{'s' if pawns != 1 else ''} of {what.art} vis"
     kind = vis_kinds.label(what.store) if what.store is not None else ""
