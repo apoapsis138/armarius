@@ -48,6 +48,7 @@ from ..models import Attitude, Saga
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
 from ..sheets import laboratory as cs_lab
+from ..style import palettes as pal
 from . import motion, pictures
 from .markup_html import to_html
 from .medallions import figure_medallion, paint_season
@@ -770,9 +771,8 @@ class FatigueLadder(QWidget):
             if offered:
                 step.setToolTip(f"Set Fatigue to {name}")
             if current:
-                style = (
-                    f"color:{p['background']}; background:{p['mark']}; font-weight:600;"
-                )
+                fill = p["mark"]
+                style = f"color:{pal.words_on(fill, p)}; background:{fill}; font-weight:600;"
             else:
                 style = f"color:{p['label']}; background:{p['panel']};"
             step.setStyleSheet(

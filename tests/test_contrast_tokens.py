@@ -113,6 +113,28 @@ def test_words_helper_text_and_marks_read_on_every_ground(
     assert not failing, "\n".join(failing)
 
 
+#: The solid fills a badge's words are written on: the mark (a familiar
+#: power's Level, a research goal, the current Fatigue step) and the grey
+#: of a Free tier.
+BADGE_FILLS = ("mark", "dim")
+
+
+@pytest.mark.usefixtures("app")
+def test_badge_words_read_on_their_fill_in_every_theme() -> None:
+    """A badge's words reach the text floor (WCAG 2.2 AA, Success Criterion
+    1.4.3: 4.5:1) plus FLOOR_MARGIN on the solid fill they are written on:
+    light and dark, In Play and In Creation."""
+    floor = 4.5 + pal.FLOOR_MARGIN
+    failing = []
+    for theme in liveries.THEMES:
+        for p in theme.palettes:
+            for fill in BADGE_FILLS:
+                ratio = pal.contrast(pal.words_on(p[fill], p), p[fill])
+                if ratio < floor:
+                    failing.append(f"{p.name}: words on {fill} {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
 def test_the_core_reckons_the_paper_at_least_as_deep_as_it_is_drawn(

@@ -268,6 +268,17 @@ def readable(p: Palette) -> Palette:
     return Palette(p.name, p.dark, {**p.colours, **moved}, ruled=p.ruled)
 
 
+def words_on(fill: str, p: Palette) -> str:
+    """The colour a badge's words are written in on its solid `fill`: the
+    page colour wherever it reads there (READABLE plus FLOOR_MARGIN), else
+    whichever of the page colour and the foreground reads better, made
+    deeper or lighter in its own hue only as far as it must be to read."""
+    floor = READABLE + FLOOR_MARGIN
+    if contrast(p["background"], fill) >= floor:
+        return p["background"]
+    return _ink_on(fill, (p["background"], p["foreground"]), floor)
+
+
 SCRIPTORUM = Palette(
     "Scriptorum",
     dark=False,
