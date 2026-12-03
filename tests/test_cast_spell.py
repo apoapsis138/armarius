@@ -27,6 +27,7 @@ from ars_magica_manager.models import (
     KnownSpell,
     Modifier,
     Player,
+    Possession,
     Saga,
     Session,
     Spell,
@@ -153,6 +154,34 @@ def test_it_is_placed_beside_known_spells_for_a_character_with_arts():
     assert form.title.startswith("Cast a Spell")
 
 
+def _chosen_page(saga: Saga, magus: Character, row: int | None) -> Page:
+    """The character's page with Known Spells' row `row` chosen."""
+    return Page(
+        saga,
+        NodeKind.CHARACTER,
+        character=magus,
+        rows=lambda section: row if section == "section-known-spells" else None,
+    )
+
+
+def test_it_opens_on_the_spell_chosen_in_known_spells():
+    saga, magus, _grog = _saga()
+    form = menu.command(_chosen_page(saga, magus, 1), "cast_spell")
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields[cast_spell.spell_key(magus)].value == "tire"
+
+
+def test_a_chosen_ritual_leaves_it_on_the_first_spell():
+    saga, magus, _grog = _saga()
+    saga.spells.append(Spell("ward", "A Ward", "Rego", "Vim", level=20, ritual=True))
+    magus.spells_known.append(KnownSpell("ward"))
+    form = menu.command(_chosen_page(saga, magus, 2), "cast_spell")
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields[cast_spell.spell_key(magus)].value == "bolt"
+
+
 # -- Formulaic -----------------------------------------------------------------
 
 
@@ -259,6 +288,23 @@ def test_the_spell_s_damage_lands_on_a_character_it_penetrates():
     assert isinstance(said, list)
     assert "Damage 24 against Soak 2: 22 through" in " ".join(said)
     assert "Pilum of Fire takes Bertrand: Bertrand is killed." in " ".join(said)
+
+
+def test_armour_doesnt_count_against_damage_that_says_so():
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    grog.inventory = [
+        Possession(id="a", kind="armor", name="Chain", armor_protection=6, load=6)
+    ]
+    saga.spells[0].effects = [
+        SpellEffect(spell_effects.DAMAGE, amount=15, no_armour=True)
+    ]
+    values = _values(saga, magus, target="g")
+    # As above: the Chain's 6 is left out of Bertrand's Soak.
+    said = cast_spell.cast(saga, values, _Dice(4, 9, 2))
+    assert isinstance(said, list)
+    assert "Armour doesn't count (Soak -6)" in " ".join(said)
+    assert "Damage 24 against Soak 2: 22 through" in " ".join(said)
 
 
 # -- Spontaneous ---------------------------------------------------------------

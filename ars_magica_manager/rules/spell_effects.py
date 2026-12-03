@@ -10,8 +10,9 @@ which `undo` takes back when the roll is struck from the Chronicle.
 
 Damage is a stress die + X against Soak + the Form Bonus + a stress die
 (DE p. 394), the wound by the target's Size as any blow's; most Perdo
-damage allows no Soak (DE p. 318). A named wound is inflicted outright
-(The Wound that Weeps, DE p. 335).
+damage allows no Soak (DE p. 318), and some leaves out armour (Wizard's
+Icy Grip, DE p. 346; Parching Wind, p. 323). A named wound is inflicted
+outright (The Wound that Weeps, DE p. 335).
 """
 
 from __future__ import annotations
@@ -45,7 +46,8 @@ __all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
 
 SOURCE = (
     "Ars Magica Definitive Edition, Spell Damage, p. 394; Perdo, p. 318; "
-    "The Wound that Weeps, p. 335; Creo Corpus healing, p. 331"
+    "The Wound that Weeps, p. 335; Creo Corpus healing, p. 331; "
+    "Wizard's Icy Grip, p. 346; Parching Wind, p. 323"
 )
 
 #: Rolls a stress die onto a base: (label, base, whose roll) -> the total.
@@ -69,6 +71,9 @@ class Landing:
     #: What a Condition it leaves starts from (Prototype): the spell's id,
     #: name and Duration, and when it began.
     leaves: Condition = field(default_factory=lambda: Condition(""))
+    #: What armour adds to `soak`, left out against damage armour doesn't
+    #: stop (0 for a typed target, whose armour isn't known).
+    armour: int = 0
 
 
 @dataclass(frozen=True)
@@ -149,11 +154,15 @@ def _damage(effect: SpellEffect, at: Landing) -> Harm | None:
         soak = 0
         at.lines.append("No Soak against it")
     else:
+        base = at.soak
+        if effect.no_armour and at.armour:
+            base -= at.armour
+            at.lines.append(f"Armour doesn't count (Soak {-at.armour:+d})")
         form = effect.form or at.form
         bonus = at.form_bonus(form)
         if bonus:
             at.lines.append(f"{form} Form Bonus +{bonus}")
-        soak = at.roll("Soak", at.soak + bonus, at.target)
+        soak = at.roll("Soak", base + bonus, at.target)
     excess = damage - soak
     at.lines.append(f"Damage {damage} against Soak {soak}: {max(0, excess)} through")
     band = derived.wound_for(excess, at.size)

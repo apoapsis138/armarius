@@ -48,7 +48,6 @@ from typing import Any
 
 from .. import sourcebooks
 from ..models import FATIGUE_LEVELS, Character, Saga
-from . import armour as armour_rules
 from . import (
     complexion,
     derived,
@@ -309,7 +308,7 @@ def damage(
     soak = derived.soak(character)
     base = int(soak.total) + form_bonus
     if not armour:
-        base -= armour_rules.protection(character.inventory)
+        base -= derived.armour_soak(character)
     guard = dice.stress_die(rng, 0, saga=saga)
     soaked = base + guard.value
     size = int(derived.size(character).total)

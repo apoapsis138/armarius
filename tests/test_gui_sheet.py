@@ -809,6 +809,7 @@ def test_the_covenant_timeline_shows_each_persons_seasons(app):
     window.open_covenant(saga.covenants[0].id)
     page = window.sheet_area.findChild(CovenantPage)
     assert page is not None
+    page.codex.open_chapter("Seasons")
     view = page.timeline
     current = view.timeline.current
     assert view.model().index(0, current).data(SEASON).label == "Invent a spell"
@@ -861,7 +862,7 @@ def test_a_laboratory_opens_from_its_covenants_card_with_every_chapter(app):
         "Seasons",
         "Manage",
     ]
-    assert "Superior Construction" in _texts(page)
+    assert "Superior Construction" in _texts(_chapter(page, "Virtues & Flaws"))
 
 
 def test_choosing_a_lab_total_or_characteristic_shows_it_in_the_inspector(app):
@@ -886,6 +887,7 @@ def test_a_laboratorys_calendar_shows_its_diary(app):
         DiaryEntry(1219, "Autumn", "", "", "Invent a spell")
     )
     page = _lab_page(MainWindow(saga_ids=[]), saga)
+    page.codex.open_chapter("Seasons")
     model = page.calendar.view.model()
     assert model.headerData(1, Qt.Orientation.Vertical) == "1219"
     assert model.index(1, 2).data(SEASON).kind == "Laboratory"
@@ -928,6 +930,7 @@ def test_choosing_a_boon_or_an_inhabitant_shows_it_in_the_inspector(app):
     boon.clicked()
     assert page.inspector.title.text() == "Wealth"
     assert "Major" in page.inspector.subtitle.text()
+    page.codex.open_chapter("Covenfolk")
     turb = page.tables["turb"]
     turb.setCurrentIndex(turb.model().index(0, 0))
     assert page.inspector.title.text() == "The watch"
@@ -1063,6 +1066,7 @@ def test_saga_content_opens_from_the_saga_page_with_its_chapters(app):
 
 def test_the_spells_filter_and_show_in_the_inspector(app):
     page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    page.codex.open_chapter("Spells")
     every = page.spell_model.rowCount()
     assert every == len(page.all_spells) > 100
     for name, value in (("Technique", "Creo"), ("Form", "Ignem")):
@@ -1080,6 +1084,7 @@ def test_the_spells_filter_and_show_in_the_inspector(app):
 
 def test_spells_sort_by_level_as_numbers(app):
     page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    page.codex.open_chapter("Spells")
     page.spell_view.sortByColumn(2, Qt.SortOrder.DescendingOrder)
     model = page.spell_view.model()
     levels = [model.index(r, 2).data() for r in range(5)]

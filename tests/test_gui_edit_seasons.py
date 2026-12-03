@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import answering, buttons, open_chapter, section_buttons
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
@@ -73,6 +73,7 @@ def test_planning_and_clearing_a_characters_season(app):
 def test_planning_from_the_covenants_seasons(app):
     window = _window()
     window.open_covenant("cov1")
+    open_chapter(window.page(), "Seasons")
     controls = section_buttons(window.page(), "Magi")
     assert list(controls) == ["Plan", "Clear"]
     asked = answering(window, {"activity": "practice"})
@@ -92,6 +93,7 @@ def test_planning_from_the_covenants_seasons(app):
 def test_lab_work_and_a_new_spell_from_the_laboratory(app):
     window = _window()
     window.open_laboratory("lab1")
+    open_chapter(window.page(), "Seasons")
     controls = section_buttons(window.page(), "Planning")
     # Bind Familiar is in A Season's Work below, while its owner has none.
     assert list(controls) == ["New Spell", "Plan", "Clear"]

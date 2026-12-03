@@ -47,7 +47,7 @@ from ars_magica_manager.gui.laboratory import LaboratoryPage
 from ars_magica_manager.gui.pages import region_chapter, story_list_part, symbol_label
 from ars_magica_manager.gui.saga_content import SagaContentPage
 from ars_magica_manager.gui.stores import StorePage
-from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.themes import SCRIPTORUM, Palette
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
@@ -55,6 +55,7 @@ from ars_magica_manager.models import (
     Covenant,
     EnchantedDevice,
     KnownSpell,
+    Laboratory,
     Neighbour,
     Saga,
 )
@@ -67,6 +68,27 @@ def app() -> QApplication:
     assert isinstance(application, QApplication)
     assert pictures.register_fonts() == []
     return application
+
+
+def _spells_page(saga: Saga, p: Palette) -> SagaContentPage:
+    """Saga Content open at its Spells (each chapter is built when turned to)."""
+    page = SagaContentPage(saga, p)
+    page.codex.open_chapter("Spells")
+    return page
+
+
+def _lab_stores_page(saga: Saga, lab: Laboratory, p: Palette) -> LaboratoryPage:
+    """A laboratory open at its Stores, where its Lab Texts are."""
+    page = LaboratoryPage(saga, lab, p)
+    page.codex.open_chapter("Stores")
+    return page
+
+
+def _store_page(saga: Saga, store: stores.Store, p: Palette) -> StorePage:
+    """A store's page with its one chapter built, as when shown."""
+    page = StorePage(saga, store, p)
+    page.codex.settle()
+    return page
 
 
 def _count(bar: FilterBar) -> tuple[int, int]:
@@ -88,7 +110,7 @@ def _type_chip(bar: FilterBar, words: str) -> QPushButton:
 
 @pytest.mark.usefixtures("app")
 def test_saga_contents_spells_search_filter_count_and_clear() -> None:
-    page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    page = _spells_page(_sample_saga_with_covenant(), SCRIPTORUM)
     bar = page.spell_bar
     assert bar.search.placeholderText() == "Search spells…"
     shown, total = _count(bar)
@@ -113,7 +135,7 @@ def test_saga_contents_spells_search_filter_count_and_clear() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_a_reversed_level_range_says_so_where_the_count_goes() -> None:
-    page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    page = _spells_page(_sample_saga_with_covenant(), SCRIPTORUM)
     bar = page.spell_bar
     total = _count(bar)[1]
     low, high = bar.controls[cf.LEVEL]
@@ -129,7 +151,7 @@ def test_a_reversed_level_range_says_so_where_the_count_goes() -> None:
 def test_saga_contents_show_everything_lists_the_spells_left_out() -> None:
     saga = _sample_saga_with_covenant()
     saga.books_in_play = []
-    page = SagaContentPage(saga, SCRIPTORUM)
+    page = _spells_page(saga, SCRIPTORUM)
     shown, total = _count(page.spell_bar)
     assert shown == total
     page.spell_everything.setChecked(True)
@@ -148,7 +170,7 @@ def test_a_kept_book_only_show_everything_lists_waits_for_it() -> None:
     saga.books_in_play = []
     kept = {pls.SAGA_CONTENT_SPELLS.key: {cf.BOOK: "Covenants"}}
     settings.update_settings(page_filters=kept)
-    page = SagaContentPage(saga, SCRIPTORUM)
+    page = _spells_page(saga, SCRIPTORUM)
     bar = page.spell_bar
     assert bar.wanted()[cf.BOOK] is None
     # Another filter changed meanwhile: the kept book is not let go.
@@ -173,7 +195,7 @@ def test_clear_filters_lets_go_of_a_book_waiting_for_show_everything() -> None:
     saga.books_in_play = []
     kept = {pls.SAGA_CONTENT_SPELLS.key: {cf.BOOK: "Covenants"}}
     settings.update_settings(page_filters=kept)
-    page = SagaContentPage(saga, SCRIPTORUM)
+    page = _spells_page(saga, SCRIPTORUM)
     page.spell_bar.clear.click()
     saved = settings.load_settings()["page_filters"][pls.SAGA_CONTENT_SPELLS.key]
     assert cf.BOOK not in saved
@@ -184,7 +206,7 @@ def test_clear_filters_lets_go_of_a_book_waiting_for_show_everything() -> None:
 @pytest.mark.usefixtures("app")
 def test_saga_contents_spell_filters_come_back_but_not_the_search() -> None:
     saga = _sample_saga_with_covenant()
-    page = SagaContentPage(saga, SCRIPTORUM)
+    page = _spells_page(saga, SCRIPTORUM)
     bar = page.spell_bar
     total = _count(bar)[1]
     form = _form(bar)
@@ -193,7 +215,7 @@ def test_saga_contents_spell_filters_come_back_but_not_the_search() -> None:
     bar.search.setText("ward")
     page.deleteLater()
 
-    again = SagaContentPage(saga, SCRIPTORUM)
+    again = _spells_page(saga, SCRIPTORUM)
     bar = again.spell_bar
     assert _form(bar).currentData() == "Ignem"
     assert bar.wanted()[cf.TYPE] == cf.RITUAL
@@ -207,7 +229,7 @@ def test_a_squeezed_filter_bar_keeps_the_type_chips_whole_words() -> None:
     # Saga Content's list beside the Inspector at 1366 wide left the bar
     # about 760 pixels. The drop-downs and level boxes give up width; the
     # Type chips keep their words ("Ritual", not "Ritua").
-    page = SagaContentPage(_sample_saga_with_covenant(), SCRIPTORUM)
+    page = _spells_page(_sample_saga_with_covenant(), SCRIPTORUM)
     page.show()
     page.spell_bar.setFixedWidth(760)
     QApplication.processEvents()
@@ -380,7 +402,7 @@ def _lab_texts(page: LaboratoryPage) -> list[str]:
 @pytest.mark.usefixtures("app")
 def test_lab_texts_search_filter_count_and_clear() -> None:
     saga = _lab_saga()
-    page = LaboratoryPage(saga, saga.laboratories[0], SCRIPTORUM)
+    page = _lab_stores_page(saga, saga.laboratories[0], SCRIPTORUM)
     bar = page.lab_text_bar
     assert bar.search.placeholderText() == "Search Lab Texts…"
     assert _count(bar) == (2, 2) and len(_lab_texts(page)) == 2
@@ -405,11 +427,11 @@ def test_lab_texts_search_filter_count_and_clear() -> None:
 def test_lab_text_filters_come_back_but_not_the_search() -> None:
     saga = _lab_saga()
     lab = saga.laboratories[0]
-    page = LaboratoryPage(saga, lab, SCRIPTORUM)
+    page = _lab_stores_page(saga, lab, SCRIPTORUM)
     _pick(page.lab_text_bar, cf.KIND, "Spell")
     page.lab_text_bar.search.setText("lamp")
 
-    again = LaboratoryPage(saga, lab, SCRIPTORUM)
+    again = _lab_stores_page(saga, lab, SCRIPTORUM)
     assert again.lab_text_bar.wanted()[cf.KIND] == "Spell"
     assert again.lab_text_bar.search.text() == ""
     assert _count(again.lab_text_bar) == (1, 2)
@@ -428,7 +450,7 @@ def _names(page: StorePage) -> list[str]:
 
 @pytest.mark.usefixtures("app")
 def test_the_armarium_search_filters_count_and_clear() -> None:
-    page = StorePage(_store_saga(), stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    page = _store_page(_store_saga(), stores.STORES[stores.ARMARIUM], SCRIPTORUM)
     bar = page.bar
     assert bar.search.placeholderText() == "Search books…"
     every = _count(bar)[1]
@@ -454,7 +476,7 @@ def test_the_armarium_search_filters_count_and_clear() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_the_custodia_search_filters_count_and_clear() -> None:
-    page = StorePage(_store_saga(), stores.STORES[stores.CUSTODIA], SCRIPTORUM)
+    page = _store_page(_store_saga(), stores.STORES[stores.CUSTODIA], SCRIPTORUM)
     bar = page.bar
     assert bar.search.placeholderText() == "Search enchanted devices…"
     every = _count(bar)[1]
@@ -489,7 +511,7 @@ def test_two_same_named_holders_are_two_choices_each_keeping_its_own() -> None:
             owner_id="twin",
         )
     )
-    page = StorePage(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    page = _store_page(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
     holder = page.bar.controls[pls.HOLDER]
     assert isinstance(holder, QComboBox)
     same = [
@@ -514,7 +536,7 @@ def test_two_same_named_holders_are_two_choices_each_keeping_its_own() -> None:
     assert holder.toolTip() == f"Covenant: {first.name} (2)"
 
     # The twin is kept, not the first of that name.
-    again = StorePage(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    again = _store_page(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
     assert again.bar.wanted()[pls.HOLDER] == "covenant:twin"
     assert _names(again) == ["Quires of the Twin"]
 
@@ -525,7 +547,7 @@ def test_the_custodia_type_filter_picks_talismans_by_the_columns_word() -> None:
     saga.enchanted_devices.append(
         EnchantedDevice(id="d-ring", name="Ring", type=INVESTED, talisman=True)
     )
-    page = StorePage(saga, stores.STORES[stores.CUSTODIA], SCRIPTORUM)
+    page = _store_page(saga, stores.STORES[stores.CUSTODIA], SCRIPTORUM)
     every = _count(page.bar)[1]
     kind = page.bar.controls[pls.TYPE]
     assert isinstance(kind, QComboBox)
@@ -549,14 +571,14 @@ def test_the_armarium_and_custodia_filters_come_back_from_the_settings() -> None
         (stores.ARMARIUM, ["Loose", "Quires Lost"]),
         (stores.CUSTODIA, ["Quillwand"]),
     ):
-        page = StorePage(saga, stores.STORES[key], SCRIPTORUM)
+        page = _store_page(saga, stores.STORES[key], SCRIPTORUM)
         _pick(page.bar, pls.HOLDER, "Unassigned")
         page.bar.search.setText("q")
         saved = settings.load_settings()["page_filters"]
         assert isinstance(saved, dict)
         assert saved[key] == {pls.HOLDER: "Unassigned"}
 
-        again = StorePage(saga, stores.STORES[key], SCRIPTORUM)
+        again = _store_page(saga, stores.STORES[key], SCRIPTORUM)
         assert again.bar.wanted()[pls.HOLDER] == "Unassigned"
         assert again.bar.search.text() == ""
         assert _names(again) == unassigned

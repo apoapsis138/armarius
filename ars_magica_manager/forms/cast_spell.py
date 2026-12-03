@@ -45,6 +45,7 @@ from ..rules import (
 )
 from ..rules import table_cast as rules
 from .page import Page
+from .spell_start import chosen_known_spell, start_spell
 
 TITLE = cast_posts.SPELL_ROLL
 #: Cast a Spell's own help page.
@@ -119,17 +120,21 @@ def _named(spell: Spell) -> str:
     return f"{escape(spell.name)} ({escape(spl.shorthand(spell))})"
 
 
-def _spell_fields(saga: Saga, who: list[Character]) -> list[DialogField]:
-    """Each caster's spell choice, shown for them."""
+def _spell_fields(
+    saga: Saga, who: list[Character], spell_id: str | None = None
+) -> list[DialogField]:
+    """Each caster's spell choice, shown for them; the first caster's
+    starts on `spell_id` when they know it."""
     found: list[DialogField] = []
     for magus in who:
         known = spells_known(saga, magus)
+        start = start_spell(known, spell_id if magus is who[0] else None)
         found.append(
             DialogField(
                 spell_key(magus),
                 "Spell",
                 "select",
-                known[0][1].id if known else None,
+                start.id if start else None,
                 options=[(_named(s), s.id) for _k, s in known],
                 hint="A Formulaic spell they know. A Ritual is cast with "
                 "Cast a Ritual.",
@@ -149,9 +154,12 @@ def _targets(saga: Saga) -> list[tuple[str, str]]:
     ]
 
 
-def fields(saga: Saga, caster: Character) -> list[DialogField]:
-    """The form, starting on `caster` and their first spell. At a Session
-    only `caster` casts: the roll is theirs in the Chronicle."""
+def fields(
+    saga: Saga, caster: Character, *, spell_id: str | None = None
+) -> list[DialogField]:
+    """The form, starting on `caster` and `spell_id` (their first spell
+    unless they know it as a Formulaic spell). At a Session only `caster`
+    casts: the roll is theirs in the Chronicle."""
     who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
     aura, realm = scene_aura.aura_now(saga, caster)
 
@@ -178,7 +186,7 @@ def fields(saga: Saga, caster: Character) -> list[DialogField]:
             FORMULAIC if spells_known(saga, caster) else SPONTANEOUS,
             options=list(HOW),
         ),
-        *_spell_fields(saga, who),
+        *_spell_fields(saga, who, spell_id),
         DialogField(
             "technique",
             "Technique",
@@ -463,11 +471,11 @@ def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:
     )
 
 
-def cast_form(saga: Saga, caster: Character) -> Form:
+def cast_form(saga: Saga, caster: Character, *, spell_id: str | None = None) -> Form:
     return table_rolls.form(
         Form(
             TITLE,
-            lambda: fields(saga, caster),
+            lambda: fields(saga, caster, spell_id=spell_id),
             lambda values: (
                 _cast_entered(saga, values)
                 if entering.chosen(values)
@@ -484,6 +492,7 @@ def cast_form(saga: Saga, caster: Character) -> Form:
 
 
 def step(page: Page) -> Command:
-    """More's step: the character on show casts."""
+    """More's step: the character on show casts, starting on the spell
+    chosen in their Known Spells."""
     assert page.character is not None
-    return cast_form(page.saga, page.character)
+    return cast_form(page.saga, page.character, spell_id=chosen_known_spell(page))

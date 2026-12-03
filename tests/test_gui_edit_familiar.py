@@ -89,6 +89,7 @@ def test_the_bond_edits_binding_and_health_edits_wounds(app):
     section_buttons(_page(window), "The Bond")["Edit"].click()
     assert _saved(saga_id).golden_cord == 2
     answering(window, {"light": "1"})
+    _page(window).codex.open_chapter("Combat & Health")
     section_buttons(_page(window), "Health")["Wounds"].click()
     assert _saved(saga_id).wounds.light == 1
 
@@ -96,6 +97,7 @@ def test_the_bond_edits_binding_and_health_edits_wounds(app):
 def test_clicking_a_fatigue_chip_sets_its_level_and_the_fatigue_button_is_gone(app):
     window, saga_id = _window()
     page = _page(window)
+    page.codex.open_chapter("Combat & Health")
     assert list(section_buttons(page, "Health")) == ["Wounds"]
     answering(window)  # a Direct edit asks nothing
     click(fatigue_chip(page, "Weary"))
@@ -106,6 +108,7 @@ def test_clicking_a_fatigue_chip_sets_its_level_and_the_fatigue_button_is_gone(a
 
 def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
     window, saga_id = _window()
+    _page(window).codex.open_chapter("Combat & Health")
     box = wound_box(_page(window), "Medium")
     assert box.toolTip() == "Add a Medium wound"
     answering(window)  # a Direct edit asks nothing
@@ -125,6 +128,7 @@ def test_clicking_a_wound_box_adds_one_and_its_minus_or_right_click_heals(app):
 
 def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
     window, saga_id = _window()
+    _page(window).codex.open_chapter("Combat & Health")
     box = wound_box(_page(window), "Incapacitating")
     assert box.toolTip() == "Mark as Incapacitated"
     asked = answering(window)  # Incapacitated asks nothing
@@ -151,9 +155,11 @@ def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
 def test_a_natural_weapon_is_added_and_a_trait_too(app):
     window, saga_id = _window()
     answering(window, {"name": "Bite", "weapon_attack": "3"})
+    _page(window).codex.open_chapter("Combat & Health")
     section_buttons(_page(window), "Natural Weapons & Attacks")["Add"].click()
     assert [w.name for w in _saved(saga_id).natural_weapons] == ["Bite"]
     page = _page(window)
+    page.codex.open_chapter("Identity & Cords")
     reputations = section_buttons(page, "Reputations")
     answering(window, {"name": "Fierce Protector", "score": "1"})
     reputations["Add"].click()
@@ -163,6 +169,7 @@ def test_a_natural_weapon_is_added_and_a_trait_too(app):
 def test_an_ability_is_chosen_from_the_catalog_then_edited(app):
     window, saga_id = _window()
     asked = answering(window, "Athletics  [General]", {"xp": "5"})
+    _page(window).codex.open_chapter("Abilities")
     section_buttons(_page(window), "Abilities")["Add"].click()
     assert isinstance(asked[0], ChooseDialog)
     abilities = _saved(saga_id).abilities
@@ -175,6 +182,7 @@ def test_an_ability_is_chosen_from_the_catalog_then_edited(app):
 def test_the_bond_power_clicked_is_the_one_deleted(app):
     window, saga_id = _window()
     page = _page(window)
+    page.codex.open_chapter("Bond Powers")
     controls = section_buttons(page, "Bond Powers")
     assert not controls["Delete"].isEnabled()
     cards = [c for c in page.findChildren(ClickableCard) if "Keen Sight" in _words(c)]

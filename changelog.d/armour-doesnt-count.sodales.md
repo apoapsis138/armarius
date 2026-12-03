@@ -1,0 +1,1 @@
+**Damage armour doesn't stop.** A spell's damage can say armour doesn't count: Soak then leaves out the armour's Protection and keeps Stamina, the Form Bonus and the rest. Wizard's Icy Grip, Parching Wind and Curse of the Desert now roll their damage, and the troupe's own spells can tick it on their Effects.

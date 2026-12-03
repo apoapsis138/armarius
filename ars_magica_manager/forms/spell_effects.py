@@ -54,7 +54,7 @@ CONDITION_TOTALS: tuple[str, ...] = (
 )
 #: The fields each kind shows (the rest are hidden and not kept).
 _KIND_FIELDS: dict[str, tuple[str, ...]] = {
-    DAMAGE: ("amount", "form", "no_soak"),
+    DAMAGE: ("amount", "form", "no_soak", "no_armour"),
     WOUND: ("wound",),
     FATIGUE: ("amount",),
     HEALING: ("wound", "amount"),
@@ -134,7 +134,15 @@ def _level(wound: str) -> str:
 def row(effect: SpellEffect) -> str:
     """A spell's effect as its list shows it (plain text)."""
     if effect.kind == DAMAGE:
-        notes = [n for n in (effect.form, "no Soak" if effect.no_soak else "") if n]
+        notes = [
+            n
+            for n in (
+                effect.form,
+                "no Soak" if effect.no_soak else "",
+                "armour doesn't count" if effect.no_armour else "",
+            )
+            if n
+        ]
         extra = f" ({', '.join(notes)})" if notes else ""
         return f"Damage +{effect.amount}{extra}"
     if effect.kind == WOUND:
@@ -191,6 +199,15 @@ def effect_fields(existing: SpellEffect | None) -> list[DialogField]:
             hint="Rolled against no Soak at all, as most Perdo damage (DE p. 318).",
         ),
         DialogField(
+            "no_armour",
+            "Armour doesn't count",
+            "check",
+            attr(existing, "no_armour", False),
+            show_if=_shown("no_armour"),
+            hint="Soak leaves out the armour's Protection and keeps the rest, "
+            "as Wizard's Icy Grip (DE p. 346).",
+        ),
+        DialogField(
             "wound",
             "Wound",
             "select",
@@ -235,6 +252,8 @@ def _effect_kwargs(values: dict[str, Any]) -> dict[str, Any]:
         parts["form"] = values.get("form") or ""
     if "no_soak" in own:
         parts["no_soak"] = bool(values.get("no_soak"))
+    if "no_armour" in own:
+        parts["no_armour"] = bool(values.get("no_armour"))
     if "wound" in own:
         parts["wound"] = values.get("wound") or ""
     if "condition" in own:
@@ -250,6 +269,8 @@ def effect_problem(values: dict[str, Any]) -> str | None:
     kind, amount, wound = parts["kind"], parts.get("amount", 0), parts.get("wound")
     if kind == DAMAGE and amount < 0:
         return "Damage is +0 or more."
+    if parts.get("no_soak") and parts.get("no_armour"):
+        return "Choose No Soak or Armour doesn't count, not both."
     if kind == WOUND and wound not in WOUND_LEVELS:
         return "Choose the wound it inflicts."
     if kind == FATIGUE and amount < 1:

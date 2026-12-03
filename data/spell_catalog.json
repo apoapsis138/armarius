@@ -2828,7 +2828,14 @@
       "base_level": 5,
       "source": "DE",
       "page": "323",
-      "description": "Removes most of the water from any object, including plants (with a Herbam requisite), possibly making the object brittle and fragile. With a Corpus or Animal requisite, the spell can affect humans or animals. This causes +10 damage, against which armor is no defense, and makes the target extremely thirsty.\n\n(Base 5, +2 Voice, +1 Part)"
+      "description": "Removes most of the water from any object, including plants (with a Herbam requisite), possibly making the object brittle and fragile. With a Corpus or Animal requisite, the spell can affect humans or animals. This causes +10 damage, against which armor is no defense, and makes the target extremely thirsty.\n\n(Base 5, +2 Voice, +1 Part)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 10,
+          "no_armour": true
+        }
+      ]
     },
     {
       "id": "spell_closing_the_earth_s_gate",
@@ -2860,7 +2867,18 @@
       "base_level": 10,
       "source": "DE",
       "page": "323",
-      "description": "Removes virtually all the fluid from the target's body, doing +15 damage, which armor does not protect against. The target must drink within a few minutes of being struck with this spell, or it dies. Casting requisites are Animal for beasts, and Corpus for humans.\n\n(Base 10, +2 Voice, +1 Part)"
+      "description": "Removes virtually all the fluid from the target's body, doing +15 damage, which armor does not protect against. The target must drink within a few minutes of being struck with this spell, or it dies. Casting requisites are Animal for beasts, and Corpus for humans.\n\n(Base 10, +2 Voice, +1 Part)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 15,
+          "no_armour": true
+        },
+        {
+          "kind": "condition",
+          "condition": "Curse of the Desert"
+        }
+      ]
     },
     {
       "id": "spell_calling_the_odious_drought",
@@ -11427,7 +11445,14 @@
       "base_level": 20,
       "source": "DE",
       "page": "346",
-      "description": "Chills a single target so that it takes +20 damage. If this is enough to kill, the target is frozen solid. Armor does not add to Soak against this spell.\n\n(Base 20, +2 Voice)"
+      "description": "Chills a single target so that it takes +20 damage. If this is enough to kill, the target is frozen solid. Armor does not add to Soak against this spell.\n\n(Base 20, +2 Voice)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 20,
+          "no_armour": true
+        }
+      ]
     },
     {
       "id": "spell_wizard_s_eclipse",

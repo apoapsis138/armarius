@@ -12,7 +12,7 @@ again.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from PySide6.QtWidgets import QPushButton
 
@@ -131,7 +131,30 @@ class Placer:
         return placed
 
     def buttons(self, spot: str) -> list[QPushButton]:
-        return [button for _, button in self.placed_buttons(spot)]
+        """Every button at `spot`, for a section that draws them in one row."""
+        return [button for _item, button in self.placed_buttons(spot)]
+
+    def split(self, spot: str) -> tuple[list[QPushButton], list[QPushButton]]:
+        """`spot`'s buttons as (beside the title, on a row of their own): the
+        second holds those whose action asks for it (MoreAction.own_row),
+        for section(buttons=..., own_row=...)."""
+        beside: list[QPushButton] = []
+        own: list[QPushButton] = []
+        for item, button in self.placed_buttons(spot):
+            (own if item.action in more.OWN_ROW else beside).append(button)
+        return beside, own
+
+    def choosing(self, section: str, chosen: Callable[[], int | None]) -> Placer:
+        """This Placer, its steps seeing `chosen()` as `section`'s chosen
+        row (Page.chosen_row) when they run."""
+        page = self.page
+        if page is None:
+            return self
+
+        def rows(asked: str) -> int | None:
+            return chosen() if asked == section else page.chosen_row(asked)
+
+        return replace(self, page=replace(page, rows=rows))
 
     def new_card(
         self,

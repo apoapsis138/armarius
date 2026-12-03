@@ -1763,7 +1763,7 @@ with the covenant's magi taking part.
 Your knight is riding in a tournament's melee tonight, and you can't see
 where the app keeps it. The sheet's sections keep their own Add, Edit and
 Delete and the Definitive Edition's actions, such as Take Harm on Health,
-Place Aging Points on Aging and Share Spell on Known Spells. What a
+Place Aging Points on Aging and Cast a Spell on Known Spells. What a
 supplement brings is found by what it is.
 
 1. **Done in a story?** Open the [Deeds chapter](help:tab-deeds) and look

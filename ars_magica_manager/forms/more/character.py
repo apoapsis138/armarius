@@ -73,7 +73,6 @@ from ..menu_steps import (
     character_traditions,
     lab_text_access,
     needs,
-    share_command,
     sheet_roll_step,
 )
 from .entry import MoreAction
@@ -116,7 +115,6 @@ from .rules import (
     reads_signs,
     rolls_from_sheet,
     rop_divine,
-    shares_spell,
     sings,
     sins,
     studies,
@@ -130,15 +128,6 @@ from .rules import (
 #: This area's actions, in the order More lists them.
 ENTRIES: tuple[MoreAction, ...] = (
     MoreAction(
-        "share_spell",
-        "s",
-        "Share Spell",
-        step=share_command,
-        refresh=changes("section-known-spells", tree=True),
-        places=((NodeKind.CHARACTER, "Known Spells"),),
-        in_section=shares_spell,
-    ),
-    MoreAction(
         "boost_spell",
         "b",
         "Boost a Spell",
@@ -146,6 +135,17 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=calculator(),
         places=((NodeKind.CHARACTER, "Known Spells"),),
         in_section=boosts_spell,
+    ),
+    MoreAction(
+        "cast_spell",
+        "c",
+        "Cast a Spell",
+        step=cast_spell_forms.step,
+        # The caster's Fatigue, and the target's wounds and Conditions.
+        refresh=changes(whole_page=True),
+        places=((NodeKind.CHARACTER, "Known Spells"),),
+        own_row=True,
+        on_record=casts_spell,
     ),
     MoreAction(
         "cast_ritual",
@@ -158,17 +158,8 @@ ENTRIES: tuple[MoreAction, ...] = (
             (NodeKind.CHARACTER, "Known Spells"),
             (NodeKind.LABORATORY, deeds.SEASON_WORK),
         ),
+        own_row=True,
         on_record=casts_ritual,
-    ),
-    MoreAction(
-        "cast_spell",
-        "c",
-        "Cast a Spell",
-        step=cast_spell_forms.step,
-        # The caster's Fatigue, and the target's wounds and Conditions.
-        refresh=changes(whole_page=True),
-        places=((NodeKind.CHARACTER, "Known Spells"),),
-        on_record=casts_spell,
     ),
     MoreAction(
         "give_silver",

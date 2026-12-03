@@ -308,6 +308,15 @@ def test_harm_without_armour_takes_the_whole_outfit_off_soak():
     assert with_armour - without == 7
 
 
+def test_harm_without_armour_gives_back_primitive_equipment_s_point():
+    knight = _wearer(_piece("armor_piece_mail_hauberk"), _piece("armor_piece_helm"))
+    knight.virtues_flaws = [VirtueFlawInstance("vf_primitive_equipment")]
+    _, with_armour, _ = harm.damage(knight, 0, random.Random(1))
+    _, without, _ = harm.damage(knight, 0, random.Random(1), armour=False)
+    # The outfit adds 7 - 1; leaving it out takes off those 6, not 7.
+    assert with_armour - without == 6
+
+
 def test_a_crossbows_damage_is_its_own():
     knight = _wearer(_weapon("weapon_heavy_arbalest"))
     totals = combat.combat_totals(knight, knight.inventory[0])

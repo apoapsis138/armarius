@@ -24,14 +24,9 @@ def _saga() -> tuple[Saga, Character]:
     return saga, magus
 
 
-def test_only_invented_spells_the_magus_knows_can_be_shared():
-    _, magus = _saga()
-    assert [s.name for s in spl.shareable_spells(magus)] == ["Spark of Wit"]
-
-
 def test_sharing_moves_the_spell_to_the_saga_and_keeps_every_link():
     saga, magus = _saga()
-    [spark] = spl.shareable_spells(magus)
+    spark = magus.invented_spells[0]
     spl.share_invented_spell(saga, magus, spark)
     assert [s.name for s in magus.invented_spells] == ["Half an Idea"]
     assert [s.name for s in saga.spells] == ["Spark of Wit"]
@@ -40,7 +35,6 @@ def test_sharing_moves_the_spell_to_the_saga_and_keeps_every_link():
     assert catalog.find_spell(saga, magus.spells_known[0].spell_id) is spark
     assert catalog.find_spell(saga, saga.books[0].spell_id) is spark
     assert spl.is_own(saga, spark)
-    assert spl.shareable_spells(magus) == []
 
 
 def test_the_shared_tick_shares_it_and_then_stays():

@@ -59,6 +59,7 @@ from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
 from . import travel
 from .page import Page
+from .spell_start import chosen_known_spell, start_spell
 
 TITLE = ritual_posts.RITUAL_ROLL
 #: Cast a Ritual's own help page.
@@ -103,6 +104,17 @@ def _aegis_first[P: tuple[Any, Spell]](pairs: list[P], aegis: bool) -> P | None:
     if aegis:
         return next((p for p in pairs if ritual_effects.is_aegis(p[1])), None)
     return pairs[0] if pairs else None
+
+
+def _start_known(
+    known: list[tuple[KnownSpell, Spell]], spell_id: str | None, aegis: bool
+) -> Spell | None:
+    """The Ritual `known` opens on: the first Aegis of the Hearth when
+    `aegis`, else `spell_id`'s or the first (spell_start)."""
+    if aegis:
+        first = _aegis_first(known, True)
+        return first[1] if first else None
+    return start_spell(known, spell_id)
 
 
 def casts_aegis(saga: Saga, magus: Character) -> bool:
@@ -202,22 +214,27 @@ def _named(spell: Spell) -> str:
 
 
 def _spell_fields(
-    saga: Saga, who: list[Character], fills: Any, aegis: bool
+    saga: Saga,
+    who: list[Character],
+    fills: Any,
+    spell_id: str | None,
+    aegis: bool,
 ) -> list[DialogField]:
-    """Each caster's Ritual and Casting Tablet choices, shown for them:
-    their first, or their first Aegis of the Hearth when `aegis`."""
+    """Each caster's Ritual and Casting Tablet choices, shown for them; the
+    first caster's Ritual starts on `spell_id` when they know it, and each
+    starts on their first Aegis of the Hearth when `aegis`."""
     spell_fields: list[DialogField] = []
     for magus in who:
         known = rituals.rituals_known(saga, magus)
         tablets = rituals.ritual_tablets(saga, magus)
-        first_known = _aegis_first(known, aegis)
+        start = _start_known(known, spell_id if magus is who[0] else None, aegis)
         first_tablet = _aegis_first(tablets, aegis)
         spell_fields += [
             DialogField(
                 spell_key(magus),
                 "Ritual",
                 "select",
-                first_known[1].id if first_known else None,
+                start.id if start else None,
                 options=[(_named(s), s.id) for _k, s in known],
                 hint="A Ritual they know.",
                 show_if=lambda values, magus_id=magus.id: (
@@ -340,12 +357,14 @@ def fields(
     caster: Character,
     *,
     vis_from: str = vis.CHARACTER,
+    spell_id: str | None = None,
     aegis_on: Covenant | None = None,
 ) -> list[DialogField]:
-    """The form, starting on `caster`, their first Ritual and `vis_from`.
-    At a Session only `caster` casts: the roll is theirs in the Chronicle.
-    `aegis_on` (Hermetic Works' Cast): the Aegis of the Hearth on that
-    covenant, cast by those who know one or have a tablet of it."""
+    """The form, starting on `caster`, `spell_id` (their first Ritual
+    unless they know it as one) and `vis_from`. At a Session only `caster`
+    casts: the roll is theirs in the Chronicle. `aegis_on` (Hermetic Works'
+    Cast): the Aegis of the Hearth on that covenant, cast by those who know
+    one or have a tablet of it."""
     aegis = aegis_on is not None
     protected = aegis_on.id if aegis_on else None
     who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
@@ -380,10 +399,10 @@ def fields(
     def known_shown(values: dict[str, Any]) -> bool:
         return not _from_tablet(values)
 
-    first = _aegis_first(rituals.rituals_known(saga, caster), aegis)
+    spell = _start_known(rituals.rituals_known(saga, caster), spell_id, aegis)
     form_vis, technique_vis = (
-        _split(caster, first[1], dict(vis.pool_of(saga, caster, vis_from)))
-        if first
+        _split(caster, spell, dict(vis.pool_of(saga, caster, vis_from)))
+        if spell is not None
         else (0, 0)
     )
     return [
@@ -403,7 +422,7 @@ def fields(
             options=list(CAST_FROM),
             fills=fills,
         ),
-        *_spell_fields(saga, who, fills, aegis),
+        *_spell_fields(saga, who, fills, spell_id, aegis),
         DialogField("aura", "Aura", "int", aura, hint="The covenant's, to start."),
         DialogField(
             "aura_realm",
@@ -842,14 +861,17 @@ def cast_form(
     caster: Character,
     *,
     vis_from: str = vis.CHARACTER,
+    spell_id: str | None = None,
     aegis_on: Covenant | None = None,
 ) -> Form:
-    """Cast a Ritual, starting on `caster`; `aegis_on`: the Aegis of the
-    Hearth on that covenant (fields)."""
+    """Cast a Ritual, starting on `caster` and `spell_id`; `aegis_on`: the
+    Aegis of the Hearth on that covenant (fields)."""
     return table_rolls.form(
         Form(
             TITLE,
-            lambda: fields(saga, caster, vis_from=vis_from, aegis_on=aegis_on),
+            lambda: fields(
+                saga, caster, vis_from=vis_from, spell_id=spell_id, aegis_on=aegis_on
+            ),
             lambda values: (
                 _cast_entered(saga, values)
                 if entering.chosen(values)
@@ -866,11 +888,11 @@ def cast_form(
 
 
 def step(page: Page) -> Command:
-    """More's step: the character on show casts, or the laboratory's
-    owner from its vis."""
+    """More's step: the character on show casts, starting on the Ritual
+    chosen in their Known Spells, or the laboratory's owner from its vis."""
     saga = page.saga
     if page.character is not None:
-        return cast_form(saga, page.character)
+        return cast_form(saga, page.character, spell_id=chosen_known_spell(page))
     lab = page.laboratory
     owner = saga.character(lab.owner_id) if lab is not None else None
     if owner is None:
