@@ -133,9 +133,9 @@ def test_a_neighbour_s_links_add_offers_a_neighbour_and_a_place() -> None:
     window.open_neighbour("mark")
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    page.codex.open_chapter("Standing")
+    page.codex.open_chapter("Overview")
     asked = answering(window, "Place", {"target_id": "drachenfels"})
-    click(section_buttons(page, "Links")["Add"])
+    click(section_buttons(page, "Links")["Add Link"])
     menu = asked[0]
     assert isinstance(menu, MenuDrop)
     assert {"Neighbour", "Place"} <= set(menu.entries())

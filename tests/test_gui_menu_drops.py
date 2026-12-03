@@ -175,8 +175,8 @@ def test_a_neighbours_links_add_drops_what_to_link_to() -> None:
     window = _window(everything_saga())
     window.open_neighbour("coven")
     page = _page(window)
-    page.codex.open_chapter("Standing")
-    asked = _drop(window, section_buttons(page, "Links")["Add"], "Creature")
+    page.codex.open_chapter("Overview")
+    asked = _drop(window, section_buttons(page, "Links")["Add Link"], "Creature")
     assert asked[1].windowTitle() == "Add a Link"
 
 
