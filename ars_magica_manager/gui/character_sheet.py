@@ -883,7 +883,7 @@ class CharacterSheet(QWidget):
     # The header
 
     def _portrait(self) -> Portrait:
-        """The portrait over the rail, the height of the whole header."""
+        """The portrait over the rail, the largest 4:5 its track holds."""
         self.portrait = Portrait(
             self.saga,
             self.character,

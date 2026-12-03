@@ -619,13 +619,18 @@ def magnitude(level: int) -> int:
     return max(1, -(-level // 5))
 
 
-def tablet_outcome(total: int, level: int, *, ritual: bool = False) -> TabletOutcome:
-    """What casting from a tablet does (the table replaces the usual one)."""
+def tablet_outcome(
+    total: int, level: int, *, ritual: bool = False, spell_level: int | None = None
+) -> TabletOutcome:
+    """What casting from a tablet does (the table replaces the usual one).
+    `level` is what the total must reach; far short, the Warping is the
+    spell's magnitude (`spell_level`, the same unless a Wizard's Vigil
+    shares it, DE pp. 263, 370)."""
     margin = total - level
     for floor, fatigue, warping in TABLET_BANDS:
         if margin >= floor:
             return TabletOutcome(True, fatigue, warping, long_term=ritual)
-    points = magnitude(level)
+    points = magnitude(level if spell_level is None else spell_level)
     return TabletOutcome(False, 5, points, twilight=points >= 2, long_term=ritual)
 
 

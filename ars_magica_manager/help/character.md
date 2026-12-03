@@ -31,9 +31,13 @@ two after asking. While the character is In Creation, the sheet is drawn
 on ruled drafting vellum, and **Worksheet** under the mode opens the
 Creation Worksheet, which walks through the creation steps.
 
-The frame over the rail, the height of the header, holds the character's
-portrait. Click it to choose a picture from anywhere on the computer.
-Click it again and a question offers **Choose Another** or **Remove**
+The frame over the rail holds the character's portrait. It is always the
+shape of a painted portrait, 4 wide to 5 high, as large as the rail and
+the header allow, on every page and in every theme, as a familiar's and
+a creature's frames are. A picture of another shape is cropped to fit: a
+tall one keeps its top, where the face usually is, and a wide one its
+middle. Click the frame to choose a picture from anywhere on the
+computer. Click it again and a question offers **Choose Another** or **Remove**
 (the frame then shows the symbol below). The app keeps a copy in the save
 folder's `portraits`
 folder, so moving or deleting the original doesn't lose it. A portrait
@@ -523,9 +527,10 @@ event. Two or more at once take a magus to the edge of Wizard's Twilight,
 which the app rolls straight away against the **Aura where it happened**.
 Left blank, that's the aura where the character lives. **Enter Twilight
 willingly** skips the roll to avoid it (DE p. 228). A botched spell gives a
-Warping Point for each zero on the botch dice (DE p. 227), so type them
-there as one event. The form also keeps the **Twilight Scars**, one a
-line, and [Resolve Twilight](help:resolve-twilight) applies what a
+Warping Point for each zero on the botch dice (DE p. 228). [Cast a
+Spell](help:cast-spell) adds them itself; for any other botched spell (a
+Ritual, or one cast in a fight), type them here as one event. The form
+also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
 When Winter is applied, the app makes the yearly aging roll. It adds the
@@ -776,6 +781,30 @@ at 21 to 30 short of the level, and the spell's magnitude in Warping Points
 further short. Two or more call for a Twilight check, which the result and
 the Diary note for the storyguide to run (DE p. 263).
 
+**Through a Wizard's Vigil.** Tick **Through a Wizard's Vigil** to cast
+the Ritual with other magi, and choose for each magus **Not in the
+Vigil**, **Takes part** or **Casts the Vigil**; **The caster
+casts the Vigil too** is the caster's own choice. A Vigil takes one magus,
+and one more for every five levels of the Ritual, the caster among them,
+and at least one of them casts Wizard's Vigil, a General spell set to a
+level on their Known Spells (DE p. 370). The line under the form gives the
+level the caster rolls against: the Ritual's level shared by the members,
+rounded up.
+
+**Cast** rolls each Vigil first, a Formulaic spell with its own Fatigue: a
+simple die when cast calmly, a stress die with botch dice when not. Each
+Vigil cast counts at its level less 10, and Mercurian Magic adds its
+Mastery in the Vigil and in the Ritual (DE p. 98). Only if they reach
+twice the Ritual's level is the Ritual rolled; otherwise no vis is spent.
+The Ritual has a botch die more for each member, even mastered and cast
+calmly, and a botch gives every member a Warping Point for each zero (DE
+p. 390). The caster pays the vis, halved by Mercurian Magic only when
+every member has it. Penetration stays against the full level. From a
+Casting Tablet, the caster botches when any Vigil does (DE p. 263). An
+Aegis cast through a Vigil takes the members as those who took part. The
+casting goes in every member's Diary. The form offers no Vigil while a
+Session is under way.
+
 **The Aegis of the Hearth.** Casting the Aegis also asks for the
 **Covenant** it protects, the caster's to start, and **Who takes part**
 besides the caster. Its picker opens on those of the **Covenant** chosen
@@ -850,8 +879,14 @@ against their Defence.
   errata p. 26). An aimed spell rolls Perception + Finesse + a stress die against
   their Defence + a stress die instead (DE p. 223).
 
-A botch is the storyguide's to tell. The Fatigue the caster spends is taken
-at once.
+A botched Casting Total gives the caster a Warping Point for each zero on
+the botch dice, taken at once, as the Fatigue they spend is (DE p. 228).
+Two or more points, or one for a Twilight Prone magus (DE p. 148), take
+them to the edge of Wizard's Twilight, which the app rolls straight away
+against the casting's aura, as **Gain Warping Points now** does; the
+Diary keeps the Warping and what came of it. A character with a Might
+score is immune. A botched aim gives no Warping (DE p. 122). What else a
+botch does is the storyguide's to tell.
 
 **Effects.** A Formulaic spell that gets through does what its effects say
 to a character target, as in a fight (see [Spell effects](help:spell-effects)):
