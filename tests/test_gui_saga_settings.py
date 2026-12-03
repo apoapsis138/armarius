@@ -96,6 +96,17 @@ def test_a_switch_saves_at_once_and_the_card_stays_in_the_inspector(app):
     assert isinstance(action, ToggleSwitch) and action.isChecked()
 
 
+def test_who_rolls_the_dice_is_a_three_way_choice_saved_by_the_host(app):
+    window = _open()
+    saga = window.saga
+    assert saga is not None
+    _cards(window)["who_rolls"].clicked()
+    assert "Every die entered" in _inspector_words(window)
+    answering(window, {"who_rolls": "every"})
+    window.page().codex.inspector.action.click()  # type: ignore[union-attr]
+    assert storage.load_saga(saga.id).who_rolls == "every"
+
+
 def test_a_choice_that_cant_be_used_is_a_status_not_a_dropdown(app):
     window = _open()
     refused = "Put the book in play to change it."

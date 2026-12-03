@@ -18,7 +18,7 @@ from gui_steps import answering, section_buttons
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import storage
+from ars_magica_manager import entered_dice, storage
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
@@ -34,7 +34,6 @@ from ars_magica_manager.models import (
     Saga,
     Ship,
 )
-from ars_magica_manager.rules import options
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -49,7 +48,7 @@ def _saga() -> Saga:
     """The sample saga with entered dice allowed, a ship, and a deep cover
     for its magus."""
     saga = _sample_saga_with_covenant()
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     saga.covenants[0].possessions.append(
         Possession(
             id="grauwal",

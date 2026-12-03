@@ -1704,7 +1704,7 @@ def next_blow(
     def apply(values: dict[str, Any]) -> Any:
         blow = blow_of(values)
         blind = values.get(fight_posts.VISIBILITY) == chronicle.BLIND
-        if not entering.chosen(values):
+        if not entering.chosen(saga, values):
             return strike(blow, dice, False, blind)
         return entering.entered(
             saga,
@@ -1934,11 +1934,8 @@ def next_round(
             *_stopped_at(saga, fight),
         )
 
-    if not entering.dice_fields(saga):
-        return Act(lambda: run(dice, False))
-
     def apply(values: dict[str, Any]) -> Any:
-        if not entering.chosen(values):
+        if not entering.chosen(saga, values):
             return run(dice, False)
         return entering.entered(
             saga,
@@ -1946,6 +1943,10 @@ def next_round(
             lambda s, r: _trial_round(s, _trial_fight(s, saga, fight), r),
             lambda source: run(source, True),
         )
+
+    # No choice to make: the app rolls, or every die is entered.
+    if not entering.dice_fields(saga):
+        return Act(lambda: apply({}))
 
     return Form(
         f"Next Round: {escape(fight.name)}",

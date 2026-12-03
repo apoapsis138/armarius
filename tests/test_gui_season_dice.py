@@ -18,7 +18,8 @@ from PySide6.QtWidgets import QApplication
 from test_season_dice import MARK, QUESTION, _magus_diary, _vis_saga
 
 from ars_magica_manager import storage
-from ars_magica_manager.entered_dice import ENTER
+from ars_magica_manager.entered_dice import APP_MARK, ENTER, EVERY_DIE
+from ars_magica_manager.forms.season_dice import APP_REST
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.window import MainWindow
@@ -47,4 +48,22 @@ def test_advance_season_asks_for_the_dice_and_plays_the_row_entered(app):
     assert saved.current_season == "Summer"
     assert saved.characters[0].arts["creo"].xp == art_xp(10) + 6
     assert MARK in _magus_diary(saved)
+    window.close()
+
+
+def test_under_every_die_entered_the_check_hands_the_rest_to_the_app(app):
+    saga = _vis_saga()
+    saga.who_rolls = EVERY_DIE
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.season_panel is not None
+    asked = answering(window, True, {APP_REST: True})
+    window.season_panel.click()
+    questions = [d.question for d in asked if isinstance(d, ConfirmDialog)]
+    assert QUESTION not in questions
+    tables = [d for d in asked if isinstance(d, FieldsDialog)]
+    assert tables and tables[0].windowTitle() == "The Season's Dice"
+    saved = storage.load_saga(saga.id)
+    assert saved.current_season == "Summer"
+    assert APP_MARK in _magus_diary(saved)
     window.close()

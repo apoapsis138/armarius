@@ -30,7 +30,6 @@ from .markup import escape
 from .models import Saga
 from .recorded_dice import DrawnDice
 from .rules import dice as dice_rules
-from .rules import options
 
 
 class NeedDie(Exception):
@@ -83,21 +82,54 @@ class EnteringDice(DrawnDice):
         self._given += 1
         return face
 
+    def unused(self) -> int:
+        """How many of the faces entered were never asked for."""
+        return len(self._faces) - self._given
+
 
 # -- a command whose dice may be entered --
+
+#: Who rolls the saga's dice (Saga.who_rolls): the app; the app or the
+#: person, chosen for each roll; or the person, every die.
+APP_ROLLS = "app"
+ALLOWED = "allowed"
+EVERY_DIE = "every"
+SETTINGS = [
+    ("The app rolls", APP_ROLLS),
+    ("Entered dice allowed", ALLOWED),
+    ("Every die entered", EVERY_DIE),
+]
+#: Why it can't be changed from a Remote seat (ADR 0014).
+HOST_ONLY = "Only the host changes who rolls the dice."
 
 #: The Dice choice: the app rolls, or the person enters the dice.
 ROLL = "roll"
 ENTER = "enter"
 
 
+def setting(saga: Saga) -> str:
+    """Who rolls the saga's dice (SETTINGS); the app for a value this
+    version doesn't know."""
+    found = saga.who_rolls
+    return found if found in (ALLOWED, EVERY_DIE) else APP_ROLLS
+
+
+def offered(saga: Saga) -> bool:
+    """Whether dice may be entered here: the saga allows it, and this is
+    no Remote seat, whose dice are the host's until a seat can send faces."""
+    return setting(saga) != APP_ROLLS and at_table.seat() is None
+
+
+def every(saga: Saga) -> bool:
+    """Whether every die is entered here: no Dice choice, always I'll
+    roll it."""
+    return offered(saga) and setting(saga) == EVERY_DIE
+
+
 def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
-    """The Dice choice, while the saga allows entered dice (none else),
-    and never at a Remote seat: its dice are the host's until a seat can
-    send faces."""
-    if not options.is_on(saga, options.ENTERED_DICE_ALLOWED):
-        return []
-    if at_table.seat() is not None:
+    """The Dice choice, while the saga allows entered dice and leaves the
+    choice to each roll (none else)."""
+    if not offered(saga) or every(saga):
         return []
     return [
         DialogField(
@@ -113,23 +145,36 @@ def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
     ]
 
 
-def chosen(values: dict[str, Any]) -> bool:
-    """Whether the form's Dice says I'll roll it."""
-    return values.get("dice") == ENTER
+def chosen(saga: Saga, values: dict[str, Any]) -> bool:
+    """Whether the person rolls this one: every die is entered, or the
+    form's Dice says I'll roll it."""
+    return every(saga) or (offered(saga) and values.get("dice") == ENTER)
+
+
+def enterer() -> str:
+    """Who enters dice on this copy: the player signed in, else the
+    storyguide."""
+    viewer = viewing.current()
+    return viewer.player.name if viewer.player is not None else "the storyguide"
 
 
 def mark() -> str:
     """The mark a line with an entered die ends with: who entered it."""
-    viewer = viewing.current()
-    who = viewer.player.name if viewer.player is not None else "the storyguide"
-    return f"(entered by {who})"
+    return f"(entered by {enterer()})"
 
 
-def marked(said: str, entered: bool) -> str:
-    """A dice line, marked with who entered its dice when they were."""
-    if not (said and entered):
+#: The mark of a die the app rolled under Every die entered (Advance
+#: Season's Let the app roll the rest this time).
+APP_MARK = "(rolled by the app)"
+
+
+def marked(said: str, entered: bool, *, by_app: bool = False) -> str:
+    """A dice line, marked with who entered its dice when they were, and
+    that the app rolled some when, under Every die entered, it did."""
+    if not said:
         return said
-    return f"{said} {mark()}"
+    marks = [*([mark()] if entered else []), *([APP_MARK] if by_app else [])]
+    return " ".join([said, *marks])
 
 
 class Gone(ValueError):

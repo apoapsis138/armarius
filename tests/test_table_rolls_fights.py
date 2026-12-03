@@ -14,6 +14,7 @@ import pytest
 from ars_magica_manager import (
     battle_muster,
     chronicle,
+    entered_dice,
     fight_morale,
     siege_actions,
     sieges,
@@ -337,7 +338,7 @@ def test_the_next_siege_event_at_the_table_posts_and_offers_entered_dice(
     host_rolls: Any,
 ) -> None:
     saga, siege = _siege()
-    saga.rule_options[options.ENTERED_DICE_ALLOWED] = True
+    saga.who_rolls = entered_dice.ALLOWED
     _held(siege)
     book = _begin(saga)
     host_rolls(5)
@@ -355,7 +356,7 @@ def test_the_next_siege_event_at_the_table_posts_and_offers_entered_dice(
 
 def test_the_next_siege_event_outside_a_session_still_offers_entered_dice() -> None:
     saga, siege = _siege()
-    saga.rule_options[options.ENTERED_DICE_ALLOWED] = True
+    saga.who_rolls = entered_dice.ALLOWED
 
     form = sieges.next_event(saga, siege)
     assert isinstance(form, Form)

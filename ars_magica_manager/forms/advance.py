@@ -555,14 +555,17 @@ def _dice(
     """While the saga allows entered dice (never at a Remote seat, nor in
     a downtime run), whether to enter any of the season's dice: on yes,
     the table of its rolls (season_dice), then the season played with
-    their faces."""
+    their faces. Under Every die entered there is no question: the table
+    straight away."""
 
     def then(dice: Callable[[], random.Random]) -> Any:
         return _discoveries(saga, answers, lost, backup, dice)
 
-    if isinstance(rng, Deferring) or not entered_dice.dice_fields(saga):
+    if isinstance(rng, Deferring) or not entered_dice.offered(saga):
         return then(rng)
     trial = season_dice.season_trial(saga, answers.secured, answers.gathered, lost)
+    if entered_dice.every(saga):
+        return season_dice.every_die(trial, then, rng)
     return season_dice.ask(trial, then, rng)
 
 

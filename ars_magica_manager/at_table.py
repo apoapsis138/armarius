@@ -60,7 +60,12 @@ class Table(Protocol):
     once its entry is in the Chronicle, else the reason it wasn't (refused,
     or couldn't be saved or sent)."""
 
-    def roll(self, request: chronicle.RollRequest) -> str | None: ...
+    def roll(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
+        """A Free roll; with `faces`, the faces a person entered for it, in
+        the order thrown (the host's alone)."""
+        ...
 
     def roll_dice(self, request: chronicle.DiceRequest) -> str | None: ...
 

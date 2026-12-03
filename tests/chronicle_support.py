@@ -53,7 +53,7 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
     line), a Strike, a Confidence spend, an
     outcome, a Message to the Table, Whispers each way, a Show to Ana and
     its withdrawal, a Scene set and ended, a fight, a Handout Shared with
-    Ana, and the end."""
+    Ana, who rolls the dice changed, and the end."""
     blind(saga, session, book)
     rolled = chronicle.RollRequest(character_id="aelfric", visibility=chronicle.PRIVATE)
     chronicle.free_roll(book, saga, session, rolled, by="ana", rng=Faces(3))
@@ -174,6 +174,8 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
         "to_names": ["Ana"],
     }
     book.add(chronicle.HANDOUT_SHARED, HOST, chronicle.chosen("ana"), shared)
+    setting = {"setting": "Every die entered"}
+    book.add(chronicle.WHO_ROLLS, HOST, chronicle.table(), setting)
     chronicle.end(saga, session, by=HOST)
 
 

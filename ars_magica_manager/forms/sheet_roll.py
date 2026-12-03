@@ -15,7 +15,8 @@ it (scene_aura), which the roller can change.
 
 Where the roll goes: to the table as this copy acts at it
 (host_table.here): the Chronicle open here on the host's own copy, or the
-host, from a Remote seat.
+host, from a Remote seat. Its die is entered as a Free roll's is
+(free_roll.rolled_here).
 
 Pattern: the core Form (a FieldsDialog builder), its apply making a
 Command (chronicle.RollRequest with a SheetRoll) for the host to carry out
@@ -25,8 +26,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import catalog, chronicle, host_table, scene_aura, table_rules
-from ..commands import Form, Refuse, notes
+from .. import catalog, chronicle, entered_dice, host_table, scene_aura, table_rules
+from ..commands import Form, Refuse
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
@@ -168,6 +169,7 @@ def roll_form(
                 table_rules.default_visibility(saga, session, who, character.id),
                 options=free_roll.visibility_options(saga, session, who),
             ),
+            *entered_dice.dice_fields(saga),
         ]
 
     def request_of(values: dict[str, Any]) -> chronicle.RollRequest:
@@ -193,9 +195,8 @@ def roll_form(
     def validate(values: dict[str, Any]) -> str | None:
         return chronicle.why_not_roll(saga, session, request_of(values), who)
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        refused = table.roll(request_of(values))
-        return notes(refused) if refused else []
+    def apply(values: dict[str, Any]) -> Any:
+        return free_roll.rolled_here(saga, values, request_of(values), table.roll)
 
     return Form(
         f"Roll: {escape(character.name)}",

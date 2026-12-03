@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from ars_magica_manager import deeds, vis
+from ars_magica_manager import deeds, entered_dice, vis
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.forms import cast_ritual, menu, more
 from ars_magica_manager.models import (
@@ -300,11 +300,10 @@ def _offered(saga: Saga, magus: Character) -> set[str]:
 
 def test_with_entered_dice_allowed_the_person_enters_the_ritual_s_dice():
     from ars_magica_manager.commands import Finished
-    from ars_magica_manager.rules import options
 
     saga, magus = _saga()
     assert "dice" not in _offered(saga, magus)  # not offered unless allowed
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     assert "dice" in _offered(saga, magus)
     outcome, asked = _entering(saga, magus, 9)
     assert asked == ["Terrena's The Stone Wall"]
@@ -341,10 +340,9 @@ def test_at_the_table_the_roll_goes_to_the_chronicle(monkeypatch: Any):
 
 def test_entered_dice_are_offered_while_a_session_is_under_way():
     from ars_magica_manager.models import Session
-    from ars_magica_manager.rules import options
 
     saga, magus = _saga()
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     saga.sessions = [Session("evening", under_way=True)]
     assert "dice" in _offered(saga, magus)
 

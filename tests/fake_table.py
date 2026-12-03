@@ -34,6 +34,7 @@ class FakeTable:
         #: The ids of the played Sessions read.
         self.read_played: list[str] = []
         self.rolled: list[chronicle.RollRequest] = []
+        self.faces: list[tuple[int, ...]] = []
         self.diced: list[chronicle.DiceRequest] = []
         self.spent: list[tuple[int, int]] = []
         self.answered: list[tuple[int, str, bool]] = []
@@ -74,8 +75,11 @@ class FakeTable:
         self.withdrawn.append(number)
         return self.refuse
 
-    def roll(self, request: chronicle.RollRequest) -> str | None:
+    def roll(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
         self.rolled.append(request)
+        self.faces.append(faces)
         return self.refuse
 
     def roll_dice(self, request: chronicle.DiceRequest) -> str | None:

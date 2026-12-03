@@ -20,7 +20,17 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from . import at_table, chronicle, references, scene_play, shows, table_rules
+from . import (
+    at_table,
+    chronicle,
+    entered_dice,
+    references,
+    scene_play,
+    shows,
+    table_rolls,
+    table_rules,
+)
+from .commands import Form
 from .models import Saga, Session
 
 PREFIX = "/"
@@ -43,12 +53,14 @@ class At:
 @dataclass(frozen=True)
 class Done:
     """What a line did: refused (the reason, said under the line, with
-    nothing sent), else sent, a new Speaking as chosen (`speaker`), or a
-    form for the front-end to open (`opens`: REQUEST, SHOW or SCENE)."""
+    nothing sent), else sent, a new Speaking as chosen (`speaker`), a
+    form for the front-end to open (`opens`: REQUEST, SHOW or SCENE), or a
+    step for it to run (`then`: a `/roll` whose die is to be entered)."""
 
     refused: str | None = None
     speaker: str | None = None
     opens: str | None = None
+    then: Form | None = None
 
 
 def anyone(_at: At) -> str | None:
@@ -353,14 +365,32 @@ def _rolled(at: At, rest: str) -> chronicle.RollRequest | chronicle.DiceRequest 
     return chronicle.why_not_roll(at.saga, at.session, request, at.who) or request
 
 
+#: Why other dice aren't rolled under Every die entered: only d10s are
+#: entered (entered_dice), and the app rolls nothing.
+OTHER_DICE_ENTERED = (
+    "Every die is entered in this saga: roll other dice at the table and "
+    "say what they showed."
+)
+
+
 def _roll(at: At, rest: str, links: tuple[references.Ref, ...]) -> Done:
+    """A Free roll or other dice, as `_rolled` reads the line. Under Every
+    die entered a Free roll asks for its die (`then`), and other dice are
+    refused; under Entered dice allowed a typed line is rolled by the app,
+    having no Dice choice to make."""
     found = _rolled(at, rest)
     if isinstance(found, str):
         return Done(found)
     if _named(rest, links):
         return Done("A roll can't link a record: say it to the Table instead.")
+    every = entered_dice.every(at.saga)
     if isinstance(found, chronicle.DiceRequest):
-        return Done(at.table.roll_dice(found))
+        return Done(OTHER_DICE_ENTERED if every else at.table.roll_dice(found))
+    if every:
+        asked = table_rolls.entered_roll(at.saga, found, at.table.roll)
+        if isinstance(asked, Form):
+            return Done(then=asked)
+        return Done(" ".join(asked) or None)
     return Done(at.table.roll(found))
 
 

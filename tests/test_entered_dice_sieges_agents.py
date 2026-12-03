@@ -29,11 +29,10 @@ from ars_magica_manager.models import (
     Session,
     Siege,
 )
-from ars_magica_manager.rules import options
 from ars_magica_manager.rules import siege as siege_rules
 from ars_magica_manager.rules.xp import ability_xp
 
-ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
+ALLOWED = entered_dice.ALLOWED
 
 
 class _Table:
@@ -60,7 +59,7 @@ class _Table:
 
 def _siege() -> tuple[Saga, Siege]:
     castle = Siege("S", miners=1, sapper=10, counter_sapper=0)
-    return Saga(id="s", name="S", sieges=[castle], rule_options=ALLOWED), castle
+    return Saga(id="s", name="S", sieges=[castle], who_rolls=ALLOWED), castle
 
 
 def test_a_mine_asks_for_its_dice_and_plays_the_faces_entered() -> None:
@@ -85,7 +84,7 @@ def test_a_siege_event_changes_nothing_until_its_last_die() -> None:
 
 def test_the_siege_offers_no_choice_when_the_app_rolls() -> None:
     saga, castle = _siege()
-    saga.rule_options = {}
+    saga.who_rolls = entered_dice.APP_ROLLS
     form = sieges.next_event(saga, castle)
     assert isinstance(form, Form)
     assert "dice" not in {f.key for f in form.fields()}
@@ -106,7 +105,7 @@ def _lord() -> Character:
 
 def test_impress_asks_for_its_die_and_impresses_on_the_face_entered() -> None:
     lord = _lord()
-    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    saga = Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
     step = agent_forms.impress(saga, lord, 1)
     assert isinstance(step, Form)
     table = _Table(4)
@@ -128,7 +127,7 @@ def test_impress_asks_nothing_when_the_app_rolls() -> None:
 
 def test_set_a_task_asks_for_the_persuasion_die() -> None:
     lord = _lord()
-    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    saga = Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
     values = {
         "ability": "Leadership",
         "task": "secret",
@@ -145,7 +144,7 @@ def test_set_a_task_asks_for_the_persuasion_die() -> None:
 
 def test_resolve_the_task_asks_for_the_agents_die() -> None:
     lord = _lord()
-    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    saga = Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
     values = {"total": 5, "band": "easy", "ease": 6, "risk": "none"}
     table = _Table(3, values=values)
     outcome = drive(agent_forms.resolve(saga, lord, 0), table)
@@ -182,7 +181,7 @@ def test_an_entered_dice_line_names_a_bracketed_player_safely() -> None:
 
 def test_impress_begun_before_a_session_posts_its_entered_die_marked() -> None:
     lord = _lord()
-    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    saga = Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
     step = agent_forms.impress(saga, lord, 1)
 
     def ask(question: Question) -> Any:
@@ -226,7 +225,7 @@ def _deleting(saga: Saga, removed: list[Any], value: Any, face: int) -> Any:
 def test_impress_keeps_to_its_agent_when_one_before_it_is_deleted() -> None:
     lord = _lord()
     lord.agents.append(Agent("Udo", status="free"))
-    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    saga = Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
     hartwig = lord.agents[1]
     step = agent_forms.impress(saga, lord, 1)
     drive(step, _deleting(saga, lord.agents, lord.agents[0], 4))
@@ -236,7 +235,7 @@ def test_impress_keeps_to_its_agent_when_one_before_it_is_deleted() -> None:
 
 def test_a_roll_whose_agent_is_gone_says_so_and_rolls_nothing() -> None:
     lord = _lord()
-    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    saga = Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
     step = agent_forms.impress(saga, lord, 1)
     outcome = drive(step, _deleting(saga, lord.agents, lord.agents[1], 4))
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)

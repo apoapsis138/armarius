@@ -17,7 +17,7 @@ from gui_steps import answering, section_buttons
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import storage
+from ars_magica_manager import entered_dice, storage
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
@@ -29,7 +29,6 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import options
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -55,7 +54,7 @@ def _window(on: str = "") -> tuple[MainWindow, Saga, CharacterSheet]:
     on the character `on` (the sample magus when blank)."""
     saga = _sample_saga_with_covenant()
     saga.characters.append(_witch())
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.show_character(on or saga.characters[0].id)

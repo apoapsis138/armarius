@@ -17,7 +17,7 @@ from gui_steps import answering, section_buttons
 from PySide6.QtWidgets import QApplication, QPushButton
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import devotion, storage
+from ars_magica_manager import devotion, entered_dice, storage
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
@@ -34,7 +34,6 @@ from ars_magica_manager.models import (
     Saga,
     Tribunal,
 )
-from ars_magica_manager.rules import options
 from ars_magica_manager.rules.xp import ability_xp
 
 SEVEN = {"face": "7"}
@@ -51,7 +50,7 @@ def _saga() -> Saga:
     """The sample saga with entered dice allowed, a schoolman to dispute
     with, and a polemic not yet out."""
     saga = _sample_saga_with_covenant()
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     hugh = Character(id="hugh", name="Hugh", type="companion")
     hugh.covenant_id = saga.characters[0].covenant_id
     hugh.characteristics = Characteristics(communication=2, perception=1)

@@ -89,7 +89,7 @@ def resolve(saga: Saga, rng: random.Random | None = None) -> list[rules.Outcome]
     worked: list[rules.Outcome] = []
     for plan in due_plans(saga):
         recorded = RecordingDice(rng)
-        before = chance.entered(rng)
+        before = chance.counted(rng)
         with chance.rolling(rng, _roll_label(saga, plan)):
             found = rules.outcomes(saga, [plan], recorded)
         said = chance.marked_since(
