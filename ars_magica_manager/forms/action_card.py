@@ -15,41 +15,62 @@ from typing import Any
 
 from .. import chronicle, fight_turns, fights
 from ..commands import Form, notes
+from ..form_spec import DialogField
 from ..markup import escape
 
 #: Hands a turn to the host; the reason it was refused, or None.
 Act = Callable[[fight_turns.ActCall], str | None]
 
 
-def _pairs(listed: object) -> list[tuple[str, str]]:
+def _pairs(listed: list[list[str]]) -> list[tuple[str, str]]:
     """A turn body's [label, value] lists as pairs."""
-    if not isinstance(listed, list):
-        return []
-    return [(str(item[0]), str(item[1])) for item in listed if len(item) == 2]
+    return [(label, value) for label, value in listed]
 
 
-def action_form(entry: chronicle.Entry, act: Act) -> Form:
+def action_form(entry: chronicle.Entry, act: Act, *, storyguide: bool = False) -> Form:
     """Turn `entry`'s action card: choose the action, its foe and any
-    spell or device, then Act."""
+    spell or device, then Act; the `storyguide` may also make it Blind."""
     body = entry.body
-    fight_id, unit_id = str(body["fight_id"]), str(body["unit_id"])
-    foes = _pairs(body.get("foes"))
+    fight_id, unit_id = body["fight_id"], body["unit_id"]
+    foes = _pairs(body["foes"])
+    target = body.get("target") or (foes[0][1] if foes else None)
 
     def apply(values: dict[str, Any]) -> list[str]:
-        call = fight_turns.ActCall(fight_id, unit_id, fights.blow_of(values))
+        call = fight_turns.ActCall(
+            fight_id,
+            unit_id,
+            fights.blow_of(values),
+            blind=storyguide and values.get("blind") is True,
+        )
         refused = act(call)
         return notes(refused) if refused else []
 
-    return Form(
-        f"{escape(str(body.get('unit') or ''))}'s turn",
-        lambda: fights.turn_fields(
-            [str(a) for a in body.get("actions", [])],
+    def fields() -> list[DialogField]:
+        found = fights.turn_fields(
+            body["actions"],
             foes,
-            foes[0][1] if foes else None,
-            _pairs(body.get("spells")),
-            _pairs(body.get("effects")),
+            target,
+            _pairs(body["spells"]),
+            _pairs(body["effects"]),
             battle=body.get("battle") is True,
-        ),
+            action_hint="",
+        )
+        if storyguide:
+            found.append(
+                DialogField(
+                    "blind",
+                    "Blind",
+                    "check",
+                    False,
+                    hint="Keep the blow for the storyguide alone: no player "
+                    "reads it in the Chronicle.",
+                )
+            )
+        return found
+
+    return Form(
+        f"{escape(body['unit'])}'s turn",
+        fields,
         apply,
         save_label="Act",
         help_id="fights",

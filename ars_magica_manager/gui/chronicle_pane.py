@@ -1469,14 +1469,15 @@ class ChroniclePane(QWidget):
             return
         if entry.kind in fight_turns.FOLLOWS:
             # The fight's turn on show is taken, or passed.
-            mark = self._turn_marks.pop(str(entry.body.get("fight_id") or ""), None)
+            mark = self._turn_marks.pop(entry.body["fight_id"], None)
             if mark is not None:
                 mark.setVisible(False)
         if not self._reads(entry):
             return
         if entry.number > self._drawn_to:
             # A Show just made is out; the cards it could amend aren't redrawn.
-            self._card(entry, chronicle.voided(book), set())
+            # A turn just told is its fight's live one.
+            self._card(entry, chronicle.voided(book), set(), {entry.number})
             self._drawn_to = entry.number
         if entry.kind in (chronicle.SCENE_SET, chronicle.SCENE_ENDED, chronicle.END):
             self._draw_now()
@@ -1519,9 +1520,10 @@ class ChroniclePane(QWidget):
             return
         self._clear_cards()
         struck, gone = chronicle.voided(book), shows.withdrawn(book)
+        turns = {e.number for e in fight_turns.live_turns(book.entries).values()}
         for entry in book.entries:
             if self._reads(entry):
-                self._card(entry, struck, gone)
+                self._card(entry, struck, gone, turns)
         self._drawn_to = book.entries[-1].number if book.entries else 0
         self._draw_now()
 
@@ -1656,10 +1658,15 @@ class ChroniclePane(QWidget):
         return next((p.name for p in saga.players if p.id == player), "")
 
     def _card(
-        self, entry: chronicle.Entry, struck: dict[int, str], gone: set[int]
+        self,
+        entry: chronicle.Entry,
+        struck: dict[int, str],
+        gone: set[int],
+        turns: set[int],
     ) -> None:
-        """Draw `entry`'s card; `struck` (the rolls struck) and `gone` (the
-        Shows withdrawn) are worked out once for all the cards drawn."""
+        """Draw `entry`'s card; `struck` (the rolls struck), `gone` (the
+        Shows withdrawn) and `turns` (the turns still to take) are worked
+        out once for all the cards drawn."""
         spec = chronicle.kind_of(entry)
         shown = spec.card if spec is not None else chronicle.NOTE
         if shown == chronicle.NO_CARD:
@@ -1712,11 +1719,11 @@ class ChroniclePane(QWidget):
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown == chronicle.TURN_CARD:
-            fight_id = str(entry.body.get("fight_id") or "")
-            act = (lambda: self.take_turn(entry)) if self._acts(entry) else None
+            acts = entry.number in turns and self._acts(entry)
+            act = (lambda: self.take_turn(entry)) if acts else None
             card, mark = turn_card(line, self.p, act)
             if mark is not None:
-                self._turn_marks[fight_id] = mark
+                self._turn_marks[entry.body["fight_id"]] = mark
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown == chronicle.MESSAGE_CARD and self.saga is not None:
@@ -1800,15 +1807,11 @@ class ChroniclePane(QWidget):
         return table_rules.why_not_lead(saga, session, self.who, "withdraws") is None
 
     def _acts(self, entry: chronicle.Entry) -> bool:
-        """Whether whoever sits here may take turn `entry` now: it is its
-        fight's latest, and they act for the unit or run the Session."""
-        book = self.book
-        if book is None or self.table is None:
+        """Whether whoever sits here may take turn `entry`, its fight's
+        live one: they act for the unit or run the Session."""
+        if self.table is None:
             return False
-        live = fight_turns.live_turns(book.entries)
-        if live.get(str(entry.body.get("fight_id") or "")) != entry.number:
-            return False
-        return entry.body.get("controller") == self.who or self._runs_the_session()
+        return entry.body["controller"] == self.who or self._runs_the_session()
 
     def take_turn(self, entry: chronicle.Entry) -> None:
         """Open turn `entry`'s action card; the turn is played at the host

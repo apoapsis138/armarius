@@ -695,6 +695,16 @@ def unseen(fight: Fight, seer: Unit, unit: Unit) -> bool:
     return not sees(fight, seer, unit)
 
 
+def foes_seen(saga: Saga, fight: Fight, seer: Unit) -> list[Unit]:
+    """The foes still standing that `seer` sees, in the fight's own order:
+    what its turn may strike."""
+    return [
+        u
+        for u in units(saga, fight).values()
+        if u.side != seer.side and not u.down() and sees(fight, seer, u)
+    ]
+
+
 def _shielded(saga: Saga, fight: Fight, fighter: Fighter) -> bool:
     """Whether the fighter has Magic Resistance at all, which keeps out an
     invisible weapon (DE pp. 221, 223): a magus always does, anyone else

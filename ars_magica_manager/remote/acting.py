@@ -63,20 +63,25 @@ def act_specs(
                 "target": text,
                 "spell": name,
                 "arts": text,
-                "level": Field(int, low=0, high=1000),
+                "level": Field(int, low=0, high=fight_turns.LEVEL_MOST),
                 "fatiguing": flag,
                 "standing_off": flag,
-                "horse_size": Field(int, low=-10, high=10),
+                "horse_size": Field(
+                    int, low=-fight_turns.HORSE_MOST, high=fight_turns.HORSE_MOST
+                ),
                 "saddle": text,
                 "effect": name,
                 "indirect": flag,
-                "aim_steps": Field(int, low=0, high=100),
+                "aim_steps": Field(int, low=0, high=fight_turns.AIM_MOST),
                 "arcane": text,
                 "named": flag,
                 "symbol": flag,
+                "blind": flag,
                 "requisite_technique": text,
                 "requisite_form": text,
-                "spell_damage": Field(int, low=0, high=1000, required=False),
+                "spell_damage": Field(
+                    int, low=0, high=fight_turns.DAMAGE_MOST, required=False
+                ),
             },
             table_verb(
                 saga_id,

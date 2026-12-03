@@ -196,6 +196,11 @@ Next Blow asks. **Act** on the card plays the turn on the host's
 computer, every die rolled there (the defence too), the same from a
 Remote seat or the host's own window. The blow posts, then the next
 turn. Only whoever acts for the turn, or the storyguide, may take it.
+The card starts on the foe Next Blow would choose; two foes the players
+don't know read as "a creature" and "a creature (2)". The storyguide's
+card also has **Blind**, which keeps the blow for the storyguide alone.
+If the turn was taken meanwhile, from another seat or Next Blow, **Act**
+says the turn has passed.
 
 **Invisible fighters.** The signs that betray one are, clearest first:
 

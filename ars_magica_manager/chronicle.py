@@ -1951,6 +1951,7 @@ class TurnBody(TypedDict):
     foes: list[list[str]]
     spells: list[list[str]]
     effects: list[list[str]]
+    target: NotRequired[str]
     battle: NotRequired[bool]
 
 

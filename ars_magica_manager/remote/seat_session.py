@@ -438,6 +438,9 @@ class SeatSession:
     def act(self, call: fight_turns.ActCall) -> str | None:
         """Ask the host to take the fight's turn `call` names; None once
         the blow is in the Chronicle, else the host's reason (as `roll`)."""
+        # The host refuses these without a reason: said here instead.
+        if (out := fight_turns.why_not_in_bounds(call.blow)) is not None:
+            return out
         try:
             self._loop.run(self._own(lambda c: c.act(call)), timeout=ROLL_WAIT)
         except ActRefused as refused:

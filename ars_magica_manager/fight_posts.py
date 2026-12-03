@@ -205,12 +205,9 @@ def _turn(
     controller = table_rules.acts_for(saga, session, fight, who.id)
     theirs = controller == table_rules.storyguide_of(session, saga)
     said = {} if theirs else hidden
-    every = rules.units(saga, fight).values()
-    foes = [
-        [_said(u.name, said, sentence=False), u.id]
-        for u in every
-        if u.side != who.side and not u.down() and rules.sees(fight, who, u)
-    ]
+    seen = rules.foes_seen(saga, fight, who)
+    names = _apart([_said(u.name, said, sentence=False) for u in seen])
+    foes = [[name, u.id] for name, u in zip(names, seen, strict=True)]
     character = who.vanguard.character
     body: dict[str, Any] = {
         "fight_id": fight.id,
@@ -224,10 +221,24 @@ def _turn(
         "spells": [list(s) for s in rules.spells_of(saga, character)],
         "effects": [list(e) for e in rules.device_effects(saga, character)],
     }
+    default = rules.default_target(saga, fight, who)
+    if default is not None and default.id in {u.id for u in seen}:
+        body["target"] = default.id
     if rules.in_battle(fight):
         body["battle"] = True
     audience = chronicle.storyguide_only() if theirs else chronicle.chosen(controller)
     return audience, body
+
+
+def _apart(names: list[str]) -> list[str]:
+    """`names` told apart: a name met again ("a creature", where the
+    players know neither) is numbered from its second ("a creature (2)")."""
+    met: dict[str, int] = {}
+    found: list[str] = []
+    for name in names:
+        met[name] = met.get(name, 0) + 1
+        found.append(name if met[name] == 1 else f"{name} ({met[name]})")
+    return found
 
 
 def _order(saga: Saga, fight: Fight) -> list[str]:

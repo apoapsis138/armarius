@@ -20,7 +20,7 @@ def _entry(
     )
 
 
-def _turn(number: int = 5, fight_id: str = "f1") -> chronicle.Entry:
+def _turn(number: int = 5, fight_id: str = "f1", **more: Any) -> chronicle.Entry:
     return _entry(
         number,
         chronicle.TURN,
@@ -34,16 +34,22 @@ def _turn(number: int = 5, fight_id: str = "f1") -> chronicle.Entry:
         foes=[["Grey Wolf", "c-wolf"], ["a creature", "c-x"]],
         spells=[["Pilum of Fire", "Pilum of Fire"]],
         effects=[],
+        **more,
     )
+
+
+def _numbers(live: dict[str, chronicle.Entry]) -> dict[str, int]:
+    return {fight_id: e.number for fight_id, e in live.items()}
 
 
 def test_the_latest_turn_of_a_fight_is_live_until_something_follows_it() -> None:
     begun = _entry(1, chronicle.FIGHT_BEGUN)
     other = _turn(4, "f2")
-    assert fight_turns.live_turns([begun, _turn(2)]) == {"f1": 2}
-    assert fight_turns.live_turns([begun, _turn(2), _entry(3, chronicle.BLOW)]) == {}
-    assert fight_turns.live_turns([_turn(2), _turn(3), other]) == {"f1": 3, "f2": 4}
-    assert fight_turns.live_turns([_turn(2), _entry(3, chronicle.FIGHT_ENDED)]) == {}
+    live = fight_turns.live_turns
+    assert _numbers(live([begun, _turn(2)])) == {"f1": 2}
+    assert live([begun, _turn(2), _entry(3, chronicle.BLOW)]) == {}
+    assert _numbers(live([_turn(2), _turn(3), other])) == {"f1": 3, "f2": 4}
+    assert live([_turn(2), _entry(3, chronicle.FIGHT_ENDED)]) == {}
 
 
 def test_the_card_offers_what_the_turn_names() -> None:
@@ -58,6 +64,31 @@ def test_the_card_offers_what_the_turn_names() -> None:
     assert ("Pilum of Fire", "Pilum of Fire") in fields["spell"].options
     assert "effect" not in fields  # no device, so not asked
     assert "Aelfric" in form.title
+    # The card has no inspector, so its hint names none.
+    assert "inspector" not in fields["action"].hint
+    # Only the storyguide is asked who sees the blow.
+    assert "blind" not in fields
+
+
+def test_the_card_starts_on_the_turns_own_target() -> None:
+    form = action_card.action_form(_turn(target="c-x"), lambda _call: None)
+    fields = {f.key: f for f in form.fields()}
+
+    assert fields["target"].value == "c-x"
+
+
+def test_the_storyguide_may_strike_blind_from_the_card() -> None:
+    sent: list[fight_turns.ActCall] = []
+
+    def act(call: fight_turns.ActCall) -> str | None:
+        sent.append(call)
+        return None
+
+    form = action_card.action_form(_turn(), act, storyguide=True)
+    assert "blind" in {f.key for f in form.fields()}
+    form.apply({"action": rules.ATTACK, "target": "c-wolf", "blind": True})
+
+    assert sent[0].blind
 
 
 def test_acting_sends_the_turn_and_shows_a_refusal() -> None:

@@ -297,6 +297,24 @@ async def test_a_turn_is_refused_anyone_else_at_the_host_or_a_seat(
     assert bea.act(call) == table_rules.NOT_YOUR_TURN
 
 
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_number_out_of_bounds_says_why_at_the_host_or_a_seat(
+    hosted: Table, where: str
+) -> None:
+    """Not "the host can't be reached": a seat hears what is wrong."""
+    fight = _fight_at(hosted)
+    table, seat = await _table(hosted, where)
+    blow = rules.Blow(rules.CAST, "c-wolf", spell=rules.SPONTANEOUS, damage=500)
+    try:
+        refused = await asyncio.to_thread(
+            table.act, fight_turns.ActCall(fight.id, "c-aelfric", blow)
+        )
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+    assert refused is not None and "Damage" in refused
+
+
 def test_a_host_table_given_no_copier_makes_no_show() -> None:
     hosted = Table()
     session = hosted.saga.sessions[0]

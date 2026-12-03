@@ -997,6 +997,7 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     who = rules.actor(saga, fight) if fight.round else None
     every = rules.units(saga, fight)
     side = who.side if who is not None else 0
+    # Every foe standing, the unseen too: the storyguide may Locate any.
     enemies = [u for u in every.values() if u.side != side and not u.down()]
     default = rules.default_target(saga, fight, who) if who is not None else None
     character = who.vanguard.character if who is not None else None
@@ -1018,6 +1019,7 @@ def turn_fields(
     effects: Sequence[tuple[str, str]],
     *,
     battle: bool = False,
+    action_hint: str = "The inspector below says what it does and what it rolls.",
 ) -> list[DialogField]:
     """What a turn asks, from what the unit may do: the action, the foe
     (`foes`: name and id) it is against, and what a spell or a device
@@ -1029,7 +1031,7 @@ def turn_fields(
             "select",
             rules.ATTACK,
             options=pairs(list(actions)),
-            hint="The inspector below says what it does and what it rolls.",
+            hint=action_hint,
         ),
         DialogField(
             "target",

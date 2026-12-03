@@ -4,6 +4,7 @@ posts the blow, then the next turn."""
 
 from __future__ import annotations
 
+import copy
 import random
 
 import pytest
@@ -67,9 +68,10 @@ def _act(
     by: str = "ana",
     unit: str = "c-aelfric",
     saved: list[Saga] | None = None,
+    blind: bool = False,
 ) -> chronicle.Entry:
     book = chronicle.read(saga, session)
-    call = fight_turns.ActCall(saga.fights[0].id, unit, blow)
+    call = fight_turns.ActCall(saga.fights[0].id, unit, blow, blind=blind)
     return fight_turns.act(
         book,
         saga,
@@ -140,6 +142,11 @@ def test_a_turn_that_has_passed_cant_be_taken() -> None:
         rules.Blow(rules.DEVICE, "wyrm-1", effect="d|e"),
         rules.Blow(rules.CHARGE, "wyrm-1", saddle="a throne"),
         rules.Blow(rules.CAST, "wyrm-1", spell=rules.SPONTANEOUS, arcane="a hair"),
+        rules.Blow(rules.CAST, "wyrm-1", spell=rules.SPONTANEOUS, level=1001),
+        rules.Blow(rules.CAST, "wyrm-1", spell=rules.SPONTANEOUS, damage=101),
+        rules.Blow(rules.CAST, "wyrm-1", spell=rules.SPONTANEOUS, damage=-1),
+        rules.Blow(rules.CHARGE, "wyrm-1", horse_size=11),
+        rules.Blow(rules.DEVICE, "wyrm-1", aim_steps=101),
     ],
 )
 def test_a_blow_the_turn_doesnt_offer_is_refused(blow: rules.Blow) -> None:
@@ -168,6 +175,82 @@ def test_a_spontaneous_spell_is_cast_from_the_card() -> None:
     _act(saga, session, blow)
 
     assert _entries(saga, session)[-2].kind == chronicle.BLOW
+
+
+@pytest.mark.parametrize(
+    "blow",
+    [
+        rules.Blow(rules.ATTACK, "wyrm-1"),
+        rules.Blow(
+            rules.CAST,
+            "wyrm-1",
+            spell=rules.SPONTANEOUS,
+            arts="Creo Ignem",
+            level=5,
+            damage=10,
+            fatiguing=True,
+            arcane="Hours or days",
+            casting_requisites=("Rego", "Corpus"),
+            named=True,
+            symbol=True,
+        ),
+        rules.Blow(rules.CHARGE, "wyrm-1", horse_size=2, saddle="cantled"),
+        rules.Blow(rules.DEVICE, "wyrm-1", effect="d|e", aim_steps=3, indirect=True),
+    ],
+)
+def test_a_turn_crosses_to_the_host_whole(blow: rules.Blow) -> None:
+    """What a seat sends is read back as the same turn: no choice lost."""
+    call = fight_turns.ActCall("f1", "aelfric", blow, blind=True)
+
+    assert fight_turns.call_of(fight_turns.body_of(call)) == call
+
+
+def test_a_turn_already_taken_from_another_copy_of_the_saga_is_refused() -> None:
+    """A seat took the turn while the host's window held its saga: the
+    Chronicle, which both share, says the turn has passed."""
+    saga, session, _book = begun()
+    _fight(saga, session)
+    stale = copy.deepcopy(saga)
+    stale_session = next(s for s in stale.sessions if s.id == session.id)
+    _act(saga, session, rules.Blow(rules.ATTACK, "wyrm-1"))
+
+    with pytest.raises(ValueError, match="That turn has passed"):
+        _act(stale, stale_session, rules.Blow(rules.ATTACK, "wyrm-1"))
+
+
+def test_a_blow_struck_but_not_posted_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, session, _book = begun()
+    _fight(saga, session)
+    saved: list[Saga] = []
+
+    def locked(*_args: object, **_kwargs: object) -> chronicle.Entry:
+        raise OSError("locked")
+
+    monkeypatch.setattr(chronicle.Chronicle, "add", locked)
+    with pytest.raises(ValueError, match="was struck"):
+        _act(saga, session, rules.Blow(rules.ATTACK, "wyrm-1"), saved=saved)
+    assert saved == [saga]
+
+
+def test_the_storyguide_strikes_a_blind_blow_from_the_card() -> None:
+    saga, session, _book = begun()
+    _fight(saga, session)
+
+    _act(saga, session, rules.Blow(rules.ATTACK, "wyrm-1"), by=HOST, blind=True)
+
+    blow = _entries(saga, session)[-2]
+    assert blow.kind == chronicle.BLOW
+    assert blow.audience == chronicle.storyguide_only()
+
+
+def test_a_player_strikes_no_blind_blow() -> None:
+    saga, session, _book = begun()
+    _fight(saga, session)
+
+    with pytest.raises(ValueError, match="storyguide"):
+        _act(saga, session, rules.Blow(rules.ATTACK, "wyrm-1"), blind=True)
 
 
 def test_a_fight_over_takes_no_turn() -> None:

@@ -22,21 +22,30 @@ from typing import Any
 from . import chronicle, fight_posts, fights, table_rules
 from .arts import FORMS, TECHNIQUES
 from .models import Fight, Saga, Session
-from .recorded_dice import RecordingDice
+from .recorded_dice import recording
 from .rules import fight as rules
 from .rules import penetration
 
 #: The saddles a charge's target may sit in ("": an ordinary one).
 SADDLES = ("", "cantled", "no stirrups")
+#: The most each number of a turn may be (a seat's `act` checks the same).
+LEVEL_MOST = 1000
+DAMAGE_MOST = 100
+HORSE_MOST = 10
+AIM_MOST = 100
+#: A turn the Chronicle no longer holds open.
+PASSED = "That turn has passed."
 
 
 @dataclass(frozen=True)
 class ActCall:
-    """A turn taken: the fight, the unit whose turn it is, and the blow."""
+    """A turn taken: the fight, the unit whose turn it is, and the blow;
+    `blind`: the storyguide's alone (only the storyguide may)."""
 
     fight_id: str
     unit_id: str
     blow: rules.Blow
+    blind: bool = False
 
 
 #: What follows a turn in its fight, so the turn has been taken or passed.
@@ -48,16 +57,15 @@ FOLLOWS = (
 )
 
 
-def live_turns(entries: Iterable[chronicle.Entry]) -> dict[str, int]:
-    """Each fight's turn still to be taken, by the fight's id: the number
-    of its latest turn entry, when nothing of that fight follows it."""
-    live: dict[str, int] = {}
+def live_turns(entries: Iterable[chronicle.Entry]) -> dict[str, chronicle.Entry]:
+    """Each fight's turn still to be taken, by the fight's id: its latest
+    turn entry, when nothing of that fight follows it."""
+    live: dict[str, chronicle.Entry] = {}
     for entry in entries:
-        fight_id = str(entry.body.get("fight_id") or "")
         if entry.kind == chronicle.TURN:
-            live[fight_id] = entry.number
+            live[entry.body["fight_id"]] = entry
         elif entry.kind in FOLLOWS:
-            live.pop(fight_id, None)
+            live.pop(entry.body["fight_id"], None)
     return live
 
 
@@ -82,6 +90,7 @@ def body_of(call: ActCall) -> dict[str, Any]:
         "arcane": blow.arcane,
         "named": blow.named,
         "symbol": blow.symbol,
+        "blind": call.blind,
     }
     techniques = [a for a in blow.casting_requisites if a in TECHNIQUES]
     forms = [a for a in blow.casting_requisites if a in FORMS]
@@ -95,7 +104,10 @@ def body_of(call: ActCall) -> dict[str, Any]:
 def call_of(body: dict[str, Any]) -> ActCall:
     """The turn a seat's `act` takes (its fields already checked)."""
     return ActCall(
-        str(body["fight_id"]), str(body["unit_id"]), fights.blow_of(dict(body))
+        str(body["fight_id"]),
+        str(body["unit_id"]),
+        fights.blow_of(dict(body)),
+        blind=body["blind"] is True,
     )
 
 
@@ -120,24 +132,50 @@ def act(
     if fight.over:
         raise ValueError(f"That fight is over: {fight.over}")
     who = rules.actor(saga, fight)
-    if who is None or who.id != call.unit_id:
-        raise ValueError("That turn has passed.")
-    refused = table_rules.why_not_take_turn(saga, session, fight, who.id, by)
-    if refused is None:
-        refused = why_not_blow(saga, fight, who, call.blow)
-    if refused is not None:
+    # The Chronicle is shared by the host's window and its seats, whose
+    # sagas may lag: a turn it no longer holds open was taken elsewhere.
+    book.refresh()
+    if who is None or who.id != call.unit_id or not _open(book, call):
+        raise ValueError(PASSED)
+    if (refused := _why_not(saga, session, fight, who, call, by)) is not None:
         raise ValueError(refused)
     seen = fight_posts.before(saga, fight)
-    recorded = RecordingDice(rng or random.Random())
+    recorded = recording(rng)
     played = rules.play(saga, fight, call.blow, recorded)
     fights.keep_dice(fight, played, recorded.said)
     fights.record_ending(saga, fight)
     save(saga)
     struck = fight_posts.Struck(played, recorded.dice, seen)
-    last = fight_posts.write(book, saga, session, fight, [struck], began=False, by=by)
-    if last is None:  # never: the blow itself is written
-        raise ValueError("The blow wasn't written.")
+    try:
+        last = fight_posts.write(
+            book, saga, session, fight, [struck], began=False, by=by, blind=call.blind
+        )
+    except OSError:
+        raise ValueError(
+            "The blow was struck and saved, but the Chronicle couldn't be "
+            "written: the storyguide can carry on with Next Blow."
+        ) from None
+    assert last is not None  # the blow itself is always written
     return last
+
+
+def _why_not(
+    saga: Saga, session: Session, fight: Fight, who: rules.Unit, call: ActCall, by: str
+) -> str | None:
+    """Why `by` may not take `who`'s turn as `call` says, or None."""
+    if (
+        out := table_rules.why_not_take_turn(saga, session, fight, who.id, by)
+    ) is not None:
+        return out
+    if call.blind and by != table_rules.storyguide_of(session, saga):
+        return "Only the storyguide strikes a Blind blow."
+    return why_not_blow(saga, fight, who, call.blow)
+
+
+def _open(book: chronicle.Chronicle, call: ActCall) -> bool:
+    """Whether `book` still holds `call`'s turn open."""
+    turn = live_turns(book.entries).get(call.fight_id)
+    return turn is not None and turn.body["unit_id"] == call.unit_id
 
 
 def why_not_blow(
@@ -146,13 +184,11 @@ def why_not_blow(
     """Why `who` may not strike `blow` on this turn, or None: only an
     action open to it, against a foe it sees still standing, with its own
     spells and devices, and the choices Next Blow offers."""
+    if (out := why_not_in_bounds(blow)) is not None:
+        return out
     if blow.action not in rules.actions_for(saga, fight, who):
         return f"{who.name} can't {blow.action} now."
-    foes = {
-        u.id
-        for u in rules.units(saga, fight).values()
-        if u.side != who.side and not u.down() and rules.sees(fight, who, u)
-    }
+    foes = {u.id for u in rules.foes_seen(saga, fight, who)}
     if blow.target and blow.target not in foes:
         return "Choose a foe this turn can see."
     character = who.vanguard.character
@@ -172,4 +208,18 @@ def why_not_blow(
         return "Choose an Arcane Connection from the list."
     if any(a not in TECHNIQUES and a not in FORMS for a in blow.casting_requisites):
         return "Choose casting requisites from the Arts."
+    return None
+
+
+def why_not_in_bounds(blow: rules.Blow) -> str | None:
+    """Why a number of `blow` is out of what a turn may send, or None (a
+    seat checks this before sending, so it hears why, not a refusal)."""
+    if not 0 <= blow.level <= LEVEL_MOST:
+        return f"A spell's level is 0 to {LEVEL_MOST}."
+    if blow.damage is not None and not 0 <= blow.damage <= DAMAGE_MOST:
+        return f"A spell's Damage is 0 to {DAMAGE_MOST}, or blank."
+    if not -HORSE_MOST <= blow.horse_size <= HORSE_MOST:
+        return f"A horse's Size is -{HORSE_MOST} to {HORSE_MOST}."
+    if not 0 <= blow.aim_steps <= AIM_MOST:
+        return f"Aiming takes 0 to {AIM_MOST} steps."
     return None

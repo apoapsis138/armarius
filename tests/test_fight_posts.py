@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -401,6 +402,25 @@ def test_the_next_turn_posts_for_the_player_who_acts_for_it() -> None:
     assert rules.ATTACK in turn.body["actions"]
     assert turn.audience == chronicle.chosen("ana")
     assert chronicle.for_whom(turn, session, saga) == {"ana"}
+    # The card's first choice is Next Blow's: here, whoever struck last.
+    assert turn.body["target"] == "wyrm-1"
+
+
+def test_two_foes_the_player_doesnt_know_read_apart_on_the_card() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    wyrms = fight.sides[1].combatants
+    wyrms[0].init = -40  # Aelfric acts first
+    wyrms.append(replace(wyrms[0], id="wyrm-2", init=-50))
+
+    _round(saga, fight)
+
+    turn = _everything(saga, session)[-1]
+    assert turn.body["foes"] == [
+        ["a creature", "wyrm-1"],
+        ["a creature (2)", "wyrm-2"],
+    ]
 
 
 def test_a_storyguides_turn_is_theirs_alone() -> None:
