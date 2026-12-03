@@ -229,6 +229,38 @@ def test_a_story_s_first_cards_show_without_scrolling_on_a_laptop(
     window.close()
 
 
+def test_a_lord_s_overview_fits_a_laptop_without_scrolling_sideways(
+    app: QApplication,
+) -> None:
+    """A lord with arms, a link and a long Fief opens on its Overview with
+    nothing scrolling sideways: the Fief's facts go three across above the
+    Summary, which is under them."""
+    saga = _saga()
+    gottfried = saga.neighbour("gottfried")
+    assert gottfried is not None
+    gottfried.links.append(Link("neighbours", "soest", "His market town"))
+    gottfried.arms = {"field": "Gules", "charge": "Crown", "count": 3}
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(*LAPTOP)
+    window.show()
+    window.open_neighbour("gottfried")
+    overview = _wait_for(lambda: _story_overview(window), "the lord's Overview")
+    area = _scroll_area(overview)
+    assert not area.horizontalScrollBar().isVisible()
+    assert overview.width() <= area.viewport().width()
+    assert _columns_of_card_titled(overview, "Seat") == 3
+    fief, summary = (
+        next(w for w in overview.findChildren(QLabel) if w.text() == title)
+        for title in ("Fief", "Summary")
+    )
+    assert (
+        fief.mapTo(overview, fief.rect().topLeft()).y()
+        < summary.mapTo(overview, summary.rect().topLeft()).y()
+    )
+    window.close()
+
+
 def _card_titled(inner: QWidget, name: str) -> QWidget:
     label = next(w for w in inner.findChildren(QLabel) if w.text() == name)
     card = label.parentWidget()

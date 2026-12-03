@@ -154,6 +154,7 @@ def test_the_desktop_lists_neighbours_and_opens_one():
     assert gottfried is not None
     page = NeighbourPage(saga, gottfried, PALETTES[0])
     assert page.chapters() == [
+        "Overview",
         "Fief",
         "Manors",
         "Marriages",

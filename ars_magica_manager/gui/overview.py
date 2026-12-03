@@ -1,11 +1,13 @@
 """A record's Overview chapter on the desktop: what overviews.py works out
-for it, drawn. The Summary (and the latest chapter under it) beside the
-box of facts, stacking with the box on top when the chapter is narrow;
-then each row of cards, three across (two when narrow), a click choosing
-a card's Link for the row's Add Link, Edit, Delete and Open (the
-record's Links verbs, section_verbs) and showing it in the Inspector, a
-double-click opening its record; then the record's Favours, when the
-Overview draws them, and the hint lines.
+for it, drawn. The Summary (with the latest chapter, then its Arms, under
+it) beside the box of facts, stacking with the box on top when the
+chapter is narrow; then each row of cards, three across (two when
+narrow), a click choosing a card's Link for the row's Add Link, Edit,
+Delete and Open (the record's Links verbs, section_verbs) and showing it
+in the Inspector, a double-click opening its record; the rows of records
+pointing back at it (Linked from, In stories) have no verbs, and a click
+opens the card's record; then the record's Favours, when the Overview
+draws them, and the hint lines.
 
 Pattern: Composite, as every chapter is: sections of widgets in the
 Codex; the chapter never asks what kind of record it shows. The verbs
@@ -24,7 +26,7 @@ from PySide6.QtWidgets import QBoxLayout, QGridLayout, QVBoxLayout, QWidget
 
 from .. import artwork, overviews
 from ..commands import SectionOps
-from ..forms import go_to as go_to_forms
+from ..forms import go_to
 from ..forms import world as world_forms
 from ..models import Neighbour, Saga
 from .character_sheet import favours_section
@@ -39,7 +41,8 @@ from .editing import (
     verb_buttons,
 )
 from .figures import fact_grid, prose
-from .pages import card_title, symbol_label
+from .heraldry import arms_section
+from .pages import card_title, story_card, symbol_label
 from .style.pieces import CARDS_ACROSS, PAGE_MARGIN
 from .style.tokens import HINT, VALUE, M, S
 from .themes import Palette
@@ -64,24 +67,30 @@ class RecordCard(ClickableCard):
         card_title(
             self, card.name, kind, p, symbol_label(artwork.icon(card.concept), p)
         )
-        if card.note:
-            note = text(card.note, p["foreground"], serif(HINT), wrap=True)
-            note.setTextFormat(Qt.TextFormat.PlainText)
-            self.column.addWidget(note)
+        _add_note(self, card.note, p)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         event.accept()
         self.opened()
 
 
+def _add_note(frame: ClickableCard, note: str, p: Palette) -> None:
+    """The note on a card's Link, under the card's title; none without."""
+    if note:
+        line = text(note, p["foreground"], serif(HINT), wrap=True)
+        line.setTextFormat(Qt.TextFormat.PlainText)
+        frame.column.addWidget(line)
+
+
 class _Overview(QWidget):
     """The chapter's body, laid out anew when it crosses NARROW_BELOW."""
 
     def __init__(
-        self, box: QBoxLayout, facts: QWidget, grids: list[QGridLayout]
+        self, box: QBoxLayout, facts: QWidget | None, grids: list[QGridLayout]
     ) -> None:
-        """`box` holds the facts box and the Summary; `facts` is the box's
-        fact grid; `grids` hold the rows' cards."""
+        """`box` holds the facts box (if any) and the Summary; `facts` is
+        the box's fact grid (None with no box); `grids` hold the rows'
+        cards."""
         super().__init__()
         self.box, self.facts, self.grids = box, facts, grids
         self.narrow: bool | None = None
@@ -98,7 +107,7 @@ class _Overview(QWidget):
         )
         # The facts one under another beside the Summary; across the
         # chapter above it.
-        facts = self.facts.layout()
+        facts = self.facts.layout() if self.facts is not None else None
         if isinstance(facts, QGridLayout):
             _reflow(facts, FACTS_ACROSS if narrow else 1)
         across = NARROW_ACROSS if narrow else CARDS_ACROSS
@@ -170,6 +179,41 @@ class PageParts:
 LINK_NOUNS = ("Add Link", "Edit", "Delete")
 
 
+def _grid(drawn: Sequence[QWidget]) -> tuple[QWidget, QGridLayout]:
+    """`drawn` cards in a grid (laid out across by _Overview.arrange)."""
+    holder = QWidget()
+    grid = QGridLayout(holder)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setSpacing(M)
+    for card in drawn:
+        grid.addWidget(card)
+    return holder, grid
+
+
+def _back_row(
+    saga: Saga, row: overviews.CardRow, page: PageParts
+) -> tuple[QWidget, QGridLayout]:
+    """A row of the records that point back at the Overview's record:
+    no verbs, a click opening the card's record; a story drawn as the
+    Stories chapter draws it."""
+    p = page.p
+    follow = follower(page.run)
+    drawn: list[ClickableCard] = []
+    for card in row.cards:
+        target = card.target
+        assert target is not None, "only a book or possession has no page"
+        story = saga.neighbour(target.id) if row.stories else None
+        if story is not None:
+            frame = story_card(saga, story, p, lambda _id, t=target: follow(t))
+            _add_note(frame, card.note, p)
+        else:
+            frame = RecordCard(card, p)
+            frame.clicked = lambda t=target: follow(t)
+        drawn.append(frame)
+    holder, grid = _grid(drawn)
+    return section(row.title, p, holder), grid
+
+
 def _row(
     saga: Saga, record: Neighbour, row: overviews.CardRow, page: PageParts
 ) -> tuple[QWidget, QGridLayout | None]:
@@ -178,13 +222,15 @@ def _row(
     out in (None with no cards: the row says so instead). A click
     chooses a card for the verbs (world.card_link_ops: they act on its
     Link) and shows it in the Inspector."""
+    if not row.section:
+        return _back_row(saga, row, page)
     p, run = page.p, page.run
     cards = list(row.cards)
     drawn = [RecordCard(card, p) for card in cards]
     for card, frame in zip(cards, drawn, strict=True):
-        frame.opened = lambda card=card: run(
-            go_to_forms.open_link(saga, record, card.link)
-        )
+        target = card.target
+        if target is not None:
+            frame.opened = lambda t=target: follower(run)(t)
         frame.clicked = lambda card=card: page.inspect(
             card.name, row.title, overviews.inspected(card)
         )
@@ -194,27 +240,28 @@ def _row(
         (
             "Open",
             "open",
-            lambda i: go_to_forms.open_link(saga, record, cards[i].link),
-            lambda i: go_to_forms.opens(saga, record, cards[i].link),
+            lambda i: go_to.open_ref(cards[i].target),
+            lambda i: cards[i].target is not None,
         )
     ]
     ops = world_forms.card_link_ops(saga, record, page.ops[row.section], cards)
     buttons = verb_buttons(ops, chooser, run, p, nouns=LINK_NOUNS, more=opens)
     if not cards:
         return section(row.title, p, hint_line(row.empty, p), buttons=buttons), None
-    holder = QWidget()
-    grid = QGridLayout(holder)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setSpacing(M)
-    for card in drawn:
-        grid.addWidget(card)
+    holder, grid = _grid(drawn)
     return section(row.title, p, holder, buttons=buttons), grid
 
 
 def overview_chapter(
-    saga: Saga, record: Neighbour, overview: overviews.Overview, page: PageParts
+    saga: Saga,
+    record: Neighbour,
+    overview: overviews.Overview,
+    page: PageParts,
+    facts_edits: dict[str, Callable[[], None]] | None = None,
 ) -> QWidget:
-    """The Overview chapter of `record`, as `overview` works it out."""
+    """The Overview chapter of `record`, as `overview` works it out;
+    `facts_edits` sit beside the facts box's title (a place's Cross the
+    Threshold)."""
     p = page.p
     summary = QWidget()
     column = QVBoxLayout(summary)
@@ -233,14 +280,20 @@ def overview_chapter(
     )
     if overview.latest is not None:
         column.addWidget(_latest(overview.latest, p, page.open_chapter))
+    if overview.arms:
+        column.addWidget(arms_section(record, p, page.run))
     column.addStretch(1)
-    grid = fact_grid(overview.facts, p, 1, follow=follower(page.run))
-    facts = section(overview.facts_title, p, grid)
     top = QWidget()
     box = QBoxLayout(QBoxLayout.Direction.RightToLeft, top)
     box.setContentsMargins(0, 0, 0, 0)
     box.setSpacing(M)
-    box.addWidget(facts, 2, Qt.AlignmentFlag.AlignTop)
+    # A kind that works nothing out, and offers nothing to do there, has
+    # no box beside its Summary.
+    grid: QWidget | None = None
+    if overview.facts or facts_edits:
+        grid = fact_grid(overview.facts, p, 1, follow=follower(page.run))
+        facts = section(overview.facts_title, p, grid, edits=facts_edits)
+        box.addWidget(facts, 2, Qt.AlignmentFlag.AlignTop)
     box.addWidget(summary, 3)
     rows: list[QWidget] = []
     grids: list[QGridLayout] = []

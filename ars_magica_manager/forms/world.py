@@ -530,12 +530,18 @@ def card_link_ops(
     record linked twice shows one card."""
     links: list[Link] = record.links
 
+    def link_of(index: int) -> int:
+        # A row with verbs is of the record's own Links: each card has one.
+        at = cards[index].link
+        assert at is not None
+        return at
+
     def remove(index: int) -> Command:
         card = cards[index]
-        target = world.link_target(saga, links[card.link])
+        target = world.link_target(saga, links[link_of(index)])
         twins = [k for k in links if world.link_target(saga, k) is target]
         if len(twins) == 1 and ops.remove is not None:
-            return ops.remove(card.link)
+            return ops.remove(link_of(index))
 
         def apply() -> None:
             for twin in twins:
@@ -546,7 +552,7 @@ def card_link_ops(
     edit = ops.edit
     return replace(
         ops,
-        edit=None if edit is None else lambda index: edit(cards[index].link),
+        edit=None if edit is None else lambda index: edit(link_of(index)),
         remove=None if ops.remove is None else remove,
         rows=lambda: [card.name for card in cards],
     )

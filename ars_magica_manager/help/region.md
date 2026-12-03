@@ -272,8 +272,9 @@ Custom and Edit record:
 - **Place**: where it holds, so the Region
   [by place](help:tab-region-by-place) lists it under that land.
 
-Like a place, it has no attitude, detail or liege. Its **Found Here**
-shows the favours and links that name it.
+Like a place, it has no attitude, detail or liege. Its rules are on its
+[Overview](help:tab-nb-overview) with its links, and its **Standing**
+holds its favours.
 
 **See also:** [A neighbour](help:neighbour)
 
@@ -327,15 +328,69 @@ the neighbours whose Answers to names this one, such as a lord's
 vassals or a faction's members. Edit changes them. Each name is a link
 (see [Following a record's links](help:record-links)).
 
+## Overview
+<!-- help: tab-nb-overview -->
+
+Every neighbour's page opens on its Overview, the record at a glance:
+
+- **Summary**, who they are and what they want, with its
+  [Arms](help:arms) under it when it bears them.
+- Beside the Summary, what its kind works out, under its kind's name
+  (Fief, Town, Church, Studium, Faction, Regio, Custom): a lord's title,
+  seat, income and army, a town's charter, a place's aura and next
+  trigger. A place in a Faerie aura has
+  [Cross the Threshold](help:cross-threshold) there.
+- **Links**: a card for each record it is linked to, in the order they
+  were linked. Each shows the record's kind and the link's note.
+- **Linked from**: a card for each record whose Links include this one,
+  with that link's note. Click one to open its record.
+- **In stories**: each story that Involves it. Click one to open it.
+
+Linked from and In stories show only when there are any.
+
+Click a Links card to choose it: it is outlined, and the Inspector
+shows its kind, the link's note and the record's own Summary. Then
+**Edit** changes the link's record or note, **Delete** takes it off, and
+**Open** goes to its record; a double-click on a card opens it too.
+**Add Link** asks what to link to, as a [Links](help:section-links)
+section does. Edit, Delete and Open are greyed until a card is chosen
+(with one card, it is the one). A book or a possession has a card but
+no page to open. A seat that may only read has none of these buttons:
+double-click there.
+
+A story's Overview differs:
+
+- **Latest chapter**, under its Summary: the season and first line of
+  the last chapter written in its Diary. Click the season to open the
+  [Diary](help:tab-nb-threat-diary).
+- **Where it stands**, beside the Summary: its lead, its movement,
+  where it is or how long it is delayed, its
+  [clock](help:tab-nb-story) (■□), the stage reached and the next to
+  come, whether it is dormant, who it Concerns, where it started and
+  when it was told.
+- **Involves** in place of Links: the records the story
+  [Involves](help:story-involves), its lead first, marked "lead".
+- **Favours**, only when the story has favours owed, with their own
+  Add, Edit and Delete (see [Favours](help:section-favours)).
+- How many [Tied lines](help:tied-lines) other records hold, when there
+  are any.
+
+When the window is narrow, the box beside the Summary sits above it and
+the cards go two across.
+
+A player sees the Summary, what they may read of what is worked out and
+cards for the records they know of. Of a story, they never see the
+lead, the clock, who it Concerns or what is still to come.
+
 ## Standing
 <!-- help: tab-nb-standing -->
 
 Its attitude toward each player covenant with the reasons it moved,
-the favours owed between it and the troupe, and its links to other
-records. It works as on a sketch covenant. See
-[Attitude](help:section-attitudes), [Favours](help:section-favours) and
-[Links](help:section-links). A place or a custom holds no attitude, so
-this is called **Found Here** and shows only its favours and links.
+and the favours owed between it and the troupe. It works as on a sketch
+covenant. See [Attitude](help:section-attitudes) and
+[Favours](help:section-favours). A place or a custom holds no attitude,
+so its Standing shows only its favours. Its links are on its
+[Overview](help:tab-nb-overview).
 
 ### Following a record's links
 <!-- help: record-links -->
@@ -347,15 +402,16 @@ includes:
   answers to it
 - a place's claimant and what is found there
 - a creature's place and the neighbours it rules
-- what links to a neighbour, place or creature (**Linked from**), and
-  the stories that involve it (**In stories**)
+- what links to a creature (**Linked from**), and the stories that
+  involve it (**In stories**)
 - a character's, covenant's or laboratory's
   [Connections](help:section-connections)
 
 Click an underlined name to open its record's page. **Back** returns to
-the page you came from. In Standing, **Open** in Links opens the record
-the chosen link points at; on a story, **Open** in its Overview's
-Involves.
+the page you came from. On a neighbour's
+[Overview](help:tab-nb-overview), **Open** in Links (a story's
+Involves) opens the record the chosen card's link points at, and a
+click on a card under Linked from or In stories opens its record.
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
 
@@ -388,7 +444,8 @@ neighbours they ruled.
 A lord (Lords of Men) has a title, a wealth, a number of manors and a
 seat, entered on New Lord or Edit. The title is landed noble, baron,
 count or earl, or duke. The wealth is poor, average or wealthy. The
-lord's **Fief** works out the rest:
+**Fief** beside the Summary on the lord's
+[Overview](help:tab-nb-overview) works out the rest:
 
 - **Income**: 20 pounds a year for each manor (LoM p. 72), counted as
   [Manors](help:tab-nb-manors) says.
@@ -1629,43 +1686,6 @@ date, by a tied trigger, by Delay or Hasten, or by Edit.
 
 **See also:** [The Region](help:region)
 
-## Overview
-<!-- help: tab-nb-overview -->
-
-A story's page opens on its Overview, the story at a glance:
-
-- **Summary**, what the story is, with its **Latest chapter** under it:
-  the season and first line of the last chapter written in its Diary.
-  Click the season to open the [Diary](help:tab-nb-threat-diary).
-- **Where it stands**, beside the Summary: its lead, its movement,
-  where it is or how long it is delayed, its
-  [clock](help:tab-nb-story) (■□), the stage reached and the next to
-  come, whether it is dormant, who it Concerns, where it started and
-  when it was told.
-- **Involves**: a card for each record the story
-  [Involves](help:story-involves), its lead first, marked "lead", then
-  the rest in the order they were linked. Each shows the record's kind
-  and the link's note. Click a card to choose it: it is outlined, and
-  the Inspector shows its kind, the link's note and the record's own
-  Summary. Then **Edit** changes the link's record or note, **Delete**
-  takes it off, and **Open** goes to its record; a double-click on a
-  card opens it too. **Add Link** asks what to link to, as a
-  [Links](help:section-links) section does. Edit, Delete and Open are
-  greyed until a card is chosen (with one card, it is the one). A seat
-  that may only read has none of these buttons: double-click there.
-- **Favours**, only when the story has favours owed, with their own
-  Add, Edit and Delete (see [Favours](help:section-favours)).
-- How many [Tied lines](help:tied-lines) other records hold, when there
-  are any.
-
-When the window is narrow, Where it stands sits above the Summary and
-the cards go two across.
-
-A player sees the Summary, the stage reached, where it started and
-when it was told, the latest chapter they may read and cards for the
-records they know of: never the lead, the clock, who it Concerns or
-what is still to come.
-
 ## Stages
 <!-- help: section-nb-stages -->
 
@@ -1756,8 +1776,9 @@ end is worked out from it.
   **Edit** changes its link's record or note, **Delete** takes it off.
   A story has no Links chapter.
 - Each record it involves lists the story under **In stories** on its
-  [Connections](help:section-connections), not under Linked from. Click
-  the story's name to open it.
+  [Connections](help:section-connections), or on a neighbour's
+  [Overview](help:tab-nb-overview), not under Linked from. Click the
+  story to open it.
 - A story started concerning a character, laboratory or covenant
   involves it from the start.
 - Its lead is chosen from what it involves, and a stage's **Gives
@@ -1848,12 +1869,13 @@ levels.
 
 The place's pages show:
 
-- **Regio**: what is worked out for it, its regio levels, its effects
-  and its triggers. What's worked out includes its next trigger, and how
-  its aura changes with the Auras change option.
+- **Overview**: its summary and what is worked out for it, including
+  its next trigger and how its aura changes with the Auras change
+  option, then its links as cards, such as the vis sources, books and
+  creatures found there (see [Overview](help:tab-nb-overview)).
+- **Regio**: its regio levels, its effects and its triggers.
 - **Roll Tables** and **Diary**: its tables and what has happened there.
-- **Found Here**: its favours and links, such as the vis sources, books
-  and creatures found there.
+- **Standing**: its favours.
 
 Deleting a place leaves what was in it placed nowhere.
 
@@ -2102,7 +2124,7 @@ play.
 ### Cross the Threshold
 <!-- help: cross-threshold -->
 
-**Cross the Threshold**, in the place's Regio chapter,
+**Cross the Threshold**, beside Regio on the place's Overview,
 counts the points a set of circumstances gathers. Choose:
 
 - the level they start from

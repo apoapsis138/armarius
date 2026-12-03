@@ -1,0 +1,1 @@
+**Every neighbour opens on its Overview.** A lord, town, church, faction, place or custom shows its Summary and Arms beside what its kind works out, then its links as cards, with Add Link, Edit, Delete and Open. What links to it and its stories follow as cards. Found Here is gone: Standing holds its Attitude, if any, and Favours.
