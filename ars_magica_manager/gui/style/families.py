@@ -64,7 +64,7 @@ from ...style.palettes import (
 )
 from . import flourish, illumination
 from .flourish import alpha, corners_of, fading, lozenge
-from .vellum import TILE, laid_paper, shade, worst_ground
+from .vellum import TILE, grain, laid_paper, shade, worst_ground
 
 #: The kinds of page: the main window's body, a dialog's sheet, and a
 #: page with no frame (a card's, a picture's).
@@ -1040,11 +1040,11 @@ class Criamon(MysteryCult):
     """House Criamon: the dark of the Cave of Twisting Shadows, its walls
     marked as its magi mark their skin: loops of the infinite, rings within
     rings for the circle of time, and small spirals, worn so faint into the
-    rock they are half lost in its dark."""
+    rock they are half lost in it, dark or sunlit."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(13)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         for _ in range(28):
             centre = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
             kind = chance.choice(("loop", "rings", "spiral"))
@@ -1135,7 +1135,7 @@ class Bonisagus(TrueLineage):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(11)
-        ink = p["paper-fleck"]
+        ink = grain(p)
         for _ in range(9):
             centre = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
             radius = chance.uniform(40, 150)
@@ -1187,7 +1187,7 @@ class Guernicus(TrueLineage):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(19)
-        ink = p["paper-fleck"]
+        ink = grain(p)
         # The veins: long curves wandering across the stone.
         for _ in range(6):
             start = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
@@ -1323,11 +1323,11 @@ class Mercere(TrueLineage):
 class Tremere(TrueLineage):
     """House Tremere: the dressed setts of a Roman road (the square in the
     House's mark is one of its flagstones), laid in staggered courses, worn
-    and chisel-marked, pale on the iron dark."""
+    and chisel-marked: pale on the iron dark, shaded on the limestone."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(29)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         course = TILE / 8
         for row in range(8):
             top = row * course
@@ -1676,15 +1676,15 @@ def _fur(width: float, height: float) -> list[QLineF]:
 
 
 class Merinita(MysteryCult):
-    """House Merinita: the shadows of oak leaves and acorns on a moss-dark
-    page at twilight, barely there; leaves sprung from the family's rings
+    """House Merinita: the shadows of oak leaves and acorns on the page, a
+    moss-dark one at twilight or birch at midday, barely there; leaves sprung from the family's rings
     and lying along its rules, and an oak's vine through the headpiece."""
 
     sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(43)
-        sheen = p["paper-sheen"]
+        sheen = grain(p)
 
         def leaf(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
             colour = shade(sheen, round(rng.randint(16, 30) * strength * 0.5))
@@ -1784,7 +1784,7 @@ class Merinita(MysteryCult):
 
 
 class Verditius(MysteryCult):
-    """House Verditius: soot-dark metal at night, planished all over with
+    """House Verditius: soot-dark metal at night or ash-pale by day, planished all over with
     faint dents and catching the forge's light in a few soft glints of
     polish; a stone set in each of the family's rings, and hammer and tongs
     crossed in the headpiece."""
@@ -1793,7 +1793,10 @@ class Verditius(MysteryCult):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(47)
-        sheen = p["paper-sheen"]
+        sheen = grain(p)
+        # The forge's light: the gold of the headings by night, the
+        # copper by day.
+        forge = p["heading"] if p.dark else p["accent"]
 
         # The planishing: each dent a crescent of light on its upper side.
         def dent(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
@@ -1810,10 +1813,8 @@ class Verditius(MysteryCult):
         def glint(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
             reach = rng.uniform(50, 110)
             light = QRadialGradient(at, reach)
-            light.setColorAt(
-                0, shade(p["heading"], round(rng.randint(8, 14) * strength))
-            )
-            light.setColorAt(1, shade(p["heading"], 0))
+            light.setColorAt(0, shade(forge, round(rng.randint(8, 14) * strength)))
+            light.setColorAt(1, shade(forge, 0))
             at_painter.setPen(Qt.PenStyle.NoPen)
             at_painter.setBrush(QBrush(light))
             at_painter.drawEllipse(at, reach, reach * 0.6)

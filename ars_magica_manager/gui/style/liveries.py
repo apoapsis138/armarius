@@ -147,7 +147,7 @@ THEMES: tuple[Theme, ...] = (
         TREMERE.name,
         TRUE_LINEAGES,
         families.Tremere(house_mark("tremere")),
-        "Iron by night and Roman flagstones",
+        "Iron and Roman flagstones, by night or by day",
     ),
     Theme(
         BJORNAER.name,
@@ -159,19 +159,19 @@ THEMES: tuple[Theme, ...] = (
         CRIAMON.name,
         MYSTERY_CULTS,
         families.Criamon(house_mark("criamon")),
-        "A cave's dark, bone-pale ink and the Eye of Time",
+        "A cave's dark or its sunlit mouth, and the Eye of Time",
     ),
     Theme(
         MERINITA.name,
         MYSTERY_CULTS,
         families.Merinita(house_mark("merinita")),
-        "Oak leaves at twilight, green-silver and heather",
+        "Oak leaves at twilight or midday, green and heather",
     ),
     Theme(
         VERDITIUS.name,
         MYSTERY_CULTS,
         families.Verditius(house_mark("verditius")),
-        "A forge by night, the five rings, gems and tools",
+        "A forge by night or day, the five rings, gems and tools",
     ),
     Theme(
         EX_MISCELLANEA.name,
