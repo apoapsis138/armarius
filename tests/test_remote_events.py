@@ -371,6 +371,57 @@ async def test_rolls_are_limited_per_seat(table: Table) -> None:
     assert refused.value.why == "Too many rolls: wait a minute."
 
 
+async def test_a_seat_rolls_other_dice_and_the_host_draws_them(table: Table) -> None:
+    seat = await table.seat("Anna")
+    try:
+        number = await seat.roll_dice(
+            chronicle.DiceRequest(3, 6, 2, for_what="the road")
+        )
+        with pytest.raises(RollRefused) as blind:
+            await seat.roll_dice(chronicle.DiceRequest(visibility=chronicle.BLIND))
+    finally:
+        await seat.close()
+
+    entry = chronicle.read(table.saga, table.saga.sessions[0]).refresh()[-1]
+    assert entry.number == number and entry.kind == chronicle.DICE_ROLL
+    assert entry.author == table.id_of("Anna")
+    faces = entry.body["faces"]
+    assert isinstance(faces, list) and len(faces) == 3
+    assert all(1 <= face <= 6 for face in faces)
+    assert entry.body["total"] == sum(faces) + 2
+    assert blind.value.why
+
+
+async def test_dice_past_the_bounds_are_refused_before_the_rule_reads_them(
+    table: Table,
+) -> None:
+    seat = await table.seat("Anna")
+    try:
+        reply = await seat.request(
+            "dice",
+            {"count": 21, "sides": 6, "modifier": 0, "visibility": chronicle.PUBLIC},
+        )
+    finally:
+        await seat.close()
+
+    assert reply.type not in ("rolled", "roll_refused")
+    book = chronicle.read(table.saga, table.saga.sessions[0])
+    assert chronicle.DICE_ROLL not in {entry.kind for entry in book.refresh()}
+
+
+async def test_other_dice_count_toward_the_seats_rolls(table: Table) -> None:
+    seat = await table.seat("Anna")
+    try:
+        for _ in range(ROLLS_PER_MINUTE):
+            await seat.roll_dice(chronicle.DiceRequest(1, 6))
+        with pytest.raises(RollRefused) as refused:
+            await seat.roll(chronicle.RollRequest(character_id="aelfric"))
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "Too many rolls: wait a minute."
+
+
 async def test_an_entry_of_a_kind_the_seat_doesnt_know_still_arrives(
     table: Table,
 ) -> None:

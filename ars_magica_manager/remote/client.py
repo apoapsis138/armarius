@@ -560,7 +560,25 @@ class RemoteClient:
                 body["aura"] = request.sheet.aura
                 body["aura_realm"] = request.sheet.aura_realm
                 body["aura_regio"] = request.sheet.in_regio
-        reply = await self.request("roll", body)
+        return self._rolled(await self.request("roll", body))
+
+    async def roll_dice(self, request: chronicle.DiceRequest) -> int:
+        """Ask the host to roll other dice (`request`: how many, which,
+        never a face): the number of its Chronicle entry. RollRefused with
+        the host's reason."""
+        body: Body = {
+            "count": request.count,
+            "sides": request.sides,
+            "modifier": request.modifier,
+            "for": request.for_what,
+            "character_id": request.character_id,
+            "visibility": request.visibility,
+        }
+        return self._rolled(await self.request("dice", body))
+
+    @staticmethod
+    def _rolled(reply: Reply) -> int:
+        """A roll's entry number from the host's `reply`, or why not."""
         number = reply.body.get("number")
         if reply.type == "rolled" and isinstance(number, int):
             return number

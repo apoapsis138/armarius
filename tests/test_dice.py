@@ -19,6 +19,33 @@ class Scripted(random.Random):
         return self.faces.pop(0)
 
 
+class Asked(random.Random):
+    """A source that notes each randrange it is asked and why."""
+
+    def __init__(self, face: int) -> None:
+        super().__init__(0)
+        self.face = face
+        self.asked: list[tuple[object, ...]] = []
+        self.why: list[str] = []
+
+    def throwing(self, why: str) -> None:
+        self.why.append(why)
+
+    def randrange(self, *args, **kwargs):  # type: ignore[override]
+        self.asked.append(args)
+        return self.face
+
+
+@pytest.mark.parametrize(
+    ("sides", "face", "value"), [(6, 0, 1), (6, 5, 6), (100, 99, 100)]
+)
+def test_a_die_of_any_sides_reads_1_to_its_sides(sides, face, value):
+    source = Asked(face)
+    assert dice.die(source, sides) == value
+    assert source.asked == [(sides,)]
+    assert source.why == [f"d{sides}"]
+
+
 def test_simple_die_reads_0_as_10():
     assert dice.simple_die(Scripted(0)) == 10
     assert dice.simple_die(Scripted(7)) == 7
