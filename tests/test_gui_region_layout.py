@@ -196,8 +196,7 @@ def test_a_story_s_first_cards_show_without_scrolling_on_a_laptop(
     saga = _saga()
     crown = saga.neighbour("crown")
     assert crown is not None
-    # Two lines with the bundled fonts or Linux's stand-in for Segoe UI.
-    crown.summary = "A faerie king without a court wants one. " * 3
+    crown.summary = "A faerie king without a court wants one. " * 4
     crown.links += [Link("neighbours", "soest"), Link("neighbours", "cologne")]
     crown.details["lead"] = "neighbours:cologne"
     crown.details["diary"] = [
@@ -224,10 +223,24 @@ def test_a_story_s_first_cards_show_without_scrolling_on_a_laptop(
     assert tops["Aeolus"].y() == tops["Archbishop of Cologne"].y()
     assert tops["Soest"].y() > tops["Aeolus"].y()
     assert tops["Soest"].x() == tops["Archbishop of Cologne"].x()
-    first = cards["Archbishop of Cologne"]
-    bottom = first.mapTo(area.viewport(), first.rect().bottomLeft()).y()
-    assert bottom <= area.viewport().height()
+    # In sight: every line of the first card can be read. Its frame's
+    # padding below may run past the fold: Qt rounds each text line a
+    # pixel taller with FreeType (Linux) than with DirectWrite (Windows),
+    # and a pixel a line adds up over the lines above the cards.
+    assert _last_line_bottom(cards["Archbishop of Cologne"], area) <= (
+        area.viewport().height()
+    )
     window.close()
+
+
+def _last_line_bottom(card: QWidget, area: QScrollArea) -> int:
+    """Where the lowest line of text in `card` ends, in the viewport."""
+    viewport = area.viewport()
+    return max(
+        label.mapTo(viewport, label.rect().bottomLeft()).y()
+        for label in card.findChildren(QLabel)
+        if label.isVisible() and label.text()
+    )
 
 
 def test_a_lord_s_overview_fits_a_laptop_without_scrolling_sideways(
