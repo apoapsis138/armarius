@@ -14,8 +14,11 @@ from typing import Any
 import pytest
 
 from ars_magica_manager import (
+    baraka,
     chronicle,
     churches,
+    devotion,
+    disputations,
     manors,
     mystic_paths,
     selling,
@@ -50,6 +53,7 @@ from ars_magica_manager.forms import (
     galdor,
     goetic,
     hedge_cast,
+    holy_influence,
     hubris,
     hunting,
     lacuna,
@@ -62,11 +66,16 @@ from ars_magica_manager.forms import (
     turbulence,
 )
 from ars_magica_manager.forms import agents as agent_forms
+from ars_magica_manager.forms import church as church_forms
+from ars_magica_manager.forms import polemic as polemic_forms
+from ars_magica_manager.forms import sin as sin_forms
 from ars_magica_manager.models import (
     Ability,
     Agent,
     AnimalForm,
+    Argument,
     ArtScore,
+    Book,
     BoundBeing,
     Casting,
     Character,
@@ -76,7 +85,9 @@ from ars_magica_manager.models import (
     KnownSpell,
     Laboratory,
     Neighbour,
+    Petition,
     Player,
+    PolemicText,
     Saga,
     ScoredTrait,
     SeasonPlan,
@@ -84,9 +95,11 @@ from ars_magica_manager.models import (
     Siege,
     Spell,
     SpellEffect,
+    Tribunal,
     VirtueFlawInstance,
     XpAllocation,
 )
+from ars_magica_manager.rules import devotion as saints
 from ars_magica_manager.rules import divine_state, options, spell_effects
 from ars_magica_manager.rules import galdor as galdor_rules
 from ars_magica_manager.rules import mysticism as mysticism_rules
@@ -105,6 +118,7 @@ from tests import test_tmre_dreams as dream_tests
 from tests import test_tmre_spirits as spirit_tests
 from tests import test_turbulence as turbulence_tests
 from tests import test_verditius_2 as verditius_tests
+from tests.test_chronicle import Faces
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
 FACE = 7
@@ -348,6 +362,78 @@ def _goetic(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return goetic.goetic_form(saga, sorcerer), values
 
 
+def _priest_saga() -> Saga:
+    """A priest of the Dominion (Realms of Power: The Divine pp. 36-41)."""
+    priest = Character(
+        id="p",
+        name="Father Anselm",
+        type="companion",
+        characteristics=Characteristics(presence=2, communication=1),
+        abilities=[Ability("Leadership", xp=15), Ability("Dominion Lore", xp=15)],
+        virtues_flaws=[VirtueFlawInstance("vf_priest")],
+        personality_traits=[ScoredTrait("Dedicated (Loyal)", 3)],
+    )
+    return Saga(id="s", name="S", characters=[priest], rule_options=dict(ALLOWED))
+
+
+def _holy_influence(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    priest = saga.characters[0]
+    values = {f.key: f.value for f in holy_influence.fields(priest)}
+    return holy_influence.holy_influence_form(saga, priest), values
+
+
+def _holy_temper(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Tempering an aura: a stress die (RoP: The Divine p. 38)."""
+    command, values = _holy_influence(saga)
+    return command, {**values, "target": holy_influence.AURA}
+
+
+def _sinner_saga() -> Saga:
+    """A sinner with a penchant for envy (Realms of Power: The Infernal
+    pp. 20-24)."""
+    sinner = Character(
+        id="c",
+        name="Bertrand",
+        type="companion",
+        characteristics=Characteristics(presence=2, stamina=1, communication=1),
+        abilities=[Ability("Leadership", xp=15), Ability("Infernal Lore", xp=5)],
+        personality_traits=[ScoredTrait("Cruel (Envious)", 3)],
+    )
+    return Saga(id="s", name="S", characters=[sinner], rule_options=dict(ALLOWED))
+
+
+def _infernal_influence(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    sinner = saga.characters[0]
+    values = {f.key: f.value for f in sin_forms.influence_fields(sinner)}
+    return sin_forms.influence_form(saga, sinner), values
+
+
+def _tarnish(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Tarnishing an aura: a stress die (RoP: The Infernal p. 24)."""
+    command, values = _infernal_influence(saga)
+    return command, {**values, "target": sin_forms.AURA}
+
+
+def _petitioner_saga() -> Saga:
+    """Thomas, a pious shoemaker, refused by Saint Peter once (RoP: The
+    Divine pp. 87-88)."""
+    thomas = Character(id="t", name="Thomas", type="companion")
+    thomas.characteristics = Characteristics(communication=1, presence=2)
+    thomas.abilities = [
+        Ability("Charm", xp=ability_xp(2)),
+        Ability("Leadership", xp=ability_xp(3)),
+    ]
+    thomas.background.confidence_points = 2
+    saints.note_answer(thomas, "Saint Peter", False, "Spring", 1220)
+    return Saga(
+        id="s",
+        name="S",
+        characters=[thomas],
+        books_in_play=["TC", "RoP:D"],
+        rule_options=dict(ALLOWED),
+    )
+
+
 def _beast_saga() -> Saga:
     """A handler and a loyal hound (DE pp. 385-386)."""
     ulf = Character(id="u", name="Ulf", type="companion")
@@ -446,6 +532,144 @@ def _court_saga() -> Saga:
         neighbours=[worms],
         rule_options=dict(ALLOWED),
     )
+
+
+def _invoke(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    thomas = saga.characters[0]
+    values = {f.key: f.value for f in devotion.invoke_fields(saga, thomas)}
+    return devotion.invoke_form(saga, thomas), {
+        **values,
+        "saint": devotion.OTHER,
+        "other": "Saint Edmund",
+    }
+
+
+def _threaten(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    thomas = saga.characters[0]
+    values = {f.key: f.value for f in devotion.threaten_fields(saga, thomas)}
+    return devotion.threaten_form(saga, thomas), {
+        **values,
+        "saint": "Saint Peter",
+        "confidence": 1,
+    }
+
+
+def _muslim_saga() -> Saga:
+    """Yusuf seeks a forbear's baraka (RoP: The Divine p. 103)."""
+    yusuf = Character(id="y", name="Yusuf", type="companion")
+    yusuf.background.religion = "Muslim"
+    yusuf.characteristics = Characteristics(communication=2)
+    yusuf.abilities = [Ability("Charm", xp=ability_xp(1))]
+    yusuf.personality_traits = [ScoredTrait("Pious", 2)]
+    return Saga(
+        id="s",
+        name="S",
+        characters=[yusuf],
+        books_in_play=["RoP:D"],
+        rule_options=dict(ALLOWED),
+    )
+
+
+def _baraka(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    yusuf = saga.characters[0]
+    values = {f.key: f.value for f in baraka.baraka_fields(yusuf)}
+    return baraka.baraka_form(saga, yusuf), values
+
+
+def _clerk_saga() -> Saga:
+    """Leandro, an exorcist with a planned petition (The Church pp. 34,
+    46-48)."""
+    clerk = Character(id="c", name="Leandro", type="companion")
+    clerk.characteristics = Characteristics(intelligence=1, communication=1)
+    clerk.abilities = [
+        Ability("Organization Lore: Church", xp=ability_xp(2)),
+        Ability("Civil and Canon Law", xp=ability_xp(1)),
+        Ability("Intrigue", xp=ability_xp(1)),
+    ]
+    clerk.church.grade = "Exorcist"
+    clerk.church.petitions = [Petition("A chapel", ease=9)]
+    return Saga(id="s", name="S", characters=[clerk], rule_options=dict(ALLOWED))
+
+
+def _exorcism(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    clerk = saga.characters[0]
+    values = {f.key: f.value for f in church_forms.exorcism_fields(saga, clerk)}
+    return church_forms.exorcism_form(saga, clerk), values
+
+
+ARGUED = {"argue_law": 2, "argue_intrigue": 1, "made": True}
+
+
+def _petition(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    clerk = saga.characters[0]
+    values = {f.key: f.value for f in church_forms.petition_fields(saga, clerk, None)}
+    asked = {"ask": "Access to the library", "example": "", "ease": 9}
+    return church_forms.petition_form(saga, clerk), {**values, **asked, **ARGUED}
+
+
+def _petition_made(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The planned petition made now: its arguments roll."""
+    clerk = saga.characters[0]
+    planned = clerk.church.petitions[0]
+    values = {
+        f.key: f.value for f in church_forms.petition_fields(saga, clerk, planned)
+    }
+    return church_forms.petition_form(saga, clerk, 0), {**values, **ARGUED}
+
+
+def _schoolmen_saga() -> Saga:
+    """Odo and Hugh dispute in Artes Liberales (Art & Academe p. 104)."""
+
+    def scholar(cid: str, name: str, artes: int) -> Character:
+        found = Character(id=cid, name=name, type="companion")
+        found.characteristics = Characteristics(
+            intelligence=2, communication=2, perception=1, stamina=1
+        )
+        found.abilities = [Ability("Artes Liberales", xp=ability_xp(artes))]
+        return found
+
+    schoolmen = [scholar("a", "Odo", 4), scholar("b", "Hugh", 3)]
+    return Saga(id="s", name="S", characters=schoolmen, rule_options=dict(ALLOWED))
+
+
+def _disputatio(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    odo = saga.characters[0]
+    values = {f.key: f.value for f in disputations.fields(saga, odo)}
+    return disputations.disputatio_form(saga, odo), {**values, "exchanges": 2}
+
+
+def _tribunal_saga() -> Saga:
+    """Corvinus's polemic, not yet out (Transforming Mythic Europe p. 29)."""
+    corvinus = Character(id="corvinus", name="Corvinus", type="magus")
+    corvinus.reputations = [ScoredTrait("Reformer", 3)]
+    on_charters = Book(
+        id="b1",
+        name="On Charters",
+        type="Ability Summa",
+        ability="Code of Hermes",
+        level=4,
+        quality=11,
+        author_id="corvinus",
+    )
+    argument = Argument("Covenants may hold charters", ideal="Charters")
+    argument.texts.append(PolemicText(book_id="b1", author_id="corvinus"))
+    tribunal = Tribunal(id="rhine", name="The Rhine Tribunal", arguments=[argument])
+    return Saga(
+        id="s",
+        name="S",
+        characters=[corvinus],
+        books=[on_charters],
+        tribunals=[tribunal],
+        rule_options=dict(ALLOWED),
+    )
+
+
+def _circulate(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    tribunal = saga.tribunals[0]
+    command = polemic_forms.circulate_form(saga, tribunal, lambda: 0, 0)
+    text = tribunal.arguments[0].texts[0]
+    fields = polemic_forms.circulate_fields(saga, text)
+    return command, {f.key: f.value for f in fields if f.kind != "info"}
 
 
 def _court_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -727,6 +951,18 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "craft by magic": (_magus_saga, _craft),
     "cast in a lacuna": (_magus_saga, _lacuna),
     "ars goetia": (_goetic_saga, _goetic),
+    "holy influence": (_priest_saga, _holy_influence),
+    "holy influence on an aura": (_priest_saga, _holy_temper),
+    "infernal influence": (_sinner_saga, _infernal_influence),
+    "infernal influence on an aura": (_sinner_saga, _tarnish),
+    "invoke a saint": (_petitioner_saga, _invoke),
+    "threaten a saint": (_petitioner_saga, _threaten),
+    "invoke baraka": (_muslim_saga, _baraka),
+    "perform an exorcism": (_clerk_saga, _exorcism),
+    "petition the church": (_clerk_saga, _petition),
+    "a planned petition made": (_clerk_saga, _petition_made),
+    "disputatio": (_schoolmen_saga, _disputatio),
+    "circulate a text": (_tribunal_saga, _circulate),
     "command the beast": (_beast_saga, _command_beast),
     "open a tunnel": (_tunnel_saga, _open_tunnel),
     "sell finished goods": (_craftsman_saga, _sell),
@@ -846,12 +1082,23 @@ def test_faces_entered_play_as_the_same_faces_rolled(
     drive(form, _rolling(values))
     entered = make()
     command, values = opened(entered)
-    outcome = drive(_form(command), _entering(values))
+    kept: list[str] = []
+    entering = _entering(values)
+
+    def ask(question: Question) -> Any:
+        if isinstance(question, Confirm) and question.roll_result:
+            kept.append(question.question)
+        return entering(question)
+
+    outcome = drive(_form(command), ask)
     assert _kept(entered) == _kept(seeded)
     assert isinstance(outcome, Finished)
     if isinstance(outcome.end, advance.Played):
         # A season's results are its records: the mark is in the Diary.
         said = " ".join(str(v) for _, v in _flat(dataclasses.asdict(entered)))
+    elif kept:
+        # A result kept on Keep (a Disputatio): the mark is in its question.
+        said = " ".join(kept)
     else:
         assert isinstance(outcome.end, list)
         said = " ".join(outcome.end)
@@ -953,7 +1200,7 @@ def test_a_dreamer_gone_before_the_roll_draws_no_die() -> None:
     saga = _dream_saga()
     command = tmre_dreams.dream_form(saga, saga.character("m"), _NoDice())
     assert isinstance(command, Form)
-    saga.characters.remove(saga.character("p"))
+    saga.characters = [c for c in saga.characters if c.id != "p"]
 
     outcome = drive(
         command, lambda _: {"roll": tmre_dreams.AWARE, "dreamer": "p", "dice": ROLL}
@@ -1067,7 +1314,8 @@ def test_the_form_asks_no_die_of_its_own_but_offers_the_dice(name: str) -> None:
     # die box is gone (test_season_dice).
     make, opened = FORMS[name]
     command, _values = opened(make())
-    keys = [f.key for f in _form(command).fields()]
+    assert isinstance(command, Form)
+    keys = [f.key for f in command.fields()]
     assert "die" not in keys and "dice" in keys
 
 
@@ -1236,6 +1484,105 @@ def test_a_hedge_casting_with_no_die_asks_none_and_is_unmarked() -> None:
     assert "entered by" not in adept.diary[-1].details
 
 
+def _asked(command: Command, values: dict[str, Any]) -> list[str]:
+    """The titles of the dice I'll roll it asks for, in turn (7s typed)."""
+    titles: list[str] = []
+    ask = _entering(values)
+
+    def asking(question: Question) -> Any:
+        if isinstance(question, Form) and "face" in {f.key for f in question.fields()}:
+            titles.append(question.title)
+        return ask(question)
+
+    drive(_form(command), asking)
+    return titles
+
+
+def test_an_invocation_asks_the_petitioners_die_then_the_storyguides() -> None:
+    """The petitioner's simple die, then the storyguide's against 15 +
+    a simple die (RoP: The Divine p. 87): entered by the same person, so
+    the label doesn't call it secret."""
+    saga = _petitioner_saga()
+    assert _asked(*_invoke(saga)) == [
+        "Thomas's invocation",
+        "The storyguide's die against Thomas (15 + a simple die)",
+    ]
+
+
+def test_a_petition_asks_a_die_for_each_argument_by_name() -> None:
+    """Each argument put: Intelligence + its Ability + a stress die (The
+    Church p. 46)."""
+    saga = _clerk_saga()
+    assert _asked(*_petition(saga)) == [
+        "Leandro's Civil and Canon Law argument",
+        "Leandro's Intrigue argument",
+    ]
+
+
+def test_a_disputatio_names_each_statement_reply_and_stamina_check() -> None:
+    """Attack and Defence each a stress die, question by question, then
+    each side's Over-Exertion check (Art & Academe p. 104)."""
+    command, values = _disputatio(_schoolmen_saga())
+    asked = _asked(command, {**values, "exchanges": 1})
+    assert asked == [
+        "Odo's statement, question 1",
+        "Hugh's reply, question 1",
+        "Hugh's statement, question 1",
+        "Odo's reply, question 1",
+        "Odo's Stamina after the disputatio",
+        "Hugh's Stamina after the disputatio",
+    ]
+
+
+def test_a_disputatio_s_diaries_carry_the_mark_when_its_dice_were_entered() -> None:
+    saga = _schoolmen_saga()
+    command, values = _disputatio(saga)
+    drive(_form(command), _entering(values))
+    assert all(MARK in c.diary[-1].details for c in saga.characters)
+
+
+def test_confidence_through_sin_offers_the_dice_and_asks_none() -> None:
+    """Confidence through Sin rolls no die (RoP: The Infernal p. 24): I'll
+    roll it has nothing to ask, the point is kept, and nothing is marked."""
+    saga = _sinner_saga()
+    sinner = saga.characters[0]
+    command = sin_forms.sin_form(saga, sinner)
+    values = {f.key: f.value for f in sin_forms.sin_fields(sinner)}
+    assert isinstance(command, Form)
+    assert "dice" in [f.key for f in command.fields()]
+    outcome = drive(_form(command), _entering(values))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "entered by" not in " ".join(outcome.end)
+    assert sinner.background.confidence_points == 1
+    assert "entered by" not in sinner.diary[-1].details
+
+
+def test_a_text_deleted_while_its_die_is_entered_circulates_nothing() -> None:
+    saga = _tribunal_saga()
+    argument = saga.tribunals[0].arguments[0]
+    text = argument.texts[0]
+    command, values = _circulate(saga)
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if text in argument.texts:
+                argument.texts.remove(text)
+            return {"face": 9}
+        return {**values, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
+    assert not text.circulated and text.seasons_spent == 0
+
+
+def test_a_circulation_asks_its_one_simple_die_by_name() -> None:
+    """A season's Circulation Roll: a simple die (TME p. 29), named for
+    the one who circulates the text."""
+    assert _asked(*_circulate(_tribunal_saga())) == ["Corvinus's Circulation Roll"]
+
+
 def test_a_line_marked_already_keeps_the_dice_line_under_it_unmarked() -> None:
     """A casting marked on its own line that draws a die it doesn't say
     (a botch's Warping) adds the dice line, and the mark stays once."""
@@ -1248,6 +1595,93 @@ def test_dice_said_across_two_lines_mark_the_last_line() -> None:
     lines = ["Rolled Stress", "die 7 on the hour"]
     said = table_rolls._saying(lines, "Stress\ndie 7", MARK)
     assert said[-1].endswith(MARK) and " ".join(said).count(MARK) == 1
+
+
+@pytest.mark.parametrize(
+    ("make", "build"),
+    [
+        (_priest_saga, holy_influence.holy_influence_form),
+        (_sinner_saga, sin_forms.influence_form),
+    ],
+    ids=["holy", "infernal"],
+)
+def test_an_influence_result_keeps_a_typed_trait_as_text(
+    make: Callable[[], Saga], build: Callable[..., Command]
+) -> None:
+    """A trait typed with brackets ("[Kind]", or a player's name in the
+    entered mark) is shown as typed, never read as markup."""
+    saga = make()
+    character = saga.characters[0]
+    form = _form(build(saga, character, Faces(9, 9, 9)))
+    assert isinstance(form, Form)
+    values = {f.key: f.value for f in form.fields()}
+    outcome = drive(form, _rolling({**values, "trait": "[Kind]"}))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "\\[Kind]" in " ".join(outcome.end)
+
+
+def _clerk_tonight() -> tuple[Saga, chronicle.Chronicle]:
+    """Leandro's saga with a Session under way, run by the host."""
+    saga = _clerk_saga()
+    saga.players = [Player("ana", "Ana", "player")]
+    tonight = Session("tonight", castings=[Casting("ana", "c")])
+    saga.sessions.append(tonight)
+    return saga, chronicle.begin(saga, tonight, by=viewing.HOST)
+
+
+def test_a_petition_planned_at_a_session_saves_with_no_roll() -> None:
+    """A petition not made now rolls nothing (The Church p. 46): at a
+    Session it is saved as a plan, with no roll to refuse it and nothing
+    in the Chronicle, even for a character who can't act tonight."""
+    saga, book = _clerk_tonight()
+    clerk = saga.characters[0]
+    clerk.wounds.dead = True
+    planned = clerk.church.petitions[0]
+    command = church_forms.petition_form(saga, clerk, 0)
+    form = _form(command)
+    assert isinstance(form, Form)
+    assert table_rolls.VISIBILITY not in [f.key for f in form.fields()]
+    values = {
+        **{f.key: f.value for f in church_forms.petition_fields(saga, clerk, planned)},
+        "ask": "A larger chapel",
+    }
+    outcome = drive(form, _rolling(values))
+    assert isinstance(outcome, Finished)
+    assert clerk.church.petitions[0].ask == "A larger chapel"
+    assert not [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+
+
+def test_a_petition_made_at_a_session_posts_its_arguments() -> None:
+    """Made now, its arguments roll at the table (The Church p. 46)."""
+    saga, book = _clerk_tonight()
+    outcome = drive(*_rolling_args(*_petition_made(saga)))
+    assert isinstance(outcome, Finished)
+    assert len([e for e in book.entries if e.kind == chronicle.FORM_ROLL]) == 1
+    assert saga.characters[0].church.petitions[0].argument_rolls
+
+
+def _rolling_args(command: Command, values: dict[str, Any]) -> tuple[Form, Any]:
+    form = _form(command)
+    assert isinstance(form, Form)
+    return form, _rolling(values)
+
+
+def test_an_edited_petition_is_found_again_when_it_is_saved() -> None:
+    """A petition deleted above the one being edited, while its form is
+    open: Roll for me saves over the one edited, not its old place."""
+    saga = _clerk_saga()
+    clerk = saga.characters[0]
+    clerk.church.petitions.insert(0, Petition("A relic", ease=6))
+    edited = clerk.church.petitions[1]
+    values = {
+        **{f.key: f.value for f in church_forms.petition_fields(saga, clerk, edited)},
+        "ask": "A larger chapel",
+    }
+    form = _form(church_forms.petition_form(saga, clerk, 1))
+    assert isinstance(form, Form)
+    del clerk.church.petitions[0]
+    drive(form, _rolling(values))
+    assert [p.ask for p in clerk.church.petitions] == ["A larger chapel"]
 
 
 def test_a_form_with_no_fields_is_an_act_when_the_app_rolls() -> None:
