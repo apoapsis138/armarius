@@ -43,7 +43,8 @@
 - A talisman's attunement: the best one that applies adds to the score
   while the magus touches it (DE p. 260).
 - A Deficiency halves a total that uses its Art, as a requisite too (DE
-  pp. 125, 312). Method Caster's +3 is lost with any other words or
+  pp. 125, 312), after the die (Through the Aegis p. 78): casting_total()
+  applies it, and die_needed() finds the die through it. Method Caster's +3 is lost with any other words or
   gestures (DE p. 98).
 - A Ritual's Fatigue past unconsciousness becomes a wound: one level more
   Light, two Medium, three Heavy, four Incapacitating (DE p. 213).
@@ -57,6 +58,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any, TypedDict, Unpack
 
 from ..arts import FORMS, TECHNIQUES
@@ -473,6 +475,42 @@ def casting_total(score: Breakdown, die: int) -> int:
         if line.multiplier is not None:
             total *= line.multiplier
     return round_down(total)
+
+
+def multiplier(score: Breakdown) -> float:
+    """What casting_total() multiplies by after the die: 1, or ½ for each
+    Deficient Art (DE p. 125; Through the Aegis p. 78)."""
+    factor = 1.0
+    for line in score.lines:
+        if line.multiplier is not None:
+            factor *= line.multiplier
+    return factor
+
+
+def times_text(score: Breakdown) -> str:
+    """The multiplier as a line shows it after the score and die: " × 1/2",
+    or "" when there is none."""
+    factor = multiplier(score)
+    if factor == 1.0:
+        return ""
+    return f" × {Fraction(factor).limit_denominator(100)}"
+
+
+#: No die needed is this high: a total that a multiplier keeps from ever
+#: reaching the level stops here.
+_DIE_CEILING = 1000
+
+
+def die_needed(score: Breakdown, target: int, *, spontaneous: bool = False) -> int:
+    """The least die (0 or more) whose Casting Total reaches `target`,
+    worked out through casting_total() (or spontaneous_total() for a
+    fatiguing Spontaneous spell) so any multiplier (a Deficient Art halves
+    after the die, Through the Aegis p. 78) is counted."""
+    total = spontaneous_total if spontaneous else casting_total
+    die = 0
+    while die < _DIE_CEILING and total(score, die) < target:
+        die += 1
+    return die
 
 
 def spell_casting_score(

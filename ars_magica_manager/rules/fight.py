@@ -2131,17 +2131,21 @@ def _casting_total(
     """The Casting Total: Casting Score + stress die for a Formulaic
     spell; (score + stress die) / 2 for a fatiguing spontaneous one, which
     costs a Fatigue level, and score / 5 for a non-fatiguing one (DE pp.
-    214-215). None on a botch."""
+    214-215); a Deficient Art halves each after the die (DE p. 125, TtA
+    p. 78). None on a botch."""
     score = odds_.score or 0
+    breakdown = odds_.breakdown
+    # A Deficient Art's ½, shown after the die it halves (TtA p. 78).
+    times = casting.times_text(breakdown) if breakdown is not None else ""
     # A mastered spell's score comes off its botch dice, to none (DE p. 225).
     botch_dice = max(0, 1 - odds_.mastery)
     if odds_.spontaneous and not blow.fatiguing:
         total = (
-            casting.spontaneous_total(odds_.breakdown)
-            if odds_.breakdown is not None
+            casting.spontaneous_total(breakdown)
+            if breakdown is not None
             else score // 5
         )
-        lines.append(f"Casting Total {score} / 5 = {total}")
+        lines.append(f"Casting Total {score} / 5{times} = {total}")
         return total
     dice.rolling(rng, whose(who.name, "Casting Total"))
     die = dice.stress_die(rng, botch_dice, saga=saga)
@@ -2151,15 +2155,24 @@ def _casting_total(
     if odds_.spontaneous:
         who.vanguard.tire(1)
         total = (
-            casting.spontaneous_total(odds_.breakdown, die.value)
-            if odds_.breakdown is not None
+            casting.spontaneous_total(breakdown, die.value)
+            if breakdown is not None
             else (score + die.value) // 2
         )
         lines.append(
-            f"Casting Total ({score} + stress die {die.value}) / 2 = {total}; "
-            "a Fatigue level spent"
+            f"Casting Total ({score} + stress die {die.value}) / 2{times} = "
+            f"{total}; a Fatigue level spent"
         )
         return total
-    total = score + die.value
-    lines.append(f"Casting Total {score} + stress die {die.value} = {total}")
+    total = (
+        casting.casting_total(breakdown, die.value)
+        if breakdown is not None
+        else score + die.value
+    )
+    rolled = f"{score} + stress die {die.value}"
+    lines.append(
+        f"Casting Total ({rolled}){times} = {total}"
+        if times
+        else f"Casting Total {rolled} = {total}"
+    )
     return total

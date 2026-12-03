@@ -136,15 +136,19 @@ def _bind(
     placing = character.characteristics.intelligence + tn.roll_bonus(
         character, tn.GEOMETRY_SPECIALTY
     )
-    score = int(tn.bind_casting_score(saga, character).total)
+    score = tn.bind_casting_score(saga, character)
     result.vis_cost["Vim"] = pawns
     rework = _rework_days(plan) or tn.REWORK_DAYS_DEFAULT
     if rng is None:
+        # A Deficiency halves the total after the die (TtA p. 78).
+        times = casting.times_text(score)
+        sum_ = f"{int(score.total)} + stress die"
         result.notes.append(
             f"Placing {tn.components_needed(size)} components: {placing} + stress "
             f"die against {ease}, each miss costing {rework} day(s) of reworking "
             "and tried again while the season lasts; then Bind the Mystical Structure (ReVi Ritual, "
-            f"level {level}, {pawns} pawn(s) of Vim): {score} + stress die."
+            f"level {level}, {pawns} pawn(s) of Vim): "
+            + (f"({sum_}){times}." if times else f"{sum_}.")
         )
         return
     # No limit on the tries but time: each failure costs the days of
@@ -178,26 +182,26 @@ def _bind(
             )
             result.vis_cost.clear()
             return
-    roll = dice.roll(
-        rng, score, botch_dice=casting.botch_dice(vis_pawns=pawns), saga=saga
-    )
-    outcome = casting.ritual_outcome(roll.total, level)
-    if roll.die.botched:
+    die = dice.stress_die(rng, casting.botch_dice(vis_pawns=pawns), saga=saga)
+    if die.botched:
         result.notes.append(
-            f"Bind the Mystical Structure botched ({roll.die.botches} zero(es)); "
+            f"Bind the Mystical Structure botched ({die.botches} zero(es)); "
             f"its {pawns} pawn(s) of Vim are spent."
         )
         return
+    # The Casting Total, which a Deficiency halves after the die (TtA p. 78).
+    total = casting.casting_total(score, die.value)
+    outcome = casting.ritual_outcome(total, level)
     lost = f"{outcome.fatigue} long-term Fatigue level(s)"
     if not outcome.cast:
         result.notes.append(
-            f"Bind the Mystical Structure fails: {roll.total} against level "
+            f"Bind the Mystical Structure fails: {total} against level "
             f"{level}; {lost} lost and its {pawns} pawn(s) of Vim spent."
         )
         return
     result.progress.append((STRUCTURE_KIND, name, 1, 1))
     result.notes.append(
-        f"Bind the Mystical Structure (level {level}): {roll.total}, {lost} lost, "
+        f"Bind the Mystical Structure (level {level}): {total}, {lost} lost, "
         f"{pawns} pawn(s) of Vim spent. {name}'s enchantment works while every "
         "component is in its place (TMRE pp. 98-99)."
     )

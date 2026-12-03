@@ -21,6 +21,7 @@ from ..markup import escape
 from ..models import Character, KnownSpell, Saga, Spell
 from ..rules import casting, dice, penetration
 from ..rules import hermetic_projects as hp
+from ..rules.breakdown import Breakdown
 from ..rules.realms import home_aura_kind, present_aura
 from ..rules.scores import ability_level
 
@@ -175,18 +176,33 @@ def _bonus(saga: Saga, magus: Character, values: dict[str, Any]) -> tuple[int, s
     return int(found.total), words
 
 
-def _score(saga: Saga, magus: Character, known: KnownSpell, spell: Spell) -> int:
+def _score(saga: Saga, magus: Character, known: KnownSpell, spell: Spell) -> Breakdown:
     aura, realm = present_aura(saga, magus)
-    return int(
-        casting.spell_casting_score(
-            magus,
-            spell,
-            aura=aura,
-            aura_realm=realm,
-            aura_kind=home_aura_kind(saga, magus),
-            mastery=known.mastery_score,
-        ).total
+    return casting.spell_casting_score(
+        magus,
+        spell,
+        aura=aura,
+        aura_realm=realm,
+        aura_kind=home_aura_kind(saga, magus),
+        mastery=known.mastery_score,
     )
+
+
+def _die_to_beat(score: Breakdown, level: int, bonus: int, beat: int) -> int:
+    """The die whose Penetration (Casting Total + bonus - level, DE p. 219)
+    beats `beat`, found through the Casting Total so a Deficient Art's
+    halving after the die counts (TtA p. 78)."""
+    return casting.die_needed(score, beat + 1 + level - bonus)
+
+
+def _penetration_words(score: Breakdown, bonus: int, level: int, tone: str) -> str:
+    """A live line's Penetration sum, with the die still to roll. A
+    multiplied Casting Total (a Deficiency) reads "(score + die) × 1/2",
+    since the multiplier comes after the die (TtA p. 78)."""
+    whole = int(score.total)
+    if times := casting.times_text(score):
+        return f"[{tone}]({whole} + die){times} + {bonus} − {level}[/]"
+    return f"{whole} + {bonus} − {level} = [{tone}]{whole + bonus - level} + die[/]"
 
 
 def tunnel_live(saga: Saga, magus: Character) -> Callable[[dict[str, Any]], str]:
@@ -203,14 +219,14 @@ def tunnel_live(saga: Saga, magus: Character) -> Callable[[dict[str, Any]], str]
         aegis = None if values.get("token") else values.get("aegis")
         bonus, bonus_words = _bonus(saga, magus, values)
         score = _score(saga, magus, known, spell)
-        pen = score + bonus - level
         resistance, whose = _resistance(saga, values, "Vim")
-        need = max(resistance, aegis or 0) + 1 - pen
+        need = _die_to_beat(score, level, bonus, max(resistance, aegis or 0))
         limit = hp.tunnel_limit(tunnel, level)
         lines = [
             f"{bonus_words} = [b]+{bonus}[/]",
-            f"The tunnel: Casting Score {score} + {bonus} − {level} = "
-            f"[b]{pen} + die[/] against {whose} (Vim) {resistance}"
+            "The tunnel: Casting Score "
+            f"{_penetration_words(score, bonus, level, 'b')} against {whose} "
+            f"(Vim) {resistance}"
             + (f" and the Aegis {aegis}" if aegis else "")
             + ": "
             + (
@@ -238,16 +254,14 @@ def tunnel_live(saga: Saga, magus: Character) -> Callable[[dict[str, Any]], str]
             k, s = spells[index]
             if s.level is None:
                 continue
-            through_score = _score(saga, magus, k, s)
-            through_pen = through_score + bonus - s.level
+            through = _score(saga, magus, k, s)
             against, _ = _resistance(saga, values, s.form)
-            short = max(against, aegis or 0) + 1 - through_pen
+            short = _die_to_beat(through, s.level, bonus, max(against, aegis or 0))
             tone = "$text-success" if short <= 0 else "$text-warning"
             lines.append(
                 f"  {escape(s.name)} {s.technique[:2]}{s.form[:2]} {s.level}: "
-                f"{through_score} + {bonus} − {s.level} = [{tone}]{through_pen} + "
-                f"die[/] against {against}"
-                + ("" if short <= 0 else f" (a die of {short})")
+                f"{_penetration_words(through, bonus, s.level, tone)} "
+                f"against {against}" + ("" if short <= 0 else f" (a die of {short})")
             )
         if not fits:
             lines.append("  [dim]None of the spells they know fits through.[/]")
@@ -281,7 +295,8 @@ def cast(
     level = values.get("level") or 0
     aegis = None if values.get("token") else values.get("aegis")
     bonus, _ = _bonus(saga, magus, values)
-    score = _score(saga, magus, known, spell)
+    found = _score(saga, magus, known, spell)
+    score = int(found.total)
     die = dice.stress_die(rng, saga=saga)
     resistance, whose = _resistance(saga, values, "Vim")
     if die.botched:
@@ -289,9 +304,15 @@ def cast(
             f"A botch ({die.botches}): the tunnel doesn't open, and a botched "
             "tunnel may briefly open onto the Magic Realm (HP p. 81)."
         )
-    pen = score + die.value + bonus - level
+    # Penetration is the Casting Total, which a Deficient Art halves after
+    # the die (TtA p. 78), less the level (DE p. 219).
+    total = casting.casting_total(found, die.value)
+    pen = total + bonus - level
     opens = hp.penetrates(pen, resistance, aegis)
-    terms = [("Casting Score", score), ("Penetration", bonus), ("Level", -level)]
+    terms = [("Casting Score", score)]
+    if times := casting.times_text(found):
+        terms.append((f"After the die{times}", total - score - die.value))
+    terms += [("Penetration", bonus), ("Level", -level)]
     return notes(
         f"{escape(spell.name)}: {dice_text.dice_line(die, terms, pen)} "
         f"against {whose} (Vim) {resistance}"
