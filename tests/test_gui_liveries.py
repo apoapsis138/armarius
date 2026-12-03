@@ -56,11 +56,7 @@ NOT_YET_PAIRED = {
     "Bonisagus",
     "Guernicus",
     "Mercere",
-    "Tremere",
     "Bjornaer",
-    "Criamon",
-    "Merinita",
-    "Verditius",
     "Ex Miscellanea",
     "Flambeau",
     "Jerbiton",
@@ -130,6 +126,40 @@ def test_text_stands_out_on_every_themes_paper() -> None:
             if ratio < pal.READABLE:
                 failing.append(f"{p.name} {key} {ratio:.2f}")
     assert not failing, failing
+
+
+def _marks(theme: liveries.Theme, p: pal.Palette) -> tuple[int, int]:
+    """How many sampled pixels of `theme`'s texture on `p`'s plain page
+    show darker and lighter than the page."""
+    image = QImage(256, 256, QImage.Format.Format_RGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    theme.look.texture(painter, p, 1.0)
+    painter.end()
+    darker = lighter = 0
+    for x in range(0, 256, 2):
+        for y in range(0, 256, 2):
+            colour = image.pixelColor(x, y).name()
+            if pal.contrast(colour, p["background"]) > 1.04:
+                if pal.luminance(colour) < pal.luminance(p["background"]):
+                    darker += 1
+                else:
+                    lighter += 1
+    return darker, lighter
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("house", ["Tremere", "Criamon", "Merinita", "Verditius"])
+def test_a_dark_houses_texture_shows_on_its_light_page_in_shade(house: str) -> None:
+    """Flagstones, loops, leaves and dents are pale marks on the dark page
+    and dark ones on the light page, so the texture shows in either."""
+    theme = liveries.named(house)
+    assert theme is not None
+    darker, lighter = _marks(theme, theme.palette_for(False))
+    assert darker > 100 and lighter == 0, (darker, lighter)
+    darker, lighter = _marks(theme, theme.palette_for(True))
+    assert lighter > 100 and darker == 0, (darker, lighter)
 
 
 class _Blots(families.Bonisagus):

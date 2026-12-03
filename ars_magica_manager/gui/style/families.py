@@ -84,6 +84,13 @@ def watermark_ink(p: Palette) -> str:
     return p["shadow"] if p.dark else p["paper-sheen"]
 
 
+def grain(p: Palette) -> str:
+    """The colour a House's marks in its paper are drawn in: the paper's
+    sheen on a dark page and its fleck on a light one, so they show in
+    either brightness."""
+    return p["paper-sheen"] if p.dark else p["paper-fleck"]
+
+
 @cache
 def _mark(path: Path, colour: str, side: int, ratio: float) -> QPixmap:
     """The SVG mark at `path` in `colour`, `side` pixels square."""
@@ -1042,7 +1049,7 @@ class Criamon(MysteryCult):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(13)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         for _ in range(28):
             centre = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
             kind = chance.choice(("loop", "rings", "spiral"))
@@ -1325,7 +1332,7 @@ class Tremere(TrueLineage):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(29)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         course = TILE / 8
         for row in range(8):
             top = row * course
@@ -1682,7 +1689,7 @@ class Merinita(MysteryCult):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(43)
-        sheen = p["paper-sheen"]
+        sheen = grain(p)
 
         def leaf(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
             colour = shade(sheen, round(rng.randint(16, 30) * strength * 0.5))
@@ -1791,7 +1798,10 @@ class Verditius(MysteryCult):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(47)
-        sheen = p["paper-sheen"]
+        sheen = grain(p)
+        # The forge's light: the gold of the headings by night, the
+        # copper by day.
+        forge = p["heading"] if p.dark else p["accent"]
 
         # The planishing: each dent a crescent of light on its upper side.
         def dent(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
@@ -1808,10 +1818,8 @@ class Verditius(MysteryCult):
         def glint(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
             reach = rng.uniform(50, 110)
             light = QRadialGradient(at, reach)
-            light.setColorAt(
-                0, shade(p["heading"], round(rng.randint(8, 14) * strength))
-            )
-            light.setColorAt(1, shade(p["heading"], 0))
+            light.setColorAt(0, shade(forge, round(rng.randint(8, 14) * strength)))
+            light.setColorAt(1, shade(forge, 0))
             at_painter.setPen(Qt.PenStyle.NoPen)
             at_painter.setBrush(QBrush(light))
             at_painter.drawEllipse(at, reach, reach * 0.6)

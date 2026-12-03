@@ -480,6 +480,33 @@ CRIAMON = house(
     },
 )
 
+#: Criamon by day: sunlight at the cave's mouth. A pale sandstone page,
+#: dark umber-amber headings and a lighter lamp amber, the umber far
+#: darker than the amber; the cave's violet kept in the labels, the
+#: chosen row and the rock's marks.
+CRIAMON_LIGHT = house(
+    "Criamon Light",
+    SCRIPTORUM,
+    {
+        "background": "#F2E6D8",
+        "surface": "#E9DAC7",
+        "panel": "#DBC7AC",
+        "foreground": "#241C18",
+        "primary": "#56341A",
+        "accent": "#C68A48",
+        "heading": "#56341A",
+        "label": "#55495E",
+        "rule": "#CDB89E",
+        "dim": "#62566A",
+        "text-accent": "#7A4E1C",
+        "selection": "#E6DCEA",
+        "paper-fleck": "#4E3A52",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#1C1018",
+        "button-shadow": "#ACA090",
+    },
+)
+
 #: House Tytalus: masters of conflict, growing through struggle (DE p. 17;
 #: Houses of Hermes: Societates p. 71, "from conflict, growth", the spira
 #: of four turns; Fudarus on its storm-beaten island in sea mist). Storm
@@ -595,6 +622,33 @@ TREMERE = house(
     },
 )
 
+#: Tremere by day: the war room in daylight. A pale blue-grey limestone
+#: (cool, as the House's iron is, and apart from Guernicus's warm
+#: marble), dark iron headings and a lighter rust, the iron far darker
+#: than the rust.
+TREMERE_LIGHT = house(
+    "Tremere Light",
+    SCRIPTORUM,
+    {
+        "background": "#E8EAEC",
+        "surface": "#DDE0E4",
+        "panel": "#CBD0D7",
+        "foreground": "#1A1D22",
+        "primary": "#28313D",
+        "accent": "#B8664E",
+        "heading": "#28313D",
+        "label": "#4C535C",
+        "rule": "#B4BAC2",
+        "dim": "#59606A",
+        "text-accent": "#8A3A2A",
+        "selection": "#D5DAE2",
+        "paper-fleck": "#3A424E",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#0E1218",
+        "button-shadow": "#9EA3AA",
+    },
+)
+
 #: House Bjornaer: the shapechangers, each with a heartbeast, a cult of
 #: the ancestors whose spirits give the power to change shape (DE p. 13;
 #: Houses of Hermes: Mystery Cults p. 7, the cone, which casts a
@@ -653,6 +707,33 @@ MERINITA = house(
     },
 )
 
+#: Merinita by day: the faerie wood at midday. A pale birch page (warm,
+#: so it never reads as a draft's grey-green vellum), deep oak-leaf green
+#: headings (yellower than Bjornaer's pine) and a lighter heather, the
+#: green far darker than the heather.
+MERINITA_LIGHT = house(
+    "Merinita Light",
+    SCRIPTORUM,
+    {
+        "background": "#F2EDE0",
+        "surface": "#E8E2D0",
+        "panel": "#D9D1BA",
+        "foreground": "#1E231B",
+        "primary": "#2A4419",
+        "accent": "#A68CC4",
+        "heading": "#2A4419",
+        "label": "#4A5243",
+        "rule": "#C7C0A6",
+        "dim": "#596052",
+        "text-accent": "#64478A",
+        "selection": "#E2DDEA",
+        "paper-fleck": "#3E4A30",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#10180C",
+        "button-shadow": "#A8A390",
+    },
+)
+
 #: House Verditius: unsurpassed makers of enchanted items, craftsmen
 #: first (DE p. 17; Houses of Hermes: Mystery Cults p. 107, a hand with a
 #: ring on each finger, the five rings Verditius made; Hephaestus's
@@ -678,6 +759,32 @@ VERDITIUS = house(
         "paper-sheen": "#C9B49A",
         "shadow": "#000000",
         "button-shadow": "#3A3029",
+    },
+)
+
+#: Verditius by day: the workshop in daylight. A pale page of wood ash
+#: and clay, dark bronze-gold headings and a lighter copper, the bronze
+#: far darker than the copper.
+VERDITIUS_LIGHT = house(
+    "Verditius Light",
+    SCRIPTORUM,
+    {
+        "background": "#EDE6DE",
+        "surface": "#E3D9CD",
+        "panel": "#D4C6B5",
+        "foreground": "#221D18",
+        "primary": "#4D3C10",
+        "accent": "#C2744C",
+        "heading": "#4D3C10",
+        "label": "#544A40",
+        "rule": "#C4B6A4",
+        "dim": "#62574C",
+        "text-accent": "#8A4426",
+        "selection": "#E6DACB",
+        "paper-fleck": "#4A3A2C",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#1A1008",
+        "button-shadow": "#ABA191",
     },
 )
 
@@ -840,10 +947,6 @@ HOUSES: tuple[Palette, ...] = (
     DIEDNE,
 )
 
-#: Each House theme's In Creation twin, made from its own colours.
-for _house in HOUSES:
-    IN_CREATION[_house.name] = cooled(_house)
-
 #: Each theme's light palette and its dark one, by the theme's name, in the
 #: order the Settings window lists them: Scriptorum, then the Houses. A
 #: House's own palette is the one its mood was designed in; until its other
@@ -851,7 +954,17 @@ for _house in HOUSES:
 LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
     SCRIPTORUM.name: (SCRIPTORUM, SCRIPTORUM_DARK),
     **{_house.name: (_house, _house) for _house in HOUSES},
+    TREMERE.name: (TREMERE_LIGHT, TREMERE),
+    CRIAMON.name: (CRIAMON_LIGHT, CRIAMON),
+    MERINITA.name: (MERINITA_LIGHT, MERINITA),
+    VERDITIUS.name: (VERDITIUS_LIGHT, VERDITIUS),
 }
+
+#: Each House palette's In Creation twin, light or dark, made from its own
+#: colours.
+for _pair in list(LIGHT_AND_DARK.values())[1:]:
+    for _half in _pair:
+        IN_CREATION.setdefault(_half.name, cooled(_half))
 
 #: The theme each palette belongs to, by the palette's name (In Play).
 _THEME_OF: dict[str, str] = {
