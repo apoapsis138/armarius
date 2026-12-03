@@ -742,9 +742,16 @@ _Avoid_: Create menu
 
 **Theme**:
 The look the desktop app is drawn in: its colours, paper, ornament and
-heading type. Scriptorum and Scriptorum Dark are themes; so is each House
-theme.
-_Avoid_: Skin, palette (which is only a theme's colours)
+heading type. Scriptorum is a theme; so is each House theme. Each is drawn
+light or dark (see Light and dark).
+_Avoid_: Skin, palette (which is only a theme's colours), Scriptorum Dark
+(now Scriptorum, dark)
+
+**Light and dark**:
+The app-wide switch that draws every theme in its light or its dark
+palette, saved on this computer beside the theme. Not a record's mode,
+which is In Creation or In Play.
+_Avoid_: Mode, dark mode, night theme
 
 **House family**:
 One of the three groups the Houses fall into (True Lineages, Mystery Cults,
@@ -754,7 +761,8 @@ _Avoid_: House type, category, lineage
 
 **House theme**:
 A theme for one House, built on its House family's form, in the House's
-own colours, mark and texture, and in one mood, light or dark.
+own colours, mark and texture, in its own mood and the other brightness
+(a House whose other half is not drawn yet uses its own palette for both).
 _Avoid_: House skin, House palette
 
 **Window**:

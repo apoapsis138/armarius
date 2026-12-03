@@ -17,7 +17,7 @@ from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import print_layout as pl
 from ars_magica_manager import print_records as pr
-from ars_magica_manager.gui.print_sheet import print_book, print_document
+from ars_magica_manager.gui.print_sheet import Sheet, print_book, print_document
 from ars_magica_manager.pdf_outline import outline_titles
 from ars_magica_manager.viewing import STORYGUIDE_VIEWER
 
@@ -81,6 +81,20 @@ def test_the_troupe_prints_as_one_pdf_with_a_bookmark_each(app, tmp_path):
     assert starts == [0, 2]
     assert outline_titles(path) == ["Leandro", "Dammër Wulf"]
     assert path.read_bytes().rstrip().endswith(b"%%EOF")
+
+
+def test_on_the_themes_paper_a_sheet_is_drawn_in_the_apps_brightness(app, tmp_path):
+    saga = _sample_saga_with_covenant()
+    doc = pl.character_document(saga, saga.characters[0], pl.DEFAULT_OPTIONS)
+    for dark, drawn in ((True, "Scriptorum Dark"), (False, "Scriptorum")):
+        options = pl.PrintOptions(dark=dark)
+        assert Sheet(tmp_path / f"{dark}.pdf", doc, options, "Scriptorum").p.name == (
+            drawn
+        )
+    white = pl.PrintOptions(textured=False, dark=True)
+    assert Sheet(tmp_path / "white.pdf", doc, white, "Scriptorum").p.name == (
+        "Scriptorum"
+    )
 
 
 def test_without_texture_the_pages_are_plain_white(app, tmp_path):

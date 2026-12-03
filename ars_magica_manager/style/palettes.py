@@ -1,6 +1,7 @@
-"""The Scriptorum palettes, as plain data: aged parchment and iron gall
-ink, and a candle in a stone scriptorium, each with its drafting vellum, and
-the pigments that are the same in either.
+"""The themes' palettes, as plain data: Scriptorum's aged parchment and
+iron gall ink and its candle in a stone scriptorium, and each House's;
+each with its drafting vellum; every theme's light and dark palette
+(LIGHT_AND_DARK); and the pigments that are the same in either.
 
 No UI library is imported here. A palette is a dict of the names the
 markup and the drawing code use ($label, $text-error...), and desktop/
@@ -843,6 +844,49 @@ HOUSES: tuple[Palette, ...] = (
 for _house in HOUSES:
     IN_CREATION[_house.name] = cooled(_house)
 
+#: Each theme's light palette and its dark one, by the theme's name, in the
+#: order the Settings window lists them: Scriptorum, then the Houses. A
+#: House's own palette is the one its mood was designed in; until its other
+#: half is drawn, that palette stands for both.
+LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
+    SCRIPTORUM.name: (SCRIPTORUM, SCRIPTORUM_DARK),
+    **{_house.name: (_house, _house) for _house in HOUSES},
+}
+
+#: The theme each palette belongs to, by the palette's name (In Play).
+_THEME_OF: dict[str, str] = {
+    p.name: theme for theme, pair in LIGHT_AND_DARK.items() for p in pair
+}
+#: Each theme's palettes by name (In Play).
+_NAMED: dict[str, Palette] = {
+    p.name: p for pair in LIGHT_AND_DARK.values() for p in pair
+}
+
+
+def theme_named(name: object) -> tuple[str, bool] | None:
+    """The theme a saved name means and the brightness that name is drawn
+    in: a theme's own name in its mood's ("Tremere" dark), or one of its
+    palettes' (an old "Scriptorum Dark", Scriptorum dark); None for a name
+    no theme has. A drafting twin's name is never saved, so means none."""
+    found = _NAMED.get(name) if isinstance(name, str) else None
+    return (_THEME_OF[found.name], found.dark) if found is not None else None
+
+
+def in_brightness(theme: str, dark: bool) -> Palette:
+    """The theme called `theme` light or dark (In Play); Scriptorum's for
+    a name no theme has."""
+    light, dark_one = LIGHT_AND_DARK.get(theme, LIGHT_AND_DARK[SCRIPTORUM.name])
+    return dark_one if dark else light
+
+
+def theme_of(p: Palette) -> str:
+    """The name of the theme palette `p` belongs to, In Play or In
+    Creation (Scriptorum for Scriptorum Dark); its own name for a palette
+    no theme has."""
+    name = p.name.removesuffix(" Drafting")
+    return _THEME_OF.get(name, name)
+
+
 #: The pigments an illuminated initial takes in a House's theme, over
 #: PIGMENTS: its ground's two colours (lapis and vermilion in Scriptorum).
 HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
@@ -953,7 +997,7 @@ HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
 
 def pigments(p: Palette) -> dict[str, str]:
     """An illuminated initial's pigments on palette `p`'s page."""
-    own = HOUSE_PIGMENTS.get(p.name.removesuffix(" Drafting"), {})
+    own = HOUSE_PIGMENTS.get(theme_of(p), {})
     return {**PIGMENTS, **own}
 
 
@@ -1055,7 +1099,7 @@ HOUSE_METAL: dict[str, tuple[tuple[float, str], ...]] = {
 def metal(p: Palette) -> tuple[tuple[float, str], ...]:
     """The metal palette `p`'s theme gilds with: BURNISH, or its House's
     own."""
-    return HOUSE_METAL.get(p.name.removesuffix(" Drafting"), BURNISH)
+    return HOUSE_METAL.get(theme_of(p), BURNISH)
 
 
 #: An illuminated initial's pigments (illumination.py): the same in either
@@ -1344,5 +1388,5 @@ HOUSE_CARDS: dict[str, dict[str, str]] = {
 
 def opening_card(p: Palette) -> dict[str, str]:
     """The opening card's colours under palette `p`'s theme."""
-    own = HOUSE_CARDS.get(p.name.removesuffix(" Drafting"), {})
+    own = HOUSE_CARDS.get(theme_of(p), {})
     return {**OPENING_CARD, **own}

@@ -1,0 +1,1 @@
+**Light or dark, for every theme.** A Light | Dark switch beside the theme in the Settings window draws the whole app light or dark, and Scriptorum and Scriptorum Dark are now one Scriptorum. Your saved theme opens as before. A sheet printed on the theme's paper follows the switch; on plain white every theme prints in its light colours.

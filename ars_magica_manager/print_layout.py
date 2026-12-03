@@ -61,13 +61,16 @@ class PrintOptions:
     """What the person chooses before printing: the paper, whether the
     pages are textured parchment or plain white, who the copy is for, for
     a character a play sheet or the full record, and the theme
-    (HOUSE_COLOURS or a theme's name)."""
+    (HOUSE_COLOURS or a theme's name); and, not chosen there but passed by
+    the desktop, whether the app is dark, the brightness a sheet on the
+    theme's paper prints in."""
 
     paper: str = LETTER
     textured: bool = True
     copy: str = PLAYER_COPY
     sheet: str = FULL_RECORD
     theme: str = HOUSE_COLOURS
+    dark: bool = False
 
 
 #: US Letter on textured parchment, a Player copy of the full record, each

@@ -45,7 +45,71 @@ def app() -> QApplication:
 
 
 def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
-    return [(t, p) for t in liveries.THEMES for p in (t.palette, t.drafting)]
+    """Every palette of every theme: light and dark, In Play and In
+    Creation."""
+    return [(t, p) for t in liveries.THEMES for p in t.palettes]
+
+
+#: The Houses whose other brightness is not drawn yet: their own palette
+#: stands for both. Each House's new half takes it off this list.
+NOT_YET_PAIRED = {
+    "Bonisagus",
+    "Guernicus",
+    "Mercere",
+    "Tremere",
+    "Bjornaer",
+    "Criamon",
+    "Merinita",
+    "Verditius",
+    "Ex Miscellanea",
+    "Flambeau",
+    "Jerbiton",
+    "Tytalus",
+    "Diedne",
+}
+
+#: The Houses whose heading and accent were drawn closer than LIGHTNESS_APART
+#: before the rule, in their own mood's palette, which is kept as it is.
+CLOSER_IN_OWN_MOOD = {"Bonisagus", "Mercere", "Bjornaer", "Criamon"}
+#: How far apart in CIE L* a House's heading and accent stand, so the two
+#: are told apart by lightness and never by hue alone.
+LIGHTNESS_APART = 30
+
+
+def _l_star(colour: str) -> float:
+    """`colour`'s CIE L*, 0 for black to 100 for white."""
+    y = pal.luminance(colour)
+    return 116 * y ** (1 / 3) - 16 if y > 216 / 24389 else y * 24389 / 27
+
+
+def test_every_theme_has_a_light_and_a_dark_palette_each_with_its_twin() -> None:
+    paired = set()
+    for theme in liveries.THEMES:
+        for dark in (False, True):
+            p = theme.palette_for(dark)
+            twin = theme.palette_for(dark, in_creation=True)
+            assert twin.ruled and not p.ruled and twin.dark == p.dark, theme.name
+            assert liveries.of_palette(p) is liveries.of_palette(twin) is theme
+        if theme.palette_for(False) is not theme.palette_for(True):
+            assert not theme.palette_for(False).dark, theme.name
+            assert theme.palette_for(True).dark, theme.name
+            paired.add(theme.name)
+    assert "Scriptorum" in paired
+    names = {theme.name for theme in liveries.THEMES}
+    assert names - paired == NOT_YET_PAIRED
+
+
+def test_a_houses_heading_and_accent_stand_apart_in_lightness() -> None:
+    close = []
+    for theme in liveries.THEMES[1:]:
+        for p in theme.palettes:
+            own = p is theme.palette or p is theme.drafting
+            if own and theme.name in CLOSER_IN_OWN_MOOD:
+                continue
+            gap = abs(_l_star(p["heading"]) - _l_star(p["accent"]))
+            if gap < LIGHTNESS_APART:
+                close.append(f"{p.name}: {gap:.1f}")
+    assert not close, close
 
 
 def _hue_gap(a: str, b: str) -> float:
@@ -100,25 +164,29 @@ def test_house_themes_keep_the_meaningful_colours_hues() -> None:
 
 def test_each_house_theme_has_its_own_cooled_and_ruled_twin() -> None:
     for theme in liveries.THEMES:
-        twin = theme.drafting
-        assert twin.ruled and twin.dark == theme.palette.dark
-        assert twin.name == f"{theme.name} Drafting"
-        assert pal.for_mode(theme.palette, True) is twin
-        assert liveries.of_palette(twin) is theme
-        # The text, headings and meaningful colours are the theme's own.
-        for key in ("foreground", "heading", "accent", *pal.MEANINGFUL):
-            assert twin[key] == theme.palette[key], (twin.name, key)
-        assert twin["background"] != theme.palette["background"]
+        for dark in (False, True):
+            p = theme.palette_for(dark)
+            twin = theme.palette_for(dark, in_creation=True)
+            assert twin.ruled and twin.dark == p.dark
+            assert twin.name == f"{p.name} Drafting"
+            assert pal.for_mode(p, True) is twin
+            # The text, headings and meaningful colours are the theme's own.
+            for key in ("foreground", "heading", "accent", *pal.MEANINGFUL):
+                assert twin[key] == p[key], (twin.name, key)
+            assert twin["background"] != p["background"]
 
 
-def test_the_registry_lists_scriptorum_first_and_every_house_by_family() -> None:
+def test_the_registry_lists_one_scriptorum_first_and_every_house_by_family() -> None:
     names = [theme.name for theme in liveries.THEMES]
-    assert names[:2] == ["Scriptorum", "Scriptorum Dark"]
-    assert len(set(names)) == len(names)
-    for theme in liveries.THEMES[2:]:
+    assert names[0] == "Scriptorum"
+    assert len(names) == len(set(names)) == 14
+    assert not liveries.THEMES[0].own_dark
+    for theme in liveries.THEMES[1:]:
         assert theme.group in liveries.GROUPS[1:]
         assert theme.mark is not None and theme.mark.exists()
         assert theme.palette in pal.HOUSES
+        # Its own palette is the one its mood was designed in.
+        assert theme.own_dark == theme.palette.dark
     bonisagus = liveries.named("Bonisagus")
     assert bonisagus is not None and bonisagus.group == liveries.TRUE_LINEAGES
     assert not bonisagus.palette.dark
@@ -263,7 +331,7 @@ def test_mercere_closes_a_chapter_on_its_mark_in_the_cap_coin_and_triangle() -> 
 
 
 @pytest.mark.usefixtures("app")
-@pytest.mark.parametrize("house", [t.name for t in liveries.THEMES[2:]])
+@pytest.mark.parametrize("house", [t.name for t in liveries.THEMES[1:]])
 def test_a_house_closes_a_chapter_on_its_sign_not_a_seal_on_the_frame(
     house: str,
 ) -> None:
@@ -301,7 +369,7 @@ def test_a_house_closes_a_chapter_on_its_sign_not_a_seal_on_the_frame(
 
 
 @pytest.mark.usefixtures("app")
-@pytest.mark.parametrize("house", [t.name for t in liveries.THEMES[2:]])
+@pytest.mark.parametrize("house", [t.name for t in liveries.THEMES[1:]])
 def test_the_watermark_is_the_sign_alone_without_its_stone(house: str) -> None:
     """The Inspector's watermark keeps the sign cut into a House's mark
     (or drawn on it, for a mark drawn in ink) but not the square stone it
@@ -397,15 +465,17 @@ def _gilt_pixels(
 
 
 @pytest.mark.usefixtures("app")
-@pytest.mark.parametrize("theme", ["Scriptorum", "Scriptorum Dark", "Tremere"])
-def test_a_gilt_initials_gold_catches_the_light_from_its_left(theme: str) -> None:
+@pytest.mark.parametrize(
+    "p",
+    [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK, pal.TREMERE],
+    ids=["Scriptorum", "Scriptorum dark", "Tremere"],
+)
+def test_a_gilt_initials_gold_catches_the_light_from_its_left(p: pal.Palette) -> None:
     """A name's initial is the letter in the heading's ink with a gold
     hairline on its outline, bright on its left and fading out across it,
     as light catches raised gold: most of the gold lies left of the
     letter's middle, and none of it beyond the letter's own outline."""
-    found = liveries.named(theme)
-    assert found is not None
-    gold, shape = _gilt_pixels(gilding.gilt_letter, "H", found.palette)
+    gold, shape = _gilt_pixels(gilding.gilt_letter, "H", p)
     box = shape.boundingRect()
     left = sum(x < box.center().x() for x, _y in gold)
     assert left and (len(gold) - left) / left < 0.5, (left, len(gold) - left)
@@ -582,16 +652,16 @@ def test_diedne_is_renounced_of_no_family_on_scriptorums_form() -> None:
 
 
 @pytest.mark.usefixtures("app")
-@pytest.mark.parametrize("theme", ["Scriptorum", "Scriptorum Dark"])
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
 def test_scriptorum_watermarks_the_orders_sigil_and_keeps_its_leaves(
-    theme: str,
+    dark: bool,
 ) -> None:
     """With no House, Scriptorum watermarks the Order of Hermes's sigil at
     the Inspector's foot, faint in the watermark's ink, and still closes a
     chapter on its three leaves."""
-    found = liveries.named(theme)
+    found = liveries.named("Scriptorum")
     assert found is not None and found.mark is None
-    look, p = found.look, found.palette
+    look, p = found.look, found.palette_for(dark)
     assert look.watermark == artwork.SIGIL
     image = QImage(320, 420, QImage.Format.Format_ARGB32)
     image.fill(0)

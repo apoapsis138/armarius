@@ -163,8 +163,8 @@ def test_a_control_tabbed_to_wears_a_ring_in_heading_ink(app):
 @pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.name)
 def test_the_ring_stands_out_from_the_page_in_every_theme(theme):
     # DESIGN.md, Colour vision: a focus ring is a mark, at least 3:1.
-    p = theme.palette
-    assert contrast(p["heading"], p["background"]) >= 3
+    for p in theme.palettes:
+        assert contrast(p["heading"], p["background"]) >= 3, p.name
 
 
 def test_the_rail_rings_its_current_chapter(app):

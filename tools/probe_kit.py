@@ -13,8 +13,9 @@ the repo and tests/ on sys.path.
   `saga_id`) or an in-memory `Saga`, so the real files are never written.
 * `real_saves()` -- each real save's id and parsed data, read-only, for a
   scan over every save (`for saga_id, data in real_saves(): ...`).
-* `desktop(theme=0)` -- dresses Qt as the desktop window does (fonts, app
-  font, style sheet, gilding) in that palette, saved as the theme so a
+* `desktop(theme=0, dark=None)` -- dresses Qt as the desktop window does
+  (fonts, app font, style sheet, gilding) in that palette, light or dark
+  (by default the theme's own), saved as the theme so a
   MainWindow opens in it; inside `temp_saga()` only. Returns the palette.
 * `window_png(window, path, size=None)` -- saves a desktop window or dialog
   as a PNG, after `desktop()`.
@@ -87,13 +88,13 @@ def real_saves() -> Generator[tuple[str, dict[str, Any]]]:
         yield path.stem, json.loads(path.read_text(encoding="utf-8"))
 
 
-def desktop(theme: int | str = 0) -> Any:
+def desktop(theme: int | str = 0, dark: bool | None = None) -> Any:
     """The QApplication, dressed as the desktop window dresses it (fonts,
     app font, style sheet, gilding) in a theme: themes.THEMES[theme], or
-    the theme named `theme`. It is also saved as the theme, so a
-    MainWindow made afterwards opens in it. Call it inside temp_saga() (or
-    another temp data folder): it writes the settings. Returns the
-    palette."""
+    the theme named `theme`, light or `dark` (by default its own mood's).
+    It is also saved as the theme, so a MainWindow made afterwards opens
+    in it. Call it inside temp_saga() (or another temp data folder): it
+    writes the settings. Returns the palette."""
     # start-up: Qt loads only for probes that draw.
     from PySide6.QtWidgets import QApplication
 
@@ -111,8 +112,9 @@ def desktop(theme: int | str = 0) -> Any:
     )
     if chosen is None:
         raise ValueError(f"no theme is called {theme!r}")
-    p = chosen.palette
-    themes.remember_theme(chosen)
+    dark = chosen.own_dark if dark is None else dark
+    p = chosen.palette_for(dark)
+    themes.remember_theme(chosen, dark)
     dress_application(app, p)
     return p
 

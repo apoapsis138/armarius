@@ -1,5 +1,10 @@
 # House themes paint on the desktop only
 
+Superseded in part by [ADR 0040](0040-every-theme-is-light-or-dark-by-one-switch.md):
+Scriptorum Dark is no longer a theme of its own but Scriptorum, dark, and
+every theme is light or dark by one switch. The House themes still paint
+on the desktop only.
+
 A theme was a table of colours (`style/palettes.py`) that both front-ends
 read. House themes need more than colours: each House family has a form of
 its own (frame, corners, rules, heading type) and each House its own mark

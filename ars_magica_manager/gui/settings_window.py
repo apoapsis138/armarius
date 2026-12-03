@@ -6,22 +6,33 @@ It stays open beside the page without blocking it. The theme is chosen in
 a selector over the registry (style.liveries.THEMES): closed, it shows the
 theme in use, its small page sample with its House's mark, its name and a
 few words under it; open, every theme so drawn under its group's heading,
-Scriptorum's two first. Choosing one applies it at once, with nothing to
-confirm, and with the selector closed the arrow keys step from theme to
-theme, each applied as it is reached. One delegate draws a row in both the
-closed box and the list. The window decides nothing itself: it calls back
-to the main window, which applies the theme and remembers it.
+Scriptorum first. Beside it the Light | Dark switch chooses the brightness
+of every theme at once, and the samples are drawn in it. Choosing either
+applies it at once, with nothing to confirm, and with the selector closed
+the arrow keys step from theme to theme, each applied as it is reached.
+One delegate draws a row in both the closed box and the list. The window
+decides nothing itself: it calls back to the main window, which applies
+the theme and brightness and remembers them.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QRectF, QSize, Qt
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QRectF,
+    QSize,
+    Qt,
+)
 from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
+    QKeyEvent,
     QPainter,
     QPaintEvent,
     QPen,
@@ -30,7 +41,10 @@ from PySide6.QtGui import (
     QStandardItemModel,
 )
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
+    QHBoxLayout,
+    QPushButton,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -44,8 +58,8 @@ from .forms import FormWindow
 from .style.frame import CLOSE
 from .style.liveries import GROUPS, THEMES, Theme
 from .style.pieces import heading as heading_font
-from .style.pieces import serif, text
-from .style.tokens import HEADING, HINT, MEDIUM, VALUE
+from .style.pieces import light_chip, serif, text
+from .style.tokens import HEADING, HINT, MEDIUM, VALUE, XS, S
 from .themes import Palette
 
 TITLE = "Settings"
@@ -57,10 +71,11 @@ NAME_ROLE = Qt.ItemDataRole.UserRole
 ROW_HEIGHT, HEADING_HEIGHT = 56, 28
 
 
-def sample(theme: Theme, ratio: float = 2.0) -> QPixmap:
-    """A small picture of `theme`'s page: its paper, a heading in its
-    heading colour over a rule, two lines of ink, and its House's mark."""
-    p = theme.palette
+def sample(theme: Theme, dark: bool = False, ratio: float = 2.0) -> QPixmap:
+    """A small picture of `theme`'s page, light or `dark`: its paper, a
+    heading in its heading colour over a rule, two lines of ink, and its
+    House's mark."""
+    p = theme.palette_for(dark)
     width, height = SAMPLE.width(), SAMPLE.height()
     picture = QPixmap(round(width * ratio), round(height * ratio))
     picture.setDevicePixelRatio(ratio)
@@ -88,9 +103,10 @@ def sample(theme: Theme, ratio: float = 2.0) -> QPixmap:
     return picture
 
 
-def _theme_model(current: Theme) -> tuple[QStandardItemModel, int]:
+def _theme_model(current: Theme, dark: bool) -> tuple[QStandardItemModel, int]:
     """The selector's rows: each group's heading (which can't be chosen),
-    then its themes, each with its sample; and the row of `current`."""
+    then its themes, each with its sample light or `dark`; and the row of
+    `current`."""
     model = QStandardItemModel()
     at = 0
     for group in GROUPS:
@@ -104,7 +120,7 @@ def _theme_model(current: Theme) -> tuple[QStandardItemModel, int]:
             row = QStandardItem(theme.name)
             row.setData(theme.name, NAME_ROLE)
             row.setData(theme.blurb, Qt.ItemDataRole.ToolTipRole)
-            row.setData(QPixmap(sample(theme)), Qt.ItemDataRole.DecorationRole)
+            row.setData(QPixmap(sample(theme, dark)), Qt.ItemDataRole.DecorationRole)
             row.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             model.appendRow(row)
             if theme.name == current.name:
@@ -219,9 +235,84 @@ class ThemeSelector(OwnRows):
         painter.end()
 
 
+class BrightnessSwitch(QWidget):
+    """Light | Dark: two lit pills (pieces.light_chip) in an exclusive
+    group, one Tab stop (the one chosen), the Left and Right keys moving
+    between them; `flip` gets whether Dark was chosen."""
+
+    def __init__(self, p: Palette, dark: bool, flip: Callable[[bool], None]) -> None:
+        super().__init__()
+        self.p, self.flip = p, flip
+        self.setAccessibleName("Light or dark")
+        self.setToolTip("Every theme, light or dark")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(XS)
+        self.group = QButtonGroup(self)
+        self.group.setExclusive(True)
+        self.light_button = QPushButton("Light")
+        self.dark_button = QPushButton("Dark")
+        for at, button in enumerate((self.light_button, self.dark_button)):
+            button.setCheckable(True)
+            button.setAccessibleName(f"{button.text()} (light or dark)")
+            button.installEventFilter(self)
+            self.group.addButton(button, at)
+            row.addWidget(button)
+        self._dark = dark
+        self._show()
+        self.group.idClicked.connect(lambda at: self.choose(bool(at)))
+
+    def chosen_dark(self) -> bool:
+        """Whether Dark is the one chosen."""
+        return self._dark
+
+    def choose(self, dark: bool) -> None:
+        """Choose Light or `dark`, as a click does, and pass it on when it
+        changed (last: the window may be drawn again in the new palette)."""
+        changed = dark != self._dark
+        self._dark = dark
+        self._show()
+        if changed:
+            self.flip(dark)
+
+    def _show(self) -> None:
+        for button, on in (
+            (self.light_button, not self._dark),
+            (self.dark_button, self._dark),
+        ):
+            light_chip(button, on, self.p["label"], self.p)
+            # Only the one chosen takes Tab; the arrows reach the other.
+            button.setFocusPolicy(
+                Qt.FocusPolicy.StrongFocus if on else Qt.FocusPolicy.ClickFocus
+            )
+
+    def focus_chosen(self) -> None:
+        """Put the keyboard on the one chosen."""
+        (self.dark_button if self._dark else self.light_button).setFocus()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # A bare press only: a held arrow, or one with Alt or Ctrl, is left
+        # to the window (the keypad's arrows carry their own modifier).
+        if (
+            isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and not event.isAutoRepeat()
+            and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        ):
+            step = {Qt.Key.Key_Left: False, Qt.Key.Key_Right: True}.get(
+                Qt.Key(event.key())
+            )
+            if step is not None:
+                (self.dark_button if step else self.light_button).setFocus()
+                self.choose(step)
+                return True
+        return super().eventFilter(watched, event)
+
+
 class SettingsWindow(FormWindow):
     """The Settings window (see the module's docstring). `choose` applies
-    a theme by name; `current` is the one in use."""
+    a theme by name, light or dark; `current` and `dark` are the ones in
+    use."""
 
     controls = (CLOSE,)
 
@@ -229,14 +320,19 @@ class SettingsWindow(FormWindow):
         self,
         p: Palette,
         current: Theme,
-        choose: Callable[[str], None],
+        choose: Callable[[str, bool], None],
         parent: QWidget | None = None,
         update_row: QWidget | None = None,
         redraw: Callable[[], None] = lambda: None,
+        *,
+        dark: bool = False,
     ) -> None:
         super().__init__(TITLE, p, "Close", parent)
         self.setModal(False)
         self.choose = choose
+        #: Whether the window and its samples were drawn dark (the switch
+        #: says what is chosen now; the main window draws it again).
+        self.dark = dark
         #: Draws the page on show again, for a setting that changes what
         #: it offers (the Virtual Tabletop preview).
         self.redraw = redraw
@@ -248,8 +344,9 @@ class SettingsWindow(FormWindow):
         self.column.addWidget(text("Theme", p["heading"], heading_font(HEADING, p)))
         self.column.addWidget(
             text(
-                "The look the app is drawn in. Choose one to see it at once; "
-                "with the box chosen, the arrow keys step from theme to theme.",
+                "The look the app is drawn in, light or dark. Choose one to "
+                "see it at once; with the box chosen, the arrow keys step "
+                "from theme to theme.",
                 p["label"],
                 serif(VALUE, italic=True),
                 wrap=True,
@@ -257,13 +354,18 @@ class SettingsWindow(FormWindow):
         )
         self.themes = ThemeSelector(ThemeRow(p))
         self.themes.setAccessibleName("Theme")
-        model, at = _theme_model(current)
+        model, at = _theme_model(current, dark)
         self.themes.setModel(model)
         self.themes.setCurrentIndex(at)
         # Tall enough to show most of the themes without scrolling.
         self.themes.setMaxVisibleItems(12)
         self.themes.currentIndexChanged.connect(self._picked)
-        self.column.addWidget(self.themes)
+        self.brightness = BrightnessSwitch(p, dark, self._flipped)
+        beside = QHBoxLayout()
+        beside.setSpacing(S)
+        beside.addWidget(self.themes, 1)
+        beside.addWidget(self.brightness, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.column.addLayout(beside)
         self.column.addSpacing(6)
         self.column.addWidget(
             text("Sound and motion", p["heading"], heading_font(HEADING, p))
@@ -319,7 +421,12 @@ class SettingsWindow(FormWindow):
     def _picked(self, at: int) -> None:
         name = self.themes.itemData(at, NAME_ROLE)
         if isinstance(name, str):
-            self.choose(name)
+            self.choose(name, self.brightness.chosen_dark())
+
+    def _flipped(self, dark: bool) -> None:
+        name = self.chosen()
+        if name is not None:
+            self.choose(name, dark)
 
     def _virtual_tabletop(self, on: bool) -> None:
         virtual_tabletop.set_on(on)
