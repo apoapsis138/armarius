@@ -120,6 +120,12 @@ class Projection:
 _kept: tuple[int, bytes, Projection] | None = None
 
 
+def copied[T](value: T) -> T:
+    """A deep copy of `value` (a saga, or a tuple holding one) by a pickle
+    round trip in memory: several times quicker than `copy.deepcopy`."""
+    return pickle.loads(pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))
+
+
 def projection(saga: Saga) -> Projection:
     """`saga` played forward (lazily, as far as it is asked). The same
     projection is returned while the saga is unchanged."""

@@ -20,7 +20,6 @@ serves the faces and finds the rolls still needed.
 
 from __future__ import annotations
 
-import pickle
 import random
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
@@ -33,6 +32,7 @@ from ..markup import escape
 from ..models import Saga, SeasonPlan
 from ..recorded_dice import DrawnDice
 from ..rules import dice as dice_rules
+from ..seasons import projection
 
 #: A die: its roll's label and its place among that roll's dice.
 Key = tuple[str, int]
@@ -235,11 +235,8 @@ def season_trial(
     world's turn, seasons.finish_season), played on a copy of the saga."""
 
     def play(dice: random.Random) -> None:
-        # A pickle round trip copies the saga several times faster than
-        # copy.deepcopy, and the season is played on a fresh copy per try.
-        copied, lost_copied = pickle.loads(
-            pickle.dumps((saga, lost), protocol=pickle.HIGHEST_PROTOCOL)
-        )
+        # A fresh copy per try, by the projection's quicker pickle copy.
+        copied, lost_copied = projection.copied((saga, lost))
         gone = {p.character_id for p in lost_copied}
         worked = [
             o for o in seasons.resolve(copied, dice) if o.character_id not in gone
