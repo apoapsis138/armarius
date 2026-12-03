@@ -23,6 +23,7 @@ from . import (
     shapes,
     stories,
     story_lines,
+    world,
 )
 from .files import held_lock, write_atomic
 from .merge import merge
@@ -418,6 +419,7 @@ def load_saga(saga_id: str) -> Saga:
     _last_seen[str(path)] = (text, data, data)
     # After what the file held is remembered, so the next save writes it.
     evening.fold_older(saga)
+    world.mend_links(saga)
     return saga
 
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from . import record_links
 from .markup import escape
 from .models import (
     ATTITUDE_RANGE,
@@ -216,6 +217,20 @@ def link_target(saga: Saga, link: Link) -> Any | None:
     if not isinstance(records, list):
         return None
     return next((r for r in records if getattr(r, "id", None) == link.target_id), None)
+
+
+def mend_links(saga: Saga) -> None:
+    """Drop every Link whose record is gone (link_target finds none): what
+    an older save or a missed path left. A Link of no kind, or one the app
+    doesn't know, was never to a record and stays. One walk of the saga's
+    Links; run where the saga file is opened (storage.load_saga)."""
+    for found in list(record_links.entries(saga, only=Link)):
+        link = found.entry
+        if not isinstance(link, Link) or link.kind not in record_links.LINK_KIND:
+            continue
+        holder = found.holder
+        if link_target(saga, link) is None and isinstance(holder, list):
+            holder[:] = [each for each in holder if each is not link]
 
 
 def link_label(saga: Saga, link: Link) -> str:
