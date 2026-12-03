@@ -30,6 +30,7 @@ from ..models import (
     Character,
     Combatant,
     Condition,
+    Modifier,
     SpellEffect,
     Wounds,
     WoundState,
@@ -55,6 +56,9 @@ SOURCE = (
     "Wizard's Icy Grip, p. 346; Parching Wind, p. 323; healing by a wound's "
     "source, p. 332"
 )
+
+#: The name of the Condition a spell's bonus to Recovery rolls leaves.
+AID_CONDITION = "Magical aid"
 
 #: Rolls a stress die onto a base: (label, base, whose roll) -> the total.
 Roll = Callable[[str, int, str], int]
@@ -135,6 +139,8 @@ class ConditionBody(TypedDict):
     round: int
     session_id: str
     date: str
+    kept_up: NotRequired[bool]
+    seasons_held: NotRequired[int]
 
 
 def record(condition: Condition) -> ConditionBody:
@@ -251,10 +257,23 @@ def _fatigue(effect: SpellEffect, at: Landing) -> Harm | None:
     return worded(Harm(fatigue=effect.amount))
 
 
+def aid_condition(leaves: Condition, amount: int) -> Condition:
+    """The Condition a spell's bonus to Recovery rolls leaves, holding it
+    for the spell's Duration (DE p. 406), made from `leaves` (Prototype)."""
+    return replace(
+        leaves,
+        name=AID_CONDITION,
+        modifiers=[Modifier(conditions.MAGICAL_AID, amount=amount)],
+        id=new_instance_id(),
+    )
+
+
 def _healing(effect: SpellEffect, at: Landing) -> Harm | None:
     if effect.wound:
         return worded(Harm(heal=effect.wound, sources=tuple(effect.sources)))
-    return worded(Harm(aid=effect.amount))
+    return worded(
+        Harm(aid=effect.amount, condition=aid_condition(at.leaves, effect.amount))
+    )
 
 
 def _condition(effect: SpellEffect, at: Landing) -> Harm | None:
@@ -308,8 +327,9 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
             "first_aid": healed.first_aid,
         }
         applied["crisis"] = crisis
-    if harm.aid > holder.wounds.aid:
-        # The better magical aid counts, not both (DE p. 406).
+    if harm.aid > holder.wounds.aid and harm.condition is None:
+        # An entry kept before aid became a Condition: the better magical
+        # aid counts, not both (DE p. 406).
         applied["aid_before"] = holder.wounds.aid
         applied["aid"] = holder.wounds.aid = harm.aid
     if harm.condition is not None:

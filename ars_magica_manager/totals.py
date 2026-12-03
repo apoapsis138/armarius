@@ -39,6 +39,9 @@ MODIFIER_TYPES: dict[str, str] = {
     # Every Recovery roll for a wound (DE p. 405): Rapid Convalescence,
     # Fragile Constitution.
     "recovery": "Wound Recovery rolls",
+    # A healing spell's bonus to Recovery rolls while it lasts (DE p. 406):
+    # the best one counts, never the sum (rules.conditions.magical_aid).
+    "magical_aid": "Magical aid to Recovery rolls",
     # Combat totals; the `target` narrows one to a weapon's table ("melee",
     # which covers natural weapons too, "missile", "natural") or a weapon's
     # name ("Dodge", "{weapon}").

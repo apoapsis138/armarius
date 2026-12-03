@@ -16,15 +16,16 @@ from __future__ import annotations
 import json
 import typing
 from collections.abc import Container, Sequence
+from dataclasses import replace
 from typing import Any, NotRequired, TypedDict
 
 from . import catalog, chronicle, fight_posts, ritual_posts, shapes
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
-from .models import Character, Condition, Saga
+from .models import Character, Condition, Saga, Spell
 from .models.common import wound_sources_fit
-from .models.traits import CONDITION, HEALABLE, WOUND_LEVELS
+from .models.traits import CONDITION, HEALABLE, HEALING, WOUND_LEVELS
 from .rules import fight, options, spell_effects, virtue_states
 
 TITLE = "Spell Effects"
@@ -362,12 +363,22 @@ def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
         return "A spell's effect names no wound source."
     if not 0 <= fatigue <= MOST_FATIGUE or not 0 <= aid <= MOST_AID:
         return "A spell's effect is out of range."
+    if aid and "condition" not in sent:
+        # Aid only ever comes with its spell's Condition, which the host
+        # checks against its own catalog; bare aid would be kept for good.
+        return "That spell gives no such aid."
     condition = None
     if "condition" in sent:
-        condition = _condition(saga, sent["condition"])
+        condition = (
+            _aid(saga, sent["condition"], aid)
+            if aid
+            else _condition(saga, sent["condition"])
+        )
         if isinstance(condition, str):
             return condition
-    parts = [bool(wound), bool(fatigue), bool(heal), bool(aid), condition is not None]
+    # Aid comes with the Condition that holds it for the spell's Duration.
+    held = condition is not None and not aid
+    parts = [bool(wound), bool(fatigue), bool(heal), bool(aid), held]
     if parts.count(True) != 1:
         return "A spell's effect does one thing."
     return spell_effects.worded(
@@ -396,12 +407,35 @@ def _condition(saga: Saga, sent: SentCondition) -> Condition | str:
     )
     if spell is None or effect is None:
         return "That spell leaves no such Condition."
+    return replace(
+        _leaves(saga, spell),
+        name=effect.condition,
+        modifiers=list(effect.modifiers),
+    )
+
+
+def _aid(saga: Saga, sent: SentCondition, amount: int) -> Condition | str:
+    """The Condition holding a seat's spell's aid to Recovery rolls, made
+    again from the spell in the host's catalog, which must give that aid;
+    or why it can't be."""
+    spell = catalog.find_spell(saga, sent["spell_id"])
+    gives = any(
+        e.kind == HEALING and not e.wound and e.amount == amount
+        for e in (spell.effects if spell is not None else [])
+    )
+    if spell is None or not gives or sent["name"] != spell_effects.AID_CONDITION:
+        return "That spell gives no such aid."
+    return spell_effects.aid_condition(_leaves(saga, spell), amount)
+
+
+def _leaves(saga: Saga, spell: Spell) -> Condition:
+    """What a Condition `spell` leaves starts from: the spell, its
+    Duration, and the Session and date it begins."""
     start = begun(saga)
     return Condition(
-        effect.condition,
+        "",
         spell_id=spell.id,
         spell_name=spell.name,
-        modifiers=list(effect.modifiers),
         duration=spell.duration,
         session_id=start.session_id,
         date=start.date,

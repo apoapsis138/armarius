@@ -814,6 +814,54 @@ def test_a_seat_s_condition_is_made_again_from_the_host_s_spell():
     assert harm["condition"]["duration"] == "Sun"
 
 
+def _purification(saga: Saga) -> None:
+    saga.spells.append(
+        Spell(
+            "pfw",
+            "Purification of the Festering Wounds",
+            "Creo",
+            "Corpus",
+            level=20,
+            duration="Moon",
+            effects=[SpellEffect(spell_effects.HEALING, amount=9)],
+        )
+    )
+
+
+def test_a_seat_s_aid_is_made_again_from_the_host_s_spell():
+    saga, _magus, grog = _saga()
+    _purification(saga)
+    leaves = Condition("", spell_id="pfw", spell_name="Purification", duration="Sun")
+    aid = spell_effects.worded(
+        spell_effects.Harm(aid=9, condition=spell_effects.aid_condition(leaves, 9))
+    )
+    sent = cast_posts.for_host(cast_posts.waiting_on(grog, [aid]))
+    kept = cast_posts.from_seat(saga, cast_spell.TITLE, sent)
+    assert not isinstance(kept, str)
+    [harm] = fight_posts.pending(kept)
+    assert (harm.aid, harm.text) == (9, "gets +9 to Recovery rolls")
+    assert harm.condition is not None
+    assert harm.condition.duration == "Moon"  # the host's, not the seat's
+    assert harm.condition.modifiers == [Modifier("magical_aid", amount=9)]
+
+
+def test_a_seat_s_aid_must_be_its_spell_s():
+    saga, _magus, _grog = _saga()
+    _purification(saga)
+    named = {"spell_id": "pfw", "name": spell_effects.AID_CONDITION}
+    sent = {"target": "g", "pending": [{"aid": 15, "condition": named}]}
+    assert (
+        cast_posts.from_seat(saga, cast_spell.TITLE, json.dumps(sent))
+        == "That spell gives no such aid."
+    )
+    # Aid with no spell's Condition would be kept for good: refused.
+    bare = {"target": "g", "pending": [{"aid": 9}]}
+    assert (
+        cast_posts.from_seat(saga, cast_spell.TITLE, json.dumps(bare))
+        == "That spell gives no such aid."
+    )
+
+
 @pytest.mark.parametrize(
     ("sent", "why"),
     [

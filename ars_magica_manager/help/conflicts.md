@@ -387,8 +387,20 @@ does nothing if it doesn't penetrate.
 - **Fatigue**: the target loses that many Fatigue levels.
 - **Healing**: either one wound of a named level is healed, or the worst
   lesser one if there is none of that level; or a bonus is added to the
-  target's Recovery rolls (DE p. 331). Only the better of that bonus and
-  any other magical aid, such as a Zenodochium's, counts (DE p. 406). A
+  target's Recovery rolls (DE p. 331). The bonus is a Condition, Magical
+  aid, that counts on each Recovery roll its Duration lasts through, since
+  the spell must hold for the whole interval (DE p. 406). Cast once, it
+  counts from the season's start for as long as its Duration lasts: a
+  Sun spell the first of an Incapacitating wound's or a Crisis's
+  twice-daily rolls, a Moon spell a Light wound's first two weekly rolls
+  but never a month or a season, and a Ring or Year spell every roll; a
+  Sun or Moon one ends with the season, a Year one after four. A caster
+  who renews it before it ends, such as the Soothing Balm reapplied at
+  each sunrise and sunset, keeps it
+  up: the storyguide ticks **Kept up** with Edit in the
+  [Conditions](help:section-char-conditions) section, and it then counts
+  on every roll. Only the better of that bonus and any other magical aid,
+  such as a Zenodochium's, counts (DE p. 406). A
   healed wound can be limited to where it came from: tick **Heals
   injury**, **Heals disease**, **Heals poison** or **Heals deprivation**
   on the effect, and only a wound from a ticked source is healed; with
@@ -428,7 +440,9 @@ the spells that:
 - heal one wound or add to Recovery rolls, such as The Chirurgeon's Healing
   Touch (a Light Wound from injury or deprivation, never poison or
   disease), Gentle Touch of the Purified Body (a Light Wound from poison or
-  disease only) or Purification of the Festering Wounds;
+  disease only), Purification of the Festering Wounds (+9, Moon) or the
+  Soothing Balm of Telesphorus (+15, Sun, for wounds as well as disease:
+  Dies Irae p. 95 and its errata);
 - leave a lasting change to Soak, Size, Initiative, Attack, Defense or a
   Casting Total, such as Gift of the Bear's Fortitude (Soak +3), Curse of
   the Unruly Tongue (−6 to cast) or Hornet Fire (−3 to Initiative, Attack,

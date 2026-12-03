@@ -230,7 +230,7 @@ def test_healing_and_a_condition_need_no_dice():
     )
     assert land.lines == []
     assert found[0] == Harm(heal="medium", text="is healed of a Medium Wound or less")
-    assert found[1] == Harm(aid=9, text="gets +9 to Recovery rolls")
+    assert (found[1].aid, found[1].text) == (9, "gets +9 to Recovery rolls")
     made = found[2].condition
     assert made is not None and found[2].text == "is Slowed"
     assert (made.name, made.spell_id, made.duration, made.round) == (
@@ -271,6 +271,28 @@ def test_aid_to_recovery_takes_the_better_and_undoes(holder):
     holder.wounds.aid = 12
     assert spell_effects.apply(Harm(aid=9), holder) == {"wound": "", "fatigue": 0}
     assert holder.wounds.aid == 12
+
+
+def test_a_spells_aid_leaves_a_condition_for_its_duration(holder):
+    # Purification of the Festering Wounds: +9 while it lasts (DE p. 332).
+    land = landing(
+        leaves=Condition("", spell_id="pfw", spell_name="Purification", duration="Moon")
+    )
+    [harm] = spell_effects.resolve([SpellEffect("healing", amount=9)], land)
+    made = harm.condition
+    assert made is not None
+    assert (made.name, made.spell_id, made.duration) == (
+        spell_effects.AID_CONDITION,
+        "pfw",
+        "Moon",
+    )
+    assert made.modifiers == [Modifier("magical_aid", amount=9)]
+    holder.wounds.aid = 3
+    applied = spell_effects.apply(harm, holder)
+    assert holder.wounds.aid == 3  # the hand-entered aid stays as it was
+    assert [c.name for c in holder.conditions] == [spell_effects.AID_CONDITION]
+    spell_effects.undo(applied, holder)
+    assert holder.conditions == []
 
 
 def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):

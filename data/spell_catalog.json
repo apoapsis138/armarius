@@ -4513,7 +4513,13 @@
       "base_level": 10,
       "source": "DI",
       "page": "95",
-      "description": "This spell grants a sick person a +15 bonus to Recovery rolls. It must be in effect throughout the entire recovery period, but can be reapplied every sunrise and sunset to continue its effectiveness. Son of the mythical healer Asclepius, Telesphorus was the Greek god of recuperation.\n\n(Base 10, +1 Touch, +1 Sun)"
+      "description": "This spell grants a sick person a +15 bonus to Recovery rolls. It must be in effect throughout the entire recovery period, but can be reapplied every sunrise and sunset to continue its effectiveness. Son of the mythical healer Asclepius, Telesphorus was the Greek god of recuperation.\n\n(Base 10, +1 Touch, +1 Sun)",
+      "effects": [
+        {
+          "kind": "healing",
+          "amount": 15
+        }
+      ]
     },
     {
       "id": "spell_touch_of_the_blessed_virgin",
