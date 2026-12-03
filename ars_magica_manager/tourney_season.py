@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from . import session_end
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape, plural
@@ -186,5 +187,5 @@ def tourney_form(saga: Saga, character: Character | None) -> Command:
         lambda: tourney_fields(character),
         lambda values: apply_season(saga, character, values),
         validate=_problem,
-        help_id="end-of-session",
+        help_id=session_end.HELP_ID,
     )

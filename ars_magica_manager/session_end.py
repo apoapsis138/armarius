@@ -1,6 +1,9 @@
-"""More's End of Session on a character's Reputations: the Confidence
-Points the session earned and the noteworthy deeds that grow Reputations,
-written in the Diary -- no UI in here. The rules are rules.confidence's."""
+"""More's Confidence for the Evening on a character's Reputations: the
+Confidence Points the session earned and the noteworthy deeds that grow
+Reputations, written in the Diary -- no UI in here. The rules are
+rules.confidence's. After End Session it is offered for each of the cast
+(after_session.py). Its name keeps it apart from End Session, which ends
+the evening itself."""
 
 from __future__ import annotations
 
@@ -12,17 +15,18 @@ from .markup import escape, plural
 from .models import Character, DiaryEntry, Saga, ScoredTrait
 from .rules import confidence, nobility
 
-TITLE = "End of Session"
+TITLE = "Confidence for the Evening"
+HELP_ID = "confidence-evening"
 
 
-def session_fields(character: Character) -> list[DialogField]:
-    """Whether the character took a real part, the five awards, and the
-    deeds done for each Reputation."""
-    played = DialogField(
+def session_fields(character: Character, played: bool = True) -> list[DialogField]:
+    """Whether the character took a real part (starting as `played`), the
+    five awards, and the deeds done for each Reputation."""
+    took_part = DialogField(
         "played",
         "Played much of it and contributed",
         "check",
-        True,
+        played,
         hint="Without it the session earns no Confidence (DE p. 29).",
     )
     awards = [
@@ -44,7 +48,7 @@ def session_fields(character: Character) -> list[DialogField]:
             )
             continue
         deeds += _replacing_fields(index, r, old)
-    return [played, *awards, *deeds]
+    return [took_part, *awards, *deeds]
 
 
 def _deeds_hint(reputation: ScoredTrait) -> str:
@@ -138,7 +142,7 @@ def end_session(saga: Saga, character: Character, values: dict[str, Any]) -> lis
         DiaryEntry(
             saga.current_year,
             saga.current_season,
-            "End of session",
+            "Confidence for the evening",
             "\n".join(
                 [*lines, f"Rules: {confidence.SOURCE}; {confidence.REPUTATION_SOURCE}"]
             ),
@@ -161,12 +165,15 @@ def _replacing_lines(
     ]
 
 
-def end_session_form(saga: Saga, character: Character | None) -> Command:
+def end_session_form(
+    saga: Saga, character: Character | None, played: bool = True
+) -> Command:
+    """The form for `character`, its "played" tick starting as `played`."""
     if character is None:
         return Refuse(TITLE, "Choose a character first.")
     return Form(
         f"{TITLE}: {escape(character.name)}",
-        lambda: session_fields(character),
+        lambda: session_fields(character, played),
         lambda values: end_session(saga, character, values),
-        help_id="end-of-session",
+        help_id=HELP_ID,
     )

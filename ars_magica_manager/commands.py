@@ -29,7 +29,7 @@ from collections.abc import (
     MutableSequence,
     Sequence,
 )
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -821,6 +821,41 @@ def drive(first: object, ask: Callable[[Question], object]) -> Outcome:
             question = run.send(ask(question))
     except StopIteration as stop:
         return stop.value
+
+
+def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
+    """`step` run as it would be, with `after` run once it and every step
+    it leads to have ended with notes (or one line, or nothing): it is
+    given those notes and its result is the run's next step. A kept step
+    (Then) stays kept; anything else it ends with (Refuse, Go, Picked)
+    ends the run as it would."""
+    if isinstance(step, Then):
+        return Then(after_ending(step.step, after))
+    if isinstance(step, Act):
+        inner = step.apply
+        return replace(step, apply=lambda: after_ending(inner(), after))
+    if isinstance(step, Confirm):
+        return replace(
+            step,
+            apply=lambda: after_ending(step.apply(), after),
+            others=tuple(
+                replace(
+                    other,
+                    apply=lambda other=other: after_ending(other.apply(), after),
+                )
+                for other in step.others
+            ),
+        )
+    if isinstance(step, Form | Choose | ChooseFile):
+        given = step.apply
+        return replace(step, apply=lambda value: after_ending(given(value), after))
+    if step is None:
+        return after([])
+    if isinstance(step, str):
+        return after([step])
+    if isinstance(step, list):
+        return after([str(line) for line in step])
+    return step
 
 
 def picked(form: Callable[[dict[str, Any]], Any]) -> Callable[[dict[str, Any]], Picked]:
