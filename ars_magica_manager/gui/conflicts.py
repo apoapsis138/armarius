@@ -605,7 +605,7 @@ class FightBody(QWidget):
         x = row.left() + row.width() * 0.42
         cy = row.center().y()
         bands = (
-            ("L", w.light, 3, p["accent"]),
+            ("L", w.light, 3, p["mark"]),
             ("M", w.medium, 2, DRAWN["medium-wound"]),
             ("H", w.heavy, 1, p["heading"]),
             ("I", 1 if w.incapacitated else 0, 1, p["heading"]),
@@ -640,7 +640,7 @@ class FightBody(QWidget):
             if holder.fatigue_level in FATIGUE_LEVELS
             else 0
         )
-        _pips(g, fx, cy, level, p["text-accent"])
+        _pips(g, fx, cy, level, p["mark"])
 
     def _blow(self, g: QPainter, rect: QRectF) -> None:
         p, fight = self.p, self.fight
@@ -1138,7 +1138,7 @@ class SiegeBody(QWidget):
             QRectF(area.left(), y, area.width(), GAUGE),
             "Garrison",
             s.garrison / top,
-            p["text-accent"],
+            p["mark"],
             f"{s.garrison} groups: events every {interval.lower()} at this step",
             [
                 (0, "0"),

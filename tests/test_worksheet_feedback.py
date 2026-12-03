@@ -102,7 +102,7 @@ def test_the_desktop_worksheet_draws_bars_the_ledger_and_the_broken_line():
         for bar in page.findChildren(MeterBar)
         if bar.meter.label in ("Native Language", "Other childhood xp")
     }
-    assert bars["Native Language"].colour() == window.palette_["accent"]
+    assert bars["Native Language"].colour() == window.palette_["mark"]
     # 55 of 45: red.
     assert bars["Other childhood xp"].meter.over
     assert bars["Other childhood xp"].colour() == window.palette_["text-error"]

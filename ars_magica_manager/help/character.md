@@ -2326,7 +2326,7 @@ Each Ability has a mark beside its name, cut like the Art symbols: a dark block 
 
 The hedge traditions' Arts and Abilities have marks of their own. Each rune of the Vitkir is its Elder Futhark letter, all cut at one size, and the gruagachan's are taken from the Pictish symbol stones. The other hedge books' powers, Methods and Arts have theirs too, from the faerie rites and Goetic Arts to the Amazons' Vowels and the Hunters' Arts. An Ability the app has no mark for shows its category's.
 
-The way to the next score is drawn as a gold line along a dotted rule, ending in a red lozenge as far as the XP reaches, with the XP over the next total after it.
+The way to the next score is drawn as a line in the theme's marking colour along a dotted rule, ending in a red lozenge as far as the XP reaches, with the XP over the next total after it.
 
 With Art & Academe in play, a character can dispute with another
 (see [Disputatio](help:disputatio)).

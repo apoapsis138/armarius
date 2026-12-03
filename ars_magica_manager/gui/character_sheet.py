@@ -913,7 +913,7 @@ class CharacterSheet(QWidget):
             text(str(b.confidence_score), p["foreground"], serif(HEADING, bold=True))
         )
         pips.addWidget(
-            Pips(b.confidence_points, max(5, b.confidence_points), p["accent"])
+            Pips(b.confidence_points, max(5, b.confidence_points), p["mark"])
         )
         confidence.addLayout(pips)
         confidence.addStretch(1)
@@ -2543,7 +2543,7 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
             if row.level_text:
                 level.setToolTip("A General spell known at no level: Edit sets it")
         mastery = _item("★" * row.mastery if row.mastery else "")
-        mastery.setForeground(QBrush(QColor(p["accent"])))
+        mastery.setForeground(QBrush(QColor(p["mark"])))
         mastery.setToolTip(f"Mastery {row.mastery}")
         duration = row.duration + (", Ritual" if row.ritual else "")
         model.appendRow(
