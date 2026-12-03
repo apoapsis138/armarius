@@ -184,7 +184,6 @@ class ChronicleFoot(QWidget):
     def __init__(self, p: Palette, complete: Callable[[str], str | None]) -> None:
         super().__init__()
         self.p = p
-        self.setStyleSheet(own_sheet("background:transparent"))
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(XS)
