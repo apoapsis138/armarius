@@ -724,6 +724,13 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
 - a ship's **Stress Check** and **Ship Combat**, both captains' dice
 - **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
   the road
+- a battle's **Raise Allies** and **Roll Deployment**; a fight's
+  **Morale and Discipline** and **Rally**; a siege's **Supplies Story or
+  Spell**, **Run the Stockade** and **Raise the Siege**
+- a tournament's **Melee Event**; **House Acclaim** and the **Reputation
+  Roll**
+- the sheet's **Roll** on a Personality Trait, a familiar's too; **Take
+  Harm** and **Recovery Roll**, each die named for whose roll it is
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

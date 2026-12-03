@@ -1,5 +1,6 @@
 """I'll roll it on the desktop's war, tournament and sheet rolls: Take
 Harm on a character's Health, the Roll on their Personality Traits, a
+Melee Event and a Reputation Roll among their Deeds, a fight's Morale, a
 battle's Roll a Deployment Total among its Muster and Aftermath, and a
 siege's Supplies Story or Spell among its Siege Actions, each clicked as
 the user does, the die typed in its box and the result marked as entered
@@ -24,7 +25,14 @@ from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Saga, ScoredTrait
+from ars_magica_manager.models import (
+    Combatant,
+    Fight,
+    FightGroup,
+    FightSide,
+    Saga,
+    ScoredTrait,
+)
 from ars_magica_manager.rules import harm, options
 
 FACE = {"face": "7"}
@@ -103,6 +111,63 @@ def test_a_deployment_total_takes_the_die_typed() -> None:
     click(_button(page, "Muster and Aftermath"))
     assert asked[1].windowTitle() == "Roll Deployment"
     assert _marked(window)
+
+
+def _deed(window: MainWindow, character_id: str, words: str) -> QPushButton:
+    page = _sheet(window, character_id)
+    page.open_chapter("Deeds")
+    shown = page.codex.pages.currentWidget()
+    assert shown is not None
+    return _button(shown, words)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_melee_event_takes_the_die_typed() -> None:
+    """A stress die for the grand charge (Lords of Men p. 68)."""
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].reputations = [ScoredTrait("Prudhomme", 2)]
+    window = _allowed(saga)
+    button = _deed(window, saga.characters[0].id, "Melee Event")
+    asked = answering(window, {"events": 1, "dice": ENTER}, FACE, FACE)
+    button.click()
+    assert asked[0].windowTitle().startswith("Melee Event")
+    diary = storage.load_saga(saga.id).characters[0].diary[-1]
+    assert "(entered by" in diary.details
+
+
+@pytest.mark.usefixtures("app")
+def test_a_reputation_roll_takes_the_die_typed() -> None:
+    """Has someone heard of them: a stress die (DE p. 28)."""
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].reputations = [ScoredTrait("Wise", 3)]
+    window = _allowed(saga)
+    button = _deed(window, saga.characters[0].id, "Reputation Roll")
+    asked = answering(window, {"ease": 6, "dice": ENTER}, FACE)
+    button.click()
+    assert asked[0].windowTitle().startswith("Reputation Roll")
+    diary = storage.load_saga(saga.id).characters[0].diary[-1]
+    assert "(entered by" in diary.details
+
+
+@pytest.mark.usefixtures("app")
+def test_a_group_s_morale_takes_the_die_typed() -> None:
+    """The leader's Presence + Leadership + a stress die (LoM p. 134)."""
+    saga = _sample_saga_with_covenant()
+    men = [Combatant(f"Levy {n}", leadership=2, id=f"levy{n}") for n in range(3)]
+    group = FightGroup("Levies", [m.id for m in men], leader=men[0].id, id="levies")
+    sides = [FightSide("Ours", combatants=men, groups=[group]), FightSide("Them")]
+    saga.fights.append(Fight("Skirmish", sides=sides, id="skirmish"))
+    assert saga.books_in_play is None  # every book in play, Lords of Men too
+    saga.rule_options = {options.MORALE_DISCIPLINE: True}
+    window = _allowed(saga)
+    window.open_fight("skirmish")
+    page = window.page()
+    assert page is not None
+    asked = answering(window, {"group": "levies", "dice": ENTER}, FACE)
+    click(_button(page, "Morale"))
+    assert asked[0].windowTitle() == "Discipline or Morale"
+    fought = storage.load_saga(saga.id).fights[-1]
+    assert "(entered by" in fought.log[-1].text
 
 
 @pytest.mark.usefixtures("app")

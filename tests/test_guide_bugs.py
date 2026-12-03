@@ -211,15 +211,7 @@ def test_a_failed_morale_disorders_a_group_and_a_second_routs_it():
     saga = Saga(id="s", name="S", fights=[fight], books_in_play=["LoM"])
     assert not hasattr(fight_morale.check_form(saga, fight), "apply")  # off
     saga.rule_options[options.MORALE_DISCIPLINE] = True
-    import random
-
-    class Faces(random.Random):
-        def __init__(self, *faces: int) -> None:
-            super().__init__(0)
-            self.faces = list(faces)
-
-        def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
-            return self.faces.pop(0) if self.faces else 5
+    from tests.test_chronicle import Faces
 
     form = fight_morale.check_form(saga, fight, Faces(2, 2))
     values = {"group": group.id, "check": "morale"}
@@ -233,8 +225,7 @@ def test_a_failed_morale_disorders_a_group_and_a_second_routs_it():
     rally = fight_morale.rally_form(saga, fight, Faces(5))
     rally.apply({"group": group.id, "situation": "Not engaged"})
     assert group.state == group_morale.DISORDERED
-    # STORY-2348: a rolled die shows its dice line.
-
+    # A rolled die shows its dice line.
     rolled = fight_morale.rally_form(saga, fight, Faces(1, 4, 1, 3))
     assert isinstance(rolled, Form)
     told = rolled.apply({"group": group.id, "situation": "Not engaged"})

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import copy
 import random
-from typing import Any
+from typing import Any, NamedTuple
 
 from . import entered_dice as entering
 from . import table_rolls
@@ -305,12 +305,16 @@ def _values(values: dict[str, Any]) -> dict[str, Any]:
     return found
 
 
-#: A character's wounds and Fatigue, as a roll found them.
-State = tuple[Wounds, FatigueLevel, int]
+class State(NamedTuple):
+    """A character's wounds and Fatigue, as a roll found them."""
+
+    wounds: Wounds
+    fatigue_level: FatigueLevel
+    long_term_fatigue: int
 
 
 def _state(character: Character) -> State:
-    return (
+    return State(
         copy.deepcopy(character.wounds),
         character.fatigue_level,
         character.long_term_fatigue,
@@ -318,7 +322,9 @@ def _state(character: Character) -> State:
 
 
 def _restore(character: Character, state: State) -> None:
-    character.wounds, character.fatigue_level, character.long_term_fatigue = state
+    character.wounds = state.wounds
+    character.fatigue_level = state.fatigue_level
+    character.long_term_fatigue = state.long_term_fatigue
 
 
 def _marked_last(lines: list[str]) -> list[str]:
@@ -583,11 +589,8 @@ def recovery_form(
             before = _state(patient)
             patient.wounds.aid = int(values.get("aid") or 0)
             which = values.get("which") or "all"
-            chirurgeon = (
-                entering.found(on.character(values.get("chirurgeon")))
-                if values.get("chirurgeon") and _needs_chirurgeon(values)
-                else None
-            )
+            chosen = _chirurgeon_id(values)
+            chirurgeon = entering.found(on.character(chosen)) if chosen else None
             surgeon = None
             if which == FIRST_AID and chirurgeon is not None:
                 title = "First aid"
@@ -598,8 +601,7 @@ def recovery_form(
                 dice.rolling(source, f"{chirurgeon.name}'s surgery")
                 lines = _surgery(on, patient, chirurgeon, values, source)
             else:
-                title = "Recovery rolls"
-                dice.rolling(source, f"{patient.name}'s Recovery rolls")
+                title = "Recovery rolls"  # each die labelled as it is thrown
                 if values.get("intervene") and chirurgeon is not None:
                     surgeon = chirurgy.Surgeon(
                         chirurgeon, str(values.get("location") or "torso")
@@ -644,10 +646,6 @@ def recovery_form(
             )
         )
 
-    def also(values: dict[str, Any]) -> list[str]:
-        """The chirurgeon's dice are theirs to enter too."""
-        return [values.get("chirurgeon") or ""] if _needs_chirurgeon(values) else []
-
     return table_rolls.rolled(
         saga,
         build,
@@ -655,8 +653,14 @@ def recovery_form(
         character_id=patient_id,
         where=character.name,
         post=False,
-        also=also,
+        also=lambda values: [_chirurgeon_id(values)],  # theirs to enter too
+        at_table=False,
     )
+
+
+def _chirurgeon_id(values: dict[str, Any]) -> str:
+    """The chirurgeon chosen, when what was chosen needs one; else ""."""
+    return str(values.get("chirurgeon") or "") if _needs_chirurgeon(values) else ""
 
 
 def _consequences(

@@ -284,8 +284,9 @@ def _stamina_check(
     rng: random.Random,
     saga: Saga | None,
     bonus: int = 0,
+    which: str = "",
 ) -> tuple[int, bool]:
-    dice.rolling(rng, f"{character.name}'s Stamina check")
+    dice.rolling(rng, f"{character.name}'s Stamina check{which}")
     die = dice.stress_die(rng, saga=saga)
     result = (
         character.characteristics.stamina + bonus + (0 if die.botched else die.value)
@@ -403,7 +404,9 @@ def deprivation(
     worsening = "light"
     for period in range(1, periods + 1):
         ease = 3 + period - 1
-        result, resisted = _stamina_check(character, ease, rng, saga, resist)
+        result, resisted = _stamina_check(
+            character, ease, rng, saga, resist, f", period {period}"
+        )
         if resisted:
             done.lines.append(f"Period {period}: {result} against {ease}, holds out.")
             continue

@@ -210,7 +210,7 @@ def raise_allies(saga: Saga, entry: Battle, rng: random.Random | None = None) ->
 
         def apply(values: dict[str, Any]) -> list[str]:
             side = _side(fought, values)
-            _chosen(on, values, "commander")
+            _chosen(on, values, "commander")  # a commander gone ends the roll
             total, _terms = ally_total(on, values)
             die = simple(dice.simple_die(source))
             rolled = total + value_of(die)
@@ -433,7 +433,7 @@ def roll_deployment(
             side = _side(fought, values)
             who = _chosen(on, values, "who")
             base = deployment_total(who, (values.get("area") or "").strip())
-            die = dice.stress_die(source, 0)
+            die = dice.stress_die(source, 0, saga=on)
             spell = values.get("spell") or 0
             side.deployment = base + spell + value_of(die)
             terms = [("Int + Area Lore", base)] + ([("Spell", spell)] if spell else [])

@@ -82,6 +82,7 @@ from ars_magica_manager.models import (
     Combatant,
     Covenant,
     DeepCover,
+    Disease,
     Familiar,
     Fight,
     FightGroup,
@@ -1346,6 +1347,111 @@ def _entered_by(saga: Saga, player: Player, command: Command, values: Any) -> An
         return drive(_form(command), _entering(values))
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_an_incapacitated_patient_s_recovery_dice_may_be_entered() -> None:
+    """Recovery rolls are made while the patient lies abed (DE p. 405) and
+    never reach the Chronicle: at a Session the player who plays them may
+    type the dice, whatever the patient can do and however their rolls are
+    usually seen."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    halfgrim.wounds.incapacitated = True
+    ana = _at_a_session(saga, "p", "g")
+    command, values = _recovery_roll(saga)
+    viewing.use(viewing.Viewer(viewing.PLAYER, ana))
+    try:
+        outcome = drive(_form(command), _entering(values))
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert isinstance(outcome, Finished), outcome
+    assert halfgrim.diary[-1].name == "Recovery rolls"
+    assert "(entered by" in halfgrim.diary[-1].details
+
+
+class _Labelled(random.Random):
+    """Throws the given faces, noting which roll each was for."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces, self.label, self.seen = list(faces), "", list[str]()
+
+    def rolling(self, label: str) -> None:
+        self.label = label
+
+    def randrange(self, *_args: Any, **_kwargs: Any) -> int:
+        self.seen.append(self.label)
+        return self.faces.pop(0)
+
+
+def test_each_recovery_die_says_whose_roll_it_is() -> None:
+    """A Recovery roll that fails brings the standing chirurgeon's
+    intervention (A&A p. 62), then each disease rolls (A&A pp. 45-51): every
+    die names its own roll, so the right person throws it."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    halfgrim.wounds.diseases = [
+        Disease("Bloody Flux", level="Minor", stable=6, improve=9)
+    ]
+    values = {f.key: f.value for f in health.recovery_fields(halfgrim, saga)}
+    values = {**values, "which": "all", "intervene": True, "chirurgeon": "g"}
+    source = _Labelled(2, 5, 5)
+    command = health.recovery_form(saga, halfgrim, source)
+    drive(_form(command), _rolling(values))
+    assert source.seen == [
+        "Halfgrim's Recovery roll, Medium wound",
+        "Grog's surgical intervention",
+        "Halfgrim's Recovery roll, Bloody Flux",
+    ]
+
+
+@pytest.mark.parametrize(
+    "name", ["a group's morale", "rally a group"], ids=["morale", "rally"]
+)
+def test_a_fight_s_log_marks_entered_morale_dice(name: str) -> None:
+    """As the fight's blows: the log says whose dice were typed."""
+    make, opened = FORMS[name]
+    saga = make()
+    command, values = opened(saga)
+    drive(_form(command), _entering(values))
+    assert "(entered by" in saga.fights[0].log[-1].text
+
+
+def test_deployment_throws_a_simple_die_where_the_saga_says() -> None:
+    """Under Simple dice only a 1 is a 1, not a roll again."""
+    saga = _battle_saga()
+    saga.rule_options["simple_dice_only"] = True
+    _command, values = _deployment(saga)
+    command = battle_muster.roll_deployment(saga, saga.battles[0], Faces(1, 5))
+    drive(_form(command), _rolling(values))
+    deployed = saga.battles[0].sides[0].deployment
+    saga.rule_options["simple_dice_only"] = False
+    drive(
+        _form(battle_muster.roll_deployment(saga, saga.battles[0], Faces(1, 5))),
+        _rolling(values),
+    )
+    assert saga.battles[0].sides[0].deployment == deployed + 9
+
+
+def test_each_period_s_stamina_check_names_its_period() -> None:
+    """Deprivation's Stamina check is made each period (DE p. 407)."""
+    saga = _wounded_saga()
+    source = _Labelled(5, 5)
+    command, values = _starve(saga)
+    command = health.take_harm_form(saga, saga.characters[0], source)
+    drive(_form(command), _rolling(values))
+    assert source.seen == [
+        "Halfgrim's Stamina check, period 1",
+        "Halfgrim's Stamina check, period 2",
+    ]
+
+
+def test_a_player_types_no_recovery_dice_for_another_s_patient() -> None:
+    saga = _wounded_saga()
+    ana = _at_a_session(saga, "g", "p")
+    outcome = _entered_by(saga, ana, *_recovery_roll(saga))
+    assert isinstance(outcome, Finished)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
 
 
 def test_a_player_types_no_dice_for_a_captain_another_plays() -> None:

@@ -174,7 +174,7 @@ def check_form(
             else:
                 group.state = gm.after_failure(group, check)
                 text += f". It is {gm.state_of(group).label}."
-            fought.log.append(FightEntry(fought.round, text))
+            fought.log.append(FightEntry(fought.round, table_rolls.marked(text)))
             return notes(escape(text))
 
         return Form(
@@ -225,7 +225,7 @@ def rally_form(
                 text += f". It is {gm.state_of(group).label}."
             else:
                 text += ". It doesn't rally."
-            fought.log.append(FightEntry(fought.round, text))
+            fought.log.append(FightEntry(fought.round, table_rolls.marked(text)))
             return notes(escape(text))
 
         return _rally(groups, apply)
