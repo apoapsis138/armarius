@@ -1056,38 +1056,27 @@ def petition_form(
     if index is not None and not 0 <= index < len(career.petitions):
         return Refuse("Edit Petition", "Choose a petition first.")
     original = career.petitions[index] if index is not None else None
+    title = "Petition the Church" if index is None else "Edit Petition"
 
     def build(on: Saga, source: random.Random) -> Form:
         petitioner = entering.found(on.character(character.id))
-        petitions = petitioner.church.petitions
-        # The petition edited, looked up afresh: the list may change while
-        # the dice are entered, and the trial's copy holds its own.
-        at = None if original is None else entering.place(career.petitions, original)
-        existing = petitions[at] if at is not None else None
 
-        def apply(values: dict[str, Any]) -> list[str]:
-            made = petition_from(petitioner, values, existing)
-            if made.made and any(
-                a not in made.argument_rolls and a not in made.argument_botches
-                for a in made.arguments
-            ):
-                cl.roll_arguments(on, petitioner, made, source)
-            if at is None:
-                petitions.append(made)
-            else:
-                petitions[at] = made
-            if not made.made:
-                return notes(f"Planned: {escape(made.ask)}.")
-            return notes(
-                f"{escape(made.ask)}: {cl.petition_total(made)} against "
-                f"{cl.petition_ease(made)}, {cl.petition_result(made).lower()}.",
-                escape(_arguments_line(made)),
+        def at() -> int | None:
+            # The petition edited, looked up afresh at each save: the list
+            # may change while the form is open, and the trial's copy
+            # holds its own.
+            return (
+                None if original is None else entering.place(career.petitions, original)
             )
 
+        found = at()
+        existing = petitioner.church.petitions[found] if found is not None else None
         return Form(
-            "Petition the Church" if index is None else "Edit Petition",
+            title,
             lambda: petition_fields(on, petitioner, existing),
-            apply,
+            lambda values: _petitioned(
+                on, petitioner, values, existing, at(), source, title
+            ),
             validate=_petition_problem,
             live=petition_live(petitioner, existing),
             save_label="Petition" if index is None else "Save",
@@ -1095,8 +1084,63 @@ def petition_form(
             inspector="The Petition",
         )
 
+    # Only a petition made now rolls (its arguments): it posts through
+    # `drawing` then, so a plan saved at a Session opens no roll.
     return table_rolls.rolled(
-        saga, build, rng=rng, character_id=character.id, where=character.name
+        saga,
+        build,
+        rng=rng,
+        character_id=character.id,
+        where=character.name,
+        post=False,
+    )
+
+
+def _petitioned(
+    saga: Saga,
+    character: Character,
+    values: dict[str, Any],
+    existing: Petition | None,
+    at: int | None,
+    rng: random.Random,
+    title: str,
+) -> list[str]:
+    """The petition saved at `at` (added when None): its arguments rolled
+    at the table if it is made now and any is still to roll."""
+    made = petition_from(character, values, existing)
+    said = ""
+    if made.made and any(
+        a not in made.argument_rolls and a not in made.argument_botches
+        for a in made.arguments
+    ):
+        try:
+            with table_rolls.drawing(
+                saga, title, character_id=character.id, own=rng
+            ) as drawn:
+                cl.roll_arguments(saga, character, made, drawn.dice)
+                drawn.lines = _made_lines(made)
+            said = drawn.said
+        except (ValueError, table_rolls.DiceUnavailable) as problem:
+            return notes(escape(f"Nothing was rolled: {problem}"))
+    petitions = character.church.petitions
+    if at is None:
+        petitions.append(made)
+    else:
+        petitions[at] = made
+    if not made.made:
+        return notes(f"Planned: {escape(made.ask)}.")
+    return table_rolls.with_dice(_made_lines(made), said)
+
+
+def _made_lines(made: Petition) -> list[str]:
+    """A petition made: its total against its Ease, the verdict, and its
+    arguments."""
+    return notes(
+        escape(
+            f"{made.ask}: {cl.petition_total(made)} against "
+            f"{cl.petition_ease(made)}, {cl.petition_result(made).lower()}."
+        ),
+        escape(_arguments_line(made)),
     )
 
 

@@ -208,7 +208,7 @@ def influence(
             "\n".join([*said, f"Rules: {holy.SOURCE}"]),
         )
     )
-    return notes(*said)
+    return notes(*map(escape, said))
 
 
 def holy_influence_form(

@@ -85,6 +85,7 @@ from ars_magica_manager.rules import options, spell_effects
 from ars_magica_manager.rules import siege as siege_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from tests.test_chronicle import Faces
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
 FACE = 7
@@ -811,11 +812,12 @@ def _asked(command: Command, values: dict[str, Any]) -> list[str]:
 
 def test_an_invocation_asks_the_petitioners_die_then_the_storyguides() -> None:
     """The petitioner's simple die, then the storyguide's against 15 +
-    a simple die, rolled in secret (RoP: The Divine p. 87)."""
+    a simple die (RoP: The Divine p. 87): entered by the same person, so
+    the label doesn't call it secret."""
     saga = _petitioner_saga()
     assert _asked(*_invoke(saga)) == [
         "Thomas's invocation",
-        "The storyguide's die against Thomas (15 + a simple die, in secret)",
+        "The storyguide's die against Thomas (15 + a simple die)",
     ]
 
 
@@ -888,8 +890,9 @@ def test_a_text_deleted_while_its_die_is_entered_circulates_nothing() -> None:
 
 
 def test_a_circulation_asks_its_one_simple_die_by_name() -> None:
-    """A season's Circulation Roll: a simple die (TME p. 29)."""
-    assert _asked(*_circulate(_tribunal_saga())) == ["The Circulation Roll"]
+    """A season's Circulation Roll: a simple die (TME p. 29), named for
+    the one who circulates the text."""
+    assert _asked(*_circulate(_tribunal_saga())) == ["Corvinus's Circulation Roll"]
 
 
 def test_a_line_marked_already_keeps_the_dice_line_under_it_unmarked() -> None:
@@ -904,6 +907,93 @@ def test_dice_said_across_two_lines_mark_the_last_line() -> None:
     lines = ["Rolled Stress", "die 7 on the hour"]
     said = table_rolls._saying(lines, "Stress\ndie 7", MARK)
     assert said[-1].endswith(MARK) and " ".join(said).count(MARK) == 1
+
+
+@pytest.mark.parametrize(
+    ("make", "build"),
+    [
+        (_priest_saga, holy_influence.holy_influence_form),
+        (_sinner_saga, sin_forms.influence_form),
+    ],
+    ids=["holy", "infernal"],
+)
+def test_an_influence_result_keeps_a_typed_trait_as_text(
+    make: Callable[[], Saga], build: Callable[..., Command]
+) -> None:
+    """A trait typed with brackets ("[Kind]", or a player's name in the
+    entered mark) is shown as typed, never read as markup."""
+    saga = make()
+    character = saga.characters[0]
+    form = _form(build(saga, character, Faces(9, 9, 9)))
+    assert isinstance(form, Form)
+    values = {f.key: f.value for f in form.fields()}
+    outcome = drive(form, _rolling({**values, "trait": "[Kind]"}))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "\\[Kind]" in " ".join(outcome.end)
+
+
+def _clerk_tonight() -> tuple[Saga, chronicle.Chronicle]:
+    """Leandro's saga with a Session under way, run by the host."""
+    saga = _clerk_saga()
+    saga.players = [Player("ana", "Ana", "player")]
+    tonight = Session("tonight", castings=[Casting("ana", "c")])
+    saga.sessions.append(tonight)
+    return saga, chronicle.begin(saga, tonight, by=viewing.HOST)
+
+
+def test_a_petition_planned_at_a_session_saves_with_no_roll() -> None:
+    """A petition not made now rolls nothing (The Church p. 46): at a
+    Session it is saved as a plan, with no roll to refuse it and nothing
+    in the Chronicle, even for a character who can't act tonight."""
+    saga, book = _clerk_tonight()
+    clerk = saga.characters[0]
+    clerk.wounds.dead = True
+    planned = clerk.church.petitions[0]
+    command = church_forms.petition_form(saga, clerk, 0)
+    form = _form(command)
+    assert isinstance(form, Form)
+    assert table_rolls.VISIBILITY not in [f.key for f in form.fields()]
+    values = {
+        **{f.key: f.value for f in church_forms.petition_fields(saga, clerk, planned)},
+        "ask": "A larger chapel",
+    }
+    outcome = drive(form, _rolling(values))
+    assert isinstance(outcome, Finished)
+    assert clerk.church.petitions[0].ask == "A larger chapel"
+    assert not [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+
+
+def test_a_petition_made_at_a_session_posts_its_arguments() -> None:
+    """Made now, its arguments roll at the table (The Church p. 46)."""
+    saga, book = _clerk_tonight()
+    outcome = drive(*_rolling_args(*_petition_made(saga)))
+    assert isinstance(outcome, Finished)
+    assert len([e for e in book.entries if e.kind == chronicle.FORM_ROLL]) == 1
+    assert saga.characters[0].church.petitions[0].argument_rolls
+
+
+def _rolling_args(command: Command, values: dict[str, Any]) -> tuple[Form, Any]:
+    form = _form(command)
+    assert isinstance(form, Form)
+    return form, _rolling(values)
+
+
+def test_an_edited_petition_is_found_again_when_it_is_saved() -> None:
+    """A petition deleted above the one being edited, while its form is
+    open: Roll for me saves over the one edited, not its old place."""
+    saga = _clerk_saga()
+    clerk = saga.characters[0]
+    clerk.church.petitions.insert(0, Petition("A relic", ease=6))
+    edited = clerk.church.petitions[1]
+    values = {
+        **{f.key: f.value for f in church_forms.petition_fields(saga, clerk, edited)},
+        "ask": "A larger chapel",
+    }
+    form = _form(church_forms.petition_form(saga, clerk, 1))
+    assert isinstance(form, Form)
+    del clerk.church.petitions[0]
+    drive(form, _rolling(values))
+    assert [p.ask for p in clerk.church.petitions] == ["A larger chapel"]
 
 
 def test_a_form_with_no_fields_is_an_act_when_the_app_rolls() -> None:

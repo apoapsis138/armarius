@@ -4682,7 +4682,7 @@ While the saga allows entered dice, **Dice** offers I'll roll it, at a
 Session too, which asks for each argument's die by name (see
 [Who rolls the dice](help:entered-dice)). A petition made now is a table
 roll, its arguments' dice kept in the [Chronicle](help:chronicle) while a
-Session is under way.
+Session is under way; one only planned rolls nothing, so nothing is posted.
 
 ## Add a Canon Case
 <!-- help: canon-case -->

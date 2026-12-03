@@ -98,7 +98,7 @@ def test_invoke_a_saint_asks_both_dice_in_turn(app: object) -> None:
     name = saga.characters[0].name
     assert [d.windowTitle() for d in asked[1:]] == [
         f"{name}'s invocation",
-        f"The storyguide's die against {name} (15 + a simple die, in secret)",
+        f"The storyguide's die against {name} (15 + a simple die)",
     ]
     assert _marked(window)
 
@@ -144,6 +144,6 @@ def test_circulate_a_text_takes_the_die_typed(app: object) -> None:
     page.findChildren(LedgerRow)[-1].clicked()
     asked = answering(window, {"dice": ENTER}, SEVEN)
     section_buttons(page, "Texts")["Circulate a Text"].click()
-    assert asked[1].windowTitle() == "The Circulation Roll"
+    assert asked[1].windowTitle() == "Leandro's Circulation Roll"
     assert any(" + 7 = " in words for _title, words in window.told)
     assert _marked(window)

@@ -294,7 +294,7 @@ def influence(
             "\n".join([*lines, f"Rules: {sin_rules.SOURCE}"]),
         )
     )
-    return notes(*lines)
+    return notes(*map(escape, lines))
 
 
 def influence_form(

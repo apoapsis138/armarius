@@ -249,7 +249,7 @@ def asking(
     return Asking(total, tuple(terms))
 
 
-def ask(total: int, rng: random.Random, who: str = "") -> Invocation:
+def ask(total: int, rng: random.Random, who: str) -> Invocation:
     """Their simple die and the storyguide's, against 15 + it (p. 87);
     `who` names the one asking, for a source that asks for faces."""
     return dv.invoke(total, rng, who)

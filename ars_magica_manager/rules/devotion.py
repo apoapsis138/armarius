@@ -439,16 +439,14 @@ def petition(
     return Petition(total, tuple(terms), reason)
 
 
-def invoke(total: int, rng: random.Random, who: str = "") -> Invocation:
+def invoke(total: int, rng: random.Random, who: str) -> Invocation:
     """The petitioner's simple die and the storyguide's, against 15 + it,
-    each named for a source that asks for faces (`who`: the petitioner)."""
-    petitioner = who or "The petitioner"
-    dice.rolling(rng, f"{petitioner}'s invocation")
+    each named for a source that asks for faces (`who`: the petitioner).
+    The storyguide's is rolled in secret at the table; entered, it is typed
+    by whoever enters them, so its label doesn't say secret."""
+    dice.rolling(rng, f"{who}'s invocation")
     die = dice.simple_die(rng)
-    dice.rolling(
-        rng,
-        f"The storyguide's die against {who or 'them'} (15 + a simple die, in secret)",
-    )
+    dice.rolling(rng, f"The storyguide's die against {who} (15 + a simple die)")
     return Invocation(total, die, dice.simple_die(rng))
 
 
