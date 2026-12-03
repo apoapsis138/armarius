@@ -355,6 +355,7 @@ def test_a_familiar_bound_by_lab_work_gains_the_bond_when_it_is_played():
 
 
 def test_a_folk_witch_casts_a_power_and_the_diary_keeps_it():
+    from ars_magica_manager.entered_dice import EnteringDice
     from ars_magica_manager.forms import hedge_cast
     from ars_magica_manager.rules import hedge_casting as hc
 
@@ -365,10 +366,10 @@ def test_a_folk_witch_casts_a_power_and_the_diary_keeps_it():
     fields = {f.key: f for f in hedge_cast.fields(saga, grete)}
     values = {key: f.value for key, f in fields.items()}
     assert "Healing" in dict(fields["casting"].options).values()
-    values |= {"casting": "Healing", "level": 5, "die": 7}
+    values |= {"casting": "Healing", "level": 5}
     assert hedge_cast.problem(grete, values) is None
-    told = hedge_cast.cast(saga, grete, values, random.Random(1))
-    assert "Healing" in told[0] and "Die 7 (entered)" in told[0]
+    told = hedge_cast.cast(saga, grete, values, EnteringDice((7,)))
+    assert "Healing" in told[0] and "Stress die 7" in told[0]
     assert grete.diary[-1].name == "Cast: Healing"
 
 

@@ -705,6 +705,10 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   it brings
 - an agent's **Impress**, **Set a Task** and **Resolve the Task**
 - **Cast** a spell (Known Spells) and **Cast a Ritual**
+- a hedge wizard's **Cast a Power**; a galdraman's **Conjure a Spirit**,
+  **Bargain with a Lord** and **Bind an Item**; **Certamen**, every die of
+  the duel; and **Roll** on **Craft by Magic**, **Cast in a Lacuna** and
+  **Ars Goetia**
 
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a
 window named for whose roll it is ("Bero's Defence"). Type the face your

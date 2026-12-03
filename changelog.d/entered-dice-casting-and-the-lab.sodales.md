@@ -1,0 +1,1 @@
+**Your own dice for hedge magic, galdor and Certamen.** Cast a Power, Conjure a Spirit, Bargain with a Lord, Bind an Item, Certamen, Craft by Magic, Cast in a Lacuna and Ars Goetia now offer I'll roll it, at a Session too, and nothing changes until the last die is in. Cast a Power and the galdor songs no longer have a Die field of their own.

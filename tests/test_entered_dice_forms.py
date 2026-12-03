@@ -24,11 +24,21 @@ from ars_magica_manager.commands import (
 )
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import agents as agent_forms
-from ars_magica_manager.forms import cast_ritual, cast_spell
+from ars_magica_manager.forms import (
+    cast_ritual,
+    cast_spell,
+    certamen_duel,
+    craft_magic,
+    galdor,
+    goetic,
+    hedge_cast,
+    lacuna,
+)
 from ars_magica_manager.models import (
     Ability,
     Agent,
     ArtScore,
+    BoundBeing,
     Character,
     Characteristics,
     Covenant,
@@ -38,7 +48,9 @@ from ars_magica_manager.models import (
     Siege,
     Spell,
     SpellEffect,
+    VirtueFlawInstance,
 )
+from ars_magica_manager.rules import galdor as galdor_rules
 from ars_magica_manager.rules import options, spell_effects
 from ars_magica_manager.rules import siege as siege_rules
 from ars_magica_manager.rules.xp import ability_xp, art_xp
@@ -146,6 +158,124 @@ def _siege(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return sieges.next_event(saga, saga.sieges[0]), values
 
 
+def _witch_saga() -> Saga:
+    """A folk witch who heals (Hedge Magic RE), and a galdraman (Land of
+    Fire & Ice pp. 46-50) with a deal struck, so all three songs roll."""
+    witch = Character(id="w", name="Grete", type="companion")
+    witch.traditions = ["trad_folk_witches"]
+    witch.virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
+    witch.characteristics = Characteristics(stamina=2)
+    witch.abilities = [Ability("Healing", xp=ability_xp(4))]
+    singer = Character(id="e", name="Einar", type="companion")
+    singer.traditions = [galdor_rules.TRADITION_ID]
+    singer.characteristics = Characteristics(communication=2, stamina=2)
+    singer.virtues_flaws = [
+        VirtueFlawInstance(vf)
+        for vf in ("vf_the_gift", galdor_rules.CONJURING, galdor_rules.ENCHANTMENT)
+    ]
+    singer.abilities = [
+        Ability("Music", xp=ability_xp(8)),
+        Ability("Galdor Wisdom", xp=ability_xp(8)),
+        Ability("Craft: Weaving", xp=ability_xp(5)),
+        Ability("Bargain", xp=ability_xp(3)),
+        Ability("Ol-galdor", xp=art_xp(6), xp_table="art"),
+    ]
+    singer.bound_beings = [
+        BoundBeing("The Ol lord", galdor_rules.TRADITION_ID, galdor_rules.DEAL)
+    ]
+    return Saga(
+        id="s",
+        name="S",
+        books_in_play=["LFI"],
+        characters=[witch, singer],
+        rule_options=dict(ALLOWED),
+    )
+
+
+def _hedge_cast(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    witch = saga.characters[0]
+    values = {f.key: f.value for f in hedge_cast.fields(saga, witch)}
+    return hedge_cast.cast_form(saga, witch), {**values, "level": 5}
+
+
+SONG = {"song": "Ol-galdor", "level": 10, "aura": 2, "aura_realm": "Magic"}
+
+
+def _conjure(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    singer = saga.characters[1]
+    values = {f.key: f.value for f in galdor.conjure_fields(saga, singer)}
+    return galdor.conjure_form(saga, singer), {**values, **SONG}
+
+
+def _conjure_held(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A song held three hours: a die for the song, then one an hour."""
+    command, values = _conjure(saga)
+    return command, {**values, "duration": "Concentration", "hours": 3}
+
+
+def _bargain(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    singer = saga.characters[1]
+    values = {f.key: f.value for f in galdor.bargain_fields(singer)}
+    terms = {"lord": "L", "service": "S", "how": galdor.ROLLS, "level": 20}
+    return galdor.bargain_form(saga, singer), {**values, **terms}
+
+
+def _bind(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    singer = saga.characters[1]
+    values = {f.key: f.value for f in galdor.bind_fields(saga, singer)}
+    return galdor.bind_form(saga, singer), {**values, **SONG, "name": "Blue Cloak"}
+
+
+def _duel_saga() -> Saga:
+    def magus(cid: str, name: str, re: int, te: int) -> Character:
+        m = Character(id=cid, name=name, type="magus")
+        m.characteristics = Characteristics(presence=1, perception=1, stamina=1)
+        m.arts = {"rego": ArtScore(xp=art_xp(re)), "terram": ArtScore(xp=art_xp(te))}
+        m.raw_vis = {"rego": 4}
+        return m
+
+    magi = [magus("m", "Moratamis", 8, 0), magus("c", "Carolus", 7, 6)]
+    return Saga(id="s", name="S", characters=magi, rule_options=dict(ALLOWED))
+
+
+def _certamen(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    mora = saga.characters[0]
+    values = {f.key: f.value for f in certamen_duel.fields(saga, mora)}
+    duel = {"technique": "Rego", "form": "Terram", "attack_vis": 1}
+    return certamen_duel.duel_form(saga, mora), {**values, **duel}
+
+
+def _craft(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    values = {f.key: f.value for f in craft_magic.craft_fields()}
+    return craft_magic.craft_form(saga, saga.characters[0]), values
+
+
+def _lacuna(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    magus = saga.characters[0]
+    values = {f.key: f.value for f in lacuna.lacuna_fields(saga, magus)}
+    return lacuna.lacuna_form(saga, magus), values
+
+
+def _goetic_saga() -> Saga:
+    sorcerer = Character(
+        id="g",
+        name="Nicolai",
+        type="companion",
+        characteristics=Characteristics(presence=1, intelligence=3),
+        abilities=[
+            Ability("Summoning", xp=55, xp_table="art"),
+            Ability("Infernal Lore", xp=30),
+        ],
+    )
+    return Saga(id="s", name="S", characters=[sorcerer], rule_options=dict(ALLOWED))
+
+
+def _goetic(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    sorcerer = saga.characters[0]
+    values = {f.key: f.value for f in goetic.goetic_fields(saga, sorcerer)}
+    return goetic.goetic_form(saga, sorcerer), values
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -153,6 +283,15 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "set a task": (_lord_saga, _set_task),
     "resolve the task": (_lord_saga, _resolve),
     "next siege event": (_siege_saga, _siege),
+    "cast a power": (_witch_saga, _hedge_cast),
+    "conjure a spirit": (_witch_saga, _conjure),
+    "conjure a spirit, held for hours": (_witch_saga, _conjure_held),
+    "bargain with a lord": (_witch_saga, _bargain),
+    "bind an item": (_witch_saga, _bind),
+    "certamen": (_duel_saga, _certamen),
+    "craft by magic": (_magus_saga, _craft),
+    "cast in a lacuna": (_magus_saga, _lacuna),
+    "ars goetia": (_goetic_saga, _goetic),
 }
 
 
@@ -244,6 +383,48 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert "gone" in " ".join(outcome.end)
     assert magus.diary == [] and magus.raw_vis == {"terram": 10, "creo": 10}
+
+
+@pytest.mark.parametrize(
+    ("make", "opened", "gone"),
+    [
+        (_witch_saga, _hedge_cast, 0),
+        (_witch_saga, _conjure, 1),
+        (_witch_saga, _bind, 1),
+        (_duel_saga, _certamen, 0),
+        (_duel_saga, _certamen, 1),
+        (_goetic_saga, _goetic, 0),
+    ],
+)
+def test_one_gone_while_the_dice_are_entered_changes_nothing(
+    make: Callable[[], Saga], opened: Callable[[Saga], Any], gone: int
+) -> None:
+    saga = make()
+    who = saga.characters[gone]
+    command, values = opened(saga)
+    before = dataclasses.asdict(saga)
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if who in saga.characters:
+                saga.characters.remove(who)
+            return {"face": FACE}
+        return {**values, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
+    saga.characters.insert(gone, who)
+    assert dataclasses.asdict(saga) == before
+
+
+@pytest.mark.parametrize("name", FORMS)
+def test_the_form_asks_no_die_of_its_own_but_offers_the_dice(name: str) -> None:
+    make, opened = FORMS[name]
+    command, _values = opened(make())
+    keys = [f.key for f in _form(command).fields()]
+    assert "die" not in keys and "dice" in keys
 
 
 def test_a_form_with_no_fields_is_an_act_when_the_app_rolls() -> None:

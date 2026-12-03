@@ -17,6 +17,7 @@ import random
 from typing import Any
 
 from .. import diaries, table_rolls, viewing
+from .. import entered_dice as entering
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
@@ -165,8 +166,7 @@ def _take(magus: Character, lost: int, spent: dict[str, int], take: bool) -> Non
 def duel(
     saga: Saga, magus: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
-    rival = saga.character(values.get("rival"))
-    assert rival is not None
+    rival = entering.found(saga.character(values.get("rival")))
     technique = str(values.get("technique") or TECHNIQUES[0])
     form = str(values.get("form") or FORMS[0])
     played = cd.play(
@@ -207,16 +207,18 @@ def duel_form(saga: Saga, magus: Character | None) -> Command:
         return Refuse(TITLE, "Choose a magus first.")
     if not offers(saga, magus):
         return Refuse(TITLE, "Certamen is between two magi of the saga.")
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(magus.name)}",
-            lambda: fields(saga, magus),
-            lambda values: duel(saga, magus, values, table_rolls.dice()),
-            live=live(saga, magus),
+    magus_id = magus.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        challenger = entering.found(on.character(magus_id))
+        return Form(
+            f"{TITLE}: {escape(challenger.name)}",
+            lambda: fields(on, challenger),
+            lambda values: duel(on, challenger, values, source),
+            live=live(on, challenger),
             save_label="Duel",
             help_id=HELP_ID,
             inspector="The Duelists",
-        ),
-        saga,
-        character_id=magus.id,
-    )
+        )
+
+    return table_rolls.rolled(saga, build, character_id=magus_id, where=magus.name)

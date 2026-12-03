@@ -438,11 +438,18 @@ def drawing(
 
 def _saying(lines: list[str], said: str, mark: str = "") -> list[str]:
     """`lines` with the dice line `said` last, `mark` after it, unless a
-    line already says it (a roll that writes its own dice line, as Impress
-    does, marks it itself)."""
-    if not said or dice_text.already_said(lines, said):
+    line already says it: then `mark` ends the last line saying its dice,
+    unless a line is marked already (Impress and Cast a Ritual mark their
+    own dice line)."""
+    if not said:
         return lines
-    return [*lines, _ending(said, mark)]
+    if not dice_text.already_said(lines, said):
+        return [*lines, _ending(said, mark)]
+    if not mark or any(mark in line for line in lines):
+        return lines
+    parts = said.split("; ")
+    at = max(i for i, line in enumerate(lines) if any(p in line for p in parts))
+    return [*lines[:at], _ending(lines[at], mark), *lines[at + 1 :]]
 
 
 # -- the form decorator --

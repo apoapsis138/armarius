@@ -11,10 +11,10 @@ import random
 from typing import Any
 
 from .. import diaries, scene_aura, seasons, table_rolls
+from .. import entered_dice as entering
 from ..commands import Form, notes
 from ..dice_text import die_text as dice_words
 from ..dice_text import simple as dice_simple
-from ..dice_text import typed as dice_typed
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga, TraditionDef
@@ -97,14 +97,6 @@ def fields(saga: Saga, character: Character) -> list[DialogField]:
             options=[(r, r) for r in realms.aura_realms(saga, realm)],
         ),
         DialogField("vis", "Pawns of vis", "int", 0),
-        DialogField(
-            "die",
-            "Die",
-            "optint",
-            None,
-            hint="Blank: rolled now. Type the die shown at the table to use it "
-            "instead (0 is a zero, which may botch).",
-        ),
     ]
 
 
@@ -158,13 +150,9 @@ def cast(
     cord = hermetic_casting.golden_cord(saga, character)
     if botch_dice > 1 and cord:
         botch_dice = max(1, botch_dice - cord)
-    typed = values.get("die")
     zeroes = 0
     if rule.die == "none":
         die_text, value = "no die", 0
-    elif typed is not None:
-        value = max(0, int(typed))
-        die_text = dice_typed(value)
     elif rule.die == "simple":
         value = dice.simple_die(rng)
         die_text = dice_words(dice_simple(value))
@@ -187,6 +175,8 @@ def cast(
         f"{casting.label} ({rule.name}): Casting Score {int(score.total)}, "
         f"{die_text}: {total} against {against} {level}. {verdict}"
     )
+    # Entered dice: the line, the Diary's too, ends with who entered them.
+    line = table_rolls.marked(line)
     told = [line]
     diaries.write(
         saga.current_year,
@@ -202,16 +192,17 @@ def cast(
 
 
 def cast_form(saga: Saga, character: Character) -> Form:
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(character.name)}",
-            lambda: fields(saga, character),
-            lambda values: cast(saga, character, values),
-            validate=lambda values: problem(character, values),
+    def build(on: Saga, source: random.Random) -> Form:
+        caster = entering.found(on.character(character.id))
+        return Form(
+            f"{TITLE}: {escape(caster.name)}",
+            lambda: fields(on, caster),
+            lambda values: cast(on, caster, values, source),
+            validate=lambda values: problem(caster, values),
             save_label="Cast",
             help_id=HELP_ID,
-        ),
-        saga,
-        character_id=character.id,
-        typed=("die",),
+        )
+
+    return table_rolls.rolled(
+        saga, build, character_id=character.id, where=character.name
     )

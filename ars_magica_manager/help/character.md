@@ -1941,7 +1941,9 @@ p. 38).
 The total of a Goetic Art against a spirit's Might (Realms of Power: The
 Infernal, Chapter Eleven: Ars Goetia, pp. 114-119). **Close** keeps
 nothing. **Roll** rolls it once and says what it did, also keeping
-nothing, so apply what it gives by hand.
+nothing, so apply what it gives by hand. While the saga allows entered
+dice, **Dice** offers I'll roll it, at a Session too, which asks for each
+die in turn (see [Who rolls the dice](help:entered-dice)).
 
 Every total is a stress die + a Characteristic + the Art + the Lore of the
 spirit's realm + the aura + Penetration x its multiplier, so it's its own
@@ -2376,9 +2378,9 @@ Virtues and Flaws count:
 
 More beside a hedge wizard's Abilities rolls one casting by the tradition's own rule, as its [chapter](help:tradition-chapter) lists it. Choose the **Way of casting** and the **Arts or Ability used**. Type the effect's **Level or Ease Factor**, the **Aura** where it's cast (the covenant's, to start with) and any **Pawns of vis**, then choose Cast.
 
-The app works out the Casting Score and rolls the rule's die, or uses one typed in **Die**. It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. The casting goes in the Diary.
+The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. The casting goes in the Diary.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Conjure a Spirit
 <!-- help: galdor-conjure -->
@@ -2395,7 +2397,9 @@ The total is Com + Music + Galdor Wisdom + the Song + the aura + a stress die, a
 
 With **Hours they hold the song**, the app rolls Sta + Music for each hour, against 6 + the hours. Up to 3 short costs a Fatigue level, and worse ends the song. A total of twice the level leaves a Concentration effect working on for a die of hours. No vis boosts a song. It goes in the Diary, and a botch's zeroes give Warping Points.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the song's and every hour's (see [Who rolls the dice](help:entered-dice)).
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Bargain with a Lord
 <!-- help: galdor-bargain -->
@@ -2415,7 +2419,9 @@ The galdraman summoned nothing, so no Summoning Strength adds. Failure is no dea
 
 A missed tithe or service breaks a deal and may bring reprisals.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+While the saga allows entered dice, **Dice** offers I'll roll it for Roll the Bargain, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Bind an Item
 <!-- help: galdor-bind -->
@@ -2427,7 +2433,9 @@ More beside a galdraman's Abilities, once a deal with a lord is on their sheet (
 
 The total is Com + Music + Galdor Wisdom + the Song + the item's bonuses + the aura + a stress die. Galdor Wisdom and the Song each count no higher than the **Craft used**. Craft: Runes, the book's Scribe Runes, may stand as the Craft and inscribes a ready-made item, but adds nothing. The Song must be at least the magnitude. The spirit takes about the vis a magus would spend, first. The item goes on the tradition's Effects and Items.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## A tradition's chapter
 <!-- help: tradition-chapter -->
@@ -3254,6 +3262,8 @@ The panel shows both duelists' totals, and the result shows every round.
 **Take the Fatigue they lose** puts it on their sheets. The vis spent
 comes off their raw vis, and both Diaries record it.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for every die of the duel in turn, both sides' (see [Who rolls the dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The whole duel is one roll: every round's line and the result. See [Table rolls](help:table-rolls).
 
 A magus who'd change plan mid-duel, or a duel broken by a lost
@@ -3266,7 +3276,9 @@ The storyguide says what comes of it, and the rest is played at the table.
 
 The Finesse roll a craft spell needs (DE pp. 306-308, Magical Craft).
 **Close** keeps nothing. **Roll** rolls it once and says how it went,
-keeping nothing either.
+keeping nothing either. While the saga allows entered dice, **Dice**
+offers I'll roll it, at a Session too, which asks for each die in turn
+(see [Who rolls the dice](help:entered-dice)).
 
 - **Rego** shapes raw materials as a craftsman would. Roll Perception +
   Finesse against the Ease Factor of the hardest task the spell covers.
@@ -3339,6 +3351,9 @@ suppresses a tunnel of less than its level + 2 magnitudes (errata p. 81).
 A spell cast in a city, from a lacuna or in the Dominion (Houses of Hermes:
 Societates pp. 57-58; DE pp. 217-218). **Close** keeps nothing. **Roll**
 rolls the casting once and says how it went, keeping nothing either.
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn (see [Who rolls the
+dice](help:entered-dice)).
 
 A lacuna is a small patch inside a city where the Dominion doesn't hold.
 Most have no aura at all, and some have a Magic, Faerie or Infernal one.
