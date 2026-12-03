@@ -253,8 +253,8 @@ The House themes:
   - Its page is a palimpsest. The ghost of older writing in an invented hand shows through where it was scraped off the vellum, faded where the knife went over it and almost gone behind the text. The skin is fine-scratched by the knife.
   - It belongs to no family, so it keeps Scriptorum's frame and ornaments, worn. Its frames, the Inspector's too, its rules and the band over the page are broken off in places, and two corner flourishes are gone.
   - Uncial headings in a pale ash-grey like faded chalk, oak-gall brown for frame and rules, and plain initials with no gilt.
-  - Light, it's the palimpsest in daylight: scraped pale vellum, the old writing grey, charcoal-ash headings and a lighter oak-gall brown.
-  - Closing each chapter, in the dark of the Inspector's watermark, are the last traces of a sign gouged out of the page: a few ends of a triskelion's spirals. The books give Diedne no symbol, since its own was struck from the records, so this one is invented.
+  - Light, it's the palimpsest in daylight: scraped pale vellum, the old writing a faint brown-grey, charcoal-ash headings and a lighter oak-gall brown.
+  - Closing each chapter, faint as the Inspector's watermark, are the last traces of a sign gouged out of the page: a few ends of a triskelion's spirals. The books give Diedne no symbol, since its own was struck from the records, so this one is invented.
 
 The app remembers each choice on this computer.
 

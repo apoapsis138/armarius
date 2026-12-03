@@ -316,22 +316,18 @@ def test_on_plain_white_a_sheet_prints_in_its_themes_light_palette():
         assert pr.printed_palette("Bonisagus", textured=False, dark=dark).name == (
             "Bonisagus"
         )
-        # Every theme's light palette, never pale ink on white: a House with
-        # no light half yet prints in Scriptorum's.
+        # Every theme's light palette, never pale ink on white.
         for theme in pr.THEME_NAMES:
             assert not pr.printed_palette(theme, textured=False, dark=dark).dark
 
 
 def test_on_plain_white_a_dark_house_prints_in_its_own_light_half():
-    for house in (
-        "Tremere",
-        "Criamon",
-        "Merinita",
-        "Verditius",
-        "Flambeau",
-        "Tytalus",
-        "Diedne",
-    ):
+    # The Houses whose own palette, named as the House, is the dark one.
+    dark_houses = [
+        name for name, (_, dark) in pr.LIGHT_AND_DARK.items() if dark.name == name
+    ]
+    assert len(dark_houses) == 7
+    for house in dark_houses:
         for dark in (False, True):
             printed = pr.printed_palette(house, textured=False, dark=dark)
             assert printed.name == f"{house} Light"

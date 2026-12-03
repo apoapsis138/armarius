@@ -164,15 +164,11 @@ def test_text_stands_out_on_every_themes_paper() -> None:
 
 
 #: The Houses whose light half is drawn from their dark mood.
-DRAWN_BY_DAY = (
-    "Tremere",
-    "Criamon",
-    "Merinita",
-    "Verditius",
-    "Flambeau",
-    "Tytalus",
-    "Diedne",
-)
+DRAWN_BY_DAY = [theme.name for theme in liveries.THEMES if theme.own_dark]
+
+#: Houses whose texture is dark on the dark page too: Flambeau's scorch,
+#: with its glow under it.
+DARK_BY_NIGHT = {"Flambeau"}
 
 
 @pytest.mark.parametrize("house", DRAWN_BY_DAY)
@@ -234,16 +230,18 @@ def test_a_dark_houses_texture_shows_on_its_light_page_in_shade(house: str) -> N
     assert darker > 100 and lighter == 0, (darker, lighter)
     darker, lighter = _marks(theme, theme.palette_for(True))
     assert lighter > 100, (darker, lighter)
-    assert darker == 0 or house == "Flambeau", (darker, lighter)
+    assert darker == 0 or house in DARK_BY_NIGHT, (darker, lighter)
 
 
-def _edges(look: families.Look, p: pal.Palette) -> QImage:
+def _edges(
+    look: families.Look, p: pal.Palette, width: int = 480, height: int = 320
+) -> QImage:
     """`p`'s plain page painted with only `look`'s shade toward its edges."""
-    image = QImage(480, 320, QImage.Format.Format_RGB32)
+    image = QImage(width, height, QImage.Format.Format_RGB32)
     image.fill(QColor(p["background"]))
     painter = QPainter(image)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    look.paint_edges(painter, QRectF(0, 0, 480, 320), p)
+    look.paint_edges(painter, QRectF(0, 0, width, height), p)
     painter.end()
     return image
 
@@ -264,11 +262,59 @@ def test_flambeau_by_day_is_charred_at_its_edges_and_clean_inside() -> None:
         edge = image.pixelColor(x, y).name()
         assert pal.contrast(edge, light["background"]) >= 2.0, (x, y, edge)
         assert pal.luminance(edge) < pal.luminance(plain.pixelColor(x, y).name())
-    # Past the margin's text line the scorch has gone.
-    inside = image.pixelColor(240, families.MARGIN).name()
-    assert pal.contrast(inside, plain.pixelColor(240, families.MARGIN).name()) < 1.1
+    # The char is gone 10 px in, above the top bar's crumbs and a dialog's
+    # title, all the way round.
+    w, h = image.width(), image.height()
+    inside = [(x, y) for x in range(10, w - 10) for y in (10, h - 11)]
+    inside += [(x, y) for y in range(10, h - 10) for x in (10, w - 11)]
+    for x, y in inside:
+        here, bare = image.pixelColor(x, y).name(), plain.pixelColor(x, y).name()
+        assert pal.contrast(here, bare) < 1.03, (x, y)
     dark = flambeau.palette_for(True)
     assert _edges(flambeau.look, dark) == _edges(families.Look(), dark)
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_by_days_charred_edges_stay_put_as_the_page_grows() -> None:
+    """A burn is where it was when the window is made larger: the top and
+    left edges keep their char, so a resize does not shuffle it."""
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    light = flambeau.palette_for(False)
+
+    def char(width: int, height: int) -> list[int]:
+        """How much darker the char makes the top and left edges than a
+        page with only the shade every House has (which grows with it)."""
+        burnt = _edges(flambeau.look, light, width, height)
+        plain = _edges(families.Look(), light, width, height)
+        spots = [(x, 3) for x in range(0, 400, 3)] + [(3, y) for y in range(0, 240, 3)]
+        return [
+            plain.pixelColor(x, y).lightness() - burnt.pixelColor(x, y).lightness()
+            for x, y in spots
+        ]
+
+    small, large = char(480, 320), char(640, 400)
+    assert max(abs(a - b) for a, b in zip(small, large, strict=True)) <= 3
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_by_day_draws_its_char_once_per_page_size(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The charred edges are drawn once for a page's size and palette, then
+    reused on every repaint (as the paper's tile is)."""
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    light = flambeau.palette_for(False)
+    _edges(flambeau.look, light, 300, 200)
+    made: list[object] = []
+    real = families.QRadialGradient
+    monkeypatch.setattr(
+        families, "QRadialGradient", lambda *a: made.append(a) or real(*a)
+    )
+    _edges(flambeau.look, light, 300, 200)
+    # Only the base shade toward the edges, made on every paint.
+    assert len(made) == 1
 
 
 class _Blots(families.Bonisagus):
@@ -388,10 +434,10 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
     )
     for p in (pal.TYTALUS, pal.TYTALUS_LIGHT):
         for matrix in (deuteranopia, protanopia):
-            lights = sorted(
+            darker, lighter = sorted(
                 _simulated_luminance(p[key], matrix) for key in ("heading", "accent")
             )
-            assert (lights[1] + 0.05) / (lights[0] + 0.05) >= 3.0, p.name
+            assert (lighter + 0.05) / (darker + 0.05) >= 3.0, p.name
 
 
 #: Own-mood palettes the red-green check leaves out: Bonisagus's and
