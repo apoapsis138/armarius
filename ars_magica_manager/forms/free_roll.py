@@ -112,7 +112,7 @@ def confidence_form(
 ) -> Form:
     """Spend Confidence on roll `number`, after seeing it: +3 a point, at
     most the Confidence Score on one roll, never on a botch (DE p. 29)."""
-    target = next((e for e in book.entries if e.number == number), None)
+    target = chronicle.entry_at(book, number)
     character_id = str(target.body.get("character_id") or "") if target else ""
     character = next((c for c in saga.characters if c.id == character_id), None)
     score = character.background.confidence_score if character else 0

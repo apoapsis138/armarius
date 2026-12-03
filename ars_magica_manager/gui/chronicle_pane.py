@@ -1589,9 +1589,7 @@ class ChroniclePane(QWidget):
         if entry.number > self._drawn_to:
             # A Show just made is out; the cards it could amend aren't redrawn.
             # A turn just told is its fight's live one.
-            waiting = (
-                chronicle.unconfirmed(book) if entry.kind == chronicle.BLOW else set()
-            )
+            waiting = self._waiting() if entry.kind == chronicle.BLOW else set()
             self._card(entry, chronicle.voided(book), set(), {entry.number}, waiting)
             self._drawn_to = entry.number
         if entry.kind in (chronicle.SCENE_SET, chronicle.SCENE_ENDED, chronicle.END):
@@ -1636,7 +1634,7 @@ class ChroniclePane(QWidget):
         self._clear_cards()
         struck, gone = chronicle.voided(book), shows.withdrawn(book)
         turns = {e.number for e in fight_turns.live_turns(book.entries).values()}
-        waiting = chronicle.unconfirmed(book)
+        waiting = self._waiting()
         for entry in book.entries:
             if self._reads(entry):
                 self._card(entry, struck, gone, turns, waiting)
@@ -1880,18 +1878,14 @@ class ChroniclePane(QWidget):
         entry: chronicle.Entry,
         line: str,
         strike: Callable[[], None] | None,
-        standing: bool,
+        not_struck: bool,
         waiting: set[int],
     ) -> Card:
-        """A note's card: Strike on a spell's blow still `standing`, and
-        Confirm while its effects are `waiting`, both the host storyguide's."""
+        """A note's card: Strike on a spell's blow `not_struck`, and Confirm
+        while its effects are `waiting`, both the host storyguide's."""
         number = entry.number
-        strikable = chronicle.may_strike(entry) and standing
-        confirm = (
-            (lambda: self.confirm_effects(number))
-            if number in waiting and self._strikes()
-            else None
-        )
+        strikable = chronicle.may_strike(entry) and not_struck
+        confirm = (lambda: self.confirm_effects(number)) if number in waiting else None
         return note_card(line, self.p, strike if strikable else None, confirm)
 
     # -- collapsing --
@@ -1964,6 +1958,13 @@ class ChroniclePane(QWidget):
     def _strikes(self) -> bool:
         """Strike is the host's: its computer keeps the Chronicle."""
         return self._runs_the_session() and isinstance(self.book, chronicle.Chronicle)
+
+    def _waiting(self) -> set[int]:
+        """The blows whose spell effects the host storyguide may confirm."""
+        saga, book = self.saga, self.book
+        if saga is None or not isinstance(book, chronicle.Chronicle):
+            return set()
+        return fights.waiting(saga, book) if self._strikes() else set()
 
     def _request_card(self, entry: chronicle.Entry) -> Card:
         """Roll request `entry`'s card, its answers as this reader sees them."""
@@ -2068,7 +2069,7 @@ class ChroniclePane(QWidget):
         saga, session, book = self.saga, self.session, self.book
         if saga is None or session is None or not isinstance(book, chronicle.Chronicle):
             return
-        target = next((e for e in book.entries if e.number == number), None)
+        target = chronicle.entry_at(book, number)
         # A spell's blow takes back wounds: the saga is saved and redrawn.
         changes_saga = target is not None and target.kind == chronicle.BLOW
         runs = self.run_saga if changes_saga else self.run

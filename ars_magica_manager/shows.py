@@ -471,7 +471,7 @@ def withdraw(
     problem = table_rules.why_not_lead(saga, session, by, "withdraws a Show")
     if problem:
         raise ValueError(problem)
-    shown = next((e for e in book.entries if e.number == number), None)
+    shown = chronicle.entry_at(book, number)
     if shown is None or shown.kind != chronicle.SHOW:
         raise ValueError("There is no such Show.")
     already = "That Show is already withdrawn."

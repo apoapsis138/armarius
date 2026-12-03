@@ -23,6 +23,7 @@ from ars_magica_manager import (
     chronicle,
     chronicle_commands,
     commands,
+    fights,
     references,
     settings,
     storage,
@@ -47,6 +48,9 @@ from ars_magica_manager.models import (
     Casting,
     Character,
     Characteristics,
+    Combatant,
+    Fight,
+    FightSide,
     Neighbour,
     Player,
     Saga,
@@ -402,7 +406,10 @@ def test_the_storyguide_strikes_a_spells_blow_but_not_a_sword_blow() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_the_storyguide_confirms_a_blows_waiting_effects_from_its_card() -> None:
-    pane, _saga, _session, book, ran = _pane()
+    pane, saga, session, book, ran = _pane()
+    brigand = Combatant("Brigand", id="brigand")
+    side = FightSide("Theirs", combatants=[brigand])
+    saga.fights = [Fight("Fray", id="f", sides=[side], round=1, session_id=session.id)]
     saved: list[commands.Command] = []
     pane.run_saga = saved.append
     harm = {"wound": "light", "fatigue": 0, "text": "takes a Light Wound"}
@@ -414,7 +421,7 @@ def test_the_storyguide_confirms_a_blows_waiting_effects_from_its_card() -> None
     mark.click()
     # Confirming changes wounds: the saga is saved and redrawn.
     assert saved and not ran
-    landed = {"fight_id": "f", "roll": 2, "text": "No effects land.", "applied": []}
+    landed = {"fight_id": "f", "roll": 2, "text": fights.NO_EFFECTS, "applied": []}
     book.add(chronicle.SPELL_EFFECTS, HOST, chronicle.table(), landed)
     blow = pane.card_list()[-2]
     assert blow.findChild(QToolButton, "confirm-effects") is None

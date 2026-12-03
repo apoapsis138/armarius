@@ -1666,7 +1666,7 @@ def next_blow(
             # they be put to an earlier blow.
             roll = None if refused else fight_posts.last_blow(saga, fight)
             return Then(
-                _confirm_effects(
+                _effects_form(
                     saga, fight, played.victim, played.pending, told, roll, blind
                 )
             )
@@ -1707,27 +1707,71 @@ def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Comma
     """The storyguide's say on blow `number`'s spell effects, from the
     Chronicle: a blow cast from an action card, or one whose Spell Effects
     form was closed unanswered."""
-    title = "Spell Effects"
     book.refresh()
-    entry = next((e for e in book.entries if e.number == number), None)
-    if entry is None or number not in chronicle.unconfirmed(book):
-        return Refuse(title, "That blow's effects aren't waiting any more.")
+    why = _why_not_confirm(saga, book, number)
+    entry = chronicle.entry_at(book, number)
+    fight = _blow_fight(saga, entry)
+    if why is not None or entry is None or fight is None:
+        return Refuse("Spell Effects", why or GONE)
     body = cast(chronicle.BlowBody, entry.body)
-    fight = next((f for f in saga.fights if f.id == body["fight_id"]), None)
-    if fight is None:
-        return Refuse(title, "That fight isn't in the saga.")
-    harms = [
-        spell_effects.Harm(h["wound"], h["fatigue"], h["text"])
-        for h in body.get("pending", [])
-    ]
     told = [escape(chronicle.line(entry, {}))]
     blind = body.get("blind") is True
-    return _confirm_effects(
-        saga, fight, body.get("victim", ""), harms, told, number, blind
+    return _effects_form(
+        saga,
+        fight,
+        body.get("victim", ""),
+        fight_posts.pending(body),
+        told,
+        number,
+        blind,
     )
 
 
-def _confirm_effects(
+def waiting(saga: Saga, book: chronicle.Chronicle) -> set[int]:
+    """The blows in `book` whose spell's effects the storyguide may still
+    confirm: none confirmed or struck, their fight still in the saga, in
+    the same run and at this Session Under way, their target still in it."""
+    return {
+        number
+        for number in chronicle.unconfirmed(book)
+        if _why_not_confirm(saga, book, number) is None
+    }
+
+
+#: Why a blow's effects can't be confirmed any more.
+GONE = "That blow's effects aren't waiting any more."
+STRUCK = "The blow was struck: its effects don't land."
+
+
+def _blow_fight(saga: Saga, entry: chronicle.Entry | None) -> Fight | None:
+    """The fight blow `entry` was struck in, while it is in the saga."""
+    if entry is None or entry.kind != chronicle.BLOW:
+        return None
+    return next((f for f in saga.fights if f.id == entry.body["fight_id"]), None)
+
+
+def _why_not_confirm(saga: Saga, book: chronicle.Chronicle, number: int) -> str | None:
+    """Why blow `number`'s effects can't be confirmed now, or None when
+    they can."""
+    if number in chronicle.voided(book):
+        return STRUCK
+    if number not in chronicle.unconfirmed(book):
+        return GONE
+    entry = chronicle.entry_at(book, number)
+    fight = _blow_fight(saga, entry)
+    if entry is None or fight is None:
+        return "That fight isn't in the saga."
+    if not fight.round:
+        return "That fight has been restarted since."
+    session = fight_posts.session_of(saga, fight)
+    if session is None or chronicle.path_of(saga, session) != book.path:
+        return "That blow's Session isn't Under way."
+    if rules.fighter_of(saga, fight, entry.body.get("victim", "")) is None:
+        return "That blow's target has left the fight."
+    return None
+
+
+def _effects_form(
     saga: Saga,
     fight: Fight,
     victim_id: str,
@@ -1745,12 +1789,17 @@ def _confirm_effects(
     labels = [f"{name} {harm.text}".strip() for harm in pending]
 
     def apply(values: dict[str, Any]) -> list[str]:
-        session = fight_posts.session_of(saga, fight)
-        if roll is not None and session is not None:
+        if roll is not None:
+            # Checked again: another form, a Strike or a restart may have
+            # settled the blow since this one opened.
+            session = fight_posts.session_of(saga, fight)
+            if session is None:
+                return notes("That blow's Session isn't Under way.")
             book = chronicle.read(saga, session)
             book.refresh()
-            if roll in chronicle.voided(book):
-                return notes("The blow was struck: its effects don't land.")
+            why = _why_not_confirm(saga, book, roll)
+            if why is not None:
+                return notes(escape(why))
         chosen = [
             (harm, label)
             for i, (harm, label) in enumerate(zip(pending, labels, strict=True))

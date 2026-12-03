@@ -1057,7 +1057,7 @@ def strike(
     words = typed_problem(VOID, {"reason": reason})
     if words:
         raise ValueError(words)
-    target = next((e for e in book.entries if e.number == number), None)
+    target = entry_at(book, number)
     if target is None or not may_strike(target):
         raise ValueError("There is no such roll.")
     if number in voided(book):
@@ -1072,20 +1072,30 @@ def voided(book: HasEntries) -> dict[int, str]:
     return {e.body["strikes"]: e.body["reason"] for e in book.entries if e.kind == VOID}
 
 
+def entry_at(book: HasEntries, number: int) -> Entry | None:
+    """Entry `number` of `book`, if it has one."""
+    return next((e for e in book.entries if e.number == number), None)
+
+
 def unconfirmed(book: HasEntries) -> set[int]:
     """The blows whose spell's effects still wait for the storyguide (the
     house rule CONFIRM_SPELL_EFFECTS), by number: neither confirmed (or
-    turned down) nor struck."""
+    turned down) nor struck, and their fight not begun again since."""
     settled = {e.body["roll"] for e in book.entries if e.kind == SPELL_EFFECTS}
     struck = voided(book)
-    return {
-        e.number
-        for e in book.entries
-        if e.kind == BLOW
-        and e.body.get("pending")
-        and e.number not in settled
-        and e.number not in struck
-    }
+    waiting: dict[str, set[int]] = {}
+    for e in book.entries:
+        if e.kind == FIGHT_BEGUN:
+            # A restart: what waited from the fight's last run never lands.
+            waiting.pop(e.body["fight_id"], None)
+        elif (
+            e.kind == BLOW
+            and e.body.get("pending")
+            and e.number not in settled
+            and e.number not in struck
+        ):
+            waiting.setdefault(e.body["fight_id"], set()).add(e.number)
+    return {number for numbers in waiting.values() for number in numbers}
 
 
 # -- Confidence --
@@ -1125,7 +1135,7 @@ def why_not_spend(
     botch and isn't struck, up to the character's Confidence Score on any
     one roll, out of the points left; by one who may roll for the
     character and sees the roll's number."""
-    target = next((e for e in book.entries if e.number == number), None)
+    target = entry_at(book, number)
     if target is None or target.kind != ROLL:
         return "There is no such roll."
     if number in voided(book):
@@ -1313,7 +1323,7 @@ def request_rolls(
 
 
 def _request(book: HasEntries, number: int) -> Entry | None:
-    found = next((e for e in book.entries if e.number == number), None)
+    found = entry_at(book, number)
     return found if found is not None and found.kind == REQUEST else None
 
 

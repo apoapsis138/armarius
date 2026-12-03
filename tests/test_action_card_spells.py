@@ -11,7 +11,7 @@ from typing import Any
 from chronicle_support import HOST, begun
 
 from ars_magica_manager import chronicle, fight_turns, fights
-from ars_magica_manager.commands import Act, Form
+from ars_magica_manager.commands import Act, Form, Refuse
 from ars_magica_manager.forms import action_card, free_roll
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
@@ -165,6 +165,63 @@ def test_with_the_house_rule_off_they_land_at_once_from_the_card() -> None:
     blow = _cast(saga, session, book)
     assert brigand.wounds.light == 1
     assert blow.number not in chronicle.unconfirmed(book)
+
+
+def test_two_confirm_forms_for_one_blow_land_its_effects_once() -> None:
+    saga, session, book, _fight, brigand = _table()
+    blow = _cast(saga, session, book)
+    first = fights.confirm_effects(saga, book, blow.number)
+    second = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(first, Form) and isinstance(second, Form)
+    ticked = {"effect_0": True, "effect_1": True}
+
+    first.apply(ticked)
+    said = second.apply(ticked)
+
+    assert brigand.wounds.light == 1
+    assert any("aren't waiting any more" in line for line in said)
+    settled = [e for e in book.entries if e.kind == chronicle.SPELL_EFFECTS]
+    assert len(settled) == 1
+
+
+def test_a_restarted_fights_old_effects_are_not_offered() -> None:
+    saga, session, book, fight, brigand = _table()
+    blow = _cast(saga, session, book)
+    rules.restart(fight)
+    assert blow.number not in fights.waiting(saga, book)
+    assert isinstance(fights.confirm_effects(saga, book, blow.number), Refuse)
+
+    # Nor once the fight has begun again.
+    step = fights.next_round(saga, fight, Scripted(5, 2))
+    assert isinstance(step, Act)
+    step.apply()
+    assert blow.number not in fights.waiting(saga, book)
+    assert brigand.wounds.light == 0
+
+
+def test_effects_are_not_offered_once_the_session_is_over() -> None:
+    saga, session, book, _fight, _brigand = _table()
+    blow = _cast(saga, session, book)
+    session.under_way = False
+    assert blow.number not in fights.waiting(saga, book)
+    assert isinstance(fights.confirm_effects(saga, book, blow.number), Refuse)
+
+
+def test_effects_are_not_offered_once_the_fight_is_gone() -> None:
+    saga, session, book, _fight, _brigand = _table()
+    blow = _cast(saga, session, book)
+    saga.fights = []
+    assert blow.number not in fights.waiting(saga, book)
+
+
+def test_effects_on_a_victim_gone_from_the_fight_are_refused() -> None:
+    saga, session, book, fight, _brigand = _table()
+    blow = _cast(saga, session, book)
+    fight.sides[1].combatants = []
+    refused = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(refused, Refuse)
+    assert "left the fight" in refused.why
+    assert not [e for e in book.entries if e.kind == chronicle.SPELL_EFFECTS]
 
 
 def test_next_blows_effects_left_unconfirmed_wait_on_the_blow() -> None:

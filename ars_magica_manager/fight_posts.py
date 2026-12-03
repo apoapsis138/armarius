@@ -292,6 +292,15 @@ def _blow(
     return body
 
 
+def pending(blow: chronicle.BlowBody) -> list[spell_effects.Harm]:
+    """The spell's effects `blow` keeps for the storyguide to confirm, as
+    `_blow` wrote them."""
+    return [
+        spell_effects.Harm(h["wound"], h["fatigue"], h["text"])
+        for h in blow.get("pending", [])
+    ]
+
+
 def _landed(
     victim: str, applied: Sequence[spell_effects.Applied]
 ) -> list[chronicle.Landed]:
