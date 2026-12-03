@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -78,10 +79,16 @@ def _blow(saga: Saga, fight: Fight, **values: Any) -> list[str]:
     return form.apply(values)
 
 
-def _posted(saga: Saga, session: Session) -> list[chronicle.Entry]:
+def _everything(saga: Saga, session: Session) -> list[chronicle.Entry]:
     book = chronicle.read(saga, session)
     book.refresh()
     return [e for e in book.entries if e.kind != chronicle.BEGIN]
+
+
+def _posted(saga: Saga, session: Session) -> list[chronicle.Entry]:
+    """What the fight posted, but for its turns (each a card for whoever
+    acts, tested on its own)."""
+    return [e for e in _everything(saga, session) if e.kind != chronicle.TURN]
 
 
 def test_a_fight_in_a_session_posts_its_start_and_each_blow() -> None:
@@ -377,6 +384,70 @@ def test_next_round_on_a_new_fight_rolls_initiative_before_stopping() -> None:
     assert posted[0].body["dice"]
     assert "Dice:" in chronicle.fight_begun_line(posted[0].body)
     assert said[-1] == "Next Round stops at Aelfric: Ana acts for them."
+
+
+def test_the_next_turn_posts_for_the_player_who_acts_for_it() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40  # the Wyrm acts first
+
+    _round(saga, fight)
+
+    turn = _everything(saga, session)[-1]
+    assert turn.kind == chronicle.TURN
+    assert turn.body["unit_id"] == fight.sides[0].combatants[0].id
+    assert turn.body["unit"] == "Aelfric"
+    assert turn.body["foes"] == [["a creature", "wyrm-1"]]
+    assert rules.ATTACK in turn.body["actions"]
+    assert turn.audience == chronicle.chosen("ana")
+    assert chronicle.for_whom(turn, session, saga) == {"ana"}
+    # The card's first choice is Next Blow's: here, whoever struck last.
+    assert turn.body["target"] == "wyrm-1"
+
+
+def test_two_foes_the_player_doesnt_know_read_apart_on_the_card() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    wyrms = fight.sides[1].combatants
+    wyrms[0].init = -40  # Aelfric acts first
+    wyrms.append(replace(wyrms[0], id="wyrm-2", init=-50))
+
+    _round(saga, fight)
+
+    turn = _everything(saga, session)[-1]
+    assert turn.body["foes"] == [
+        ["a creature", "wyrm-1"],
+        ["a creature (2)", "wyrm-2"],
+    ]
+
+
+def test_a_storyguides_turn_is_theirs_alone() -> None:
+    saga, session, _book = begun()
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = -40  # Aelfric acts first
+
+    _blow(saga, fight)
+
+    turn = _everything(saga, session)[-1]
+    assert turn.kind == chronicle.TURN
+    assert turn.body["unit_id"] == "wyrm-1"
+    assert turn.audience == chronicle.storyguide_only()
+    assert chronicle.for_whom(turn, session, saga) == {HOST}
+
+
+def test_a_fight_that_ends_posts_no_turn() -> None:
+    saga, session, _book = begun()
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].soak = -50  # Aelfric's every hit lands
+    fight.sides[1].combatants[0].defence = -50
+    session.castings = []
+
+    while not fight.over:
+        _round(saga, fight)
+
+    assert _everything(saga, session)[-1].kind == chronicle.FIGHT_ENDED
 
 
 def _field(saga: Saga, fight: Fight | None, key: str) -> Any:

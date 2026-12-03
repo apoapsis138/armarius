@@ -755,13 +755,15 @@ def casting_cell_text(
         elif line.multiplier is not None:
             lines.append(f"[$label]{escape(line.label)}[/] x{line.multiplier:g}")
     total = int(score.total)
+    times = casting.times_text(score)
+    roll = f"(score + die){times}" if times else "score + die"
     return "\n".join(
         [
             *lines,
             "",
             f"[b]Casting Score {total}[/]",
             "",
-            "Formulaic: score + die >= level casts it; up to 10 short costs "
+            f"Formulaic: {roll} >= level casts it; up to 10 short costs "
             + _fatigue_cost(magus)
             + ".",
             spontaneous_cell_line(spontaneous or score, magus),

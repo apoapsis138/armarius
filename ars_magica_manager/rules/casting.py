@@ -493,7 +493,12 @@ def times_text(score: Breakdown) -> str:
     factor = multiplier(score)
     if factor == 1.0:
         return ""
-    return f" × {Fraction(factor).limit_denominator(100)}"
+    return f" × {as_fraction(factor)}"
+
+
+def as_fraction(factor: float) -> Fraction:
+    """A multiplier as the fraction a line names it by: 0.5 is 1/2."""
+    return Fraction(factor).limit_denominator(100)
 
 
 #: No die needed is this high: a total that a multiplier keeps from ever

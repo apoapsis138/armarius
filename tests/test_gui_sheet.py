@@ -39,6 +39,7 @@ from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import familiars as fam
 from ars_magica_manager import library_holding, settings, storage
+from ars_magica_manager.arts import TECHNIQUES
 from ars_magica_manager.commands import Command, drive
 from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.gui import choices, direct_edits, pictures, sounds
@@ -167,6 +168,19 @@ def test_choosing_a_casting_score_shows_its_terms_in_the_inspector(app):
     view.clicked.emit(view.model().index(0, 5))  # Creo Ignem
     assert sheet.inspector.title.text() == "Creo Ignem"
     assert "Casting Score" in plain(sheet.inspector.body.text())
+
+
+def test_a_deficient_arts_casting_scores_carry_the_half_mark_and_note(app):
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].virtues_flaws.append(
+        VirtueFlawInstance("vf_deficient_technique", params={"technique": "Perdo"})
+    )
+    sheet = _sheet(saga)
+    model = sheet.casting_view.model()
+    perdo, creo = TECHNIQUES.index("Perdo"), TECHNIQUES.index("Creo")
+    assert all(model.index(perdo, column).data().endswith("½") for column in range(10))
+    assert "½" not in model.index(creo, 0).data()
+    assert "½ Perdo: the Casting Total, die included, is halved" in _texts(sheet)
 
 
 def test_the_spell_filter_hides_spells_whose_names_dont_match(app):

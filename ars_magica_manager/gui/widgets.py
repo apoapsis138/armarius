@@ -9,7 +9,7 @@ restyled) when the theme changes.
 from __future__ import annotations
 
 import weakref
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -1311,10 +1311,13 @@ def arts_heat_grid(
     totals: dict[tuple[str, str], int],
     p: Palette,
     on_choose: Callable[[str, str], None],
+    marks: Mapping[tuple[str, str], str] | None = None,
 ) -> QTableView:
     """A total for every Technique (down) and Form (across) as a heat map,
     the higher the deeper its colour; choosing a cell calls `on_choose`
-    with its Technique and Form. The Casting Scores and the Lab Totals."""
+    with its Technique and Form. A cell's mark in `marks` (a Casting
+    Score's "½") follows its total. The Casting Scores and the Lab Totals."""
+    marked = marks or {}
     values = list(totals.values())
     low, high = min(values), max(values)
     model = QStandardItemModel(len(TECHNIQUES), len(FORMS))
@@ -1336,7 +1339,8 @@ def arts_heat_grid(
         for column, form in enumerate(FORMS):
             total = totals[technique, form]
             heat = (total - low) / max(high - low, 1)
-            cell = QStandardItem(str(total))
+            mark = marked.get((technique, form), "")
+            cell = QStandardItem(f"{total}{mark}")
             cell.setEditable(False)
             cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             cell.setBackground(
@@ -1348,7 +1352,7 @@ def arts_heat_grid(
             font = data_font(DATA)
             font.setBold(heat > 0.55)
             cell.setFont(font)
-            cell.setToolTip(f"{technique} {form}: {total}")
+            cell.setToolTip(f"{technique} {form}: {total}{mark}")
             model.setItem(row, column, cell)
     view = QTableView()
     view.setModel(model)
