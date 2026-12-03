@@ -13,11 +13,19 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication, QDialog
 
-from ars_magica_manager.form_spec import DialogField
+from ars_magica_manager.commands import Picked
+from ars_magica_manager.form_spec import DialogField, ListEditor
+from ars_magica_manager.forms.scenes import scene_fields
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog, NoticeDialog
+from ars_magica_manager.gui.forms import (
+    ConfirmDialog,
+    FieldsDialog,
+    NoticeDialog,
+    _ListField,  # pyright: ignore[reportPrivateUsage]
+)
 from ars_magica_manager.gui.style import tokens
 from ars_magica_manager.gui.themes import PALETTES
+from ars_magica_manager.models import Saga
 
 LONG = (
     "Delete the covenant Fengheld?\n\n"
@@ -86,6 +94,68 @@ def test_a_long_heading_keeps_its_dialogs_width() -> None:
         dialog.show()
     QApplication.processEvents()
     assert [form.width(), notice.width()] == [tokens.WIDE, tokens.NARROW]
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("hint", ["", "The actors usually there: characters, lords."])
+def test_a_list_field_grows_its_form_as_entries_are_added(hint: str) -> None:
+    """Each entry added to a form's list gets a row of its own above the
+    list's buttons, and the window grows to hold it: the list's new height
+    once reached the window a step late (or never, under a hint), so the
+    rows ran under Add, Edit and Delete."""
+    field = DialogField(
+        "regulars",
+        "Regulars",
+        "picker",
+        [],
+        items=ListEditor(str, lambda _item: None, "Regulars"),
+        hint=hint,
+    )
+    form = FieldsDialog(
+        "Add a Scene", [DialogField("title", "Title", "text", ""), field], PALETTES[0]
+    )
+    form.show()
+    QApplication.processEvents()
+    names = iter(["Aurulentus", "Leandro", "Mira", "Tiberius", "Cnut", "Hild", "Odo"])
+    form.run = lambda _step: (True, Picked(next(names)))  # pyright: ignore[reportAttributeAccessIssue]
+    listed = form.inputs["regulars"]
+    assert isinstance(listed, _ListField)
+    for added in range(1, 8):
+        listed.buttons["Add"].click()
+        QApplication.processEvents()
+        last = listed.list.visualItemRect(listed.list.item(added - 1))
+        shown = min(added, field.rows)
+        assert listed.list.height() >= shown * last.height(), added
+        assert listed.list.geometry().bottom() < listed.buttons["Add"].geometry().top()
+        assert listed.height() >= listed.minimumSizeHint().height(), added
+
+
+def _adds_three(form: FieldsDialog) -> _ListField:
+    """Add three entries to `form`'s Regulars, checking each lands whole."""
+    names = iter(["Aurulentus", "Leandro", "Mira"])
+    form.run = lambda _step: (True, Picked(next(names)))  # pyright: ignore[reportAttributeAccessIssue]
+    listed = form.inputs["regulars"]
+    assert isinstance(listed, _ListField)
+    for added in range(1, 4):
+        listed.buttons["Add"].click()
+        QApplication.processEvents()
+        assert listed.height() >= listed.minimumSizeHint().height(), added
+        assert listed.list.geometry().bottom() < listed.buttons["Add"].geometry().top()
+    return listed
+
+
+@pytest.mark.usefixtures("app")
+def test_a_list_field_grows_in_a_form_that_scrolls() -> None:
+    """In a form taller than its window, whose fields scroll, the list still
+    gets the room its rows need: the fields are laid out afresh for the
+    width they are given, not as they were for another."""
+    form = FieldsDialog(
+        "Add a Scene", scene_fields(Saga(id="s", name="Saga"), None), PALETTES[0]
+    )
+    form.show()
+    QApplication.processEvents()
+    assert form.body.height() > form.area.viewport().height()
+    _adds_three(form)
 
 
 @pytest.mark.usefixtures("app")

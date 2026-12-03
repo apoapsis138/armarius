@@ -23,7 +23,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QSize, Qt
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -240,6 +240,18 @@ class FormWindow(Window):
 WIDEST_WINDOW, TALLEST_WINDOW = 1100, 820
 
 
+class _FieldsBody(QWidget):
+    """The fields' page inside their scrolling box. Resized by the box, it
+    lays its rows out again from fresh: Qt's form layout can keep row
+    heights it worked out for another width, which left a list that had
+    just grown squeezed under its own buttons."""
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        if (layout := self.layout()) is not None:
+            layout.invalidate()
+        super().resizeEvent(event)
+
+
 class FieldsDialog(FormWindow):
     """A form from `fields`; `values` holds what it saved, after exec()
     returns Accepted. `validate` and `live` are commands.Form's."""
@@ -309,7 +321,7 @@ class FieldsDialog(FormWindow):
     def _fields_area(self, fields: list[DialogField]) -> QScrollArea:
         """The fields, a labelled row each, in a box that scrolls once
         the window is as tall as it may be (_size_window)."""
-        body = QWidget()
+        body = _FieldsBody()
         self.form = QFormLayout(body)
         self.form.setContentsMargins(0, XS, S, XS)
         self.form.setHorizontalSpacing(L)
@@ -334,6 +346,7 @@ class FieldsDialog(FormWindow):
         them (a wrapped hint, the live line or gloss), up to TALLEST_WINDOW,
         past which the fields scroll. `grow`: never smaller than it is now,
         so a window widened by hand stays so, and kept on the screen."""
+        self._settle_fields()
         area, body = self.area, self.body
         frame = 2 * area.frameWidth()
         scrollbar = area.verticalScrollBar().sizeHint().width()
@@ -357,6 +370,20 @@ class FieldsDialog(FormWindow):
             self.resize(width, tall)
             if self.isVisible():
                 keep_on_screen(self)
+
+    def _settle_fields(self) -> None:
+        """Lay out each field and the boxes round it, innermost first, so a
+        field that just changed its size (a list given a row) is measured
+        as it is now. Left to Qt, the news climbs one box per trip through
+        the event loop, after the window has been measured."""
+        for field in self.inputs.values():
+            widget: QWidget | None = field
+            while widget is not None:
+                if (layout := widget.layout()) is not None:
+                    layout.activate()
+                if widget is self.body:
+                    break
+                widget = widget.parentWidget()
 
     def _inspector(self, heading: str) -> InspectorFrame:
         """The live text boxed as a gloss at the foot of the page, under
