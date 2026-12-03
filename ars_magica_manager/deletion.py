@@ -147,6 +147,7 @@ def character_consequences(saga: Saga, character: Character) -> list[str]:
 
 
 def delete_character(saga: Saga, character: Character) -> list[record_links.Change]:
+    bonded = [f for f in saga.familiars if f.character_id == character.id]
     saga.familiars = [f for f in saga.familiars if f.character_id != character.id]
     for lab in saga.laboratories:
         if lab.owner_id == character.id:
@@ -167,7 +168,9 @@ def delete_character(saga: Saga, character: Character) -> list[record_links.Chan
     _rehome_devices(saga, "character", character.id, character.covenant_id)
     _forget_maker(saga, character)
     saga.characters = [c for c in saga.characters if c is not character]
-    return record_links.forget(saga, record_links.CHARACTERS, character)
+    return record_links.forget(
+        saga, record_links.CHARACTERS, character
+    ) + record_links.forget(saga, record_links.FAMILIARS, *bonded)
 
 
 # ------------------------------------------------------------------- familiar

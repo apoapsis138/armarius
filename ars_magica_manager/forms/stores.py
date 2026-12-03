@@ -52,9 +52,7 @@ def delete_question(saga: Saga, store: stores.Store, item: Any) -> str:
 
 def _remove(saga: Saga, item: Any) -> None:
     if isinstance(item, Book):
-        if item in saga.books:
-            saga.books.remove(item)
-            bk.prune_codices(saga)
+        bk.delete(saga, item)
         return
     if item in saga.enchanted_devices:
         device_forms.remove_target(saga, item, None)

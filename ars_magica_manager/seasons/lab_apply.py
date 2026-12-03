@@ -9,6 +9,7 @@ from dataclasses import replace
 
 from .. import (
     book_kinds,
+    record_links,
     research_text,
     spell_parameters,
     staged_projects,
@@ -29,6 +30,7 @@ from ..models import (
     Breakthrough,
     Character,
     DiaryEntry,
+    Familiar,
     Laboratory,
     LabProject,
     Ordeal,
@@ -531,12 +533,12 @@ def _make_sacrifice(
     if kind == "book":
         book = next((b for b in saga.books if b.id == record_id), None)
         if book is not None:
-            saga.books.remove(book)
+            bk.delete(saga, book)
             name = book.name
     elif kind == "familiar":
         familiar = next((f for f in saga.familiars if f.id == record_id), None)
         if familiar is not None:
-            saga.familiars.remove(familiar)
+            _lose_familiar(saga, familiar)
             name = familiar.name or "the familiar"
             details += " The bond is gone with it."
     elif kind == "apprentice":
@@ -576,6 +578,14 @@ def _make_sacrifice(
                 activity=rules.ACTIVITIES[plan.activity].label,
             )
         )
+
+
+def _lose_familiar(saga: Saga, familiar: Familiar) -> None:
+    """`familiar` is gone from the saga (given up or destroyed): what
+    names it forgets it (record_links)."""
+    if familiar in saga.familiars:
+        saga.familiars.remove(familiar)
+        record_links.forget(saga, record_links.FAMILIARS, familiar)
 
 
 def _serve_the_cult(saga: Saga, character: Character, plan: SeasonPlan) -> str:
@@ -1333,8 +1343,7 @@ def _destroy(
         return f"{enchantment.effect_name(effect)} is lost from {device.name}."
     familiar = work.familiar
     if familiar is not None and whole and plan.activity in (fs.BIND, fs.EMPOWER):
-        if familiar in saga.familiars:
-            saga.familiars.remove(familiar)
+        _lose_familiar(saga, familiar)
         return f"{familiar.name} is destroyed."
     return _lose_progress(magus, plan, work)
 

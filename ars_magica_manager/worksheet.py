@@ -1741,7 +1741,7 @@ def _resource_ops(
             return None, None
         return (
             lambda: posf.covenant_possession_form(saga, covenant, item.kind, entry),
-            lambda: posf.remove_possession(covenant, item.kind, entry),
+            lambda: posf.remove_possession(saga, covenant, item.kind, entry),
         )
     if isinstance(item, EnchantedDevice):
         return _device_ops(saga, item)
