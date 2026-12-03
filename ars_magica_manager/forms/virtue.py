@@ -134,8 +134,8 @@ OPTIONAL_PARAMS: dict[str, tuple[str, str]] = {
         "lower, to halve the second household's cost",
     ),
     "detail": (
-        "What it is (a sin in brackets counts toward it)",
-        "e.g. Gold (Greedy)",
+        "What it is",
+        "e.g. spiders; for Obsessed, Gold (Greedy) counts toward a sin",
     ),
 }
 
@@ -255,8 +255,13 @@ def param_fields(
 
 
 def params_from(parameters: Sequence[str], values: dict[str, Any]) -> dict[str, str]:
-    """{parameter: value} from param_fields' values, lower-cased."""
-    return {param: (values.get(param) or "").lower() for param in parameters}
+    """{parameter: value} from param_fields' values, lower-cased but for a
+    name or note, kept as typed (catalog.AS_TYPED_PARAMS)."""
+    return {
+        param: value if param in catalog.AS_TYPED_PARAMS else value.lower()
+        for param in parameters
+        for value in [values.get(param) or ""]
+    }
 
 
 def lab_needs_input(entry: LabVirtueFlawDef) -> bool:

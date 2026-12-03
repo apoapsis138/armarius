@@ -90,8 +90,17 @@ def load_spell_catalog_by_id(path: Path = SPELL_CATALOG_PATH) -> Mapping[str, Sp
 
 def _fill_placeholders(name: str, params: dict[str, str]) -> str:
     for key, value in params.items():
-        name = name.replace(f"{{{key}}}", value.title())
+        name = name.replace(f"{{{key}}}", _choice_label(key, value))
     return name
+
+
+#: Choices that are names or notes, shown as typed ("Crafter of Herbam",
+#: "spiders"); the others are Arts, Abilities and the like, title-cased.
+AS_TYPED_PARAMS = frozenset({"detail", "focus", "power"})
+
+
+def _choice_label(key: str, value: str) -> str:
+    return value if key in AS_TYPED_PARAMS else value.title()
 
 
 def blank_name(name: str) -> str:
@@ -304,7 +313,7 @@ def describe_virtue_flaw(
     if isinstance(definition, LabVirtueFlawDef):
         return name
     extra = [
-        instance.params[key].title()
+        _choice_label(key, instance.params[key])
         for key in definition.parameters
         if f"{{{key}}}" not in definition.name and instance.params.get(key)
     ]

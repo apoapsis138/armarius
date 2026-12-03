@@ -5414,6 +5414,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -5684,6 +5685,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -6132,6 +6134,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -6583,6 +6586,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -7047,6 +7051,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -7479,6 +7484,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -7918,6 +7924,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -8159,6 +8166,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -8421,6 +8429,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -8651,6 +8660,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -8889,6 +8899,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -9103,6 +9114,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -9317,6 +9329,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -9523,6 +9536,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -9737,6 +9751,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -9991,6 +10006,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -10197,6 +10213,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -10464,6 +10481,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -10661,6 +10679,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -10915,6 +10934,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11153,6 +11173,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11391,6 +11412,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11629,6 +11651,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -12174,6 +12197,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -12331,7 +12355,8 @@
             "source": "LoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_free_the_striding_tree",
@@ -12349,7 +12374,8 @@
             "source": "LoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -12638,6 +12664,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -12868,6 +12895,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -13090,6 +13118,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -13287,6 +13316,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -13484,6 +13514,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -13777,6 +13808,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14062,6 +14094,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14284,6 +14317,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14535,6 +14569,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -18424,9 +18459,7 @@
           },
           {
             "vf_id": "vf_improved_powers_quality",
-            "params": {
-              "detail": "reduce Might cost"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19136,9 +19169,7 @@
           },
           {
             "vf_id": "vf_large",
-            "params": {
-              "detail": "human form, free"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20616,9 +20647,7 @@
           },
           {
             "vf_id": "vf_improved_powers_quality",
-            "params": {
-              "detail": "reduced Might cost"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20626,9 +20655,7 @@
           },
           {
             "vf_id": "vf_improved_powers_quality",
-            "params": {
-              "detail": "reduced Might cost"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -23943,7 +23970,7 @@
           {
             "vf_id": "vf_greater_power_quality",
             "params": {
-              "detail": "Grasp Ghost"
+              "power": "Grasp Ghost"
             },
             "id": "",
             "temporary": false,
@@ -24230,7 +24257,7 @@
           {
             "vf_id": "vf_ferocity",
             "params": {
-              "detail": "may use Confidence points only when home is threatened"
+              "detail": "when home is threatened"
             },
             "id": "",
             "temporary": false,
@@ -24239,9 +24266,7 @@
           },
           {
             "vf_id": "vf_homing_instinct",
-            "params": {
-              "detail": "always knows where home lies from it"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -24495,7 +24520,7 @@
           {
             "vf_id": "vf_ferocity",
             "params": {
-              "detail": "may use Confidence points only when home is threatened"
+              "detail": "when home is threatened"
             },
             "id": "",
             "temporary": false,
@@ -24504,9 +24529,7 @@
           },
           {
             "vf_id": "vf_homing_instinct",
-            "params": {
-              "detail": "always knows where home lies from it"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -24541,7 +24564,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -24551,7 +24574,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -24561,7 +24584,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -24571,7 +24594,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -24865,7 +24888,7 @@
           {
             "vf_id": "vf_ferocity",
             "params": {
-              "detail": "may use Confidence points only when home is threatened"
+              "detail": "when home is threatened"
             },
             "id": "",
             "temporary": false,
@@ -24874,9 +24897,7 @@
           },
           {
             "vf_id": "vf_homing_instinct",
-            "params": {
-              "detail": "always knows where home lies from it"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -24911,7 +24932,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -24921,7 +24942,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -24931,7 +24952,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -24949,7 +24970,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -24959,7 +24980,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -24969,7 +24990,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -24979,7 +25000,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -24989,7 +25010,7 @@
           {
             "vf_id": "vf_improved_defense",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -24999,7 +25020,7 @@
           {
             "vf_id": "vf_improved_defense",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -25025,7 +25046,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -25035,7 +25056,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -25045,7 +25066,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -25055,7 +25076,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -25375,7 +25396,7 @@
           {
             "vf_id": "vf_ferocity",
             "params": {
-              "detail": "may use Confidence points only when home is threatened"
+              "detail": "when home is threatened"
             },
             "id": "",
             "temporary": false,
@@ -25384,9 +25405,7 @@
           },
           {
             "vf_id": "vf_homing_instinct",
-            "params": {
-              "detail": "always knows where home lies from it"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25640,7 +25659,7 @@
           {
             "vf_id": "vf_ferocity",
             "params": {
-              "detail": "may use Confidence points only when home is threatened"
+              "detail": "when home is threatened"
             },
             "id": "",
             "temporary": false,
@@ -25649,9 +25668,7 @@
           },
           {
             "vf_id": "vf_homing_instinct",
-            "params": {
-              "detail": "always knows where home lies from it"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25686,7 +25703,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -25696,7 +25713,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -25706,7 +25723,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "beak"
+              "weapon": "beak"
             },
             "id": "",
             "temporary": false,
@@ -25716,7 +25733,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "claws"
+              "weapon": "claws"
             },
             "id": "",
             "temporary": false,
@@ -26010,7 +26027,7 @@
           {
             "vf_id": "vf_ferocity",
             "params": {
-              "detail": "may use Confidence points only when home is threatened"
+              "detail": "when home is threatened"
             },
             "id": "",
             "temporary": false,
@@ -26019,9 +26036,7 @@
           },
           {
             "vf_id": "vf_homing_instinct",
-            "params": {
-              "detail": "always knows where home lies from it"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26056,7 +26071,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "horns"
+              "weapon": "horns"
             },
             "id": "",
             "temporary": false,
@@ -26066,7 +26081,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -26076,7 +26091,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -26094,7 +26109,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "horns"
+              "weapon": "horns"
             },
             "id": "",
             "temporary": false,
@@ -26104,7 +26119,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "horns"
+              "weapon": "horns"
             },
             "id": "",
             "temporary": false,
@@ -26114,7 +26129,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "detail": "spikes"
+              "weapon": "spikes"
             },
             "id": "",
             "temporary": false,
@@ -26124,7 +26139,7 @@
           {
             "vf_id": "vf_improved_defense",
             "params": {
-              "detail": "horns"
+              "weapon": "horns"
             },
             "id": "",
             "temporary": false,
@@ -26134,7 +26149,7 @@
           {
             "vf_id": "vf_improved_defense",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -26160,7 +26175,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "horns"
+              "weapon": "horns"
             },
             "id": "",
             "temporary": false,
@@ -26170,7 +26185,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "horns"
+              "weapon": "horns"
             },
             "id": "",
             "temporary": false,
@@ -26180,7 +26195,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -26190,7 +26205,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -26200,7 +26215,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "detail": "grapple"
+              "weapon": "grapple"
             },
             "id": "",
             "temporary": false,
@@ -27126,7 +27141,7 @@
           {
             "vf_id": "vf_greater_power_quality",
             "params": {
-              "detail": "Drown"
+              "power": "Drown"
             },
             "id": "",
             "temporary": false,
@@ -27136,7 +27151,7 @@
           {
             "vf_id": "vf_greater_power_quality",
             "params": {
-              "detail": "Chill Touch"
+              "power": "Chill Touch"
             },
             "id": "",
             "temporary": false,
@@ -27146,7 +27161,7 @@
           {
             "vf_id": "vf_greater_power_quality",
             "params": {
-              "detail": "Charge of the Angry Winds"
+              "power": "Charge of the Angry Winds"
             },
             "id": "",
             "temporary": false,
@@ -27197,9 +27212,7 @@
           },
           {
             "vf_id": "vf_improved_powers_quality",
-            "params": {
-              "detail": "Chill Touch cost -2, Charge of the Angry Winds cost -1 and Init +2, Drown Init +5"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27317,7 +27330,7 @@
             "level": null,
             "penetration_bonus": 0,
             "quality": "",
-            "description": "Its freezing touch does +10 damage, and metal armor gives no benefit against it.",
+            "description": "Its freezing touch does +10 damage, and metal armor gives no benefit against it. -2 Might from Improved Powers.",
             "id": "381736d5a4eb"
           },
           {
@@ -27331,7 +27344,7 @@
             "level": null,
             "penetration_bonus": 0,
             "quality": "",
-            "description": "As the spell of that name, adding the elemental's Strength to every Ease Factor for acting within the wind.",
+            "description": "As the spell of that name, adding the elemental's Strength to every Ease Factor for acting within the wind. -1 Might and +2 Init from Improved Powers.",
             "id": "c037f99d73bd"
           },
           {
@@ -27345,7 +27358,7 @@
             "level": null,
             "penetration_bonus": 0,
             "quality": "",
-            "description": "It wraps a victim and fills her lungs with ice, forcing a Deprivation roll (ArM5 pp. 180-181). She may break free by the Grappling rules (ArM5 p. 174).",
+            "description": "It wraps a victim and fills her lungs with ice, forcing a Deprivation roll (ArM5 pp. 180-181). She may break free by the Grappling rules (ArM5 p. 174). +5 Init from Improved Powers.",
             "id": "22b50031bebb"
           }
         ],

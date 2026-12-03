@@ -918,7 +918,7 @@ def _spirits(b: Builder, island: Neighbour, villa: Neighbour) -> None:
                 ("Greater Power", {"power": "Raise the Tempest"}),
                 ("Focus Power", {"focus": "Crafter of Weather"}),
                 *["Improved Might"] * 15,
-                ("Improved Powers", {"detail": "reduce Might cost"}),
+                "Improved Powers",
                 *["Slow Power"] * 2,
             ],
             "abilities": [
@@ -1161,7 +1161,7 @@ def _spirits(b: Builder, island: Neighbour, villa: Neighbour) -> None:
             "characteristics": characteristics(0, 1, -1, 1, 6, 3, 2, 0),
             "virtues_flaws": [
                 "Magic Animal",
-                ("Large", {"detail": "human form, free"}),
+                "Large",
                 "Animal Ken",
                 *["Improved Characteristics"] * 3,
                 *["Improved Soak"] * 2,
@@ -1640,7 +1640,7 @@ def _spirits(b: Builder, island: Neighbour, villa: Neighbour) -> None:
                 ),
                 vf_great("Strength"),
                 vf_great("Stamina"),
-                *[("Improved Powers", {"detail": "reduced Might cost"})] * 2,
+                *["Improved Powers"] * 2,
             ],
             "abilities": [
                 ("Awareness", 4, "searching"),

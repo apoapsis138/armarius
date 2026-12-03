@@ -13676,6 +13676,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -13880,6 +13881,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14084,6 +14086,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14281,6 +14284,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14510,6 +14514,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -15576,6 +15581,7 @@
         ],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -15894,6 +15900,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -16108,6 +16115,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -16316,6 +16324,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -16853,6 +16862,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -17095,6 +17105,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -17292,6 +17303,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -17489,6 +17501,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -17686,6 +17699,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -17883,6 +17897,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -18080,6 +18095,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -18277,6 +18293,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -18474,6 +18491,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -18688,6 +18706,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -19127,6 +19146,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -19521,7 +19541,7 @@
           {
             "vf_id": "vf_ability_block",
             "params": {
-              "detail": "Languages"
+              "abilities": "Languages"
             },
             "id": "",
             "temporary": false,
@@ -19552,6 +19572,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -20050,6 +20071,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -20466,6 +20488,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -20943,6 +20966,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -21374,6 +21398,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -26748,7 +26773,7 @@
           {
             "vf_id": "vf_ability_block",
             "params": {
-              "detail": "Illiterate"
+              "abilities": "Illiterate"
             },
             "id": "",
             "temporary": false,
@@ -27339,7 +27364,7 @@
           {
             "vf_id": "vf_focus_power_quality",
             "params": {
-              "power": "Lord of the Black"
+              "focus": "Lord of the Black"
             },
             "id": "",
             "temporary": false,
@@ -27349,7 +27374,7 @@
           {
             "vf_id": "vf_focus_power_quality",
             "params": {
-              "power": "Lord of the Black"
+              "focus": "Lord of the Black"
             },
             "id": "",
             "temporary": false,
@@ -27359,7 +27384,7 @@
           {
             "vf_id": "vf_focus_power_quality",
             "params": {
-              "power": "Lord of the Red"
+              "focus": "Lord of the Red"
             },
             "id": "",
             "temporary": false,
@@ -27369,7 +27394,7 @@
           {
             "vf_id": "vf_focus_power_quality",
             "params": {
-              "power": "Lord of the Red"
+              "focus": "Lord of the Red"
             },
             "id": "",
             "temporary": false,

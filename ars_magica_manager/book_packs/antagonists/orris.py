@@ -517,7 +517,7 @@ def _orris(b: Builder, cathedral: Covenant) -> Character:
                     "Lesser Malediction",
                     {"detail": "cannot distinguish evil from magic"},
                 ),
-                ("Fear", {"detail": "the Infernal; from Warping"}),
+                ("Fear", {"detail": "the Infernal"}),
                 "Noncombatant",
                 "Poor Hearing",
             ],

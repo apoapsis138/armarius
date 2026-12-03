@@ -586,7 +586,7 @@ _AURULENTUS_VIRTUES: list[str | tuple[str, dict[str, str]]] = [
     "Mentor",
 ]
 _AURULENTUS_UNAGED = [*_AURULENTUS_VIRTUES]
-_AURULENTUS_UNAGED.insert(11, ("Unaging", {"detail": "granted by Zeno"}))
+_AURULENTUS_UNAGED.insert(11, "Unaging")
 _AURULENTUS_SPELLS = (
     _s("Bind Wound", "CrCo", 10),
     _s("The Chirurgeon's Healing Touch", "CrCo", 20),
@@ -1851,7 +1851,7 @@ _HUGH_VIRTUES_INITIATE: list[str | tuple[str, dict[str, str]]] = [
     ("Special Circumstances", {"circumstance": "in melee combat"}),
     "Strong-Willed",
     "Tough",
-    ("True Friend", {"detail": "from Familiar"}),
+    "True Friend",
     "Warrior",
     "Magic Addiction",
     "Ambitious (Major)",

@@ -35,11 +35,8 @@ RUMOURED = "Rumoured"
 
 WOUNDS_NOTE = "Wound ranges are as the block prints them. "
 
-FEROCITY = (
-    "Ferocity",
-    {"detail": "may use Confidence points only when home is threatened"},
-)
-HOMING = ("Homing Instinct", {"detail": "always knows where home lies from it"})
+FEROCITY = ("Ferocity", {"detail": "when home is threatened"})
+HOMING = "Homing Instinct"
 
 NESTS_OF_GOLD = (
     "A catch-all: griffons find, dig out and work gold with it, and it is "
@@ -202,10 +199,10 @@ def _griffons(b: Builder, nest: Neighbour) -> None:
             qualities=[
                 ("Focus Power", {"focus": "Nests of Gold"}),
                 "Improved Abilities",
-                ("Improved Attack", {"detail": "beak"}),
-                ("Improved Attack", {"detail": "claws"}),
-                ("Improved Damage", {"detail": "beak"}),
-                ("Improved Damage", {"detail": "claws"}),
+                ("Improved Attack", {"weapon": "beak"}),
+                ("Improved Attack", {"weapon": "claws"}),
+                ("Improved Damage", {"weapon": "beak"}),
+                ("Improved Damage", {"weapon": "claws"}),
                 *_times("Improved Soak", 2),
                 vf_minor("Improved Characteristics"),
                 vf_minor("Long-Winded"),
@@ -255,18 +252,18 @@ def _griffons(b: Builder, nest: Neighbour) -> None:
             qualities=[
                 ("Focus Power", {"focus": "Nests of Gold"}),
                 "Improved Abilities",
-                ("Improved Attack", {"detail": "beak"}),
-                ("Improved Attack", {"detail": "claws"}),
-                ("Improved Attack", {"detail": "grapple"}),
+                ("Improved Attack", {"weapon": "beak"}),
+                ("Improved Attack", {"weapon": "claws"}),
+                ("Improved Attack", {"weapon": "grapple"}),
                 "Improved Confidence",
-                ("Improved Damage", {"detail": "beak"}),
-                *_times(("Improved Damage", {"detail": "claws"}), 3),
-                ("Improved Defense", {"detail": "beak"}),
-                ("Improved Defense", {"detail": "claws"}),
+                ("Improved Damage", {"weapon": "beak"}),
+                *_times(("Improved Damage", {"weapon": "claws"}), 3),
+                ("Improved Defense", {"weapon": "beak"}),
+                ("Improved Defense", {"weapon": "claws"}),
                 *_times("Improved Fatigue", 2),
-                ("Improved Initiative", {"detail": "beak"}),
-                ("Improved Initiative", {"detail": "claws"}),
-                *_times(("Improved Initiative", {"detail": "grapple"}), 2),
+                ("Improved Initiative", {"weapon": "beak"}),
+                ("Improved Initiative", {"weapon": "claws"}),
+                *_times(("Improved Initiative", {"weapon": "grapple"}), 2),
                 *_times("Improved Soak", 4),
                 *_times(vf_minor("Improved Characteristics"), 2),
                 vf_minor("Long-Winded"),
@@ -380,10 +377,10 @@ def _griffons(b: Builder, nest: Neighbour) -> None:
             qualities=[
                 ("Focus Power", {"focus": "Nests of Gold"}),
                 "Improved Abilities",
-                ("Improved Attack", {"detail": "beak"}),
-                ("Improved Attack", {"detail": "claws"}),
-                ("Improved Damage", {"detail": "beak"}),
-                ("Improved Damage", {"detail": "claws"}),
+                ("Improved Attack", {"weapon": "beak"}),
+                ("Improved Attack", {"weapon": "claws"}),
+                ("Improved Damage", {"weapon": "beak"}),
+                ("Improved Damage", {"weapon": "claws"}),
                 *_times("Improved Soak", 2),
                 vf_minor("Improved Characteristics"),
                 vf_minor("Long-Winded"),
@@ -438,16 +435,16 @@ def _griffons(b: Builder, nest: Neighbour) -> None:
             qualities=[
                 ("Focus Power", {"focus": "Nests of Gold"}),
                 "Improved Abilities",
-                ("Improved Attack", {"detail": "horns"}),
-                *_times(("Improved Attack", {"detail": "grapple"}), 2),
+                ("Improved Attack", {"weapon": "horns"}),
+                *_times(("Improved Attack", {"weapon": "grapple"}), 2),
                 "Improved Confidence",
-                *_times(("Improved Damage", {"detail": "horns"}), 2),
-                ("Improved Damage", {"detail": "spikes"}),
-                ("Improved Defense", {"detail": "horns"}),
-                ("Improved Defense", {"detail": "grapple"}),
+                *_times(("Improved Damage", {"weapon": "horns"}), 2),
+                ("Improved Damage", {"weapon": "spikes"}),
+                ("Improved Defense", {"weapon": "horns"}),
+                ("Improved Defense", {"weapon": "grapple"}),
                 *_times("Improved Fatigue", 2),
-                *_times(("Improved Initiative", {"detail": "horns"}), 2),
-                *_times(("Improved Initiative", {"detail": "grapple"}), 3),
+                *_times(("Improved Initiative", {"weapon": "horns"}), 2),
+                *_times(("Improved Initiative", {"weapon": "grapple"}), 3),
                 *_times("Improved Soak", 4),
                 *_times(vf_minor("Improved Characteristics"), 2),
                 vf_minor("Long-Winded"),
@@ -509,18 +506,12 @@ def _road_creatures(b: Builder) -> None:
                 "Poor Memory",
                 "Short Attention Span",
                 "Simple-Minded",
-                ("Greater Power", {"detail": "Drown"}),
-                ("Greater Power", {"detail": "Chill Touch"}),
-                ("Greater Power", {"detail": "Charge of the Angry Winds"}),
+                ("Greater Power", {"power": "Drown"}),
+                ("Greater Power", {"power": "Chill Touch"}),
+                ("Greater Power", {"power": "Charge of the Angry Winds"}),
                 ("Major Virtue", {"virtue": "Greater Immunity to Fire"}),
                 *_times("Improved Abilities", 4),
-                (
-                    "Improved Powers",
-                    {
-                        "detail": "Chill Touch cost -2, Charge of the Angry "
-                        "Winds cost -1 and Init +2, Drown Init +5"
-                    },
-                ),
+                "Improved Powers",
                 vf_minor("Lightning Reflexes"),
                 vf_minor("Tough"),
             ],
@@ -542,7 +533,7 @@ def _road_creatures(b: Builder) -> None:
                 5,
                 "Ignem",
                 does="Its freezing touch does +10 damage, and metal armor "
-                "gives no benefit against it.",
+                "gives no benefit against it. -2 Might from Improved Powers.",
             ),
             b.power(
                 "Charge of the Angry Winds",
@@ -550,7 +541,8 @@ def _road_creatures(b: Builder) -> None:
                 7,
                 "Auram",
                 does="As the spell of that name, adding the elemental's "
-                "Strength to every Ease Factor for acting within the wind.",
+                "Strength to every Ease Factor for acting within the wind. "
+                "-1 Might and +2 Init from Improved Powers.",
             ),
             b.power(
                 "Drown",
@@ -559,7 +551,8 @@ def _road_creatures(b: Builder) -> None:
                 "Auram",
                 does="It wraps a victim and fills her lungs with ice, forcing "
                 "a Deprivation roll (ArM5 pp. 180-181). She may break free by "
-                "the Grappling rules (ArM5 p. 174).",
+                "the Grappling rules (ArM5 p. 174). +5 Init from Improved "
+                "Powers.",
             ),
         ],
         vis=[BodyVis(4, "Auram", "body")],
@@ -1376,7 +1369,7 @@ def build(b: Builder) -> None:
         block={
             "characteristics": characteristics(0, 2, -4, 0, 0, 2, 1, 2),
             "virtues_flaws": [
-                ("Greater Power", {"detail": "Grasp Ghost"}),
+                ("Greater Power", {"power": "Grasp Ghost"}),
                 "Faerie Beast",
                 ("External Vis (Minor)", {"detail": "finial"}),
                 "Faerie Sight",

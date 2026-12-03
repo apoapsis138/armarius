@@ -312,6 +312,55 @@ def test_a_parameter_without_a_placeholder_follows_the_name():
     assert label == "Affinity with Creo"
 
 
+@pytest.mark.parametrize(
+    ("vf_id", "params", "label"),
+    [
+        (
+            "vf_greater_power_quality",
+            {"power": "Serpent Spies"},
+            "Greater Power (Serpent Spies)",
+        ),
+        (
+            "vf_greater_power_quality",
+            {"power": "The Earth's Carbuncle"},
+            "Greater Power (The Earth's Carbuncle)",
+        ),
+        (
+            "vf_lesser_power_quality",
+            {"power": "Ghost Touch"},
+            "Lesser Power (Ghost Touch)",
+        ),
+        ("vf_personal_power_quality", {"power": "Flight"}, "Personal Power (Flight)"),
+        ("vf_ritual_power_quality", {"power": "The Price"}, "Ritual Power (The Price)"),
+        (
+            "vf_focus_power_quality",
+            {"focus": "Crafter of Herbam"},
+            "Focus Power (Crafter of Herbam)",
+        ),
+    ],
+)
+def test_a_power_quality_names_its_power(
+    vf_id: str, params: dict[str, str], label: str
+) -> None:
+    # RoP:M pp. 36-41: each Quality buys one power (Focus Power a focus).
+    assert (
+        catalog.describe_virtue_flaw(VirtueFlawInstance(vf_id, params), by_id())
+        == label
+    )
+
+
+@pytest.mark.parametrize(
+    ("vf_id", "detail", "label"),
+    [
+        ("vf_fear", "spiders", "Fear (spiders)"),
+        ("vf_true_love_major", "Semira, his wife", "True Love (Semira, his wife)"),
+    ],
+)
+def test_a_typed_detail_shows_as_typed(vf_id: str, detail: str, label: str) -> None:
+    instance = VirtueFlawInstance(vf_id, {"detail": detail})
+    assert catalog.describe_virtue_flaw(instance, by_id()) == label
+
+
 def test_qualities_list_with_virtues_and_inferiorities_with_flaws():
     quality = next(e for e in catalog.load_virtue_flaw_catalog() if e.type == "Quality")
     inferiority = next(
