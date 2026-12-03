@@ -70,8 +70,6 @@ def _spell_row(words: str, name: str) -> str:
 
 
 def _grimoire(words: str, name: str) -> str:
-    lines = words.splitlines()
-    at = next(i for i, line in enumerate(lines) if line.startswith(f"#### {name}"))
     """The casting line under the spell's heading in the Grimoire ("" when
     it has none)."""
     lines = words.splitlines()
