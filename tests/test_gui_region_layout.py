@@ -196,7 +196,8 @@ def test_a_story_s_first_cards_show_without_scrolling_on_a_laptop(
     saga = _saga()
     crown = saga.neighbour("crown")
     assert crown is not None
-    crown.summary = "A faerie king without a court wants one. " * 4
+    # Two lines with the bundled fonts or Linux's stand-in for Segoe UI.
+    crown.summary = "A faerie king without a court wants one. " * 3
     crown.links += [Link("neighbours", "soest"), Link("neighbours", "cologne")]
     crown.details["lead"] = "neighbours:cologne"
     crown.details["diary"] = [
