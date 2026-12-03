@@ -792,7 +792,7 @@ Travelling quickly costs one Long-Term Fatigue level for each day on the road (D
 Set Out needs someone named in Who goes and a journey it can work out.
 
 **The Hunt** and **Area Lore** sit beside Travel in Undertakings, for the road.
-A hunt on the road first needs a hunting spot, found with the party's best Intelligence + Area Lore against 6 (City & Guild p. 83). With no huntsman named, the hunters quest and lay the relay themselves. Game in a lord's chase, warren or forest is poached, and fiercely punished (Lords of Men pp. 48-49). Otherwise both work as on a manor (see Manors). Area Lore finds roads, fords, inns, hazards and people along the route by the book's Ease Factors.
+A hunt on the road first needs a hunting spot, found with the party's best Intelligence + Area Lore against 6 (City & Guild p. 83). With no huntsman named, the hunters quest and lay the relay themselves. Game in a lord's chase, warren or forest is poached, and fiercely punished (Lords of Men pp. 48-49). Otherwise both work as on a manor (see Manors). Area Lore finds roads, fords, inns, hazards and people along the route by the book's Ease Factors. While the saga allows entered dice, both offer I'll roll it under **Dice** (see [Who rolls the dice](help:entered-dice)).
 
 ## The World Turned
 <!-- help: section-world-turns -->

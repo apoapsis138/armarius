@@ -8,6 +8,7 @@ import random
 from typing import Any
 
 from . import diaries, dice_text, table_rolls
+from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -71,33 +72,12 @@ def sell_fields(character: Character) -> list[DialogField]:
             show_if=_important,
             hint="Their Communication + Bargain + a stress die.",
         ),
-        DialogField(
-            "die",
-            "Die",
-            "optint",
-            None,
-            placeholder="(blank: the app rolls it)",
-            hint="A simple die against a typical customer, a stress die "
-            "against an important one.",
-        ),
-        DialogField(
-            "botched",
-            "The die botched",
-            "check",
-            False,
-            show_if=lambda v: _important(v) and v.get("die") is not None,
-        ),
     ]
 
 
 def _validate(values: dict[str, Any]) -> str | None:
     if int(values.get("standard") or 0) < 1:
         return "Give the standard price, in pence."
-    die = values.get("die")
-    if die is not None and int(die) < 0:
-        return "A die can't be below 0."
-    if die is not None and not _important(values) and not 1 <= int(die) <= 10:
-        return "A simple die shows 1 to 10."
     return None
 
 
@@ -150,18 +130,11 @@ def sell_live(character: Character) -> Any:
 
 
 def _roll(
-    saga: Saga, values: dict[str, Any], rng: random.Random
+    saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> tuple[int, bool, str]:
     """The craftsman's die: (its value, whether it botched, as shown in the
     one dice line's words)."""
-    typed = values.get("die")
-    if typed is not None:
-        botched = _important(values) and bool(values.get("botched"))
-        return (
-            int(typed),
-            botched,
-            dice_text.typed(int(typed), botched),
-        )
+    dice.rolling(rng, f"{character.name}'s bargaining")
     if not _important(values):
         die = dice.simple_die(rng)
         return die, False, dice_text.die_text(dice_text.simple(die))
@@ -174,7 +147,7 @@ def apply_sale(
 ) -> list[str]:
     standard = int(values.get("standard") or 0)
     goods = str(values.get("goods") or "").strip() or "their goods"
-    die, botched, shown = _roll(saga, values, rng)
+    die, botched, shown = _roll(saga, character, values, rng)
     mine = sl.bargain_total(character) + die
     customer = str(values.get("customer") or sl.TYPICAL)
     theirs = int(values.get("theirs") or 0)
@@ -197,7 +170,7 @@ def apply_sale(
         saga.current_year,
         saga.current_season,
         f"Sold: {goods}",
-        " ".join([*lines, f"Rules: {sl.SOURCE}."]),
+        table_rolls.marked(" ".join([*lines, f"Rules: {sl.SOURCE}."])),
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
@@ -214,20 +187,21 @@ def sell_form(
             f"{escape(character.name)} has no Craft to sell the goods of: add "
             "one on Abilities first.",
         )
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(character.name)}",
-            lambda: sell_fields(character),
-            lambda values: apply_sale(
-                saga, character, values, rng or table_rolls.dice()
-            ),
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        seller = entering.found(on.character(character_id))
+        return Form(
+            f"{TITLE}: {escape(seller.name)}",
+            lambda: sell_fields(seller),
+            lambda values: apply_sale(on, seller, values, source),
             validate=_validate,
-            live=sell_live(character),
+            live=sell_live(seller),
             save_label="Roll",
             help_id=HELP_ID,
             inspector="The Sale",
-        ),
-        saga,
-        character_id=character.id,
-        typed=("die",),
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

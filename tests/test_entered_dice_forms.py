@@ -13,7 +13,16 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import chronicle, sieges, table_rolls, table_rules, viewing
+from ars_magica_manager import (
+    chronicle,
+    manors,
+    selling,
+    sieges,
+    table_rolls,
+    table_rules,
+    town_court,
+    viewing,
+)
 from ars_magica_manager.commands import (
     CANCELLED,
     Act,
@@ -28,30 +37,40 @@ from ars_magica_manager.commands import (
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import (
     advance,
+    beast,
     cast_ritual,
     cast_spell,
     certamen_duel,
+    covers,
     craft_magic,
     galdor,
     goetic,
     hedge_cast,
+    hunting,
     lacuna,
     season_dice,
+    ships,
+    tunnel,
+    turbulence,
 )
 from ars_magica_manager.forms import agents as agent_forms
 from ars_magica_manager.models import (
     Ability,
     Agent,
+    AnimalForm,
     ArtScore,
     BoundBeing,
     Casting,
     Character,
     Characteristics,
     Covenant,
+    DeepCover,
     KnownSpell,
     Laboratory,
+    Neighbour,
     Player,
     Saga,
+    ScoredTrait,
     SeasonPlan,
     Session,
     Siege,
@@ -62,9 +81,13 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import galdor as galdor_rules
 from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from tests import test_hunting as hunting_tests
+from tests import test_ships as ship_tests
+from tests import test_turbulence as turbulence_tests
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
 FACE = 7
@@ -308,6 +331,197 @@ def _goetic(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return goetic.goetic_form(saga, sorcerer), values
 
 
+def _beast_saga() -> Saga:
+    """A handler and a loyal hound (DE pp. 385-386)."""
+    ulf = Character(id="u", name="Ulf", type="companion")
+    ulf.characteristics = Characteristics(presence=1)
+    ulf.abilities = [Ability("Animal Handling", xp=ability_xp(4))]
+    hound = Character(
+        id="h", name="Brag", type="companion", animal=AnimalForm("clawed", "Dog")
+    )
+    hound.personality_traits = [ScoredTrait("Loyal (Ulf)", 2)]
+    return Saga(id="s", name="S", characters=[ulf, hound], rule_options=dict(ALLOWED))
+
+
+def _command_beast(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    hound = saga.characters[1]
+    values = {f.key: f.value for f in beast.fields(saga, hound)}
+    return beast.command_form(saga, hound), {**values, "task": "feared"}
+
+
+def _tunnel_saga() -> Saga:
+    """A magus who knows The Cursèd Day (Hermetic Projects pp. 79-81)."""
+    corvinus = Character(
+        id="corvinus",
+        name="Corvinus",
+        type="magus",
+        characteristics=Characteristics(stamina=2),
+        abilities=[Ability(name="Penetration", category="Arcane", xp=15)],
+        spells_known=[KnownSpell("spell_the_curs_d_day")],
+    )
+    return Saga(id="s", name="S", characters=[corvinus], rule_options=dict(ALLOWED))
+
+
+def _open_tunnel(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    corvinus = saga.characters[0]
+    values = {f.key: f.value for f in tunnel.tunnel_fields(saga, corvinus)}
+    return tunnel.tunnel_form(saga, corvinus), {**values, "level": 25}
+
+
+def _craftsman_saga() -> Saga:
+    """A smith who sells his goods (City & Guild p. 75)."""
+    wulf = Character(id="c", name="Wulf", type="companion")
+    wulf.characteristics = Characteristics(presence=2)
+    wulf.abilities = [
+        Ability("Craft: Smith", xp=ability_xp(5)),
+        Ability("Bargain", xp=ability_xp(3)),
+    ]
+    return Saga(id="s", name="S", characters=[wulf], rule_options=dict(ALLOWED))
+
+
+SALE = {"goods": "8 shortswords", "standard": 200}
+
+
+def _sell(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    wulf = saga.characters[0]
+    values = {f.key: f.value for f in selling.sell_fields(wulf)}
+    return selling.sell_form(saga, wulf), {**values, **SALE}
+
+
+def _sell_dear(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """To an important customer: a stress die, against their roll."""
+    command, values = _sell(saga)
+    return command, {**values, "customer": selling_rules.IMPORTANT, "theirs": 12}
+
+
+def _cover_saga() -> Saga:
+    """A Tytalus with a deep cover (HoH:S pp. 87-88)."""
+    carolus = Character(id="m", name="Carolus", type="magus")
+    carolus.characteristics = Characteristics(intelligence=2, presence=1)
+    carolus.abilities = [Ability("Guile", xp=15)]
+    carolus.covers = [DeepCover("Reynard", reputation_xp=15)]
+    return Saga(id="s", name="S", characters=[carolus], rule_options=dict(ALLOWED))
+
+
+def _disguise(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    carolus = saga.characters[0]
+    values = {f.key: f.value for f in covers._disguise_fields(carolus)}
+    return covers.disguise_form(saga, carolus), values
+
+
+def _talk_in_disguise(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Talking: two stress dice, theirs and the one they talk with."""
+    command, values = _disguise(saga)
+    return command, {**values, "roll": covers.TALKS, "against": 3}
+
+
+def _court_saga() -> Saga:
+    """A town with a case before its court, and an advocate (C&G p. 29)."""
+    leandro = Character(id="l", name="Leandro", type="companion")
+    leandro.characteristics = Characteristics(communication=2)
+    leandro.abilities = [Ability("Civil and Canon Law", xp=ability_xp(3))]
+    worms = Neighbour(id="worms", name="Worms", kind="town")
+    worms.details = {"court_cases": [{"accused": "Agnes", "charge": "Slander"}]}
+    return Saga(
+        id="s",
+        name="S",
+        characters=[leandro],
+        neighbours=[worms],
+        rule_options=dict(ALLOWED),
+    )
+
+
+def _court_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    values = {f.key: f.value for f in town_court.roll_fields(saga)}
+    command = town_court.court_roll(saga, saga.neighbours[0], 0)
+    return command, {**values, "arguer": "l", "law": "civil"}
+
+
+def _turbulence_saga() -> Saga:
+    """A Gifted child of seven and her parens (Apprentices pp. 22-24)."""
+    saga = turbulence_tests._saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _turbulence(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    eleanor = saga.character("e")
+    assert eleanor is not None
+    values = {f.key: f.value for f in turbulence.turbulence_fields(saga, eleanor)}
+    return turbulence.turbulence_form(saga, eleanor), values
+
+
+def _ships_saga() -> Saga:
+    """A covenant's cog and another covenant's ship (C&G pp. 77, 86-87)."""
+    saga, _covenant = ship_tests._saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _stress_check(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    covenant = saga.covenants[0]
+    record = covenant.possessions[0]
+    assert record.ship is not None
+    values = {f.key: f.value for f in ships.stress_fields(record.ship)}
+    return ships.stress_check(saga, covenant, 0), values
+
+
+def _ram(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Our captain wins the chase and rams: a stress die each, then a
+    simple die for the minutes she takes to founder."""
+    covenant = saga.covenants[0]
+    values = {
+        f.key: f.value for f in ships.combat_fields(saga, covenant.possessions[0])
+    }
+    chase = {"theirs": "oculus/hansa", "crew_bonus": 3, "aim": "ram"}
+    return ships.ship_combat(saga, covenant, 0), {**values, **chase}
+
+
+def _board(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Boarding sets up a Fight."""
+    command, values = _ram(saga)
+    return command, {**values, "aim": "board"}
+
+
+def _hunting_saga() -> Saga:
+    """Konrad the huntsman, a count's manor and a covenant's (Lords of Men
+    pp. 50-58; C&G pp. 82-83)."""
+    saga = hunting_tests._saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _opened_hunt(saga: Saga, command: Command, **more: Any) -> tuple[Command, Any]:
+    values = {f.key: f.value for f in _form(command).fields() if f.key != "dice"}
+    return command, {**values, "hunters": ["konrad"], **more}
+
+
+def _hunt_on_manor(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    lord = saga.neighbours[0]
+    return _opened_hunt(saga, hunting.hunt_on_manor(saga, lord, 0))
+
+
+def _hunt_on_covenant_manor(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    holder = manors.manors_of(saga.covenants[0])
+    return _opened_hunt(saga, hunting.hunt_on_manor(saga, holder, 0))
+
+
+def _hunt_on_the_road(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened_hunt(saga, hunting.hunt_on_journey(saga, saga.covenants[0]))
+
+
+def _hawking(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    lord = saga.neighbours[0]
+    hawk = {"kind": hunting.HAWKING, "hawker": "konrad", "prey": "goose"}
+    return _opened_hunt(saga, hunting.hunt_on_manor(saga, lord, 0), **hawk)
+
+
+def _area_lore(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = hunting.area_lore_on_journey(saga)
+    values = {f.key: f.value for f in _form(command).fields() if f.key != "dice"}
+    return command, {**values, "who": "konrad", "sought": "village_inn"}
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -325,6 +539,22 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "craft by magic": (_magus_saga, _craft),
     "cast in a lacuna": (_magus_saga, _lacuna),
     "ars goetia": (_goetic_saga, _goetic),
+    "command the beast": (_beast_saga, _command_beast),
+    "open a tunnel": (_tunnel_saga, _open_tunnel),
+    "sell finished goods": (_craftsman_saga, _sell),
+    "sell to an important customer": (_craftsman_saga, _sell_dear),
+    "disguise roll": (_cover_saga, _disguise),
+    "disguise roll, talking": (_cover_saga, _talk_in_disguise),
+    "court roll": (_court_saga, _court_roll),
+    "turbulence": (_turbulence_saga, _turbulence),
+    "a ship's stress check": (_ships_saga, _stress_check),
+    "ship combat, ramming": (_ships_saga, _ram),
+    "ship combat, boarding": (_ships_saga, _board),
+    "the hunt on a lord's manor": (_hunting_saga, _hunt_on_manor),
+    "the hunt on a covenant's manor": (_hunting_saga, _hunt_on_covenant_manor),
+    "the hunt on the road": (_hunting_saga, _hunt_on_the_road),
+    "hawking": (_hunting_saga, _hawking),
+    "area lore": (_hunting_saga, _area_lore),
 }
 
 
@@ -458,6 +688,16 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_duel_saga, _certamen, 0),
         (_duel_saga, _certamen, 1),
         (_goetic_saga, _goetic, 0),
+        (_beast_saga, _command_beast, 0),
+        (_beast_saga, _command_beast, 1),
+        (_tunnel_saga, _open_tunnel, 0),
+        (_craftsman_saga, _sell, 0),
+        (_cover_saga, _disguise, 0),
+        (_court_saga, _court_roll, 0),
+        (_turbulence_saga, _turbulence, 1),
+        (_hunting_saga, _hunt_on_manor, 0),
+        (_hunting_saga, _hawking, 0),
+        (_hunting_saga, _area_lore, 0),
     ],
 )
 def test_one_gone_while_the_dice_are_entered_changes_nothing(
@@ -480,6 +720,65 @@ def test_one_gone_while_the_dice_are_entered_changes_nothing(
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert "gone" in " ".join(outcome.end)
     saga.characters.insert(gone, who)
+    assert dataclasses.asdict(saga) == before
+
+
+def _records_gone(
+    saga: Saga, opened: Callable[[Saga], Any], drop: Callable[[], None]
+) -> None:
+    """`drop` deletes the record a roll is for at its first box: the roll
+    says it is gone, and the saga is as `drop` left it."""
+    command, values = opened(saga)
+    dropped: list[bool] = []
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if not dropped:
+                drop()
+                dropped.append(True)
+            return dict.fromkeys((f.key for f in question.fields()), FACE)
+        return {**values, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
+
+
+def test_a_case_struck_while_the_dice_are_entered_is_not_judged() -> None:
+    saga = _court_saga()
+    worms = saga.neighbours[0]
+    _records_gone(saga, _court_roll, lambda: town_court.cases(worms).pop())
+    assert town_court.cases(worms) == []
+
+
+@pytest.mark.parametrize("opened", [_stress_check, _ram])
+def test_a_ship_sold_while_the_dice_are_entered_takes_nothing(
+    opened: Callable[[Saga], Any],
+) -> None:
+    saga = _ships_saga()
+    covenant = saga.covenants[0]
+    flagship = covenant.possessions[0]
+    before = dataclasses.asdict(flagship)
+    _records_gone(saga, opened, lambda: covenant.possessions.remove(flagship))
+    assert covenant.diary == [] and saga.fights == []
+    assert dataclasses.asdict(flagship) == before
+
+
+@pytest.mark.parametrize("opened", [_hunt_on_manor, _hunt_on_covenant_manor])
+def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
+    opened: Callable[[Saga], Any],
+) -> None:
+    saga = _hunting_saga()
+    holder = (
+        manors.manors_of(saga.covenants[0])
+        if opened is _hunt_on_covenant_manor
+        else saga.neighbours[0]
+    )
+    before = dataclasses.asdict(saga)
+    [manor] = manors.manor_list(holder)
+    _records_gone(saga, opened, lambda: manors.manor_list(holder).remove(manor))
+    manors.manor_list(holder).append(manor)
     assert dataclasses.asdict(saga) == before
 
 
@@ -513,6 +812,107 @@ def test_a_player_types_no_dice_for_a_rival_another_plays() -> None:
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
     assert dataclasses.asdict(saga)["characters"] == before["characters"]
+
+
+def _at_a_session(saga: Saga, ana_plays: str, ben_plays: str) -> Player:
+    """A Session under way where Ana plays one character and Ben another:
+    Ana, who is returned, is the one at the keyboard."""
+    ana, ben = Player("ana", "Ana", "player"), Player("ben", "Ben", "player")
+    saga.players = [ana, ben]
+    tonight = Session(
+        "tonight", castings=[Casting("ana", ana_plays), Casting("ben", ben_plays)]
+    )
+    saga.sessions.append(tonight)
+    chronicle.begin(saga, tonight, by=viewing.HOST)
+    return ana
+
+
+def _entered_by(saga: Saga, player: Player, command: Command, values: Any) -> Any:
+    viewing.use(viewing.Viewer(viewing.PLAYER, player))
+    try:
+        values = {**values, table_rolls.VISIBILITY: chronicle.PUBLIC}
+        return drive(_form(command), _entering(values))
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_a_player_types_no_dice_for_a_captain_another_plays() -> None:
+    """Ship Combat throws both captains' dice (C&G p. 86): Ana, who plays
+    Bjorn, may not type the Hansa's captain's, whom Ben plays."""
+    saga = _ships_saga()
+    saga.characters.append(Character(id="gerd", name="Gerd", type="companion"))
+    hansa = saga.covenants[1].possessions[0]
+    assert hansa.ship is not None
+    hansa.ship.captain_id = "gerd"
+    ana = _at_a_session(saga, "bjorn", "gerd")
+    command, values = _ram(saga)
+    outcome = _entered_by(saga, ana, command, values)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+
+
+def test_a_player_types_no_dice_for_a_beast_another_plays() -> None:
+    """A feared task asks the beast's Loyalty test (DE p. 386): Ana, who
+    plays Ulf, may not type the die of Brag, whom Ben plays."""
+    saga = _beast_saga()
+    ana = _at_a_session(saga, "u", "h")
+    command, values = _command_beast(saga)
+    outcome = _entered_by(saga, ana, command, {**values, "commander": "u"})
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+
+
+@pytest.mark.parametrize("opened", [_stress_check, _ram])
+def test_a_ship_entered_is_marked_in_the_covenants_diary(
+    opened: Callable[[Saga], Any],
+) -> None:
+    """Her Diary line gives the totals the dice made, so it carries the mark."""
+    saga = _ships_saga()
+    command, values = opened(saga)
+    drive(_form(command), _entering(values))
+    assert saga.covenants[0].diary[-1].details.endswith(MARK)
+
+
+def test_a_hunt_with_hounds_draws_on_no_hawker() -> None:
+    """A hawker left in the form from a change of mind throws no die in a
+    hunt with hounds, so one deleted meanwhile doesn't end it as gone."""
+    saga = _hunting_saga()
+    saga.characters.append(Character(id="falk", name="Falk", type="grog"))
+    command, values = _hunt_on_manor(saga)
+    falk = saga.characters[-1]
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        keys = [f.key for f in question.fields()]
+        if "face" in keys:
+            if falk in saga.characters:
+                saga.characters.remove(falk)
+            return dict.fromkeys(keys, FACE)
+        return {**values, "hawker": "falk", "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" not in " ".join(outcome.end)
+
+
+def test_a_case_judged_while_the_dice_are_entered_is_not_judged_again() -> None:
+    """Another Court Roll on the same case finished first: the entered one
+    leaves its verdict alone (C&G p. 29)."""
+    saga = _court_saga()
+    case = town_court.cases(saga.neighbours[0])[0]
+    command, values = _court_roll(saga)
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        keys = [f.key for f in question.fields()]
+        if "face" in keys:
+            case.update(verdict="guilty", roll="Decided elsewhere.")
+            return dict.fromkeys(keys, FACE)
+        return {**values, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert case["verdict"] == "guilty" and case["roll"] == "Decided elsewhere."
 
 
 def test_a_hedge_casting_with_no_die_asks_none_and_is_unmarked() -> None:

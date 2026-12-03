@@ -78,6 +78,7 @@ def command(
     if task.ease is None:
         return [f"{animal.name} does it without a roll: a task it knows well."]
     base = command_total(commander, ability)
+    dice.rolling(rng, f"{commander.name}'s command")
     die = dice.stress_die(rng, 1, saga=saga)
     lines: list[str] = []
     if die.botched:
@@ -96,6 +97,7 @@ def command(
         not task.loyalty_without_confidence or not animal.background.confidence_score
     )
     if obeys and asks and task.loyalty is not None:
+        dice.rolling(rng, f"{animal.name}'s Loyalty test")
         test = dice.stress_die(rng, 1, saga=saga)
         loyal = loyalty(animal) + test.value
         held = not test.botched and loyal >= task.loyalty

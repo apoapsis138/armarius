@@ -188,6 +188,19 @@ def test_the_relay_and_the_hunters_area_lore_cut_the_terrain_bonus():
     assert done.cornered
 
 
+def test_every_die_of_a_chase_is_named_apart(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One typing a chase's dice must know which each box is for: a
+    huntsman who places the relay and rides too, hour after hour, is asked
+    under a different name each time."""
+    named: list[str] = []
+    monkeypatch.setattr(hr.dice, "rolling", lambda _rng, label: named.append(label))
+    hart = hr.Quarry("stag", "Stag", 0, 4, 3, (0, -1, -3, -5))
+    relay = hr.Huntsman("Konrad", intelligence=2, hunt=5, area_lore=9)
+    rider = hr.Hunter("Konrad", dexterity=2, ride=3, stamina=3, area_lore=9)
+    hr.chase(hr.HOUNDS[hr.RUNNING_DOG], hart, [rider], [relay], Fixed(), hours=3)
+    assert len(named) == len(set(named)) > 0
+
+
 def test_a_poor_rider_falls_behind_and_a_long_chase_tires_the_hunters():
     hart = hr.Quarry("stag", "Stag", 0, 4, 2, (0, -1, -3, -5))
     slow = hr.Hunter("Brother Anselm")
