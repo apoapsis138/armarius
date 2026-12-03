@@ -23,6 +23,7 @@ from dataclasses import replace
 from typing import Any
 
 from .. import diaries, shapes, storage, table_rolls
+from .. import entered_dice as entering
 from .. import ships as ship_text
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, attr, description_field, pairs
@@ -474,21 +475,28 @@ def stress_check(
             f"{escape(record.name)} is wrecked: she has no damage levels left.",
         )
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        return roll_stress(saga, covenant, record, values, rng or table_rolls.dice())
-
-    return table_rolls.form(
-        Form(
-            f"{STRESS_TITLE}: {escape(record.name)}",
-            lambda: stress_fields(ship),
-            apply,
-            live=stress_live(saga, record),
+    def build(on: Saga, source: random.Random) -> Form:
+        home, aboard = _found(saga, on, covenant, record)
+        return Form(
+            f"{STRESS_TITLE}: {escape(aboard.name)}",
+            lambda: stress_fields(rules.ship_of(aboard)),
+            lambda values: roll_stress(on, home, aboard, values, source),
+            live=stress_live(on, aboard),
             save_label="Roll",
             help_id=SHIPS_HELP,
             inspector="Weathering It",
-        ),
-        saga,
-    )
+        )
+
+    return table_rolls.rolled(saga, build, rng=rng, where=record.name)
+
+
+def _found(
+    saga: Saga, on: Saga, covenant: Covenant, record: Possession
+) -> tuple[Covenant, Possession]:
+    """The covenant and its ship as `on` holds them (the trial's copy, or
+    the saga itself): Gone if either was deleted while dice were entered."""
+    home = on.covenants[entering.place(saga.covenants, covenant)]
+    return home, home.possessions[entering.place(covenant.possessions, record)]
 
 
 def roll_stress(
@@ -507,6 +515,7 @@ def roll_stress(
         ship, rules.captain(saga, ship), values.get("weather") or "fair", repaired
     )
     total = rules.stress_total(terms)
+    dice.rolling(rng, f"{record.name}'s stress check")
     die = dice.stress_die(rng, 1, saga=saga)
     lost = rules.take_damage(
         ship, rules.levels_lost(total, die.value, die.botches if die.botched else 0)
@@ -773,22 +782,20 @@ def ship_combat(
             COMBAT_TITLE, f"{escape(record.name)} is wrecked and can't give chase."
         )
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        return roll_combat(saga, covenant, record, values, rng or table_rolls.dice())
-
-    return table_rolls.form(
-        Form(
-            f"{COMBAT_TITLE}: {escape(record.name)}",
-            lambda: combat_fields(saga, record),
-            apply,
-            validate=combat_problem(record),
-            live=combat_live(saga, record),
+    def build(on: Saga, source: random.Random) -> Form:
+        home, aboard = _found(saga, on, covenant, record)
+        return Form(
+            f"{COMBAT_TITLE}: {escape(aboard.name)}",
+            lambda: combat_fields(on, aboard),
+            lambda values: roll_combat(on, home, aboard, values, source),
+            validate=combat_problem(aboard),
+            live=combat_live(on, aboard),
             save_label="Roll",
             help_id=SHIPS_HELP,
             inspector="The Chase",
-        ),
-        saga,
-    )
+        )
+
+    return table_rolls.rolled(saga, build, rng=rng, where=record.name)
 
 
 def _total(base: int, die: dice.DieResult) -> int:
@@ -808,7 +815,9 @@ def roll_combat(
     ship = rules.ship_of(record)
     ours, theirs = _sides(saga, record, values)
     aim = values.get("aim") or "board"
+    dice.rolling(rng, f"{ours.name}'s captain")
     our_die = dice.stress_die(rng, 1, saga=saga)
+    dice.rolling(rng, f"{theirs.name}'s captain")
     their_die = dice.stress_die(rng, 1, saga=saga)
     our_total, their_total = _total(ours.base, our_die), _total(theirs.base, their_die)
     rolled = (
@@ -826,6 +835,7 @@ def roll_combat(
             boarding = True
             lines.append(f"{ours.name} closes and boards {theirs.name}.")
         elif aim == "ram":
+            dice.rolling(rng, f"{theirs.name} founders: minutes")
             minutes = rules.founder_minutes(dice.simple_die(rng))
             lines.append(
                 f"{theirs.name} is rammed soundly: she founders in {minutes} minutes."
@@ -833,6 +843,7 @@ def roll_combat(
             if not ship.galley:
                 lines.append(f"{ours.name} can't back away: she is entangled with her.")
         elif aim == "shear":
+            dice.rolling(rng, f"{theirs.name}'s rowers incapacitated")
             rowers = rules.sheared_rowers(dice.simple_die(rng))
             lines.append(
                 f"{theirs.name}'s oars are sheared: {rowers} rowers incapacitated, "

@@ -28,6 +28,7 @@ import random
 from dataclasses import dataclass
 from typing import Any, Required, TypedDict, cast
 
+from . import entered_dice as entering
 from . import table_rolls
 from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
@@ -301,37 +302,49 @@ def court_roll(
             "edit the case to clear its verdict and hear it again.",
         )
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        p = plea(saga, values)
-        die = dice.stress_die(rng or table_rolls.dice(), saga=saga)
-        roll = dice.Roll(p.total, die, p.ease)
-        shown = "a botch" if die.botched else str(die.value)
-        innocent = bool(roll.succeeded)
-        case["verdict"] = "Not guilty" if innocent else "Guilty"
-        case["roll"] = (
-            f"{saga.current_season} {saga.current_year}: {p.arguer} pleaded; die "
-            f"{shown} + {p.total} = {roll.total} against {p.ease}"
-        )
-        return notes(
-            f"{escape(case['accused'])}: the die shows {shown}, + {p.total} = "
-            f"{roll.total} against {p.ease}.",
-            "The court finds them innocent."
-            if innocent
-            else "The court finds them guilty: edit the case to pass sentence "
-            f"({CG} p. 30).",
-        )
+    def build(on: Saga, source: random.Random) -> Form:
+        town = on.neighbours[entering.place(saga.neighbours, neighbour)]
+        heard = cases(town)[entering.place(cases(neighbour), case)]
 
-    return table_rolls.form(
-        Form(
-            f"Court Roll: {escape(case['accused'])}",
-            lambda: roll_fields(saga),
+        def apply(values: dict[str, Any]) -> list[str]:
+            if values.get("arguer"):
+                entering.found(on.character(values["arguer"]))
+            p = plea(on, values)
+            dice.rolling(source, f"{p.arguer}'s plea")
+            die = dice.stress_die(source, saga=on)
+            roll = dice.Roll(p.total, die, p.ease)
+            shown = "a botch" if die.botched else str(die.value)
+            innocent = bool(roll.succeeded)
+            heard["verdict"] = "Not guilty" if innocent else "Guilty"
+            heard["roll"] = table_rolls.marked(
+                f"{on.current_season} {on.current_year}: {p.arguer} pleaded; die "
+                f"{shown} + {p.total} = {roll.total} against {p.ease}"
+            )
+            return notes(
+                f"{escape(heard['accused'])}: the die shows {shown}, + {p.total} = "
+                f"{roll.total} against {p.ease}.",
+                "The court finds them innocent."
+                if innocent
+                else "The court finds them guilty: edit the case to pass sentence "
+                f"({CG} p. 30).",
+            )
+
+        return Form(
+            f"Court Roll: {escape(heard['accused'])}",
+            lambda: roll_fields(on),
             apply,
-            live=roll_live(saga, case),
+            live=roll_live(on, heard),
             save_label="Roll",
             help_id=COURT_CASES_SECTION,
             inspector="The Verdict",
-        ),
+        )
+
+    return table_rolls.rolled(
         saga,
+        build,
+        rng=rng,
+        where=case["accused"],
+        also=lambda values: [str(values.get("arguer") or "")],
     )
 
 

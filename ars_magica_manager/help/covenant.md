@@ -1011,6 +1011,9 @@ Choose a ship, then the buttons beside Add, Edit and Delete:
     groups. The taller ship's men have +3 Attack and Defense until
     they're boarded.
   - The Diary records it.
+- While the saga allows entered dice, **Dice** offers I'll roll it on
+  Stress Check and Ship Combat, at a Session too, which asks for each die
+  in turn, both captains' (see [Who rolls the dice](help:entered-dice)).
 - **Detach**: she sails on her own for a while, still of the covenant,
   since a covenant rests on its charter and not on being together
   (Guardians of the Forests p. 70; Through the Aegis pp. 11, 25). Say
