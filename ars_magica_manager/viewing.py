@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import contextlib
 import re
-from collections.abc import Callable, Generator, Iterable, Sequence
+from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -786,13 +786,13 @@ def shows_entry(entry: CovenantDiaryEntry) -> bool:
     return _saga is None or diary_readable(_saga, entry)
 
 
-def shows_line(line: dict[str, Any]) -> bool:
+def shows_line(line: Mapping[str, Any]) -> bool:
     """line_readable for whoever is looking now, in the saga in use."""
     return _saga is None or line_readable(_saga, line)
 
 
 def line_readable(
-    saga: Saga, line: dict[str, Any], viewer: Viewer | None = None
+    saga: Saga, line: Mapping[str, Any], viewer: Viewer | None = None
 ) -> bool:
     """Whether the viewer may read a neighbour's Diary line (a dict; its
     "about" lists the records it is about)."""

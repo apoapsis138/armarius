@@ -14,7 +14,7 @@ chaining (commands.Then) for Resolve's last chapter."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -91,14 +91,14 @@ def story_chapters(covenant: Covenant, entry: CovenantDiaryEntry) -> list[Chapte
 
 
 def chapters(
-    story: Neighbour, shows: Callable[[dict[str, Any]], bool] | None = None
+    story: Neighbour, shows: Callable[[Mapping[str, Any]], bool] | None = None
 ) -> list[Chapter]:
     """The chapters in the story's own Diary, oldest first; with `shows`,
     only the lines it passes (viewing.shows_line: the reader's)."""
     found = [
         Chapter(e.get("year"), e.get("season") or "", (e.get("text") or "").strip())
         for e in place_events.diary(story)
-        if e.get("chapter") and (shows is None or shows(dict(e)))
+        if e.get("chapter") and (shows is None or shows(e))
     ]
     return sorted(found, key=lambda c: c.order)
 
