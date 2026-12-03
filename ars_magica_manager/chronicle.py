@@ -923,7 +923,7 @@ def strike(
     if words:
         raise ValueError(words)
     target = next((e for e in book.entries if e.number == number), None)
-    if target is None or target.kind not in STRIKABLE:
+    if target is None or not may_strike(target):
         raise ValueError("There is no such roll.")
     if number in voided(book):
         raise ValueError("That roll is already struck.")
@@ -1618,6 +1618,8 @@ def scene_set_line(body: dict[str, Any]) -> str:
 FIGHT_BEGUN = "fight begun"
 BLOW = "blow"
 FIGHT_ENDED = "fight ended"
+#: A spell's effects the storyguide confirmed, landed after its blow.
+SPELL_EFFECTS = "spell effects"
 
 
 def fight_begun_line(body: dict[str, Any]) -> str:
@@ -1710,7 +1712,8 @@ def _line(entry: Entry, struck: dict[int, str]) -> str:
     if spec.strikable:
         if entry.number in struck:
             line = f"STRUCK ({struck[entry.number]}): {line}"
-        tag = visibility_tag(entry.audience)
+        # A blow says (Blind) itself.
+        tag = visibility_tag(entry.audience) if entry.kind != BLOW else ""
         if tag:
             line += f" [{tag}]"
     return line
@@ -1933,6 +1936,21 @@ class BlowBody(TypedDict):
     defence: NotRequired[int]
     dice: NotRequired[list[dict[str, Any]]]
     blind: NotRequired[bool]
+    #: A spell's effects landed or offered (fight_posts.py): a Strike of
+    #: the blow takes back what landed, here or in its "spell effects".
+    effects: NotRequired[bool]
+    applied: NotRequired[list[dict[str, Any]]]
+
+
+class SpellEffectsBody(TypedDict):
+    """A spell's effects the storyguide confirmed (fight_posts.py): their
+    line, names as the players may read them, the blow they came of, and
+    what landed on whom, for a Strike of the blow to take back."""
+
+    fight_id: str
+    roll: int
+    text: str
+    applied: NotRequired[list[dict[str, Any]]]
 
 
 class FightEndedBody(TypedDict):
@@ -1975,6 +1993,10 @@ def _never(_entry: Entry) -> bool:
 
 
 def _always(_entry: Entry) -> bool:
+    return True
+
+
+def _any_body(_body: dict[str, Any]) -> bool:
     return True
 
 
@@ -2073,7 +2095,9 @@ class Kind:
     read by no one. `untyped`: for a kind with no `typed` keys, why its
     body holds no words anyone typed. `account`: its line in the evening's
     account End Session writes (evening.py), or None for none; every kind
-    names it, `_no_account` included."""
+    names it, `_no_account` included. `strikes`: for a strikable kind,
+    which of its entries a Strike may take (a blow only when a spell's
+    effects came of it)."""
 
     name: str
     line: Callable[[dict[str, Any]], str]
@@ -2084,6 +2108,7 @@ class Kind:
     typed: tuple[str, ...] = ()
     untyped: str = ""
     strikable: bool = False
+    strikes: Callable[[dict[str, Any]], bool] = _any_body
     card: str = NOTE
     amends: Callable[[Entry], bool] = _never
     sounds: bool = False
@@ -2282,14 +2307,27 @@ KINDS: dict[str, Kind] = {
             account=_no_account,
             untyped="The fight's and its units' names, from the saga.",
         ),
+        # A spell's blow may be struck, which takes back its effects; what
+        # landed on whom stays here.
         Kind(
             BLOW,
             blow_line,
+            strikable=True,
+            strikes=lambda body: bool(body.get("effects")),
             for_whom=_no_one,
-            held_back=(),
+            held_back=("applied",),
             body=BlowBody,
             account=_no_account,
             untyped="Names and the fight's own words, numbers and dice.",
+        ),
+        Kind(
+            SPELL_EFFECTS,
+            lambda body: str(body["text"]),
+            for_whom=_no_one,
+            held_back=("applied",),
+            body=SpellEffectsBody,
+            account=_no_account,
+            untyped="Names and the fight's own words, and numbers.",
         ),
         Kind(
             FIGHT_ENDED,
@@ -2308,8 +2346,15 @@ TYPED: dict[str, tuple[str, ...]] = {k: s.typed for k, s in KINDS.items() if s.t
 #: The kinds whose bodies hold no typed words, each with why not (KINDS'
 #: `untyped`): numbers, and names from the saga.
 UNTYPED: dict[str, str] = {k: s.untyped for k, s in KINDS.items() if not s.typed}
-#: The kinds of entry a Strike may take from the count: rolls.
+#: The kinds of entry a Strike may take from the count: rolls, and a
+#: spell's blow (may_strike says which entries).
 STRIKABLE = frozenset(k for k, s in KINDS.items() if s.strikable)
+
+
+def may_strike(entry: Entry) -> bool:
+    """Whether a Strike may take `entry` from the count."""
+    spec = KINDS.get(entry.kind)
+    return spec is not None and spec.strikable and spec.strikes(entry.body)
 
 
 def kind_of(entry: Entry) -> Kind | None:

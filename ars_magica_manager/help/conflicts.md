@@ -292,6 +292,11 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   - Then Penetration (Casting Total - level + Penetration) against the
     target's Magic Resistance. Any damage is stress die + X against Soak,
     with the Form's Bonus, + stress die.
+  - What the spell does once it gets through is its **effects**: damage, a
+    named wound, or Fatigue lost. **Damage** is filled in from the spell's
+    own damage, and you can change it. With the house rule The storyguide
+    confirms spell effects on, you confirm them before they land. See
+    [Spell effects](help:spell-effects).
   - A mastered spell adds its Mastery score to the Casting Score, and takes
     that many botch dice off, to none. With the Penetration Mastery ability
     it adds to Penetration too. A target who mastered the same spell has
@@ -344,6 +349,39 @@ fought, and of each side's covenant (the arms it fights under). A botch
 says so in the chronicle, and the storyguide says what goes wrong.
 
 **See also:** [How to run a fight](help:guide-fights), [Conflicts](help:conflicts)
+
+# Spell effects
+<!-- help: spell-effects -->
+
+A spell in a fight does what its effects say once it gets through the
+target's Magic Resistance, or hits when it is aimed (DE pp. 215, 223). It
+does nothing if it doesn't penetrate.
+
+- **Damage**: stress die + X against the target's Soak + its Form Bonus
+  against the spell's Form + stress die. What gets through is a wound by
+  the target's Size, as for any blow (DE p. 394). A spell with **No Soak**,
+  such as most Perdo damage, rolls against no Soak at all (DE p. 318).
+- **Wound**: a named wound, inflicted outright with no roll, such as the
+  Light Wound of The Wound that Weeps (DE p. 335).
+- **Fatigue**: the target loses that many Fatigue levels.
+
+A spell's effects land on a character's own sheet, or on a typed fighter
+in the fight.
+
+**The storyguide confirms spell effects.** This house rule of the app's
+own is on by default. When a spell gets through, Next Blow shows what it
+would do, each effect ticked. Untick any you don't want and click
+**Confirm**, and the ticked ones land. Cancel, and none do. With the rule
+off in [Saga Settings](help:saga-settings), they land at once and the
+blow's line says what they did.
+
+**In the Chronicle.** At a Session, the blow is written in the Chronicle,
+and what the storyguide confirmed follows it. The storyguide can **Strike**
+a spell's blow, with a reason, from its card. The wounds and Fatigue its
+effects caused are then taken back, and effects not yet confirmed can't
+be. A blow without spell effects can't be struck.
+
+**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
 
 # A siege
 <!-- help: sieges -->

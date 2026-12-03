@@ -470,11 +470,38 @@ class Card(QFrame):
         self.column.setSpacing(XS)
 
 
-def note_card(line: str, p: Palette) -> Card:
-    """A card for an entry that isn't a roll: one line, in italic."""
+def note_card(
+    line: str,
+    p: Palette,
+    strike: Callable[[], None] | None = None,
+    reason: str | None = None,
+) -> Card:
+    """A card for an entry that isn't a roll: one line, in italic. A
+    spell's blow may be struck (`strike`, the Session's storyguide only,
+    a quiet word in the margin) and says why once it is (`reason`)."""
     card = Card(line, p)
     words = text(line, p["label"], serif(HINT, italic=True), wrap=True)
-    card.column.addWidget(words)
+    if strike is None:
+        card.column.addWidget(words)
+    else:
+        row = QHBoxLayout()
+        row.setSpacing(S)
+        row.addWidget(words, 1)
+        mark = margin_mark(
+            "strike",
+            "Strike",
+            "Strike this blow from the count, with a reason: its spell's "
+            "effects are taken back",
+            p,
+            p["text-error"],
+        )
+        mark.clicked.connect(strike)
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignBottom)
+        card.column.addLayout(row)
+    if reason is not None:
+        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
+        why.setObjectName("reason")
+        card.column.addWidget(why)
     return card
 
 
@@ -1696,7 +1723,11 @@ class ChroniclePane(QWidget):
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown != chronicle.ROLL_CARD:
-            self.cards.insertWidget(self.cards.count() - 1, note_card(line, self.p))
+            strikable = chronicle.may_strike(entry) and number not in struck
+            card = note_card(
+                line, self.p, strike if strikable else None, struck.get(number)
+            )
+            self.cards.insertWidget(self.cards.count() - 1, card)
             return
         spend = (
             (lambda: self.spend_confidence(number)) if self._spends(number) else None

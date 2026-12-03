@@ -23,7 +23,7 @@ def toggle_setting(saga: Saga, key: str) -> Act:
             setattr(saga, key, not getattr(saga, key))
         else:
             saga.rule_options = rule_options.normalized(
-                {**saga.rule_options, key: not saga.rule_options.get(key, False)}
+                {**saga.rule_options, key: not rule_options.chosen(saga, key)}
             )
 
     return Act(apply)

@@ -203,7 +203,10 @@ def saga_fields(saga: Saga | None) -> list[DialogField]:
                 option.label,
                 "check",
                 rule_options.is_on(saga, option.key),
-                hint=f"Optional rule, off by default. {option.effect}",
+                hint=(
+                    f"Optional rule, {'on' if option.default else 'off'} by "
+                    f"default. {option.effect}"
+                ),
             )
             for option in rule_options.offered(saga)
         ]

@@ -61,6 +61,7 @@ from ..models import (
     Grip,
     Possession,
     Saga,
+    SpellEffect,
     Wounds,
 )
 from . import (
@@ -77,6 +78,7 @@ from . import (
     penetration,
     realms,
     recovery,
+    spell_effects,
 )
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown
@@ -337,9 +339,13 @@ class Fighter:
     def wound(self, severity: str) -> None:
         recovery.add_wound(self.wounds, severity)
 
+    def bearer(self) -> Character | Combatant:
+        """Who bears its wounds and Fatigue: the sheet, else the combatant."""
+        return self.character if self.character is not None else self.combatant
+
     def tire(self, levels: int = 1) -> None:
         """Lose `levels` Fatigue levels (unconscious at the last)."""
-        holder = self.character if self.character is not None else self.combatant
+        holder = self.bearer()
         index = (
             FATIGUE_LEVELS.index(holder.fatigue_level)
             if holder.fatigue_level in FATIGUE_LEVELS
@@ -514,7 +520,9 @@ class Played:
     """One turn played: the chronicle's line and the working. `actor` and
     `target`: the units' ids ("" for none); `attack` and `defence`: the
     rolled totals of a blow struck (None when none was rolled), and `hit`
-    whether the attack beat the defence."""
+    whether the attack beat the defence. A spell that lands names its
+    `victim` (the combatant's id) and either the effects `pending` the
+    storyguide's confirmation or those `applied` (spell_effects)."""
 
     text: str
     lines: list[str] = field(default_factory=list)
@@ -523,6 +531,9 @@ class Played:
     attack: int | None = None
     defence: int | None = None
     hit: bool | None = None
+    victim: str = ""
+    pending: list[spell_effects.Harm] = field(default_factory=list)
+    applied: list[spell_effects.Applied] = field(default_factory=list)
 
 
 def whose(name: str, roll: str) -> str:
@@ -1573,6 +1584,8 @@ class MagicOdds:
     #: Notes for the inspector: the target's doubled resistance, the
     #: caster's schools of magical combat.
     notes: list[str] = field(default_factory=list)
+    #: The spell's own effects (none for a spontaneous spell or a device).
+    effects: tuple[SpellEffect, ...] = ()
 
 
 def aura_realm(fight: Fight) -> str:
@@ -1716,6 +1729,7 @@ def spell_odds(
             spell.target if spell else "",
         ),
         notes=notes,
+        effects=tuple(spell.effects) if spell is not None else (),
     )
 
 
@@ -1993,24 +2007,76 @@ def _magic(
         )
         if not penetration.penetrates(pierce, odds_.resistance or None):
             return Played(f"{target.name} resists {odds_.name}.", lines)
-    if blow.damage is None:
+    effects = blow_effects(odds_.effects, blow.damage)
+    if not effects:
         return Played(f"{odds_.name} takes {target.name}.", lines)
-    victim = target.vanguard
-    damage, _ = _roll(rng, saga, "Damage", blow.damage, lines, who=odds_.name)
+    return _lands(saga, odds_, target.vanguard, effects, rng, lines)
+
+
+def blow_effects(
+    effects: Sequence[SpellEffect], damage: int | None
+) -> list[SpellEffect]:
+    """What a spell or device does where it lands: its own effects, its
+    damage the blow's (as typed or filled in from the spell, none when
+    blank) with the spell's Form and Soak."""
+    own = next((e for e in effects if e.kind == spell_effects.DAMAGE), None)
+    rest = [e for e in effects if e.kind != spell_effects.DAMAGE]
+    if damage is None:
+        return rest
+    hurt = SpellEffect(
+        spell_effects.DAMAGE,
+        amount=damage,
+        form=own.form if own else "",
+        no_soak=own.no_soak if own else False,
+    )
+    return [hurt, *rest]
+
+
+def _lands(
+    saga: Saga,
+    odds_: MagicOdds,
+    victim: Fighter,
+    effects: list[SpellEffect],
+    rng: random.Random,
+    lines: list[str],
+) -> Played:
+    """The effects landing on the victim: rolled, then offered to the
+    storyguide (the house rule CONFIRM_SPELL_EFFECTS) or applied at once."""
     shield = victim.character
-    form_bonus = derived.form_bonus(shield, odds_.form) if shield else 0
-    soak_base = victim.figures().soak + form_bonus
-    if form_bonus:
-        lines.append(f"{odds_.form} Form Bonus +{form_bonus}")
-    soak, _ = _roll(rng, saga, "Soak", soak_base, lines, who=target.name)
-    excess = damage - soak
-    lines.append(f"Damage {damage} against Soak {soak}: {max(0, excess)} through")
-    if excess <= 0:
-        return Played(f"{odds_.name} strikes {target.name}, who shrugs it off.", lines)
-    told = _land([victim], 1, excess, scuffle=False)
-    lines += told
+    figures = victim.figures()
+    harms = spell_effects.resolve(
+        effects,
+        spell_effects.Landing(
+            spell=odds_.name,
+            form=odds_.form,
+            target=victim.name,
+            size=figures.size,
+            soak=figures.soak,
+            form_bonus=lambda form: derived.form_bonus(shield, form) if shield else 0,
+            roll=lambda label, base, who: _roll(rng, saga, label, base, lines, who=who)[
+                0
+            ],
+            lines=lines,
+        ),
+    )
+    if not harms:
+        return Played(f"{odds_.name} strikes {victim.name}, who shrugs it off.", lines)
+    told = "; ".join(f"{victim.name} {harm.text}" for harm in harms)
+    if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
+        return Played(
+            f"{odds_.name} strikes {victim.name}: {told}, for the storyguide to "
+            "confirm.",
+            lines,
+            victim=victim.id,
+            pending=harms,
+        )
+    applied = [spell_effects.apply(harm, victim.bearer()) for harm in harms]
+    lines.append(told)
     return Played(
-        f"{odds_.name} strikes {target.name}: " + "; ".join(told) + ".", lines
+        f"{odds_.name} strikes {victim.name}: {told}.",
+        lines,
+        victim=victim.id,
+        applied=applied,
     )
 
 

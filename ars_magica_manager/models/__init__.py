@@ -387,6 +387,7 @@ from .traits import KnownSpell as KnownSpell
 from .traits import MasteryAbility as MasteryAbility
 from .traits import ScoredTrait as ScoredTrait
 from .traits import Spell as Spell
+from .traits import SpellEffect as SpellEffect
 from .traits import VirtueFlawInstance as VirtueFlawInstance
 from .traits import is_academic_reputation as is_academic_reputation
 from .traits import new_instance_id as new_instance_id

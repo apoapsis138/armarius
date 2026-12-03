@@ -339,6 +339,31 @@ def test_the_sessions_storyguide_strikes_a_roll_from_its_dice() -> None:
     assert isinstance(again, DiceRow) and not again.can_strike
 
 
+def _blow(book: chronicle.Chronicle, text: str, **more: object) -> None:
+    body = {"fight_id": "f", "round": 1, "text": text, "actor": "Aelfric", **more}
+    book.add(chronicle.BLOW, HOST, chronicle.table(), body)
+
+
+@pytest.mark.usefixtures("app")
+def test_the_storyguide_strikes_a_spells_blow_but_not_a_sword_blow() -> None:
+    pane, _saga, _session, book, ran = _pane()
+    _blow(book, "Aelfric hits Brigand.")
+    _blow(book, "The Wound that Weeps strikes Brigand.", effects=True)
+
+    sword, spell = pane.card_list()[-2:]
+    assert sword.findChild(QToolButton, "strike") is None
+    mark = spell.findChild(QToolButton, "strike")
+    assert mark is not None
+    mark.click()
+    form = ran[-1]
+    assert isinstance(form, commands.Form) and form.title == "Strike Roll 3"
+    form.apply({"reason": "Wrong spell"})
+    struck = pane.card_list()[-1]
+    assert struck.findChild(QToolButton, "strike") is None
+    reason = struck.findChild(QLabel, "reason")
+    assert reason is not None and reason.text() == "Struck: Wrong spell"
+
+
 @pytest.mark.usefixtures("app")
 def test_a_player_has_no_void_and_rolls_only_with_a_character_tonight() -> None:
     pane, saga, session, book, _ran = _pane("ana")

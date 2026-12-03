@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .. import chronicle, table_rules
+from .. import chronicle, fight_posts, table_rules
 from ..commands import Form, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -79,6 +79,8 @@ def strike_form(
             )
         except ValueError as problem:
             return notes(str(problem))
+        # A spell's blow takes back what its effects did.
+        fight_posts.undo_struck(saga, book, number)
         return []
 
     return Form(
