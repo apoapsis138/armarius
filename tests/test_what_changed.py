@@ -57,12 +57,14 @@ def test_nothing_changed_says_so():
 
 def test_marking_a_session_played_keeps_a_copy_for_since_the_last_session():
     saga, magus = _magus()
-    saga.players = []  # Solo: the form has one step.
+    saga.players = []  # Solo: then Who You Play Tonight.
     ops = session_forms.session_ops(saga)
     form = ops.add()
     assert isinstance(form, commands.Form)
     values = {f.key: f.value for f in form.fields()}
-    form.apply({**values, "real_date": "2026-11-14", "played": True})
+    cast = form.apply({**values, "real_date": "2026-11-14", "played": True})
+    assert isinstance(cast, commands.Form)
+    cast.apply({})
     [session] = saga.sessions
     assert set(session.kept) == {"m"}
     magus.arts["creo"].xp = xp_rules.art_xp(13)
@@ -80,6 +82,8 @@ def test_only_the_latest_two_played_sessions_keep_their_copies():
     ]
     form = session_forms.session_ops(saga).add()
     values = {f.key: f.value for f in form.fields()}
-    form.apply({**values, "real_date": "2026-10-15", "played": True})
+    cast = form.apply({**values, "real_date": "2026-10-15", "played": True})
+    assert isinstance(cast, commands.Form)
+    cast.apply({})
     kept = {s.id: bool(s.kept) for s in saga.sessions}
     assert kept["a"] is False and kept["b"] is True

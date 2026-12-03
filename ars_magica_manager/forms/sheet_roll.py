@@ -165,7 +165,7 @@ def roll_form(
                 "visibility",
                 "Who sees it",
                 "select",
-                table_rules.default_visibility(saga, session, who),
+                table_rules.default_visibility(saga, session, who, character.id),
                 options=free_roll.visibility_options(saga, session, who),
             ),
         ]

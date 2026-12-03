@@ -9,7 +9,8 @@ characters that evening.
 
 A saga is Solo while no Player holds the player role: a Session made then
 records no attendance, and shows "Attendance not recorded" if players
-join later.
+join later. Its cast is who the storyguide plays tonight, each Casting's
+player the Session's storyguide (the host, or their own Player record).
 
 The Steward of a character with no named Players (a pooled grog, even one
 everyone in the troupe plays) is kept on its Biographical Detail
@@ -31,6 +32,7 @@ from datetime import date
 from . import record_links
 from .markup import escape, fit
 from .models import SEASONS, Character, Player, Saga, Session
+from .models.saga import HOST
 
 #: How a Session made while the saga was Solo shows its attendance once
 #: the saga has players.
@@ -118,7 +120,10 @@ def last_played(saga: Saga) -> Session | None:
 
 def player_name(saga: Saga, session: Session, player_id: str) -> str:
     """A Player's name: as the saga has it now, else as the Session wrote
-    it (a Player since deleted), else "(gone)"."""
+    it (a Player since deleted), else "(gone)". The host (a Solo Session's
+    storyguide, cast as who they play) is the saga's own storyguide."""
+    if player_id == HOST:
+        return saga.storyguide or "The saga's storyguide"
     found = next((p for p in saga.players if p.id == player_id), None)
     if found is not None:
         return found.name
@@ -127,9 +132,7 @@ def player_name(saga: Saga, session: Session, player_id: str) -> str:
 
 def storyguide_name(saga: Saga, session: Session) -> str:
     """Who storyguides the Session: a Player, or the saga's own."""
-    if session.storyguide_id:
-        return player_name(saga, session, session.storyguide_id)
-    return saga.storyguide or "The saga's storyguide"
+    return player_name(saga, session, session.storyguide_id or HOST)
 
 
 def game_date(session: Session) -> str:
