@@ -453,6 +453,12 @@ class Covenant:
     year_founded: int | None = None
     aegis_of_the_hearth: int = 0
     aegis_penetration: int = 0
+    #: When the Aegis was last cast (Cast a Ritual), and who took part in
+    #: it: its natives, ids of the saga's characters (DE p. 371). None and
+    #: empty for an Aegis typed in or from before casting was recorded.
+    aegis_cast_year: int | None = None
+    aegis_cast_season: str = ""
+    aegis_participant_ids: list[str] = field(default_factory=list)
     #: Living Conditions typed for the magi and for everyone else; None
     #: follows the covenant's season (rules.living.season_living).
     living_conditions_magi: int | None = None

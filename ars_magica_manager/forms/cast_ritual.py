@@ -6,7 +6,10 @@ a stress die always, a botch die a pawn and none for a mastered Ritual cast
 calmly; long-term Fatigue by the table, a wound past unconsciousness. A
 failure or a botch still spends its vis and Fatigue; what a botch does is
 the storyguide's. The casting goes in the caster's Diary. A General Ritual
-has no level to cast it at yet, so it is refused.
+is cast at the level its Known Spells entry sets, and refused until one is
+set. A Ritual whose effect the app keeps does it on a success
+(rules.ritual_effects): the Aegis of the Hearth asks which covenant it
+protects and who takes part, and raises that covenant's Aegis.
 
 Cast from "A Casting Tablet" casts instead from a Ritual tablet the caster,
 their laboratory or their covenant holds, if they can read it (Artes
@@ -24,19 +27,29 @@ from dataclasses import replace
 from fractions import Fraction
 from typing import Any, NamedTuple
 
-from .. import catalog, chronicle, diaries, seat, table_rolls, vis
+from .. import catalog, chronicle, diaries, mobile_covenants, seat, table_rolls, vis
 from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
 from ..dice_text import die_text
-from ..form_spec import DialogField
+from ..form_spec import DialogField, ListEditor
 from ..markup import escape
-from ..models import Book, Character, KnownSpell, Saga, Spell
-from ..rules import casting, dice, house_magic, library, realms, rituals
+from ..models import Book, Character, Covenant, KnownSpell, Saga, Spell
+from ..rules import (
+    casting,
+    dice,
+    general_spells,
+    house_magic,
+    library,
+    realms,
+    ritual_effects,
+    rituals,
+)
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
 from ..rules.warping import opened_to_arts
+from . import travel
 from .page import Page
 
 TITLE = "Cast a Ritual"
@@ -46,6 +59,10 @@ HELP_ID = "cast-ritual"
 #: Cast from: a Ritual the caster knows, or a Casting Tablet.
 KNOWN, TABLET = "known", "tablet"
 CAST_FROM = [("A spell they know", KNOWN), ("A Casting Tablet", TABLET)]
+
+#: The Aegis of the Hearth's own fields: the covenant it protects, and who
+#: else takes part, its natives besides the caster (DE p. 371).
+AEGIS_COVENANT, AEGIS_PARTICIPANTS = "aegis_covenant", "aegis_participants"
 
 
 # -- who casts what --
@@ -214,6 +231,52 @@ def _spell_fields(saga: Saga, who: list[Character], fills: Any) -> list[DialogFi
     return spell_fields
 
 
+def _aegis_covenants(saga: Saga) -> list[Covenant]:
+    """The covenants an Aegis may be cast on: those whoever sits here may
+    change."""
+    return [c for c in saga.covenants if seat.may_change(saga, c)]
+
+
+def _aegis_fields(saga: Saga, caster: Character) -> list[DialogField]:
+    """The covenant the Aegis of the Hearth protects and who else takes
+    part, shown only while the Ritual chosen is the Aegis."""
+
+    def aegis_shown(values: dict[str, Any]) -> bool:
+        return ritual_effects.is_aegis(_chosen(saga, values).spell)
+
+    name = travel.traveller_name(saga)
+    return [
+        DialogField(
+            AEGIS_COVENANT,
+            "Covenant",
+            "select",
+            caster.covenant_id,
+            options=[(escape(c.name), c.id) for c in _aegis_covenants(saga)],
+            hint="The covenant the Aegis protects, the caster's to start.",
+            show_if=aegis_shown,
+        ),
+        DialogField(
+            AEGIS_PARTICIPANTS,
+            "Who takes part",
+            "picker",
+            [],
+            display=lambda chosen: (
+                "; ".join(name(c) for c in chosen) or "(the caster alone)"
+            ),
+            items=ListEditor(
+                name,
+                travel.choose_traveller(
+                    saga, "Who Takes Part", picker="aegis_participants"
+                ),
+                "Who Takes Part",
+            ),
+            hint="Those who take part besides the caster: they and the caster "
+            "are the Aegis' natives until it is cast again (DE p. 371).",
+            show_if=aegis_shown,
+        ),
+    ]
+
+
 def _cast_from(saga: Saga, magus: Character) -> str:
     """Where a caster's Ritual comes from at first: one they know, if any."""
     return KNOWN if rituals_known(saga, magus) else TABLET
@@ -242,6 +305,7 @@ def fields(
             "cast_from": cast_from,
             "aura": aura,
             "aura_realm": realm,
+            AEGIS_COVENANT: magus.covenant_id,
         }
 
     def known_shown(values: dict[str, Any]) -> bool:
@@ -288,6 +352,7 @@ def fields(
             "calmly has no botch dice (DE p. 213).",
             show_if=known_shown,
         ),
+        *_aegis_fields(saga, caster),
         DialogField(
             "vis_from",
             "Vis from",
@@ -340,11 +405,9 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             "the level it was written at, set on the tablet in the library."
         )
     if spell.level is None:
-        return (
-            f"{name} is a General Ritual, cast at a level its caster knows it "
-            "at, and the level a magus knows a General spell at can't be set "
-            "yet."
-        )
+        return escape(general_spells.not_set_reason(spell.name))
+    if ritual_effects.is_aegis(spell) and (why := _aegis_problem(saga, values)):
+        return why
     if why := house_magic.cast_problem(magus, spell):
         return escape(why)
     if incompatible(magus, spell.technique, spell.form, tuple(spell.requisites)):
@@ -380,6 +443,16 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             )
             return f"{fixed}There are only {have} pawns of {art} vis to pay from."
     return None
+
+
+def _aegis_problem(saga: Saga, values: dict[str, Any]) -> str:
+    """Why the Aegis can't be cast on the covenant chosen; "" when it can."""
+    covenant = saga.covenant(values.get(AEGIS_COVENANT))
+    if covenant is None:
+        return "Choose the covenant the Aegis of the Hearth protects."
+    if not seat.may_change(saga, covenant):
+        return f"Only {escape(covenant.name)}'s storyguide may change its Aegis."
+    return escape(mobile_covenants.aegis_refused(saga, covenant))
 
 
 class _Terms(NamedTuple):
@@ -579,14 +652,41 @@ def cast(
             f"{cast_as} is cast: {done.total} against level {spell.level}; "
             f"{rolled}. {_sentence(tired)}, and {spent} vis spent."
         )
+    # What the Ritual did, for those the app keeps; what it changed has the
+    # line in its Diary too.
+    did = ritual_effects.Done()
+    if done.outcome.cast and not done.botched:
+        did = ritual_effects.apply(
+            ritual_effects.Cast(
+                magus,
+                spell,
+                ritual_effects.penetration(magus, spell, done.total, choice.known),
+                saga.covenant(values.get(AEGIS_COVENANT)),
+                _participants(saga, magus, values),
+                saga.current_year,
+                saga.current_season,
+            )
+        )
+        line += f" {did.text}" if did.text else ""
     diaries.write(
         saga.current_year,
         saga.current_season,
         f"{TITLE}: {spell.name}",
         line,
         characters=[magus],
+        covenants=list(did.covenants),
     )
     return notes(escape(line))
+
+
+def _participants(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
+    """Who takes part in an Aegis: the caster first, then each one chosen
+    who is still in the saga, once."""
+    found = [magus.id]
+    for character_id in values.get(AEGIS_PARTICIPANTS) or []:
+        if character_id not in found and saga.character(character_id) is not None:
+            found.append(character_id)
+    return found
 
 
 def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:

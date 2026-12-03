@@ -123,6 +123,7 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "guide-charter",
             "guide-mobile-covenant",
             "guide-guest-stay",
+            "guide-recast-aegis",
             "guide-store-find",
         ),
     ),
