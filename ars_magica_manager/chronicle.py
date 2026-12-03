@@ -1057,7 +1057,7 @@ def strike(
     words = typed_problem(VOID, {"reason": reason})
     if words:
         raise ValueError(words)
-    target = next((e for e in book.entries if e.number == number), None)
+    target = entry_at(book, number)
     if target is None or not may_strike(target):
         raise ValueError("There is no such roll.")
     if number in voided(book):
@@ -1070,6 +1070,32 @@ def strike(
 def voided(book: HasEntries) -> dict[int, str]:
     """The rolls struck, by number, with the reason."""
     return {e.body["strikes"]: e.body["reason"] for e in book.entries if e.kind == VOID}
+
+
+def entry_at(book: HasEntries, number: int) -> Entry | None:
+    """Entry `number` of `book`, if it has one."""
+    return next((e for e in book.entries if e.number == number), None)
+
+
+def unconfirmed(book: HasEntries) -> set[int]:
+    """The blows whose spell's effects still wait for the storyguide (the
+    house rule CONFIRM_SPELL_EFFECTS), by number: neither confirmed (or
+    turned down) nor struck, and their fight not begun again since."""
+    settled = {e.body["roll"] for e in book.entries if e.kind == SPELL_EFFECTS}
+    struck = voided(book)
+    waiting: dict[str, set[int]] = {}
+    for e in book.entries:
+        if e.kind == FIGHT_BEGUN:
+            # A restart: what waited from the fight's last run never lands.
+            waiting.pop(e.body["fight_id"], None)
+        elif (
+            e.kind == BLOW
+            and e.body.get("pending")
+            and e.number not in settled
+            and e.number not in struck
+        ):
+            waiting.setdefault(e.body["fight_id"], set()).add(e.number)
+    return {number for numbers in waiting.values() for number in numbers}
 
 
 # -- Confidence --
@@ -1109,7 +1135,7 @@ def why_not_spend(
     botch and isn't struck, up to the character's Confidence Score on any
     one roll, out of the points left; by one who may roll for the
     character and sees the roll's number."""
-    target = next((e for e in book.entries if e.number == number), None)
+    target = entry_at(book, number)
     if target is None or target.kind != ROLL:
         return "There is no such roll."
     if number in voided(book):
@@ -1297,7 +1323,7 @@ def request_rolls(
 
 
 def _request(book: HasEntries, number: int) -> Entry | None:
-    found = next((e for e in book.entries if e.number == number), None)
+    found = entry_at(book, number)
     return found if found is not None and found.kind == REQUEST else None
 
 
@@ -2116,6 +2142,19 @@ class BlowBody(TypedDict):
     #: the blow takes back what landed, here or in its "spell effects".
     effects: NotRequired[bool]
     applied: NotRequired[list[Landed]]
+    #: Those offered, for the storyguide to confirm from the Chronicle: on
+    #: whom (the combatant's id) and what each would do.
+    victim: NotRequired[str]
+    pending: NotRequired[list[PendingHarm]]
+
+
+class PendingHarm(TypedDict):
+    """One of a spell's effects waiting to land (spell_effects.Harm): the
+    wound ("" for none), the Fatigue levels and how it reads."""
+
+    wound: str
+    fatigue: int
+    text: str
 
 
 class Landed(TypedDict):
@@ -2164,6 +2203,8 @@ class TurnBody(TypedDict):
     effects: list[list[str]]
     target: NotRequired[str]
     battle: NotRequired[bool]
+    #: The +X of each damaging spell, by id: what the card fills in.
+    damage: NotRequired[dict[str, int]]
 
 
 # -- the kinds of entry --
@@ -2563,7 +2604,7 @@ KINDS: dict[str, Kind] = {
             strikable=True,
             strikes=lambda entry: bool(entry.body.get("effects")),
             for_whom=_no_one,
-            held_back=("applied",),
+            held_back=("applied", "victim", "pending"),
             body=BlowBody,
             account=_no_account,
             untyped="Names and the fight's own words, numbers and dice.",
@@ -2573,6 +2614,8 @@ KINDS: dict[str, Kind] = {
             lambda body: str(body["text"]),
             follows=lambda body: int(body["roll"]),
             tagged=True,
+            # Its blow's effects no longer wait: Confirm comes off it.
+            amends=_always,
             for_whom=_no_one,
             held_back=("applied",),
             body=SpellEffectsBody,

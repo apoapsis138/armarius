@@ -1,0 +1,1 @@
+**Spells from an action card.** A spell cast from a turn's action card fills in its Damage and lands its effects as Next Blow's does. With confirming on, they wait on the blow in the Chronicle until the storyguide clicks Confirm.

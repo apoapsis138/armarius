@@ -11,11 +11,10 @@ terminal's More menu and the desktop's buttons run the same code.
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Sequence
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, cast
 
 from . import (
-    catalog,
     chronicle,
     diaries,
     fight_posts,
@@ -1019,7 +1018,7 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
         rules.spells_of(saga, character),
         rules.device_effects(saga, character),
         battle=rules.in_battle(fight),
-        damage=lambda v: _spell_damage(saga, v),
+        damage=damage_fills(rules.spell_damages(saga, character)),
     )
 
 
@@ -1101,21 +1100,18 @@ def _magic_fields(
     ]
 
 
-def _spell_damage(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
-    """The Damage a choice of action or spell fills in: the +X of the
-    spell's own damage effect while casting one, else blank (a device's
-    damage is typed)."""
-    spell = (
-        catalog.find_spell(saga, str(values.get("spell") or ""))
-        if _is_casting(values)
-        else None
-    )
-    own = (
-        next((e for e in spell.effects if e.kind == spell_effects.DAMAGE), None)
-        if spell is not None
-        else None
-    )
-    return {"spell_damage": own.amount if own is not None else None}
+def damage_fills(
+    amounts: Mapping[str, int],
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """What a choice of action or spell fills in as the Damage: the +X of
+    the spell's own damage (`amounts`, by spell id) while casting one, else
+    blank (a device's damage is typed)."""
+
+    def fills(values: dict[str, Any]) -> dict[str, Any]:
+        spell = str(values.get("spell") or "") if _is_casting(values) else ""
+        return {"spell_damage": amounts.get(spell)}
+
+    return fills
 
 
 def _spell_fields(
@@ -1669,7 +1665,11 @@ def next_blow(
             # Effects of a blow the Chronicle refused post nowhere, lest
             # they be put to an earlier blow.
             roll = None if refused else fight_posts.last_blow(saga, fight)
-            return Then(_confirm_effects(saga, fight, played, told, roll, blind))
+            return Then(
+                _effects_form(
+                    saga, fight, played.victim, played.pending, told, roll, blind
+                )
+            )
         return told
 
     def apply(values: dict[str, Any]) -> Any:
@@ -1699,36 +1699,122 @@ def next_blow(
     )
 
 
-def _confirm_effects(
+#: What the Chronicle says of effects the storyguide turned all down.
+NO_EFFECTS = "No effects land."
+
+
+def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Command:
+    """The storyguide's say on blow `number`'s spell effects, from the
+    Chronicle: a blow cast from an action card, or one whose Spell Effects
+    form was closed unanswered."""
+    book.refresh()
+    why = _why_not_confirm(saga, book, number)
+    entry = chronicle.entry_at(book, number)
+    fight = _blow_fight(saga, entry)
+    if why is not None or entry is None or fight is None:
+        return Refuse("Spell Effects", why or GONE)
+    body = cast(chronicle.BlowBody, entry.body)
+    told = [escape(chronicle.line(entry, {}))]
+    blind = body.get("blind") is True
+    return _effects_form(
+        saga,
+        fight,
+        body.get("victim", ""),
+        fight_posts.pending(body),
+        told,
+        number,
+        blind,
+    )
+
+
+def waiting(saga: Saga, book: chronicle.Chronicle) -> set[int]:
+    """The blows in `book` whose spell's effects the storyguide may still
+    confirm: none confirmed or struck, their fight still in the saga, in
+    the same run and at this Session Under way, their target still in it."""
+    return {
+        number
+        for number in chronicle.unconfirmed(book)
+        if _why_not_confirm(saga, book, number) is None
+    }
+
+
+#: Why a blow's effects can't be confirmed any more.
+GONE = "That blow's effects aren't waiting any more."
+STRUCK = "The blow was struck: its effects don't land."
+
+
+def _blow_fight(saga: Saga, entry: chronicle.Entry | None) -> Fight | None:
+    """The fight blow `entry` was struck in, while it is in the saga."""
+    if entry is None or entry.kind != chronicle.BLOW:
+        return None
+    return next((f for f in saga.fights if f.id == entry.body["fight_id"]), None)
+
+
+def _why_not_confirm(saga: Saga, book: chronicle.Chronicle, number: int) -> str | None:
+    """Why blow `number`'s effects can't be confirmed now, or None when
+    they can."""
+    if number in chronicle.voided(book):
+        return STRUCK
+    if number not in chronicle.unconfirmed(book):
+        return GONE
+    entry = chronicle.entry_at(book, number)
+    fight = _blow_fight(saga, entry)
+    if entry is None or fight is None:
+        return "That fight isn't in the saga."
+    if not fight.round:
+        return "That fight has been restarted since."
+    session = fight_posts.session_of(saga, fight)
+    if session is None or chronicle.path_of(saga, session) != book.path:
+        return "That blow's Session isn't Under way."
+    if rules.fighter_of(saga, fight, entry.body.get("victim", "")) is None:
+        return "That blow's target has left the fight."
+    return None
+
+
+def _effects_form(
     saga: Saga,
     fight: Fight,
-    played: rules.Played,
+    victim_id: str,
+    pending: Sequence[spell_effects.Harm],
     told: list[str],
     roll: int | None,
     blind: bool,
 ) -> Form:
-    """The storyguide's say on a spell's effects (the house rule
-    CONFIRM_SPELL_EFFECTS): each ticked, the blow's notes above them; the
-    ticked ones land, and post against blow `roll` (None: nowhere), unless
-    it was struck meanwhile. Landing may end the fight."""
-    victim = rules.fighter_of(saga, fight, played.victim)
+    """The storyguide's say on a spell's effects on `victim_id` (the house
+    rule CONFIRM_SPELL_EFFECTS): each ticked, the blow's notes above them;
+    the ticked ones land, and post against blow `roll` (None: nowhere),
+    unless it was struck meanwhile. Landing may end the fight."""
+    victim = rules.fighter_of(saga, fight, victim_id)
     name = victim.name if victim is not None else ""
-    labels = [f"{name} {harm.text}".strip() for harm in played.pending]
+    labels = [f"{name} {harm.text}".strip() for harm in pending]
 
     def apply(values: dict[str, Any]) -> list[str]:
-        session = fight_posts.session_of(saga, fight)
-        if roll is not None and session is not None:
+        if roll is not None:
+            # Checked again: another form, a Strike or a restart may have
+            # settled the blow since this one opened.
+            session = fight_posts.session_of(saga, fight)
+            if session is None:
+                return notes("That blow's Session isn't Under way.")
             book = chronicle.read(saga, session)
             book.refresh()
-            if roll in chronicle.voided(book):
-                return notes("The blow was struck: its effects don't land.")
+            why = _why_not_confirm(saga, book, roll)
+            if why is not None:
+                return notes(escape(why))
         chosen = [
             (harm, label)
-            for i, (harm, label) in enumerate(zip(played.pending, labels, strict=True))
+            for i, (harm, label) in enumerate(zip(pending, labels, strict=True))
             if values.get(f"effect_{i}")
         ]
         if not chosen or victim is None:
-            return notes("No effects land.")
+            # Said in the Chronicle too, so they aren't offered again.
+            turned_down = (
+                fight_posts.post_effects(
+                    saga, fight, roll, victim_id, [], NO_EFFECTS, blind=blind
+                )
+                if roll is not None
+                else None
+            )
+            return notes(NO_EFFECTS, *([escape(turned_down)] if turned_down else []))
         applied = [spell_effects.apply(harm, victim.bearer()) for harm, _ in chosen]
         text = "; ".join(label for _, label in chosen) + "."
         was_over = bool(fight.over)
@@ -1736,7 +1822,7 @@ def _confirm_effects(
         ends = bool(fight.over) and not was_over
         refused = (
             fight_posts.post_effects(
-                saga, fight, roll, played, applied, text, blind=blind, ends=ends
+                saga, fight, roll, victim_id, applied, text, blind=blind, ends=ends
             )
             if roll is not None
             else None
