@@ -202,8 +202,14 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
         covenant.diary = [
             e for e in covenant.diary if viewing.diary_readable(view, e, viewer)
         ]
-        # An invitation into its Aegis of someone they don't know of goes;
-        # a giver they don't know of is blanked.
+        # A participant in its Aegis they don't know of goes, as does an
+        # invitation of someone they don't know of; a giver they don't know
+        # of is blanked.
+        covenant.aegis_participant_ids = [
+            p
+            for p in covenant.aegis_participant_ids
+            if knows_character(view, viewer, p)
+        ]
         covenant.aegis_invited = [
             replace(i, giver_id="")
             if i.giver_id and not knows_character(view, viewer, i.giver_id)

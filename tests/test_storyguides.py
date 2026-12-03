@@ -54,6 +54,7 @@ def _troupe() -> tuple[Saga, Player, Player]:
         saga.character("spy"),
         saga.character("leak-invited"),
         saga.character("leak-giver"),
+        saga.character("leak-participant"),
     ):
         assert record is not None
         record.storyguide_id = bruno.id

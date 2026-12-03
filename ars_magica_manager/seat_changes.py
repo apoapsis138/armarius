@@ -180,6 +180,13 @@ def _with_hidden(
                 if not _diary_line_readable(saga, line, reader)
             ]
             record["diary"] = [*record.get("diary", []), *hidden_lines]
+            # Participants first: a hidden giver comes back only while they
+            # still took part.
+            record["aegis_participant_ids"] = _participants_with_hidden(
+                record,
+                host_full.get("aegis_participant_ids", []),
+                lambda found: knows_character(saga, reader, found),
+            )
             record["aegis_invited"] = _invited_with_hidden(
                 record,
                 host_full.get("aegis_invited", []),
@@ -276,6 +283,17 @@ def _check_handout(
         why = handout_access.why_not_more(saga, player.id)
     if why is not None:
         raise ChangeRefused(why)
+
+
+def _participants_with_hidden(
+    covenant: Record, host: list[str], knows: Callable[[str], bool]
+) -> list[str]:
+    """A covenant's Aegis participants as the Player left them, with those
+    they don't know of put back. An Aegis they ended gets none back."""
+    visible: list[str] = covenant.get("aegis_participant_ids") or []
+    if not covenant.get("aegis_of_the_hearth"):
+        return visible
+    return [*visible, *(p for p in host if not knows(p) and p not in visible)]
 
 
 def _invited_with_hidden(

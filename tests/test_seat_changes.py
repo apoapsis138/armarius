@@ -79,6 +79,19 @@ def test_a_covenant_change_keeps_the_aegis_invitations_it_never_saw():
     )
 
 
+def test_a_covenant_change_keeps_the_aegis_participants_it_never_saw():
+    saga, anna = _saga()
+    anna.covenant_rights = True
+    covenant = saga.covenants[0]
+    covenant.aegis_of_the_hearth = 20
+    host = list(covenant.aegis_participant_ids)
+    before = _seen(saga, anna, "covenants", covenant.id)
+    assert "leak-participant" not in before["aegis_participant_ids"]
+    after = {**before, "name": "Keep Renamed"}
+    done = apply_change(saga, anna, "covenants", covenant.id, before, after)
+    assert sorted(done.saga.covenants[0].aegis_participant_ids) == sorted(host)
+
+
 def test_ending_the_aegis_from_a_seat_brings_back_no_hidden_invitation():
     saga, anna = _saga()
     anna.covenant_rights = True
@@ -93,6 +106,7 @@ def test_ending_the_aegis_from_a_seat_brings_back_no_hidden_invitation():
     }
     done = apply_change(saga, anna, "covenants", covenant.id, before, after)
     assert done.saga.covenants[0].aegis_invited == []
+    assert done.saga.covenants[0].aegis_participant_ids == []
 
 
 def test_a_hidden_giver_who_no_longer_takes_part_is_not_brought_back():
@@ -101,11 +115,25 @@ def test_a_hidden_giver_who_no_longer_takes_part_is_not_brought_back():
     _aegis_up(saga)
     covenant = saga.covenants[0]
     known = saga.characters[0].id
+    # The seat's copy of the giver's token was taken before they stopped
+    # taking part at the host.
     before = _seen(saga, anna, "covenants", covenant.id)
-    after = {**before, "aegis_participant_ids": [known]}
+    covenant.aegis_participant_ids = []
+    after = {**before, "name": "Keep Renamed"}
     done = apply_change(saga, anna, "covenants", covenant.id, before, after)
     mine = [i for i in done.saga.covenants[0].aegis_invited if i.character_id == known]
     assert [i.giver_id for i in mine] == [""]
+
+
+def test_a_seat_cant_drop_a_participant_it_never_saw():
+    saga, anna = _saga()
+    anna.covenant_rights = True
+    _aegis_up(saga)
+    covenant = saga.covenants[0]
+    before = _seen(saga, anna, "covenants", covenant.id)
+    after = {**before, "aegis_participant_ids": []}
+    done = apply_change(saga, anna, "covenants", covenant.id, before, after)
+    assert done.saga.covenants[0].aegis_participant_ids == ["leak-giver"]
 
 
 def test_secrets_sent_by_a_player_are_ignored():
