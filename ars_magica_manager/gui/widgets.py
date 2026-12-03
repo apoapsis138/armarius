@@ -37,6 +37,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QResizeEvent,
+    QShowEvent,
     QStandardItem,
     QStandardItemModel,
 )
@@ -1104,6 +1105,10 @@ class Codex(QSplitter):
         self.pages.setMinimumWidth(self.CHAPTER_LEAST)
         #: Chapters not drawn yet, by row: built when first turned to.
         self._later: dict[int, Callable[[], QWidget]] = {}
+        #: Turning only moves the place, building nothing, until the page
+        #: knows the chapter it opens at (settle): a page reopened at its
+        #: Diary never builds its first chapter on the way.
+        self._held = True
         self.rail.currentRowChanged.connect(self._turn_to)
         self.rail.currentRowChanged.connect(self._turned)
         self.setHandleWidth(1)
@@ -1132,8 +1137,8 @@ class Codex(QSplitter):
         """Add a chapter, with its `icon` (a concept, artwork.ICON_NAMES,
         or an icon drawn already, as a worksheet step's state); the first
         one added is shown. A chapter given as a function that builds it
-        is built only when first turned to, for one too big to draw
-        every time its page opens. `part` is the chapter's id where only
+        is built only when first on show (settle, chapter), so a page
+        opening draws one chapter, not all of them. `part` is the chapter's id where only
         the storyguide may read it (viewing.STORYGUIDE_ONLY): left out
         for anyone else."""
         if part and not viewing.reads(part=part):
@@ -1224,19 +1229,45 @@ class Codex(QSplitter):
         self.fit_rail()
 
     def chapter(self, row: int) -> QWidget:
-        """The chapter at `row`, built if it was not yet."""
-        build = self._later.pop(row, None)
+        """The chapter at `row`, built if it was not yet: once, unless its
+        builder fails, when it is tried again next time. Built where the
+        page stood, it is on show if the page was."""
+        build = self._later.get(row)
         page = self.pages.widget(row)
         assert page is not None
         if build is None:
             return page
         built = build()
+        del self._later[row]
+        on_show = self.pages.currentWidget() is page
         self.pages.insertWidget(row, built)
         self.pages.removeWidget(page)
+        if on_show:
+            self.pages.setCurrentWidget(built)
         page.deleteLater()
         return built
 
+    def settle(self) -> None:
+        """Build the chapter on show, now that the page has the one it
+        opens at; from now on a chapter is built when turned to. Opening a
+        chapter or showing the page settles it too."""
+        if not self._held:
+            return
+        self._held = False
+        row = self.rail.currentRow()
+        if row >= 0:
+            self.chapter(row)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        self.settle()
+        super().showEvent(event)
+
     def _turn_to(self, row: int) -> None:
+        if self._held:
+            # Only the place: the chapter is built when the page settles.
+            self.pages.setCurrentIndex(row)
+            return
+
         def turn() -> QWidget | None:
             page = self.chapter(row) if row >= 0 else None
             self.pages.setCurrentIndex(row)
@@ -1283,7 +1314,10 @@ class Codex(QSplitter):
         return False
 
     def open_chapter(self, name: str) -> None:
+        """Turn to `name`; on a page not yet settled, it is the chapter the
+        page opens at, built now (settle)."""
         self.rail.setCurrentRow(self.chapters().index(name))
+        self.settle()
 
     def inspect(
         self,

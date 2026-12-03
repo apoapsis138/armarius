@@ -138,6 +138,7 @@ def test_the_window_shows_the_first_characters_sheet_with_every_chapter(app):
 
 def test_the_arts_tables_show_each_arts_score_and_experience(app):
     sheet = _sheet()
+    sheet.open_chapter("Hermetic Magic")
     techniques = sheet.technique_view.model()
     assert techniques.index(0, 0).data() == "Creo"
     assert techniques.index(0, 1).data() == "10"
@@ -147,6 +148,7 @@ def test_the_arts_tables_show_each_arts_score_and_experience(app):
 
 def test_choosing_an_art_shows_it_in_the_inspector(app):
     sheet = _sheet()
+    sheet.open_chapter("Hermetic Magic")
     view = sheet.technique_view
     view.setCurrentIndex(view.model().index(0, 0))
     assert sheet.inspector.title.text() == "Creo"
@@ -164,6 +166,7 @@ def test_the_dials_wind_up_to_the_points_toward_the_next_score(app):
 
 def test_choosing_a_casting_score_shows_its_terms_in_the_inspector(app):
     sheet = _sheet()
+    sheet.open_chapter("Hermetic Magic")
     view = sheet.casting_view
     view.clicked.emit(view.model().index(0, 5))  # Creo Ignem
     assert sheet.inspector.title.text() == "Creo Ignem"
@@ -176,6 +179,7 @@ def test_a_deficient_arts_casting_scores_carry_the_half_mark_and_note(app):
         VirtueFlawInstance("vf_deficient_technique", params={"technique": "Perdo"})
     )
     sheet = _sheet(saga)
+    sheet.open_chapter("Hermetic Magic")
     model = sheet.casting_view.model()
     perdo, creo = TECHNIQUES.index("Perdo"), TECHNIQUES.index("Creo")
     assert all(model.index(perdo, column).data().endswith("½") for column in range(10))
@@ -185,6 +189,7 @@ def test_a_deficient_arts_casting_scores_carry_the_half_mark_and_note(app):
 
 def test_the_spell_filter_hides_spells_whose_names_dont_match(app):
     sheet = _sheet()
+    sheet.open_chapter("Hermetic Magic")
     assert sheet.spell_view.model().rowCount() == 1
     sheet.spell_bar.search.setText("abysmal")
     assert sheet.spell_view.model().rowCount() == 1
@@ -240,7 +245,9 @@ def test_the_pages_are_set_with_printers_ornaments(app):
     headpiece = window.findChild(Headpiece)
     assert headpiece is not None and headpiece.p is PALETTES[0]
     # Each heading's rule opens with a hedera leaf and each chapter ends
-    # with a tailpiece.
+    # with a tailpiece (every chapter opened, so built).
+    for name in sheet.chapters():
+        sheet.open_chapter(name)
     assert sheet.findChildren(FleuronRule)
     assert len(sheet.findChildren(Tailpiece)) >= len(sheet.chapters()) - 1
     window.resize(1400, 900)
@@ -749,6 +756,7 @@ def test_the_diary_opens_with_a_calendar_of_the_characters_seasons(app):
     saga = _sample_saga_with_covenant()
     saga.characters[0].diary.append(DiaryEntry(1219, "Autumn", "", "", "Practice"))
     sheet = _sheet(saga)
+    sheet.open_chapter("Diary")
     model = sheet.calendar.view.model()
     assert model.headerData(1, Qt.Orientation.Vertical) == "1219"
     assert model.index(1, 2).data(SEASON).kind == "Study"

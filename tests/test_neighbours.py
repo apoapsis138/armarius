@@ -163,6 +163,8 @@ def test_the_desktop_lists_neighbours_and_opens_one():
         "Diary",
         "Secrets",
     ]
+    page.codex.open_chapter("Overview")
+    page.codex.open_chapter("Secrets")
     words = [label.text() for label in page.findChildren(QLabel)]
     assert any("Archbishop of Cologne" in w for w in words)
     assert any("owes the Archbishop" in w for w in words)
@@ -587,10 +589,13 @@ def test_a_threat_on_a_track_moves_with_its_position():
 
 
 def _table_headed(page, column: str):
-    """The page's table whose first column is titled `column`."""
+    """The page's table whose first column is titled `column`, in any
+    chapter (each opened, so built)."""
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QTableView
 
+    for name in page.codex.chapters():
+        page.codex.open_chapter(name)
     for table in page.findChildren(QTableView):
         if table.model().headerData(0, Qt.Orientation.Horizontal) == column:
             return table

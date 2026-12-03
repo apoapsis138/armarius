@@ -39,6 +39,7 @@ def _crown_page(saga: Saga) -> tuple[MainWindow, NeighbourPage]:
     window.open_neighbour("crown")
     page = window.page()
     assert isinstance(page, NeighbourPage)
+    page.codex.open_chapter("Manage")  # More's actions
     return window, page
 
 

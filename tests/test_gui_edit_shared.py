@@ -152,6 +152,8 @@ def test_a_creature_and_a_neighbour_open_their_steps_as_windows(app):
         show()
         page = window.page()
         assert page is not None
+        if name == "neighbour":
+            page.codex.open_chapter("Diary")  # type: ignore[attr-defined]
         asked = answering(window, None)
         section_buttons(page, "Diary" if name == "neighbour" else "Abilities")[
             "Add"

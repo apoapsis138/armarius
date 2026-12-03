@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
+from functools import partial
 from typing import Any
 
 from PySide6.QtCore import QModelIndex, QSize, QSortFilterProxyModel, Qt
@@ -790,6 +791,7 @@ class CharacterSheet(QWidget):
             "Diary": self._diary,
             "Secrets": lambda: secrets_chapter(saga, character, palette, run),
         }
+        # Each chapter is built when first on show (Codex.add).
         for name, concept in CHAPTERS:
             if name in _left_out(saga, character):
                 continue
@@ -798,20 +800,23 @@ class CharacterSheet(QWidget):
             if name == "Secrets":
                 if secret_forms.shown(character):
                     self.codex.add(
-                        secret_forms.tab_title(character), concept, builders[name]()
+                        secret_forms.tab_title(character), concept, builders[name]
                     )
                 continue
-            self.codex.add(name, concept, builders[name]())
+            self.codex.add(name, concept, builders[name])
             if name == "Hermetic Magic" or (
                 name == "Virtues & Flaws" and character.type != "magus"
             ):
                 for tradition in traditions.of(character):
-                    self.codex.add(tradition.title, "magic", self._tradition(tradition))
+                    self.codex.add(
+                        tradition.title, "magic", partial(self._tradition, tradition)
+                    )
         if controls is not None:
+            manage = controls
             self.codex.add(
                 "Manage",
                 "manage",
-                controls.chapter(
+                lambda: manage.chapter(
                     palette,
                     display=[self.header.switch(palette)],
                 ),

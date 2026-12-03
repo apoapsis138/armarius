@@ -114,6 +114,7 @@ def test_an_initiations_virtue_asks_for_what_it_names(app):
         "Affinity with (Art)  [Minor Virtue, Hermetic]",
         {"art": "ignem"},
     )
+    window.page().codex.open_chapter("Planning")  # type: ignore[attr-defined]
     section_buttons(window.page(), "This Season")["Plan"].click()
     assert [type(d) for d in asked] == [FieldsDialog, ChooseDialog, FieldsDialog]
     plan = storage.load_saga(saga.id).season_plans[0]
@@ -142,5 +143,6 @@ def test_cancelling_a_pick_keeps_the_value_and_clear_blanks_it(app):
         {"activity": "undergo_initiation", "mystery_virtue": check},
         None,
     )
+    window.page().codex.open_chapter("Planning")  # type: ignore[attr-defined]
     section_buttons(window.page(), "This Season")["Plan"].click()
     assert seen == {"after cancel": None, "after clear": None}

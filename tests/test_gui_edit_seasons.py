@@ -45,6 +45,7 @@ def _plans() -> list:
 def test_planning_and_clearing_a_characters_season(app):
     window = _window()
     window.show_character("char1")
+    window.page().codex.open_chapter("Planning")  # type: ignore[attr-defined]
     controls = section_buttons(window.page(), "This Season")
     # The supplements' season-long work is in A Season's Work below.
     assert list(controls) == [

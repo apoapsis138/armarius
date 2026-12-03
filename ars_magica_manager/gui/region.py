@@ -8,6 +8,7 @@ its buttons run forms/neighbour.py."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
@@ -159,10 +160,11 @@ class NeighbourPage(QWidget):
         kind = neighbours.kind_of(neighbour)
         # Every neighbour opens on its Overview, which holds what its kind
         # works out; its kind's chapters hold their lists.
+        # Each chapter is built when first on show (Codex.add).
         self.codex.add(
             "Overview",
             "key",
-            overview_chapter(
+            lambda: overview_chapter(
                 saga,
                 neighbour,
                 kind.overview(saga, neighbour),
@@ -181,16 +183,20 @@ class NeighbourPage(QWidget):
         # drawn.
         if kind.tab is not None and kind.tab.parts():
             self.codex.add(
-                kind.tab.title, kind.tab.icon or kind.key, self.kinds.chapter(kind.tab)
+                kind.tab.title,
+                kind.tab.icon or kind.key,
+                partial(self.kinds.chapter, kind.tab),
             )
         shown = [
             m for m in kind.more if m.shows(neighbour) and viewing.reads(part=m.tab_id)
         ]
         for more in (m for m in shown if not m.after_standing):
-            self.codex.add(more.title, more.icon or kind.key, self.kinds.chapter(more))
+            self.codex.add(
+                more.title, more.icon or kind.key, partial(self.kinds.chapter, more)
+            )
         standing = neighbours.standing_title(kind)
         if standing is not None:
-            self.codex.add(standing, "region", self._standing())
+            self.codex.add(standing, "region", self._standing)
         if stories.is_story(neighbour):
             viewer = viewing.current()
             found = tied_lines.of(saga, neighbour, viewer)
@@ -198,18 +204,20 @@ class NeighbourPage(QWidget):
                 self.codex.add(
                     tied_lines.TITLE,
                     "secrets",
-                    tied_lines_chapter(saga, found, viewer, p, run),
+                    partial(tied_lines_chapter, saga, found, viewer, p, run),
                 )
         for more in (m for m in shown if m.after_standing):
-            self.codex.add(more.title, more.icon or kind.key, self.kinds.chapter(more))
+            self.codex.add(
+                more.title, more.icon or kind.key, partial(self.kinds.chapter, more)
+            )
         if secret_forms.shown(neighbour):
             self.codex.add(
                 secret_forms.tab_title(neighbour),
                 "secrets",
-                secrets_chapter(saga, neighbour, p, run),
+                partial(secrets_chapter, saga, neighbour, p, run),
             )
         if controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(p))
+            self.codex.add("Manage", "manage", partial(controls.chapter, p))
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:
