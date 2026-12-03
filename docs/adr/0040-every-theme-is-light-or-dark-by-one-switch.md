@@ -27,7 +27,8 @@ paints the same in either.
   from before the switch opens in the saved palette's own brightness, so
   nothing looks different after an update.
 - Until a House's other half is drawn, its own palette stands for both;
-  a guard test lists such Houses and the list only shrinks.
+  a guard test lists such Houses and the list only shrinks. (Every House
+  now has both halves, so that list, and the fallback, are gone.)
 - A sheet on the theme's paper prints in the app's brightness, passed in
   by the desktop; on plain white it prints in the theme's light palette.
 - A House's heading and accent stay at least 30 apart in CIE L* in a new

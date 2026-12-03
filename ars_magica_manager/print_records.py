@@ -900,12 +900,8 @@ def theme_for(saga: Saga | None, record: Any, choice: str) -> str:
 def printed_palette(theme: str, textured: bool, dark: bool) -> Palette:
     """The colours a sheet in `theme` is printed in: on the theme's paper,
     the theme in brightness `dark` (the app's); on plain white always its
-    light palette, so no pale ink is put on white (Scriptorum's for a
-    House whose light half isn't drawn yet)."""
-    if textured:
-        return in_brightness(theme, dark)
-    light = in_brightness(theme, False)
-    return SCRIPTORUM if light.dark else light
+    light palette, so no pale ink is put on white."""
+    return in_brightness(theme, dark and textured)
 
 
 def file_stem(name: str) -> str:

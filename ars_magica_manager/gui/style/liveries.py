@@ -82,15 +82,13 @@ class Theme:
 
     @property
     def palettes(self) -> tuple[Palette, ...]:
-        """Every palette it can be drawn in, each once: light and dark, In
-        Play and In Creation (a House not yet paired has two)."""
-        drawn: list[Palette] = []
-        for dark in (False, True):
-            for drafting in (False, True):
-                p = self.palette_for(dark, drafting)
-                if all(p is not seen for seen in drawn):
-                    drawn.append(p)
-        return tuple(drawn)
+        """Every palette it can be drawn in: light and dark, each In Play
+        and In Creation."""
+        return tuple(
+            self.palette_for(dark, drafting)
+            for dark in (False, True)
+            for drafting in (False, True)
+        )
 
     @property
     def palette(self) -> Palette:
@@ -129,19 +127,19 @@ THEMES: tuple[Theme, ...] = (
         BONISAGUS.name,
         TRUE_LINEAGES,
         families.Bonisagus(house_mark("bonisagus")),
-        "Clean vellum, lapis ink and the crossed keys",
+        "Clean vellum or Durenmar's library by night, the crossed keys",
     ),
     Theme(
         GUERNICUS.name,
         TRUE_LINEAGES,
         families.Guernicus(house_mark("guernicus")),
-        "Veined marble, indigo and the bronze scales",
+        "Veined marble or a court by lamplight, indigo and bronze scales",
     ),
     Theme(
         MERCERE.name,
         TRUE_LINEAGES,
         families.Mercere(house_mark("mercere")),
-        "Folded letters, the cap, coin and triangle",
+        "Folded letters by day or a waystation by night, cap and coin",
     ),
     Theme(
         TREMERE.name,
@@ -153,7 +151,7 @@ THEMES: tuple[Theme, ...] = (
         BJORNAER.name,
         MYSTERY_CULTS,
         families.Bjornaer(house_mark("bjornaer")),
-        "A stitched hide, fur and feathers, pine and the cone",
+        "A stitched hide or a bear's pelt by night, pine and the cone",
     ),
     Theme(
         CRIAMON.name,
@@ -177,31 +175,31 @@ THEMES: tuple[Theme, ...] = (
         EX_MISCELLANEA.name,
         SOCIETATES,
         families.ExMiscellanea(house_mark("ex_miscellanea")),
-        "Patchwork pages in mist, the crooked staff, motley pennants",
+        "Patchwork pages in the lake's mist or its dusk, the crooked staff",
     ),
     Theme(
         FLAMBEAU.name,
         SOCIETATES,
         families.Flambeau(house_mark("flambeau")),
-        "Embers and scorch, flame and crimson, the hourglass",
+        "Embers by night, scorched parchment by day, the hourglass",
     ),
     Theme(
         JERBITON.name,
         SOCIETATES,
         families.Jerbiton(house_mark("jerbiton")),
-        "Cream vellum and a tapestry's weave, purple and teal",
+        "Cream vellum or porphyry by candle, a tapestry, purple and teal",
     ),
     Theme(
         TYTALUS.name,
         SOCIETATES,
         families.Tytalus(house_mark("tytalus")),
-        "Storm and sea mist, the spira, violet set against green",
+        "Storm or its clearing, the spira, violet set against green",
     ),
     Theme(
         DIEDNE.name,
         RENOUNCED,
         families.Diedne(DRAWN / "diedne.svg"),
-        "A palimpsest by a covered lamp, ash and oak-gall",
+        "A palimpsest by a covered lamp or daylight, ash and oak-gall",
     ),
 )
 

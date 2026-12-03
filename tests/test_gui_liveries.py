@@ -50,14 +50,6 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
     return [(t, p) for t in liveries.THEMES for p in t.palettes]
 
 
-#: The Houses whose other brightness is not drawn yet: their own palette
-#: stands for both. Each House's new half takes it off this list.
-NOT_YET_PAIRED = {
-    "Flambeau",
-    "Tytalus",
-    "Diedne",
-}
-
 #: The Houses whose heading and accent were drawn closer than LIGHTNESS_APART
 #: before the rule, in their own mood's palette, which is kept as it is.
 CLOSER_IN_OWN_MOOD = {"Bonisagus", "Mercere", "Bjornaer", "Criamon"}
@@ -73,20 +65,14 @@ def _l_star(colour: str) -> float:
 
 
 def test_every_theme_has_a_light_and_a_dark_palette_each_with_its_twin() -> None:
-    paired = set()
     for theme in liveries.THEMES:
         for dark in (False, True):
             p = theme.palette_for(dark)
             twin = theme.palette_for(dark, in_creation=True)
             assert twin.ruled and not p.ruled and twin.dark == p.dark, theme.name
             assert liveries.of_palette(p) is liveries.of_palette(twin) is theme
-        if theme.palette_for(False) is not theme.palette_for(True):
-            assert not theme.palette_for(False).dark, theme.name
-            assert theme.palette_for(True).dark, theme.name
-            paired.add(theme.name)
-    assert "Scriptorum" in paired
-    names = {theme.name for theme in liveries.THEMES}
-    assert names - paired == NOT_YET_PAIRED
+        assert not theme.palette_for(False).dark, theme.name
+        assert theme.palette_for(True).dark, theme.name
 
 
 def test_a_houses_heading_and_accent_stand_apart_in_lightness() -> None:
@@ -108,8 +94,6 @@ def test_a_houses_other_half_swaps_which_of_its_colours_is_lighter() -> None:
     the other."""
     for theme in liveries.THEMES[1:]:
         light, dark = theme.palette_for(False), theme.palette_for(True)
-        if light is dark:
-            continue
         for key in ("heading", "accent"):
             assert _hue_gap(light[key], dark[key]) < 0.05, (theme.name, key)
         lighter = [_l_star(p["heading"]) > _l_star(p["accent"]) for p in (light, dark)]
@@ -137,9 +121,9 @@ def test_a_light_houses_texture_still_shows_by_night() -> None:
     are drawn so that its dark half shows them at least half as plainly."""
     faint = []
     for theme in liveries.THEMES[1:]:
-        light, dark = theme.palette_for(False), theme.palette_for(True)
-        if light is dark or theme.own_dark:
+        if theme.own_dark:
             continue
+        light, dark = theme.palette_for(False), theme.palette_for(True)
         by_day, by_night = (_texture_shown(theme.look, p) for p in (light, dark))
         if by_night < by_day * 0.5:
             faint.append(f"{theme.name}: {by_night:.2f} of {by_day:.2f}")
@@ -151,10 +135,7 @@ def test_a_houses_other_half_shows_its_selection_on_every_ground() -> None:
     a panel in a House's new half, not only by hue."""
     close = []
     for theme in liveries.THEMES[1:]:
-        light, dark = theme.palette_for(False), theme.palette_for(True)
-        if light is dark:
-            continue
-        other = dark if theme.own_dark is False else light
+        other = theme.palette_for(not theme.own_dark)
         for ground in ("background", "surface", "panel"):
             ratio = pal.contrast(other["selection"], other[ground])
             if ratio < 1.03:
@@ -183,7 +164,11 @@ def test_text_stands_out_on_every_themes_paper() -> None:
 
 
 #: The Houses whose light half is drawn from their dark mood.
-DRAWN_BY_DAY = ("Tremere", "Criamon", "Merinita", "Verditius")
+DRAWN_BY_DAY = [theme.name for theme in liveries.THEMES if theme.own_dark]
+
+#: Houses whose texture is dark on the dark page too: Flambeau's scorch,
+#: with its glow under it.
+DARK_BY_NIGHT = {"Flambeau"}
 
 
 @pytest.mark.parametrize("house", DRAWN_BY_DAY)
@@ -235,14 +220,101 @@ def _marks(theme: liveries.Theme, p: pal.Palette) -> tuple[int, int]:
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("house", DRAWN_BY_DAY)
 def test_a_dark_houses_texture_shows_on_its_light_page_in_shade(house: str) -> None:
-    """Flagstones, loops, leaves and dents are pale marks on the dark page
-    and dark ones on the light page, so the texture shows in either."""
+    """Flagstones, loops, leaves, dents, rain, scorch and scraped script are
+    pale marks on the dark page and dark ones on the light page, so the
+    texture shows in either. Flambeau's scorch is dark on both: by night
+    it glows under it."""
     theme = liveries.named(house)
     assert theme is not None
     darker, lighter = _marks(theme, theme.palette_for(False))
     assert darker > 100 and lighter == 0, (darker, lighter)
     darker, lighter = _marks(theme, theme.palette_for(True))
-    assert lighter > 100 and darker == 0, (darker, lighter)
+    assert lighter > 100, (darker, lighter)
+    assert darker == 0 or house in DARK_BY_NIGHT, (darker, lighter)
+
+
+def _edges(
+    look: families.Look, p: pal.Palette, width: int = 480, height: int = 320
+) -> QImage:
+    """`p`'s plain page painted with only `look`'s shade toward its edges."""
+    image = QImage(width, height, QImage.Format.Format_RGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    look.paint_edges(painter, QRectF(0, 0, width, height), p)
+    painter.end()
+    return image
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_by_day_is_charred_at_its_edges_and_clean_inside() -> None:
+    """The pale parchment has been near the fire: along every edge it is
+    charred dark, browning inward, while the middle, where text sits, is
+    as any page's. By night the edges shade as any House's do."""
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    light = flambeau.palette_for(False)
+    image = _edges(flambeau.look, light)
+    plain = _edges(families.Look(), light)
+    middle = image.pixelColor(240, 160).name()
+    assert pal.contrast(middle, plain.pixelColor(240, 160).name()) < 1.02
+    for x, y in ((240, 1), (240, 318), (1, 160), (478, 160)):
+        edge = image.pixelColor(x, y).name()
+        assert pal.contrast(edge, light["background"]) >= 2.0, (x, y, edge)
+        assert pal.luminance(edge) < pal.luminance(plain.pixelColor(x, y).name())
+    # The char is gone 10 px in, above the top bar's crumbs and a dialog's
+    # title, all the way round.
+    w, h = image.width(), image.height()
+    inside = [(x, y) for x in range(10, w - 10) for y in (10, h - 11)]
+    inside += [(x, y) for y in range(10, h - 10) for x in (10, w - 11)]
+    for x, y in inside:
+        here, bare = image.pixelColor(x, y).name(), plain.pixelColor(x, y).name()
+        assert pal.contrast(here, bare) < 1.03, (x, y)
+    dark = flambeau.palette_for(True)
+    assert _edges(flambeau.look, dark) == _edges(families.Look(), dark)
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_by_days_charred_edges_stay_put_as_the_page_grows() -> None:
+    """A burn is where it was when the window is made larger: the top and
+    left edges keep their char, so a resize does not shuffle it."""
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    light = flambeau.palette_for(False)
+
+    def char(width: int, height: int) -> list[int]:
+        """How much darker the char makes the top and left edges than a
+        page with only the shade every House has (which grows with it)."""
+        burnt = _edges(flambeau.look, light, width, height)
+        plain = _edges(families.Look(), light, width, height)
+        spots = [(x, 3) for x in range(0, 400, 3)] + [(3, y) for y in range(0, 240, 3)]
+        return [
+            plain.pixelColor(x, y).lightness() - burnt.pixelColor(x, y).lightness()
+            for x, y in spots
+        ]
+
+    small, large = char(480, 320), char(640, 400)
+    assert max(abs(a - b) for a, b in zip(small, large, strict=True)) <= 3
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_by_day_draws_its_char_once_per_page_size(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The charred edges are drawn once for a page's size and palette, then
+    reused on every repaint (as the paper's tile is)."""
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    light = flambeau.palette_for(False)
+    _edges(flambeau.look, light, 300, 200)
+    made: list[object] = []
+    real = families.QRadialGradient
+    monkeypatch.setattr(
+        families, "QRadialGradient", lambda *a: made.append(a) or real(*a)
+    )
+    _edges(flambeau.look, light, 300, 200)
+    # Only the base shade toward the edges, made on every paint.
+    assert len(made) == 1
 
 
 class _Blots(families.Bonisagus):
@@ -348,7 +420,8 @@ def _simulated_luminance(colour: str, matrix: tuple[tuple[float, ...], ...]) -> 
 
 def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() -> None:
     """Buliste's amethyst (headings, seal) is far lighter than Harpax's
-    verdigris (frame, rules), so the rivalry reads by value alone."""
+    verdigris (frame, rules) by night and far darker by day, so the
+    rivalry reads by value alone."""
     deuteranopia = (
         (0.367322, 0.860646, -0.227968),
         (0.280085, 0.672501, 0.047413),
@@ -359,11 +432,12 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
         (0.114503, 0.786281, 0.099216),
         (-0.003882, -0.048116, 1.051998),
     )
-    p = pal.TYTALUS
-    for matrix in (deuteranopia, protanopia):
-        violet = _simulated_luminance(p["heading"], matrix)
-        green = _simulated_luminance(p["accent"], matrix)
-        assert (violet + 0.05) / (green + 0.05) >= 3.0
+    for p in (pal.TYTALUS, pal.TYTALUS_LIGHT):
+        for matrix in (deuteranopia, protanopia):
+            darker, lighter = sorted(
+                _simulated_luminance(p[key], matrix) for key in ("heading", "accent")
+            )
+            assert (lighter + 0.05) / (darker + 0.05) >= 3.0, p.name
 
 
 #: Own-mood palettes the red-green check leaves out: Bonisagus's and
@@ -378,7 +452,7 @@ _RED_GREEN_OWN_EXEMPT = {pal.BONISAGUS.name, pal.CRIAMON.name, pal.TYTALUS.name}
         p
         for theme, pair in pal.LIGHT_AND_DARK.items()
         if theme != pal.SCRIPTORUM.name
-        for p in {q.name: q for q in pair}.values()
+        for p in pair
         if p.name not in _RED_GREEN_OWN_EXEMPT
     ],
     ids=lambda p: p.name,
