@@ -5,15 +5,15 @@ are added (Codex.add, a builder per chapter)."""
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 
 import pytest
 
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QWidget
+from gui_steps import count_chapter_builds
+from PySide6.QtWidgets import QApplication
 from support import everything_saga
 
 from ars_magica_manager import storage
@@ -45,39 +45,9 @@ def app() -> QApplication:
 
 
 @pytest.fixture
-def built(
-    app: QApplication, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[dict[int, list[str]]]:
-    """The chapters each Codex has built, by the Codex's id: a chapter
-    handed over built counts at once, one handed over as a builder when
-    it builds."""
-    seen: dict[int, list[str]] = {}
-    real = Codex.add
-
-    def counting(
-        codex: Codex,
-        name: str,
-        icon: str | QIcon,
-        page: QWidget | Callable[[], QWidget],
-        part: str = "",
-    ) -> None:
-        mine = seen.setdefault(id(codex), [])
-        if isinstance(page, QWidget):
-            before = codex.rail.count()
-            real(codex, name, icon, page, part)
-            if codex.rail.count() > before:
-                mine.append(name)
-            return
-        build = page
-
-        def counted() -> QWidget:
-            mine.append(name)
-            return build()
-
-        real(codex, name, icon, counted, part)
-
-    monkeypatch.setattr(Codex, "add", counting)
-    yield seen
+def built(app: QApplication, monkeypatch: pytest.MonkeyPatch) -> dict[int, list[str]]:
+    """The chapters each Codex has built, by the Codex's id."""
+    return count_chapter_builds(monkeypatch)
 
 
 @pytest.mark.parametrize("kind", list(PAGES))

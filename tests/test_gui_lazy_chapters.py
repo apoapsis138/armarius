@@ -12,6 +12,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import count_chapter_builds
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
@@ -302,19 +303,7 @@ def test_a_laboratory_opens_on_its_totals_and_turns_to_its_seasons(
 def test_a_tribunal_opens_on_its_roster_and_builds_its_treasury_when_turned_to(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    built: list[str] = []
-    for name in ("_roster", "_history", "_treasury"):
-        real = getattr(TribunalPage, name)
-
-        def counting(
-            page: TribunalPage,
-            real: Callable[[TribunalPage], QWidget] = real,
-            name: str = name,
-        ) -> QWidget:
-            built.append(name)
-            return real(page)
-
-        monkeypatch.setattr(TribunalPage, name, counting)
+    built = count_chapter_builds(monkeypatch)
     saga = everything_saga()
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
@@ -322,19 +311,20 @@ def test_a_tribunal_opens_on_its_roster_and_builds_its_treasury_when_turned_to(
     page = window.page()
     assert isinstance(page, TribunalPage)
     assert _on_show(page) == "Roster"
-    assert built == ["_roster"]
+    assert built[id(page.codex)] == ["Roster"]
     page.codex.open_chapter("Treasury")
     page.codex.open_chapter("Roster")
     page.codex.open_chapter("Treasury")
-    assert built == ["_roster", "_treasury"]
+    assert built[id(page.codex)] == ["Roster", "Treasury"]
 
 
 def test_find_reaches_a_covenant_book_in_a_chapter_not_yet_built(
-    app: QApplication,
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A book's row on its covenant's Library, as Find's spot names it."""
     window, _page = _covenant_window()
     window.open_saga("test_saga")
+    built = count_chapter_builds(monkeypatch)
     assert window.saga is not None
     book = next(b for b in window.saga.books if b.owner_kind == "covenant")
     covenant = window.saga.covenants[0]
@@ -350,19 +340,20 @@ def test_find_reaches_a_covenant_book_in_a_chapter_not_yet_built(
     assert isinstance(page, CovenantPage)
     assert _on_show(page) == "Library"
     assert book.name in _words(page)
-    assert not hasattr(page, "timeline")  # Seasons, never turned to
+    assert built[id(page.codex)] == ["Library"]  # not the Overview on the way
 
 
 def test_an_edit_reopens_the_covenant_chapter_it_was_on_alone(
-    app: QApplication,
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     window, page = _covenant_window()
     page.codex.open_chapter("Library")
+    built = count_chapter_builds(monkeypatch)
     window.redraw()  # as every edit does
     again = window.page()
     assert isinstance(again, CovenantPage) and again is not page
     assert _on_show(again) == "Library"
-    assert not hasattr(again, "timeline")
+    assert built[id(again.codex)] == ["Library"]
 
 
 def test_help_on_a_reopened_chapter_is_that_chapter_s(app: QApplication) -> None:
