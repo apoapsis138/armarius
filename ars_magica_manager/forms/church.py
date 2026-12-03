@@ -1092,7 +1092,7 @@ def petition_form(
         rng=rng,
         character_id=character.id,
         where=character.name,
-        post=False,
+        posting=table_rolls.Posting.AS_BUILT,
     )
 
 

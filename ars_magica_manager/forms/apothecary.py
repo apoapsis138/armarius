@@ -11,7 +11,6 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import diaries, dice_text, table_rolls
-from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -164,14 +163,7 @@ def _rolled(
     """`form(on, character, source)`, the form against a saga, on the one
     wrapper: rolled for them or with the dice entered, never posted (a
     month's search or a ligature's making is no scene's roll)."""
-    character_id = character.id
-
-    def build(on: Saga, source: random.Random) -> Form:
-        return form(on, entering.found(on.character(character_id)), source)
-
-    return table_rolls.away(
-        saga, build, rng=rng, character_id=character_id, where=character.name
-    )
+    return table_rolls.away_for(saga, character, rng, form)
 
 
 def ligature_form(

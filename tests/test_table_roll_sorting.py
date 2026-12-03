@@ -22,7 +22,7 @@ LEFT_OUT = {"chronicle", "recorded_dice", "table_rolls"}
 #: A project's roll (a tower's, a menagerie's, a staged project's) goes
 #: through staged_projects.project_roll, which hands it to `away`.
 BUILDS_A_SOURCE = re.compile(
-    r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing|rolled|away)\("
+    r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing|rolled|away|away_for)\("
     r"|\brecording\(|\bstaged\.project_roll\("
 )
 #: The one wrapper for a rolling form: it takes the Session's dice and hands
@@ -125,7 +125,7 @@ def test_every_table_roll_says_its_dice_in_the_one_dice_line() -> None:
 
 #: What a module that never posts may take from table_rolls: the one
 #: wrapper, never posting (`away` never does), and its dice line and mark.
-NEVER_POSTS = re.compile(r"table_rolls\.(rolled|away|off_the_table|marked)\(")
+NEVER_POSTS = re.compile(r"table_rolls\.(rolled|away|away_for|off_the_table|marked)\(")
 
 
 def wrapper_calls(text: str) -> Iterator[str]:
@@ -146,6 +146,6 @@ def test_a_module_that_never_posts_takes_no_table_dice() -> None:
         if "table_rolls." in NEVER_POSTS.sub("", text):
             found.append(f"{name}: uses table_rolls beyond the wrapper")
         for call in wrapper_calls(text):
-            if "post=False" not in call:
+            if "Posting.AS_BUILT" not in call:
                 found.append(f"{name}: its wrapper posts")
     assert not found, "Not Table rolls:\n" + "\n".join(found)

@@ -595,7 +595,9 @@ def recovery_form(
         patient = entering.found(on.character(patient_id))
 
         def apply(values: dict[str, Any]) -> Command:
-            before = _health(patient)
+            # The whole patient: a surgery's Aging rolls change more than
+            # their health, and are rolled now, with the roll's own dice.
+            before = copy.deepcopy(patient)
             patient.wounds.aid = int(values.get("aid") or 0)
             which = values.get("which") or "all"
             chosen = _chirurgeon_id(values)
@@ -620,16 +622,15 @@ def recovery_form(
                 ) + disease.roll_now(
                     on, patient, living.living_conditions(on, patient), source
                 )
-            after = _health(patient)
-            _restore(patient, before)
             # Marked now: Keep comes after the roll is played.
-            noted = _marked_last(lines)
+            kept = _marked_last(lines)
+            if surgeon is not None:
+                kept += _consequences(on, patient, surgeon, source)
+            after = copy.deepcopy(patient)
+            vars(patient).update(vars(before))
 
             def keep() -> None:
-                _restore(patient, after)
-                kept = list(noted)
-                if surgeon is not None:
-                    kept += _consequences(on, patient, surgeon, source)
+                vars(patient).update(vars(after))
                 patient.diary.append(
                     DiaryEntry(
                         on.current_year, on.current_season, title, "\n".join(kept)
@@ -644,26 +645,23 @@ def recovery_form(
                 roll_result=True,
             )
 
-        return table_rolls.off_the_table(
-            Form(
-                f"{RECOVERY_TITLE}: {escape(patient.name)}",
-                lambda: recovery_fields(patient, on),
-                apply,
-                validate=lambda values: recovery_problem(on, patient, values),
-                save_label="Roll",
-                help_id="recovery-roll",
-            )
+        return Form(
+            f"{RECOVERY_TITLE}: {escape(patient.name)}",
+            lambda: recovery_fields(patient, on),
+            apply,
+            validate=lambda values: recovery_problem(on, patient, values),
+            save_label="Roll",
+            help_id="recovery-roll",
         )
 
-    return table_rolls.rolled(
+    # Rolled abed (DE p. 405): never made at the table.
+    return table_rolls.away(
         saga,
         build,
         rng=rng,
         character_id=patient_id,
         where=character.name,
-        post=False,
         also=lambda values: [_chirurgeon_id(values)],  # theirs to enter too
-        at_table=False,
     )
 
 
@@ -690,6 +688,14 @@ def _consequences(
         if age is None:
             lines.append("An Aging roll is due: the character has no birth year.")
             continue
-        age_character(saga, character, age, rng, label="Aging (surgery)")
+        dice.rolling(rng, f"{character.name}'s Aging roll (surgery)")
+        age_character(
+            saga,
+            character,
+            age,
+            rng,
+            label="Aging (surgery)",
+            marked=table_rolls.marked,
+        )
         lines.append("An Aging roll for the surgery, in the Diary.")
     return lines

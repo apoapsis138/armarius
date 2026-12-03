@@ -16,7 +16,7 @@ from typing import Any
 
 from . import dice_text
 from .rules import dice as dice_rules
-from .rules.dice import tell
+from .rules.dice import heard
 
 #: The most bits one draw asks for: a larger draw is made of several.
 _CHUNK = 30
@@ -25,7 +25,21 @@ _CHUNK = 30
 class DrawnDice(random.Random):
     """A source of chance whose every draw is a `randrange`: a choice, a
     shuffle or a float is made of dice too, so a source that records or
-    fetches its dice (the host's, a seat's) sees all of them."""
+    fetches its dice (the host's, a seat's) sees all of them. It listens
+    to the rules (rules.dice.Listening), doing nothing unless a source
+    says otherwise."""
+
+    def rolling(self, label: str) -> None:
+        pass
+
+    def throwing(self, throw: dice_rules.Throw) -> None:
+        pass
+
+    def taking_botch_dice(self, count: int) -> None:
+        pass
+
+    def die_made(self, die: dice_rules.DieResult) -> None:
+        pass
 
     def random(self) -> float:
         return self.getrandbits(_CHUNK) / (1 << _CHUNK)
@@ -74,13 +88,15 @@ class RecordingDice(DrawnDice):
         return face
 
     def rolling(self, label: str) -> None:
-        tell(self._source, "rolling", label)
+        dice_rules.rolling(self._source, label)
 
-    def throwing(self, why: str) -> None:
-        tell(self._source, "throwing", why)
+    def throwing(self, throw: dice_rules.Throw) -> None:
+        if (listener := heard(self._source)) is not None:
+            listener.throwing(throw)
 
     def taking_botch_dice(self, count: int) -> None:
-        tell(self._source, "taking_botch_dice", count)
+        if (listener := heard(self._source)) is not None:
+            listener.taking_botch_dice(count)
 
     def note(self, face: int) -> None:
         """Keep a face drawn from some other source (a watch's)."""
@@ -90,9 +106,8 @@ class RecordingDice(DrawnDice):
         """`die`, just made from the last of the loose faces: kept whole
         (loose faces before it stay loose). A die whose faces aren't the
         last ones drawn is left as loose faces."""
-        listener = getattr(self._source, "die_made", None)
-        if callable(listener):  # a recording source under this one
-            listener(die)
+        if (listener := heard(self._source)) is not None:
+            listener.die_made(die)  # a recording source under this one
         thrown = [*die.faces, *die.botch_faces]
         loose = self.faces[self._grouped :]
         if not thrown or loose[len(loose) - len(thrown) :] != thrown:

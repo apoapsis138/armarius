@@ -874,7 +874,7 @@ def roll_card(
     card.column.addWidget(DiceRow(body, p, reason is not None, strike, spend))
     card.column.addWidget(_outcome(body, p, reason is not None))
     if body.get("entered_by"):
-        said = f"(entered by {body['entered_by']})"
+        said = dice_text.entered_mark(body["entered_by"])
         entered = text(said, p["dim"] if quiet else p["label"], serif(HINT))
         entered.setObjectName("entered")
         card.column.addWidget(entered)

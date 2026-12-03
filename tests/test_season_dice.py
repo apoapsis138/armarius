@@ -351,7 +351,9 @@ def test_a_box_hidden_by_roll_for_me_doesn_t_hold_up_continue():
 def test_a_roll_of_botch_dice_alone_asks_for_every_one_in_its_row():
     """An unsafe laboratory's botch roll throws its botch dice with no
     stress die before them (DE p. 288): one row, a box for each."""
-    row = season_dice.Row(("Tiberius's Invent a spell", 1), "botch die 1 of 3")
+    row = season_dice.Row(
+        ("Tiberius's Invent a spell", 1), "botch die 1 of 3", 3, alone=True
+    )
     faces = season_dice.Faces(random.Random(1))
     form = season_dice.table([row], faces, lambda: None)
     boxes = [f.key for f in form.fields() if f.kind == "optint"]
@@ -396,11 +398,12 @@ def test_a_die_whose_kind_hangs_on_an_unknown_die_waits_for_a_further_table():
     but not the same kind of die: it can't be asked for yet."""
 
     def trial(dice: random.Random) -> None:
-        dice_rules.rolling(dice, "Terrena's roll")
-        dice_rules.tell(dice, "throwing", dice_rules.STRESS)
+        assert isinstance(dice, season_dice.SeasonDice)
+        dice.rolling("Terrena's roll")
+        dice.throwing(dice_rules.Throw(dice_rules.STRESS))
         first = dice.randrange(10)
         second = dice_rules.STRESS if first == 9 else dice_rules.SIMPLE
-        dice_rules.tell(dice, "throwing", second)
+        dice.throwing(dice_rules.Throw(second))
         dice.randrange(10)
 
     rows = season_dice.needed(season_dice.Faces(random.Random(1)), trial)

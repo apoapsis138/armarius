@@ -248,7 +248,8 @@ def _rolled(saga: Saga, fight: Fight, build: Build, rng: random.Random | None) -
         inner = build(on, on.fights[entering.place(saga.fights, fight)], source)
         return inner if posts else table_rolls.off_the_table(inner)
 
-    return table_rolls.rolled(saga, made, rng=rng, post=posts)
+    posting = table_rolls.Posting.TABLE if posts else table_rolls.Posting.AS_BUILT
+    return table_rolls.rolled(saga, made, rng=rng, posting=posting)
 
 
 def _rally(

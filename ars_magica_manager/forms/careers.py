@@ -14,7 +14,6 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import diaries, table_rolls
-from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -357,14 +356,7 @@ def _between_seasons(
     """`form(on, character, source)` on the one wrapper: rolled for them or
     with the dice entered, never posted (a career's roll is made between
     seasons, never in a scene)."""
-    character_id = character.id
-
-    def build(on: Saga, source: random.Random) -> Form:
-        return form(on, entering.found(on.character(character_id)), source)
-
-    return table_rolls.away(
-        saga, build, rng=rng, character_id=character_id, where=character.name
-    )
+    return table_rolls.away_for(saga, character, rng, form)
 
 
 def artist_form(

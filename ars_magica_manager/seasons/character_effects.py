@@ -4,7 +4,7 @@ warping and aging."""
 from __future__ import annotations
 
 import random
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from .. import dice_text
 from ..markup import plural
@@ -402,12 +402,15 @@ def age_character(
     when: tuple[str, int] | None = None,
     label: str = "Aging",
     young: bool = False,
+    marked: Callable[[str], str] | None = None,
 ) -> SeasonRecordLine:
     """One character's aging roll: apparent age, Aging Points and
     Characteristics, Decrepitude, a Crisis; written in the Diary. Pre-play
     aging gives its own Living Conditions, the (season, year)
     the roll belongs to, and a label for the Diary; `young` is a young
-    craftsman's exertion roll (aging_rules.roll). A being of Magic the
+    craftsman's exertion roll (aging_rules.roll); `marked`, a form's way
+    of marking a dice line whose dice were entered (table_rolls.marked;
+    a season's source marks its own). A being of Magic the
     Great Elixir made immortal makes none (TMRE p. 44)."""
     if character.being_of_magic:
         return SeasonRecordLine(
@@ -472,6 +475,8 @@ def age_character(
                 saga, character, age, bool(result.any_points), rng, (season, year)
             )
     said = chance.marked_since(dice_text.whole_dice_text(recorded.dice), raw, before)
+    if said and marked is not None:
+        said = marked(said)
     if said:
         notes.append(said)
     summary = _aging_summary(result)
