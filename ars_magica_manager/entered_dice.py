@@ -132,10 +132,22 @@ def marked(said: str, entered: bool) -> str:
     return f"{said} {mark()}"
 
 
+class Gone(ValueError):
+    """What a roll was for was deleted while its dice were entered."""
+
+
+#: What a roll whose record is gone says.
+GONE = "What this roll was for is gone: nothing was rolled."
+
+
 def place(records: Sequence[object], record: object) -> int:
     """Where `record` itself is in `records` (not an equal one): looked up
-    afresh for each try, since the list may change while dice are entered."""
-    return next(i for i, found in enumerate(records) if found is record)
+    afresh for each try, since the list may change while dice are entered.
+    Gone if it isn't there any more."""
+    for i, found in enumerate(records):
+        if found is record:
+            return i
+    raise Gone(GONE)
 
 
 def entered(

@@ -206,3 +206,55 @@ def test_impress_begun_before_a_session_posts_its_entered_die_marked() -> None:
     line = chronicle.form_roll_line(entry.body)
     assert line.endswith("(entered by the storyguide)")
     assert line.count("(entered by") == 1
+
+
+def _deleting(saga: Saga, removed: list[Any], value: Any, face: int) -> Any:
+    """A table that removes `value` from the list `removed` while the die
+    is entered, as another window may."""
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if value in removed:
+                removed.remove(value)
+            return {"face": face}
+        return {"dice": ENTER}
+
+    return ask
+
+
+def test_impress_keeps_to_its_agent_when_one_before_it_is_deleted() -> None:
+    lord = _lord()
+    lord.agents.append(Agent("Udo", status="free"))
+    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    hartwig = lord.agents[1]
+    step = agent_forms.impress(saga, lord, 1)
+    drive(step, _deleting(saga, lord.agents, lord.agents[0], 4))
+    assert hartwig.impressed
+    assert not lord.agents[1].impressed  # Udo, now second, untouched
+
+
+def test_a_roll_whose_agent_is_gone_says_so_and_rolls_nothing() -> None:
+    lord = _lord()
+    saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
+    step = agent_forms.impress(saga, lord, 1)
+    outcome = drive(step, _deleting(saga, lord.agents, lord.agents[1], 4))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
+
+
+def test_a_siege_gone_while_its_dice_are_entered_says_so() -> None:
+    saga, castle = _siege()
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if castle in saga.sieges:
+                saga.sieges.remove(castle)
+            return {"face": 5}
+        return {"event": siege_rules.UNDERMINE, "wall": "0", "dice": ENTER}
+
+    outcome = drive(sieges.next_event(saga, castle), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
+    assert castle.events == []

@@ -182,6 +182,8 @@ def test_entered_dice_at_the_table_go_to_the_chronicle_marked(
     [entry] = _form_rolls(book)
     assert entry.body["faces"] == [5]
     assert chronicle.form_roll_line(entry.body).endswith("(entered by the storyguide)")
+    # The mark ends the last line kept, not a line of its own.
+    assert entry.body["lines"] == ["Bero rolled 5. (entered by the storyguide)"]
     assert saga.name == "rolled 5 with 0 botches"
 
 
@@ -225,6 +227,68 @@ def test_the_storyguide_enters_a_blind_roll_s_dice(
     [entry] = _form_rolls(book)
     assert entry.body["faces"] == [5]
     assert saga.name == "rolled 5 with 0 botches"
+
+
+def test_a_roll_the_person_may_not_make_is_refused_before_its_dice(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, _ = session
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        table = _Table({"face": 5})
+        table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+        outcome = drive(table_rolls.rolled(saga, _build, character_id="bero"), table)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert table.asked == []
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert saga.name == "S"
+
+
+def test_entered_dice_drawn_then_cancelled_are_marked_in_the_chronicle(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    saga, book = session
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> list[str]:
+            dice.stress_die(source)
+            if on is saga:  # the real play fails after its die is drawn
+                raise ValueError("the roll failed")
+            return notes("tried")
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    table = _Table({"face": 5})
+    table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+    with pytest.raises(ValueError, match="the roll failed"):
+        drive(table_rolls.rolled(saga, build), table)
+    [entry] = _form_rolls(book)
+    assert entry.body["faces"] == [5]
+    assert chronicle.form_roll_line(entry.body).endswith(
+        "drawn, then cancelled (entered by the storyguide)."
+    )
+
+
+def test_a_real_play_needing_a_die_its_trial_didn_t_says_what_it_left() -> None:
+    saga = _saga()
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> list[str]:
+            dice.stress_die(source)
+            on.name = "changed"
+            if on is saga:  # the real play draws one more than its trial
+                dice.stress_die(source)
+            return notes("done")
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    outcome = drive(table_rolls.rolled(saga, build), _Table({"face": 5}))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    said = " ".join(outcome.end)
+    assert "may have changed" in said
 
 
 class _Seat:

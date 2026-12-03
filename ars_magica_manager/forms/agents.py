@@ -577,6 +577,16 @@ def _chosen(character: Character, index: int, what: str) -> Agent | Refuse:
     return character.agents[index]
 
 
+def _held(
+    saga: Saga, on: Saga, character: Character, agent: Agent
+) -> tuple[Character, Agent]:
+    """`character` and their `agent` as they are in `on` (the saga, or the
+    trial's copy of it), each found where it is now (entered_dice.Gone if
+    either was deleted while the dice were entered)."""
+    lord = on.characters[entering.place(saga.characters, character)]
+    return lord, lord.agents[entering.place(character.agents, agent)]
+
+
 def impress(
     saga: Saga, character: Character, index: int, rng: random.Random | None = None
 ) -> Command:
@@ -590,8 +600,7 @@ def impress(
     shown = f"Impress: {escape(agent.name)}"
 
     def build(on: Saga, source: random.Random) -> Form:
-        lord = on.characters[entering.place(saga.characters, character)]
-        target = lord.agents[index]
+        lord, target = _held(saga, on, character, agent)
         total = _impress_terms(lord)[0]
 
         def apply(_values: dict[str, Any]) -> list[str]:
@@ -921,8 +930,7 @@ def set_task(
         )
 
     def build(on: Saga, source: random.Random) -> Form:
-        lord = on.characters[entering.place(saga.characters, character)]
-        target = lord.agents[index]
+        lord, target = _held(saga, on, character, agent)
 
         def apply(values: dict[str, Any]) -> list[str]:
             task, _timeframe, risk, ability, ease, total, _terms = _task_terms(
@@ -1102,8 +1110,7 @@ def resolve(
         return None
 
     def build(on: Saga, source: random.Random) -> Form:
-        lord = on.characters[entering.place(saga.characters, character)]
-        target = lord.agents[index]
+        lord, target = _held(saga, on, character, agent)
 
         def apply(values: dict[str, Any]) -> list[str]:
             total, ease, band, risk = _resolve_terms(values)

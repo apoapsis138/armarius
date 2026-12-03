@@ -65,19 +65,25 @@ def die(rng: random.Random, sides: int) -> int:
     return rng.randrange(sides) + 1
 
 
+def tell(source: random.Random, listener: str, said: object) -> None:
+    """Tell `source` something about the dice to come (the roll, a throw's
+    part, a stress die's botch dice) through its method `listener`, if it
+    listens, so a source that asks a person for faces knows what to ask,
+    through any source wrapped over it."""
+    found = getattr(source, listener, None)
+    if callable(found):
+        found(said)
+
+
 def _throwing(rng: random.Random, why: str) -> None:
     """Tell `rng`, if it listens, what the next throw is."""
-    listener = getattr(rng, "throwing", None)
-    if callable(listener):
-        listener(why)
+    tell(rng, "throwing", why)
 
 
 def rolling(rng: random.Random, label: str) -> None:
     """Tell `rng`, if it listens, which roll the next dice are for
     ("Bero's Defence")."""
-    listener = getattr(rng, "rolling", None)
-    if callable(listener):
-        listener(label)
+    tell(rng, "rolling", label)
 
 
 #: Each throw's part in its die, as a source that asks for faces names it.
@@ -95,9 +101,7 @@ def _taking(rng: random.Random, botch_dice: int) -> None:
     """Tell `rng`, if it listens, how many botch dice the stress die about
     to be thrown takes, so a source that asks for faces knows how many a
     first 0 calls for before it is thrown."""
-    listener = getattr(rng, "taking_botch_dice", None)
-    if callable(listener):
-        listener(botch_dice)
+    tell(rng, "taking_botch_dice", botch_dice)
 
 
 def simple_die(rng: random.Random) -> int:
@@ -135,9 +139,7 @@ class DieResult:
 
 def _tell(rng: random.Random, die: DieResult) -> None:
     """Tell `rng` the whole die just made from it, if it listens."""
-    listener = getattr(rng, "die_made", None)
-    if callable(listener):
-        listener(die)
+    tell(rng, "die_made", die)
 
 
 def stress_die(

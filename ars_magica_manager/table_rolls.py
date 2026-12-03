@@ -52,8 +52,9 @@ from .commands import Confirm, Form, notes
 from .form_spec import DialogField
 from .markup import escape, plain
 from .models import Saga, Session
-from .recorded_dice import DrawnDice, RecordingDice, tell
+from .recorded_dice import DrawnDice, RecordingDice
 from .rules import dice as dice_rules
+from .rules.dice import tell
 
 # -- which rolls are Table rolls --
 
@@ -209,9 +210,7 @@ class _TableDice(DrawnDice):
     def die_made(self, die: dice_rules.DieResult) -> None:
         """Pass a whole die on to the source it came from, if it listens,
         and to the watch."""
-        listener = getattr(self._source(), "die_made", None)
-        if callable(listener):
-            listener(die)
+        tell(self._source(), "die_made", die)
         if _watching is not None:
             _watching.die_made(die)
 
@@ -238,11 +237,15 @@ def _mark() -> str:
     return entering.mark() if _entered is not None else ""
 
 
+def _ending(said: str, mark: str) -> str:
+    """`said` ending with `mark` (none for "")."""
+    return f"{said} {mark}" if said and mark else said
+
+
 def marked(said: str) -> str:
     """`said` (a line with dice in it, as plain text) marked with who
     entered its dice, while the roll being played takes entered dice."""
-    mark = _mark()
-    return f"{said} {mark}" if said and mark else said
+    return _ending(said, _mark())
 
 
 @contextmanager
@@ -347,7 +350,7 @@ class HostRoll:
         if self.ended:
             return
         try:
-            self._write([], cancelled=True)
+            self._write(_chronicled([]), cancelled=True)
         except OSError, ValueError:
             pass  # the form's own failure is what the user is told
 
@@ -369,7 +372,8 @@ def _chronicled(lines: list[str]) -> list[str]:
     if not mark:
         return lines
     kept = [line.replace(f" {mark}", "") for line in lines]
-    return [*(line for line in kept if line), mark]
+    kept = [line for line in kept if line]
+    return [*kept[:-1], _ending(kept[-1], mark)] if kept else [mark]
 
 
 class Drawing:
@@ -438,13 +442,24 @@ def _saying(lines: list[str], said: str, mark: str = "") -> list[str]:
     does, marks it itself)."""
     if not said or dice_text.already_said(lines, said):
         return lines
-    return [*lines, f"{said} {mark}" if mark else said]
+    return [*lines, _ending(said, mark)]
 
 
 # -- the form decorator --
 
 #: The field `form` adds: who sees the roll.
 VISIBILITY = "table_visibility"
+
+
+def _visibility(
+    saga: Saga, session: Session, values: dict[str, Any], character_id: str
+) -> str:
+    """Who sees the roll, as chosen; its default when the form never asked
+    (it was opened before the Session began)."""
+    return str(
+        values.get(VISIBILITY)
+        or table_rules.default_visibility(saga, session, chronicle.here(), character_id)
+    )
 
 
 def _never(_values: dict[str, Any]) -> bool:
@@ -496,7 +511,7 @@ def with_dice(result: Any, said: str) -> Any:
         return result
     mark = escape(_mark())
     if isinstance(result, Confirm) and result.roll_result:
-        line = f"{said} {mark}" if mark else said
+        line = _ending(said, mark)
         return dataclasses.replace(result, question=f"{result.question}\n\n{line}")
     if isinstance(result, list) and all(isinstance(line, str) for line in result):
         lines: list[str] = result
@@ -569,10 +584,7 @@ def form(
 
     def apply(values: dict[str, Any]) -> Any:
         global _drawing
-        visibility = str(
-            values.get(VISIBILITY)
-            or table_rules.default_visibility(saga, session, who, character_id)
-        )
+        visibility = _visibility(saga, session, values, character_id)
         rest = {k: v for k, v in values.items() if k != VISIBILITY}
         if not session.under_way:  # ended while the form was open
             return _shown(inner, rest)
@@ -625,16 +637,26 @@ BLIND_IS_THE_STORYGUIDE_S = (
 )
 
 
+#: The real play needed a die its trial didn't (they should draw alike).
+REAL_PLAY_NEEDED_MORE = (
+    "The roll stopped part way: it needed a die its trial didn't. What it "
+    "did before then may have changed the record: check it before you roll "
+    "again."
+)
+
+
 def _why_not_enter(saga: Saga, values: dict[str, Any], character_id: str) -> str | None:
-    """Why the person here may not enter this roll's dice: a Blind roll's
-    are the storyguide's alone."""
+    """Why the person here may not enter this roll's dice, asked before the
+    first die: a roll they may not make at the table at all, or a Blind
+    roll's, which are the storyguide's alone."""
     session = chronicle.under_way(saga)
     if session is None:
         return None
     who = chronicle.here()
-    visibility = values.get(VISIBILITY) or table_rules.default_visibility(
-        saga, session, who, character_id
-    )
+    visibility = _visibility(saga, session, values, character_id)
+    problem = chronicle.why_not_form_roll(saga, session, character_id, visibility, who)
+    if problem:
+        return problem
     if visibility == chronicle.BLIND and who != chronicle.storyguide_of(session, saga):
         return BLIND_IS_THE_STORYGUIDE_S
     return None
@@ -673,7 +695,7 @@ def rolled(
 
     def trial(values: dict[str, Any], faces: tuple[int, ...]) -> None:
         tried = {k: v for k, v in values.items() if k != VISIBILITY}
-        posts = chronicle.under_way(saga) is not None and at_table.seat() is None
+        posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
         with _playing(entering.EnteringDice(faces), trying=True, posts=posts):
             build(copy.deepcopy(saga), dice()).apply(tried)
 
@@ -684,17 +706,20 @@ def rolled(
             return entering.roll_prompt(
                 where or title, need, lambda more: play(values, (*faces, *more))
             )
+        except entering.Gone as gone:
+            return notes(str(gone))
         problem = _why_not_enter(saga, values, character_id)
         if problem:
             return notes(problem)
         with _playing(entering.EnteringDice(faces)):
             try:
-                return made(dice()).apply(values)
+                real = made(dice())
+            except entering.Gone as gone:
+                return notes(str(gone))
+            try:
+                return real.apply(values)
             except entering.NeedDie:
-                return notes(
-                    "The roll needed a die the trial didn't: nothing more was "
-                    "rolled. Try it again."
-                )
+                return notes(REAL_PLAY_NEEDED_MORE)
 
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}

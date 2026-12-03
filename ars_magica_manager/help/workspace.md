@@ -1339,7 +1339,7 @@ Each roll is a card:
 
 - **Who** rolled: the character, in small capitals, and the player in smaller type.
 - **What** it's for, in italic.
-- **The dice**, drawn as ten-sided dice with their faces: the die's throws, then the botch dice. A 0 is drawn solid, its number in white, as well as in the warning colour, so it shows without telling colours apart. A 1 that exploded has a second rim inside its kite, with what the next die is multiplied by beside it (×2, ×4...), and the outcome says it once more: die 5 × 4 = 20. A form's Table roll draws each of its dice the same way, with the line of dice under them.
+- **The dice**, drawn as ten-sided dice with their faces: the die's throws, then the botch dice. A 0 is drawn solid, its number in white, as well as in the warning colour, so it shows without telling colours apart. A 1 that exploded has a second rim inside its kite, with what the next die is multiplied by beside it (×2, ×4...), and the outcome says it once more: die 5 × 4 = 20. A form's Table roll draws each of its dice the same way, with the line of dice under them. Dice a person typed in themselves (see [Who rolls the dice](help:entered-dice)) are drawn the same, and the roll's line ends "(entered by" and who typed them.
 - **The outcome**, set largest: the total, then whether it beat the Ease Factor and by how much, or a botch and how many zeros.
 
 You see only what you may: a Private roll of someone else's, or a Blind roll's number unless you run the Session, isn't shown. The Session's storyguide sees a Blind roll once, as the roll itself.

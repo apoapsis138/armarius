@@ -37,6 +37,7 @@ from .. import (
     viewing,
     vis,
 )
+from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
 from ..dice_text import die_text
@@ -652,7 +653,9 @@ def cast(
     written once the roll is kept."""
     choice = _chosen(saga, values)
     magus, spell = choice.magus, choice.spell
-    assert magus is not None and spell is not None
+    if magus is None:  # deleted while the dice were entered
+        raise entering.Gone(entering.GONE)
+    assert spell is not None
     covenant = saga.covenant(values.get(AEGIS_COVENANT))
     if (
         ritual_effects.is_aegis(spell)

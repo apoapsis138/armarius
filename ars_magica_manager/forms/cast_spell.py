@@ -29,6 +29,7 @@ from .. import (
     seat,
     table_rolls,
 )
+from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Then, notes
 from ..form_spec import DialogField
@@ -398,13 +399,14 @@ def cast(
     effects on a character of the saga (cast_posts): at a Session, kept on
     the roll, landed or waiting for the storyguide; elsewhere, landed, or
     ticked first in Spell Effects (CONFIRM_SPELL_EFFECTS). A typed
-    target's are only said. Entered dice mark the working line."""
+    target's are only said."""
     magus = saga.character(values.get("caster"))
-    assert magus is not None
+    if magus is None:  # deleted while the dice were entered
+        raise entering.Gone(entering.GONE)
     done = _roll(saga, values, rng or table_rolls.dice())
     if done.fatigue:
         spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)
-    working = table_rolls.marked("; ".join(done.lines))
+    working = "; ".join(done.lines)
     said = done.said
     if done.fatigue:
         levels = (

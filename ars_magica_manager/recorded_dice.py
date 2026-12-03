@@ -16,6 +16,7 @@ from typing import Any
 
 from . import dice_text
 from .rules import dice as dice_rules
+from .rules.dice import tell
 
 #: The most bits one draw asks for: a larger draw is made of several.
 _CHUNK = 30
@@ -36,15 +37,6 @@ class DrawnDice(random.Random):
             bits = (bits << take) | self.randrange(1 << take)
             k -= take
         return bits
-
-
-def tell(source: random.Random, listener: str, said: object) -> None:
-    """Tell `source` what `rules.dice` told the source over it (the roll,
-    a throw's part, a stress die's botch dice), if it listens, so a source
-    that asks a person for faces knows what to ask through any wrapper."""
-    found = getattr(source, listener, None)
-    if callable(found):
-        found(said)
 
 
 #: A die as a form roll's entry keeps it: a whole die
