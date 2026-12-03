@@ -22,6 +22,7 @@ from ars_magica_manager import seat, storage, stories, story_lines, viewing
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.forms import MenuDrop
+from ars_magica_manager.gui.overview import _Overview
 from ars_magica_manager.gui.region import NeighbourPage
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import ClickableCard
@@ -277,6 +278,27 @@ def test_a_story_with_favours_keeps_them_on_its_overview_with_their_verbs(
     answering(window, {"what": "Kept the ford"})
     click(favours["Edit"])
     assert [f.what for f in _saved_crown(window).favours] == ["Kept the ford"]
+
+
+def test_a_story_s_favours_sit_right_under_involves(app: QApplication) -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    gottfried = saga.neighbour("gottfried")
+    assert crown is not None and gottfried is not None
+    crown.favours = [Favour("Hid the king's crown")]
+    gottfried.links.append(Link("neighbours", "crown", "his doom"))
+    page = NeighbourPage(saga, crown, PALETTES[0])
+    [body] = page.codex.chapter(0).findChildren(_Overview)
+    stack = body.layout()
+    assert stack is not None
+    parts = [stack.itemAt(i).widget() for i in range(stack.count())]
+    titles = [set(_texts(part)) for part in parts if part is not None]
+
+    def at(title: str) -> int:
+        return next(i for i, found in enumerate(titles) if title in found)
+
+    assert at("Involves") + 1 == at("Favours (1)")
+    assert at("Favours (1)") < at("Linked from")
 
 
 def test_a_seat_that_may_only_read_sees_no_verbs_on_the_overview(

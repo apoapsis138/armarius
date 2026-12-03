@@ -120,9 +120,9 @@ class Overview:
     """What a record's Overview shows: its Summary (and what it says
     while none is written), the facts box beside it under its title, the
     latest chapter under the Summary (None for none), its rows of cards,
-    its hint lines, whether the record's Favours are drawn under the
-    cards (a story's, only when it has some: a page that has a chapter
-    for them draws them there), and whether its Arms are drawn under the
+    its hint lines, whether the record's Favours are drawn right under
+    its first row of cards (a story's, only when it has some: a page that
+    has a chapter for them draws them there), and whether its Arms are drawn under the
     Summary."""
 
     summary: str

@@ -301,8 +301,10 @@ def overview_chapter(
         if cards is not None:
             grids.append(cards)
     if overview.favours:
-        rows.append(
-            favours_section(record, page.ops[world_forms.FAVOURS_SECTION], p, page.run)
+        # A story's Favours sit right under the records it Involves.
+        rows.insert(
+            1,
+            favours_section(record, page.ops[world_forms.FAVOURS_SECTION], p, page.run),
         )
     body = _Overview(box, grid, grids)
     stack = QVBoxLayout(body)
