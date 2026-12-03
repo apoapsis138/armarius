@@ -341,8 +341,19 @@ class SeatSession:
         Chronicle, else the host's reason (or why it can't be asked). It
         goes on a short connection of its own, so it never crosses the
         game's own talk with the host, and waits a few seconds at most."""
+        return self._ask_roll(lambda c: c.roll(request))
+
+    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+        """Ask the host to roll other dice (`request`), as `roll`."""
+        return self._ask_roll(lambda c: c.roll_dice(request))
+
+    def _ask_roll(
+        self, ask: Callable[[RemoteClient], Coroutine[Any, Any, int]]
+    ) -> str | None:
+        """`ask` the host for a roll on a short connection of its own: None
+        once it is in the Chronicle, else the reason."""
         try:
-            self._loop.run(self._own(lambda c: c.roll(request)), timeout=ROLL_WAIT)
+            self._loop.run(self._own(ask), timeout=ROLL_WAIT)
         except RollRefused as refused:
             return refused.why
         except NeedsPasscode, NoCredential:
@@ -688,6 +699,9 @@ class SeatTable:
 
     def roll(self, request: chronicle.RollRequest) -> str | None:
         return self.seat.roll(request)
+
+    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+        return self.seat.roll_dice(request)
 
     def spend(self, number: int, points: int) -> str | None:
         return self.seat.spend_confidence(number, points)

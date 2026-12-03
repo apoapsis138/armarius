@@ -842,6 +842,70 @@ def test_a_blind_form_roll_is_marked_blind_for_the_storyguide() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_other_dice_typed_on_the_line_are_a_card_of_their_faces_and_total(
+    quiet: list[str],
+) -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+
+    _send(pane, "/roll 3d6+2 for the road")
+
+    entry = book.entries[-1]
+    assert entry.kind == chronicle.DICE_ROLL
+    card = pane.card_list()[-1]
+    faces = entry.body["faces"]
+    assert isinstance(faces, list)
+    assert _text(card, "who") == "Aelfric"  # the character Ana speaks as
+    assert _text(card, "player") == "Ana"
+    assert _text(card, "what") == "the road"
+    assert _text(card, "dice-line") == (
+        f"3d6+2: {', '.join(str(f) for f in faces)}, +2"
+    )
+    assert _text(card, "total") == str(entry.body["total"])
+    assert card.findChildren(Die) == []  # a d10 drawn for a d6 would mislead
+    assert quiet[-1] == "tock"
+    assert pane.line.toPlainText() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_a_d_percent_is_a_hundred_sided_die_with_no_sum_to_show() -> None:
+    pane, _saga, _session, book, _ran = _messages_pane("ana")
+
+    _send(pane, "/roll d%")
+
+    entry = book.entries[-1]
+    card = pane.card_list()[-1]
+    assert _text(card, "dice-line") == f"1d100: {entry.body['faces'][0]}"
+
+
+@pytest.mark.usefixtures("app")
+def test_the_storyguide_strikes_other_dice_and_a_blind_roll_is_marked() -> None:
+    pane, _saga, _session, book, ran = _messages_pane(HOST)
+
+    _send(pane, "/roll 2d10 blind")
+    card = pane.card_list()[-1]
+    assert _text(card, "visibility") == "Blind"
+    strike = card.findChild(QToolButton, "strike")
+    assert isinstance(strike, QToolButton)
+    strike.click()
+    form = ran[-1]
+    assert isinstance(form, commands.Form)
+    form.apply({"reason": "Wrong die"})
+
+    card = pane.card_list()[-1]
+    assert _text(card, "reason") == "Struck: Wrong die"
+    assert book.entries[-1].kind == chronicle.VOID
+
+
+@pytest.mark.usefixtures("app")
+def test_a_player_has_no_strike_on_their_own_dice() -> None:
+    pane, *_rest = _messages_pane("ana")
+
+    _send(pane, "/roll d6")
+
+    assert pane.card_list()[-1].findChild(QToolButton, "strike") is None
+
+
+@pytest.mark.usefixtures("app")
 def test_at_a_seat_a_blind_roll_for_your_character_pulses_the_strip(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

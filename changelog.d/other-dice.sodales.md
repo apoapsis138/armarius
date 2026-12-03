@@ -1,0 +1,1 @@
+**Other dice on the line.** `/roll 3d6+2`, `/roll d100` or `/roll d%` rolls dice as other tabletop games write them, for a quick number the rules don't give. The host draws every face, and the card shows each one and the total. Anyone may roll them, in character or out.

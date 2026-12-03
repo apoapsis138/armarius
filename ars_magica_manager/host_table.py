@@ -70,6 +70,14 @@ class HostTable:
             "The roll couldn't be saved.",
         )
 
+    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+        return self._write(
+            lambda book: chronicle.dice_roll(
+                book, self.saga, self.session, request, by=self.who
+            ),
+            "The roll couldn't be saved.",
+        )
+
     def spend(self, number: int, points: int) -> str | None:
         return self._write(
             lambda book: chronicle.spend_confidence(

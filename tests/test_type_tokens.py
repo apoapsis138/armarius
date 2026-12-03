@@ -65,7 +65,7 @@ ART: dict[str, str] = {
     "conflicts.py::SiegeBody._rose": "the plan's compass rose is drawn to it",
     "conflicts.py::SiegeBody._wall": "a wall's breach is drawn on the plan",
     "conflicts.py::SiegeBody._engines": "the engines are drawn beside the plan",
-    "chronicle_pane.py::_outcome": "a roll's total is set largest, as a figure",
+    "chronicle_pane.py::_total": "a roll's total is set largest, as a figure",
     "chronicle_pane.py::Strip.paintEvent": "the strip's count is drawn in its seal",
     "handout_print.py": "a printed handout is set in print points",
     "settings_window.py::sample": "a theme's sample is a small drawn picture",
