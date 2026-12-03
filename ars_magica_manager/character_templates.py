@@ -175,7 +175,10 @@ def _ability(entry: dict, values: dict[str, str]) -> Ability:
 def _known_spell(saga: Saga, entry: dict) -> KnownSpell:
     mastery = entry.get("mastery", 0)
     return KnownSpell(
-        _spell_id(saga, entry), mastery_score=mastery, mastery_xp=ability_xp(mastery)
+        _spell_id(saga, entry),
+        mastery_score=mastery,
+        mastery_xp=ability_xp(mastery),
+        in_focus=entry.get("in_focus", False),
     )
 
 

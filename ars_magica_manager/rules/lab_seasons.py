@@ -55,6 +55,7 @@ from . import (
     bjornaer,
     book_seasons,
     breakthroughs_moh,
+    casting_virtues,
     common_magics,
     enchant_seasons,
     enchantment,
@@ -77,7 +78,7 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .casting import _lowest
+from .casting import FOCUS_SOURCE, _lowest
 from .lab_work import LabWork, vis_pool, whose_vis
 from .rounding import round_up
 
@@ -1393,17 +1394,6 @@ RECREATING_SOURCE = (
     "Ars Magica Definitive Edition, Arcane Experimentation, Extraordinary "
     "Results, p. 274"
 )
-FOCUS_SOURCE = (
-    "Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws, Major Magical Focus, "
-    "p. 94"
-)
-
-
-def has_focus(magus: Character) -> bool:
-    """Whether the magus has a Magical Focus (Major or Minor)."""
-    return any("magical_focus" in vf.vf_id for vf in magus.virtues_flaws)
-
-
 #: A Magical Focus's parameter naming the Techniques and Forms it spans.
 FOCUS_ARTS = "arts"
 
@@ -1508,7 +1498,7 @@ def _chosen_lines(
     focused = plan.focus or (
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
-    if focused and has_focus(magus):
+    if focused and casting_virtues.has_focus(magus):
         lower = min(
             sum(lab.art_score(magus, technique)), sum(lab.art_score(magus, form))
         )

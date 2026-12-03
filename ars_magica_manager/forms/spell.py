@@ -25,6 +25,7 @@ from ..commands import (
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
+from ..rules import casting_virtues
 from . import experimental_effects, spell_effects
 
 
@@ -122,7 +123,25 @@ def known_spell_from(known: KnownSpell, values: dict[str, Any]) -> KnownSpell:
             values.get("mastery_abilities", known.mastery_abilities)
         ),
         favourite=bool(values.get("favourite", known.favourite)),
+        in_focus=bool(values.get("in_focus", known.in_focus)),
     )
+
+
+def focus_fields(character: Character, known: KnownSpell) -> list[DialogField]:
+    """The tick for a spell within the magus's Magical Focus, which counts
+    its lowest applicable Art again (DE p. 94); none without a Focus."""
+    if not casting_virtues.has_focus(character):
+        return []
+    return [
+        DialogField(
+            "in_focus",
+            "Within the Magical Focus",
+            "check",
+            known.in_focus,
+            hint="Its lowest Art, a requisite's if lower, counts again in its "
+            "Casting Total (DE p. 94).",
+        )
+    ]
 
 
 def mastery_title(spell_name: str) -> str:
@@ -290,6 +309,7 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
             lambda: (
                 general_level_fields(spell)
                 + mastery_fields(existing)
+                + focus_fields(character, existing)
                 + spell_effects_fields(saga, character, spell)
                 + shared_fields(saga, character, spell)
             ),

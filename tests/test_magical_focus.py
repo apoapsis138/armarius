@@ -1,0 +1,202 @@
+"""A known spell within the Magical Focus (DE p. 94): the lowest Art
+actually in its Casting Total, requisites included, counts twice."""
+
+from dataclasses import asdict
+
+import pytest
+
+from ars_magica_manager import catalog, creation
+from ars_magica_manager import character_templates as ct
+from ars_magica_manager.book_packs import templates as pack_templates
+from ars_magica_manager.casting_text import (
+    known_spell_casting_lines,
+    known_spell_score,
+)
+from ars_magica_manager.forms import spell as spell_form
+from ars_magica_manager.models import (
+    ArtScore,
+    Character,
+    Characteristics,
+    Combatant,
+    Covenant,
+    Fight,
+    FightSide,
+    KnownSpell,
+    Saga,
+    Spell,
+    VirtueFlawInstance,
+)
+from ars_magica_manager.rules import casting, casting_virtues, table_cast
+from ars_magica_manager.rules import fight as fight_rules
+from ars_magica_manager.rules.xp import art_xp
+
+NAMES = {"area": "Rhine", "second_area": "Alps", "language": "German"}
+
+
+def _focused(*vf_ids: str) -> Character:
+    """DE p. 94's example magus: Muto 14, Animal 18, Ignem 10."""
+    return Character(
+        id="m",
+        name="Magus",
+        type="magus",
+        covenant_id="c",
+        characteristics=Characteristics(),
+        arts={
+            "muto": ArtScore(xp=art_xp(14)),
+            "animal": ArtScore(xp=art_xp(18)),
+            "ignem": ArtScore(xp=art_xp(10)),
+        },
+        virtues_flaws=[VirtueFlawInstance(vf_id=v) for v in vf_ids],
+    )
+
+
+def test_a_requisite_can_be_the_art_counted_twice():
+    score = casting.casting_score(
+        _focused("vf_major_magical_focus"),
+        "Muto",
+        "Animal",
+        requisites=["Ignem"],
+        focus=True,
+    )
+    assert score.total == 34
+    focus = next(ln for ln in score.lines if ln.label.startswith("Magical Focus"))
+    assert (focus.label, focus.amount) == ("Magical Focus (Ignem again)", 10)
+    assert focus.source == casting.FOCUS_SOURCE
+
+
+def test_without_a_requisite_the_lower_art_counts_twice():
+    score = casting.casting_score(
+        _focused("vf_minor_magical_focus"), "Muto", "Animal", focus=True
+    )
+    assert score.total == 46
+
+
+@pytest.mark.parametrize(
+    "vf_id",
+    [
+        "vf_major_magical_focus",
+        "vf_major_magical_focus_sign_planet",
+        "vf_minor_magical_focus",
+        "vf_minor_magical_focus_house",
+        "vf_mythic_blood",
+    ],
+)
+def test_any_focus_counts_mythic_blood_s_too(vf_id: str):
+    assert casting_virtues.has_focus(_focused(vf_id))
+
+
+def test_without_a_focus_the_tick_adds_nothing():
+    magus = _focused()
+    assert not casting_virtues.has_focus(magus)
+    assert casting.casting_score(magus, "Muto", "Animal", focus=True).total == 32
+
+
+def test_a_deficient_art_still_halves_after_the_die():
+    magus = _focused("vf_major_magical_focus")
+    magus.virtues_flaws.append(
+        VirtueFlawInstance(vf_id="vf_deficient_form", params={"form": "animal"})
+    )
+    score = casting.casting_score(magus, "Muto", "Animal", focus=True)
+    assert score.total == 46
+    assert casting.casting_total(score, 4) == 25
+
+
+#: DE p. 38's Ex Miscellanea magus: each spell's printed Casting Total
+#: before the die, five within his Focus (stone) and two outside it.
+EX_MISCELLANEA = {
+    "spell_wall_of_protecting_stone": (True, 35),
+    "spell_the_crystal_dart": (True, 27),
+    "spell_rock_of_viscid_clay": (True, 27),
+    "spell_earth_that_breaks_no_more": (True, 27),
+    "spell_the_earth_s_carbuncle": (True, 27),
+    "spell_obliteration_of_the_metallic_barrier": (False, 22),
+    "spell_hands_of_the_grasping_earth": (False, 23),
+}
+
+
+def test_the_ex_miscellanea_template_gives_the_books_totals():
+    saga = Saga(id="s", name="S", current_year=1220)
+    magus = creation.add_character(saga, "Ex", "magus", None)
+    template = ct.find("tpl_ex_miscellanea")
+    assert template is not None
+    ct.apply(saga, magus, template, NAMES)
+    found = {}
+    for known in magus.spells_known:
+        spell = catalog.find_spell(saga, known.spell_id)
+        assert spell is not None
+        score = known_spell_score(saga, magus, known, spell)
+        found[known.spell_id] = (known.in_focus, int(score.total))
+    assert found == EX_MISCELLANEA
+
+
+BLAST = Spell("blast", "Blast", "Muto", "Animal", level=15, requisites=["Ignem"])
+
+
+def _fighting_saga() -> tuple[Saga, Character]:
+    magus = _focused("vf_major_magical_focus")
+    magus.spells_known = [KnownSpell("blast", in_focus=True)]
+    fight = Fight(
+        "Test",
+        sides=[
+            FightSide(
+                "Ours", combatants=[Combatant("Magus", "character", "m", id="magus")]
+            ),
+            FightSide("Theirs", combatants=[Combatant("Bear", id="bear", soak=0)]),
+        ],
+    )
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[Covenant(id="c", saga_id="s", name="Keep")],
+        characters=[magus],
+        spells=[BLAST],
+        fights=[fight],
+    )
+    return saga, magus
+
+
+def test_every_known_spell_total_reads_the_tick():
+    saga, magus = _fighting_saga()
+    known = magus.spells_known[0]
+    sheet = known_spell_score(saga, magus, known, BLAST)
+    assert sheet.total == 34
+    fight = saga.fights[0]
+    every = fight_rules.units(saga, fight)
+    blow = fight_rules.Blow(fight_rules.CAST, "bear", spell="blast")
+    odds = fight_rules.spell_odds(saga, fight, every["magus"], every["bear"], blow)
+    assert odds is not None and odds.breakdown is not None
+    assert odds.breakdown.total == sheet.total
+    cast = table_cast.formulaic(magus, BLAST, known, aura=0, aura_realm="Magic")
+    assert cast.score.total == sheet.total
+    lines = known_spell_casting_lines(saga, magus, known, BLAST)
+    assert "Magical Focus (Ignem again) +10" in lines[0]
+
+
+def test_the_reminder_points_to_the_tick():
+    magus = _focused("vf_mythic_blood")
+    found = [r for r in casting_virtues.reminders(magus) if "Magical Focus" in r]
+    assert found == [
+        "Magical Focus: tick a known spell within it on its Mastery form, and "
+        "its lowest Art counts again in its Casting Total (DE p. 94)."
+    ]
+
+
+def test_the_tick_is_offered_only_with_a_focus():
+    known = KnownSpell("blast", in_focus=True)
+    assert spell_form.focus_fields(_focused(), known) == []
+    [tick] = spell_form.focus_fields(_focused("vf_mythic_blood"), known)
+    assert (tick.key, tick.kind, tick.value) == ("in_focus", "check", True)
+
+
+def test_a_template_made_from_a_character_keeps_the_tick():
+    magus = _focused("vf_major_magical_focus")
+    ticked = pack_templates._spell(KnownSpell("blast", in_focus=True), magus)
+    plain = pack_templates._spell(KnownSpell("blast"), magus)
+    assert ticked["in_focus"] is True
+    assert "in_focus" not in plain
+
+
+def test_a_known_spell_keeps_its_tick():
+    known = KnownSpell("spell_x", in_focus=True)
+    assert KnownSpell.from_dict({"spell_id": "spell_x"}).in_focus is False
+    assert KnownSpell.from_dict(asdict(known)).in_focus is True

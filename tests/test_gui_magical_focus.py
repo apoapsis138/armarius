@@ -1,0 +1,110 @@
+"""The Known Spells' Mastery form ticks a spell within the Magical Focus
+(DE p. 94), and the sheet and the row's Cast read the tick."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pytest
+
+pytest.importorskip("PySide6")
+
+from gui_steps import answering, section_buttons
+from PySide6.QtWidgets import QApplication, QCheckBox, QPushButton
+from sagas import _sample_saga_with_covenant
+
+from ars_magica_manager import storage
+from ars_magica_manager.casting_text import known_spell_score
+from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.forms import FieldsDialog
+from ars_magica_manager.gui.markup_html import plain
+from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.models import KnownSpell, Saga, Spell, VirtueFlawInstance
+from ars_magica_manager.sheets.character import known_spell_info_text
+
+
+@pytest.fixture(scope="module")
+def app() -> object:
+    application = QApplication.instance() or QApplication([])
+    assert pictures.register_fonts() == []
+    return application
+
+
+def _knows_bolt(*vf_ids: str) -> Callable[[Saga], None]:
+    def prepare(saga: Saga) -> None:
+        saga.spells.append(Spell("bolt", "Pilum of Fire", "Creo", "Ignem", level=20))
+        magus = saga.characters[0]
+        magus.spells_known = [KnownSpell("bolt")]
+        magus.virtues_flaws += [VirtueFlawInstance(v) for v in vf_ids]
+
+    return prepare
+
+
+def _window(prepare: Callable[[Saga], None]) -> tuple[MainWindow, str]:
+    saga = _sample_saga_with_covenant()
+    prepare(saga)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+    return window, saga.id
+
+
+def _page(window: MainWindow) -> CharacterSheet:
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Hermetic Magic")
+    return page
+
+
+def _tick(dialog: FieldsDialog, key: str) -> None:
+    box = dialog.inputs[key]
+    assert isinstance(box, QCheckBox)
+    box.click()
+
+
+def test_ticking_a_spell_within_the_focus_changes_its_breakdown(app: object):
+    window, saga_id = _window(_knows_bolt("vf_minor_magical_focus"))
+    page = _page(window)
+    saga, magus = page.saga, page.character
+    before = known_spell_info_text(saga, magus, 0)
+    assert "Magical Focus" not in before
+    page.spell_view.selectRow(0)
+    asked = answering(window, {"in_focus": _tick})
+    section_buttons(page, "Known Spells")["Edit"].click()
+    assert isinstance(asked[0], FieldsDialog)
+    saved = storage.load_saga(saga_id)
+    known = saved.characters[0].spells_known[0]
+    assert known.in_focus
+    after = known_spell_info_text(saved, saved.characters[0], 0)
+    assert "Magical Focus (" in after
+
+
+def _row_cast(page: CharacterSheet) -> QPushButton:
+    view = page.spell_view
+    model = view.model()
+    button = view.indexWidget(model.index(0, model.columnCount() - 1))
+    assert isinstance(button, QPushButton)
+    return button
+
+
+def test_a_row_s_cast_of_a_ticked_spell_counts_the_focus(app: object):
+    def prepare(saga: Saga) -> None:
+        _knows_bolt("vf_major_magical_focus")(saga)
+        saga.characters[0].spells_known[0].in_focus = True
+
+    window, _saga_id = _window(prepare)
+    page = _page(window)
+    saga, magus = page.saga, page.character
+    known = magus.spells_known[0]
+    spell = saga.spells[-1]
+    ticked = int(known_spell_score(saga, magus, known, spell).total)
+    unticked = int(known_spell_score(saga, magus, KnownSpell("bolt"), spell).total)
+    assert ticked > unticked
+    asked = answering(window, None)
+    _row_cast(page).click()
+    dialog = asked[0]
+    assert isinstance(dialog, FieldsDialog)
+    words = plain(dialog.live_line.text())
+    assert words.startswith(f"Casting Total {ticked} + stress die"), words

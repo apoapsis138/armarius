@@ -31,6 +31,8 @@ PLAYABLE = ("magus", "companion", "mythic companion")
 
 def _spell(known_spell: KnownSpell, character: Character) -> dict[str, Any]:
     entry: dict[str, Any] = {"mastery": known_spell.mastery_score}
+    if known_spell.in_focus:
+        entry["in_focus"] = True
     spell_id = known_spell.spell_id
     held = next((s for s in character.invented_spells if s.id == spell_id), None)
     if held is None:

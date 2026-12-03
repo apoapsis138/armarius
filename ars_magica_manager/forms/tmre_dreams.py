@@ -318,6 +318,7 @@ def _spell_score(
         spell.form,
         mastery=known.mastery_score,
         ritual=spell.ritual,
+        focus=known.in_focus,
         **common,
     )
     return score, f"{spell.name} ({spell.level})", spell.level, False

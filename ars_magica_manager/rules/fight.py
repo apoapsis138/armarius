@@ -1774,6 +1774,7 @@ def spell_odds(
             casting_requisites=blow.casting_requisites,
             mastery=known.mastery_score if known else 0,
             mastery_abilities=magic_combat.mastery_abilities(known),
+            focus=known is not None and known.in_focus,
         )
         name = spell.name
         requisites = (*spell.requisites, *blow.casting_requisites)
