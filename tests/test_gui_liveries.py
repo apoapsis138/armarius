@@ -53,9 +53,6 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
 #: The Houses whose other brightness is not drawn yet: their own palette
 #: stands for both. Each House's new half takes it off this list.
 NOT_YET_PAIRED = {
-    "Bonisagus",
-    "Guernicus",
-    "Mercere",
     "Tremere",
     "Bjornaer",
     "Criamon",
@@ -112,6 +109,20 @@ def test_a_houses_heading_and_accent_stand_apart_in_lightness() -> None:
     assert not close, close
 
 
+def test_a_houses_other_half_swaps_which_of_its_colours_is_lighter() -> None:
+    """The House at the other time of day: its heading and accent keep
+    their hues, and whichever is lighter in one brightness is the darker in
+    the other."""
+    for theme in liveries.THEMES[1:]:
+        light, dark = theme.palette_for(False), theme.palette_for(True)
+        if light is dark:
+            continue
+        for key in ("heading", "accent"):
+            assert _hue_gap(light[key], dark[key]) < 0.05, (theme.name, key)
+        lighter = [_l_star(p["heading"]) > _l_star(p["accent"]) for p in (light, dark)]
+        assert lighter[0] != lighter[1], theme.name
+
+
 def _hue_gap(a: str, b: str) -> float:
     gap = abs(pal.hue(a) - pal.hue(b))
     return min(gap, 1 - gap)
@@ -153,13 +164,15 @@ def test_a_texture_that_buries_the_text_is_drawn_fainter_behind_it() -> None:
 
 
 def test_house_themes_keep_the_meaningful_colours_hues() -> None:
-    for p in pal.HOUSES:
-        base = pal.SCRIPTORUM_DARK if p.dark else pal.SCRIPTORUM
-        for key in pal.MEANINGFUL:
-            assert _hue_gap(p[key], base[key]) < 0.02, (p.name, key)
-            # Retuned only for contrast: never less readable than before.
-            before = pal.contrast(base[key], base["background"])
-            assert pal.contrast(p[key], p["background"]) >= min(before, 4.5) - 0.05
+    """Light and dark, a House's meaningful colours are its base's hues."""
+    for theme in liveries.THEMES[1:]:
+        for p in (theme.palette_for(False), theme.palette_for(True)):
+            base = pal.SCRIPTORUM_DARK if p.dark else pal.SCRIPTORUM
+            for key in pal.MEANINGFUL:
+                assert _hue_gap(p[key], base[key]) < 0.02, (p.name, key)
+                # Retuned only for contrast: never less readable than before.
+                before = pal.contrast(base[key], base["background"])
+                assert pal.contrast(p[key], p["background"]) >= min(before, 4.5) - 0.05
 
 
 def test_each_house_theme_has_its_own_cooled_and_ruled_twin() -> None:

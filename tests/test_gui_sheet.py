@@ -90,7 +90,13 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.sheets import covenant as cvs
-from ars_magica_manager.style.palettes import BONISAGUS, TREMERE
+from ars_magica_manager.style.palettes import (
+    BONISAGUS,
+    BONISAGUS_DARK,
+    GUERNICUS_DARK,
+    MERCERE_DARK,
+    TREMERE,
+)
 
 
 @pytest.fixture(scope="module")
@@ -253,6 +259,14 @@ def test_a_theme_saved_before_light_and_dark_opens_exactly_as_it_was(
 def test_the_switch_saved_wins_over_the_themes_own_brightness(app):
     settings.update_settings(desktop_theme="Scriptorum Dark", desktop_dark=False)
     assert MainWindow(saga_ids=[]).palette_ is SCRIPTORUM
+
+
+@pytest.mark.parametrize("drawn", [BONISAGUS_DARK, GUERNICUS_DARK, MERCERE_DARK])
+def test_a_light_house_with_the_switch_on_dark_opens_in_its_dark_half(app, drawn):
+    theme = drawn.name.removesuffix(" Dark")
+    settings.update_settings(desktop_theme=theme, desktop_dark=True)
+    window = MainWindow(saga_ids=[])
+    assert window.theme.name == theme and window.palette_ is drawn
 
 
 def test_the_pages_lie_on_paper_and_their_cards_cast_shadows(app):
