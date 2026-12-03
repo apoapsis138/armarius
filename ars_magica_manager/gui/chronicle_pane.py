@@ -1197,7 +1197,8 @@ class ChroniclePane(QWidget):
         self.hide()
 
     def _leaf(self) -> Leaf:
-        """The open pane: its title, the feed and Free Roll on a gilt leaf."""
+        """The open pane: its title, the feed and the foot (ChronicleFoot)
+        on a gilt leaf."""
         p = self.p
         leaf = Leaf(p)
         leaf.setFixedWidth(WIDTH)
@@ -1358,10 +1359,14 @@ class ChroniclePane(QWidget):
         self._stop = stop
         self._may_roll(free_roll.may_roll(saga, session, who))
         self._line_changed()
+        appearing = not self.isVisible()
         self.show()
+        # Appearing open (Begin Session, joining), it puts you in the line.
+        if appearing and not self.collapsed and self.line.isEnabled():
+            self.line.setFocus()
 
     def _may_roll(self, may: bool) -> None:
-        self.foot.set_may_roll(may, free_roll.NO_ROLL)
+        self.foot.set_may_roll(may)
 
     def _fill_speakers(self, who: str) -> None:
         """Offer whom `who` may speak as. Filled again for the same person

@@ -151,6 +151,10 @@ def style_sheet(p: Palette, serif: str) -> str:
     QLineEdit:focus, QPlainTextEdit:focus {{
         border: 1px solid {p["accent"]};
     }}
+    QPlainTextEdit#chronicle-line {{
+        font-family: "{VALUE.face}";
+        font-size: {VALUE.size}pt;
+    }}
     QPushButton {{
         font-family: "{serif}";
         font-size: {LABEL.size}pt;

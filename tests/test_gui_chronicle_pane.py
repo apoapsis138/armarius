@@ -14,7 +14,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QColor, QTextDocumentFragment
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QStyle,
     QStyleOptionComboBox,
+    QStyleOptionToolButton,
     QToolButton,
     QWidget,
 )
@@ -38,6 +39,7 @@ from ars_magica_manager import (
     virtual_tabletop,
 )
 from ars_magica_manager.gui import motion, pictures, sounds
+from ars_magica_manager.gui.chronicle_foot import ARROW
 from ars_magica_manager.gui.chronicle_pane import (
     LINK_RECORD,
     ROLL_REQUEST,
@@ -47,6 +49,7 @@ from ars_magica_manager.gui.chronicle_pane import (
     remembered_collapsed,
 )
 from ars_magica_manager.gui.style.liveries import THEMES, Theme
+from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.style.tokens import VALUE, XL
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
@@ -1283,8 +1286,80 @@ def test_one_line_fits_the_line_with_its_padding_and_no_scroll_bar() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_die_s_arrow_is_its_own_narrow_part_in_full_ink() -> None:
+    pane, saga, session, book, _ran = _messages_pane("ana")
+    pane.attach(saga, session, book, "")  # no character to roll for
+    _active(pane)
+    die = pane.roll_button
+    option = QStyleOptionToolButton()
+    die.initStyleOption(option)
+    arrow = die.style().subControlRect(
+        QStyle.ComplexControl.CC_ToolButton,
+        option,
+        QStyle.SubControl.SC_ToolButtonMenu,
+        die,
+    )
+
+    assert arrow.width() == ARROW
+    # Only the die is drawn faint: its menu still works.
+    assert pane.foot.die.ink == SCRIPTORUM["label"]
+
+
+@pytest.mark.usefixtures("app")
+def test_the_pane_appearing_on_begin_session_puts_you_in_the_line() -> None:
+    saga = _saga()
+    session = saga.sessions[0]
+    book = chronicle.begin(saga, session, by=HOST)
+    window = QWidget()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.setParent(window)
+    window.show()
+    window.activateWindow()
+    QTest.qWaitForWindowActive(window)
+
+    pane.attach(saga, session, book, "ana")
+    QApplication.processEvents()
+
+    assert QApplication.focusWidget() is pane.line
+
+
+@pytest.mark.usefixtures("app")
+def test_alt_down_on_the_die_opens_its_menu() -> None:
+    pane, *_rest = _messages_pane("ana")
+    _active(pane)
+    shown: list[bool] = []
+
+    def seen() -> None:
+        shown.append(True)
+        QTimer.singleShot(0, pane.more_menu.close)
+
+    pane.more_menu.aboutToShow.connect(seen)
+    pane.roll_button.setFocus()
+    QTest.keyClick(pane.roll_button, Qt.Key.Key_Down, Qt.KeyboardModifier.AltModifier)
+
+    assert shown == [True]
+
+
+@pytest.mark.usefixtures("app")
+def test_the_line_fits_again_when_it_widens() -> None:
+    pane, *_rest = _messages_pane("ana")
+    line = pane.line
+    line.resize(80, line.height())
+    line.setPlainText("The abbot's ring is missing from St Gall")
+    narrow = line.height()
+
+    line.resize(900, narrow)
+    QApplication.processEvents()
+
+    assert line.height() < narrow
+
+
+@pytest.mark.usefixtures("app")
 def test_the_line_is_set_as_a_messages_words_are() -> None:
     pane, *_rest = _messages_pane("ana")
+    # The window's own style sheet, as the desktop dresses it.
+    pane.setStyleSheet(style_sheet(SCRIPTORUM, fonts.SERIF))
+    pane.line.ensurePolished()
 
     assert pane.line.font().family() == fonts.SERIF
     assert pane.line.font().pointSizeF() == VALUE.size

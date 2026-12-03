@@ -30,9 +30,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..forms import free_roll
 from . import pictures
 from .style.pieces import own_sheet
-from .style.tokens import HINT, LABEL, VALUE, XS
+from .style.tokens import HINT, LABEL, XS
 from .themes import Palette
 from .widgets import serif, text
 
@@ -62,8 +63,6 @@ class ChronicleLine(QPlainTextEdit):
         self.setPlaceholderText("Say something, or type / for commands")
         self.setToolTip("Say something to the Table, or type / for the commands")
         self.setTabChangesFocus(True)
-        # Set as a Message's words are, so what is typed reads as it will.
-        self.setFont(serif(VALUE))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         #: The lines sent from here, oldest first (in memory only).
         self.history: list[str] = []
@@ -105,6 +104,7 @@ class ChronicleLine(QPlainTextEdit):
             QEvent.Type.Polish,
             QEvent.Type.StyleChange,
             QEvent.Type.FontChange,
+            QEvent.Type.Resize,  # its lines wrap afresh at a new width
         ):
             self._fit()
         return done
@@ -131,9 +131,10 @@ class ChronicleLine(QPlainTextEdit):
         self.setFixedHeight(height)
 
 
-class Die(QToolButton):
+class DieButton(QToolButton):
     """The die: its face makes a Free roll, its arrow (a ▾ drawn in `ink`,
-    in place of the style's own) opens the line's menu."""
+    in place of the style's own) opens the line's menu, as Alt+Down or the
+    menu key do from the keyboard."""
 
     def __init__(self, menu: QMenu) -> None:
         super().__init__()
@@ -146,6 +147,19 @@ class Die(QToolButton):
         self.setMenu(menu)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.setIconSize(QSize(ICON, ICON))
+        # Scoped by name: own_sheet's wrapper would swallow these rules.
+        self.setStyleSheet(
+            f"QToolButton#line-roll {{ padding-right: {ARROW}px; }}"
+            f" QToolButton#line-roll::menu-button {{ width: {ARROW}px; border: none; }}"
+            " QToolButton#line-roll::menu-arrow { image: none; }"
+        )
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        alt = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+        if event.key() == Qt.Key.Key_Menu or (alt and event.key() == Qt.Key.Key_Down):
+            self.showMenu()
+            return
+        super().keyPressEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
@@ -189,6 +203,7 @@ class ChronicleFoot(QWidget):
         )
         self.as_label = QLabel("&As")
         self.as_label.setObjectName("speaking-as-label")
+        self.as_label.setFont(serif(LABEL, caps=True))
         self.as_label.setBuddy(self.speaking_as)
         row.addWidget(self.as_label, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self.speaking_as, 1)
@@ -203,7 +218,7 @@ class ChronicleFoot(QWidget):
             action = QAction(words, self)
             self.menu.addAction(action)
             self.actions_by_key[key] = action
-        self.die = Die(self.menu)
+        self.die = DieButton(self.menu)
         row.addWidget(self.die, 0, Qt.AlignmentFlag.AlignVCenter)
         column.addLayout(row)
         self.to_label = text("", p["label"], serif(HINT, italic=True), wrap=True)
@@ -221,6 +236,9 @@ class ChronicleFoot(QWidget):
         self.command_list.setObjectName("command-list")
         self.command_list.setVisible(False)
         column.addWidget(self.command_list)
+        # Reading order, said outright: Speaking as, the die, the line.
+        QWidget.setTabOrder(self.speaking_as, self.die)
+        QWidget.setTabOrder(self.die, self.line)
         #: Whether whoever sits here may roll: the die is drawn dim if not.
         self.may_roll = True
         self.set_palette(p)
@@ -229,15 +247,12 @@ class ChronicleFoot(QWidget):
         """Draw the foot in a new theme."""
         self.p = p
         for label, ink in (
+            (self.as_label, p["label"]),
             (self.to_label, p["label"]),
             (self.command_list, p["label"]),
             (self.line_error, p["text-error"]),
         ):
             label.setStyleSheet(own_sheet(f"color:{ink}; background:transparent"))
-        self.as_label.setFont(serif(LABEL, caps=True))
-        self.as_label.setStyleSheet(
-            own_sheet(f"color:{p['label']}; background:transparent")
-        )
         self.draw_die()
 
     def icon_ink(self) -> str:
@@ -245,21 +260,15 @@ class ChronicleFoot(QWidget):
         return self.p["label"] if self.may_roll else self.p["dim"]
 
     def draw_die(self) -> None:
-        self.die.ink = self.icon_ink()
-        self.die.setIcon(pictures.icon("d10", self.die.ink, ICON))
-        self.die.setStyleSheet(
-            own_sheet(
-                f"QToolButton {{ padding-right: {ARROW}px; }}"
-                f" QToolButton::menu-button {{ width: {ARROW}px; border: none; }}"
-                " QToolButton::menu-arrow { image: none; }"
-            )
-        )
+        """Draw the die in its ink, and its ▾ always in full ink, since its
+        menu works whether or not you may roll."""
+        self.die.ink = self.p["label"]
+        self.die.setIcon(pictures.icon("d10", self.icon_ink(), ICON))
         self.die.update()
 
-    def set_may_roll(self, may: bool, why_not: str) -> None:
-        """Draw the die for whether whoever sits here may roll, with the
-        reason they may not on its tooltip. It stays enabled, so its menu
-        still opens."""
+    def set_may_roll(self, may: bool) -> None:
+        """Draw the die for whether whoever sits here may roll, with why
+        not on its tooltip. It stays enabled, so its menu still opens."""
         self.may_roll = may
-        self.die.setToolTip("Roll (Free roll)" if may else why_not)
+        self.die.setToolTip("Roll (Free roll)" if may else free_roll.NO_ROLL)
         self.draw_die()
