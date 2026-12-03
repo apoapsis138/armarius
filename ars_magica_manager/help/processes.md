@@ -1253,7 +1253,7 @@ What a chapter of a story gave the characters who went (DE pp. 376-377, Adventur
 - A magus keeping their work has the days added to their plan's days away.
 - A grog gets the experience at once, as Story Experience gives it, counted against the year's update.
 
-Confidence and noteworthy deeds stay with each character's End of Session. Marking a Session Played reminds you of its chapters not yet closed.
+Confidence and noteworthy deeds stay with each character's [Confidence for the Evening](help:confidence-evening). End Session offers Close the Chapter for each chapter played at that Session and not yet closed, one after another, each with Skip. Ticking Played on a Session's Edit instead reminds you of its chapters not yet closed.
 
 **See also:** [Take Up the Tale](help:take-up-tale), [Sessions](help:tab-content-sessions)
 

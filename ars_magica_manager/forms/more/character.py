@@ -265,7 +265,7 @@ ENTRIES: tuple[MoreAction, ...] = (
     MoreAction(
         "end_session",
         "e",
-        "End of Session",
+        session_end.TITLE,
         step=needs(character, session_end.end_session_form),
         refresh=changes("section-reputations", "section-char-info"),
         section="section-reputations",

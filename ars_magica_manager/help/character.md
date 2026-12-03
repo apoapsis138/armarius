@@ -478,7 +478,7 @@ one.
 
 A bad Reputation can be **replaced** (DE pp. 386-387). Start the new one at
 1 with a deed spectacular enough to begin a Reputation, and choose the bad
-one it **Replaces** on its form. End of Session then asks for the deeds
+one it **Replaces** on its form. Confidence for the Evening then asks for the deeds
 that support the new one, which count toward it alone, and the other
 noteworthy deeds. Those still count toward the old one until the new one's
 score passes it, and toward the new one after. Once it's ahead, each time
@@ -996,11 +996,20 @@ offers:
   You add the Flaw on Virtues & Flaws. The season's own healing rolls never
   intervene.
 
-## End of Session
-<!-- help: end-of-session -->
+## Confidence for the Evening
+<!-- help: confidence-evening -->
 
-**End of Session**, in the [Deeds chapter](help:tab-deeds) under Session &
-Reputation, opens a form for what a session of play gave the character.
+**Confidence for the Evening**, in the [Deeds chapter](help:tab-deeds)
+under Session & Reputation, opens a form for what a session of play gave
+the character. With the Virtual Tabletop preview on, [End
+Session](help:chronicle) offers it for each character cast that evening,
+in turn, so you rarely open it from here. It was called End of Session
+before.
+
+Offered after End Session, its first tick, **Played much of it and
+contributed**, starts ticked for a character present in a Scene played,
+or for the whole cast when no Scene was played. Whether they contributed
+is still yours to judge.
 
 If they were played for a good part of it and contributed, each award
 ticked is a Confidence Point:
@@ -4568,7 +4577,7 @@ What the character can do in play that the saga's books bring, gathered in
 one chapter instead of as buttons on the sections they touch. Each action
 sits under the interest it belongs to, beside a line saying what it does:
 
-- **Session & Reputation**: End of Session, Reputation Roll, House
+- **Session & Reputation**: Confidence for the Evening, Reputation Roll, House
   Acclaim.
 - **Knightly**: Melee Event.
 - **Scholarly**: Disputatio, Make a Ligature.
@@ -4626,7 +4635,7 @@ a book arrives.
 Turn off the ones the character won't take up, such as a magus's Knightly
 or a blacksmith's Scholarly, and their actions leave the sheet.
 They leave the Deeds chapter's heading, A Season's Work and More alike.
-Session & Reputation (End of Session and the Reputation rolls) is every
+Session & Reputation (Confidence for the Evening and the Reputation rolls) is every
 character's and is always on.
 
 Turning off **Religion** takes [Religion](help:tab-religion) off the

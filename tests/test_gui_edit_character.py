@@ -5,6 +5,8 @@ its dialogs (gui_steps.answering)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 pytest.importorskip("PySide6")
@@ -21,18 +23,20 @@ from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog
 from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import VirtueFlawInstance
+from ars_magica_manager.models import Saga, VirtueFlawInstance
 from ars_magica_manager.rules import vf_change as vc
 
 
 @pytest.fixture(scope="module")
-def app():
+def app() -> object:
     application = QApplication.instance() or QApplication([])
     assert pictures.register_fonts() == []
     return application
 
 
-def _window(prepare=None):
+def _window(
+    prepare: Callable[[Saga], object] | None = None,
+) -> tuple[MainWindow, str]:
     """A window on the sample magus's sheet, `prepare` run on the saga
     before it is saved and opened."""
     saga = _sample_saga_with_covenant()
@@ -45,7 +49,7 @@ def _window(prepare=None):
     return window, saga.id
 
 
-def _page(window) -> CharacterSheet:
+def _page(window: MainWindow) -> CharacterSheet:
     page = window.page()
     assert isinstance(page, CharacterSheet)
     return page
@@ -55,7 +59,7 @@ def _saved(saga_id: str):
     return storage.load_saga(saga_id).characters[0]
 
 
-def test_the_header_edits_character_info_and_characteristics(app):
+def test_the_header_edits_character_info_and_characteristics(app: object):
     # The cards' Characteristics button shows only In Creation.
     window, saga_id = _window(
         lambda saga: setattr(saga.characters[0], "in_creation", True)
@@ -70,7 +74,7 @@ def test_the_header_edits_character_info_and_characteristics(app):
     assert _saved(saga_id).characteristics.presence == -1
 
 
-def test_adding_a_templated_ability_then_editing_and_deleting_it(app):
+def test_adding_a_templated_ability_then_editing_and_deleting_it(app: object):
     window, saga_id = _window()
     page = _page(window)
     page.open_chapter("Abilities")
@@ -103,8 +107,8 @@ def test_adding_a_templated_ability_then_editing_and_deleting_it(app):
     assert "Craft: Smith" not in [a.name for a in _saved(saga_id).abilities]
 
 
-def test_adding_and_deleting_a_flaw_from_its_card(app):
-    def prepare(saga):
+def test_adding_and_deleting_a_flaw_from_its_card(app: object):
+    def prepare(saga: Saga) -> None:
         saga.characters[0].virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
 
     window, saga_id = _window(prepare)
@@ -121,12 +125,13 @@ def test_adding_and_deleting_a_flaw_from_its_card(app):
     controls = section_buttons(page, "Flaws  ·  1 point")
     # The only Flaw: Delete acts on it without choosing.
     controls["Delete"].click()
+    assert isinstance(asked[0], ConfirmDialog)
     assert asked[0].question == "Delete Afflicted Tongue?"
     assert _saved(saga_id).virtues_flaws == [VirtueFlawInstance("vf_the_gift")]
 
 
-def test_editing_a_virtue_changes_what_it_names(app):
-    def prepare(saga):
+def test_editing_a_virtue_changes_what_it_names(app: object):
+    def prepare(saga: Saga) -> None:
         saga.characters[0].virtues_flaws = [
             VirtueFlawInstance("vf_puissant_ability", {"ability": "magic theory"})
         ]
@@ -143,7 +148,7 @@ def test_editing_a_virtue_changes_what_it_names(app):
     ]
 
 
-def test_editing_the_arts_and_a_known_spells_mastery(app):
+def test_editing_the_arts_and_a_known_spells_mastery(app: object):
     window, saga_id = _window()
     page = _page(window)
     page.open_chapter("Hermetic Magic")
@@ -174,7 +179,7 @@ def test_editing_the_arts_and_a_known_spells_mastery(app):
         assert _saved(saga_id).spells_known[index].mastery_score == 3
 
 
-def test_adding_a_research_goal_and_an_item_of_personal_gear(app):
+def test_adding_a_research_goal_and_an_item_of_personal_gear(app: object):
     window, saga_id = _window()
     page = _page(window)
     page.open_chapter("Research")
@@ -189,7 +194,7 @@ def test_adding_a_research_goal_and_an_item_of_personal_gear(app):
     assert _saved(saga_id).inventory[-1].name == "Lantern"
 
 
-def test_gain_or_lose_in_play_sits_across_both_sides_and_keeps_the_diary(app):
+def test_gain_or_lose_in_play_sits_across_both_sides_and_keeps_the_diary(app: object):
     window, saga_id = _window()
     page = _page(window)
     page.open_chapter("Virtues & Flaws")
@@ -214,19 +219,20 @@ def test_gain_or_lose_in_play_sits_across_both_sides_and_keeps_the_diary(app):
     assert "lost his hand at the ford" in saved.diary[-1].details
 
 
-def _titles(page) -> list[str]:
+def _titles(page: CharacterSheet) -> list[str]:
     return [label.text() for label in page.findChildren(QLabel)]
 
 
-def test_the_deeds_chapter_sets_out_each_interest(app):
+def test_the_deeds_chapter_sets_out_each_interest(app: object):
     window, _ = _window()
     page = _page(window)
     assert "Deeds" in page.chapters()
     page.open_chapter("Deeds")
     shown = page.codex.pages.currentWidget()
+    assert shown is not None
     titles = {label.text() for label in shown.findChildren(QLabel)}
     assert deeds.SESSION in titles
     buttons = {b.text().strip() for b in shown.findChildren(QPushButton)}
-    assert "End of Session" in buttons
+    assert "Confidence for the Evening" in buttons
     page.open_chapter("Abilities")
     assert "Turbulence" not in section_buttons(page, "Abilities")

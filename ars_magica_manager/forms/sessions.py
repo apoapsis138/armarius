@@ -22,6 +22,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import (
+    after_session,
     at_table,
     cast_sheet,
     chronicle,
@@ -46,6 +47,7 @@ from ..commands import (
     Go,
     Refuse,
     SectionOps,
+    Then,
     confirm_delete,
     notes,
 )
@@ -559,14 +561,16 @@ def end_session(saga: Saga, session: Session) -> Confirm | Refuse:
     if problem:
         return Refuse("End Session", escape(problem))
 
-    def apply() -> list[str]:
+    def apply() -> Then | list[str]:
         was_played = session.played
         # The Scene playing ends with it (scene_play.py).
         scene_play.end_session(saga, session, by=chronicle.here())
         if was_played:
             return []
         _keep_copies(saga, session)
-        return _unclosed(saga, session)
+        # Kept first, then each Chapter played and each of the cast offered.
+        following = after_session.first_offer(saga, session)
+        return Then(following) if following is not None else []
 
     return Confirm(
         f"End the Session of {escape(ss.when(session))}? It is marked Played, "
