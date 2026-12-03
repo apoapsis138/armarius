@@ -141,13 +141,18 @@ def test_a_player_opens_their_handouts_from_a_character_they_play(
     _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
     _show(book, saga, session, chronicle.ShowCall("Hilda again", _hilda_ref()))
     monkeypatch.setattr(chronicle, "here", lambda: "ana")
+    ana = viewing.viewer_for(next(p for p in saga.players if p.id == "ana"))
+    monkeypatch.setattr(viewing, "current", lambda: ana)  # as at Ana's seat
 
     assert player_handouts.offered_on(saga, saga.characters[0])
     assert not player_handouts.offered_on(saga, saga.characters[1])  # Ben's
     listed = player_handouts.mine(saga, saga.characters[0])
     assert isinstance(listed, commands.Choose)
-    search, only = listed.choices()
-    assert search.value == player_handouts.SEARCH
+    write, search, only = listed.choices()
+    assert (write.value, search.value) == (
+        player_handouts.WRITE,
+        player_handouts.SEARCH,
+    )
     assert only.label.startswith("Hilda again (shown 2 times")
     what = listed.apply(only.value)  # the player's own: Open or arrange it
     assert isinstance(what, commands.Choose)

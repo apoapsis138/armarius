@@ -2017,7 +2017,9 @@ class CharacterSheet(QWidget):
                     "Handouts",
                     p,
                     TextBlock(
-                        "[dim]What has been Shown to you, in every Session.[/]", p
+                        "[dim]Yours, those Shared with you, and what has been "
+                        "Shown to you.[/]",
+                        p,
                     ),
                     buttons=[
                         set_anchor(

@@ -25,6 +25,34 @@ GRANTS: tuple[str, ...] = (READS, EDITS)
 MOST_OWNED = 100
 
 
+#: Why a Player past their most may not write another.
+TOO_MANY = f"A Player keeps at most {MOST_OWNED} Handouts."
+
+
+def new_owner(viewer: viewing.Viewer) -> str:
+    """Whose a Handout `viewer` writes is: a Player's own, else the
+    storyguide's (""), a Storyguide-role Player's too (ADR 0015)."""
+    player = viewer.player
+    return player.id if player and player.role != viewing.STORYGUIDE else ""
+
+
+def why_not_more(saga: Saga, owner: str) -> str | None:
+    """Why `owner` may not have one more Handout, or None: a Player keeps
+    at most MOST_OWNED; the storyguide, any number."""
+    owned = sum(1 for h in saga.handouts if h.owner == owner) if owner else 0
+    return TOO_MANY if owned >= MOST_OWNED else None
+
+
+def why_not_write(saga: Saga, viewer: viewing.Viewer) -> str | None:
+    """Why `viewer` may not write a new Handout, or None: it is theirs
+    (new_owner), so one at the table's Player view writes none, and a
+    Player has fewer than their most."""
+    owner = new_owner(viewer)
+    if not owns(viewer, Handout(id="", owner=owner)):
+        return "A Handout is written by a Player or the storyguide."
+    return why_not_more(saga, owner)
+
+
 def owns(viewer: viewing.Viewer, handout: Handout) -> bool:
     """Whether `handout` is `viewer`'s: the storyguide's for any storyguide,
     a Player's for that Player."""
@@ -92,17 +120,6 @@ def handout_from(data: object) -> Handout | None:
 def readable(viewer: viewing.Viewer, saga: Saga) -> list[Handout]:
     """The Handouts of `saga` that `viewer` reads, in order."""
     return [h for h in saga.handouts if may_read(viewer, h)]
-
-
-def given_to(saga: Saga, player_id: str) -> list[Handout]:
-    """Player `player_id`'s own Handouts, then those Shared with them, in
-    the saga's order: their list's (every storyguide reads the rest, but
-    a list of a player's own holds only what is theirs or given them)."""
-    if not player_id:
-        return []
-    own = [h for h in saga.handouts if h.owner == player_id]
-    given = [h for h in saga.handouts if h.owner != player_id and player_id in h.grants]
-    return [*own, *given]
 
 
 def why_not_sent(

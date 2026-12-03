@@ -4,6 +4,7 @@ beside the saga that only they may read or change."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from types import SimpleNamespace
 
 import pytest
@@ -12,8 +13,10 @@ from test_shows import _begun, _hilda_ref, _show
 from ars_magica_manager import (
     chronicle,
     commands,
+    handout_access,
     handout_arrangement,
     handout_list,
+    handouts,
     host_table,
     sessions,
     shows,
@@ -207,7 +210,9 @@ def test_the_players_list_holds_the_handouts_they_own_or_are_given(
     diary = _choice(listed, "Ana's diary")
     assert "Your storyguide reads every Handout" in diary.detail
     assert dict(diary.facets)["Kind"] == "Written"
-    opened = listed.apply(diary.value)
+    menu = listed.apply(diary.value)
+    assert isinstance(menu, commands.Choose)
+    opened = menu.apply(player_handouts.OPEN)
     assert isinstance(opened, commands.Form) and opened.reading is not None
 
 
@@ -231,12 +236,16 @@ def test_the_players_list_filters_by_folder_session_kind_and_story_and_searches_
     handout_arrangement.arrange(
         saga, "ana", Arrange(hilda.key, folder="People", pinned=True), by="ana"
     )
+    _as_ana(saga, monkeypatch)
 
     listed = _mine(saga, monkeypatch)
 
     assert listed.filters == player_handouts.FILTERS
-    search, rhine, hilda = listed.choices()
-    assert search.value == player_handouts.SEARCH
+    write, search, rhine, hilda = listed.choices()
+    assert (write.value, search.value) == (
+        player_handouts.WRITE,
+        player_handouts.SEARCH,
+    )
     assert rhine.label.startswith("The Rhine") and hilda.label.startswith("Hilda")
     facets = dict(hilda.facets)
     assert facets["Folder"] == "People"
@@ -297,7 +306,7 @@ def test_the_list_and_its_menu_read_the_arrangement_afresh_after_a_change(
     what.apply(player_handouts.PIN)
 
     assert "Unpin" in [c.label for c in what.choices()]
-    assert [c.label.split(" (")[0] for c in listed.choices()][1:] == [
+    assert [c.label.split(" (")[0] for c in listed.choices() if not c.action] == [
         "Hilda",
         "The Rhine",
     ]
@@ -341,7 +350,8 @@ def test_a_pinned_handout_offers_unpin(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     listed = _mine(saga, monkeypatch)
 
-    what = listed.apply(listed.choices()[1].value)  # after Search their words
+    first = next(c for c in listed.choices() if not c.action)
+    what = listed.apply(first.value)
 
     assert isinstance(what, commands.Choose)
     labels = [c.label for c in what.choices()]
@@ -384,6 +394,311 @@ def test_a_seat_reading_its_arrangement_is_limited_too() -> None:
         for _ in range(handing.READS_PER_MINUTE + 1)
     ]
     assert replies[-1].type == "show_refused"
+
+
+# -- a player's own Handouts: Write, Edit, Share, Delete, arranged by id --
+
+
+def _as_ana(
+    saga: Saga, monkeypatch: pytest.MonkeyPatch, *, hosts: bool = True
+) -> viewing.Viewer:
+    ana = next(p for p in saga.players if p.id == "ana")
+    viewer = viewing.viewer_for(ana, hosts=hosts)
+    monkeypatch.setattr(viewing, "current", lambda: viewer)
+    return viewer
+
+
+def _live(saga: Saga) -> None:
+    saga.handouts = [
+        Handout("given", title="The abbot's letter", grants={"ana": "reads"}),
+        Handout("edits", title="What we know", owner="ben", grants={"ana": "edits"}),
+        Handout("hidden", title="The storyguide's notes"),
+        Handout("own", title="Ana's diary", owner="ana"),
+    ]
+
+
+def test_write_a_handout_tops_the_players_list_and_makes_one_of_theirs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+
+    write = listed.choices()[0]
+    assert (write.label, write.value) == ("Write a Handout...", player_handouts.WRITE)
+    form = listed.apply(write.value)
+    assert isinstance(form, commands.Form)
+    form.apply({"title": "Leads", "text": "The mill.", "stationery": "page"})
+
+    [written] = saga.handouts
+    assert (written.title, written.owner) == ("Leads", "ana")
+    assert "Leads (yours)" in [c.label for c in listed.choices()]
+
+
+def test_write_is_refused_once_a_player_keeps_the_most(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _as_ana(saga, monkeypatch)
+    saga.handouts = [
+        Handout(f"h{i}", title=f"Note {i}", owner="ana")
+        for i in range(handout_access.MOST_OWNED)
+    ]
+    listed = _mine(saga, monkeypatch)
+
+    refused = listed.apply(player_handouts.WRITE)
+
+    assert isinstance(refused, commands.Refuse)
+    assert str(handout_access.MOST_OWNED) in refused.why
+
+
+def test_a_players_write_offers_only_pictures_the_saga_has(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _as_ana(saga, monkeypatch, hosts=False)
+    listed = _mine(saga, monkeypatch)
+    form = listed.apply(player_handouts.WRITE)
+    assert isinstance(form, commands.Form)
+    pictures = next(f for f in form.fields() if f.key == "pictures")
+    assert pictures.items is not None
+
+    chooser = pictures.items.entry(None)
+
+    assert isinstance(chooser, commands.Choose)
+    assert not [c for c in chooser.choices() if c.action]
+
+
+def _menu(listed: commands.Choose, starts: str) -> list[str]:
+    what = listed.apply(_choice(listed, starts).value)
+    assert isinstance(what, commands.Choose)
+    return [str(c.value) for c in what.choices()]
+
+
+def test_a_live_handouts_menu_offers_what_the_player_may_do(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its owner Edits, Shares and Deletes it; a Player given Edits Edits
+    it; one given Reads only reads it; each arranges it."""
+    saga, _found = _two()
+    _live(saga)
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+    p = player_handouts
+    arranging = [p.RENAME, p.PIN, p.MOVE]
+
+    assert _menu(listed, "Ana's diary") == [
+        p.OPEN,
+        p.EDIT,
+        p.SHARE,
+        p.DELETE,
+        *arranging,
+    ]
+    assert _menu(listed, "What we know") == [p.OPEN, p.EDIT, *arranging]
+    assert _menu(listed, "The abbot's letter") == [p.OPEN, *arranging]
+
+
+def test_a_player_edits_and_deletes_their_own_handout_from_their_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _live(saga)
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+    what = listed.apply(_choice(listed, "Ana's diary").value)
+    assert isinstance(what, commands.Choose)
+
+    edit = what.apply(player_handouts.EDIT)
+    assert isinstance(edit, commands.Form)
+    edit.apply({"title": "Ana's journal", "text": "", "stationery": "page"})
+    assert handouts.find(saga, "own").title == "Ana's journal"  # type: ignore[union-attr]
+
+    share = what.apply(player_handouts.SHARE)
+    assert isinstance(share, commands.Form)
+    delete = what.apply(player_handouts.DELETE)
+    assert isinstance(delete, commands.Confirm)
+    delete.apply()
+    assert handouts.find(saga, "own") is None
+
+
+def test_a_live_handout_is_arranged_by_its_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _live(saga)
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+    what = listed.apply(_choice(listed, "The abbot's letter").value)
+    assert isinstance(what, commands.Choose)
+
+    rename = what.apply(player_handouts.RENAME)
+    assert isinstance(rename, commands.Form)
+    rename.apply({"title": "Abbot"})
+    move = what.apply(player_handouts.MOVE)
+    assert isinstance(move, commands.Form)
+    move.apply({"folder": "", "new_folder": "Letters"})
+
+    [place] = handout_arrangement.load(saga.id, "ana").places
+    assert (place.key, place.title, place.folder) == (
+        handout_list.written_key("given"),
+        "Abbot",
+        "Letters",
+    )
+    abbot = _choice(listed, "Abbot")
+    assert dict(abbot.facets)["Folder"] == "Letters"
+    assert commands.heading(listed, abbot) == "Letters"
+
+
+def test_arranging_a_handout_not_theirs_is_refused_alike_whether_or_not_it_exists() -> (
+    None
+):
+    saga, _found = _two()
+    _live(saga)
+    hidden = Arrange(handout_list.written_key("hidden"), pinned=True)
+    missing = Arrange(handout_list.written_key("no-such"), pinned=True)
+    own = Arrange(handout_list.written_key("own"), pinned=True)
+
+    refused = handout_arrangement.arrange(saga, "ana", hidden, by="ana")
+    assert refused is not None
+    assert handout_arrangement.arrange(saga, "ana", missing, by="ana") == refused
+    assert handout_arrangement.arrange(saga, "ana", own, by="ana") is None
+
+
+def test_the_players_list_filters_by_about_and_owner(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _live(saga)
+    aelfric = saga.characters[0]
+    saga.handouts[0].about = aelfric.id
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+
+    assert {"About", "Owner"} <= set(listed.filters)
+    letter = dict(_choice(listed, "The abbot's letter").facets)
+    assert (letter["About"], letter["Owner"]) == (aelfric.name, "Your storyguide")
+    diary = dict(_choice(listed, "Ana's diary").facets)
+    assert (diary["About"], diary["Owner"]) == ("(no one)", "You")
+    ben = next(p for p in saga.players if p.id == "ben")
+    assert dict(_choice(listed, "What we know").facets)["Owner"] == ben.name
+    shown = dict(_choice(listed, "Hilda").facets)
+    assert shown["Owner"] == "Your storyguide"
+
+
+def test_a_shows_copy_of_a_written_handout_files_as_the_handout_itself() -> None:
+    """A copy of Ana's own Handout about Aelfric is About Aelfric and
+    hers, like the Handout; one whose Handout has gone reads as the
+    storyguide's, about no one."""
+    saga, _found = _two()
+    _live(saga)
+    aelfric = saga.characters[0]
+    handouts.find(saga, "own").about = aelfric.id  # type: ignore[union-attr]
+    copy = handout_list.Copy("s1", "Ana's diary", "2026-01-01T00:00:00", "x", 1)
+
+    def facets(handout_id: str) -> dict[str, str]:
+        kept = handout_list.Kept(
+            handout_list.written_key(handout_id), handout_list.WRITTEN, [copy]
+        )
+        return dict(player_handouts._facets(saga, "ana", kept, ""))  # pyright: ignore[reportPrivateUsage]
+
+    own = facets("own")
+    assert (own["About"], own["Owner"]) == (aelfric.name, "You")
+    gone = facets("no-such")
+    assert (gone["About"], gone["Owner"]) == ("(no one)", "Your storyguide")
+
+
+def test_a_live_handouts_steps_find_it_afresh(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The saga read again after the menu opened (new objects, same ids):
+    Delete still deletes it; once it is gone, Edit says so."""
+    saga, _found = _two()
+    _live(saga)
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+    what = listed.apply(_choice(listed, "Ana's diary").value)
+    assert isinstance(what, commands.Choose)
+    saga.handouts = [Handout.from_dict(asdict(h)) for h in saga.handouts]
+
+    delete = what.apply(player_handouts.DELETE)
+    assert isinstance(delete, commands.Confirm)
+    delete.apply()
+    assert handouts.find(saga, "own") is None
+
+    gone = what.apply(player_handouts.EDIT)
+    assert isinstance(gone, commands.Refuse)
+    assert gone.why == player_handouts.GONE
+
+
+def test_a_storyguide_role_players_list_offers_no_write(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What they write is the storyguide's, which their list doesn't hold:
+    they write it from Saga Content instead."""
+    saga, _found = _two()
+    ana = next(p for p in saga.players if p.id == "ana")
+    ana.role = viewing.STORYGUIDE
+    viewer = viewing.viewer_for(ana)
+    monkeypatch.setattr(viewing, "current", lambda: viewer)
+    listed = _mine(saga, monkeypatch)
+
+    assert player_handouts.WRITE not in [c.value for c in listed.choices()]
+
+
+def test_write_is_refused_on_saving_past_the_most(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Opened at one short of the most; another written meanwhile."""
+    saga, _found = _two()
+    _as_ana(saga, monkeypatch)
+    saga.handouts = [
+        Handout(f"h{i}", owner="ana") for i in range(handout_access.MOST_OWNED - 1)
+    ]
+    listed = _mine(saga, monkeypatch)
+    form = listed.apply(player_handouts.WRITE)
+    assert isinstance(form, commands.Form) and form.validate is not None
+    saga.handouts.append(Handout("late", owner="ana"))
+
+    why = form.validate({"title": "One more", "text": "", "stationery": "page"})
+
+    assert why == handout_access.TOO_MANY
+
+
+def test_search_their_words_finds_a_live_handout_with_nothing_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _session, _book = _begun()
+    saga.handouts = [
+        Handout("own", title="Ana's diary", text="The mill burned.", owner="ana")
+    ]
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+
+    asked = listed.apply(player_handouts.SEARCH)
+    assert isinstance(asked, commands.Form)
+    found = asked.apply({"words": "mill"})
+
+    assert isinstance(found, commands.Choose)
+    [diary] = found.choices()
+    assert diary.label.startswith("Ana's diary")
+    assert isinstance(found.apply(diary.value), commands.Choose)  # its menu
+
+
+def test_renaming_a_live_handout_puts_back_its_own_title(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, _found = _two()
+    _live(saga)
+    _as_ana(saga, monkeypatch)
+    listed = _mine(saga, monkeypatch)
+    what = listed.apply(_choice(listed, "Ana's diary").value)
+    assert isinstance(what, commands.Choose)
+
+    rename = what.apply(player_handouts.RENAME)
+
+    assert isinstance(rename, commands.Form)
+    [title] = rename.fields()
+    assert "shown under" not in title.hint and "its own title" in title.hint
 
 
 def test_a_damaged_file_reads_as_no_arrangement_and_a_bad_id_names_no_file() -> None:
