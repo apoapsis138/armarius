@@ -116,13 +116,18 @@ def test_every_rolling_form_starts_at_the_same_default() -> None:
         form = free_roll.free_roll_form(saga, session, who, lambda _request: None)
         field = next(f for f in form.fields() if f.key == "visibility")
         assert field.value == expected
-    # The form opens on the first character: one the storyguide plays
-    # tonight starts Public, as any other roll of theirs for them does.
+    # The storyguide's form opens on no one, so Blind, even with a cast;
+    # choosing a character they play tonight suggests Public, and choosing
+    # any other suggests Blind again.
     session.castings = [Casting(player_id=HOST, character_id="aelfric")]
     form = free_roll.free_roll_form(saga, session, HOST, lambda _request: None)
     character = next(f for f in form.fields() if f.key == "character_id")
     visibility = next(f for f in form.fields() if f.key == "visibility")
-    assert character.value == "aelfric" and visibility.value == PUBLIC
+    assert character.value == "" and visibility.value == BLIND
+    assert character.fills is not None
+    assert character.fills({"character_id": "aelfric"}) == {"visibility": PUBLIC}
+    assert character.fills({"character_id": "gus"}) == {"visibility": BLIND}
+    assert character.fills({"character_id": ""}) == {"visibility": BLIND}
 
 
 def test_a_form_roll_keeps_to_the_same_rule() -> None:

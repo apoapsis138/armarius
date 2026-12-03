@@ -18,6 +18,7 @@ second), with Add, Edit and Delete as one commands.SectionOps."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .. import (
@@ -255,18 +256,13 @@ def _castings(saga: Saga, values: dict[str, Any]) -> list[Casting]:
 # -- who the storyguide plays tonight (Solo) --
 
 
-def solo_candidates(saga: Saga) -> list[Character]:
-    """The characters a Solo Session's second step offers: those a player
-    might play, as the second step with Players offers them."""
-    return cast_candidates(saga, [])
-
-
 def solo_cast_fields(saga: Saga, existing: Session | None) -> list[DialogField]:
-    """A tick for each character the storyguide may play tonight."""
+    """A tick for each of the saga's characters: playing solo, the
+    storyguide may play any of them tonight."""
     cast = {c.character_id for c in existing.castings} if existing else set()
     return [
         DialogField(f"{PLAYS}{c.id}", escape(c.name), "check", c.id in cast)
-        for c in solo_candidates(saga)
+        for c in saga.characters
     ]
 
 
@@ -285,8 +281,8 @@ def _solo_castings(
 def _asks_cast(saga: Saga, solo: bool) -> bool:
     """Whether the first step's Save goes on to a second (Next): always
     with Players (unless no one comes, decided on Next), and in Solo when
-    there is someone the storyguide might play."""
-    return not solo or bool(solo_candidates(saga))
+    the saga has a character for the storyguide to play."""
+    return not solo or bool(saga.characters)
 
 
 def session_form(saga: Saga, existing: Session | None) -> Form:
@@ -304,15 +300,29 @@ def session_form(saga: Saga, existing: Session | None) -> Form:
             return Form(
                 SOLO_CAST,
                 lambda: solo_cast_fields(saga, existing),
-                lambda ticks: _store(saga, existing, values, coming, solo, ticks),
+                lambda ticks: _store(
+                    saga,
+                    existing,
+                    values,
+                    coming,
+                    solo,
+                    lambda session: _solo_castings(saga, session, ticks),
+                ),
                 help_id=SESSIONS_HELP,
             )
         if solo or not (coming and cast_candidates(saga, coming)):
-            return _store(saga, existing, values, coming, solo, None)
+            return _store(saga, existing, values, coming, solo, lambda _session: [])
         return Form(
             "Who Played Whom",
             lambda: cast_fields(saga, existing, coming),
-            lambda cast: _store(saga, existing, values, coming, solo, cast),
+            lambda cast: _store(
+                saga,
+                existing,
+                values,
+                coming,
+                solo,
+                lambda _session: _castings(saga, cast),
+            ),
             help_id=SESSIONS_HELP,
         )
 
@@ -348,8 +358,11 @@ def _store(
     values: dict[str, Any],
     coming: list[str],
     solo: bool,
-    cast: dict[str, Any] | None,
+    castings: Callable[[Session], list[Casting]],
 ) -> list[str]:
+    """Save the Session from the first step's `values`; `castings` reads
+    the second step's answers (none, Who Played Whom or Who You Play
+    Tonight) once the Session knows its storyguide."""
     session = existing or Session(id=ss.new_id(), solo=solo)
     was_played = existing is not None and existing.played
     session.real_date = (values.get("real_date") or "").strip()
@@ -362,12 +375,7 @@ def _store(
     if not solo:
         session.coming = coming
         session.away = [p.id for p in ss.table_players(saga) if p.id not in coming]
-    if cast is None:
-        session.castings = []
-    elif solo:
-        session.castings = _solo_castings(saga, session, cast)
-    else:
-        session.castings = _castings(saga, cast)
+    session.castings = castings(session)
     ss.keep_names(saga, session)
     if existing is None:
         saga.sessions.append(session)

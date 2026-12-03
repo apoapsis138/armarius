@@ -159,6 +159,19 @@ def test_a_solo_session_asks_who_the_storyguide_plays_tonight():
     }
 
 
+def test_a_solo_session_offers_every_character_to_play():
+    """Playing solo, any character may be the storyguide's tonight, even a
+    grog with no Players or Steward, or one already cast that wouldn't be
+    offered with Players."""
+    saga = _solo()
+    saga.characters.append(Character(id="hob", name="Hob", type="grog"))
+    second = _answer(session_forms.session_ops(saga).add(), {})
+    assert isinstance(second, commands.Form)
+    assert [f.key for f in second.fields()] == [
+        f"plays_{c.id}" for c in saga.characters
+    ]
+
+
 def test_a_solo_storyguide_named_on_the_session_plays_as_themselves():
     """Sue storyguides tonight from her own record: the cast is hers, so
     her rolls and Speaking as find it."""
@@ -188,6 +201,8 @@ def test_the_solo_cast_reads_as_the_storyguides():
     assert sessions.castings_line(saga, session) == "Sue as Aelfric"
     assert cast_sheet.session_cast(saga, session.id) == [saga.characters[0]]
     assert scenes.cast_refs(session) == ["characters:aelfric"]
+    [glance] = session_forms.cast_glance(saga, session).fields()
+    assert "Aelfric" in str(glance.value)
     saga.storyguide = ""
     assert sessions.castings_line(saga, session) == "The saga's storyguide as Aelfric"
 

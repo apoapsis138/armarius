@@ -821,7 +821,10 @@ def _write_roll(
     # Worked out before anything is written, so nothing can fail between
     # the roll and its line.
     name = _character_name(saga, character_id)
-    blind = visibility == BLIND and bool(player)
+    # The storyguide sees their own Blind roll (a Solo cast's) already.
+    blind = (
+        visibility == BLIND and bool(player) and player != storyguide_of(session, saga)
+    )
 
     def rolled(roll: Entry) -> Written | None:
         if not blind:

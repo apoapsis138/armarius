@@ -1393,8 +1393,8 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 - **Botch dice**: for a stress die, one most of the time, more when disaster is likelier, 0 when a botch isn't possible (DE pp. 7-8). From 0 to 10.
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.
-- **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one. The characters they play tonight, in a solo saga, come first.
-- **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do. A storyguide's roll for a character they play tonight starts Public.
+- **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one.
+- **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do. Choosing a character the storyguide plays tonight, in a solo saga, turns it to Public, and choosing anyone else turns it back to Blind.
 
 **Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. Or type it in the Chronicle line: `/roll stress +9 ef 12 for climb the wall` (see [Chronicle commands](help:chronicle-commands)). To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
 

@@ -130,6 +130,19 @@ def test_a_blind_request_tells_its_answerer_only_that_it_was_rolled() -> None:
     assert request.audience == chronicle.chosen("ana", "ben")
 
 
+def test_a_blind_roll_for_the_storyguides_own_cast_tells_no_one_it_was_rolled() -> None:
+    """Solo: the storyguide plays Gus tonight. Their Blind roll for him is
+    theirs alone, with no line telling them that it was rolled."""
+    saga, session, book = _begun()
+    session.castings.append(Casting(player_id=HOST, character_id="gus"))
+    request = chronicle.RollRequest(character_id="gus", visibility=chronicle.BLIND)
+
+    roll = chronicle.free_roll(book, saga, session, request, by=HOST, rng=Faces(6))
+
+    assert roll.audience == chronicle.storyguide_only()
+    assert all(e.kind != chronicle.ROLLED for e in book.entries)
+
+
 def test_each_character_answers_once_and_only_by_its_roller_or_the_storyguide() -> None:
     saga, session, book = _begun()
     request = chronicle.request_rolls(book, saga, session, _call(), by=HOST)
