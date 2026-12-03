@@ -1842,13 +1842,12 @@ def _line(entry: Entry, struck: dict[int, str]) -> str:
     if spec is None:
         return UNKNOWN
     line = spec.line(entry.body)
-    if spec.strikable:
-        if entry.number in struck:
-            line = f"STRUCK ({struck[entry.number]}): {line}"
-        # A blow says (Blind) itself.
-        tag = visibility_tag(entry.audience) if entry.kind != BLOW else ""
-        if tag:
-            line += f" [{tag}]"
+    roll = entry.number if spec.strikable else spec.follows(entry.body)
+    if roll in struck:
+        line = f"STRUCK ({struck[roll]}): {line}"
+    tag = visibility_tag(entry.audience) if spec.tagged else ""
+    if tag:
+        line += f" [{tag}]"
     return line
 
 
@@ -2090,7 +2089,16 @@ class BlowBody(TypedDict):
     #: A spell's effects landed or offered (fight_posts.py): a Strike of
     #: the blow takes back what landed, here or in its "spell effects".
     effects: NotRequired[bool]
-    applied: NotRequired[list[dict[str, Any]]]
+    applied: NotRequired[list[Landed]]
+
+
+class Landed(TypedDict):
+    """What one of a spell's effects changed on a combatant (its id): the
+    wound added ("" for none) and the Fatigue levels lost."""
+
+    combatant: str
+    wound: str
+    fatigue: int
 
 
 class SpellEffectsBody(TypedDict):
@@ -2101,7 +2109,7 @@ class SpellEffectsBody(TypedDict):
     fight_id: str
     roll: int
     text: str
-    applied: NotRequired[list[dict[str, Any]]]
+    applied: NotRequired[list[Landed]]
 
 
 class FightEndedBody(TypedDict):
@@ -2149,8 +2157,8 @@ def _always(_entry: Entry) -> bool:
     return True
 
 
-def _any_body(_body: dict[str, Any]) -> bool:
-    return True
+def _no_roll(_body: dict[str, Any]) -> int | None:
+    return None
 
 
 #: Who an entry is meant for, enough to call a collapsed pane's attention:
@@ -2250,7 +2258,10 @@ class Kind:
     account End Session writes (evening.py), or None for none; every kind
     names it, `_no_account` included. `strikes`: for a strikable kind,
     which of its entries a Strike may take (a blow only when a spell's
-    effects came of it)."""
+    effects came of it). `follows`: for a kind that isn't, the roll whose
+    Strike its line says it shares (a spell's effects, their blow's).
+    `tagged`: its line says who saw it (Blind or Private), as a roll's
+    does; a blow says Blind in its own words."""
 
     name: str
     line: Callable[[dict[str, Any]], str]
@@ -2261,7 +2272,9 @@ class Kind:
     typed: tuple[str, ...] = ()
     untyped: str = ""
     strikable: bool = False
-    strikes: Callable[[dict[str, Any]], bool] = _any_body
+    strikes: Callable[[Entry], bool] = _always
+    follows: Callable[[dict[str, Any]], int | None] = _no_roll
+    tagged: bool = False
     card: str = NOTE
     amends: Callable[[Entry], bool] = _never
     sounds: bool = False
@@ -2295,6 +2308,7 @@ KINDS: dict[str, Kind] = {
             _roll_line,
             typed=("for",),
             strikable=True,
+            tagged=True,
             card=ROLL_CARD,
             # An answer to a Roll request is gathered on the request's card.
             amends=lambda entry: "request" in entry.body,
@@ -2312,6 +2326,7 @@ KINDS: dict[str, Kind] = {
             # host's own forms write theirs.
             typed=("form",),
             strikable=True,
+            tagged=True,
             card=FORM_ROLL_CARD,
             sounds=True,
             for_whom=_blind_number,
@@ -2324,6 +2339,7 @@ KINDS: dict[str, Kind] = {
             dice_roll_line,
             typed=("for",),
             strikable=True,
+            tagged=True,
             card=DICE_CARD,
             sounds=True,
             for_whom=_blind_number,
@@ -2478,7 +2494,7 @@ KINDS: dict[str, Kind] = {
             BLOW,
             blow_line,
             strikable=True,
-            strikes=lambda body: bool(body.get("effects")),
+            strikes=lambda entry: bool(entry.body.get("effects")),
             for_whom=_no_one,
             held_back=("applied",),
             body=BlowBody,
@@ -2488,6 +2504,8 @@ KINDS: dict[str, Kind] = {
         Kind(
             SPELL_EFFECTS,
             lambda body: str(body["text"]),
+            follows=lambda body: int(body["roll"]),
+            tagged=True,
             for_whom=_no_one,
             held_back=("applied",),
             body=SpellEffectsBody,
@@ -2519,7 +2537,7 @@ STRIKABLE = frozenset(k for k, s in KINDS.items() if s.strikable)
 def may_strike(entry: Entry) -> bool:
     """Whether a Strike may take `entry` from the count."""
     spec = KINDS.get(entry.kind)
-    return spec is not None and spec.strikable and spec.strikes(entry.body)
+    return spec is not None and spec.strikable and spec.strikes(entry)
 
 
 def kind_of(entry: Entry) -> Kind | None:

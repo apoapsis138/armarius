@@ -80,8 +80,7 @@ def strike_form(
         except ValueError as problem:
             return notes(str(problem))
         # A spell's blow takes back what its effects did.
-        fight_posts.undo_struck(saga, book, number)
-        return []
+        return notes(*(escape(n) for n in fight_posts.undo_struck(saga, book, number)))
 
     return Form(
         f"Strike Roll {number}",

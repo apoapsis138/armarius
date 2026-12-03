@@ -59,6 +59,10 @@ def test_a_spell_loads_its_effects():
         {"kind": "wound", "wound": "grievous"},
         {"kind": "wound"},
         {"kind": "fatigue", "amount": 0},
+        {"kind": "damage", "amount": "ten"},
+        {"kind": "fatigue", "amount": True},
+        {"kind": "damage", "amount": 10, "no_soak": "yes"},
+        {"kind": "wound", "wound": 3},
     ],
 )
 def test_a_malformed_effect_fails_at_load(data):

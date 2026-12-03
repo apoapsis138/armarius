@@ -1296,14 +1296,44 @@ def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
     played.lines += _loosen(saga, fight)
     fight.log.append(FightEntry(fight.round, played.text, played.lines))
     fight.turn += 1
-    side = winner(saga, fight)
-    if side is not None:
-        # A side's name is typed and has no number, so no verb agrees with it.
-        fight.over = f"The fight goes to {side_name(fight, side)}."
-        fight.log.append(FightEntry(fight.round, fight.over))
-    elif actor(saga, fight) is None:
+    if not _decided(saga, fight) and actor(saga, fight) is None:
         _next_round(fight)
     return played
+
+
+def landed(saga: Saga, fight: Fight, text: str) -> list[str]:
+    """After a spell's effects the storyguide confirmed land (`text`):
+    groups split and loosen as after any turn, the log keeps it, and the
+    fight ends if a side is left alone. The working's lines."""
+    lines = [*_split(saga, fight), *_loosen(saga, fight)]
+    fight.log.append(FightEntry(fight.round, text, lines))
+    if not fight.over:
+        _decided(saga, fight)
+    return lines
+
+
+def fighter_of(saga: Saga, fight: Fight, combatant_id: str) -> Fighter | None:
+    """Combatant `combatant_id` of `fight` as it fights, or None."""
+    return next(
+        (
+            Fighter(saga, c)
+            for side in fight.sides
+            for c in side.combatants
+            if c.id == combatant_id
+        ),
+        None,
+    )
+
+
+def _decided(saga: Saga, fight: Fight) -> bool:
+    """End the fight if one side is left standing: whether it is over."""
+    side = winner(saga, fight)
+    if side is None:
+        return False
+    # A side's name is typed and has no number, so no verb agrees with it.
+    fight.over = f"The fight goes to {side_name(fight, side)}."
+    fight.log.append(FightEntry(fight.round, fight.over))
+    return True
 
 
 def _next_round(fight: Fight) -> None:

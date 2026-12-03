@@ -148,6 +148,14 @@ class SpellEffect:
     wound: str = ""
 
     def __post_init__(self) -> None:
+        if isinstance(self.amount, bool) or not isinstance(self.amount, int):
+            raise ValueError(
+                f"A spell effect's amount is a whole number, not {self.amount!r}"
+            )
+        if not isinstance(self.no_soak, bool):
+            raise ValueError(
+                f"A spell effect's no_soak is true or false, not {self.no_soak!r}"
+            )
         if self.kind not in EFFECT_KINDS:
             raise ValueError(
                 f"Unknown spell effect {self.kind!r}; must be one of {EFFECT_KINDS}"

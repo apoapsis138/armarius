@@ -347,6 +347,9 @@ def _blow(book: chronicle.Chronicle, text: str, **more: object) -> None:
 @pytest.mark.usefixtures("app")
 def test_the_storyguide_strikes_a_spells_blow_but_not_a_sword_blow() -> None:
     pane, _saga, _session, book, ran = _pane()
+    # Striking a spell's blow changes wounds: the saga is saved and redrawn.
+    saved: list[commands.Command] = []
+    pane.run_saga = saved.append
     _blow(book, "Aelfric hits Brigand.")
     _blow(book, "The Wound that Weeps strikes Brigand.", effects=True)
 
@@ -355,13 +358,16 @@ def test_the_storyguide_strikes_a_spells_blow_but_not_a_sword_blow() -> None:
     mark = spell.findChild(QToolButton, "strike")
     assert mark is not None
     mark.click()
-    form = ran[-1]
+    assert not ran
+    form = saved[-1]
     assert isinstance(form, commands.Form) and form.title == "Strike Roll 3"
     form.apply({"reason": "Wrong spell"})
     struck = pane.card_list()[-1]
     assert struck.findChild(QToolButton, "strike") is None
-    reason = struck.findChild(QLabel, "reason")
-    assert reason is not None and reason.text() == "Struck: Wrong spell"
+    # The reason is said once, in the line itself.
+    words = [label.text() for label in struck.findChildren(QLabel)]
+    assert sum("Wrong spell" in w for w in words) == 1
+    assert any(w.startswith("STRUCK (Wrong spell)") for w in words)
 
 
 @pytest.mark.usefixtures("app")

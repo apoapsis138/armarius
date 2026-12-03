@@ -371,7 +371,8 @@ in the fight.
 **The storyguide confirms spell effects.** This house rule of the app's
 own is on by default. When a spell gets through, Next Blow shows what it
 would do, each effect ticked. Untick any you don't want and click
-**Confirm**, and the ticked ones land. Cancel, and none do. With the rule
+**Confirm**, and the ticked ones land. If they leave one side with nobody
+standing, the fight ends there. Cancel, and none do. With the rule
 off in [Saga Settings](help:saga-settings), they land at once and the
 blow's line says what they did.
 
@@ -379,7 +380,9 @@ blow's line says what they did.
 and what the storyguide confirmed follows it. The storyguide can **Strike**
 a spell's blow, with a reason, from its card. The wounds and Fatigue its
 effects caused are then taken back, and effects not yet confirmed can't
-be. A blow without spell effects can't be struck.
+be. The effects' own line then reads as struck too. A fight the blow
+ended stays over, with its Diary lines: **Restart** it to fight again. A
+blow without spell effects can't be struck.
 
 **See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
 

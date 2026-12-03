@@ -470,15 +470,10 @@ class Card(QFrame):
         self.column.setSpacing(XS)
 
 
-def note_card(
-    line: str,
-    p: Palette,
-    strike: Callable[[], None] | None = None,
-    reason: str | None = None,
-) -> Card:
+def note_card(line: str, p: Palette, strike: Callable[[], None] | None = None) -> Card:
     """A card for an entry that isn't a roll: one line, in italic. A
     spell's blow may be struck (`strike`, the Session's storyguide only,
-    a quiet word in the margin) and says why once it is (`reason`)."""
+    a quiet word in the margin); its line then says why."""
     card = Card(line, p)
     words = text(line, p["label"], serif(HINT, italic=True), wrap=True)
     if strike is None:
@@ -498,10 +493,6 @@ def note_card(
         mark.clicked.connect(strike)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignBottom)
         card.column.addLayout(row)
-    if reason is not None:
-        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
-        why.setObjectName("reason")
-        card.column.addWidget(why)
     return card
 
 
@@ -1801,9 +1792,7 @@ class ChroniclePane(QWidget):
             return
         if shown != chronicle.ROLL_CARD:
             strikable = chronicle.may_strike(entry) and number not in struck
-            card = note_card(
-                line, self.p, strike if strikable else None, struck.get(number)
-            )
+            card = note_card(line, self.p, strike if strikable else None)
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         spend = (
@@ -1978,7 +1967,11 @@ class ChroniclePane(QWidget):
         saga, session, book = self.saga, self.session, self.book
         if saga is None or session is None or not isinstance(book, chronicle.Chronicle):
             return
-        self.run(free_roll.strike_form(book, session, number, self.who, saga))
+        target = next((e for e in book.entries if e.number == number), None)
+        # A spell's blow takes back wounds: the saga is saved and redrawn.
+        changes_saga = target is not None and target.kind == chronicle.BLOW
+        runs = self.run_saga if changes_saga else self.run
+        runs(free_roll.strike_form(book, session, number, self.who, saga))
 
     def free_roll(self) -> None:
         saga, session, table = self.saga, self.session, self.table

@@ -189,11 +189,85 @@ def test_next_blow_fills_the_damage_from_the_spell_chosen():
     saga.characters[0].spells_known = [KnownSpell("decay"), KnownSpell("weeps")]
     rules.begin(saga, fight, Scripted(5, 2))
     fields = {f.key: f for f in fights.blow_fields(saga, fight)}
-    assert fields["spell_damage"].value == 10
+    # An attack first: no damage until a spell is cast.
+    assert fields["spell_damage"].value is None
     fills = fields["spell"].fills
     assert fills is not None
-    assert fills({"spell": "weeps"}) == {"spell_damage": None}
-    assert fills({"spell": "decay"}) == {"spell_damage": 10}
+    assert fills({"action": rules.CAST, "spell": "weeps"}) == {"spell_damage": None}
+    assert fills({"action": rules.CAST, "spell": "decay"}) == {"spell_damage": 10}
+    acting = fields["action"].fills
+    assert acting is not None
+    assert acting({"action": rules.CAST, "spell": "decay"}) == {"spell_damage": 10}
+    # A device's damage is its own, never the spell's still chosen.
+    assert acting({"action": rules.DEVICE, "spell": "decay"}) == {"spell_damage": None}
+
+
+KILLS = Spell(
+    id="weeps",
+    name="The Wound that Weeps",
+    technique="Perdo",
+    form="Corpus",
+    level=15,
+    effects=[SpellEffect("wound", wound="dead")],
+)
+
+
+def test_confirmed_effects_that_down_the_last_foe_end_the_fight():
+    saga, _session, book, fight, brigand = _table()
+    saga.spells = [KILLS]
+    step = _cast(saga, fight)
+    assert not fight.over
+    said = _confirm(step)
+    assert brigand.wounds.dead
+    assert fight.over and fight.recorded
+    assert fight.log[-1].text == fight.over
+    assert any("Brigand is killed" in entry.text for entry in fight.log)
+    assert _entries(book, chronicle.FIGHT_ENDED)
+    assert any(fight.over in line for line in said)
+
+
+def test_effects_of_a_blow_the_chronicle_refused_attach_to_no_other(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga, _session, book, fight, brigand = _table()
+    earlier = {"fight_id": fight.id, "round": 1, "text": "Earlier.", "actor": "x"}
+    book.add(chronicle.BLOW, HOST, chronicle.table(), earlier)
+    monkeypatch.setattr(fights.fight_posts, "post", lambda *_a, **_k: "No room.")
+    _confirm(_cast(saga, fight))
+    assert brigand.wounds.light == 1
+    assert not _entries(book, chronicle.SPELL_EFFECTS)
+
+
+def test_striking_a_blow_that_ended_the_fight_says_its_end_stands():
+    saga, session, book, fight, brigand = _table(confirm=False)
+    saga.spells = [KILLS]
+    _cast(saga, fight)
+    assert fight.over
+    blow = _entries(book, chronicle.BLOW)[-1]
+    said = free_roll.strike_form(book, session, blow.number, HOST, saga).apply(
+        {"reason": "Wrong spell"}
+    )
+    assert not brigand.wounds.dead
+    assert any("still over" in line for line in said)
+
+
+def test_a_struck_blows_effects_read_struck_too():
+    saga, session, book, fight, _brigand = _table()
+    _confirm(_cast(saga, fight))
+    blow = _entries(book, chronicle.BLOW)[-1]
+    free_roll.strike_form(book, session, blow.number, HOST, saga).apply(
+        {"reason": "Wrong spell"}
+    )
+    landed = _entries(book, chronicle.SPELL_EFFECTS)[-1]
+    line = chronicle.line(landed, chronicle.voided(book))
+    assert line.startswith("STRUCK (Wrong spell): ")
+
+
+def test_blind_effects_say_so():
+    saga, _session, book, fight, _brigand = _table()
+    _confirm(_cast(saga, fight, **{fights.fight_posts.VISIBILITY: chronicle.BLIND}))
+    landed = _entries(book, chronicle.SPELL_EFFECTS)[-1]
+    assert chronicle.line(landed, {}).endswith("[Blind]")
 
 
 def test_a_seat_isnt_sent_what_landed():

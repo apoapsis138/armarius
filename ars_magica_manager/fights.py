@@ -1018,6 +1018,7 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
             rules.ATTACK,
             options=pairs(rules.actions_for(saga, fight, who)),
             hint="The inspector below says what it does and what it rolls.",
+            fills=lambda v: _spell_damage(saga, v),
         ),
         DialogField(
             "target",
@@ -1049,20 +1050,10 @@ def _magic_fields(
     does."""
     character = who.vanguard.character if who is not None else None
     effects = rules.device_effects(saga, character)
-    spells = rules.spells_of(saga, character)
-
-    def damage_of(spell_id: object) -> int | None:
-        """The +X of the spell's own damage effect, if it has one."""
-        spell = catalog.find_spell(saga, str(spell_id or ""))
-        own = (
-            next((e for e in spell.effects if e.kind == spell_effects.DAMAGE), None)
-            if spell is not None
-            else None
-        )
-        return own.amount if own is not None else None
-
     return [
-        *_spell_fields(spells, lambda v: {"spell_damage": damage_of(v.get("spell"))}),
+        *_spell_fields(
+            rules.spells_of(saga, character), lambda v: _spell_damage(saga, v)
+        ),
         *_charge_fields(),
         *_cast_option_fields(battle_casting),
         # Only a fighter holding a device is asked which: an empty list
@@ -1074,13 +1065,30 @@ def _magic_fields(
             "spell_damage",
             "Damage",
             "optint",
-            damage_of(spells[0][1]) if spells else None,
+            None,
             show_if=lambda v: v.get("action") in (rules.CAST, rules.DEVICE),
             hint="A damaging effect's +X: stress die + X against Soak + stress "
             "die, with the right Form Bonus (DE p. 394). Filled in from the "
             "spell's own damage. Blank: no damage.",
         ),
     ]
+
+
+def _spell_damage(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
+    """The Damage a choice of action or spell fills in: the +X of the
+    spell's own damage effect while casting one, else blank (a device's
+    damage is typed)."""
+    spell = (
+        catalog.find_spell(saga, str(values.get("spell") or ""))
+        if _is_casting(values)
+        else None
+    )
+    own = (
+        next((e for e in spell.effects if e.kind == spell_effects.DAMAGE), None)
+        if spell is not None
+        else None
+    )
+    return {"spell_damage": own.amount if own is not None else None}
 
 
 def _spell_fields(
@@ -1631,7 +1639,10 @@ def next_blow(
             *([escape(refused)] if refused else []),
         )
         if played.pending:
-            return Then(_confirm_effects(saga, fight, played, told, blind))
+            # Effects of a blow the Chronicle refused post nowhere, lest
+            # they be put to an earlier blow.
+            roll = None if refused else fight_posts.last_blow(saga, fight)
+            return Then(_confirm_effects(saga, fight, played, told, roll, blind))
         return told
 
     def apply(values: dict[str, Any]) -> Any:
@@ -1662,22 +1673,19 @@ def next_blow(
 
 
 def _confirm_effects(
-    saga: Saga, fight: Fight, played: rules.Played, told: list[str], blind: bool
+    saga: Saga,
+    fight: Fight,
+    played: rules.Played,
+    told: list[str],
+    roll: int | None,
+    blind: bool,
 ) -> Form:
     """The storyguide's say on a spell's effects (the house rule
     CONFIRM_SPELL_EFFECTS): each ticked, the blow's notes above them; the
-    ticked ones land and post, unless the blow was struck meanwhile."""
-    victim = next(
-        (
-            rules.Fighter(saga, c)
-            for side in fight.sides
-            for c in side.combatants
-            if c.id == played.victim
-        ),
-        None,
-    )
+    ticked ones land, and post against blow `roll` (None: nowhere), unless
+    it was struck meanwhile. Landing may end the fight."""
+    victim = rules.fighter_of(saga, fight, played.victim)
     name = victim.name if victim is not None else ""
-    roll = fight_posts.last_blow(saga, fight)
     labels = [f"{name} {harm.text}".strip() for harm in played.pending]
 
     def apply(values: dict[str, Any]) -> list[str]:
@@ -1696,14 +1704,23 @@ def _confirm_effects(
             return notes("No effects land.")
         applied = [spell_effects.apply(harm, victim.bearer()) for harm, _ in chosen]
         text = "; ".join(label for _, label in chosen) + "."
+        was_over = bool(fight.over)
+        lines = rules.landed(saga, fight, text)
+        ends = bool(fight.over) and not was_over
         refused = (
             fight_posts.post_effects(
-                saga, fight, roll, played, applied, text, blind=blind
+                saga, fight, roll, played, applied, text, blind=blind, ends=ends
             )
             if roll is not None
             else None
         )
-        return notes(escape(text), *([escape(refused)] if refused else []))
+        return notes(
+            escape(text),
+            *lines,
+            *([escape(fight.over)] if ends else []),
+            *record_ending(saga, fight),
+            *([escape(refused)] if refused else []),
+        )
 
     return Form(
         "Spell Effects",

@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import at_table, chronicle, scene_play, viewing
-from .models import Character, Combatant, Creature, Fight, Saga, Session
+from .models import Character, Creature, Fight, Saga, Session
 from .recorded_dice import Die
 from .rules import fight as rules
 from .rules import spell_effects
@@ -152,14 +152,20 @@ def post(
         for struck in blows:
             book.add(chronicle.BLOW, by, audience, _blow(fight, struck, said, blind))
         if fight.over:
-            text = _said(fight.over, hidden)
-            ended = {"fight_id": fight.id, "fight": name, "text": text}
-            book.add(chronicle.FIGHT_ENDED, by, chronicle.table(), ended)
+            book.add(
+                chronicle.FIGHT_ENDED, by, chronicle.table(), _ended(fight, hidden)
+            )
     except ValueError as problem:
         return f"The fight isn't in the Chronicle: {problem}"
     except OSError:
         return "The fight isn't in the Chronicle: it couldn't be saved."
     return None
+
+
+def _ended(fight: Fight, hidden: dict[str, str]) -> dict[str, Any]:
+    """The fight's end, as an entry keeps it."""
+    name = _said(fight.name, hidden, sentence=False)
+    return {"fight_id": fight.id, "fight": name, "text": _said(fight.over, hidden)}
 
 
 def _order(saga: Saga, fight: Fight) -> list[str]:
@@ -201,9 +207,12 @@ def _blow(
 
 def _landed(
     victim: str, applied: Sequence[spell_effects.Applied]
-) -> list[dict[str, Any]]:
+) -> list[chronicle.Landed]:
     """What a spell's effects changed on `victim`, as an entry keeps it."""
-    return [{"combatant": victim, **each} for each in applied]
+    return [
+        {"combatant": victim, "wound": each["wound"], "fatigue": each["fatigue"]}
+        for each in applied
+    ]
 
 
 def last_blow(saga: Saga, fight: Fight) -> int | None:
@@ -232,23 +241,30 @@ def post_effects(
     text: str,
     *,
     blind: bool = False,
+    ends: bool = False,
 ) -> str | None:
-    """Post the spell's effects the storyguide confirmed on blow `roll`:
-    nothing outside a Session. Why it couldn't be written, or None."""
+    """Post the spell's effects the storyguide confirmed on blow `roll`,
+    and the fight's end when they `ends` it: nothing outside a Session.
+    Why it couldn't be written, or None."""
     session = session_of(saga, fight)
     if session is None:
         return None
     book = chronicle.read(saga, session)
+    by = chronicle.here()
     audience = chronicle.storyguide_only() if blind else chronicle.table()
-    said = text if blind else _said(text, _hidden(saga, fight))
+    hidden = _hidden(saga, fight)
     body = {
         "fight_id": fight.id,
         "roll": roll,
-        "text": said,
+        "text": text if blind else _said(text, hidden),
         "applied": _landed(played.victim, applied),
     }
     try:
-        book.add(chronicle.SPELL_EFFECTS, chronicle.here(), audience, body)
+        book.add(chronicle.SPELL_EFFECTS, by, audience, body)
+        if ends:
+            book.add(
+                chronicle.FIGHT_ENDED, by, chronicle.table(), _ended(fight, hidden)
+            )
     except ValueError as problem:
         return f"The spell's effects aren't in the Chronicle: {problem}"
     except OSError:
@@ -256,37 +272,27 @@ def post_effects(
     return None
 
 
-def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> None:
+def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> list[str]:
     """Take back what a struck blow's spell effects changed: those it
-    landed at once and those the storyguide confirmed on it."""
+    landed at once and those the storyguide confirmed on it. A note when
+    the fight they ended stays over (its end and Diary lines stand)."""
+    over: list[str] = []
     for entry in book.entries:
         landed = (entry.kind == chronicle.BLOW and entry.number == number) or (
-            entry.kind == chronicle.SPELL_EFFECTS and entry.body.get("roll") == number
+            entry.kind == chronicle.SPELL_EFFECTS and entry.body["roll"] == number
         )
-        if not landed:
+        if not landed or not entry.body.get("applied"):
             continue
-        fight_id = entry.body.get("fight_id")
-        fight = next((f for f in saga.fights if f.id == fight_id), None)
-        for each in entry.body.get("applied", []):
-            bearer = _bearer(saga, fight, str(each.get("combatant", "")))
-            if bearer is not None:
-                spell_effects.undo(
-                    {"wound": each.get("wound", ""), "fatigue": each.get("fatigue", 0)},
-                    bearer,
-                )
-
-
-def _bearer(
-    saga: Saga, fight: Fight | None, combatant_id: str
-) -> Character | Combatant | None:
-    """Who bears the wounds of combatant `combatant_id` in `fight`."""
-    if fight is None:
-        return None
-    for side in fight.sides:
-        for combatant in side.combatants:
-            if combatant.id == combatant_id:
-                return rules.Fighter(saga, combatant).bearer()
-    return None
+        fight = next((f for f in saga.fights if f.id == entry.body["fight_id"]), None)
+        if fight is None:
+            continue
+        for each in entry.body["applied"]:
+            fighter = rules.fighter_of(saga, fight, each["combatant"])
+            if fighter is not None:
+                spell_effects.undo(each, fighter.bearer())
+        if fight.over and fight.name not in over:
+            over.append(fight.name)
+    return [f"{name} is still over: Restart it to fight again." for name in over]
 
 
 def _wholes(dice: Sequence[Die]) -> list[dict[str, Any]]:

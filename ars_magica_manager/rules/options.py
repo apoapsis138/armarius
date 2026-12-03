@@ -1,7 +1,6 @@
 """Optional rules: saga settings that change how the Rules Engine works,
 each off until the troupe turns it on unless it says it starts on. The
-options come
-from the rules review's decisions (rules reference section 22); each later
+options come from the rules review's decisions (rules reference section 22); each later
 story adds the options its rules use.
 
 A supplement's own rules have no switch here: they apply when its book is
