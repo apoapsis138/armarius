@@ -740,7 +740,9 @@ or holds a Ritual's Casting Tablet, and on their laboratory's A Season's
 Work. The magus casts it now, and the season stays free.
 
 Choose the **Caster** and the **Ritual**: from Known Spells it starts on
-the Ritual chosen there, if any. A General Ritual, such as the
+the Ritual chosen there, if any. A row's **Cast** opens it with the caster
+and the Ritual already chosen, cast from what the magus knows, with no
+Casting Tablet. A General Ritual, such as the
 Aegis of the Hearth, is cast at the level the magus knows it at: set it on
 Known Spells with Edit first. The **Aura** is the covenant's, to start with. Untick
 **Cast calmly** when the casting is under stress. Choose where the **Vis
@@ -808,7 +810,9 @@ Choose the **Caster** and how to **Cast**: **Formulaic** casts one of their Know
 Spells, starting on the one chosen there if it isn't a Ritual (Rituals
 are cast with [Cast a Ritual](help:cast-ritual)), and
 **Spontaneous** casts what the caster says, by its **Technique**, **Form**
-and **Level**. Untick **Fatiguing** for a spontaneous spell cast without
+and **Level**. A row's **Cast** on Known Spells opens it with the caster
+and the spell already chosen, cast Formulaic, so Enter casts it at once
+when nothing else is needed. Untick **Fatiguing** for a spontaneous spell cast without
 spending Fatigue. The **Aura** and its realm are those of the Scene playing,
 where the caster is in one, or else their covenant's, and can be changed.
 At a Session the caster is the character the form was opened on, since the
@@ -3076,9 +3080,15 @@ at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the
 whole saga. A spell the magus invented, or one of the saga's own, also
 has its **Effects** there, what it does to whoever it lands on (see
-[Spell effects](help:spell-effects)). The list's Shared
-column marks it, with ✓ once shared and "Not yet" before.
-Once shared, a spell stays shared.
+[Spell effects](help:spell-effects)). The inspector says whether a spell
+the magus invented is shared with the saga, or not yet. Once shared, a
+spell stays shared.
+
+**Cast**, in each row's last column, casts that row's spell: a Ritual with
+[Cast a Ritual](help:cast-ritual) and any other with
+[Cast a Spell](help:cast-spell), the caster and the spell already chosen.
+Tab reaches it and Enter or Space presses it. It's there for a magus with
+Arts whom whoever sits here may act for; a read-only seat sees none.
 
 **Cast a Spell**, which casts one of them or a spontaneous spell now, and,
 while the magus knows a Ritual or holds a Ritual's Casting Tablet, **Cast
