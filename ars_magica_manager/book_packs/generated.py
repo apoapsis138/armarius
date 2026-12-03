@@ -70,6 +70,16 @@ LONGEVITY_FROM = 35
 #: Warping Points a year under a longevity ritual and the magic round it.
 WARPING_A_YEAR = 2
 
+#: Catalog spells added after the sketched magi were drawn, which the
+#: draw passes over: a new spell in the pool reshuffles every sketch.
+NOT_DRAWN = frozenset(
+    {
+        "spell_piercing_the_magical_veil",
+        "spell_piercing_the_divine_veil",
+        "spell_piercing_the_infernal_veil",
+    }
+)
+
 #: Every magus's Abilities, by weight, beside the profile's own.
 MAGUS_ABILITIES: dict[str, int] = {
     "Magic Theory": 4,
@@ -653,6 +663,7 @@ def _catalog(source: str) -> tuple[Spell, ...]:
         spell = next((s for s in printings if s.source == source), printings[0])
         if (
             spell.level
+            and spell.id not in NOT_DRAWN
             and spell.source in SPELL_BOOKS
             and spell.technique in TECHNIQUES
             and spell.form in FORMS

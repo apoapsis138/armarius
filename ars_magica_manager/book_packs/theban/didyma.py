@@ -328,7 +328,8 @@ NIKOLA: StatBlock = {
         ("Unseen Arm", "ReTe", 5, 0),
         ("Sense of Magical Power", "InVi", 2, 0),
         ("Piercing the Faerie Veil", "InVi", 20, 0),
-        ("Piercing the Magic Veil", "InVi", 20, 0),
+        # The book's "Piercing the Magic Veil" is DE p. 367's Magical one.
+        ("Piercing the Magical Veil", "InVi", 20, 0),
         ("Numbness of the Gift", "InVi", 20, 0),
         ("The Invisible Eye Revealed", "InVi", 20, 0),
         ("Sense of the Lingering Magic", "InVi", 30, 0),

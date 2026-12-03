@@ -1,6 +1,6 @@
 import pytest
 
-from ars_magica_manager import catalog, sourcebooks
+from ars_magica_manager import catalog, sourcebooks, storage
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager import spells as sp
@@ -135,6 +135,29 @@ def test_find_spell_looks_in_the_catalog_then_the_saga_then_the_magi():
     assert {"spell_pilum_of_fire", "saga_spell", "inv_spell"} <= ids
 
 
+def test_a_saga_s_own_piercing_the_magical_veil_still_loads_with_its_mastery():
+    """Older Criamon templates and packs gave the saga its own copy, under
+    the id the catalog's spell now has: it loads untouched, and the magus
+    keeps the spell and its Mastery."""
+    own = _spell(
+        id="spell_piercing_the_magical_veil",
+        name="Piercing the Magical Veil",
+        technique="Intellego",
+        form="Vim",
+        level=20,
+        description="A version of Piercing the Faerie Veil.",
+    )
+    known = KnownSpell(own.id, mastery_score=2, mastery_xp=15)
+    magus = Character(id="c", name="Cri", type="magus", spells_known=[known])
+    storage.save_saga(Saga(id="old", name="Old", spells=[own], characters=[magus]))
+    loaded = storage.load_saga("old")
+    assert loaded.spells == [own]
+    (kept,) = loaded.characters[0].spells_known
+    assert (kept.spell_id, kept.mastery_score) == (own.id, 2)
+    found = catalog.find_spell(loaded, kept.spell_id)
+    assert found is not None and sp.shorthand(found) == "InVi 20"
+
+
 # ------------------------------------------------------------------ the catalog
 
 
@@ -168,6 +191,24 @@ def test_the_catalog_has_the_well_known_spells_right():
     assert {s.source for s in by_id.values()} >= {"DE", "HoH:TL", "TMRE", "MoH"}
     # The DE wins over the Grimoire's ArM5 printing (STORY-609).
     assert by_id["spell_agony_of_the_beast"].level == 15
+
+
+@pytest.mark.parametrize("realm", ["Magical", "Divine", "Infernal"])
+def test_each_realm_has_its_piercing_the_veil(realm: str):
+    """DE p. 367: "separate but related spells" to Piercing the Faerie
+    Veil, one for each other realm's regiones."""
+    veil = catalog.load_spell_catalog_by_id()[
+        f"spell_piercing_the_{realm.lower()}_veil"
+    ]
+    assert veil.name == f"Piercing the {realm} Veil"
+    assert (sp.shorthand(veil), veil.base_level, veil.ritual) == ("InVi 20", 3, False)
+    assert (veil.range, veil.duration, veil.target) == (
+        "Personal",
+        "Concentration",
+        "Vision",
+    )
+    assert (veil.source, veil.page) == ("DE", "367")
+    assert f"{realm} regiones" in veil.description
 
 
 # ------------------------------------------------------------ the list view

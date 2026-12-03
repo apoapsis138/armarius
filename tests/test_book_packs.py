@@ -251,6 +251,32 @@ def test_through_the_aegis_covenants_are_in_their_tribunals():
         assert character.detail == "Full" and character.abilities
 
 
+def test_through_the_aegis_magi_know_the_catalog_s_piercing_the_magical_veil():
+    """The book's magi learn the catalog's spell (DE p. 367) instead of a
+    copy of their own; Didyma's "Piercing the Magic Veil" is the same."""
+    for key, magus in (
+        ("rhine", "Freki of Bjornaer"),
+        ("theban", "Nikola"),
+        ("provence", "Joia du Lua"),
+        ("hibernia", "Cailleach Dhé Dherg"),
+        ("normandy", "Tibor Milos"),
+    ):
+        saga = book_packs.PACKS[key].assemble(("TtA",)).saga
+        own = [
+            s.name
+            for c in saga.characters
+            for s in c.invented_spells
+            if s.name.startswith("Piercing the Magic")
+        ]
+        assert not own, key
+        knowers = [
+            c.name
+            for c in saga.characters
+            if "spell_piercing_the_magical_veil" in {k.spell_id for k in c.spells_known}
+        ]
+        assert magus in knowers, (key, knowers)
+
+
 def test_through_the_aegis_stays_out_of_the_tribunal_packs_until_it_is_on():
     """A Tribunal pack matches its own book; the overlay overwrites it."""
     alone = book_packs.PACKS["provence"].build()

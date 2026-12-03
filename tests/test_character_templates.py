@@ -91,12 +91,24 @@ def test_a_version_the_spell_catalog_lacks_is_added_to_the_saga_once():
     for name in ("One", "Two"):
         character = creation.add_character(saga, name, "magus", None)
         ct.apply(saga, character, ct.find("tpl_criamon"), NAMES)
-    assert sorted(s.name for s in saga.spells) == [
-        "Piercing the Magical Veil",
-        "Unravelling the Fabric of Imaginem",
-    ]
-    veil = next(s for s in saga.spells if s.name == "Piercing the Magical Veil")
-    assert (veil.technique, veil.form, veil.level) == ("Intellego", "Vim", 20)
+    assert [s.name for s in saga.spells] == ["Unravelling the Fabric of Imaginem"]
+    unravelling = saga.spells[0]
+    assert (unravelling.technique, unravelling.form, unravelling.level) == (
+        "Perdo",
+        "Vim",
+        20,
+    )
+
+
+def test_the_criamon_knows_the_catalog_s_piercing_the_magical_veil():
+    """DE p. 38 gives the Criamon Piercing the Magical Veil, one of the
+    related spells DE p. 367 names, which the catalog now holds."""
+    saga = Saga(id="s", name="S", current_year=1220)
+    criamon = creation.add_character(saga, "Cri", "magus", None)
+    ct.apply(saga, criamon, ct.find("tpl_criamon"), NAMES)
+    known = {k.spell_id for k in criamon.spells_known}
+    assert "spell_piercing_the_magical_veil" in known
+    assert "Piercing the Magical Veil" not in {s.name for s in saga.spells}
 
 
 def test_armor_and_weapons_take_the_books_figures():

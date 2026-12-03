@@ -1,0 +1,1 @@
+**Piercing the Magical, Divine and Infernal Veil are in the spell list.** The three related spells the book names beside Piercing the Faerie Veil can now be learned like any catalog spell. The Criamon template and Through the Aegis's magi know the list's Piercing the Magical Veil; a saga's own copy of it keeps working.
