@@ -1282,8 +1282,11 @@ took part in the casting, who are its natives (DE p. 371).
 
 **Cast** opens [Cast a Ritual](help:cast-ritual) with the Aegis of the
 Hearth chosen, on this covenant. Choose the caster in the form: it offers
-the magi who know an Aegis or can reach a Casting Tablet of one. With
-nobody who can, Cast says so. Casting it sets the level, Penetration,
+the magi who know an Aegis or can reach a Casting Tablet of one, this
+covenant's first. During a Session the roll is one caster's, so the form
+starts on this covenant's first such magus and offers no other; to cast
+it as another, use Cast a Ritual on their Known Spells. With nobody who
+can, Cast says so. Casting it sets the level, Penetration,
 date and participants for you.
 
 **Edit Aegis** sets them by hand, for an Aegis cast before the saga began

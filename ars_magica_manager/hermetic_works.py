@@ -26,6 +26,7 @@ from .markup import escape
 from .models import SEASONS, Covenant, Neighbour, Saga
 from .neighbour_lists import KindBlock, KindTab, tab_ops
 from .references import Fact
+from .ritual_posts import MOST_PENETRATION
 from .sections import AEGIS_SECTION
 from .sheets import covenant as covenant_sheet
 
@@ -42,12 +43,6 @@ SEASON, YEAR, PARTICIPANTS = (
 )
 
 
-def _covenant(saga: Saga, holder: Neighbour) -> Covenant | None:
-    """The covenant a tab shows (its record adapted as a neighbour's,
-    manors.manors_of)."""
-    return saga.covenant(holder.id)
-
-
 def _refused(saga: Saga, covenant: Covenant, title: str) -> Refuse | None:
     """Why whoever sits here can't change `covenant`'s Aegis, or None."""
     if seat.may_change(saga, covenant):
@@ -59,7 +54,9 @@ def _refused(saga: Saga, covenant: Covenant, title: str) -> Refuse | None:
 
 
 def aegis_facts(saga: Saga, holder: Neighbour) -> list[Fact]:
-    covenant = _covenant(saga, holder)
+    """The section's facts; `holder` is the covenant as the tab adapts it
+    (manors.manors_of)."""
+    covenant = saga.covenant(holder.id)
     return covenant_sheet.aegis_facts(saga, covenant) if covenant is not None else []
 
 
@@ -127,12 +124,16 @@ def aegis_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
 
 
 def aegis_problem(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> str | None:
-    """Why Edit Aegis's values can't be saved, or None: a date needs both
-    its season and its year, and a ship covenant away from a Port can't
-    raise its Aegis (mobile_covenants)."""
-    if (values.get(LEVEL) or 0) < 0 or (values.get(PENETRATION) or 0) < 0:
+    """Why Edit Aegis's values can't be saved, or None: a Penetration no
+    cast could reach (ritual_posts.MOST_PENETRATION), a date with only its
+    season or its year (level 0 forgets it anyway), or a ship covenant away
+    from a Port raising its Aegis (mobile_covenants)."""
+    level, penetration = values.get(LEVEL) or 0, values.get(PENETRATION) or 0
+    if level < 0 or penetration < 0:
         return "The level and Penetration can't be below 0."
-    if bool(values.get(SEASON)) != (values.get(YEAR) is not None):
+    if penetration > MOST_PENETRATION:
+        return f"Penetration can't be above {MOST_PENETRATION:,}."
+    if level and bool(values.get(SEASON)) != (values.get(YEAR) is not None):
         return "Give both the season and the year it was cast, or neither."
     return mobile_covenants.aegis_problem(saga, covenant, values)
 
@@ -166,7 +167,7 @@ def aegis_form(saga: Saga, covenant: Covenant) -> Command:
 
 def aegis_edit(saga: Saga, holder: Neighbour) -> Command:
     """The Aegis section's Edit Aegis."""
-    covenant = _covenant(saga, holder)
+    covenant = saga.covenant(holder.id)
     if covenant is None:
         return Refuse(EDIT_AEGIS, "Only a covenant has an Aegis of the Hearth.")
     return aegis_form(saga, covenant)
@@ -195,7 +196,7 @@ def cast_aegis(saga: Saga, covenant: Covenant) -> Command:
 
 def cast_step(saga: Saga, holder: Neighbour) -> Command:
     """The Aegis section's Cast."""
-    covenant = _covenant(saga, holder)
+    covenant = saga.covenant(holder.id)
     if covenant is None:
         return Refuse(cast_ritual.TITLE, "Only a covenant has an Aegis of the Hearth.")
     return cast_aegis(saga, covenant)

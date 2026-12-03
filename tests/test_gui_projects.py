@@ -22,7 +22,7 @@ from test_cast_aegis import _saga as aegis_saga
 from test_hermetic_projects import tower_saga
 from test_menagerie import menagerie_saga
 
-from ars_magica_manager import staged_projects, storage
+from ars_magica_manager import seat, staged_projects, storage
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
@@ -104,6 +104,18 @@ def test_the_aegis_section_and_its_buttons(app):
     window, _ = _aegis_window()
     page = _page(window, WORKS)
     assert list(section_buttons(page, "Aegis of the Hearth")) == ["Edit Aegis", "Cast"]
+
+
+def test_a_seat_that_may_only_read_sees_the_aegis_without_its_buttons(
+    app, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda part="": True)
+    window, _ = _aegis_window()
+    page = _page(window, WORKS)
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
+    assert "Aegis of the Hearth" in _words(chapter)
+    shown = {b.text().strip() for b in chapter.findChildren(QPushButton)}
+    assert not shown & {"Edit Aegis", "Cast"}
 
 
 def test_edit_aegis_from_the_desktop(app):

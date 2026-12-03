@@ -14,7 +14,16 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .. import catalog, goods, tribunal_packages, tribunals, vassals, viewing, world
+from .. import (
+    aegis,
+    catalog,
+    goods,
+    tribunal_packages,
+    tribunals,
+    vassals,
+    viewing,
+    world,
+)
 from .. import covenant_build as cov_build
 from .. import covenant_diary as cov_diary
 from .. import economics as eco
@@ -103,7 +112,7 @@ def aegis_facts(saga: Saga, covenant: Covenant) -> list[Fact]:
         if (character := saga.character(character_id)) is not None
         and viewing.reads(character)
     ]
-    dated = covenant.aegis_cast_year is not None and bool(covenant.aegis_cast_season)
+    dated = aegis.lapses(covenant) is not None
     return [
         Fact("Level", str(level)),
         Fact("Penetration", str(covenant.aegis_penetration)),

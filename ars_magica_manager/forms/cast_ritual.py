@@ -1,14 +1,14 @@
 """Cast a Ritual (beside Known Spells, on a laboratory's A Season's Work,
 and as Cast on a covenant's Aegis of the Hearth, with the Aegis chosen and
-that covenant set: aegis_on, hermetic_works.py): a magus casts one Ritual they know, now, and pays for it at once. The
-rules are rules.rituals' (DE pp. 213, 216): a pawn of vis a magnitude, of
-the Form first and then the Technique, at most the caster's score in each;
-a stress die always, a botch die a pawn and none for a mastered Ritual cast
-calmly; long-term Fatigue by the table, a wound past unconsciousness. A
-failure or a botch still spends its vis and Fatigue; what a botch does is
-the storyguide's. The casting goes in the caster's Diary. A General Ritual
-is cast at the level its Known Spells entry sets, and refused until one is
-set. A Ritual whose effect the app keeps does it on a success
+that covenant set: aegis_on, hermetic_works.py): a magus casts one Ritual
+they know, now, and pays for it at once. The rules are rules.rituals' (DE
+pp. 213, 216): a pawn of vis a magnitude, of the Form first and then the
+Technique, at most the caster's score in each; a stress die always, a
+botch die a pawn and none for a mastered Ritual cast calmly; long-term
+Fatigue by the table, a wound past unconsciousness. A failure or a botch
+still spends its vis and Fatigue; what a botch does is the storyguide's.
+The casting goes in the caster's Diary. A General Ritual is cast at the
+level its Known Spells entry sets, and refused until one is set. A Ritual whose effect the app keeps does it on a success
 (rules.ritual_effects): the Aegis of the Hearth asks which covenant it
 protects and who takes part, and raises that covenant's Aegis.
 
@@ -302,7 +302,8 @@ def _aegis_fields(saga: Saga, covenant_id: str | None) -> list[DialogField]:
             "select",
             covenant_id,
             options=[(escape(c.name), c.id) for c in _aegis_covenants(saga)],
-            hint="The covenant the Aegis protects, the caster's to start.",
+            hint="The covenant the Aegis protects: the caster's, or the one "
+            "whose Hermetic Works it was cast from.",
             show_if=aegis_shown,
         ),
         DialogField(
@@ -346,6 +347,7 @@ def fields(
     `aegis_on` (Hermetic Works' Cast): the Aegis of the Hearth on that
     covenant, cast by those who know one or have a tablet of it."""
     aegis = aegis_on is not None
+    protected = aegis_on.id if aegis_on else None
     who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
     if aegis:
         who = [c for c in who if casts_aegis(saga, c)] or [caster]
@@ -372,7 +374,7 @@ def fields(
             "vis_from": vis_from,
             "aura": aura,
             "aura_realm": realm,
-            AEGIS_COVENANT: aegis_on.id if aegis_on else magus.covenant_id,
+            AEGIS_COVENANT: protected or magus.covenant_id,
         }
 
     def known_shown(values: dict[str, Any]) -> bool:
@@ -419,7 +421,7 @@ def fields(
             "calmly has no botch dice (DE p. 213).",
             show_if=known_shown,
         ),
-        *_aegis_fields(saga, aegis_on.id if aegis_on else caster.covenant_id),
+        *_aegis_fields(saga, protected or caster.covenant_id),
         DialogField(
             "vis_from",
             "Vis from",

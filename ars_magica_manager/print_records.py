@@ -25,9 +25,9 @@ from typing import Any
 from . import covenant_charter as cc
 from . import enchanted_devices as ed
 from . import familiars as fam
+from . import hermetic_works, troupe, viewing
 from . import lab_texts as lt
 from . import saga_overview as ov
-from . import troupe, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
 from .forms import covenant_history
 from .forms import world as world_forms
@@ -223,8 +223,8 @@ def _hermetic_works(saga: Saga, covenant: Covenant, reader: Viewer) -> list[Bloc
     if not covenant.aegis_of_the_hearth:
         return []
     return [
-        Heading("Hermetic Works"),
-        Heading("Aegis of the Hearth", 2),
+        Heading(hermetic_works.TITLE),
+        Heading(hermetic_works.AEGIS_TITLE, 2),
         Facts(fact_pairs(cvs.aegis_facts(saga, covenant), reader)),
     ]
 

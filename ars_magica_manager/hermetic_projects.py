@@ -104,11 +104,6 @@ def shown(saga: Saga, holder: Neighbour) -> HermeticProject | None:
     return hp.shown_project(covenant) if covenant is not None else None
 
 
-def has_projects(covenant: Covenant | None) -> bool:
-    """Whether the covenant shows a Projects tab: once a project is begun."""
-    return covenant is not None and bool(covenant.hermetic_projects)
-
-
 def _name(saga: Saga, character_id: str) -> str:
     found = saga.character(character_id) if character_id else None
     return found.name if found is not None else ""
@@ -1485,5 +1480,6 @@ def projects_tab(saga: Saga, covenant: Covenant) -> KindTab:
 
 
 def covenant_ops(saga: Saga, covenant: Covenant) -> dict[str, SectionOps]:
-    """The Projects tab's lists and the tower's Edit, by section."""
+    """The Projects tab's lists and the tower's Edit, by section (the
+    Hermetic Works tab adds the Aegis's: hermetic_works.covenant_ops)."""
     return tab_ops(saga, manors_of(covenant), projects_tab(saga, covenant))

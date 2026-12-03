@@ -11,6 +11,7 @@ import pytest
 from test_cast_aegis import _Dice, _saga, _values
 
 from ars_magica_manager import (
+    aegis,
     hermetic_works,
     mobile_covenants,
     print_records,
@@ -21,6 +22,7 @@ from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.models import Book, Character, Covenant, Saga
+from ars_magica_manager.ritual_posts import MOST_PENETRATION
 from ars_magica_manager.sections import AEGIS_SECTION, PROJECTS_SECTION
 from ars_magica_manager.sheets import covenant as covenant_sheet
 
@@ -156,10 +158,54 @@ def test_a_season_needs_its_year_and_a_year_its_season():
     saga, _magus = _saga()
     form = _edit(saga, saga.covenants[0])
     assert form.validate is not None
-    half = _edit_values(form, {"aegis_cast_season": "Spring", "aegis_cast_year": None})
+    up = {"aegis_of_the_hearth": 20}
+    half = _edit_values(
+        form, up | {"aegis_cast_season": "Spring", "aegis_cast_year": None}
+    )
     assert "season and the year" in (form.validate(half) or "")
-    other = _edit_values(form, {"aegis_cast_season": "", "aegis_cast_year": 1220})
+    other = _edit_values(form, up | {"aegis_cast_season": "", "aegis_cast_year": 1220})
     assert "season and the year" in (form.validate(other) or "")
+
+
+def test_level_0_saves_whatever_half_a_date_it_had():
+    saga, _magus = _saga()
+    form = _edit(saga, saga.covenants[0])
+    assert form.validate is not None
+    values = _edit_values(
+        form, {"aegis_of_the_hearth": 0, "aegis_cast_season": "Winter"}
+    )
+    assert form.validate(values) is None
+
+
+def test_a_penetration_past_what_a_cast_may_reach_is_refused():
+    saga, _magus = _saga()
+    form = _edit(saga, saga.covenants[0])
+    assert form.validate is not None
+    values = _edit_values(
+        form, {"aegis_of_the_hearth": 20, "aegis_penetration": MOST_PENETRATION + 1}
+    )
+    assert "Penetration" in (form.validate(values) or "")
+
+
+def test_an_aegis_dated_by_hand_lapses_and_an_undated_one_does_not():
+    saga, _magus = _saga()
+    keep, far = saga.covenants[0], saga.covenants[1]
+    for covenant, season, year in ((keep, "Spring", 1219), (far, "", None)):
+        form = _edit(saga, covenant)
+        form.apply(
+            _edit_values(
+                form,
+                {
+                    "aegis_of_the_hearth": 15,
+                    "aegis_cast_season": season,
+                    "aegis_cast_year": year,
+                },
+            )
+        )
+    saga.current_season, saga.current_year = "Spring", 1220
+    aegis.come_due(saga)
+    assert keep.aegis_of_the_hearth == 0
+    assert far.aegis_of_the_hearth == 15
 
 
 def test_level_0_forgets_its_date_and_participants():
