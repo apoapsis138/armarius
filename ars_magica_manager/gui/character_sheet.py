@@ -1597,24 +1597,40 @@ class CharacterSheet(QWidget):
                 if c.type == "magus"
                 else []
             ),
-            section(
-                f"Known Spells ({len(c.spells_known)})",
-                p,
-                self._spells(spells),
-                buttons=[
-                    *verb_buttons(
-                        self._table()[section_verbs.KNOWN_SPELLS_SECTION],
-                        spells,
-                        self.run,
-                        p,
-                    ),
-                    *(self.placer.buttons("Known Spells") if self.placer else []),
-                ],
-            ),
+            self._known_spells(spells),
             self._raw_vis(),
             *([section("Magic Outside the Lab", p, buttons=others)] if others else []),
         ]
         return scrolling_page(p, *parts)
+
+    def _known_spells(self, spells: Chooser) -> QWidget:
+        """Known Spells: Add, Edit and Delete beside the title, and the cast
+        buttons on a row of their own, opening on the chosen spell."""
+        p, c = self.p, self.character
+        placer = (
+            self.placer.choosing(
+                section_verbs.KNOWN_SPELLS_SECTION,
+                lambda: spells.row(len(c.spells_known)),
+            )
+            if self.placer
+            else None
+        )
+        beside, own = placer.split("Known Spells") if placer else ([], [])
+        return section(
+            f"Known Spells ({len(c.spells_known)})",
+            p,
+            self._spells(spells),
+            buttons=[
+                *verb_buttons(
+                    self._table()[section_verbs.KNOWN_SPELLS_SECTION],
+                    spells,
+                    self.run,
+                    p,
+                ),
+                *beside,
+            ],
+            own_row=own,
+        )
 
     def _research(self) -> QWidget:
         return research_chapter(

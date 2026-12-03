@@ -154,6 +154,34 @@ def test_it_is_placed_beside_known_spells_for_a_character_with_arts():
     assert form.title.startswith("Cast a Spell")
 
 
+def _chosen_page(saga: Saga, magus: Character, row: int | None) -> Page:
+    """The character's page with Known Spells' row `row` chosen."""
+    return Page(
+        saga,
+        NodeKind.CHARACTER,
+        character=magus,
+        rows=lambda section: row if section == "section-known-spells" else None,
+    )
+
+
+def test_it_opens_on_the_spell_chosen_in_known_spells():
+    saga, magus, _grog = _saga()
+    form = menu.command(_chosen_page(saga, magus, 1), "cast_spell")
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields[cast_spell.spell_key(magus)].value == "tire"
+
+
+def test_a_chosen_ritual_leaves_it_on_the_first_spell():
+    saga, magus, _grog = _saga()
+    saga.spells.append(Spell("ward", "A Ward", "Rego", "Vim", level=20, ritual=True))
+    magus.spells_known.append(KnownSpell("ward"))
+    form = menu.command(_chosen_page(saga, magus, 2), "cast_spell")
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields[cast_spell.spell_key(magus)].value == "bolt"
+
+
 # -- Formulaic -----------------------------------------------------------------
 
 

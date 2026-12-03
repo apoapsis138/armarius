@@ -96,7 +96,9 @@ buttons from its entry in `actions.SECTION_VERBS` plus its handlers in
 Delete always confirms. A new rare action is one `MoreAction` entry in its
 area's module of `forms/more/` (its label, where it shows, when it's
 offered, its first step and what it changes) plus its id in
-`registry.ORDER`; `tests/test_more_registry.py` and
+`registry.ORDER`. An action that belongs on a row of its own under the
+section's verbs says `own_row=True`, and that section's page draws it
+with `Placer.split`; `tests/test_more_registry.py` and
 `tests/test_menu_items.py` hold the registry together.
 
 ## Code rules

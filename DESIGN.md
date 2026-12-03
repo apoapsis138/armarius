@@ -78,7 +78,9 @@ When the steps finish, `run` saves the saga and redraws the page.
 - **Where buttons appear.** A New or More action is placed on a page by
   `forms/menu.py`'s `PLACES` (a chapter or section by name); `gui/menus.py`'s
   `Placer` turns each into a button, and the page asks for the buttons of
-  a spot with `placer.placed_buttons(spot)`. Section verbs (Add, Edit,
+  a spot with `placer.buttons(spot)`, or with `placer.split(spot)` to put
+  the actions marked `own_row` on a row of their own under the section's
+  title (`section(own_row=...)`). Section verbs (Add, Edit,
   Delete) come from `actions.SECTION_VERBS` and each sheet's `_section_ops`.
 - **Who a button is hidden from.** For a seat that may not change a record
   (`seat.may_change`), `section_verbs.ops_of` already returns its sections'

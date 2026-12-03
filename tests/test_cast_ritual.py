@@ -10,7 +10,9 @@ from typing import Any
 
 from ars_magica_manager import deeds, vis
 from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import cast_ritual, menu, more
+from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
     ArtScore,
     Character,
@@ -104,6 +106,38 @@ def test_on_the_laboratory_the_owner_casts_from_the_laboratory_s_vis():
     }
     assert values["caster"] == "m" and values["vis_from"] == vis.LABORATORY
     assert cast_ritual.problem(saga, values) is None
+
+
+def _chosen_page(saga: Saga, magus: Character, row: int | None) -> Page:
+    """The character's page with Known Spells' row `row` chosen."""
+    return Page(
+        saga,
+        NodeKind.CHARACTER,
+        character=magus,
+        rows=lambda section: row if section == "section-known-spells" else None,
+    )
+
+
+def test_it_opens_on_the_ritual_chosen_in_known_spells_with_its_vis():
+    saga, magus = _saga()
+    saga.spells.append(Spell("fort", "A Ward", "Rego", "Vim", level=15, ritual=True))
+    magus.spells_known.append(KnownSpell("fort"))
+    magus.raw_vis["vim"] = 10
+    form = menu.command(_chosen_page(saga, magus, 3), "cast_ritual")
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields[cast_ritual.spell_key(magus)].value == "fort"
+    # 3 pawns, all Vim: the Form and Technique are both Vim.
+    assert (fields["form_vis"].value, fields["technique_vis"].value) == (3, 0)
+
+
+def test_a_chosen_formulaic_spell_leaves_it_on_the_first_ritual():
+    saga, magus = _saga()
+    for row in (2, None):
+        form = menu.command(_chosen_page(saga, magus, row), "cast_ritual")
+        assert isinstance(form, Form)
+        fields = {f.key: f for f in form.fields()}
+        assert fields[cast_ritual.spell_key(magus)].value == "wall"
 
 
 def test_the_live_line_shows_the_total_before_the_die_the_botch_dice_and_vis():
