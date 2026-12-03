@@ -16505,7 +16505,9 @@
                 },
                 {
                   "vf_id": "vf_lesser_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Grant Puissance in Craft Arms and Armor"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -16531,7 +16533,9 @@
                 },
                 {
                   "vf_id": "vf_ritual_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Binding Oath"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -16539,7 +16543,9 @@
                 },
                 {
                   "vf_id": "vf_ritual_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "The Blood of Goibhniu"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48789,7 +48795,9 @@
                 },
                 {
                   "vf_id": "vf_greater_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Theft of Voice, Eyes Like Lanterns and Leave No Trace"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48829,7 +48837,9 @@
                 },
                 {
                   "vf_id": "vf_improved_attack",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48837,7 +48847,9 @@
                 },
                 {
                   "vf_id": "vf_improved_attack",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48845,7 +48857,9 @@
                 },
                 {
                   "vf_id": "vf_improved_damage_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48853,7 +48867,9 @@
                 },
                 {
                   "vf_id": "vf_improved_damage_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48861,7 +48877,9 @@
                 },
                 {
                   "vf_id": "vf_improved_damage_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48869,7 +48887,9 @@
                 },
                 {
                   "vf_id": "vf_improved_defense",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48877,7 +48897,9 @@
                 },
                 {
                   "vf_id": "vf_improved_defense",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -48909,7 +48931,9 @@
                 },
                 {
                   "vf_id": "vf_improved_initiative_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "bite"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49425,7 +49449,9 @@
                 },
                 {
                   "vf_id": "vf_improved_defense",
-                  "params": {},
+                  "params": {
+                    "weapon": "talons"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49433,7 +49459,9 @@
                 },
                 {
                   "vf_id": "vf_improved_defense",
-                  "params": {},
+                  "params": {
+                    "weapon": "talons"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49441,7 +49469,9 @@
                 },
                 {
                   "vf_id": "vf_improved_defense",
-                  "params": {},
+                  "params": {
+                    "weapon": "talons"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49449,7 +49479,9 @@
                 },
                 {
                   "vf_id": "vf_improved_initiative_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "talons"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49457,7 +49489,9 @@
                 },
                 {
                   "vf_id": "vf_improved_initiative_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "talons"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49465,7 +49499,9 @@
                 },
                 {
                   "vf_id": "vf_improved_initiative_quality",
-                  "params": {},
+                  "params": {
+                    "weapon": "talons"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49521,7 +49557,9 @@
                 },
                 {
                   "vf_id": "vf_personal_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Human Shape"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -49529,7 +49567,9 @@
                 },
                 {
                   "vf_id": "vf_personal_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Iron Grip of the Raptor"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -58120,7 +58160,9 @@
                 },
                 {
                   "vf_id": "vf_social_contacts",
-                  "params": {},
+                  "params": {
+                    "group": "Dortmund's trading guilds and burghers"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -64484,7 +64526,9 @@
                 },
                 {
                   "vf_id": "vf_greater_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Blood of Venom"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -64492,7 +64536,9 @@
                 },
                 {
                   "vf_id": "vf_greater_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Breath of Venom"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -64500,7 +64546,9 @@
                 },
                 {
                   "vf_id": "vf_greater_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Magical Senses"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -64508,7 +64556,9 @@
                 },
                 {
                   "vf_id": "vf_greater_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Breath of Venom and Magical Senses"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -64943,7 +64993,9 @@
                 },
                 {
                   "vf_id": "vf_greater_power_quality",
-                  "params": {},
+                  "params": {
+                    "power": "Donning the Corporeal Veil"
+                  },
                   "id": "",
                   "temporary": false,
                   "ends_year": null,

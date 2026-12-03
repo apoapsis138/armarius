@@ -14914,7 +14914,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Ape the Beast"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14922,7 +14924,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Mimic the Man"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15341,7 +15345,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Routing Bellow"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15359,7 +15365,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Know Thy Subject's State"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15367,7 +15375,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Know Thy Subject's State"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15391,7 +15401,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "claws"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15487,7 +15499,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Circle of Beast Warding"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15495,7 +15509,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Cowing Snarl"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15503,7 +15519,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Trackless Step"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15511,7 +15529,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Hunter's Pounce"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15519,7 +15539,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Sleep with Eyes Open"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16056,7 +16078,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Terrible Roar"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16072,7 +16096,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "claws"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16080,7 +16106,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "claws"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16168,7 +16196,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Thunderous Swipe"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16737,7 +16767,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16745,7 +16777,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16813,7 +16847,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Friend of the Desert"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16821,7 +16857,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Mien of Man or Massif"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17352,7 +17390,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17360,7 +17400,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17368,7 +17410,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17376,7 +17420,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17400,7 +17446,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Give Chase"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17408,7 +17456,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gone to Ground"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17416,7 +17466,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Unsporting Stalker"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17781,7 +17833,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Drive Berserk"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17789,7 +17843,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Lie in Wait"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18246,7 +18302,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Guide and Hound"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18254,7 +18312,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Pine Away and Silent Motion"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18262,7 +18322,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Steal Judgment and Invisibility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18270,7 +18332,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Major Flaw (Wildness)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18278,7 +18342,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Major Flaw (Wildness)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18286,7 +18352,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Minor Flaw (Impotence)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18294,7 +18362,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Minor Flaw (Impotence)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18752,7 +18822,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Auram"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18760,7 +18832,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Auram"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18768,7 +18842,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Presence"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18776,7 +18852,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18784,7 +18862,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Eidolon"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18882,7 +18962,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Master of Thirst"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19439,7 +19521,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Divination"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19447,7 +19531,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Divination"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19455,7 +19541,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Destruction"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19463,7 +19551,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Destruction"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19471,7 +19561,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Ritual Focus Power (Healing)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19479,7 +19571,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Ritual Focus Power (Healing)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19551,7 +19645,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19559,7 +19655,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Invisibility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20002,7 +20100,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Delve the Earth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22377,7 +22477,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Looked at Thrice and The Shadow Stays the Hound"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22952,7 +23054,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Tongueless Voice"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -23331,7 +23435,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Double Sighted"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -23339,7 +23445,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Double Sighted"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -23510,7 +23618,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Auricular Flight"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -23635,7 +23745,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Sun's Glance, The Sun's Breath and The Sun's Shout"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -23673,7 +23785,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "copper sword"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25636,7 +25750,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Keep the Simoon at Bay"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25670,7 +25786,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Scent the Distant Waters of the Oasis"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25678,7 +25796,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Perfect Form of the Desert Ship and Subtle Taste of Poison and Purity"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

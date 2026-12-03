@@ -13370,7 +13370,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Coiled Stillness"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -13627,7 +13629,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Halt! The Word?"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14418,7 +14422,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14645,7 +14651,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "A Word in Greek"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14653,7 +14661,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Borrowed Face"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14661,7 +14671,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Chamber Rings"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

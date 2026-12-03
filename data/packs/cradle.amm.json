@@ -40,6 +40,9 @@
         "year_founded": 787,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -772,6 +775,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Autumn",
@@ -899,6 +905,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -1023,6 +1032,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -1134,6 +1146,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -1252,6 +1267,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Spring",
@@ -1370,6 +1388,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -1481,6 +1502,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Autumn",
@@ -1592,6 +1616,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Autumn",
@@ -1703,6 +1730,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Winter",
@@ -1814,6 +1844,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Autumn",
@@ -1925,6 +1958,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -2043,6 +2079,9 @@
         "year_founded": null,
         "aegis_of_the_hearth": 0,
         "aegis_penetration": 0,
+        "aegis_cast_year": null,
+        "aegis_cast_season": "",
+        "aegis_participant_ids": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -11453,6 +11492,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11661,6 +11701,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11877,6 +11918,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -12461,6 +12503,7 @@
         ],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [
@@ -12751,6 +12794,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -12948,6 +12992,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -14720,7 +14765,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Cuirass of the Zephyr and Blinding Light of the Pious"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14728,7 +14775,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Tay al-Ard (Travel)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15214,7 +15263,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Drinker of the Wind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15260,7 +15311,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Immateriality"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15268,7 +15321,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Immateriality"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15604,7 +15659,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Tay al-Ard (Travel)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15612,7 +15669,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flight"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15620,7 +15679,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Binding Oath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15628,7 +15689,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Binding Oath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15636,7 +15699,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Serendipitous Wealth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15644,7 +15709,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Serendipitous Wealth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15676,7 +15743,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Eidolon"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15684,7 +15753,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Eidolon"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15692,7 +15763,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Illusionary Home"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15700,7 +15773,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Loosely Material"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15993,7 +16068,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Cause Drowsiness"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16001,7 +16078,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Illusionary Home"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16083,7 +16162,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Transform Into Human"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16418,7 +16499,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Ruler of Earth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16426,7 +16509,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flesh to Stone"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16434,7 +16519,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Presence"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16466,7 +16553,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16474,7 +16563,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16842,7 +16933,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16850,7 +16943,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flay"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16858,7 +16953,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Presence"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16874,7 +16971,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "clawing wind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16882,7 +16981,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "clawing wind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16890,7 +16991,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "clawing wind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16898,7 +17001,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "clawing wind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17300,7 +17405,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Crafter of Water"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17308,7 +17415,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Drown"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17316,7 +17425,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Presence"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17324,7 +17435,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Transform into Floodwave"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17348,7 +17461,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17356,7 +17471,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Presence"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17364,7 +17481,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Water Lore"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17372,7 +17491,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Wilding"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17380,7 +17501,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Wilding"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18018,7 +18141,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Hop like the Wind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18026,7 +18151,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18034,7 +18161,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18058,7 +18187,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18066,7 +18197,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18454,7 +18587,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Stonesmith"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18717,7 +18852,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Repel the Nightstalking Spirit"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18743,7 +18880,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Restoration of the Defiled Body"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18775,7 +18914,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "trample"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18831,7 +18972,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Burn the Filthy Spirit"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19154,7 +19297,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "bow"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19162,7 +19307,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "bow"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19202,7 +19349,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "sting"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19250,7 +19399,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Venom"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19579,7 +19730,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Voice of Regal Authority"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19611,7 +19764,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19619,7 +19774,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19659,7 +19816,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Assessing Gaze"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19667,7 +19826,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Eye of the Serpent"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20029,7 +20190,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Donning the Corporeal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20037,7 +20200,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Swarm Form"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20045,7 +20210,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Corpse-Feeding"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20053,7 +20220,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20061,7 +20230,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20069,7 +20240,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20077,7 +20250,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20085,7 +20260,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20093,7 +20270,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20101,7 +20280,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20109,7 +20290,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20117,7 +20300,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20125,7 +20310,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "swarm bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20433,7 +20620,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "trip"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20461,7 +20650,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Swiftness of Thought"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20789,7 +20980,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Heart of the Whirlwind"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20963,7 +21156,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Fertility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20971,7 +21166,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Fertility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20979,7 +21176,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant Fertility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21548,7 +21747,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Spit Fire"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21614,7 +21815,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Fiery Touch"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21622,7 +21825,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Fiery Touch"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22711,7 +22916,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22719,7 +22926,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22727,7 +22936,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22735,7 +22946,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22743,7 +22956,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22751,7 +22966,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Clasp"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22759,7 +22976,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Paralyzing Stare"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

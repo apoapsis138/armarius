@@ -212,7 +212,10 @@ def _queen(b: Builder, kingdom: Neighbour) -> Creature:
             "characteristics": characteristics(3, 0, 3, 1, -1, 0, 1, 0),
             "virtues_flaws": [
                 "Attribute Duplication",
-                *_times("Greater Power", 4),
+                ("Greater Power", {"power": "Allure and Eidolon"}),
+                ("Greater Power", {"power": "Extend Glamour and Guide"}),
+                ("Greater Power", {"power": "Hound and Limited Enthrallment"}),
+                ("Greater Power", {"power": "Travel Through Mirrors"}),
                 "Highly Cognizant",
                 *_times(MAJOR_MIGHT, 2),
                 "Faerie Sight",
@@ -753,7 +756,9 @@ def _knight(b: Builder, kingdom: Neighbour) -> Creature:
                 "Observant",
                 *_times("Improved Characteristics", 4),
                 ("Improved Damage", {"weapon": "sword"}),
-                *_times("Personal Power", 3),
+                ("Personal Power", {"power": "Damaging Effect"}),
+                ("Personal Power", {"power": "Flight"}),
+                ("Personal Power", {"power": "Shift Human Shapes"}),
                 "Puissant Pretense",
                 BLINDING_LIGHT,
                 ("Sovereign Ward", {"ward": "The Dominion"}),
@@ -871,7 +876,8 @@ def _warriors(b: Builder, kingdom: Neighbour) -> Creature:
                 "Large",
                 "Narrowly Cognizant",
                 "Observant",
-                *_times("Personal Power", 2),
+                ("Personal Power", {"power": "Damaging Effect"}),
+                ("Personal Power", {"power": "Flight and Shift Human Shapes"}),
                 BLINDING_LIGHT,
             ],
             "abilities": [
@@ -963,7 +969,8 @@ def _ice_wyrm(b: Builder) -> Creature:
             "characteristics": characteristics(3, -2, -6, -6, 9, 2, 2, -4),
             "virtues_flaws": [
                 "Faerie Beast",
-                *_times("Greater Power", 2),
+                ("Greater Power", {"power": "Conjuration of the Indubitable Cold"}),
+                ("Greater Power", {"power": "Spreading a Mantle of Ice"}),
                 "Huge",
                 "Faerie Sight",
                 "Improved Characteristics",
@@ -1107,14 +1114,17 @@ def _smoothfaces(b: Builder) -> Creature:
         block={
             "characteristics": characteristics(-1, 0, -3, 0, 1, 1, 2, 2),
             "virtues_flaws": [
-                "Greater Power",
+                (
+                    "Greater Power",
+                    {"power": "Gripping Fear and Loss of Sense of Direction"},
+                ),
                 "Faerie Sight",
                 "Humanoid Faerie",
                 MINOR_MIGHT,
-                "Personal Power",
+                ("Personal Power", {"power": "Invisibility"}),
                 "Narrowly Cognizant",
                 "Passes for Human",
-                ("Personal Power", {"power": "Shift Human Shape"}),
+                ("Personal Power", {"power": "Shift Human Shapes"}),
                 vf_ward("crowds"),
             ],
             "abilities": [

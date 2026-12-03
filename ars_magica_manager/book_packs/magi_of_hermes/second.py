@@ -98,7 +98,7 @@ JULIA_VIRTUES: list[Any] = [
     ("Minor Magical Focus", {"focus": "clothing"}),
     vf_puissant("Finesse"),
     "Second Sight",
-    "Side Effect",
+    ("Side Effect", {"effect": "spells fade slowly when their duration ends"}),
     "Spell Foci",
 ]
 JULIA_FLAWS: list[Any] = [
@@ -621,7 +621,7 @@ LAMBERT_VF_LATER: list[Any] = [
     *LAMBERT_START,
     "Arcadian Travel",
     *LAMBERT_SHARED,
-    "Social Contacts",
+    ("Social Contacts", {"group": "family business connections"}),
     "Quiet Magic",
     ("Enemies", {"detail": "faerie merchants"}),
     "Busybody",
@@ -2102,7 +2102,7 @@ def _persephone_vf(driven: str) -> list[Any]:
         vf_art("Puissant {art}", "Mentem"),
         "Quiet Magic",
         "Self-Confident",
-        "Social Contacts",
+        ("Social Contacts", {"group": "her network of agents"}),
         ("Special Circumstances", {"circumstance": "when sister is near"}),
         "Subtle Magic",
         ("Deficient Technique", {"technique": "Creo"}),

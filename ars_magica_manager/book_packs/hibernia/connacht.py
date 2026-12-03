@@ -2133,7 +2133,7 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             "Hermetic Prestige",
-            "Social Contacts",
+            ("Social Contacts", {"group": "the hedge wizards of Connacht"}),
             "Enemies",
             "Proud (Minor)",
             "Wrathful (Minor)",

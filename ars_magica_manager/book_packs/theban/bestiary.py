@@ -206,6 +206,10 @@ def _culture(theban: Theban) -> None:
     )
 
 
+# Each nymph's third Greater Power is her own (p. 75, "varies").
+_OWN_POWER = "Greater Power (her own)"
+
+
 def _delos(theban: Theban) -> None:
     """Chapter 6's three Hyperborean nymphs: one block, a power each."""
     b = theban.b
@@ -223,17 +227,16 @@ def _delos(theban: Theban) -> None:
             "Driven (Minor)",
             "Fury",
             "Magical Air",
-            "Greater Power",
-            "Greater Power",
-            "Greater Power",
+            ("Greater Power", {"power": "Donning the Corporeal Veil"}),
+            ("Greater Power", {"power": "Strike of the Cornered Game"}),
+            _OWN_POWER,
             _improved("Dexterity"),
             ("Major Virtue", {"virtue": "Essential Virtue"}),
-            "Improved Attack",
+            ("Improved Attack", {"weapon": "short bow"}),
             "Improved Confidence",
-            "Improved Damage",
-            "Improved Damage",
-            "Improved Defense",
-            "Improved Initiative",
+            *[("Improved Damage", {"weapon": "short bow"})] * 2,
+            ("Improved Defense", {"weapon": "dodge"}),
+            ("Improved Initiative", {"weapon": "short bow"}),
             _resistance("Mentem"),
             vf_minor("Keen Vision"),
             *[vf_minor("Improved Characteristics")] * 4,
@@ -341,7 +344,13 @@ def _delos(theban: Theban) -> None:
             size=0,
             season="Winter",
             confidence=(3, 8),
-            block=block,
+            block={
+                **block,
+                "virtues_flaws": [
+                    ("Greater Power", {"power": power.name}) if vf is _OWN_POWER else vf
+                    for vf in block["virtues_flaws"]
+                ],
+            },
             attacks=[
                 b.attack("Short Bow", 5, 25, 0, 14),
                 b.attack("Dodge", 3, None, 11, None),
@@ -646,14 +655,14 @@ def _realms(theban: Theban) -> None:
             "characteristics": characteristics(0, 1, 2, -1, 1, 2, 0, 0),
             "virtues_flaws": [
                 "Faerie Beast",
-                "Focus Power",
-                "Ritual Power",
+                ("Focus Power", {"focus": "Guardian of the Bounds"}),
+                ("Ritual Power", {"power": "Strike Dumb"}),
                 "Faerie Sight",
                 "Feast of the Fae",
                 "Improved Powers",
                 "Increased Faerie Might (Minor)",
-                "Lesser Power",
-                "Personal Power",
+                ("Lesser Power", {"power": "Loosely Material"}),
+                ("Personal Power", {"power": "Extended Glamour"}),
                 "Reputation as Confidence",
                 "Time or Place of Power",
                 "Narrowly Cognizant",

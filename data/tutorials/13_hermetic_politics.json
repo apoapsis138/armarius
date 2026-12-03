@@ -31640,7 +31640,9 @@
         },
         {
           "vf_id": "vf_social_contacts",
-          "params": {},
+          "params": {
+            "group": "L\u00fcbeck's important persons"
+          },
           "id": "",
           "temporary": false,
           "ends_year": null,
@@ -57750,7 +57752,9 @@
         },
         {
           "vf_id": "vf_social_contacts",
-          "params": {},
+          "params": {
+            "group": "minor criminals and mercenaries along the Rhine"
+          },
           "id": "",
           "temporary": false,
           "ends_year": null,
@@ -59338,7 +59342,9 @@
         },
         {
           "vf_id": "vf_social_contacts",
-          "params": {},
+          "params": {
+            "group": "merchants from Trier to Mainz"
+          },
           "id": "",
           "temporary": false,
           "ends_year": null,

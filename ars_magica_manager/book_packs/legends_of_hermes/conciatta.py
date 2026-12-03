@@ -1501,8 +1501,10 @@ def _aspects(
             "characteristics": CONCIATTA_CHARACTERISTICS,
             "virtues_flaws": [
                 *CONCIATTA_VIRTUES,
-                *["Focus Power"] * 3,
-                "Greater Power",
+                ("Focus Power", {"focus": "Crafter of Vim"}),
+                ("Focus Power", {"focus": "Eidolon"}),
+                ("Focus Power", {"focus": "Master of Vim"}),
+                ("Greater Power", {"power": "Ghost Touch"}),
             ],
             "abilities": CONCIATTA_ABILITIES,
             "traits": {"Driven": 3, "Introverted": 2, "Scholar": 3},
@@ -1543,7 +1545,11 @@ def _aspects(
         might=30,
         form="Mentem",
         block={
-            "virtues_flaws": ["Focus Power", *["Ritual Power"] * 3],
+            "virtues_flaws": [
+                ("Focus Power", {"focus": "Possession"}),
+                ("Ritual Power", {"power": "Grant (Visions)"}),
+                *[("Ritual Power", {"power": "Grant (Enfeebled)"})] * 2,
+            ],
             "traits": {"Fearful": 2, "Confused": 1, "Distraught": 1},
         },
         powers=[
@@ -1607,8 +1613,7 @@ def _aspects(
             "characteristics": CONCIATTA_CHARACTERISTICS,
             "virtues_flaws": [
                 "Humanoid Faerie",
-                "Ritual Power",
-                "Ritual Power",
+                *[("Ritual Power", {"power": "Grant (Insight of the Realms)"})] * 2,
                 ("Sovereign Ward", {"ward": "cannot leave Tartessos"}),
                 "Incognizant",
                 *["Focus Power"] * 3,
@@ -1687,8 +1692,8 @@ def _aspects(
             "characteristics": CONCIATTA_CHARACTERISTICS,
             "virtues_flaws": [
                 *CONCIATTA_VIRTUES,
-                "Focus Power",
-                "Greater Power",
+                ("Focus Power", {"focus": "Master of Stone"}),
+                ("Greater Power", {"power": "Hell's Onslaught"}),
             ],
             "abilities": CONCIATTA_ABILITIES,
             "traits": {"Corrupted": 2, "Hateful": 2, "Scholar": 3},
@@ -1781,7 +1786,9 @@ def _creatures(b: Builder, sites: dict[str, Neighbour]) -> None:
                 ("Baneful Circumstances", {"circumstance": "exposed to sunlight"}),
                 "Noncombatant",
                 "Soft-Hearted",
-                *["Focus Power"] * 3,
+                ("Focus Power", {"focus": "Crafter of Illusion"}),
+                ("Focus Power", {"focus": "Eidolon"}),
+                ("Focus Power", {"focus": "Master of Illusion"}),
             ],
             "abilities": [
                 ("Living Language: Arabic", 5, "storytelling"),
@@ -1898,11 +1905,11 @@ def _creatures(b: Builder, sites: dict[str, Neighbour]) -> None:
         block={
             "characteristics": characteristics(1, 1, -3, 0, 1, 2, 3, 1),
             "virtues_flaws": [
-                *["Focus Power"] * 2,
-                "Greater Power",
+                *[("Focus Power", {"focus": "The Malicious Brew"})] * 2,
+                ("Greater Power", {"power": "Spirit Away"}),
                 "Faerie Sight",
                 "Faerie Speech",
-                "Lesser Power",
+                ("Lesser Power", {"power": "The Merciful Brew"}),
                 "Humanoid Faerie",
                 "Incognizant",
             ],
@@ -2004,7 +2011,7 @@ def _creatures(b: Builder, sites: dict[str, Neighbour]) -> None:
             "virtues_flaws": [
                 "External Vis (Major)",
                 "Huge",
-                *["Ritual Power"] * 2,
+                *[("Ritual Power", {"power": "Binding Oath"})] * 2,
                 "Faerie Speech",
                 "Humanoid Faerie",
                 *["Improved Soak"] * 2,
@@ -2110,7 +2117,7 @@ def _creatures(b: Builder, sites: dict[str, Neighbour]) -> None:
                 "Pack Animal",
                 "Thick Fur/Thick Scales",
                 *["Improved Powers"] * 2,
-                "Lesser Power",
+                ("Lesser Power", {"power": "Piercing the Infernal Veil"}),
             ],
             "abilities": [
                 ("Living Language: Arabic", 5, "taunts"),

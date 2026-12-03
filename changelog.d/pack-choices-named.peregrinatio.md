@@ -1,0 +1,1 @@
+**Book creatures and characters name their Choices.** A Quality or Virtue from a book pack now names its power, weapon, group or focus as the stat block prints it: the Drac's Greater Power is Gift of the Drac. The walkthroughs and the Dammërstein starter do too. Optional Choices, such as a Magical Focus's Arts, come later.

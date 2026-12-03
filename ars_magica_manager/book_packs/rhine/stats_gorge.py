@@ -227,7 +227,10 @@ def build(rhine: Rhine) -> None:
             "virtues_flaws": [
                 "Branded Criminal",
                 "Improved Characteristics",
-                "Social Contacts",
+                (
+                    "Social Contacts",
+                    {"group": "minor criminals and mercenaries along the Rhine"},
+                ),
                 ("Ambitious (Minor)", {}),
             ],
             "abilities": [
@@ -352,7 +355,7 @@ def build(rhine: Rhine) -> None:
                 "Wealthy",
                 "Educated",
                 ("Puissant {ability}", {"ability": "bargain"}),
-                "Social Contacts",
+                ("Social Contacts", {"group": "merchants from Trier to Mainz"}),
                 "Well-Traveled",
                 ("Pious (Major)", {}),
                 ("Outsider (Major)", {}),

@@ -1358,7 +1358,9 @@
         },
         {
           "vf_id": "vf_divination_and_augury",
-          "params": {},
+          "params": {
+            "method": "pyromancy"
+          },
           "id": "",
           "temporary": false,
           "ends_year": null,

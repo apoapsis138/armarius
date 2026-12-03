@@ -2847,7 +2847,11 @@ PROFILES: dict[str, Profile] = {
             "Etiquette": (4, "Venetian nobility"),
             "Charm": 3,
         },
-        virtues=["Social Contacts", "Proud (Minor)", "Ambitious (Minor)"],
+        virtues=[
+            ("Social Contacts", {"group": "Venetian merchants and nobility"}),
+            "Proud (Minor)",
+            "Ambitious (Minor)",
+        ],
         native="Italian",
         hermetic="Latin",
     ),

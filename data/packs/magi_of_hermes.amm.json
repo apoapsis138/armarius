@@ -4024,7 +4024,9 @@
           },
           {
             "vf_id": "vf_side_effect",
-            "params": {},
+            "params": {
+              "effect": "spells fade slowly when their duration ends"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -4917,7 +4919,9 @@
           },
           {
             "vf_id": "vf_social_contacts",
-            "params": {},
+            "params": {
+              "group": "family business connections"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -7435,7 +7439,9 @@
           },
           {
             "vf_id": "vf_social_contacts",
-            "params": {},
+            "params": {
+              "group": "her network of agents"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -32135,7 +32141,9 @@
             },
             {
               "vf_id": "vf_side_effect",
-              "params": {},
+              "params": {
+                "effect": "spells fade slowly when their duration ends"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -32829,7 +32837,9 @@
             },
             {
               "vf_id": "vf_side_effect",
-              "params": {},
+              "params": {
+                "effect": "spells fade slowly when their duration ends"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -33599,7 +33609,9 @@
             },
             {
               "vf_id": "vf_side_effect",
-              "params": {},
+              "params": {
+                "effect": "spells fade slowly when their duration ends"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -34432,7 +34444,9 @@
             },
             {
               "vf_id": "vf_side_effect",
-              "params": {},
+              "params": {
+                "effect": "spells fade slowly when their duration ends"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -35968,7 +35982,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "family business connections"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -36731,7 +36747,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "family business connections"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -37581,7 +37599,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "family business connections"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -46363,7 +46383,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "her network of agents"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -47050,7 +47072,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "her network of agents"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -47784,7 +47808,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "her network of agents"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -48557,7 +48583,9 @@
             },
             {
               "vf_id": "vf_social_contacts",
-              "params": {},
+              "params": {
+                "group": "her network of agents"
+              },
               "id": "",
               "temporary": false,
               "ends_year": null,

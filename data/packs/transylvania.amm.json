@@ -14988,7 +14988,9 @@
           },
           {
             "vf_id": "vf_social_contacts",
-            "params": {},
+            "params": {
+              "group": "the magi and oppida of the Tribunal"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19126,7 +19128,9 @@
           },
           {
             "vf_id": "vf_social_contacts",
-            "params": {},
+            "params": {
+              "group": "the Redcap families of House Mercere"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20382,7 +20386,9 @@
           },
           {
             "vf_id": "vf_social_contacts",
-            "params": {},
+            "params": {
+              "group": "spies and informants"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -38763,7 +38769,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -38771,7 +38779,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -38779,7 +38789,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -38787,7 +38799,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -38811,7 +38825,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39095,7 +39111,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_greater_infernal_power",
-            "params": {},
+            "params": {
+              "power": "Claws as Sharp as Satan's"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39103,7 +39121,9 @@
           },
           {
             "vf_id": "vf_greater_infernal_power",
-            "params": {},
+            "params": {
+              "power": "February's Frosty Bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39121,7 +39141,9 @@
           },
           {
             "vf_id": "vf_lesser_infernal_power",
-            "params": {},
+            "params": {
+              "power": "Flight of the Raven"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39145,7 +39167,9 @@
           },
           {
             "vf_id": "vf_horrifying_appearance",
-            "params": {},
+            "params": {
+              "deformity": "eight heads"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39473,7 +39497,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Assuming the Horse-chestnut"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39481,7 +39507,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Captive Encased in Bark"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39489,7 +39517,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Field Made Fallow and Inquiry of the Leafy Sentinel"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39497,7 +39527,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39505,7 +39537,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39521,7 +39555,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Beast with Five Heads"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39529,7 +39565,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Beast with Five Heads"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -39537,7 +39575,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Beast with Five Heads"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -40051,7 +40091,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Rousing the Castle's Curiosity"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -40059,7 +40101,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flee like a Bird and The Shock of Consequence"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -40346,7 +40390,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Assume the Shape of the Spinning Wheel"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -40378,7 +40424,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "A Mother's Fury"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -41398,7 +41446,7 @@
           {
             "vf_id": "vf_lesser_power_quality",
             "params": {
-              "power": "Vampiric Touch (Sap the Life)"
+              "power": "Sap the Life"
             },
             "id": "",
             "temporary": false,
@@ -41693,7 +41741,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Calm the Sheep of the Field and Sap the Life"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -42166,7 +42216,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Sap the Life"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -42941,7 +42993,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -42949,7 +43003,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -42957,7 +43013,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -42965,7 +43023,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -42989,7 +43049,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "teeth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

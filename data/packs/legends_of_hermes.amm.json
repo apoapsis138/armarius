@@ -14986,7 +14986,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Crafter of Vim"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -14994,7 +14996,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Eidolon"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15002,7 +15006,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Master of Vim"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15010,7 +15016,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Ghost Touch"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15418,7 +15426,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Possession"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15426,7 +15436,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant (Visions)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15434,7 +15446,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant (Enfeebled)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15442,7 +15456,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant (Enfeebled)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15620,7 +15636,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant (Insight of the Realms)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15628,7 +15646,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Grant (Insight of the Realms)"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16218,7 +16238,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Master of Stone"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16226,7 +16248,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Hell's Onslaught"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16746,7 +16770,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Crafter of Illusion"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16754,7 +16780,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Eidolon"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16762,7 +16790,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Master of Illusion"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17129,7 +17159,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "The Malicious Brew"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17137,7 +17169,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "The Malicious Brew"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17145,7 +17179,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Spirit Away"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17169,7 +17205,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Merciful Brew"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17449,7 +17487,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Binding Oath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17457,7 +17497,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Binding Oath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -17892,7 +17934,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Piercing the Infernal Veil"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -18467,7 +18511,9 @@
           },
           {
             "vf_id": "vf_slow_power",
-            "params": {},
+            "params": {
+              "power": "Crafter of Weather"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19345,7 +19391,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19353,7 +19401,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19361,7 +19411,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19369,7 +19421,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19377,7 +19431,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19856,7 +19912,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "dodge"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19864,7 +19922,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "dodge"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -19872,7 +19932,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "dodge"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20935,7 +20997,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Winter's Queen"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20959,7 +21023,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "large claws"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20967,7 +21033,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "large claws"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -20975,7 +21043,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "large claws"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21371,7 +21441,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Rally the Wooden Troops"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21379,7 +21451,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Healing"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21387,7 +21461,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Healing"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21787,7 +21863,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Deadly Scream"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21795,7 +21873,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Rally the Wooden Troops"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21803,7 +21883,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Unwholesome Lust"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22170,7 +22252,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Rally the Wooden Troops"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22178,7 +22262,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Creeping Chasm"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22186,7 +22272,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "branch"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22492,7 +22580,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Strangle the Life"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22500,7 +22590,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Wear Corpse"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22564,7 +22656,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Sprout Limbs"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
