@@ -20,7 +20,7 @@ serves the faces and finds the rolls still needed.
 
 from __future__ import annotations
 
-import copy
+import pickle
 import random
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
@@ -235,7 +235,11 @@ def season_trial(
     world's turn, seasons.finish_season), played on a copy of the saga."""
 
     def play(dice: random.Random) -> None:
-        copied, lost_copied = copy.deepcopy((saga, lost))
+        # A pickle round trip copies the saga several times faster than
+        # copy.deepcopy, and the season is played on a fresh copy per try.
+        copied, lost_copied = pickle.loads(
+            pickle.dumps((saga, lost), protocol=pickle.HIGHEST_PROTOCOL)
+        )
         gone = {p.character_id for p in lost_copied}
         worked = [
             o for o in seasons.resolve(copied, dice) if o.character_id not in gone
