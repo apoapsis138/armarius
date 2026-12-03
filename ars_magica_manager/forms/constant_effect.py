@@ -7,9 +7,10 @@ the Warping it gives. Both front-ends draw them.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
-from .. import seasons
+from .. import seasons, table_rolls
 from ..commands import Form, SectionOps, delete
 from ..form_spec import DialogField, pairs
 from ..markup import escape, plural
@@ -163,43 +164,64 @@ def live(existing: ConstantEffect | None) -> Any:
     return inspect
 
 
+def _gains_warping(values: dict[str, Any]) -> bool:
+    """Whether the effect being added gives a first point as it begins."""
+    return warping.first_point(_made(values, None)) > 0
+
+
+def add_form(
+    saga: Saga, character: Character, rng: random.Random | None = None
+) -> Form:
+    """Add a Constant Effect, on the one wrapper away from any scene: the
+    first Warping Point of a powerful effect not made for them (DE p. 390)
+    rolls what it sets off (a monist's Ascent) for them or with the dice
+    entered, the Dice choice shown only while it gives that point."""
+
+    def build(on: Saga, found: Character, source: random.Random) -> Form:
+        def apply(values: dict[str, Any]) -> list[str] | None:
+            made = _made(values, None)
+            found.constant_effects.append(made)
+            if not warping.first_point(made):
+                return None
+            return seasons.gain_warping(
+                on, found, warping.first_point(made), source, realm=made.realm
+            )
+
+        return _form(None, apply)
+
+    return table_rolls.away_for(saga, character, rng, build, dice_if=_gains_warping)
+
+
+def _form(
+    existing: ConstantEffect | None, apply: Callable[[dict[str, Any]], Any]
+) -> Form:
+    return Form(
+        "Add a Constant Effect" if existing is None else "Edit a Constant Effect",
+        lambda: fields(existing),
+        apply,
+        live=live(existing),
+        save_label="Add" if existing is None else "Save",
+        help_id=CONSTANT_EFFECTS_SECTION,
+        inspector="The Effect",
+    )
+
+
 def ops(saga: Saga, character: Character) -> SectionOps:
     """Add, Edit and Delete on the Constant Effects section; a row is the
     effect's index. A powerful effect not made for them gives its first
-    Warping Point when it is added."""
+    Warping Point when it is added (`add_form`); an edit gives none."""
 
-    def form(index: int | None) -> Form:
-        existing = character.constant_effects[index] if index is not None else None
+    def edit(index: int) -> Form:
+        existing = character.constant_effects[index]
 
-        def apply(values: dict[str, Any]) -> list[str] | None:
-            made = _made(values, existing)
-            if index is not None:
-                character.constant_effects[index] = made
-                return None
-            character.constant_effects.append(made)
-            if warping.first_point(made):
-                return seasons.gain_warping(
-                    saga,
-                    character,
-                    warping.first_point(made),
-                    random.Random(),
-                    realm=made.realm,
-                )
-            return None
+        def apply(values: dict[str, Any]) -> None:
+            character.constant_effects[index] = _made(values, existing)
 
-        return Form(
-            "Add a Constant Effect" if index is None else "Edit a Constant Effect",
-            lambda: fields(existing),
-            apply,
-            live=live(existing),
-            save_label="Add" if index is None else "Save",
-            help_id=CONSTANT_EFFECTS_SECTION,
-            inspector="The Effect",
-        )
+        return _form(existing, apply)
 
     return SectionOps(
-        add=lambda: form(None),
-        edit=form,
+        add=lambda: add_form(saga, character),
+        edit=edit,
         remove=lambda index: delete(
             character.constant_effects,
             index,

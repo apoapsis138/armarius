@@ -793,10 +793,13 @@ def rolled(
     where: str = "",
     posting: Posting = Posting.TABLE,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
-    allows entered dice (ADR 0032, as amended); under Every die entered,
-    always I'll roll it, with no choice. Roll for me plays it as
+    allows entered dice (ADR 0032, as amended), shown only while `dice_if`
+    says the values roll (an edit form that rolls only when it gains
+    something); under Every die entered, always I'll roll it, with no
+    choice. Roll for me plays it as
     before: a Table roll (`form`), or as built (`posting`). I'll roll it
     plays it on a deep copy of the saga with the faces entered so far,
     asks for each whole die it still needs (`entered_dice.roll_prompt`,
@@ -842,7 +845,10 @@ def rolled(
     if not entering.offered(saga):
         return dataclasses.replace(outer, apply=for_me)
     # None under Every die entered: every roll is the person's.
-    choice = entering.dice_fields(saga)
+    choice = [
+        dataclasses.replace(field, show_if=dice_if)
+        for field in entering.dice_fields(saga)
+    ]
     title = plain(outer.title)
 
     def why_not(values: dict[str, Any]) -> str | None:
@@ -913,6 +919,7 @@ def away(
     character_id: str = "",
     where: str = "",
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """A roll a person starts away from any scene (a season's business, a
     workshop, a laboratory, a sickbed), on the one wrapper (`rolled`):
@@ -926,6 +933,7 @@ def away(
         where=where,
         posting=Posting.AWAY,
         also=also,
+        dice_if=dice_if,
     )
 
 
@@ -934,6 +942,8 @@ def away_for(
     character: Character,
     rng: random.Random | None,
     form: Callable[[Saga, Character, random.Random], Form],
+    *,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """`form(on, character, source)`, a roll of `character`'s away from
     any scene (`away`), the character looked up afresh on the saga each
@@ -943,7 +953,14 @@ def away_for(
     def build(on: Saga, source: random.Random) -> Form:
         return form(on, entering.found(on.character(character_id)), source)
 
-    return away(saga, build, rng=rng, character_id=character_id, where=character.name)
+    return away(
+        saga,
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        dice_if=dice_if,
+    )
 
 
 class Submit(Protocol):

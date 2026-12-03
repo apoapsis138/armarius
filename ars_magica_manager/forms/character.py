@@ -14,7 +14,16 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from typing import Any
 
-from .. import catalog, creation, faith, health_edits, seasons, sourcebooks, storage
+from .. import (
+    catalog,
+    creation,
+    faith,
+    health_edits,
+    seasons,
+    sourcebooks,
+    storage,
+    table_rolls,
+)
 from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
@@ -436,10 +445,10 @@ def apply_aging(
     saga: Saga,
     character: Character,
     result: dict[str, Any],
-    rng: random.Random | None = None,
+    rng: random.Random,
 ) -> list[str]:
     """Save the Aging & Warping form; the notes Warping gained now gives
-    (a Twilight episode rolled at once)."""
+    (a Twilight episode rolled at once, from `rng`)."""
     result = dict(result)
     gained = result.pop("gain_warping", 0) or 0
     aura = result.pop("warping_aura", None)
@@ -472,13 +481,34 @@ def apply_aging(
         saga,
         character,
         gained,
-        rng or random.Random(),
+        rng,
         aura=aura,
         enter=enter,
         realm=realm,
         at_once=cause == ONE_EVENT,
         lines=lines,
     )
+
+
+def _gains_warping(values: dict[str, Any]) -> bool:
+    return (values.get("gain_warping") or 0) > 0
+
+
+def aging_form(
+    saga: Saga, character: Character, rng: random.Random | None = None
+) -> Form:
+    """The Aging & Warping form, on the one wrapper away from any scene:
+    Warping gained now rolls for them or with the dice entered, the Dice
+    choice shown only while it gains some."""
+
+    def build(on: Saga, found: Character, source: random.Random) -> Form:
+        return Form(
+            "Edit Aging & Warping",
+            lambda: aging_fields(found.aging, on, found),
+            lambda result: apply_aging(on, found, result, source),
+        )
+
+    return table_rolls.away_for(saga, character, rng, build, dice_if=_gains_warping)
 
 
 def wounds_fields(
@@ -701,11 +731,7 @@ def description_edits(
             lambda: fatigue_fields(c.fatigue_level),
             set_fatigue,
         ),
-        "Aging": Form(
-            "Edit Aging & Warping",
-            lambda: aging_fields(c.aging, saga, c),
-            lambda result: apply_aging(saga, c, result),
-        ),
+        "Aging": aging_form(saga, c),
     }
     if c.type == "magus":
         edits["Hermetic Background"] = Form(

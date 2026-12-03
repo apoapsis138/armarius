@@ -124,7 +124,8 @@ def test_healing_with_no_wound_of_that_kind_is_no_command(
 
 def _wounds_form(record: Record) -> Form:
     if isinstance(record, Character):
-        return character_forms.description_edits(Saga("s", "Saga"), record)["Wounds"]
+        saga = Saga("s", "Saga", characters=[record])
+        return character_forms.description_edits(saga, record)["Wounds"]
     if isinstance(record, Familiar):
         return familiar_forms.edits(record)["Wounds"]
     return creature_forms.health_form(record)

@@ -6,7 +6,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable, Sequence
 
-from .. import dice_text
+from .. import dice_text, table_rolls
 from ..markup import plural
 from ..models import (
     Ability,
@@ -289,7 +289,9 @@ def gain_warping(
         source = realm_warping.SOURCES[answer]
         notes += result.notes
         if recorded.said:
-            notes.append(chance.marked_since(recorded.said, rng, entered_before))
+            # A season's source marks its own; the wrapper's, its play's.
+            said = chance.marked_since(recorded.said, rng, entered_before)
+            notes.append(table_rolls.marked(said))
         if result.entered:
             name = realm_warping.NAMES[answer]
             if answer == realm_warping.MAGIC and (
