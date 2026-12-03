@@ -9,6 +9,7 @@ blows through fight_posts instead."""
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 from ars_magica_manager import table_rolls
@@ -119,10 +120,29 @@ def test_every_table_roll_says_its_dice_in_the_one_dice_line() -> None:
     assert not problems, "Write the die with dice_text:\n" + "\n".join(problems)
 
 
+#: What a module that never posts may take from table_rolls: the one
+#: wrapper, never posting, and its dice line and mark.
+NEVER_POSTS = re.compile(r"table_rolls\.(rolled|off_the_table|marked)\(")
+
+
+def wrapper_calls(text: str) -> Iterator[str]:
+    """The arguments of each call of the wrapper in `text`."""
+    for found in re.finditer(re.escape(WRAPPED), text):
+        depth, at = 1, found.end()
+        while depth:
+            depth += {"(": 1, ")": -1}.get(text[at], 0)
+            at += 1
+        yield text[found.end() : at - 1]
+
+
 def test_a_module_that_never_posts_takes_no_table_dice() -> None:
     rolling = _rolling()
-    found = sorted(
-        n for n in table_rolls.NOT_TABLE if "table_rolls." in rolling.get(n, "")
-    )
-
-    assert not found, f"Not Table rolls, but using table_rolls: {found}"
+    found = []
+    for name in sorted(table_rolls.NOT_TABLE):
+        text = rolling.get(name, "")
+        if "table_rolls." in NEVER_POSTS.sub("", text):
+            found.append(f"{name}: uses table_rolls beyond the wrapper")
+        for call in wrapper_calls(text):
+            if "post=False" not in call:
+                found.append(f"{name}: its wrapper posts")
+    assert not found, "Not Table rolls:\n" + "\n".join(found)

@@ -7,9 +7,11 @@ rules.apothecary's (the store, pp. 63-66)."""
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
-from .. import diaries, dice_text
+from .. import diaries, dice_text, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -25,61 +27,12 @@ STORE_HELP = "apothecary-store"
 SEARCH, PRESERVE = "search", "preserve"
 
 
-# -- shared: a die typed or rolled ------------------------------------------
+# -- shared: the die, rolled or entered ----------------------------------------
 
 
-def _die_fields(stress: bool, show: Any = None) -> list[DialogField]:
-    kind = "A stress die" if stress else "A simple die"
-    found = [
-        DialogField(
-            "die",
-            "Die",
-            "optint",
-            None,
-            placeholder="(blank: the app rolls it)",
-            hint=f"{kind}.",
-            show_if=show,
-        )
-    ]
-    if stress:
-        found.append(
-            DialogField(
-                "botched",
-                "The die botched",
-                "check",
-                False,
-                show_if=lambda v: (
-                    (show is None or show(v)) and v.get("die") is not None
-                ),
-            )
-        )
-    return found
-
-
-def _die_problem(values: dict[str, Any], stress: bool) -> str | None:
-    die = values.get("die")
-    if die is None:
-        return None
-    if int(die) < 0:
-        return "A die can't be below 0."
-    if not stress and not 1 <= int(die) <= 10:
-        return "A simple die shows 1 to 10."
-    return None
-
-
-def _roll(
-    saga: Saga, values: dict[str, Any], rng: random.Random, stress: bool
-) -> tuple[int, bool, str]:
+def _roll(saga: Saga, rng: random.Random, stress: bool) -> tuple[int, bool, str]:
     """The die: (its value, whether it botched, as shown in the one dice
     line's words)."""
-    typed = values.get("die")
-    if typed is not None:
-        botched = stress and bool(values.get("botched"))
-        return (
-            int(typed),
-            botched,
-            dice_text.typed(int(typed), botched),
-        )
     if not stress:
         die = dice.simple_die(rng)
         return die, False, dice_text.die_text(dice_text.simple(die))
@@ -127,14 +80,13 @@ def ligature_fields(character: Character) -> list[DialogField]:
             "untick when another apothecary's store, or a bought ingredient, "
             "supplies it.",
         ),
-        *_die_fields(stress=True),
     ]
 
 
 def _ligature_validate(values: dict[str, Any]) -> str | None:
     if not str(values.get("purpose") or "").strip():
         return "Say what the ligature is for."
-    return _die_problem(values, stress=True)
+    return None
 
 
 def ligature_live(character: Character) -> Any:
@@ -166,7 +118,7 @@ def apply_ligature(
 ) -> list[str]:
     ability = str(values.get("ability") or "")
     purpose = str(values.get("purpose") or "").strip()
-    die, botched, shown = _roll(saga, values, rng, stress=True)
+    die, botched, shown = _roll(saga, rng, stress=True)
     base = ph.ligature_base(character, ability)
     total = base + die
     if botched:
@@ -185,14 +137,48 @@ def apply_ligature(
             f"{ph.LIGATURE_LABOR} Labor Point from their store: "
             f"{character.labor_points} now."
         )
+    return _written(saga, character, f"Ligature: {purpose}", lines, ph.LIGATURE_SOURCE)
+
+
+def _written(
+    saga: Saga, character: Character, name: str, lines: list[str], source: str
+) -> list[str]:
+    """`lines` written in the character's Diary under `name`, marked when
+    their die was entered, and the notes saying so."""
     diaries.write(
         saga.current_year,
         saga.current_season,
-        f"Ligature: {purpose}",
-        " ".join([*lines, f"Rules: {ph.LIGATURE_SOURCE}."]),
+        name,
+        f"{table_rolls.marked(' '.join(lines))} Rules: {source}.",
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
+
+
+def _rolled(
+    saga: Saga,
+    character: Character,
+    rng: random.Random | None,
+    form: Callable[[Saga, Character, random.Random], Form],
+) -> Command:
+    """`form(on, character, source)`, the form against a saga, on the one
+    wrapper: rolled for them or with the dice entered, never posted (a
+    month's search or a ligature's making is no scene's roll)."""
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        found = entering.found(on.character(character_id))
+        return table_rolls.off_the_table(form(on, found, source))
+
+    return table_rolls.rolled(
+        saga,
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        post=False,
+        at_table=False,
+    )
 
 
 def ligature_form(
@@ -206,16 +192,20 @@ def ligature_form(
             f"{escape(character.name)} has no Artes Liberales, Philosophiae or "
             "Medicine to make a ligature with.",
         )
-    return Form(
-        f"{LIGATURE_TITLE}: {escape(character.name)}",
-        lambda: ligature_fields(character),
-        lambda values: apply_ligature(saga, character, values, rng or random.Random()),
-        validate=_ligature_validate,
-        live=ligature_live(character),
-        save_label="Roll",
-        help_id=LIGATURE_HELP,
-        inspector="The Ligature",
-    )
+
+    def form(on: Saga, maker: Character, source: random.Random) -> Form:
+        return Form(
+            f"{LIGATURE_TITLE}: {escape(maker.name)}",
+            lambda: ligature_fields(maker),
+            lambda values: apply_ligature(on, maker, values, source),
+            validate=_ligature_validate,
+            live=ligature_live(maker),
+            save_label="Roll",
+            help_id=LIGATURE_HELP,
+            inspector="The Ligature",
+        )
+
+    return _rolled(saga, character, rng, form)
 
 
 # -- Apothecary's Store --------------------------------------------------------
@@ -297,16 +287,6 @@ def store_fields(saga: Saga, character: Character) -> list[DialogField]:
             options=[(f"{name} ({ease})", name) for name, ease in ap.PRESERVE_EASE],
             show_if=_is(PRESERVE),
         ),
-        *_die_fields(stress=True, show=searching),
-        DialogField(
-            "simple_die",
-            "Simple die",
-            "optint",
-            None,
-            placeholder="(blank: the app rolls it)",
-            hint="A simple die.",
-            show_if=_is(PRESERVE),
-        ),
     ]
 
 
@@ -325,7 +305,7 @@ def _store_validate(character: Character) -> Any:
         if not str(values.get("ingredient") or "").strip():
             return "Name the ingredient."
         if (values.get("roll") or SEARCH) == PRESERVE:
-            return _die_problem({"die": values.get("simple_die")}, stress=False)
+            return None
         assistants = int(values.get("assistants") or 0)
         if assistants < 0 or int(values.get("area_lore") or 0) < 0:
             return "Area Lore and assistants can't be below 0."
@@ -334,7 +314,7 @@ def _store_validate(character: Character) -> Any:
                 f"{character.name} leads at most {ap.most_assistants(character)} "
                 "assistants (their Leadership)."
             )
-        return _die_problem(values, stress=True)
+        return None
 
     return validate
 
@@ -379,7 +359,7 @@ def apply_store(
     ingredient = str(values.get("ingredient") or "").strip()
     if (values.get("roll") or SEARCH) == PRESERVE:
         duration = str(values.get("duration") or "Seasons")
-        die, _, shown = _roll(saga, {"die": values.get("simple_die")}, rng, False)
+        die, _, shown = _roll(saga, rng, stress=False)
         total = ap.preserve_base(character) + die
         ease = ap.preserve_ease(duration)
         kept = ap.kept_for(total)
@@ -394,7 +374,7 @@ def apply_store(
     else:
         search = _search(values)
         ease = search.ease()
-        die, botched, shown = _roll(saga, values, rng, stress=True)
+        die, botched, shown = _roll(saga, rng, stress=True)
         total = ap.search_base(character) + die
         if botched:
             outcome = (
@@ -410,14 +390,7 @@ def apply_store(
             outcome = f"{total} against {ease}: nothing found this month; they may search again."
         name = f"Searched for: {ingredient}"
         lines = [f"Searching for {ingredient}. {shown}.", outcome]
-    diaries.write(
-        saga.current_year,
-        saga.current_season,
-        name,
-        " ".join([*lines, f"Rules: {ap.SOURCE}."]),
-        characters=[character],
-    )
-    return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
+    return _written(saga, character, name, lines, ap.SOURCE)
 
 
 def store_form(
@@ -431,13 +404,17 @@ def store_form(
             f"{escape(character.name)} has no Profession: Apothecary: add it on "
             "Abilities first.",
         )
-    return Form(
-        f"{STORE_TITLE}: {escape(character.name)}",
-        lambda: store_fields(saga, character),
-        lambda values: apply_store(saga, character, values, rng or random.Random()),
-        validate=_store_validate(character),
-        live=store_live(character),
-        save_label="Roll",
-        help_id=STORE_HELP,
-        inspector="The Roll",
-    )
+
+    def form(on: Saga, keeper: Character, source: random.Random) -> Form:
+        return Form(
+            f"{STORE_TITLE}: {escape(keeper.name)}",
+            lambda: store_fields(on, keeper),
+            lambda values: apply_store(on, keeper, values, source),
+            validate=_store_validate(keeper),
+            live=store_live(keeper),
+            save_label="Roll",
+            help_id=STORE_HELP,
+            inspector="The Roll",
+        )
+
+    return _rolled(saga, character, rng, form)

@@ -49,6 +49,7 @@ from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import (
     acclaim,
     advance,
+    apothecary,
     beast,
     cast_ritual,
     cast_spell,
@@ -1154,6 +1155,34 @@ def _font(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, ability="Magic Lore", uses=1)
 
 
+# -- the sweep (STORY-2710): rolls a person starts that roll off the table --
+
+
+def _apothecary_saga() -> Saga:
+    martin = Character(id="m", name="Martin", type="companion")
+    martin.characteristics = Characteristics(intelligence=2, perception=1)
+    martin.abilities = [
+        Ability("Medicine", xp=ability_xp(3)),
+        Ability("Profession: Apothecary", xp=ability_xp(3)),
+    ]
+    return Saga(id="s", name="S", characters=[martin], rule_options=dict(ALLOWED))
+
+
+def _ligature(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = apothecary.ligature_form(saga, saga.characters[0])
+    return _opened(command, ability="Medicine", purpose="Hugh's surgery")
+
+
+def _search_store(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = apothecary.store_form(saga, saga.characters[0])
+    return _opened(command, roll=apothecary.SEARCH, ingredient="henbane")
+
+
+def _preserve(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = apothecary.store_form(saga, saga.characters[0])
+    return _opened(command, roll=apothecary.PRESERVE, ingredient="a scale")
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1231,6 +1260,9 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "monistic revelation": (_mystic_saga, _revelation),
     "invoke god's aid": (_mystic_saga, _gods_aid),
     "font of knowledge": (_mystic_saga, _font),
+    "make a ligature": (_apothecary_saga, _ligature),
+    "search for an ingredient": (_apothecary_saga, _search_store),
+    "preserve an ingredient": (_apothecary_saga, _preserve),
 }
 
 
