@@ -3044,7 +3044,9 @@ edits the spell's Mastery score and XP, its Mastery Abilities and
 Clicking a spell shows it in the inspector, with what the magus casts it
 at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the
-whole saga. The list's Shared
+whole saga. A spell the magus invented, or one of the saga's own, also
+has its **Effects** there, what it does to whoever it lands on (see
+[Spell effects](help:spell-effects)). The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
 Once shared, a spell stays shared. **Cast a Spell** casts one of them, or
 a spontaneous spell, now (see [Cast a Spell](help:cast-spell)). While the

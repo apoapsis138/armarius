@@ -394,6 +394,16 @@ does nothing if it doesn't penetrate.
   [Conditions](help:section-char-conditions) section; on a typed fighter,
   untick the Condition in **Edit Combatant**.
 
+**The troupe's own spells.** A catalog spell's effects come with it. The
+saga's own spells and a magus's own spells have an **Effects** list
+instead: on the spell's form on [Spells](help:tab-content-spells), and on
+the Edit form of a magus's [Known Spells](help:section-known-spells).
+**Add** opens one effect's form: choose its **Kind**, and only that kind's
+fields show. A Condition's **Changes** is a list of its own, each a total
+and how much it adds or takes off. An effect the catalog would refuse,
+such as Fatigue of no levels or a Condition with no name, can't be saved,
+and the form says why.
+
 A spell's effects land on a character's own sheet, or on a typed fighter
 in the fight. A spell cast outside a fight, with
 [Cast a Spell](help:cast-spell), does the same to a character's sheet.

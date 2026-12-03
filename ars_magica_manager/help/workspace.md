@@ -1086,7 +1086,7 @@ Every spell the saga knows: the catalog's spells from the books in play, and the
 Some are left out until **Show everything** is ticked, and are marked "(not in play)". These are spells from books out of play or hidden in Catalogs, and a spell of the saga's own whose Source is out of play. A Source is one of the saga's own sources, chosen in the spell's form once the saga has one. A magus who already knows such a spell keeps it, marked the same way on their Known Spells.
 The Inspector shows the spell last clicked in full.
 
-**You type:** the saga's own spells, with **Add** and **Edit**. Catalog spells are read-only, so to make your own version of one, add a spell with Add. **Delete** deletes only the saga's own spells.
+**You type:** the saga's own spells, with **Add** and **Edit**. Catalog spells are read-only, so to make your own version of one, add a spell with Add. **Delete** deletes only the saga's own spells. A spell's **Effects** say what it does to whoever it lands on, in a fight or cast at the table (see [Spell effects](help:spell-effects)).
 
 **The app works out:** each spell's Arts, level, Range, Duration and Target, and, in its details, its magnitude, vis cost and casting time. The filter bar's count shows how many spells are listed out of how many there are.
 
