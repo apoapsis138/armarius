@@ -361,6 +361,31 @@ def test_a_typed_detail_shows_as_typed(vf_id: str, detail: str, label: str) -> N
     assert catalog.describe_virtue_flaw(instance, by_id()) == label
 
 
+@pytest.mark.parametrize(
+    ("vf_id", "params", "label"),
+    [
+        (
+            "vf_minor_magical_focus",
+            {"focus": "certamen"},
+            "Minor Magical Focus (Certamen)",
+        ),
+        ("vf_greater_power", {"power": "drown"}, "Greater Power (Drown)"),
+    ],
+)
+def test_a_name_saved_lower_cased_still_shows_title_cased(
+    vf_id: str, params: dict[str, str], label: str
+) -> None:
+    # Older saves and packs hold a focus or power lower-cased.
+    instance = VirtueFlawInstance(vf_id, params)
+    assert catalog.describe_virtue_flaw(instance, by_id()).startswith(label)
+
+
+def test_a_typed_name_counts_as_the_same_choice_whatever_its_case() -> None:
+    entry = by_id()["vf_greater_power_quality"]
+    taken = [VirtueFlawInstance(entry.id, {"power": "drown"})]
+    assert catalog.virtue_flaw_repeat_refusal(entry, taken, {"power": "Drown"})
+
+
 def test_qualities_list_with_virtues_and_inferiorities_with_flaws():
     quality = next(e for e in catalog.load_virtue_flaw_catalog() if e.type == "Quality")
     inferiority = next(

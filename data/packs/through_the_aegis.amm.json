@@ -60185,7 +60185,7 @@
                 "eyes": "",
                 "handedness": "right",
                 "physical_description": "",
-                "biography": "A nondescript grog in a faded green tunic bearing the covenant's symbol, fit, perceptive and disciplined; his left arm is often bandaged or in a sling, so he does most things one-handed.\n\nCombat: dodge Init +1, Defense +6; dagger Init +1, Attack +7, Defense +5, Damage +4; fist Init +1, Attack +5, Defense +4, Damage +4; short spear Init +2, Attack +8, Defense +6, Damage +6. Soak +3, in quilted armor. Encumbrance 1 (2).",
+                "biography": "A nondescript grog in a faded green tunic bearing the covenant's symbol, fit, perceptive and disciplined; his left arm is often bandaged or in a sling, so he does most things one-handed.\n\nCombat: dodge Init +1, Defense +6; dagger Init +1, Attack +7, Defense +5, Damage +4; fist Init +1, Attack +5, Defense +4, Damage +4; short spear Init +2, Attack +8, Defense +6, Damage +6. Soak +3, in quilted armor. Encumbrance 1 (2).\n\nThe block prints Keen Vision as Keen Eyes.",
                 "complexion": "",
                 "complexion_minor": ""
               },

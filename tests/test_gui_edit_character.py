@@ -150,6 +150,35 @@ def test_a_flaw_s_typed_detail_shows_as_typed_in_its_row(app: object):
     assert any("Fear (the Infernal)" in text for text in shown), shown
 
 
+def test_editing_a_flaw_can_clear_its_typed_detail(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [
+            VirtueFlawInstance("vf_fear", {"detail": "spiders"})
+        ]
+
+    window, saga_id = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    answering(window, {"detail": ""})
+    section_buttons(page, "Flaws  ·  1 point")["Edit"].click()
+    assert _saved(saga_id).virtues_flaws == [VirtueFlawInstance("vf_fear", {})]
+
+
+def test_editing_a_virtue_keeps_a_typed_name_as_typed(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [
+            VirtueFlawInstance("vf_minor_magical_focus", {"focus": "Crafter of Herbam"})
+        ]
+
+    window, saga_id = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    answering(window, {})
+    section_buttons(page, "Virtues  ·  1 point")["Edit"].click()
+    [focus] = _saved(saga_id).virtues_flaws
+    assert focus.params["focus"] == "Crafter of Herbam"
+
+
 def test_editing_a_virtue_changes_what_it_names(app: object):
     def prepare(saga: Saga) -> None:
         saga.characters[0].virtues_flaws = [

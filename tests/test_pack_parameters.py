@@ -147,6 +147,37 @@ def test_a_choice_saved_under_an_old_key_loads_under_its_own(
     assert flaw.params == {new: "Drown"}
 
 
+def test_a_choice_already_under_its_own_key_is_kept() -> None:
+    flaw = VirtueFlawInstance.from_dict(
+        {"vf_id": "vf_improved_attack", "params": {"weapon": "claw"}}
+    )
+    assert flaw.params == {"weapon": "claw"}
+
+
+def test_an_old_key_fills_its_own_when_that_was_left_blank() -> None:
+    flaw = VirtueFlawInstance.from_dict(
+        {"vf_id": "vf_improved_attack", "params": {"weapon": "", "detail": "claw"}}
+    )
+    assert flaw.params == {"weapon": "claw"}
+
+
+def test_a_griffon_s_improved_attack_names_one_of_its_attacks() -> None:
+    # Legends of Hermes p. 135: the attacks are Large Claws and Large Horns.
+    data = json.loads(
+        (packs.SHIPPED_DIR / "legends_of_hermes.amm.json").read_text("utf-8")
+    )
+    wrong = set()
+    for creature in data["saga"]["creatures"]:
+        if not creature["name"].startswith("Griffon"):
+            continue
+        attacks = {a["name"].casefold() for a in creature["attacks"]}
+        for vf in creature["virtues_flaws"]:
+            weapon = vf.get("params", {}).get("weapon")
+            if weapon and weapon != "spikes" and weapon not in attacks:
+                wrong.add((creature["name"], weapon))
+    assert not wrong
+
+
 def _loaded(vfs: list[dict[str, Any]], **character: Any) -> Character:
     saga = Saga.from_dict(
         {

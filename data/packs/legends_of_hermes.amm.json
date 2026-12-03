@@ -24574,7 +24574,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -24594,7 +24594,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -24942,7 +24942,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -24980,7 +24980,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -24990,7 +24990,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -25000,7 +25000,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -25020,7 +25020,7 @@
           {
             "vf_id": "vf_improved_defense",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -25056,7 +25056,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -25713,7 +25713,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -25733,7 +25733,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "claws"
+              "weapon": "large claws"
             },
             "id": "",
             "temporary": false,
@@ -26071,7 +26071,7 @@
           {
             "vf_id": "vf_improved_attack",
             "params": {
-              "weapon": "horns"
+              "weapon": "large horns"
             },
             "id": "",
             "temporary": false,
@@ -26109,7 +26109,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "horns"
+              "weapon": "large horns"
             },
             "id": "",
             "temporary": false,
@@ -26119,7 +26119,7 @@
           {
             "vf_id": "vf_improved_damage_quality",
             "params": {
-              "weapon": "horns"
+              "weapon": "large horns"
             },
             "id": "",
             "temporary": false,
@@ -26139,7 +26139,7 @@
           {
             "vf_id": "vf_improved_defense",
             "params": {
-              "weapon": "horns"
+              "weapon": "large horns"
             },
             "id": "",
             "temporary": false,
@@ -26175,7 +26175,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "weapon": "horns"
+              "weapon": "large horns"
             },
             "id": "",
             "temporary": false,
@@ -26185,7 +26185,7 @@
           {
             "vf_id": "vf_improved_initiative_quality",
             "params": {
-              "weapon": "horns"
+              "weapon": "large horns"
             },
             "id": "",
             "temporary": false,

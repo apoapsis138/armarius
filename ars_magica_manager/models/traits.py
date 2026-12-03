@@ -46,8 +46,9 @@ class VirtueFlawInstance:
             params = dict(d["params"])
             for old, new in renamed.items():
                 if old in params:
-                    params.setdefault(new, params[old])
-                    del params[old]
+                    moved = params.pop(old)
+                    if not params.get(new):
+                        params[new] = moved
             d["params"] = params
         return cls(**d)
 

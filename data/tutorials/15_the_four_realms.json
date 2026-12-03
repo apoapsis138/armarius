@@ -100865,7 +100865,7 @@
         {
           "vf_id": "vf_ferocity",
           "params": {
-            "detail":"when hungry"
+            "detail": "when hungry"
           },
           "id": "",
           "temporary": false,
@@ -107776,7 +107776,7 @@
         {
           "vf_id": "vf_ferocity",
           "params": {
-            "detail":"when hungry"
+            "detail": "when hungry"
           },
           "id": "",
           "temporary": false,
@@ -108154,7 +108154,7 @@
         {
           "vf_id": "vf_ferocity",
           "params": {
-            "detail":"against vampires"
+            "detail": "against vampires"
           },
           "id": "",
           "temporary": false,

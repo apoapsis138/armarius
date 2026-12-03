@@ -100,6 +100,12 @@ class VirtueFlawDef:
         return VIRTUE_FLAW_SIDE[self.type]
 
     @property
+    def names_something(self) -> bool:
+        """Whether taking it needs a Choice named: a typed `detail` ("Fear
+        (spiders)") may be left blank, so it alone asks for nothing."""
+        return any(param != "detail" for param in self.parameters)
+
+    @property
     def category_label(self) -> str:
         """Every printed type, as the book prints them: "Supernatural, Tainted"."""
         return ", ".join([self.category, *self.extra_categories])

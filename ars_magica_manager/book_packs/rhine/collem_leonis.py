@@ -614,6 +614,7 @@ PAUL: StatBlock = {
         "Defense +5, Damage +4; fist Init +1, Attack +5, Defense +4, Damage "
         "+4; short spear Init +2, Attack +8, Defense +6, Damage +6. Soak +3, "
         "in quilted armor. Encumbrance 1 (2).",
+        "The block prints Keen Vision as Keen Eyes.",
     ),
 }
 
