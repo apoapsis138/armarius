@@ -5,7 +5,6 @@ In Creation twin, and every family's form paints."""
 
 from __future__ import annotations
 
-import colorsys
 from collections.abc import Callable
 
 import pytest
@@ -390,16 +389,21 @@ def test_house_themes_keep_the_meaningful_colours_hues() -> None:
                 assert pal.contrast(p[key], p["background"]) >= min(before, 4.5) - 0.05
 
 
-def test_tremere_by_day_is_grey_stone_darker_than_the_drafting_paper() -> None:
+#: How far in CIE L* Tremere's light page stands below Scriptorum's pale
+#: drafting paper: a grey stone, not a pale sheet.
+STONE_BELOW_PAPER = 3
+
+
+def test_tremere_by_day_is_a_grey_stone_leaning_blue() -> None:
     """Tremere's light page is a grey stone with a slight blue lean, a step
-    darker than the paper every record In Creation is drawn on, so In Play
-    is not taken for a draft."""
-    page = pal.TREMERE_LIGHT["background"]
-    hue, _, saturation = colorsys.rgb_to_hls(
-        *(int(page[i : i + 2], 16) / 255 for i in (1, 3, 5))
-    )
-    assert 0.55 < hue < 0.65 and saturation < 0.15, page
-    assert _l_star(pal.DRAFTING["background"]) - _l_star(page) >= 3, page
+    darker than Scriptorum's drafting paper, and its own In Creation twin
+    leans away from the blue."""
+    page = QColor(pal.TREMERE_LIGHT["background"])
+    assert 0.55 < page.hslHueF() < 0.65 and page.hslSaturationF() < 0.15, page.name()
+    gap = _l_star(pal.DRAFTING["background"]) - _l_star(page.name())
+    assert gap >= STONE_BELOW_PAPER, page.name()
+    twin = pal.for_mode(pal.TREMERE_LIGHT, True)
+    assert _hue_gap(twin["background"], page.name()) > 0.05, twin["background"]
 
 
 def test_each_house_theme_has_its_own_cooled_and_ruled_twin() -> None:

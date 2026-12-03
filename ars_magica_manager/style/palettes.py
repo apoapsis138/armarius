@@ -731,8 +731,8 @@ TREMERE = house(
 
 #: Tremere by day: the war room in daylight. A grey limestone with a hint
 #: of blue (cool, as the House's iron is, apart from Guernicus's warm
-#: marble, and a step darker than the drafting paper), iron-blue headings
-#: and a lighter rust, the iron far darker than the rust.
+#: marble, and a step darker than a pale sheet), iron-blue headings and a
+#: lighter rust, the iron far darker than the rust.
 TREMERE_LIGHT = house(
     "Tremere Light",
     SCRIPTORUM,
