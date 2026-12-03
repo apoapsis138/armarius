@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import typing
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 from typing import Any, NotRequired, TypedDict
 
 from . import catalog, chronicle, fight_posts, ritual_posts, shapes
@@ -56,13 +56,18 @@ def settle(
     return {"target": target.id, "applied": fight_posts.landed(target.id, applied)}
 
 
-def take_back(saga: Saga, landed: Sequence[chronicle.Landed]) -> None:
+def take_back(
+    saga: Saga,
+    landed: Sequence[chronicle.Landed],
+    struck: Container[str] = frozenset(),
+) -> None:
     """Undo what a spell's effects changed (`landed`, as an entry keeps
-    it), on whoever is still in the saga."""
-    for each in landed:
+    it), on whoever is still in the saga, last first; a Condition a struck
+    casting left (`struck`) isn't given back."""
+    for each in reversed(landed):
         holder = saga.character(each["combatant"])
         if holder is not None:
-            spell_effects.undo(each, holder)
+            spell_effects.undo(each, holder, struck)
 
 
 def begun(saga: Saga) -> Condition:
@@ -239,6 +244,7 @@ def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> None:
     """Take back what struck roll `number`'s spell effects changed: those
     that landed at once and those the storyguide confirmed on it (a
     blow's are fight_posts')."""
+    gone = fight_posts.struck_conditions(book)
     for entry in book.entries:
         landed = (entry.kind == chronicle.FORM_ROLL and entry.number == number) or (
             entry.kind == chronicle.SPELL_EFFECTS
@@ -246,7 +252,7 @@ def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> None:
             and not entry.body.get("fight_id")
         )
         if landed:
-            take_back(saga, entry.body.get("applied") or [])
+            take_back(saga, entry.body.get("applied") or [], gone)
             ritual_posts.restore(
                 saga, entry.body.get("aegis_before"), entry.body.get("aegis_after")
             )

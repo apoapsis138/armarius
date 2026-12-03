@@ -468,10 +468,12 @@ def _session(saga: Saga, monkeypatch: Any, *faces: int) -> chronicle.Chronicle:
     return book
 
 
-def _cast_at_table(saga: Saga, magus: Character) -> chronicle.Entry:
+def _cast_at_table(
+    saga: Saga, magus: Character, spell: str = "tire"
+) -> chronicle.Entry:
     form = cast_spell.cast_form(saga, magus)
     values = {f.key: f.value for f in form.fields()}
-    values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
+    values |= {cast_spell.spell_key(magus): spell, "target": "g"}
     form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
     book = chronicle.read(saga, saga.sessions[0])
     return [e for e in book.entries if e.kind == chronicle.FORM_ROLL][-1]
@@ -519,6 +521,62 @@ def test_at_a_session_with_confirming_off_a_strike_takes_the_effects_back(
     assert grog.fatigue_level == "fresh"
     # The caster's own Fatigue isn't given back.
     assert magus.fatigue_level == "fresh"
+
+
+def _bear(saga: Saga, magus: Character) -> None:
+    saga.spells.append(
+        Spell(
+            "bear",
+            "Gift of the Bear's Fortitude",
+            "Muto",
+            "Corpus",
+            level=5,
+            duration="Sun",
+            effects=[
+                SpellEffect(
+                    spell_effects.CONDITION,
+                    condition="Bear's Fortitude",
+                    modifiers=[Modifier(applies_to="soak", amount=3)],
+                )
+            ],
+        )
+    )
+    magus.spells_known.append(KnownSpell("bear"))
+
+
+def _strike(book: chronicle.Chronicle, saga: Saga, entry: chronicle.Entry) -> None:
+    free_roll.strike_form(
+        book, saga.sessions[0], entry.number, viewing.HOST, saga
+    ).apply({"reason": "Cast once"})
+
+
+def test_casting_again_refreshes_the_condition_and_a_strike_gives_it_back(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _bear(saga, magus)
+    book = _session(saga, monkeypatch, 4, 4, 4, 4)
+    _cast_at_table(saga, magus, "bear")
+    [first] = grog.conditions
+    second = _cast_at_table(saga, magus, "bear")
+    [held] = grog.conditions
+    assert held.id != first.id
+    _strike(book, saga, second)
+    assert grog.conditions == [first]
+
+
+def test_striking_both_castings_leaves_no_condition(monkeypatch: Any):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _bear(saga, magus)
+    book = _session(saga, monkeypatch, 4, 4, 4, 4)
+    first = _cast_at_table(saga, magus, "bear")
+    second = _cast_at_table(saga, magus, "bear")
+    _strike(book, saga, first)
+    assert len(grog.conditions) == 1
+    _strike(book, saga, second)
+    assert grog.conditions == []
 
 
 def test_a_struck_roll_s_effects_wait_no_more(monkeypatch: Any):
