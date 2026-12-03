@@ -21,7 +21,7 @@ from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.style.liveries import GROUPS, THEMES
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.style.palettes import BONISAGUS, TREMERE
+from ars_magica_manager.style.palettes import JERBITON, TREMERE
 
 
 @pytest.fixture(scope="module")
@@ -229,7 +229,7 @@ def test_flipping_a_house_with_one_palette_keeps_the_page_and_redraws_samples(
     """A House not yet paired looks the same either way: the flip is kept
     and the samples redrawn, but the page on show is not drawn again (its
     scroll and Inspector stay)."""
-    settings.update_settings(desktop_theme="Bonisagus", desktop_dark=False)
+    settings.update_settings(desktop_theme="Jerbiton", desktop_dark=False)
     window = MainWindow(saga_ids=[])
     window.trail = [SimpleNamespace(kind="saga")]  # type: ignore[list-item]
     redrawn: list[object] = []
@@ -239,7 +239,7 @@ def test_flipping_a_house_with_one_palette_keeps_the_page_and_redraws_samples(
     assert first is not None
     first.brightness.dark_button.click()
     assert window.dark and settings.load_settings()["desktop_dark"] is True
-    assert window.palette_ is BONISAGUS and not redrawn
+    assert window.palette_ is JERBITON and not redrawn
     shown = window._settings
     assert shown is not None and shown is not first
     assert _scriptorum_sample_paper(shown) == SCRIPTORUM_DARK["background"].lower()

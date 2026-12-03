@@ -452,6 +452,33 @@ BONISAGUS = house(
     },
 )
 
+#: Bonisagus at night: Durenmar's library after dark (Houses of Hermes:
+#: True Lineages p. 5; the best library in the Order, Fallen Fane p. 13).
+#: A deep lapis-black page, pale lapis headings and the keys' gold
+#: darker, the lapis now far lighter than the gold.
+BONISAGUS_DARK = house(
+    "Bonisagus Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#0F1420",
+        "surface": "#161C2A",
+        "panel": "#1F2636",
+        "foreground": "#DCDCD4",
+        "primary": "#A9C1EC",
+        "accent": "#84651C",
+        "heading": "#A9C1EC",
+        "label": "#9EA5B4",
+        "rule": "#2E3648",
+        "dim": "#8F96A4",
+        "text-accent": "#D0B062",
+        "selection": "#1F2840",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#A9B4CC",
+        "shadow": "#000000",
+        "button-shadow": "#2E3648",
+    },
+)
+
 #: House Criamon: seekers of the Enigma, who mark their skin with arcane
 #: signs and hold that time is a circle (DE p. 13; Houses of Hermes:
 #: Mystery Cults p. 44, the Loop of the Infinite in the Eye of Time; the
@@ -538,6 +565,32 @@ GUERNICUS = house(
     },
 )
 
+#: Guernicus at night: the court by lamplight. A dark basalt page, pale
+#: indigo headings and the scales' bronze, the indigo now far lighter than
+#: the bronze.
+GUERNICUS_DARK = house(
+    "Guernicus Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#141416",
+        "surface": "#1B1B1E",
+        "panel": "#25252A",
+        "foreground": "#DAD8D2",
+        "primary": "#C0BCEB",
+        "accent": "#84642C",
+        "heading": "#C0BCEB",
+        "label": "#A3A19C",
+        "rule": "#36363C",
+        "dim": "#94928D",
+        "text-accent": "#D2B27A",
+        "selection": "#25243A",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#B8B6C4",
+        "shadow": "#000000",
+        "button-shadow": "#36363C",
+    },
+)
+
 #: House Mercere: the Redcaps, the Order's messengers, a true lineage (DE
 #: p. 15; Houses of Hermes: True Lineages p. 78, a red cap with a yellow
 #: circle inscribed with a blue triangle: duty, a coin for commerce, a
@@ -564,6 +617,34 @@ MERCERE = house(
         "paper-sheen": "#FFFFFF",
         "shadow": "#1E1408",
         "button-shadow": "#ABA28F",
+    },
+)
+
+#: Mercere at night: a waystation, a cloak-dark page, the cap's red lifted
+#: to a light rose-red for headings and the triangle's woad deeper for
+#: frame and rules, the red now far lighter than the blue.
+MERCERE_DARK = house(
+    "Mercere Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#161311",
+        "surface": "#1E1A17",
+        "panel": "#28231F",
+        "foreground": "#DED5C6",
+        "primary": "#F0A6A0",
+        "accent": "#355A98",
+        "heading": "#F0A6A0",
+        "label": "#A99D8E",
+        "rule": "#3A322B",
+        "dim": "#9A8F80",
+        "text-accent": "#8FB0E6",
+        "selection": "#1E2433",
+        "paper-fleck": "#000000",
+        # Dim: the folds' lit edges cross the whole page, and a bright one
+        # would rule it like a grid.
+        "paper-sheen": "#6A5E50",
+        "shadow": "#000000",
+        "button-shadow": "#3A322B",
     },
 )
 
@@ -840,10 +921,6 @@ HOUSES: tuple[Palette, ...] = (
     DIEDNE,
 )
 
-#: Each House theme's In Creation twin, made from its own colours.
-for _house in HOUSES:
-    IN_CREATION[_house.name] = cooled(_house)
-
 #: Each theme's light palette and its dark one, by the theme's name, in the
 #: order the Settings window lists them: Scriptorum, then the Houses. A
 #: House's own palette is the one its mood was designed in; until its other
@@ -851,7 +928,16 @@ for _house in HOUSES:
 LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
     SCRIPTORUM.name: (SCRIPTORUM, SCRIPTORUM_DARK),
     **{_house.name: (_house, _house) for _house in HOUSES},
+    BONISAGUS.name: (BONISAGUS, BONISAGUS_DARK),
+    GUERNICUS.name: (GUERNICUS, GUERNICUS_DARK),
+    MERCERE.name: (MERCERE, MERCERE_DARK),
 }
+
+#: Each House palette's In Creation twin, light and dark, made from its own
+#: colours.
+for _house in HOUSES:
+    for _half in {p.name: p for p in LIGHT_AND_DARK[_house.name]}.values():
+        IN_CREATION[_half.name] = cooled(_half)
 
 #: The theme each palette belongs to, by the palette's name (In Play).
 _THEME_OF: dict[str, str] = {
