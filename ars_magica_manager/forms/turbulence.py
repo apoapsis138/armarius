@@ -9,6 +9,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
@@ -286,12 +287,14 @@ def roll(
             saga.current_year,
             saga.current_season,
             TITLE,
-            "\n".join(
-                [
-                    tb.OCCASIONS.get(occasion, occasion) + ".",
-                    *lines,
-                    f"Rules: {tb.LAB_SOURCE if occasion == tb.LAB else tb.SOURCE}",
-                ]
+            table_rolls.marked(
+                "\n".join(
+                    [
+                        tb.OCCASIONS.get(occasion, occasion) + ".",
+                        *lines,
+                        f"Rules: {tb.LAB_SOURCE if occasion == tb.LAB else tb.SOURCE}",
+                    ]
+                )
             ),
         )
     )
@@ -306,19 +309,21 @@ def turbulence_form(
         return Refuse(TITLE, "Choose a character first.")
     if not tb.gifted(character):
         return Refuse(TITLE, "Only the Gifted suffer Turbulences (Apprentices p. 22).")
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{TITLE}: {escape(who.name)}",
-            lambda: turbulence_fields(saga, who),
-            lambda values: roll(saga, who, values, chance),
+            lambda: turbulence_fields(on, who),
+            lambda values: roll(on, who, values, source),
             validate=lambda values: turbulence_problem(who, values),
-            live=lambda values: _bullets(turbulence_lines(saga, who, values)),
+            live=lambda values: _bullets(turbulence_lines(on, who, values)),
             save_label="Roll",
             help_id=HELP_ID,
             inspector="The Turbulence Rolls",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

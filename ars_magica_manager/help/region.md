@@ -624,6 +624,9 @@ The Manors list's own buttons:
   rights. A hunt needs a dozen running dogs and a lymer (p. 60).
 - Hunt writes the day in the Diary of each hunter and huntsman named and
   of the lord or covenant. It takes the Long-Term Fatigue it cost.
+- While the saga allows entered dice, **Dice** offers I'll roll it, at a
+  Session too, which asks for every die of the day in turn, the hounds'
+  and the quarry's too (see [Who rolls the dice](help:entered-dice)).
 
 **Area Lore** (More, on the chosen manor) rolls Intelligence + Area Lore
 + a simple die against a line of City & Guild's Area Lore Ease Factors
@@ -635,6 +638,9 @@ and faerie trods at 18.
 - Success means they know where it is or whom to ask. Charm or Bargain
   win it.
 - It's written in the seeker's Diary.
+- While the saga allows entered dice, **Dice** offers I'll roll it, at a
+  Session too, which asks for the die (see [Who rolls the
+  dice](help:entered-dice)).
 
 ### Establishments
 <!-- help: section-establishments -->
@@ -1362,7 +1368,9 @@ finds the defendant innocent (p. 29).
 
 The inspector, The Verdict, shows the total and the die needed as you
 choose. Roll keeps the verdict and the roll on the case, then Edit
-passes sentence. Add, edit or delete a case.
+passes sentence. Add, edit or delete a case. While the saga allows
+entered dice, **Dice** offers I'll roll it, at a Session too, which asks
+for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 

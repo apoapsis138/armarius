@@ -4,8 +4,10 @@ draw it."""
 
 from __future__ import annotations
 
+import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
@@ -71,19 +73,33 @@ def command_form(saga: Saga, animal: Character) -> Command:
     if not _commanders(saga, animal):
         return Refuse(TITLE, "No one in the saga can command it.")
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        commander = saga.character(values.get("commander"))
-        if commander is None:
-            return notes("Choose who commands it.")
-        return notes(
-            *tamed.command(
-                saga,
-                commander,
-                animal,
-                values.get("task") or "unusual",
-                values.get("ability") or tamed.COMMAND_ABILITIES[0],
-                table_rolls.dice(),
+    animal_id = animal.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        beast = entering.found(on.character(animal_id))
+
+        def apply(values: dict[str, Any]) -> list[str]:
+            if not values.get("commander"):
+                return notes("Choose who commands it.")
+            commander = entering.found(on.character(values.get("commander")))
+            return notes(
+                *tamed.command(
+                    on,
+                    commander,
+                    beast,
+                    values.get("task") or "unusual",
+                    values.get("ability") or tamed.COMMAND_ABILITIES[0],
+                    source,
+                )
             )
+
+        return Form(
+            f"{TITLE}: {escape(beast.name)}",
+            lambda: fields(on, beast),
+            apply,
+            live=inspect,
+            save_label="Roll",
+            help_id="command-beast",
         )
 
     def inspect(values: dict[str, Any]) -> str:
@@ -103,14 +119,10 @@ def command_form(saga: Saga, animal: Character) -> Command:
             )
         return line + " (DE p. 386)."
 
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(animal.name)}",
-            lambda: fields(saga, animal),
-            apply,
-            live=inspect,
-            save_label="Roll",
-            help_id="command-beast",
-        ),
+    return table_rolls.rolled(
         saga,
+        build,
+        where=animal.name,
+        # The commander's roll, and the beast's own Loyalty test (DE p. 386).
+        also=lambda values: [str(values.get("commander") or ""), animal_id],
     )

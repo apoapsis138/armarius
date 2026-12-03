@@ -1197,13 +1197,16 @@ price for them in pence, and the customer.
   their roll. Each point you win by is 10% more, and each you lose by 10%
   less, at most 50% either way. A botch sells for next to nothing.
 
-Leave the Die blank and the app rolls it, or type it to use the table's.
+The app rolls the die. While the saga allows entered dice, **Dice**
+offers I'll roll it, at a Session too, which asks for the seller's die
+(see [Who rolls the dice](help:entered-dice)). An important customer's
+roll is still typed whole in **The customer's roll**.
 Superior and excellent goods aren't priced by the guild, so give a higher
 standard price for them. The sale is written in the Diary, and the purse
 on Personal Gear isn't changed. This is apart from the Goods catalog's
 commodity prices.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Make a Ligature
 <!-- help: ligature -->
@@ -2136,6 +2139,8 @@ A feared task also asks a Loyalty test, its Loyal trait + a stress die, against 
 
 A tamed animal played season by season learns Abilities from anyone with Animal Handling, through **Be trained**. An animal grog has its yearly update instead. One it doesn't have yet asks a Loyalty test against 6 at the season's end, or the season is wasted (DE p. 385). In a fight, a group of tamed animals is led by its leader's Animal Handling, not their Leadership (DE p. 385).
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the Loyalty test's too (see [Who rolls the dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Reward or Punish
@@ -2209,9 +2214,9 @@ A deep cover's two rolls (Houses of Hermes: Societates pp. 87-88). The Definitiv
 - **The Disguise roll** is Intelligence + Guile + stress die against an Ease Factor of 9 + the modifiers that apply. While the cover is defended rather than established, its Reputation comes off the Ease Factor. The modifiers are a change of social status +3, a minor alteration in appearance +1 or a major one +3, a change of sex +6, and minimal preparation +3 or none +6.
 - **Talking with someone** in disguise is Presence + Guile + stress die against their Intelligence + Folk Ken + stress die. It's a social roll, so The Gift's penalty counts.
 
-Leave a die blank to roll it. Nothing is changed, and the form shows whether the cover holds.
+The app rolls the dice. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the other's too (see [Who rolls the dice](help:entered-dice)). Nothing is changed, and the form shows whether the cover holds.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Constant Effects
 <!-- help: section-char-constant-effects -->
@@ -3355,7 +3360,9 @@ The same multiplier applies to each, since the caster holds an Arcane
 Connection to the target. Inside an Aegis every spell must also Penetrate
 it, unless its caster holds the Aegis's token (p. 79). Break the Siege
 suppresses a tunnel of less than its level + 2 magnitudes (errata p. 81).
-**Cast** rolls the tunnel once, and nothing is kept.
+**Cast** rolls the tunnel once, and nothing is kept. While the saga
+allows entered dice, **Dice** offers I'll roll it, at a Session too, which
+asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -5107,7 +5114,10 @@ Total. For a storyguide character, tick the box to roll for losing the
 Gift as well. On a 0, they roll a botch die for every 10 of the parens'
 Lab Total, and any 0 loses it (p. 59). Then use Lose the Gift.
 
-**Roll** rolls it and writes it in the Diary.
+**Roll** rolls it and writes it in the Diary. While the saga allows
+entered dice, **Dice** offers I'll roll it, at a Session too, which asks
+for each die in turn, the storyguide's too (see [Who rolls the
+dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 

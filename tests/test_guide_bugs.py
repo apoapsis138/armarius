@@ -93,19 +93,21 @@ def test_a_disguise_roll_takes_the_covers_reputation_off_when_questioned():
     magus.characteristics.presence = 1
     magus.abilities.append(Ability("Guile", xp=15))  # 2
     magus.covers.append(DeepCover("Reynard", reputation_xp=15))  # Reputation 2
-    form = covers.disguise_form(Saga(id="s", name="S"), magus)
-    assert not (form is None) and hasattr(form, "apply")
+    from tests.test_chronicle import Faces
+
+    saga = Saga(id="s", name="S", characters=[magus])
+    form = covers.disguise_form(saga, magus, Faces(2, 6, 4, 5))
+    assert isinstance(form, Form)
+    assert not {"die", "their_die"} & {f.key for f in form.fields()}
     # Int 2 + Guile 2 + 2 = 6 against 9 + Change social status 3 - 2 = 10.
     values = {"cover": magus.covers[0].id, "roll": "looks", "questioned": True}
-    values |= {"mod_0": True, "die": 2}
+    values |= {"mod_0": True}
     assert form.apply(values)[0] == "Disguise 6 against 10: the disguise fails."
-    values["die"] = 6
-    assert form.apply(values)[0].endswith("the disguise holds.")
+    assert form.apply(values)[0].endswith("the disguise holds.")  # a die of 6
     # Talking: Pre 1 + Guile 2 + 4 = 7 against Int + Folk Ken 3 + 5 (HoH:S p.
     # 87); an unGifted companion has no Gift to count.
     magus.type = "companion"
     talk = {"cover": magus.covers[0].id, "roll": "talks", "against": 3}
-    talk |= {"die": 4, "their_die": 5}
     assert form.apply(talk)[0] == "Presence + Guile 7 against 8: they see through it."
 
 

@@ -248,7 +248,9 @@ def incur(
     """Roll the incurring check: the player's stress die, which can botch,
     and the storyguide's, which can't (p. 22)."""
     old = years(saga, character)
+    dice.rolling(rng, f"{character.name}'s incurring check")
     rolled = dice.stress_die(rng, 1, saga=saga)
+    dice.rolling(rng, "The storyguide's incurring die")
     storyguide = dice.stress_die(rng, 0, saga=saga).value
     return Incurring(tuple(lines), rolled.value, storyguide, old or 0, rolled.botched)
 
@@ -263,7 +265,9 @@ def control(
 ) -> Control:
     """Roll the control check (rolled for the magnitude even when he can't
     control it): two ordinary stress dice, either able to botch (p. 23)."""
+    dice.rolling(rng, f"{character.name}'s control check")
     player = dice.stress_die(rng, 1, saga=saga)
+    dice.rolling(rng, "The Warping Score's die")
     warping = dice.stress_die(rng, 1, saga=saga)
     return Control(
         control_stamina(saga, character, confidence),
@@ -451,6 +455,7 @@ def gift_botch_dice(lab_total: int) -> int:
 
 
 def gift_roll(saga: Saga, rng: random.Random, lab_total: int) -> GiftRoll:
+    dice.rolling(rng, "Losing the Gift")
     rolled = dice.stress_die(rng, gift_botch_dice(lab_total), saga=saga)
     return GiftRoll(rolled.value, gift_botch_dice(lab_total), rolled.botch_faces)
 
