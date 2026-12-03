@@ -1607,7 +1607,7 @@ kind's words. A Threat's "if turned" has no match; it stays, shown on
 the stage while it says anything.
 
 Its **lead** is optional (a dormant volcano needs none). Choose one of
-the records the story [Involves](help:section-links), or **Type a
+the records the story [Involves](help:tab-nb-overview), or **Type a
 name...** for one the saga has no record of. A lead that is a record
 is a link on the story's facts. Deleting that record keeps its name as
 the lead, typed.
