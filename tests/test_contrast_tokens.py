@@ -113,6 +113,71 @@ def test_words_helper_text_and_marks_read_on_every_ground(
     assert not failing, "\n".join(failing)
 
 
+#: The solid fills a badge's words are written on: the mark (a familiar
+#: power's Level, a research goal, the current Fatigue step), the grey of
+#: a Free tier, and the tones of a status badge or a tier.
+BADGE_FILLS = (
+    "mark",
+    "dim",
+    "text-success",
+    "text-warning",
+    "text-error",
+    "text-accent",
+    "label",
+    "heading",
+)
+
+#: Fills from black to white, in greys and in a few hues.
+SWEEP = tuple(
+    f"#{red:02X}{green:02X}{blue:02X}"
+    for level in range(0, 256, 5)
+    for red, green, blue in (
+        (level, level, level),
+        (level, level // 2, level // 3),
+        (level // 3, level // 2, level),
+    )
+)
+
+
+def _best_black_or_white(fill: str) -> float:
+    return max(pal.contrast("#000000", fill), pal.contrast("#FFFFFF", fill))
+
+
+@pytest.mark.parametrize(
+    "p", [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK], ids=["light", "dark"]
+)
+def test_badge_words_read_on_any_fill_as_well_as_black_or_white_could(
+    p: pal.Palette,
+) -> None:
+    """On any fill, a badge's words reach the text floor plus its margin,
+    or, on a fill where neither black nor white reaches it, read as well
+    as the better of them."""
+    floor = 4.5 + pal.FLOOR_MARGIN
+    failing = []
+    for fill in SWEEP:
+        ratio = pal.contrast(pal.words_on(fill, p), fill)
+        if ratio < min(floor, _best_black_or_white(fill)) - 0.01:
+            failing.append(f"{fill}: {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
+@pytest.mark.usefixtures("app")
+def test_badge_words_read_on_their_fill_in_every_theme() -> None:
+    """A badge's words reach the text floor (WCAG 2.2 AA, Success Criterion
+    1.4.3: 4.5:1) plus FLOOR_MARGIN on the solid fill they are written on:
+    light and dark, In Play and In Creation."""
+    # Written out from the standard, not read from palettes.FLOORS.
+    floor = 4.5 + pal.FLOOR_MARGIN
+    failing = []
+    for theme in liveries.THEMES:
+        for p in theme.palettes:
+            for fill in BADGE_FILLS:
+                ratio = pal.contrast(pal.words_on(p[fill], p), p[fill])
+                if ratio < floor:
+                    failing.append(f"{p.name}: words on {fill} {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
 def test_the_core_reckons_the_paper_at_least_as_deep_as_it_is_drawn(

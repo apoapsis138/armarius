@@ -188,6 +188,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     ),
     "ars_magica_manager/gui/familiar.py": (
         "test_gui_mark_colour.py",
+        "test_gui_badge_words.py",
         "test_gui_sheet_header.py",
         "test_gui_edit_familiar.py",
         "test_gui_sheet.py",
@@ -266,6 +267,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_type_tokens.py",
         "test_gui_type_roles.py",
         "test_gui_states.py",
+        "test_gui_badge_words.py",
     ),
     # How chosen, disabled and status things look.
     "ars_magica_manager/gui/style/sheet.py": (
@@ -277,6 +279,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_contrast_tokens.py",
         "test_gui_states.py",
         "test_gui_mark_colour.py",
+        "test_gui_badge_words.py",
     ),
     # The marks that carry meaning, drawn in the mark colour.
     **dict.fromkeys(
@@ -297,6 +300,11 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
             )
         ),
         ("test_gui_mark_colour.py",),
+    ),
+    # The pages that draw a solid badge, and the words on it.
+    **dict.fromkeys(
+        (f"ars_magica_manager/gui/{name}.py" for name in ("figures", "saga_content")),
+        ("test_gui_mark_colour.py", "test_gui_badge_words.py"),
     ),
     # The frame every window wears: the frame tests, and the forms on it.
     "ars_magica_manager/gui/style/window_frame.py": (
@@ -325,6 +333,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/gui/research.py": (
         "test_gui_research.py",
         "test_gui_mark_colour.py",
+        "test_gui_badge_words.py",
     ),
     "tests/gui_steps.py": ("test_gui_edit_shared.py",),
     "pyproject.toml": (
