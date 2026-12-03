@@ -142,11 +142,13 @@ leaves.
   A held fighter tries to break free. In a fight in a Session it plays
   only the storyguide's turns, and stops at the first turn a player
   acts for (see **Who acts** below).
-- **Rolling your own dice.** With the saga's **Entered dice allowed** on
-  (Saga Settings, Dice and Combat), Next Blow and Next Round ask **Roll for
-  me** or **I'll roll it**. I'll roll it asks for each d10 of the blow, or
-  of the whole round, in turn, both sides': type the face it shows, 0 to
-  9, into the box. See [Who rolls the dice](help:entered-dice).
+- **Rolling your own dice.** With the saga's **Who rolls the dice** at
+  **Entered dice allowed** (Saga Settings, Dice and Combat), Next Blow and
+  Next Round ask **Roll for me** or **I'll roll it**; at **Every die
+  entered** they ask for the dice with no choice. I'll roll it asks for
+  each d10 of the blow, or of the whole round, in turn, both sides': type
+  the face it shows, 0 to 9, into the box. See
+  [Who rolls the dice](help:entered-dice).
 - **Restart the Fight** clears the order and the chronicle. Wounds already
   written onto sheets stay.
 
@@ -705,9 +707,32 @@ men-at-arms on every wall until sunset, so no wall looks undefended
 ## Who rolls the dice
 <!-- help: entered-dice -->
 
-With the saga's **Entered dice allowed** on (Saga Settings, Dice and
-Combat), you can roll a roll's dice on the table and type them in. These
-offer **Roll for me** or **I'll roll it** under **Dice**:
+The saga's **Who rolls the dice** (Saga Settings, Dice and Combat) has
+three settings, which only the host changes:
+
+- **The app rolls**: every die is the app's, and nothing asks.
+- **Entered dice allowed**: you can roll a roll's dice on the table and
+  type them in, roll by roll, under **Dice**.
+- **Every die entered**: every roll asks for its dice, with no Dice
+  choice. A **Free roll**, the sheet's **Roll** and a typed `/roll` ask
+  for the d10 too; a `/roll` of other dice (`/roll 3d6`) is refused, as
+  only d10s are entered. Wherever this help says "with Entered dice
+  allowed on", Every die entered asks for the dice straight away.
+
+A roll made from a Remote seat is still rolled by the app, at the host,
+and a seeded roll keeps its seed under any setting. A few rolls keep
+their own way under every setting for now: aging rolled on a new
+character's worksheet, Warping rolled from **Edit Aging** or a Constant
+Effect, a tomb's **Overcome It**, **Experiment on a Script** and a
+Tribunal debate are the app's, and a Battle Event's Morale and rally are
+typed as totals.
+
+Changing the setting while a Session is under way puts a line in the
+Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
+`/roll` whose die was typed in says so on its line ("(entered by
+Ana)").
+
+These take entered dice:
 
 - a fight's **Next Blow** and **Next Round**, every die of the blow or
   round, both sides'
@@ -731,6 +756,8 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   Roll**
 - the sheet's **Roll** on a Personality Trait, a familiar's too; **Take
   Harm** and **Recovery Roll**, each die named for whose roll it is
+- a **Free roll** and the sheet's **Roll** on a Characteristic; a typed
+  `/roll` only under Every die entered (a typed line has no Dice choice)
 - **Ars Fabulosa**, **A Faerie Bargain** and **An Offer to Faerie**;
   **Spirits and Names**, **Divination**, **Astrology**, **Dream Working**
   and **Hubris**; the Byzantine **Hermetic Letter**, **Invoke a Broken
@@ -748,7 +775,10 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me
-or I'll roll it (see [The season's dice](help:advance-season-dice)).
+or I'll roll it. Under Every die entered it skips the question and every
+row is I'll roll it, with **Let the app roll the rest this time** to hand
+the rest to the app, those dice marked "(rolled by the app)" (see
+[The season's dice](help:advance-season-dice)).
 
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a
 window named for whose roll it is ("Bero's Defence"). Type the face your

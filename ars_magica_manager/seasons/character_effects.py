@@ -270,7 +270,7 @@ def gain_warping(
         if aura is None:
             aura, _ = home_aura(saga, character)
         recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
-        entered_before = chance.entered(rng)
+        entered_before = chance.counted(rng)
         label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
         with chance.rolling(rng, label):
             result = realm_warping.respond(
@@ -418,7 +418,7 @@ def age_character(
             "",
             "No aging roll: a being of Magic no longer ages (TMRE p. 44).",
         )
-    raw, before = rng, chance.entered(rng)
+    raw, before = rng, chance.counted(rng)
     rng = recorded = RecordingDice(rng)  # its dice go in the Diary line
     familiar = saga.familiar_of(character.id)
     bronze = familiar.bronze_cord if familiar is not None else 0

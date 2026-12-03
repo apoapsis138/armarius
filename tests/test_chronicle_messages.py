@@ -18,6 +18,7 @@ from ars_magica_manager import (
     table_rules,
     viewing,
 )
+from ars_magica_manager.forms import saga_settings
 from ars_magica_manager.models import (
     Casting,
     Character,
@@ -410,12 +411,14 @@ def test_every_kind_the_chronicle_writes_is_described_once() -> None:
         for name in re.findall(pattern, source)
     }
     # A Show is written beside its copy (shows.py), a Scene's moves by
-    # scene_play.py, a fight's by fight_posts.py, a Share by handout_sharing.py.
+    # scene_play.py, a fight's by fight_posts.py, a Share by handout_sharing.py,
+    # who rolls the dice by forms/saga_settings.py.
     for module in (
         shows.__file__,
         scene_play.__file__,
         fight_posts.__file__,
         handout_sharing.__file__,
+        saga_settings.__file__,
     ):
         elsewhere = Path(str(module)).read_text(encoding="utf-8")
         written |= {

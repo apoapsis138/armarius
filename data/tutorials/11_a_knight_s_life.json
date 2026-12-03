@@ -3100,9 +3100,8 @@
   "sources": [],
   "hidden_catalogs": [],
   "hidden_entries": {},
-  "rule_options": {
-    "entered_dice_allowed": true
-  },
+  "rule_options": {},
+  "who_rolls": "allowed",
   "traditions_off": [],
   "season_plans": [],
   "keep_season_records": true,

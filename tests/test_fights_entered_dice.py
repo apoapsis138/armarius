@@ -17,11 +17,8 @@ from ars_magica_manager.commands import (
     Question,
     drive,
 )
-from ars_magica_manager.entered_dice import ENTER
+from ars_magica_manager.entered_dice import ALLOWED, APP_ROLLS, ENTER, EVERY_DIE
 from ars_magica_manager.models import Combatant, Fight, FightSide, Saga
-from ars_magica_manager.rules import options
-
-ENTERED = options.ENTERED_DICE_ALLOWED
 
 
 def _fight() -> tuple[Saga, Fight]:
@@ -34,7 +31,7 @@ def _fight() -> tuple[Saga, Fight]:
             FightSide("Theirs", combatants=[slow]),
         ],
     )
-    saga = Saga(id="s", name="S", fights=[fight], rule_options={ENTERED: True})
+    saga = Saga(id="s", name="S", fights=[fight], who_rolls=ALLOWED)
     return saga, fight
 
 
@@ -64,10 +61,24 @@ def test_next_blow_offers_the_choice_only_when_the_saga_allows_entered_dice() ->
     assert isinstance(form, Form)
     shown = {f.key for f in form.fields()}
     assert "dice" in shown
-    saga.rule_options = {}
+    saga.who_rolls = APP_ROLLS
     form = fights.next_blow(saga, fight)
     assert isinstance(form, Form)
     assert "dice" not in {f.key for f in form.fields()}
+
+
+def test_under_every_die_entered_next_blow_and_next_round_ask_each_die() -> None:
+    saga, fight = _fight()
+    saga.who_rolls = EVERY_DIE
+    form = fights.next_blow(saga, fight)
+    assert isinstance(form, Form)
+    assert "dice" not in {f.key for f in form.fields()}
+    step = fights.next_round(saga, fight)
+    assert isinstance(step, Act)
+    table = _Table(5, 2, 5, 9, 3, 2)
+    drive(step, table)
+    assert len(table.asked) == 6
+    assert fight.round == 2
 
 
 def test_next_blow_asks_each_die_by_name_and_plays_the_faces_entered() -> None:
@@ -135,7 +146,7 @@ def test_next_round_asks_once_then_every_die_of_the_round() -> None:
 
 def test_next_round_asks_nothing_when_the_app_rolls() -> None:
     saga, fight = _fight()
-    saga.rule_options = {}
+    saga.who_rolls = APP_ROLLS
     assert isinstance(fights.next_round(saga, fight), Act)
 
 

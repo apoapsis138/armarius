@@ -21,7 +21,7 @@ from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import siege_actions, storage
-from ars_magica_manager.entered_dice import ENTER
+from ars_magica_manager.entered_dice import ALLOWED, ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.window import MainWindow
@@ -46,10 +46,7 @@ def app() -> object:
 
 
 def _allowed(saga: Saga) -> MainWindow:
-    saga.rule_options = {
-        **saga.rule_options,
-        options.ENTERED_DICE_ALLOWED: True,
-    }
+    saga.who_rolls = ALLOWED
     storage.save_saga(saga)
     return MainWindow(saga_ids=[saga.id])
 

@@ -737,7 +737,8 @@ def rolled(
     at_table: bool = True,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
-    allows entered dice (ADR 0032, as amended). Roll for me plays it as
+    allows entered dice (ADR 0032, as amended); under Every die entered,
+    always I'll roll it, with no choice. Roll for me plays it as
     before, a Table roll (`form`) unless `post` is False (a form that posts
     through `drawing` itself). I'll roll it plays it on a deep copy of the
     saga with the faces entered so far, asks for each whole die it still
@@ -785,9 +786,10 @@ def rolled(
         except entering.Gone as gone:
             return notes(str(gone))
 
-    choice = entering.dice_fields(saga)
-    if not choice:
+    if not entering.offered(saga):
         return dataclasses.replace(outer, apply=for_me)
+    # None under Every die entered: every roll is the person's.
+    choice = entering.dice_fields(saga)
     title = plain(outer.title)
 
     def play(values: dict[str, Any], faces: tuple[int, ...]) -> Any:
@@ -816,7 +818,7 @@ def rolled(
 
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
-        if not entering.chosen(values):
+        if not entering.chosen(saga, values):
             return for_me(rest)
         try:
             trial(rest, ())
@@ -861,3 +863,39 @@ def away(
         also=also,
         at_table=False,
     )
+
+
+#: How a Free roll's request reaches the host's Chronicle (a Table's
+#: `roll`, at_table.Table.roll): the request, and the faces entered for it
+#: if any; it says why it was refused, or None.
+Submit = Callable[..., str | None]
+
+
+def entered_roll(
+    saga: Saga,
+    request: chronicle.RollRequest,
+    submit: Submit,
+    faces: tuple[int, ...] = (),
+) -> Any:
+    """A Free roll (or a typed `/roll`) whose die a person enters (ADR
+    0032): the roll is tried with the faces so far, the whole die it lacks
+    asked for (a stress 1's next throw, a first 0's botch dice: DE p. 7),
+    and once it lacks none `submit` gets the request with its faces. The
+    notes say why it was refused, if it was."""
+    source = entering.EnteringDice(faces)
+    found = saga.character(request.character_id) if request.character_id else None
+    name = found.name if found is not None else ""
+    label = request.for_what or name or "Free roll"
+    source.rolling(label[:1].upper() + label[1:])
+    try:
+        chronicle.rolled_for(saga, request, source)
+    except entering.NeedDie as need:
+        return entering.roll_prompt(
+            name or "Free roll",
+            need,
+            lambda more: entered_roll(saga, request, submit, (*faces, *more)),
+        )
+    except ValueError as problem:
+        return notes(str(problem))
+    refused = submit(request, faces)
+    return notes(refused) if refused else []

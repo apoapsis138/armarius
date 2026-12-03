@@ -873,6 +873,11 @@ def roll_card(
         card.column.addWidget(made)
     card.column.addWidget(DiceRow(body, p, reason is not None, strike, spend))
     card.column.addWidget(_outcome(body, p, reason is not None))
+    if body.get("entered_by"):
+        said = f"(entered by {body['entered_by']})"
+        entered = text(said, p["dim"] if quiet else p["label"], serif(HINT))
+        entered.setObjectName("entered")
+        card.column.addWidget(entered)
     _say_struck(card, reason, p)
     return card
 
@@ -2122,6 +2127,8 @@ class ChroniclePane(QWidget):
             return
         if done.speaker is not None:
             self._speak_as(done.speaker)
+        if done.then is not None:
+            self.run(done.then)
         if words.strip():
             self.line.history.append(words)
         self.line.clear()

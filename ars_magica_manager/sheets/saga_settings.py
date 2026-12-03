@@ -8,7 +8,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .. import medallions, ruling_templates, saga_content, sourcebooks
+from .. import (
+    at_table,
+    entered_dice,
+    medallions,
+    ruling_templates,
+    saga_content,
+    sourcebooks,
+)
 from ..markup import escape
 from ..models import Saga
 from ..references import Fact
@@ -26,6 +33,7 @@ UNPLANNED = (
 MEDALLIONS = "medallions"
 STORY_FLAW_YEARS = "story_flaw_years"
 RULING_TEMPLATES = "ruling_templates"
+WHO_ROLLS = "who_rolls"
 THE_SAGA = "Saga Details"
 
 
@@ -185,15 +193,45 @@ def _rule_card(saga: Saga, option: rule_options.RuleOption) -> SettingCard:
     )
 
 
+def who_rolls_card(saga: Saga) -> SettingCard:
+    """Who rolls the saga's dice: the app, the app or the person as each
+    roll is chosen, or the person every time. Only the host changes it."""
+    seat = at_table.seat() is not None
+    refused = "Only the host changes who rolls the dice." if seat else ""
+    return SettingCard(
+        WHO_ROLLS,
+        "Who Rolls the Dice",
+        "Dice",
+        "Whether the app rolls, or the dice are rolled at the table and entered.",
+        "The app rolls: every die is the app's.\n\nEntered dice allowed: "
+        "each roll asks Roll for me or I'll roll it, and I'll roll it asks for "
+        "each d10 in turn, saying whose roll it is and why, and marks the line "
+        "entered by whoever entered it.\n\nEvery die entered: the app never "
+        "rolls; every roll and Advance Season's dice ask for the faces (a "
+        "book pack's or a meeting's seeded dice aside). Advance Season's "
+        "Let the app roll the rest this time hands that season's remaining "
+        "dice to the app, marked rolled by the app.\n\nChanging it while a "
+        "Session is under way tells the table in the Chronicle.\n\nSource: "
+        "Ars Magica Definitive Edition, Simple Die and Stress Die, p. 7.",
+        choice=_value(entered_dice.SETTINGS, entered_dice.setting(saga)),
+        usable=not seat,
+        refused=refused,
+    )
+
+
 def rule_groups(saga: Saga) -> list[SettingGroup]:
-    """Every optional rule under its heading, in or out of play."""
+    """Every optional rule under its heading, in or out of play; who rolls
+    the dice heads the dice's."""
     return [
         SettingGroup(
             heading,
             [
-                _rule_card(saga, option)
-                for option in rule_options.OPTIONS
-                if option.group == heading
+                *([who_rolls_card(saga)] if heading == rule_options.DICE else []),
+                *(
+                    _rule_card(saga, option)
+                    for option in rule_options.OPTIONS
+                    if option.group == heading
+                ),
             ],
         )
         for heading in rule_options.GROUPS

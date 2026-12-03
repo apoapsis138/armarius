@@ -13,7 +13,7 @@ import random
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from ars_magica_manager import commands, seasons
+from ars_magica_manager import commands, entered_dice, seasons
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import advance, season_dice
 from ars_magica_manager.forms import church as church_forms
@@ -35,7 +35,6 @@ from ars_magica_manager.rules import (
     apprentice_seasons,
     experiment,
     lab_seasons,
-    options,
 )
 from ars_magica_manager.rules import dice as dice_rules
 from ars_magica_manager.rules.xp import ability_xp, art_xp
@@ -48,7 +47,7 @@ TYPED = (
     "search_lacuna",
     church_forms.ORDINATION,
 )
-ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
+ALLOWED = entered_dice.ALLOWED
 QUESTION = "Enter any dice this season?"
 MARK = "(entered by the storyguide)"
 FACE = 7
@@ -71,7 +70,8 @@ def _vis_saga(**rule_options: bool) -> Saga:
         name="S",
         covenants=[Covenant(id="c", saga_id="s", name="Keep")],
         characters=[magus],
-        rule_options={**ALLOWED, **rule_options},
+        rule_options=dict(rule_options),
+        who_rolls=ALLOWED,
     )
     saga.season_plans = [
         SeasonPlan(
@@ -97,7 +97,7 @@ def _aging_saga() -> Saga:
         name="S",
         covenants=[covenant],
         characters=[magus],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
     saga.current_season = "Winter"
     return saga
@@ -119,7 +119,7 @@ def _answering(
         if isinstance(question, commands.Form):
             fields = question.fields()
             values = {f.key: f.value for f in fields if f.kind != "info"}
-            if "set_all" in values:
+            if "set_all" in values or season_dice.APP_REST in values:
                 rows = [str(f.value) for f in fields if f.key.startswith("_row_")]
                 return table(values, rows)
             return values
@@ -146,7 +146,8 @@ def _tables(seen: list[commands.Question]) -> list[list[str]]:
     return [
         [str(f.value) for f in q.fields() if f.key.startswith("_row_")]
         for q in seen
-        if isinstance(q, commands.Form) and "set_all" in {f.key for f in q.fields()}
+        if isinstance(q, commands.Form)
+        and {"set_all", season_dice.APP_REST} & {f.key for f in q.fields()}
     ]
 
 
@@ -183,7 +184,7 @@ def test_the_question_is_asked_only_while_entered_dice_are_allowed():
     assert QUESTION in _questions(seen)
     seen.clear()
     off = _vis_saga()
-    off.rule_options = {}
+    off.who_rolls = entered_dice.APP_ROLLS
     commands.drive(advance.play_season(off), _answering(_every(), seen))
     assert QUESTION not in _questions(seen)
     assert off.current_season == "Summer"
@@ -290,7 +291,7 @@ def _lab_saga() -> Saga:
         covenants=[covenant],
         characters=[magus],
         laboratories=[lab],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
     saga.spells = [Spell("bolt", "Bolt", "Creo", "Ignem", level=10)]
     seasons.plan_lab_work(
@@ -411,6 +412,67 @@ def test_a_season_with_no_rolls_left_is_played_on_one_copy_not_two():
     assert len(played) == 1
 
 
+# -- Every die entered --
+
+APP_MARK = "(rolled by the app)"
+
+
+def _entered_by_hand(
+    face: int = FACE,
+) -> Callable[[dict[str, Any], list[str]], dict[str, Any]]:
+    """Under Every die entered: each die (and botch die) shows `face`."""
+
+    def fill(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
+        faces = {k: face for k in values if k.startswith(("face_", "botch_"))}
+        return {**values, **faces}
+
+    return fill
+
+
+def _app_rest(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
+    return {**values, season_dice.APP_REST: True}
+
+
+def test_under_every_die_entered_the_question_is_skipped_and_each_row_fixed():
+    saga = _vis_saga()
+    saga.who_rolls = entered_dice.EVERY_DIE
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(saga), _answering(_entered_by_hand(), seen))
+    assert QUESTION not in _questions(seen)
+    [table] = [q for q in seen if isinstance(q, commands.Form) and _tables([q])]
+    keys = {f.key for f in table.fields()}
+    assert "set_all" not in keys and "dice_0" not in keys
+    assert saga.characters[0].arts["creo"].xp == art_xp(10) + FACE
+    assert MARK in _magus_diary(saga)
+
+
+def test_let_the_app_roll_the_rest_hands_the_season_s_dice_to_the_app():
+    saga = _aging_saga()
+    saga.who_rolls = entered_dice.EVERY_DIE
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(saga, rng=_Sevens), _answering(_app_rest, seen))
+    assert len(_tables(seen)) == 1
+    diary = _magus_diary(saga)
+    assert APP_MARK in diary and MARK not in diary
+
+
+def test_the_rest_handed_to_the_app_is_marked_apart_from_the_dice_entered():
+    """An entered 8 brings a Crisis (DE p. 391); its die left to the app,
+    the aging line's dice carry both marks."""
+    saga = _aging_saga()
+    saga.who_rolls = entered_dice.EVERY_DIE
+    tables = iter([_entered_by_hand(8), _app_rest])
+
+    def table(values: dict[str, Any], rows: list[str]) -> dict[str, Any]:
+        return next(tables)(values, rows)
+
+    commands.drive(advance.play_season(saga, rng=_Sevens), _answering(table))
+    diary = _magus_diary(saga)
+    assert "Aging Total 13" in diary
+    dice_line = next(line for line in diary.splitlines() if "Simple die 7" in line)
+    assert dice_line.endswith(f"{MARK} {APP_MARK}")
+
+
 # -- Plan Season's die box is gone --
 
 
@@ -452,7 +514,7 @@ def _ordination_saga() -> Saga:
     clerk.characteristics = Characteristics(intelligence=1)
     clerk.abilities = [Ability("Organization Lore: Church", xp=ability_xp(2))]
     clerk.church.grade = "Doorkeeper"
-    saga = Saga(id="s", name="S", characters=[clerk], rule_options=dict(ALLOWED))
+    saga = Saga(id="s", name="S", characters=[clerk], who_rolls=ALLOWED)
     saga.season_plans = [
         SeasonPlan(
             "c",

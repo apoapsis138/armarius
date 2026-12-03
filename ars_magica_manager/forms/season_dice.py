@@ -44,6 +44,8 @@ UNNAMED = "Another roll this season"
 #: Set all's choices: each row as it says, or every row the one way.
 SET_ALL = "set_all"
 EACH = "each"
+#: Under Every die entered, the season's remaining dice to the app.
+APP_REST = "app_rest"
 HELP_ID = "advance-season-dice"
 #: The faces a copy is played with for a die not yet known: neither a 1
 #: nor a 0, so the die ends there, and far apart, so a roll whose
@@ -78,7 +80,7 @@ class Faces:
     """The season's faces so far, by die: entered by a person, or rolled
     by the app (`app`) for the dice left to it."""
 
-    def __init__(self, app: random.Random) -> None:
+    def __init__(self, app: random.Random, *, every: bool = False) -> None:
         self.app = app
         #: Draws that are no die anyone throws (a choice, a shuffle) come
         #: from this seed, the same in every play of the season.
@@ -86,6 +88,11 @@ class Faces:
         self.faces: dict[Key, list[int]] = {}
         self.entered: set[Key] = set()
         self.rolled: set[Key] = set()
+        #: Every die entered: each row is the person's, and a die the app
+        #: rolls is one marked rolled by the app.
+        self.every = every
+        #: Let the app roll the rest this time: no more tables.
+        self.app_rest = False
 
     def give(self, row: Row, faces: Sequence[int] | None) -> None:
         """`row`'s die: the faces entered for it, or None for the app to
@@ -127,6 +134,8 @@ class SeasonDice(DrawnDice):
         self._at = 0
         self.needed: list[Row] = []
         self.entered = 0
+        #: Under Every die entered, the app's faces given out (seasons.chance).
+        self.app_rolled = 0
 
     def rolling(self, label: str) -> None:
         self.label = label
@@ -151,10 +160,14 @@ class SeasonDice(DrawnDice):
         if at < len(known):
             if key in self._faces.entered:
                 self.entered += 1
+            elif self._faces.every:
+                self.app_rolled += 1
             return known[at]
         if self._trial is None or key in self._faces.rolled:
             face = self._faces.app.randrange(10)
             self._faces.faces.setdefault(key, []).append(face)
+            if self._faces.every:
+                self.app_rolled += 1
             return face
         if all(row.key != key for row in self.needed):
             botch_dice = self._botch_dice if part == dice_rules.STRESS else 0
@@ -252,8 +265,14 @@ def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Confirm:
     )
 
 
+def every_die(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Any:
+    """Under Every die entered: no question, straight to the table, each
+    row the person's."""
+    return _next(Faces(rng(), every=True), trial, then, first=True)
+
+
 def _next(faces: Faces, trial: Trial, then: Then, first: bool = False) -> Any:
-    rows = needed(faces, trial)
+    rows = [] if faces.app_rest else needed(faces, trial)
     if not rows:
         dice = SeasonDice(faces)
         return then(lambda: dice)
@@ -292,30 +311,30 @@ def _dice(row: Row) -> list[tuple[str, int]]:
     ]
 
 
-def _entering(values: dict[str, Any], index: int) -> bool:
-    every = values.get(SET_ALL, EACH)
-    return every == entered_dice.ENTER or (
-        every == EACH and values.get(f"dice_{index}") == entered_dice.ENTER
+def _entering(values: dict[str, Any], index: int, every: bool = False) -> bool:
+    if every:
+        return not values.get(APP_REST)
+    chosen = values.get(SET_ALL, EACH)
+    return chosen == entered_dice.ENTER or (
+        chosen == EACH and values.get(f"dice_{index}") == entered_dice.ENTER
     )
 
 
-def table(
-    rows: Sequence[Row], faces: Faces, then: Callable[[], Any], first: bool = True
-) -> Form:
-    """One table of `rows`: each Roll for me or I'll roll it, with its
-    growing boxes, and Set all over them. Saved, each row's die is given
-    (`faces`) and `then` runs."""
-    fields = [
-        DialogField(
-            "_lead",
-            "",
-            "info",
-            "Each roll the season will make, whose it is and why. Roll for me "
-            "leaves the die to the app; I'll roll it asks for the faces you "
-            "throw."
-            if first
-            else "The dice you gave bring these rolls too.",
-        ),
+def _choices(every: bool) -> list[DialogField]:
+    """Over the rows: Set all, or under Every die entered the one way out,
+    Let the app roll the rest this time."""
+    if every:
+        return [
+            DialogField(
+                APP_REST,
+                "Let the app roll the rest this time",
+                "check",
+                False,
+                hint="This season's dice still to come, these and any they "
+                "bring, are rolled by the app and marked so.",
+            )
+        ]
+    return [
         DialogField(
             SET_ALL,
             "Set all",
@@ -326,38 +345,66 @@ def table(
                 ("Roll for me, every row", entered_dice.ROLL),
                 ("I'll roll every one", entered_dice.ENTER),
             ],
-        ),
+        )
     ]
+
+
+def _lead(first: bool, every: bool) -> str:
+    if not first:
+        return "The dice you gave bring these rolls too."
+    if every:
+        return (
+            "Each roll the season will make, whose it is and why, with the "
+            "faces you throw for it."
+        )
+    return (
+        "Each roll the season will make, whose it is and why. Roll for me "
+        "leaves the die to the app; I'll roll it asks for the faces you throw."
+    )
+
+
+def table(
+    rows: Sequence[Row], faces: Faces, then: Callable[[], Any], first: bool = True
+) -> Form:
+    """One table of `rows`: each Roll for me or I'll roll it, with its
+    growing boxes, and Set all over them; under Every die entered each
+    row's boxes alone, and Let the app roll the rest this time. Saved,
+    each row's die is given (`faces`) and `then` runs."""
+    every = faces.every
+    fields = [DialogField("_lead", "", "info", _lead(first, every)), *_choices(every)]
     boxes: list[DialogField] = []
     for index, row in enumerate(rows):
         fields.append(DialogField(f"_row_{index}", "", "info", escape(row.why)))
-        fields.append(
-            DialogField(
-                f"dice_{index}",
-                "Dice",
-                "select",
-                entered_dice.ROLL,
-                options=[
-                    ("Roll for me", entered_dice.ROLL),
-                    ("I'll roll it", entered_dice.ENTER),
-                ],
-                show_if=lambda values: values.get(SET_ALL, EACH) == EACH,
+        if not every:
+            fields.append(
+                DialogField(
+                    f"dice_{index}",
+                    "Dice",
+                    "select",
+                    entered_dice.ROLL,
+                    options=[
+                        ("Roll for me", entered_dice.ROLL),
+                        ("I'll roll it", entered_dice.ENTER),
+                    ],
+                    show_if=lambda values: values.get(SET_ALL, EACH) == EACH,
+                )
             )
-        )
         for die, (part, botch_dice) in enumerate(_dice(row)):
             found = entered_dice.die_boxes(
                 row.label,
                 part,
                 botch_dice,
                 _key(index, die),
-                lambda values, index=index: _entering(values, index),
+                lambda values, index=index: _entering(values, index, every),
             )
             boxes += found
             fields += found
 
     def apply(values: dict[str, Any]) -> Any:
+        if every and values.get(APP_REST):
+            faces.app_rest = True
         for index, row in enumerate(rows):
-            if not _entering(values, index):
+            if not _entering(values, index, every):
                 faces.give(row, None)
                 continue
             faces.give(

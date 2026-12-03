@@ -11,6 +11,7 @@ from collections.abc import Callable
 from . import (
     at_table,
     chronicle,
+    entered_dice,
     fight_turns,
     handout_arrangement,
     picture_files,
@@ -46,10 +47,18 @@ class HostTable:
             return saved
         return None
 
-    def roll(self, request: chronicle.RollRequest) -> str | None:
+    def roll(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
         return self._write(
             lambda book: chronicle.free_roll(
-                book, self.saga, self.session, request, by=self.who
+                book,
+                self.saga,
+                self.session,
+                request,
+                by=self.who,
+                rng=entered_dice.EnteringDice(faces) if faces else None,
+                entered_by=entered_dice.enterer() if faces else "",
             ),
             "The roll couldn't be saved.",
         )

@@ -19,7 +19,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QTableView
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import storage
+from ars_magica_manager import entered_dice, storage
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
@@ -27,7 +27,6 @@ from ars_magica_manager.gui.forms import FieldsDialog, NoticeDialog
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Agent
-from ars_magica_manager.rules import options
 
 
 @pytest.fixture(scope="module")
@@ -132,7 +131,7 @@ def test_set_a_task_takes_typed_faces_in_boxes_that_grow(app):
     grows the next box (DE p. 7: a 1 is rolled again and doubled)."""
     window, saga_id = _window()
     saga = storage.load_saga(saga_id)
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.show_character(saga.characters[0].id)

@@ -24,7 +24,7 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
         had = bool(recovery.states(character.wounds))
         sick = bool(character.wounds.diseases)
         living = living_rules.living_conditions(saga, character) if sick else 0
-        before = chance.entered(rng)
+        before = chance.counted(rng)
         with chance.rolling(rng, f"{character.name}'s disease"):
             illness = disease.season(saga, character, living, rng) if sick else []
         died_of_disease = character.wounds.dead

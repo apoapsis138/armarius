@@ -32,10 +32,10 @@ from ars_magica_manager.commands import (
 )
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.models import Character, Player, Saga, Session
-from ars_magica_manager.rules import dice, options
+from ars_magica_manager.rules import dice
 
 HOST = viewing.HOST
-ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
+ALLOWED = entered_dice.ALLOWED
 
 
 class Faces(random.Random):
@@ -63,7 +63,7 @@ def _build(on: Saga, source: random.Random) -> Form:
 
 def _saga() -> Saga:
     bero = Character(id="bero", name="Bero", type="grog")
-    return Saga(id="s", name="S", characters=[bero], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[bero], who_rolls=ALLOWED)
 
 
 class _Table:
@@ -93,8 +93,33 @@ def test_the_choice_is_offered_beside_the_form_s_own_fields() -> None:
 
 def test_no_choice_when_the_app_rolls() -> None:
     saga = _saga()
-    saga.rule_options = {}
+    saga.who_rolls = entered_dice.APP_ROLLS
     assert table_rolls.rolled(saga, _build).fields() == []
+
+
+def test_every_die_entered_asks_for_the_dice_with_no_choice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = _saga()
+    saga.who_rolls = entered_dice.EVERY_DIE
+    monkeypatch.setattr(table_rolls, "plain_source", _no_draw)
+    form = table_rolls.rolled(saga, _build)
+    assert form.fields() == []
+    asked: list[str] = []
+
+    def table(question: Question) -> Any:
+        assert isinstance(question, Form)
+        asked.append(question.title)
+        return {"face": 6} if question.title == "Bero's Defence" else {}
+
+    drive(form, table)
+    # The form itself, then its die.
+    assert asked == ["Defend", "Bero's Defence"]
+    assert saga.name == "rolled 6 with 0 botches"
+
+
+def _no_draw() -> random.Random:
+    raise AssertionError("Under Every die entered the app draws no die.")
 
 
 def _seeded(saga: Saga, monkeypatch: pytest.MonkeyPatch, *faces: int) -> Any:
@@ -284,7 +309,7 @@ def test_roll_for_me_drawing_another_s_dice_is_theirs_to_roll_too(
     Disputatio's other disputant whom someone else plays."""
     saga, book = session
     if not entered:
-        saga.rule_options = {}
+        saga.who_rolls = entered_dice.APP_ROLLS
     ann = Player("ann", "Ann", "player")
     saga.players = [ann]  # Ann doesn't play Bero tonight
     viewing.use(viewing.Viewer(viewing.PLAYER, ann))
@@ -307,7 +332,7 @@ def test_roll_for_me_away_from_the_scene_is_theirs_to_roll_too(
     character someone else plays tonight."""
     saga, _ = session
     if not entered:
-        saga.rule_options = {}
+        saga.who_rolls = entered_dice.APP_ROLLS
     ann = Player("ann", "Ann", "player")
     saga.players = [ann]  # Ann doesn't play Bero tonight
     viewing.use(viewing.Viewer(viewing.PLAYER, ann))

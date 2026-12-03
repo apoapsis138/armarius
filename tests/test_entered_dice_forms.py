@@ -20,6 +20,7 @@ from ars_magica_manager import (
     churches,
     devotion,
     disputations,
+    entered_dice,
     fight_morale,
     health,
     hermetic_projects,
@@ -51,7 +52,7 @@ from ars_magica_manager.commands import (
     Question,
     drive,
 )
-from ars_magica_manager.entered_dice import ENTER, ROLL
+from ars_magica_manager.entered_dice import APP_ROLLS, ENTER, ROLL
 from ars_magica_manager.forms import (
     acclaim,
     advance,
@@ -178,7 +179,7 @@ from tests import test_verditius_2 as verditius_tests
 from tests.support import everything_saga
 from tests.test_chronicle import Faces
 
-ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
+ALLOWED = entered_dice.ALLOWED
 FACE = 7
 MARK = "(entered by the storyguide)"
 #: A siege event's dice line, kept in its record only when entered.
@@ -229,7 +230,7 @@ def _magus_saga() -> Saga:
                 effects=[SpellEffect(spell_effects.DAMAGE, amount=15)],
             ),
         ],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -242,7 +243,7 @@ def _lord_saga() -> Saga:
         Agent("Sir Konrad", resistance=0, impressed=True, bond_trait="Owes", bond=2),
         Agent("Magister Hartwig", status="minor_virtue"),
     ]
-    return Saga(id="s", name="S", characters=[lord], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[lord], who_rolls=ALLOWED)
 
 
 def _cast_spell(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -273,7 +274,7 @@ def _resolve(saga: Saga) -> tuple[Command, dict[str, Any]]:
 
 def _siege_saga() -> Saga:
     castle = Siege("S", miners=1, sapper=10, counter_sapper=0)
-    return Saga(id="s", name="S", sieges=[castle], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", sieges=[castle], who_rolls=ALLOWED)
 
 
 def _siege(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -332,7 +333,7 @@ def _witch_saga() -> Saga:
         name="S",
         books_in_play=["LFI"],
         characters=[witch, singer],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -379,7 +380,7 @@ def _duel_saga() -> Saga:
         return m
 
     magi = [magus("m", "Moratamis", 8, 0), magus("c", "Carolus", 7, 6)]
-    return Saga(id="s", name="S", characters=magi, rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=magi, who_rolls=ALLOWED)
 
 
 def _certamen(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -411,7 +412,7 @@ def _goetic_saga() -> Saga:
             Ability("Infernal Lore", xp=30),
         ],
     )
-    return Saga(id="s", name="S", characters=[sorcerer], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[sorcerer], who_rolls=ALLOWED)
 
 
 def _goetic(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -431,7 +432,7 @@ def _priest_saga() -> Saga:
         virtues_flaws=[VirtueFlawInstance("vf_priest")],
         personality_traits=[ScoredTrait("Dedicated (Loyal)", 3)],
     )
-    return Saga(id="s", name="S", characters=[priest], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[priest], who_rolls=ALLOWED)
 
 
 def _holy_influence(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -457,7 +458,7 @@ def _sinner_saga() -> Saga:
         abilities=[Ability("Leadership", xp=15), Ability("Infernal Lore", xp=5)],
         personality_traits=[ScoredTrait("Cruel (Envious)", 3)],
     )
-    return Saga(id="s", name="S", characters=[sinner], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[sinner], who_rolls=ALLOWED)
 
 
 def _infernal_influence(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -488,7 +489,7 @@ def _petitioner_saga() -> Saga:
         name="S",
         characters=[thomas],
         books_in_play=["TC", "RoP:D"],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -501,7 +502,7 @@ def _beast_saga() -> Saga:
         id="h", name="Brag", type="companion", animal=AnimalForm("clawed", "Dog")
     )
     hound.personality_traits = [ScoredTrait("Loyal (Ulf)", 2)]
-    return Saga(id="s", name="S", characters=[ulf, hound], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[ulf, hound], who_rolls=ALLOWED)
 
 
 def _command_beast(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -520,7 +521,7 @@ def _tunnel_saga() -> Saga:
         abilities=[Ability(name="Penetration", category="Arcane", xp=15)],
         spells_known=[KnownSpell("spell_the_curs_d_day")],
     )
-    return Saga(id="s", name="S", characters=[corvinus], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[corvinus], who_rolls=ALLOWED)
 
 
 def _open_tunnel(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -537,7 +538,7 @@ def _craftsman_saga() -> Saga:
         Ability("Craft: Smith", xp=ability_xp(5)),
         Ability("Bargain", xp=ability_xp(3)),
     ]
-    return Saga(id="s", name="S", characters=[wulf], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[wulf], who_rolls=ALLOWED)
 
 
 SALE = {"goods": "8 shortswords", "standard": 200}
@@ -561,7 +562,7 @@ def _cover_saga() -> Saga:
     carolus.characteristics = Characteristics(intelligence=2, presence=1)
     carolus.abilities = [Ability("Guile", xp=15)]
     carolus.covers = [DeepCover("Reynard", reputation_xp=15)]
-    return Saga(id="s", name="S", characters=[carolus], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[carolus], who_rolls=ALLOWED)
 
 
 def _disguise(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -588,7 +589,7 @@ def _court_saga() -> Saga:
         name="S",
         characters=[leandro],
         neighbours=[worms],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -624,7 +625,7 @@ def _muslim_saga() -> Saga:
         name="S",
         characters=[yusuf],
         books_in_play=["RoP:D"],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -646,7 +647,7 @@ def _clerk_saga() -> Saga:
     ]
     clerk.church.grade = "Exorcist"
     clerk.church.petitions = [Petition("A chapel", ease=9)]
-    return Saga(id="s", name="S", characters=[clerk], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[clerk], who_rolls=ALLOWED)
 
 
 def _exorcism(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -687,7 +688,7 @@ def _schoolmen_saga() -> Saga:
         return found
 
     schoolmen = [scholar("a", "Odo", 4), scholar("b", "Hugh", 3)]
-    return Saga(id="s", name="S", characters=schoolmen, rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=schoolmen, who_rolls=ALLOWED)
 
 
 def _disputatio(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -718,7 +719,7 @@ def _tribunal_saga() -> Saga:
         characters=[corvinus],
         books=[on_charters],
         tribunals=[tribunal],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -739,7 +740,7 @@ def _court_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _turbulence_saga() -> Saga:
     """A Gifted child of seven and her parens (Apprentices pp. 22-24)."""
     saga = turbulence_tests._saga()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -753,7 +754,7 @@ def _turbulence(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _ships_saga() -> Saga:
     """A covenant's cog and another covenant's ship (C&G pp. 77, 86-87)."""
     saga, _covenant = ship_tests._saga()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -786,7 +787,7 @@ def _hunting_saga() -> Saga:
     """Konrad the huntsman, a count's manor and a covenant's (Lords of Men
     pp. 50-58; C&G pp. 82-83)."""
     saga = hunting_tests._saga()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -824,12 +825,12 @@ def _area_lore(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _battle_saga() -> Saga:
     """Sir Konrad musters for Baron Eckhart (Lords of Men pp. 102-105)."""
     saga, _entry = fight_tests._battle()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
 def _allowed(saga: Saga) -> Saga:
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -861,7 +862,8 @@ def _skirmish_saga(state: str = "") -> Saga:
         name="S",
         fights=[fight],
         books_in_play=["LoM"],
-        rule_options={**ALLOWED, options.MORALE_DISCIPLINE: True},
+        who_rolls=ALLOWED,
+        rule_options={options.MORALE_DISCIPLINE: True},
     )
 
 
@@ -902,7 +904,7 @@ def _knight_saga() -> Saga:
     """A knight at a tournament's grand charge (LoM p. 68)."""
     knight = Character(id="k", name="Sir Konrad", type="companion")
     knight.reputations = [ScoredTrait("Prudhomme", 2)]
-    return Saga(id="s", name="S", characters=[knight], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[knight], who_rolls=ALLOWED)
 
 
 def _melee_event(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -916,7 +918,7 @@ def _bonisagus_saga() -> Saga:
     """Ludovicus of House Bonisagus (HoH: True Lineages p. 21)."""
     ludovicus = acclaim_tests.magus(acclaim_rules.BONISAGUS, ScoredTrait("Wise", 3))
     ludovicus.characteristics = Characteristics(intelligence=2, presence=1)
-    return Saga(id="s", name="S", characters=[ludovicus], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[ludovicus], who_rolls=ALLOWED)
 
 
 def _folio(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -952,7 +954,7 @@ def _bonded_saga() -> Saga:
         name="S",
         characters=[ulric],
         familiars=[corax],
-        rule_options=dict(ALLOWED),
+        who_rolls=ALLOWED,
     )
 
 
@@ -991,7 +993,8 @@ def _wounded_saga() -> Saga:
         id="s",
         name="S",
         characters=[halfgrim, grog],
-        rule_options={**ALLOWED, disease_rules.OPTION: True},
+        who_rolls=ALLOWED,
+        rule_options={disease_rules.OPTION: True},
     )
 
 
@@ -1198,7 +1201,7 @@ def _apothecary_saga() -> Saga:
         Ability("Medicine", xp=ability_xp(3)),
         Ability("Profession: Apothecary", xp=ability_xp(3)),
     ]
-    return Saga(id="s", name="S", characters=[martin], rule_options=dict(ALLOWED))
+    return Saga(id="s", name="S", characters=[martin], who_rolls=ALLOWED)
 
 
 def _ligature(saga: Saga) -> tuple[Command, dict[str, Any]]:
@@ -1220,7 +1223,7 @@ def _capo_saga() -> Saga:
     """Marco, a capo with Labor Points and silver (City & Guild pp. 111, 129)."""
     saga, capo = labor_tests._merchant("vf_capo")
     capo.labor_points, capo.silver = 20, 10
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -1241,7 +1244,7 @@ def _elixir_saga() -> Saga:
         VirtueFlawInstance(alchemy_rules.UNAGING),
         VirtueFlawInstance(alchemy_rules.GREAT_ELIXIR),
     ]
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -1253,7 +1256,7 @@ def _great_elixir(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _career_saga() -> Saga:
     """Brogo the Dwarf (A&A p. 122) and Julian, a scholar."""
     saga = scholar_tests._saga(scholar_tests._brogo(), scholar_tests._scholar())
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -1281,7 +1284,7 @@ def _seek_a_place(saga: Saga) -> tuple[Command, dict[str, Any]]:
 
 def _gauntlet_saga() -> Saga:
     saga = gauntlet_tests._saga()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -1294,7 +1297,7 @@ def _charter_saga() -> Saga:
     """Freiburg's charter with Duke Berthold, the lord's side at 14 (TME p. 36)."""
     saga, town = polemic_tests._town()
     town_charter.charter_lords(town)[0]["superior_strength"] = 14
-    saga.rule_options.update(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -1326,7 +1329,7 @@ def _draft_covenant_charter(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _tower_saga() -> Saga:
     """The Schattenbach Spire (Hermetic Projects pp. 36-41)."""
     saga = tower_tests.tower_saga()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -1341,7 +1344,7 @@ def _conjure_levels(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _menagerie_saga() -> Saga:
     """A menagerie with a buck and a doe (Hermetic Projects pp. 140-142)."""
     saga = menagerie_tests.menagerie_saga()
-    saga.rule_options = dict(ALLOWED)
+    saga.who_rolls = ALLOWED
     return saga
 
 
@@ -2184,7 +2187,7 @@ def test_a_hedge_casting_with_no_die_asks_none_and_is_unmarked() -> None:
     adept.traditions = ["trad_baal_shem"]
     adept.characteristics = Characteristics(dexterity=2)
     adept.abilities = [Ability("Craft Amulets", xp=ability_xp(4))]
-    saga = Saga(id="s", name="S", characters=[adept], rule_options=dict(ALLOWED))
+    saga = Saga(id="s", name="S", characters=[adept], who_rolls=ALLOWED)
     fields = hedge_cast.fields(saga, adept)
     [rule] = [f for f in fields if f.key == "rule"]
     amulet = next(key for label, key in rule.options if "Minor amulet" in label)
@@ -2417,5 +2420,5 @@ def test_an_edited_petition_is_found_again_when_it_is_saved() -> None:
 
 def test_a_form_with_no_fields_is_an_act_when_the_app_rolls() -> None:
     saga = _lord_saga()
-    saga.rule_options = {}
+    saga.who_rolls = APP_ROLLS
     assert isinstance(_impress(saga)[0], Act)

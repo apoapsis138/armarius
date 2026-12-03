@@ -600,6 +600,10 @@ class SeatSession:
             await asyncio.sleep(CHRONICLE_RETRY)
 
 
+#: Why a seat sends no faces: its dice are the host's to roll.
+SEAT_FACES = "A Remote seat's dice are rolled at the host."
+
+
 class SeatTable:
     """The table as a Remote seat acts at it (at_table.Table): each verb
     asked of the host over the seat's connection, the Chronicle as the
@@ -608,7 +612,11 @@ class SeatTable:
     def __init__(self, seat: SeatSession, held: chronicle.HasEntries) -> None:
         self.seat, self._held = seat, held
 
-    def roll(self, request: chronicle.RollRequest) -> str | None:
+    def roll(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
+        if faces:
+            return SEAT_FACES
         return self.seat.roll(request)
 
     def roll_dice(self, request: chronicle.DiceRequest) -> str | None:

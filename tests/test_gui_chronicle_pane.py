@@ -982,6 +982,26 @@ def test_other_dice_typed_on_the_line_are_a_card_of_their_faces_and_total(
 
 
 @pytest.mark.usefixtures("app")
+def test_under_every_die_entered_a_typed_roll_asks_for_its_die() -> None:
+    pane, saga, _session, book, ran = _pane()
+    saga.who_rolls = "every"
+    before = len(book.entries)
+
+    _send(pane, "/roll +3 for the wall")
+
+    assert len(book.entries) == before
+    (prompt,) = ran
+    assert isinstance(prompt, commands.Form) and prompt.title == "The wall"
+    assert pane.line.toPlainText() == ""
+    prompt.apply({"face": 6, "again_1": None})
+    entry = book.entries[-1]
+    assert entry.body["total"] == 9
+    assert "= 9 (entered by the storyguide)" in pane.lines()[-1]
+    card = pane.card_list()[-1]
+    assert _text(card, "entered") == "(entered by the storyguide)"
+
+
+@pytest.mark.usefixtures("app")
 def test_a_d_percent_is_a_hundred_sided_die_with_no_sum_to_show() -> None:
     pane, _saga, _session, book, _ran = _messages_pane("ana")
 

@@ -32,8 +32,13 @@ from . import chronicle, handout_access, storage, viewing
 from .merge import merge
 from .models import Saga
 
-#: The saga's own fields only the host changes (ADR 0014).
-HOST_ONLY = frozenset({"players"})
+#: The saga's own fields only the host changes (ADR 0014), each with what
+#: a change to it from elsewhere is told.
+_HOST_ONLY_REFUSED = {
+    "players": "Only the host changes the saga's Players.",
+    "who_rolls": "Only the host changes who rolls the dice.",
+}
+HOST_ONLY = frozenset(_HOST_ONLY_REFUSED)
 #: The fields that say which season it is.
 DATE = ("current_season", "current_year")
 
@@ -283,7 +288,7 @@ def fold(
         if key not in _FIELDS:
             raise DeltaRefused(f"The saga has no {key!r}.")
         if key in HOST_ONLY:
-            raise DeltaRefused("Only the host changes the saga's Players.")
+            raise DeltaRefused(_HOST_ONLY_REFUSED[key])
         if _RECORD.match(place) and not _records(theirs.get(key) or []):
             raise DeltaRefused(f"{key!r} is not a list of records.")
     if by:

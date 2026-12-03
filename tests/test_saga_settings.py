@@ -3,6 +3,7 @@ to the saga."""
 
 from __future__ import annotations
 
+from ars_magica_manager import at_table
 from ars_magica_manager.forms import saga_settings as ssf
 from ars_magica_manager.models import Saga
 from ars_magica_manager.rules import options as rule_options
@@ -15,10 +16,26 @@ def _saga(**fields: object) -> Saga:
 
 
 def test_every_optional_rule_has_a_card_under_a_heading():
+    """Every optional rule, and who rolls the dice first under Dice."""
     groups = sss.rule_groups(_saga())
     assert [g.heading for g in groups] == list(rule_options.GROUPS)
     keys = [card.key for group in groups for card in group.cards]
-    assert sorted(keys) == sorted(o.key for o in rule_options.OPTIONS)
+    every = [sss.WHO_ROLLS, *(o.key for o in rule_options.OPTIONS)]
+    assert sorted(keys) == sorted(every)
+    dice = next(g for g in groups if g.heading == rule_options.DICE)
+    assert dice.cards[0].key == sss.WHO_ROLLS
+
+
+def test_who_rolls_the_dice_is_the_host_s_alone():
+    saga = _saga()
+    assert sss.who_rolls_card(saga).usable
+    at_table.use_seat(object())  # type: ignore[arg-type]
+    try:
+        card = sss.who_rolls_card(saga)
+    finally:
+        at_table.use_seat(None)
+    assert not card.usable
+    assert card.refused == "Only the host changes who rolls the dice."
 
 
 def test_a_card_says_less_than_the_inspector():

@@ -740,16 +740,37 @@ def free_roll(
     *,
     by: str,
     rng: random.Random | None = None,
+    entered_by: str = "",
 ) -> Entry:
     """Carry out `request` once at the host and write it to the Chronicle.
     A Blind roll's number goes to the Session's storyguide alone, with a
-    line for the character's player saying only that it was rolled."""
+    line for the character's player saying only that it was rolled. With
+    `entered_by` (who typed the faces `rng` gives), the line says so."""
     problem = why_not_roll(saga, session, request, by)
     if problem:
         raise ValueError(problem)
+    links = {"entered_by": entered_by} if entered_by else {}
     return _carry_out(
-        book, saga, session, request, by=by, rng=rng, player=None, links={}
+        book, saga, session, request, by=by, rng=rng, player=None, links=links
     )
+
+
+def rolled_for(
+    saga: Saga, request: RollRequest, rng: random.Random
+) -> tuple[list[Term], dice.Roll]:
+    """`request`'s terms, and its die rolled once from `rng` on them: the
+    roll a Free roll writes (raises ValueError for terms the sheet can't
+    give)."""
+    terms, extra = sheet_terms(saga, request)
+    result = dice.roll(
+        rng,
+        sum(amount for _label, amount in terms),
+        ease_factor=request.ease_factor,
+        stress=request.stress,
+        botch_dice=request.botch_dice + extra if request.stress else 0,
+        saga=saga,
+    )
+    return terms, result
 
 
 def _carry_out(
@@ -767,15 +788,7 @@ def _carry_out(
     seen by its roller, a Blind one's line told to `player` (None: whoever
     plays the character tonight). `links` join the roll's body (the Roll
     request it answers)."""
-    terms, extra = sheet_terms(saga, request)
-    result = dice.roll(
-        rng or secrets.SystemRandom(),
-        sum(amount for _label, amount in terms),
-        ease_factor=request.ease_factor,
-        stress=request.stress,
-        botch_dice=request.botch_dice + extra if request.stress else 0,
-        saga=saga,
-    )
+    terms, result = rolled_for(saga, request, rng or secrets.SystemRandom())
     body = _body(saga, request, result, terms) | links
     return _write_roll(
         book,
@@ -1761,6 +1774,11 @@ def handout_shared_line(body: dict[str, Any]) -> str:
     return f"{who} shares: {body['title']} (with {names})"
 
 
+#: Who rolls the dice changed while the Session is Under way
+#: (forms.saga_settings): the setting's name, for the Table.
+WHO_ROLLS = "who rolls"
+
+
 # -- Scenes --
 
 SCENE_SET = "scene set"
@@ -1882,7 +1900,8 @@ def _roll_line(body: dict[str, Any]) -> str:
     said = dice_text.dice_line(
         die_of(body), terms_of(body), int(body["total"]), body["ease_factor"]
     )
-    return f"{who}{what}: {said}"
+    entered = f" (entered by {body['entered_by']})" if body.get("entered_by") else ""
+    return f"{who}{what}: {said}{entered}"
 
 
 def _line(entry: Entry, struck: dict[int, str]) -> str:
@@ -1933,7 +1952,8 @@ class NoBody(TypedDict):
 
 
 #: A roll from the sheet or a Free roll (`_body`); `request` names the Roll
-#: request it answers; `terms` were kept from a later version on.
+#: request it answers; `terms` were kept from a later version on;
+#: `entered_by` names who typed its faces, when someone did.
 RollBody = TypedDict(
     "RollBody",
     {
@@ -1952,6 +1972,7 @@ RollBody = TypedDict(
         "character_name": str,
         "terms": NotRequired[list[tuple[str, int]]],
         "request": NotRequired[int],
+        "entered_by": NotRequired[str],
     },
 )
 
@@ -2163,6 +2184,12 @@ class SceneSetBody(TypedDict):
 class SceneEndedBody(TypedDict):
     title: str
     use: NotRequired[str]
+
+
+class WhoRollsBody(TypedDict):
+    """Who rolls the dice, changed mid-Session: the setting's name."""
+
+    setting: str
 
 
 class FightBegunBody(TypedDict):
@@ -2691,6 +2718,16 @@ KINDS: dict[str, Kind] = {
             body=SceneEndedBody,
             account=_no_account,
             untyped="The Scene's title, from the saga.",
+        ),
+        # The host changed who rolls the dice: for the Table, so no one.
+        Kind(
+            WHO_ROLLS,
+            lambda body: f"Who rolls the dice: {body['setting']}.",
+            for_whom=_no_one,
+            held_back=(),
+            body=WhoRollsBody,
+            account=_no_account,
+            untyped="The setting's name, from the app.",
         ),
         # A fight in a Session: the table's (or, a Blind blow, the
         # storyguide's) lines, names as the players know them; the fight's

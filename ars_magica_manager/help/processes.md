@@ -269,7 +269,7 @@ The rules are those of Ars Magica Definitive Edition, Chapter 10: Long-Term Even
 
 **Secondary Insight** (Read a book, Be taught, Study from vis) is for a character with the Virtue. Choose the Book or **Experience in** first, then open it to tick the Arts that gain 1 xp, each shown with its score. That's up to 4 Forms when the season studies a Technique, or up to 2 Techniques when it studies a Form. With none ticked, or after Clear, the lowest-scored are chosen. See [Virtues and Flaws the app applies](help:guide-advancement-virtues).
 
-For activities that roll (Study from vis, Search for an apprentice, Seek an insight, Search for a lacuna), the die is rolled when the season is advanced. With entered dice allowed, you can throw it at the table and type it in then (see [The season's dice](help:advance-season-dice)). A die typed into an older plan is dropped when the saga is opened.
+For activities that roll (Study from vis, Search for an apprentice, Seek an insight, Search for a lacuna), the die is rolled when the season is advanced. With entered dice allowed you can throw it at the table and type it in then, and with every die entered you do (see [The season's dice](help:advance-season-dice)). A die typed into an older plan is dropped when the saga is opened.
 
 **Months lost (0-3)**: each full month lost to distractions cuts the total by a third.
 
@@ -368,7 +368,7 @@ After you choose Advance, the app may ask:
 - With Harvest vis by hand on, which vis sources nobody has harvested this season the covenfolk gather now (see [Vis sources waiting](help:advance-vis-waiting)).
 - For each experiment whose Extraordinary Results need the storyguide's word, what they are (see [Experiment Results](help:advance-experiment-results)). That may be which of two rolls stands, what each side or modified effect is, what a Discovery teaches, what a special result becomes, or whether to take a Discovery the risk can reach.
 - For a magus finishing a recreation of a flawed spell, whether to retire the flawed one (see [Retire Flawed Spells](help:advance-retire-flawed)).
-- With entered dice allowed, "Enter any dice this season?", and the table of the season's rolls (see [The season's dice](help:advance-season-dice)).
+- With entered dice allowed, "Enter any dice this season?", and the table of the season's rolls; with every die entered, the table straight away (see [The season's dice](help:advance-season-dice)).
 - For a magus setting up a new laboratory, whether they'd like to finish it next season (see [A new laboratory](help:advance-new-lab)).
 - For each player covenant on the move, and each of its ships apart from the fleet: move on to the route's next leg, stay, or go somewhere else (see [Whereabouts](help:section-cov-whereabouts)). The answer is logged as a stop in the new season, and a move costs the covenant its Aegis.
 
@@ -410,13 +410,15 @@ Nothing is asked when no source is waiting. A [downtime run](help:downtime-run) 
 ### The season's dice
 <!-- help: advance-season-dice -->
 
-With **Entered dice allowed** on in the saga's settings, Advance Season asks "Enter any dice this season?" before the season is played. It isn't asked at a Remote seat or in a [downtime run](help:downtime-run).
+With **Who rolls the dice** at **Entered dice allowed** in the saga's settings, Advance Season asks "Enter any dice this season?" before the season is played. It isn't asked at a Remote seat or in a [downtime run](help:downtime-run), whose dice the app rolls.
 
 - **Enter dice** opens **The Season's Dice**, a table of every roll the season will make. Each row says whose roll it is and why, such as "Tiberius's aging roll: stress die" or "Terrena's Study from vis: stress die".
 - **The app rolls them** plays the season as ever, every die rolled by the app.
 - **No** leaves the date as it is.
 
 In the table, each row is **Roll for me** or **I'll roll it**. I'll roll it shows a box for the face your d10 shows, and the boxes grow as the rules ask for more dice: a 1 on a stress die rolls again and doubles, and a first 0 asks for its botch dice (DE p. 7; see [Who rolls the dice](help:entered-dice)). **Set all** sets every row at once: **Roll for me, every row** or **I'll roll every one**. **Row by row** goes by each row's own choice.
+
+With **Every die entered**, the question is skipped and the table opens straight away, every row fixed on I'll roll it. To finish quickly, tick **Let the app roll the rest this time**: every die left blank is rolled by the app, this season only, and its Diary line ends "(rolled by the app)".
 
 Some rolls only come from others. A Crisis follows an aging roll of 13, or of 22 or more (DE p. 392), and a lab botch's Warping may bring Wizard's Twilight (DE p. 228). These come as a further table, **More Dice This Season**, after **Continue**, until no rolls are left. The season is then played once, with every face you gave. A roll that only a later question brings, such as one asked about an experiment's results, is rolled by the app.
 
