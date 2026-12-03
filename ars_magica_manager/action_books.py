@@ -124,7 +124,6 @@ NO_BOOK: frozenset[str] = frozenset(
         "guest_stay",
         "trait_roll",
         "sheet_roll",
-        "share_spell",
         "boost_spell",
         "give_silver",
         "certamen_duel",

@@ -6,6 +6,7 @@ its dialogs (gui_steps.answering)."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 
@@ -16,14 +17,16 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import catalog, deeds, storage
+from ars_magica_manager import catalog, deeds, seat, storage
 from ars_magica_manager.forms import ability as ability_forms
+from ars_magica_manager.forms import cast_ritual as cast_ritual_forms
+from ars_magica_manager.forms import cast_spell as cast_spell_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
-from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog
+from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Saga, VirtueFlawInstance
+from ars_magica_manager.models import KnownSpell, Saga, Spell, VirtueFlawInstance
 from ars_magica_manager.rules import vf_change as vc
 
 
@@ -226,6 +229,114 @@ def test_editing_the_arts_and_a_known_spells_mastery(app: object):
         answering(window, {"mastery_score": "3"})
         spells["Edit"].click()
         assert _saved(saga_id).spells_known[index].mastery_score == 3
+
+
+def _knows_a_spell_and_a_ritual(saga: Saga) -> None:
+    saga.spells += [
+        Spell("bolt", "Pilum of Fire", "Creo", "Ignem", level=20),
+        Spell("wall", "The Stone Wall", "Creo", "Terram", level=30, ritual=True),
+        Spell("flame", "Lamp Without Flame", "Creo", "Ignem", level=10),
+        Spell("ward", "Ward of Stones", "Rego", "Terram", level=20, ritual=True),
+    ]
+    saga.characters[0].spells_known = [
+        KnownSpell(spell) for spell in ("bolt", "wall", "flame", "ward")
+    ]
+
+
+def _head(section: Any) -> Any:
+    """The layout of `section`'s heading: its title's line, then the rest."""
+    return section.layout().itemAt(0).layout()
+
+
+def _row_of(section: Any, button: QPushButton) -> int:
+    """Which line of `section`'s heading `button` sits on (0: the title's)."""
+    head = _head(section)
+    lines = [head.itemAt(i).layout() for i in range(head.count())]
+    return next(n for n, line in enumerate(lines) if line and line.indexOf(button) >= 0)
+
+
+def test_known_spells_casts_sit_side_by_side_on_their_own_row(app: object):
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page(window)
+    page.open_chapter("Hermetic Magic")
+    spells = section_buttons(page, "Known Spells")
+    assert "Share Spell" not in spells
+    section = spells["Add"].parentWidget()
+    assert {_row_of(section, spells[w]) for w in ("Add", "Edit", "Delete")} == {0}
+    cast, ritual = spells["Cast a Spell"], spells["Cast a Ritual"]
+    row = _row_of(section, cast)
+    assert row > 0 and _row_of(section, ritual) == row
+    line = _head(section).itemAt(row).layout()
+    assert line.indexOf(cast) < line.indexOf(ritual)
+
+
+def test_a_placer_splits_off_the_own_row_buttons_and_keeps_all_in_buttons(
+    app: object,
+):
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    _page(window)
+    placer = window._placer()
+    beside, own = placer.split("Known Spells")
+    assert words(own) == ["Cast a Spell", "Cast a Ritual"]
+    assert not set(words(beside)) & set(words(own))
+    assert sorted(words(placer.buttons("Known Spells"))) == sorted(
+        words(beside) + words(own)
+    )
+
+
+def words(buttons: list[QPushButton]) -> list[str]:
+    return [button.text().strip() for button in buttons]
+
+
+def _choose_known(page: CharacterSheet, index: int) -> None:
+    """Choose the Known Spells row of known spell `index`."""
+    model = page.spell_view.model()
+    for row in range(model.rowCount()):
+        if model.index(row, 0).data(Qt.ItemDataRole.UserRole) == index:
+            page.spell_view.selectRow(row)
+            return
+    raise AssertionError(f"No row for known spell {index}")
+
+
+def _opened_on(window: MainWindow, button: QPushButton, key: str) -> str:
+    """The spell the form `button` opens starts on (the form then closed)."""
+    asked = answering(window, None)
+    button.click()
+    dialog = asked[0]
+    assert isinstance(dialog, FieldsDialog)
+    return dialog.inputs[key].currentData()  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_each_cast_button_opens_on_the_chosen_spell_of_its_kind(app: object):
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page(window)
+    page.open_chapter("Hermetic Magic")
+    magus = page.character
+    ritual_key = cast_ritual_forms.spell_key(magus)
+    spell_key = cast_spell_forms.spell_key(magus)
+
+    def opened(index: int, words: str, key: str) -> str:
+        page = _page(window)
+        page.open_chapter("Hermetic Magic")
+        _choose_known(page, index)
+        return _opened_on(window, section_buttons(page, "Known Spells")[words], key)
+
+    assert opened(3, "Cast a Ritual", ritual_key) == "ward"
+    assert opened(2, "Cast a Spell", spell_key) == "flame"
+    # Not of its kind: each starts on its first.
+    assert opened(3, "Cast a Spell", spell_key) == "bolt"
+    assert opened(2, "Cast a Ritual", ritual_key) == "wall"
+
+
+def test_a_read_only_seat_sees_no_cast_buttons(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page(window)
+    page.open_chapter("Hermetic Magic")
+    words = {b.text().strip() for b in page.findChildren(QPushButton)}
+    assert not words & {"Cast a Spell", "Cast a Ritual"}
 
 
 def test_adding_a_research_goal_and_an_item_of_personal_gear(app: object):

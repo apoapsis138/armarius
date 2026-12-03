@@ -49,9 +49,8 @@ ORDER: tuple[str, ...] = (
     "use_charge",
     "use_effect",
     "perform_ritual",
-    "cast_ritual",
     "cast_spell",
-    "share_spell",
+    "cast_ritual",
     "boost_spell",
     "give",
     "give_silver",
@@ -338,6 +337,10 @@ NOT_ON_PAGES: frozenset[str] = frozenset(
 #: Where a page sets each action out itself.
 PLACES: Mapping[str, tuple[tuple[NodeKind, str], ...]] = MappingProxyType(
     {key: e.places for key, e in REGISTRY.items() if e.places is not None}
+)
+#: The actions a page sets out on a row of their own under a section's title.
+OWN_ROW: frozenset[str] = frozenset(
+    key for key, entry in REGISTRY.items() if entry.own_row
 )
 #: Each action's first step, for those the core runs.
 STEPS: Mapping[str, Callable[[Page], Command]] = MappingProxyType(

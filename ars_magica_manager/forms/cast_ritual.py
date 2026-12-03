@@ -58,6 +58,7 @@ from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible, ritual_vis
 from . import travel
 from .page import Page
+from .spell_start import chosen_known_spell, start_spell
 
 TITLE = ritual_posts.RITUAL_ROLL
 #: Cast a Ritual's own help page.
@@ -178,18 +179,22 @@ def _named(spell: Spell) -> str:
     return f"{escape(spell.name)} ({escape(spl.shorthand(spell))})"
 
 
-def _spell_fields(saga: Saga, who: list[Character], fills: Any) -> list[DialogField]:
-    """Each caster's Ritual and Casting Tablet choices, shown for them."""
+def _spell_fields(
+    saga: Saga, who: list[Character], fills: Any, spell_id: str | None
+) -> list[DialogField]:
+    """Each caster's Ritual and Casting Tablet choices, shown for them; the
+    first caster's Ritual starts on `spell_id` when they know it."""
     spell_fields: list[DialogField] = []
     for magus in who:
         known = rituals.rituals_known(saga, magus)
         tablets = rituals.ritual_tablets(saga, magus)
+        start = start_spell(known, spell_id if magus is who[0] else None)
         spell_fields += [
             DialogField(
                 spell_key(magus),
                 "Ritual",
                 "select",
-                known[0][1].id if known else None,
+                start.id if start else None,
                 options=[(_named(s), s.id) for _k, s in known],
                 hint="A Ritual they know.",
                 show_if=lambda values, magus_id=magus.id: (
@@ -304,10 +309,15 @@ def _cast_from(saga: Saga, magus: Character) -> str:
 
 
 def fields(
-    saga: Saga, caster: Character, *, vis_from: str = vis.CHARACTER
+    saga: Saga,
+    caster: Character,
+    *,
+    vis_from: str = vis.CHARACTER,
+    spell_id: str | None = None,
 ) -> list[DialogField]:
-    """The form, starting on `caster`, their first Ritual and `vis_from`.
-    At a Session only `caster` casts: the roll is theirs in the Chronicle."""
+    """The form, starting on `caster`, `spell_id` (their first Ritual
+    unless they know it as one) and `vis_from`. At a Session only `caster`
+    casts: the roll is theirs in the Chronicle."""
     who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
     places = vis_places(saga, *who)
     vis_from = _spendable(saga, caster, vis_from)
@@ -338,10 +348,10 @@ def fields(
     def known_shown(values: dict[str, Any]) -> bool:
         return not _from_tablet(values)
 
-    first = rituals.rituals_known(saga, caster)
+    spell = start_spell(rituals.rituals_known(saga, caster), spell_id)
     form_vis, technique_vis = (
-        _split(caster, first[0][1], dict(vis.pool_of(saga, caster, vis_from)))
-        if first
+        _split(caster, spell, dict(vis.pool_of(saga, caster, vis_from)))
+        if spell is not None
         else (0, 0)
     )
     return [
@@ -361,7 +371,7 @@ def fields(
             options=list(CAST_FROM),
             fills=fills,
         ),
-        *_spell_fields(saga, who, fills),
+        *_spell_fields(saga, who, fills, spell_id),
         DialogField("aura", "Aura", "int", aura, hint="The covenant's, to start."),
         DialogField(
             "aura_realm",
@@ -795,11 +805,17 @@ def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:
     )
 
 
-def cast_form(saga: Saga, caster: Character, *, vis_from: str = vis.CHARACTER) -> Form:
+def cast_form(
+    saga: Saga,
+    caster: Character,
+    *,
+    vis_from: str = vis.CHARACTER,
+    spell_id: str | None = None,
+) -> Form:
     return table_rolls.form(
         Form(
             TITLE,
-            lambda: fields(saga, caster, vis_from=vis_from),
+            lambda: fields(saga, caster, vis_from=vis_from, spell_id=spell_id),
             lambda values: (
                 _cast_entered(saga, values)
                 if entering.chosen(values)
@@ -816,11 +832,11 @@ def cast_form(saga: Saga, caster: Character, *, vis_from: str = vis.CHARACTER) -
 
 
 def step(page: Page) -> Command:
-    """More's step: the character on show casts, or the laboratory's
-    owner from its vis."""
+    """More's step: the character on show casts, starting on the Ritual
+    chosen in their Known Spells, or the laboratory's owner from its vis."""
     saga = page.saga
     if page.character is not None:
-        return cast_form(saga, page.character)
+        return cast_form(saga, page.character, spell_id=chosen_known_spell(page))
     lab = page.laboratory
     owner = saga.character(lab.owner_id) if lab is not None else None
     if owner is None:

@@ -302,42 +302,17 @@ def test_improving_income_confirms_before_it_changes():
     assert source.note
 
 
-def test_sharing_an_invented_spell():
+def test_an_invented_spell_is_shared_from_its_edit_not_from_more():
+    # Edit's Shared tick shares it (test_share_spell); More has no entry.
     saga = _sample_saga_with_covenant()
     magus = saga.characters[0]
     spell = Spell(id="own1", name="My Flame", technique="Creo", form="Ignem", level=5)
     magus.invented_spells.append(spell)
     magus.spells_known.append(KnownSpell(spell_id="own1"))
     page = _page(saga, NodeKind.CHARACTER, character_id="char1")
-    assert "Share Spell" in _labels(menu_forms.more_items(page))
-    confirm = menu_forms.command(page, "share_spell")
-    assert isinstance(confirm, commands.Confirm)
-    assert confirm.yes_label == "Share"
-    confirm.apply()
-    assert spell in saga.spells
-    assert spell not in magus.invented_spells
-
-
-def test_sharing_the_known_spell_on_its_row_asks_about_that_one_straight_away():
-    saga = _sample_saga_with_covenant()
-    magus = saga.characters[0]
-    for number in (1, 2):
-        spell = Spell(
-            id=f"own{number}",
-            name=f"Flame {number}",
-            technique="Creo",
-            form="Ignem",
-            level=5,
-        )
-        magus.invented_spells.append(spell)
-        magus.spells_known.append(KnownSpell(spell_id=spell.id))
-    page = _page(saga, NodeKind.CHARACTER, character_id="char1")
-    assert isinstance(menu_forms.command(page, "share_spell"), commands.Choose)
-    row = [known.spell_id for known in magus.spells_known].index("own2")
-    on_row = replace(page, section="section-known-spells", row=row)
-    confirm = menu_forms.command(on_row, "share_spell")
-    assert isinstance(confirm, commands.Confirm)
-    assert "Flame 2" in confirm.question
+    assert "Share Spell" not in _labels(menu_forms.more_items(page))
+    placed = menu_forms.placed(page, "Known Spells")
+    assert "share_spell" not in [item.action for item in placed]
 
 
 def test_performing_a_ritual_on_the_chosen_text_skips_the_choice():

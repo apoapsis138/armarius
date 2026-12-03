@@ -673,13 +673,6 @@ def set_known_level(
     return replace(known, spell_id=version.id)
 
 
-def shareable_spells(magus: Character) -> list[Spell]:
-    """The magus's invented spells that can be made available to the saga: those he
-    knows, so not a design still being invented."""
-    known = {k.spell_id for k in magus.spells_known}
-    return [spell for spell in magus.invented_spells if spell.id in known]
-
-
 def shared_spells(saga: Saga, magus: Character) -> list[Spell]:
     """The saga's spells `magus` invented and shared (share_invented_spell
     names the inventor as the source)."""

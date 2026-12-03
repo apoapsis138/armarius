@@ -737,7 +737,8 @@ character or roll for their wounds now.
 or holds a Ritual's Casting Tablet, and on their laboratory's A Season's
 Work. The magus casts it now, and the season stays free.
 
-Choose the **Caster** and the **Ritual**. A General Ritual, such as the
+Choose the **Caster** and the **Ritual**: from Known Spells it starts on
+the Ritual chosen there, if any. A General Ritual, such as the
 Aegis of the Hearth, is cast at the level the magus knows it at: set it on
 Known Spells with Edit first. The **Aura** is the covenant's, to start with. Untick
 **Cast calmly** when the casting is under stress. Choose where the **Vis
@@ -800,7 +801,8 @@ spell now, at the table or between Sessions, outside a fight. A spell cast in
 a fight is cast from [Next Blow](help:fights) or its action card instead.
 
 Choose the **Caster** and how to **Cast**: **Formulaic** casts one of their Known
-Spells (Rituals are cast with [Cast a Ritual](help:cast-ritual)), and
+Spells, starting on the one chosen there if it isn't a Ritual (Rituals
+are cast with [Cast a Ritual](help:cast-ritual)), and
 **Spontaneous** casts what the caster says, by its **Technique**, **Form**
 and **Level**. Untick **Fatiguing** for a spontaneous spell cast without
 spending Fatigue. The **Aura** and its realm are those of the Scene playing,
@@ -3072,9 +3074,14 @@ whole saga. A spell the magus invented, or one of the saga's own, also
 has its **Effects** there, what it does to whoever it lands on (see
 [Spell effects](help:spell-effects)). The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
-Once shared, a spell stays shared. **Cast a Spell** casts one of them, or
-a spontaneous spell, now (see [Cast a Spell](help:cast-spell)). While the
-magus knows a Ritual spell, **Cast a Ritual** is here too (see
+Once shared, a spell stays shared.
+
+**Cast a Spell**, which casts one of them or a spontaneous spell now, and,
+while the magus knows a Ritual or holds a Ritual's Casting Tablet, **Cast
+a Ritual** sit side by side on a row of their own under Add, Edit and
+Delete. Each opens on the spell chosen in the list when it's the kind it
+casts, a Ritual for Cast a Ritual and any other for Cast a Spell, and on
+the first otherwise (see [Cast a Spell](help:cast-spell) and
 [Cast a Ritual](help:cast-ritual)).
 
 A General spell is known at the level of the version learnt: any level,

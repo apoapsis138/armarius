@@ -357,6 +357,7 @@ def section(
     *widgets: QWidget,
     edits: dict[str, Callable[[], None]] | None = None,
     buttons: Sequence[QWidget] = (),
+    own_row: Sequence[QWidget] = (),
     emblem: QWidget | None = None,
     part: str = "",
 ) -> Section:
@@ -365,16 +366,18 @@ def section(
     does) and `buttons` sit beside the title, and their steps open as
     windows over the page. Past SIDE_BUTTONS of them, the
     rest go on a row of their own under the title, so a narrow window
-    never scrolls sideways. `emblem` (a season's medallion) goes before
-    the title, and the buttons then stay level with the title's words."""
+    never scrolls sideways; `own_row` goes on a row of its own after
+    those, whatever room is left. `emblem` (a season's medallion) goes
+    before the title, and the buttons then stay level with the title's
+    words."""
     box = Section()
     column = box.column
     if seat.read_only(part):
-        edits, buttons = None, ()
+        edits, buttons, own_row = None, (), ()
     controls = [
         edit_button(words, p, on_click) for words, on_click in (edits or {}).items()
     ] + list(buttons)
-    if controls:
+    if controls or own_row:
         # The buttons sit on the title's own line, above its rule, so they
         # read as the section's and not the one above.
         # Count only the buttons on offer (verb_buttons hides those with
@@ -388,7 +391,7 @@ def section(
             )
         ]
         rows = _button_rows(controls, set(map(id, shown)))
-        beside, under = rows[0], rows[1:]
+        beside, under = rows[0], rows[1:] + ([list(own_row)] if own_row else [])
         head = QVBoxLayout()
         head.setSpacing(XS)
         row = QHBoxLayout()

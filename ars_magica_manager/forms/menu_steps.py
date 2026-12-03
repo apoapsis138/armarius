@@ -33,7 +33,6 @@ from .. import (
 from .. import economics as eco
 from .. import inhabitants as inh
 from .. import lab_texts as lt
-from .. import spells as spl
 from ..actions import (
     NodeKind,
 )
@@ -69,7 +68,6 @@ from ..models import (
     Neighbour,
     Saga,
     Session,
-    Spell,
     Tribunal,
 )
 from ..models.definitions import ROLL_CHARACTERISTICS
@@ -551,44 +549,6 @@ def research_bonuses(saga: Saga, covenant: Covenant) -> Command:
 
 
 # ------------------------------------------------------------- the character
-
-
-def share_spell(saga: Saga, character: Character, row: int | None = None) -> Command:
-    """Make one of the magus's invented spells available to the saga: it
-    moves to the saga's Spells, and they still know it. On a Known Spells
-    row (`row`) that is one of his own, that one is asked about."""
-    shareable = spl.shareable_spells(character)
-    if not shareable:
-        return Refuse("Share Spell", "No invented spells to share.")
-
-    def confirm(spell: Spell) -> Confirm:
-        return Confirm(
-            f"Make {escape(spell.name)} available to the whole saga? It "
-            f"moves to the saga's Spells, where anyone can learn it or "
-            f"write it up; {escape(character.name)} still knows it.",
-            lambda: spl.share_invented_spell(saga, character, spell),
-            yes_label="Share",
-        )
-
-    if row is not None and row < len(character.spells_known):
-        spell_id = character.spells_known[row].spell_id
-        own = next((s for s in shareable if s.id == spell_id), None)
-        if own is not None:
-            return confirm(own)
-    return _one_of(
-        "Share which invented spell?",
-        shareable,
-        lambda s: f"{escape(s.name)} ({spl.shorthand(s)})",
-        confirm,
-        picker="share_invented_spell",
-    )
-
-
-def share_command(page: Page) -> Command:
-    if page.character is None:
-        return Refuse("More", "That isn't available here.")
-    row = page.row if page.section == "section-known-spells" else None
-    return share_spell(page.saga, page.character, row)
 
 
 #: A traditions form's check for a tradition is keyed by this and its id.
