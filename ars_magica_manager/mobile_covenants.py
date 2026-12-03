@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from . import diaries, places, storage
+from . import aegis, diaries, places, storage
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -29,7 +29,6 @@ from .models import (
     SEASONS,
     Character,
     Covenant,
-    CovenantDiaryEntry,
     CovenantStop,
     Neighbour,
     Possession,
@@ -50,7 +49,6 @@ DETACH_TITLE = "Detach"
 REJOIN_TITLE = "Rejoin"
 ASK_TITLE = "Where Next?"
 HELP_ID = WHEREABOUTS_SECTION
-DEFENCE = "Defence & Magic"
 #: The legs a Plan Route form has beyond those planned.
 SPARE_LEGS = 3
 MOST_FEW_LEGS = 6
@@ -215,25 +213,6 @@ def grid(saga: Saga, covenant: Covenant) -> Grid:
 # -- the Aegis --
 
 
-def _aegis_lost(covenant: Covenant, year: int, season: str, why: str) -> list[str]:
-    """Drop its Aegis to nothing, saying so in the Diary; nothing to say
-    without one."""
-    level = covenant.aegis_of_the_hearth
-    if not level:
-        return []
-    covenant.aegis_of_the_hearth = 0
-    covenant.aegis_penetration = 0
-    covenant.aegis_cast_year, covenant.aegis_cast_season = None, ""
-    covenant.aegis_participant_ids = []
-    text = f"Its Aegis of the Hearth, level {level}, is gone: {why}"
-    covenant.diary.append(
-        CovenantDiaryEntry(
-            year, season, "The Aegis of the Hearth", text, category=DEFENCE
-        )
-    )
-    return notes(f"{escape(covenant.name)}: {escape(text)}")
-
-
 def aegis_refused(saga: Saga, covenant: Covenant) -> str:
     """Why a ship covenant can't hold an Aegis where it is now; "" where
     it can. It holds one only docked at a Port all season: moving on drops
@@ -269,7 +248,7 @@ def _log_stop(saga: Saga, covenant: Covenant, stop: CovenantStop) -> list[str]:
     places.sync(saga)
     if _at(saga, covenant) == before:
         return []
-    return _aegis_lost(
+    return aegis.lost(
         covenant,
         stop.year,
         stop.season,
@@ -774,7 +753,7 @@ def _log_covenant(saga: Saga, entry: Asked, what: str, where: str | None) -> lis
             CovenantStop(year, season, previous.place_id, previous.level),
         )
     refused = aegis_refused(saga, covenant)
-    return _aegis_lost(covenant, year, season, refused) if refused else []
+    return aegis.lost(covenant, year, season, refused) if refused else []
 
 
 def _log_ship(saga: Saga, ship: Ship, what: str, where: str | None) -> None:
@@ -814,7 +793,7 @@ def _planned_arrival(saga: Saga, covenant: Covenant) -> list[str]:
     )
     if before == (stop.place_id, stop.level):
         return []
-    return _aegis_lost(
+    return aegis.lost(
         covenant,
         year,
         season,

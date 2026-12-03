@@ -373,6 +373,8 @@ After you choose Advance, the app may ask:
 
 Cancelling any of these leaves the date and the saga as they were.
 
+Once the date moves on, the message under it also tells what came due. A cast Aegis of the Hearth lasts a Year: advancing into the season before it ends says it lapses next season, and advancing into the season it was cast, a year on, drops it to 0 (see [The top of the sheet](help:section-cov-info)).
+
 ### Run Downtime
 <!-- help: downtime-run -->
 
@@ -387,6 +389,7 @@ It's only on the host's own copy. A storyguide at a Remote seat advances season 
 - Any question Advance Season would ask (see [Questions along the way](help:advance-season-questions)) stops the run at its season for your answer. The run goes on after it.
 - Each Winter's World Turns review is the exception. It's rolled in its year and kept, and every one is asked at the end, oldest first, each dated its own Winter.
 - So are the [vis sources waiting](help:advance-vis-waiting) with Harvest vis by hand on: the covenfolk gather every one, with its usual yield.
+- The run's end lists each Aegis of the Hearth that lapsed or lapses next season, with the season it was told.
 - A player character whose plans have run out stops the run with their Plan Season form. The run goes on once it's saved.
 - Anyone else with nothing planned takes the saga's default, and the end says who.
 - The end also says, for each player character, what changed over the whole run.

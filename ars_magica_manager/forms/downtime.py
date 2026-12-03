@@ -62,6 +62,8 @@ class Run:
     kept: dict[str, dict[str, Any]]
     played: int = 0
     defaulted: list[str] = field(default_factory=list)
+    #: What each season said of an Aegis lapsing or lost (markup), dated.
+    aegis: list[str] = field(default_factory=list)
     #: Whether the run took a backup first, so its end keeps the copy
     #: after it: Undo Last Season undoes the whole run.
     backed_up: bool = False
@@ -255,6 +257,10 @@ def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
 
 def _played(played: advance.Played, run: Run) -> Any:
     run.played += 1
+    saga = run.saga
+    run.aegis += (
+        f"{saga.current_season} {saga.current_year}: {line}" for line in played.aegis
+    )
     # Keep each season played before the next is asked.
     following = _season(run)
     return Then(following) if _is_step(following) else following
@@ -301,4 +307,4 @@ def _summary(run: Run) -> list[str]:
             + ", ".join(run.defaulted)
             + "."
         )
-    return notes(*(escape(line) for line in lines))
+    return notes(*(escape(line) for line in lines), *run.aegis)
