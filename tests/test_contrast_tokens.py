@@ -52,7 +52,7 @@ def app() -> QApplication:
 def test_every_contrast_token_stands_out_in_every_theme() -> None:
     failing = []
     for theme in liveries.THEMES:
-        for p in (theme.palette, theme.drafting):
+        for p in theme.palettes:
             paper = worst_ground(theme.look.paper(p), p.dark)
             for ink, ground, bar in PAIRS:
                 under = paper if ground == PAPER else p[ground]
@@ -69,7 +69,7 @@ def test_disabled_ink_is_faint_but_legible_and_below_the_label_in_every_theme() 
     enabled one's label."""
     failing = []
     for theme in liveries.THEMES:
-        for p in (theme.palette, theme.drafting):
+        for p in theme.palettes:
             worst = worst_ground(theme.look.paper(p), p.dark)
             plain = pal.contrast(p["disabled"], p["background"])
             for name, ground in (
@@ -104,7 +104,7 @@ def test_a_chosen_chip_and_a_status_pill_read_in_every_theme() -> None:
     pill's words on its soft tint, read at 4.5:1."""
     failing = []
     for theme in liveries.THEMES:
-        for p in (theme.palette, theme.drafting):
+        for p in theme.palettes:
             chosen = pal.contrast(p["background"], heading_ink(p))
             if chosen < pal.READABLE:
                 failing.append(f"{p.name}: chosen chip {chosen:.2f}")
@@ -123,7 +123,7 @@ def test_every_palette_has_the_contrast_tokens() -> None:
         *(f"on-{fill}" for fill in pal.SEASON_FILLS),
     }
     for theme in liveries.THEMES:
-        for p in (theme.palette, theme.drafting):
+        for p in theme.palettes:
             assert tokens <= set(p.colours), (p.name, tokens - set(p.colours))
 
 
@@ -142,13 +142,12 @@ def _band(image: QImage, angle: float) -> int:
 
 
 @pytest.mark.usefixtures("app")
-@pytest.mark.parametrize("theme", ["Scriptorum", "Scriptorum Dark"])
-def test_a_dials_fill_stands_apart_from_its_track_by_width(theme: str) -> None:
+@pytest.mark.parametrize(
+    "p", [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK], ids=["light", "dark"]
+)
+def test_a_dials_fill_stands_apart_from_its_track_by_width(p: pal.Palette) -> None:
     """The empty track and the gauge's own colour sit near one lightness
     on a light page, so the fill is a band and the track a thin line."""
-    named = liveries.named(theme)
-    assert named is not None
-    p = named.palette
     dial = Dial(cs.Dial(1, 5, 10, 10), "Warping", p["text-warning"], p)
     dial.shown = 0.5
     image = QImage(dial.size(), QImage.Format.Format_ARGB32)

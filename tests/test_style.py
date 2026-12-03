@@ -37,6 +37,23 @@ def test_each_drafting_palette_has_every_colour():
     assert set(pal.SCRIPTORUM.colours) == set(pal.SCRIPTORUM_DARK.colours)
 
 
+def test_every_theme_has_a_light_and_a_dark_palette_in_the_core():
+    """The pairing printing reads, as the desktop does: one Scriptorum with
+    both brightnesses, then each House, each palette and its drafting twin
+    found under the theme's name."""
+    from ars_magica_manager.style import palettes as pal
+
+    assert list(pal.LIGHT_AND_DARK) == ["Scriptorum", *(h.name for h in pal.HOUSES)]
+    assert pal.LIGHT_AND_DARK["Scriptorum"] == (pal.SCRIPTORUM, pal.SCRIPTORUM_DARK)
+    assert pal.in_brightness("Scriptorum", dark=True) is pal.SCRIPTORUM_DARK
+    assert pal.in_brightness("Scriptorum", dark=False) is pal.SCRIPTORUM
+    for theme, pair in pal.LIGHT_AND_DARK.items():
+        for p in pair:
+            assert pal.theme_of(p) == theme
+            assert pal.theme_of(pal.for_mode(p, True)) == theme
+    assert pal.theme_of(pal.DRAFTING_DARK) == "Scriptorum"
+
+
 def test_every_page_piece_paints():
     pytest.importorskip("PySide6")
     from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget

@@ -90,6 +90,17 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.sheets import covenant as cvs
+from ars_magica_manager.style.palettes import (
+    BJORNAER_DARK,
+    BONISAGUS,
+    BONISAGUS_DARK,
+    EX_MISCELLANEA_DARK,
+    GUERNICUS_DARK,
+    JERBITON_DARK,
+    MERCERE_DARK,
+    TREMERE,
+    theme_of,
+)
 
 
 @pytest.fixture(scope="module")
@@ -202,7 +213,7 @@ def test_choosing_a_theme_redraws_the_sheet_in_its_palette(app):
     saga = _sample_saga_with_covenant()
     window.load(saga)
     window.show_character(saga.characters[0].id)
-    window.choose_theme(PALETTES[1].name)
+    window.choose_theme(PALETTES[0].name, dark=True)
     assert window.palette_ is PALETTES[1]
     assert window.character_id == saga.characters[0].id
     assert window.sheet_area.findChild(CharacterSheet) is not None
@@ -210,7 +221,7 @@ def test_choosing_a_theme_redraws_the_sheet_in_its_palette(app):
 
 def test_the_desktop_opens_in_the_theme_chosen_last(app):
     assert MainWindow(saga_ids=[]).palette_ is PALETTES[0]
-    MainWindow(saga_ids=[]).choose_theme(PALETTES[1].name)
+    MainWindow(saga_ids=[]).choose_theme(PALETTES[0].name, dark=True)
     reopened = MainWindow(saga_ids=[])
     assert reopened.palette_ is PALETTES[1]
     body = reopened.stack.widget(0)
@@ -224,6 +235,59 @@ def test_a_theme_no_longer_offered_opens_in_scriptorum(app):
     assert MainWindow(saga_ids=[]).palette_ is PALETTES[0]
 
 
+def test_a_fresh_install_opens_in_light_scriptorum(app):
+    window = MainWindow(saga_ids=[])
+    assert window.theme.name == "Scriptorum" and not window.dark
+    assert window.palette_ is SCRIPTORUM
+
+
+@pytest.mark.parametrize(
+    ("saved", "theme", "drawn"),
+    [
+        ("Scriptorum Dark", "Scriptorum", PALETTES[1]),
+        ("Tremere", "Tremere", TREMERE),
+        ("Bonisagus", "Bonisagus", BONISAGUS),
+    ],
+)
+def test_a_theme_saved_before_light_and_dark_opens_exactly_as_it_was(
+    app, saved, theme, drawn
+):
+    """From before the switch, the saved theme alone: an old Scriptorum
+    Dark is Scriptorum, dark; a House opens in its own palette, in that
+    palette's brightness (Tremere's dark, Bonisagus's light)."""
+    settings.update_settings(desktop_theme=saved)
+    window = MainWindow(saga_ids=[])
+    assert window.theme.name == theme and window.dark == drawn.dark
+    assert window.palette_ is drawn
+    # Saved again as the theme and the switch on the next choice.
+    window.choose_theme(theme, not drawn.dark)
+    kept = settings.load_settings()
+    assert kept["desktop_theme"] == theme and kept["desktop_dark"] is not drawn.dark
+
+
+def test_the_switch_saved_wins_over_the_themes_own_brightness(app):
+    settings.update_settings(desktop_theme="Scriptorum Dark", desktop_dark=False)
+    assert MainWindow(saga_ids=[]).palette_ is SCRIPTORUM
+
+
+@pytest.mark.parametrize(
+    "drawn",
+    [
+        BONISAGUS_DARK,
+        GUERNICUS_DARK,
+        MERCERE_DARK,
+        BJORNAER_DARK,
+        EX_MISCELLANEA_DARK,
+        JERBITON_DARK,
+    ],
+)
+def test_a_light_house_with_the_switch_on_dark_opens_in_its_dark_half(app, drawn):
+    theme = theme_of(drawn)
+    settings.update_settings(desktop_theme=theme, desktop_dark=True)
+    window = MainWindow(saga_ids=[])
+    assert window.theme.name == theme and window.palette_ is drawn
+
+
 def test_the_pages_lie_on_paper_and_their_cards_cast_shadows(app):
     window = MainWindow(saga_ids=[])
     window.load(_sample_saga_with_covenant())
@@ -231,7 +295,7 @@ def test_the_pages_lie_on_paper_and_their_cards_cast_shadows(app):
     assert isinstance(body, Paper) and body.p is PALETTES[0]
     card = window.findChildren(ClickableCard)[0]
     assert isinstance(card.graphicsEffect(), QGraphicsDropShadowEffect)
-    window.choose_theme(PALETTES[1].name)
+    window.choose_theme(PALETTES[0].name, dark=True)
     assert body.p is PALETTES[1]
 
 
@@ -252,7 +316,7 @@ def test_the_pages_are_set_with_printers_ornaments(app):
     assert len(sheet.findChildren(Tailpiece)) >= len(sheet.chapters()) - 1
     window.resize(1400, 900)
     window.grab()  # the ornaments and the cards' corner flourishes paint
-    window.choose_theme(PALETTES[1].name)
+    window.choose_theme(PALETTES[0].name, dark=True)
     assert headpiece.p is PALETTES[1]
 
 

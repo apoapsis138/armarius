@@ -199,10 +199,9 @@ from .style.pieces import data_font
 from .style.tokens import DATA
 from .themes import (
     Palette,
-    Theme,
     liveries,
     remember_theme,
-    saved_theme,
+    saved_choice,
     style_sheet,
 )
 from .title import TitleScreen
@@ -483,10 +482,12 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(app_icon())
         # The window draws its own title bar (frame.py).
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
-        #: The theme the desktop is drawn in (liveries.THEMES).
-        self.theme: Theme = saved_theme()
+        #: The theme the desktop is drawn in (liveries.THEMES), and whether
+        #: in its dark palette: one switch for every theme (not a record's
+        #: mode).
+        self.theme, self.dark = saved_choice()
         #: The palette the window is drawn in now.
-        self._applied = self.theme.palette
+        self._applied = self.theme.palette_for(self.dark)
         #: The Settings window, once opened.
         self._settings: SettingsWindow | None = None
         #: The App update notice (or a Joined game's Version mismatch) the
@@ -751,9 +752,9 @@ class MainWindow(QMainWindow):
 
     @property
     def palette_(self) -> Palette:
-        """The theme, in the mode of the record on show: drafting vellum
-        while it is In Creation (liveries.for_mode)."""
-        return liveries.for_mode(self.theme, self._drafting())
+        """The theme, light or dark, in the mode of the record on show:
+        drafting vellum while it is In Creation (Theme.palette_for)."""
+        return self.theme.palette_for(self.dark, self._drafting())
 
     def _drafting(self) -> bool:
         """Whether the page on show is a record In Creation, or its
@@ -2236,6 +2237,7 @@ class MainWindow(QMainWindow):
                 where,
                 character=isinstance(record, Character),
                 asks_copy=print_forms.offers_copy(self.saga),
+                dark=lambda: self.dark,
             ),
             None,
         )
@@ -2569,14 +2571,14 @@ class MainWindow(QMainWindow):
     def crumb_names(self) -> list[str]:
         return [self._name(place) for place in self.trail]
 
-    def choose_theme(self, name: str) -> None:
-        """Draw the desktop in the theme called `name` and remember it;
-        a name no theme has changes nothing."""
+    def choose_theme(self, name: str, dark: bool) -> None:
+        """Draw the desktop in the theme called `name`, light or `dark`, and
+        remember both; a name no theme has changes nothing."""
         theme = liveries.named(name)
-        if theme is None or theme.name != name or theme is self.theme:
+        if theme is None or (theme is self.theme and dark == self.dark):
             return
-        self.theme = theme
-        remember_theme(theme)
+        self.theme, self.dark = theme, dark
+        remember_theme(theme, dark)
         self._apply_theme()
         if self.trail:  # the pages' colours are drawn in
             self.go(self.trail)
@@ -2601,7 +2603,13 @@ class MainWindow(QMainWindow):
             self.open_url,
         )
         shown = self._settings = SettingsWindow(
-            self.palette_, self.theme, self.choose_theme, self, row, self.redraw
+            self.palette_,
+            self.theme,
+            self.choose_theme,
+            self,
+            row,
+            self.redraw,
+            dark=self.dark,
         )
         if where is not None:
             shown.setGeometry(where.geometry())
@@ -2676,18 +2684,29 @@ class MainWindow(QMainWindow):
             and hosting_open.p != p
         ):
             self.open_hosting()  # drawn again in the new theme
-        settings_open = self._settings
-        if (
-            settings_open is not None
-            and shiboken6.isValid(settings_open)
-            and settings_open.isVisible()
-            and settings_open.p != p
-        ):
-            # Drawn again in the new theme, where it was.
-            settings_open.close()
-            self._show_settings(settings_open)
+        self._redraw_settings()
         self._badge_gear()
         self.help.setIcon(pictures.icon("help", p["label"]))
         self.find_button.setIcon(magnifier_icon(p["label"]))
         self.view_button.setIcon(eye_icon(p["label"]))
         self.seat_button.setIcon(pictures.icon("players", p["label"]))
+
+    def _redraw_settings(self) -> None:
+        """An open Settings window drawn again where it was, when the theme
+        or the brightness changed since it was drawn: its samples in the
+        new brightness, and after a flip the keyboard still on the switch."""
+        shown = self._settings
+        if (
+            shown is None
+            or not shiboken6.isValid(shown)
+            or not shown.isVisible()
+            or (shown.p == self._applied and shown.dark == self.dark)
+        ):
+            return
+        flipped = shown.dark != self.dark
+        shown.close()
+        self._show_settings(shown)
+        # Deleted once its click has finished, so none are left hidden.
+        shown.deleteLater()
+        if flipped and self._settings is not None:
+            self._settings.brightness.focus_chosen()

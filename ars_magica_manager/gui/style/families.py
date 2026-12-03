@@ -30,13 +30,14 @@ from collections.abc import Callable
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QLineF, QPointF, QRectF, Qt
+from PySide6.QtCore import QByteArray, QLineF, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
     QFontMetricsF,
     QImage,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -55,14 +56,16 @@ from ...style.palettes import (
     TEXT,
     VERDITIUS_GEM,
     VERDITIUS_GEM_DEEP,
+    VISIBLE,
     Palette,
     contrast,
     mixed,
     pigments,
+    retuned,
 )
 from . import flourish, illumination
 from .flourish import alpha, corners_of, fading, lozenge
-from .vellum import TILE, laid_paper, shade, worst_ground
+from .vellum import TILE, grain, laid_paper, shade, worst_ground
 
 #: The kinds of page: the main window's body, a dialog's sheet, and a
 #: page with no frame (a card's, a picture's).
@@ -1038,11 +1041,11 @@ class Criamon(MysteryCult):
     """House Criamon: the dark of the Cave of Twisting Shadows, its walls
     marked as its magi mark their skin: loops of the infinite, rings within
     rings for the circle of time, and small spirals, worn so faint into the
-    rock they are half lost in its dark."""
+    rock they are half lost in it, dark or sunlit."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(13)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         for _ in range(28):
             centre = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
             kind = chance.choice(("loop", "rings", "spiral"))
@@ -1086,9 +1089,10 @@ class QuarteredInitials(Look):
 
 
 class Tytalus(QuarteredInitials, Societas):
-    """House Tytalus: Fudarus's storm-slate sky, the sea mist rolling over
-    it in banks and fine rain driven slantwise through it: weather in the
-    page itself, the conflict the House grows by."""
+    """House Tytalus: Fudarus's storm-slate sky, or the sea-washed slate
+    after the storm, the sea mist rolling over it in banks and fine rain
+    driven slantwise through it: weather in the page itself, the conflict
+    the House grows by."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(17)
@@ -1109,9 +1113,7 @@ class Tytalus(QuarteredInitials, Societas):
         for _ in range(110):
             x, y = chance.uniform(0, TILE), chance.uniform(0, TILE)
             length = chance.uniform(18, 60)
-            pen = QPen(
-                shade(p["paper-sheen"], round(chance.randint(8, 16) * strength)), 0.6
-            )
+            pen = QPen(shade(grain(p), round(chance.randint(8, 16) * strength)), 0.6)
 
             def rain(
                 at_painter: QPainter,
@@ -1133,7 +1135,7 @@ class Bonisagus(TrueLineage):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(11)
-        ink = p["paper-fleck"]
+        ink = grain(p)
         for _ in range(9):
             centre = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
             radius = chance.uniform(40, 150)
@@ -1185,7 +1187,7 @@ class Guernicus(TrueLineage):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(19)
-        ink = p["paper-fleck"]
+        ink = grain(p)
         # The veins: long curves wandering across the stone.
         for _ in range(6):
             start = QPointF(chance.uniform(0, TILE), chance.uniform(0, TILE))
@@ -1321,11 +1323,11 @@ class Mercere(TrueLineage):
 class Tremere(TrueLineage):
     """House Tremere: the dressed setts of a Roman road (the square in the
     House's mark is one of its flagstones), laid in staggered courses, worn
-    and chisel-marked, pale on the iron dark."""
+    and chisel-marked: pale on the iron dark, shaded on the limestone."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(29)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         course = TILE / 8
         for row in range(8):
             top = row * course
@@ -1674,15 +1676,16 @@ def _fur(width: float, height: float) -> list[QLineF]:
 
 
 class Merinita(MysteryCult):
-    """House Merinita: the shadows of oak leaves and acorns on a moss-dark
-    page at twilight, barely there; leaves sprung from the family's rings
-    and lying along its rules, and an oak's vine through the headpiece."""
+    """House Merinita: the shadows of oak leaves and acorns on the page, a
+    moss-dark one at twilight or birch at midday, barely there; leaves
+    sprung from the family's rings and lying along its rules, and an oak's
+    vine through the headpiece."""
 
     sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(43)
-        sheen = p["paper-sheen"]
+        sheen = grain(p)
 
         def leaf(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
             colour = shade(sheen, round(rng.randint(16, 30) * strength * 0.5))
@@ -1782,16 +1785,19 @@ class Merinita(MysteryCult):
 
 
 class Verditius(MysteryCult):
-    """House Verditius: soot-dark metal at night, planished all over with
-    faint dents and catching the forge's light in a few soft glints of
-    polish; a stone set in each of the family's rings, and hammer and tongs
-    crossed in the headpiece."""
+    """House Verditius: soot-dark metal at night or ash-pale by day,
+    planished all over with faint dents and catching the forge's light in a
+    few soft glints of polish; a stone set in each of the family's rings,
+    and hammer and tongs crossed in the headpiece."""
 
     sign_drawn = True
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(47)
-        sheen = p["paper-sheen"]
+        sheen = grain(p)
+        # The forge's light: the gold of the headings by night, the
+        # copper by day.
+        forge = p["heading"] if p.dark else p["accent"]
 
         # The planishing: each dent a crescent of light on its upper side.
         def dent(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
@@ -1808,10 +1814,8 @@ class Verditius(MysteryCult):
         def glint(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
             reach = rng.uniform(50, 110)
             light = QRadialGradient(at, reach)
-            light.setColorAt(
-                0, shade(p["heading"], round(rng.randint(8, 14) * strength))
-            )
-            light.setColorAt(1, shade(p["heading"], 0))
+            light.setColorAt(0, shade(forge, round(rng.randint(8, 14) * strength)))
+            light.setColorAt(1, shade(forge, 0))
             at_painter.setPen(Qt.PenStyle.NoPen)
             at_painter.setBrush(QBrush(light))
             at_painter.drawEllipse(at, reach, reach * 0.6)
@@ -1885,12 +1889,79 @@ def _flame(
         painter.drawPath(path)
 
 
+#: How far in from a light Flambeau page's edge its char reaches: short of
+#: the top bar's crumbs and a dialog's title, so no text sits on it.
+CHAR_DEPTH = 9
+#: How many pages' char a Flambeau look keeps, each for its own size and
+#: palette: the main window, Settings and a dialog or two.
+CHARS_KEPT = 6
+
+
+def _charred(size: QSize, p: Palette, ratio: float) -> QPixmap:
+    """A light Flambeau page's charred edges, `size` large, on clear, drawn
+    at the screen's `ratio` of pixels to each point: a burnt rim browning
+    inward, and burns of every size, unevenly spaced and long along each
+    edge. Each edge's burns are laid from its top or left end with its own
+    fixed chance, so a larger page keeps the ones it had."""
+    width, height = size.width(), size.height()
+    image = QImage(size * ratio, QImage.Format.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(ratio)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    char, brown = p["shadow"], p["heading"]
+    for seed, (start, along, inward, length) in enumerate(
+        (
+            (QPointF(0, 0), QPointF(1, 0), QPointF(0, 1), width),
+            (QPointF(0, 0), QPointF(0, 1), QPointF(1, 0), height),
+            (QPointF(0, height), QPointF(1, 0), QPointF(0, -1), width),
+            (QPointF(width, 0), QPointF(0, 1), QPointF(-1, 0), height),
+        )
+    ):
+        rim = QLinearGradient(start, start + inward * CHAR_DEPTH * 0.6)
+        rim.setColorAt(0, shade(char, 150))
+        rim.setColorAt(0.4, shade(brown, 70))
+        rim.setColorAt(1, shade(brown, 0))
+        painter.fillRect(
+            QRectF(start, start + along * length + inward * CHAR_DEPTH).normalized(),
+            QBrush(rim),
+        )
+        chance = random.Random(seed)
+        run = chance.uniform(0, 30)
+        while run < length:
+            reach = chance.uniform(CHAR_DEPTH * 0.4, CHAR_DEPTH)
+            at = start + along * run
+            burn = QRadialGradient(at, reach)
+            burn.setColorAt(0, shade(char, chance.randint(90, 160)))
+            burn.setColorAt(0.45, shade(brown, chance.randint(40, 70)))
+            burn.setColorAt(1, shade(brown, 0))
+            painter.save()
+            painter.translate(at)
+            painter.rotate(math.degrees(math.atan2(along.y(), along.x())))
+            painter.scale(chance.uniform(2.0, 4.0), 1.0)
+            painter.translate(-at)
+            painter.setBrush(QBrush(burn))
+            painter.drawEllipse(at, reach, reach)
+            painter.restore()
+            run += chance.uniform(12, 60)
+    painter.end()
+    return QPixmap.fromImage(image)
+
+
 class Flambeau(QuarteredInitials, Societas):
     """House Flambeau: a page that has been through the fire, scorched in
     soft dark blots with the heat still in it: a dull ember glow under the
-    scorch and a few live embers caught in its grain. Flames in place of
+    scorch and a few live embers caught in its grain; by day, pale
+    parchment smudged with soot and charred at its edges. Flames in place of
     the family's lozenges, and a name's initial quartered crimson and flame
     as a knight's shield."""
+
+    def __init__(self, mark: Path | None = None) -> None:
+        super().__init__(mark)
+        #: The charred edges by day, by palette name, page size and pixel
+        #: ratio, the latest last; at most CHARS_KEPT.
+        self._char: dict[tuple[str, int, int, float], QPixmap] = {}
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(53)
@@ -1929,6 +2000,25 @@ class Flambeau(QuarteredInitials, Societas):
 
         _wrapped_marks(painter, chance, 7, heat)
         _wrapped_marks(painter, chance, 16, scorch)
+
+    def paint_edges(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
+        """By day the fire has caught the parchment's edges: charred along
+        each, unevenly, browning inward and gone CHAR_DEPTH in, before any
+        text. By night the page shades as any does."""
+        super().paint_edges(painter, rect, p)
+        if p.dark:
+            return
+        size = rect.toRect().size()
+        device = painter.device()
+        ratio = device.devicePixelRatioF() if device is not None else 1.0
+        key = (p.name, size.width(), size.height(), ratio)
+        drawn = self._char.pop(key, None)
+        if drawn is None:
+            drawn = _charred(size, p, ratio)
+            while len(self._char) >= CHARS_KEPT:
+                del self._char[next(iter(self._char))]
+        self._char[key] = drawn
+        painter.drawPixmap(rect.topLeft(), drawn)
 
     def corner_piece(
         self, painter: QPainter, x: float, y: float, sx: int, sy: int, p: Palette
@@ -2050,6 +2140,13 @@ class Jerbiton(Societas):
             _chevron(painter, cx + side * 22, cy, 6, -side, gilt)
 
 
+@cache
+def _lifted(dye: str, ground: str) -> str:
+    """`dye` lifted in its own hue until it shows on `ground` (worked out
+    once for each, not on every paint)."""
+    return retuned(dye, ground, VISIBLE)
+
+
 class ExMiscellanea(Societas):
     """House Ex Miscellanea: many parts made one whole, a patchwork of
     pages from the traditions it gathers, each ruled its own way and sewn
@@ -2060,7 +2157,10 @@ class ExMiscellanea(Societas):
     sign_drawn = True
 
     def pennant(self, p: Palette, i: int) -> str:
-        return EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]
+        dye = EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]
+        # The dyes were chosen for the linen; by night each is lifted in its
+        # own hue as far as it must be to show on the dark page.
+        return _lifted(dye, p["background"]) if p.dark else dye
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(71)
@@ -2214,7 +2314,8 @@ class Diedne(Look):
     worn and scraped (its rules, the headpiece's band, its frames and the
     Inspector's broken off in places, two of its corner pieces gone), on a
     palimpsest. Older writing in an invented hand was scraped off the
-    vellum and shows through as the ghost of a text, its lines falling
+    vellum and shows through as the ghost of a text (pale by the covered
+    lamp, a faint brown-grey in daylight), its lines falling
     across the page and faded where the knife went over them, the skin
     fine-scratched by the knife: the House erased from the Order's records
     and showing through anyway. Headings in Uncial Antiqua, initials plain,
@@ -2231,7 +2332,7 @@ class Diedne(Look):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(2253)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         # Where the knife scraped hardest the old text is all but gone:
         # waves whose periods divide the tile, so they meet from tile to
         # tile.
@@ -2388,8 +2489,9 @@ class Diedne(Look):
         self._worn_rule(painter, 2 * cx, cy, draw)
 
     def tail_sign(self, painter: QPainter, centre: QPointF, p: Palette) -> None:
-        # In the watermark's dark, not the heading's ink: what is left of
-        # the sign is pressed into the page, not written on it.
+        # In the watermark's ink, not the heading's: what is left of the
+        # sign is pressed into the page, not written on it, and as faint in
+        # either brightness.
         side = MARK_SIDE
         painter.save()
         painter.setOpacity(0.8)

@@ -585,13 +585,13 @@ def test_the_pane_passes_over_a_damaged_entry_of_any_kind(who: str) -> None:
 def test_the_pane_follows_the_theme(monkeypatch: pytest.MonkeyPatch) -> None:
     pane, saga, session, book, _ran = _pane()
     _roll(saga, session, book, 5)
-    dark = next(t for t in THEMES if t.name != THEMES[0].name)
+    dark = THEMES[0].palette_for(dark=True)
 
-    pane.set_palette(dark.palette)
+    pane.set_palette(dark)
 
-    assert pane.p is dark.palette and pane.strip.p is dark.palette
+    assert pane.p is dark and pane.strip.p is dark
     dice = pane.card_list()[-1].findChild(DiceRow, "dice")
-    assert isinstance(dice, DiceRow) and dice.p is dark.palette
+    assert isinstance(dice, DiceRow) and dice.p is dark
 
 
 # -- found in review of the design pass --
@@ -673,10 +673,11 @@ def _contrast(one: str, other: str) -> float:
 def test_the_dice_are_inked_dark_enough_in_every_theme() -> None:
     """WCAG: 4.5:1 for the numeral, 3:1 for the die's outline; both are
     drawn in the theme's ink."""
+    own = {t.name: t.palette_for(t.own_dark) for t in THEMES}
     weak = [
-        t.name
-        for t in THEMES
-        if _contrast(t.palette["foreground"], t.palette["background"]) < 4.5
+        name
+        for name, p in own.items()
+        if _contrast(p["foreground"], p["background"]) < 4.5
     ]
     assert not weak, weak
 
@@ -1639,7 +1640,7 @@ def test_who_the_line_reaches_is_said_again_when_the_session_changes() -> None:
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.name)
 def test_the_roll_icon_stands_out_on_the_pane_in_every_theme(theme: Theme) -> None:
-    for p in (theme.palette, theme.drafting):
+    for p in theme.palettes:
         pane = ChroniclePane(p, lambda _c: None)
         leaf = pane.body
         leaf.resize(leaf.width(), 600)

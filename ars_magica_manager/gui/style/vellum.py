@@ -30,6 +30,13 @@ def translucent(colour: str, alpha: int) -> str:
     return shade(colour, alpha).name(QColor.NameFormat.HexArgb)
 
 
+def grain(p: Palette) -> str:
+    """The colour marks in the paper are drawn in (its fibres, a draft's
+    ruling, a House's texture): the paper's sheen on a dark page and its
+    fleck on a light one, so they show in either brightness."""
+    return p["paper-sheen"] if p.dark else p["paper-fleck"]
+
+
 def laid_paper(p: Palette) -> QImage:
     """One tile of paper in palette `p`; the same every time it is made."""
     chance = random.Random(7)
@@ -64,13 +71,13 @@ def laid_paper(p: Palette) -> QImage:
             )
         painter.drawPoint(chance.randrange(TILE), chance.randrange(TILE))
     # Fibres.
-    fibre = "paper-sheen" if p.dark else "paper-fleck"
+    fibre = grain(p)
     for _ in range(60):
         x, y = chance.uniform(0, TILE), chance.uniform(0, TILE)
         painter.setPen(
             QPen(
                 shade(
-                    p[fibre],
+                    fibre,
                     chance.randint(5, 12) if p.dark else chance.randint(14, 30),
                 ),
                 0.7,
@@ -87,8 +94,7 @@ def laid_paper(p: Palette) -> QImage:
             painter.drawLine(x, 0, x, TILE)
     # A draft's ruling: faint lines across, as for writing.
     if p.ruled:
-        ink = p["paper-sheen"] if p.dark else p["paper-fleck"]
-        painter.setPen(QPen(shade(ink, 14 if p.dark else 22), 1))
+        painter.setPen(QPen(shade(grain(p), 14 if p.dark else 22), 1))
         for y in range(0, TILE, 32):
             painter.drawLine(0, y, TILE, y)
     painter.end()

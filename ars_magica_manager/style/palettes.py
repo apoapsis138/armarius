@@ -1,6 +1,7 @@
-"""The Scriptorum palettes, as plain data: aged parchment and iron gall
-ink, and a candle in a stone scriptorium, each with its drafting vellum, and
-the pigments that are the same in either.
+"""The themes' palettes, as plain data: Scriptorum's aged parchment and
+iron gall ink and its candle in a stone scriptorium, and each House's;
+each with its drafting vellum; every theme's light and dark palette
+(LIGHT_AND_DARK); and the pigments that are the same in either.
 
 No UI library is imported here. A palette is a dict of the names the
 markup and the drawing code use ($label, $text-error...), and desktop/
@@ -11,7 +12,7 @@ from __future__ import annotations
 
 import colorsys
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 
 @dataclass(frozen=True)
@@ -451,6 +452,33 @@ BONISAGUS = house(
     },
 )
 
+#: Bonisagus at night: Durenmar's library after dark (Houses of Hermes:
+#: True Lineages p. 5; the best library in the Order, Fallen Fane p. 13).
+#: A deep lapis-black page, pale lapis headings and the keys' gold
+#: darker, the lapis now far lighter than the gold.
+BONISAGUS_DARK = house(
+    "Bonisagus Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#0F1420",
+        "surface": "#161C2A",
+        "panel": "#1F2636",
+        "foreground": "#DCDCD4",
+        "primary": "#A9C1EC",
+        "accent": "#84651C",
+        "heading": "#A9C1EC",
+        "label": "#9EA5B4",
+        "rule": "#2E3648",
+        "dim": "#8F96A4",
+        "text-accent": "#D0B062",
+        "selection": "#1F2840",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#A9B4CC",
+        "shadow": "#000000",
+        "button-shadow": "#2E3648",
+    },
+)
+
 #: House Criamon: seekers of the Enigma, who mark their skin with arcane
 #: signs and hold that time is a circle (DE p. 13; Houses of Hermes:
 #: Mystery Cults p. 44, the Loop of the Infinite in the Eye of Time; the
@@ -476,6 +504,33 @@ CRIAMON = house(
         "paper-sheen": "#B9AECB",
         "shadow": "#000000",
         "button-shadow": "#3B344D",
+    },
+)
+
+#: Criamon by day: sunlight at the cave's mouth. A pale sandstone page,
+#: dark umber-amber headings and a lighter lamp amber, the umber far
+#: darker than the amber; the cave's violet kept in the labels, the
+#: chosen row and the rock's marks.
+CRIAMON_LIGHT = house(
+    "Criamon Light",
+    SCRIPTORUM,
+    {
+        "background": "#F2E6D8",
+        "surface": "#E9DAC7",
+        "panel": "#DBC7AC",
+        "foreground": "#241C18",
+        "primary": "#56341A",
+        "accent": "#C68A48",
+        "heading": "#56341A",
+        "label": "#55495E",
+        "rule": "#CDB89E",
+        "dim": "#62566A",
+        "text-accent": "#7A4E1C",
+        "selection": "#CBB9D0",
+        "paper-fleck": "#4E3A52",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#1C1018",
+        "button-shadow": "#ACA090",
     },
 )
 
@@ -509,6 +564,32 @@ TYTALUS = house(
     },
 )
 
+#: Tytalus by day: Fudarus after the storm. A pale sea-washed slate page,
+#: deep amethyst headings and a lighter verdigris, the claimants still
+#: opposed in lightness: the violet now far darker than the green.
+TYTALUS_LIGHT = house(
+    "Tytalus Light",
+    SCRIPTORUM,
+    {
+        "background": "#E3E9E8",
+        "surface": "#D8E0DF",
+        "panel": "#C6D0D0",
+        "foreground": "#1A2023",
+        "primary": "#4B2C7A",
+        "accent": "#5FA88A",
+        "heading": "#4B2C7A",
+        "label": "#4A5459",
+        "rule": "#B2BEBE",
+        "dim": "#56616A",
+        "text-accent": "#245C47",
+        "selection": "#C4C9D8",
+        "paper-fleck": "#33404A",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#0C1216",
+        "button-shadow": "#9CA6A8",
+    },
+)
+
 #: House Guernicus: the Order's judges, a true lineage, "the law above the
 #: will"; Guernicus an earth wizard, the House's roots in Rome (DE pp.
 #: 14-15; Houses of Hermes: True Lineages pp. 35-36, the scales of justice
@@ -534,6 +615,32 @@ GUERNICUS = house(
         "paper-sheen": "#FFFFFF",
         "shadow": "#14121C",
         "button-shadow": "#A3A19B",
+    },
+)
+
+#: Guernicus at night: the court by lamplight. A dark basalt page, pale
+#: indigo headings and the scales' bronze, the indigo now far lighter than
+#: the bronze.
+GUERNICUS_DARK = house(
+    "Guernicus Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#141416",
+        "surface": "#1B1B1E",
+        "panel": "#25252A",
+        "foreground": "#DAD8D2",
+        "primary": "#C0BCEB",
+        "accent": "#84642C",
+        "heading": "#C0BCEB",
+        "label": "#A3A19C",
+        "rule": "#36363C",
+        "dim": "#94928D",
+        "text-accent": "#D2B27A",
+        "selection": "#2C2B45",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#B8B6C4",
+        "shadow": "#000000",
+        "button-shadow": "#36363C",
     },
 )
 
@@ -566,6 +673,34 @@ MERCERE = house(
     },
 )
 
+#: Mercere at night: a waystation, a cloak-dark page, the cap's red lifted
+#: to a light rose-red for headings and the triangle's woad deeper for
+#: frame and rules, the red now far lighter than the blue.
+MERCERE_DARK = house(
+    "Mercere Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#161311",
+        "surface": "#1E1A17",
+        "panel": "#28231F",
+        "foreground": "#DED5C6",
+        "primary": "#F0A6A0",
+        "accent": "#355A98",
+        "heading": "#F0A6A0",
+        "label": "#A99D8E",
+        "rule": "#3A322B",
+        "dim": "#9A8F80",
+        "text-accent": "#8FB0E6",
+        "selection": "#283043",
+        "paper-fleck": "#000000",
+        # Dim: the folds' lit edges cross the whole page, and a bright one
+        # would rule it like a grid.
+        "paper-sheen": "#6A5E50",
+        "shadow": "#000000",
+        "button-shadow": "#3A322B",
+    },
+)
+
 #: House Tremere: judgment, strategy and dignity, soldiers who hold war
 #: inevitable, a true lineage (DE p. 16; Houses of Hermes: True Lineages
 #: p. 110, Mars incised with a square, the square a flagstone of a Roman
@@ -591,6 +726,33 @@ TREMERE = house(
         "paper-sheen": "#AEB8C4",
         "shadow": "#000000",
         "button-shadow": "#343A42",
+    },
+)
+
+#: Tremere by day: the war room in daylight. A pale blue-grey limestone
+#: (cool, as the House's iron is, and apart from Guernicus's warm
+#: marble), dark iron headings and a lighter rust, the iron far darker
+#: than the rust.
+TREMERE_LIGHT = house(
+    "Tremere Light",
+    SCRIPTORUM,
+    {
+        "background": "#E8EAEC",
+        "surface": "#DDE0E4",
+        "panel": "#CBD0D7",
+        "foreground": "#1A1D22",
+        "primary": "#28313D",
+        "accent": "#B8664E",
+        "heading": "#28313D",
+        "label": "#4C535C",
+        "rule": "#B4BAC2",
+        "dim": "#59606A",
+        "text-accent": "#8A3A2A",
+        "selection": "#C3CAD4",
+        "paper-fleck": "#3A424E",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#0E1218",
+        "button-shadow": "#9EA3AA",
     },
 )
 
@@ -623,6 +785,33 @@ BJORNAER = house(
     },
 )
 
+#: Bjornaer at night: a bear's pelt by night (Birna, "she-bear", Houses of
+#: Hermes: Mystery Cults p. 7). A dark umber fur-brown page, pale pine
+#: headings and a deep ochre, the pine now far lighter than the ochre; the
+#: page is fur, not leaf, so it never passes for Merinita's wood.
+BJORNAER_DARK = house(
+    "Bjornaer Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#1B140F",
+        "surface": "#231B15",
+        "panel": "#2D241C",
+        "foreground": "#DED5C8",
+        "primary": "#AFCDB8",
+        "accent": "#805628",
+        "heading": "#AFCDB8",
+        "label": "#A89B8C",
+        "rule": "#3C3027",
+        "dim": "#998C7D",
+        "text-accent": "#DFB684",
+        "selection": "#26342A",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#C2B29C",
+        "shadow": "#000000",
+        "button-shadow": "#3C3027",
+    },
+)
+
 #: House Merinita: the House of faeries, as strange as what it studies,
 #: turned to Arcadia by Quendalon (DE p. 16; Houses of Hermes: Mystery
 #: Cults p. 75, an oak within a circle; the Founder a white-haired woman
@@ -649,6 +838,33 @@ MERINITA = house(
         "paper-sheen": "#AFC4A4",
         "shadow": "#000000",
         "button-shadow": "#2C3A2E",
+    },
+)
+
+#: Merinita by day: the faerie wood at midday. A pale birch page (warm,
+#: so it never reads as a draft's grey-green vellum), deep oak-leaf green
+#: headings (yellower than Bjornaer's pine) and a lighter heather, the
+#: green far darker than the heather.
+MERINITA_LIGHT = house(
+    "Merinita Light",
+    SCRIPTORUM,
+    {
+        "background": "#F2EDE0",
+        "surface": "#E8E2D0",
+        "panel": "#D9D1BA",
+        "foreground": "#1E231B",
+        "primary": "#2A4419",
+        "accent": "#A68CC4",
+        "heading": "#2A4419",
+        "label": "#4A5243",
+        "rule": "#C7C0A6",
+        "dim": "#596052",
+        "text-accent": "#64478A",
+        "selection": "#D2CADB",
+        "paper-fleck": "#3E4A30",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#10180C",
+        "button-shadow": "#A8A390",
     },
 )
 
@@ -680,6 +896,32 @@ VERDITIUS = house(
     },
 )
 
+#: Verditius by day: the workshop in daylight. A pale page of wood ash
+#: and clay, dark bronze-gold headings and a lighter copper, the bronze
+#: far darker than the copper.
+VERDITIUS_LIGHT = house(
+    "Verditius Light",
+    SCRIPTORUM,
+    {
+        "background": "#EDE6DE",
+        "surface": "#E3D9CD",
+        "panel": "#D4C6B5",
+        "foreground": "#221D18",
+        "primary": "#4D3C10",
+        "accent": "#C2744C",
+        "heading": "#4D3C10",
+        "label": "#544A40",
+        "rule": "#C4B6A4",
+        "dim": "#62574C",
+        "text-accent": "#8A4426",
+        "selection": "#D9CAB8",
+        "paper-fleck": "#4A3A2C",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#1A1008",
+        "button-shadow": "#ABA191",
+    },
+)
+
 #: House Ex Miscellanea: a large, diverse gathering of wizards of many
 #: traditions, founded by Pralix (DE p. 14; Houses of Hermes: Societates
 #: p. 101, the crooked staff; "the whole is composed of many parts"; Cad
@@ -707,6 +949,34 @@ EX_MISCELLANEA = house(
         "paper-sheen": "#FFFFFF",
         "shadow": "#1A120A",
         "button-shadow": "#ABA290",
+    },
+)
+
+#: Ex Miscellanea at night: the lake at dusk. A dark slate-water page,
+#: pale mist headings and the lichen ochre darker, the mist now far lighter
+#: than the ochre.
+EX_MISCELLANEA_DARK = house(
+    "Ex Miscellanea Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#12181B",
+        "surface": "#192125",
+        "panel": "#222B30",
+        "foreground": "#D8DBD6",
+        "primary": "#BFCBD8",
+        "accent": "#7A6431",
+        "heading": "#BFCBD8",
+        "label": "#9DA5A8",
+        "rule": "#2F393E",
+        "dim": "#8F979A",
+        "text-accent": "#D2BC86",
+        "selection": "#1E2833",
+        "paper-fleck": "#000000",
+        # Dim: the mist drifts over the whole page, and a bright one lifts
+        # the page so far that a disabled button's words fade into it.
+        "paper-sheen": "#303A40",
+        "shadow": "#000000",
+        "button-shadow": "#2F393E",
     },
 )
 
@@ -752,6 +1022,32 @@ FLAMBEAU = house(
     },
 )
 
+#: Flambeau by day: a pale parchment that has been near the fire,
+#: scorched at its edges and smudged with soot. Burnt-orange headings and
+#: a lighter crimson, the burnt orange far darker than the crimson.
+FLAMBEAU_LIGHT = house(
+    "Flambeau Light",
+    SCRIPTORUM,
+    {
+        "background": "#F3E7D4",
+        "surface": "#EBDCC4",
+        "panel": "#DFCAA8",
+        "foreground": "#2A1C16",
+        "primary": "#74340A",
+        "accent": "#DE8070",
+        "heading": "#74340A",
+        "label": "#5E4A3E",
+        "rule": "#D2BC9A",
+        "dim": "#6A5546",
+        "text-accent": "#962E20",
+        "selection": "#D6BE9C",
+        "paper-fleck": "#3A2418",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#1E0C04",
+        "button-shadow": "#ACA08E",
+    },
+)
+
 #: House Jerbiton: the arts and the mundane world, custodians of a magical
 #: culture from the cities of the Eastern Empire (DE p. 15; Houses of
 #: Hermes: Societates p. 39, a pennant flown from a tower, often marked
@@ -778,6 +1074,32 @@ JERBITON = house(
         "paper-sheen": "#FFFFFF",
         "shadow": "#160A14",
         "button-shadow": "#ADA493",
+    },
+)
+
+#: Jerbiton at night: a Byzantine hall by candle. A dark porphyry page,
+#: pale lilac headings and the mosaic teal deeper, the lilac now far
+#: lighter than the teal.
+JERBITON_DARK = house(
+    "Jerbiton Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#1A1218",
+        "surface": "#22181F",
+        "panel": "#2C2029",
+        "foreground": "#E0D6DA",
+        "primary": "#E0BCD9",
+        "accent": "#2C6B66",
+        "heading": "#E0BCD9",
+        "label": "#ACA0A8",
+        "rule": "#3C2D38",
+        "dim": "#9D919A",
+        "text-accent": "#8CCFC9",
+        "selection": "#3A2836",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#C8B4C0",
+        "shadow": "#000000",
+        "button-shadow": "#3C2D38",
     },
 )
 
@@ -812,6 +1134,32 @@ DIEDNE = house(
     },
 )
 
+#: Diedne by day: the palimpsest in daylight. Scraped pale vellum, a
+#: little greyer than Scriptorum's, charcoal-ash headings and a lighter
+#: oak-gall brown, the charcoal far darker than the brown.
+DIEDNE_LIGHT = house(
+    "Diedne Light",
+    SCRIPTORUM,
+    {
+        "background": "#EDE9DF",
+        "surface": "#E3DED1",
+        "panel": "#D4CEBE",
+        "foreground": "#221F19",
+        "primary": "#363A35",
+        "accent": "#B89A70",
+        "heading": "#363A35",
+        "label": "#57524A",
+        "rule": "#C8C1B0",
+        "dim": "#645E54",
+        "text-accent": "#6B5232",
+        "selection": "#D9D2C2",
+        "paper-fleck": "#3A342A",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#14100A",
+        "button-shadow": "#A9A396",
+    },
+)
+
 #: The stones set at Verditius's frame corners beside the family's rings:
 #: a sapphire's light facet and its deep, apart from the copper and gold
 #: in lightness.
@@ -839,9 +1187,75 @@ HOUSES: tuple[Palette, ...] = (
     DIEDNE,
 )
 
-#: Each House theme's In Creation twin, made from its own colours.
-for _house in HOUSES:
-    IN_CREATION[_house.name] = cooled(_house)
+#: Each theme's light palette and its dark one, by the theme's name, in the
+#: order the Settings window lists them: Scriptorum, then the Houses. A
+#: House's own palette is the one its mood was designed in; the other is
+#: the same House at the other time of day.
+LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
+    SCRIPTORUM.name: (SCRIPTORUM, SCRIPTORUM_DARK),
+    BONISAGUS.name: (BONISAGUS, BONISAGUS_DARK),
+    GUERNICUS.name: (GUERNICUS, GUERNICUS_DARK),
+    MERCERE.name: (MERCERE, MERCERE_DARK),
+    TREMERE.name: (TREMERE_LIGHT, TREMERE),
+    BJORNAER.name: (BJORNAER, BJORNAER_DARK),
+    CRIAMON.name: (CRIAMON_LIGHT, CRIAMON),
+    MERINITA.name: (MERINITA_LIGHT, MERINITA),
+    VERDITIUS.name: (VERDITIUS_LIGHT, VERDITIUS),
+    EX_MISCELLANEA.name: (EX_MISCELLANEA, EX_MISCELLANEA_DARK),
+    FLAMBEAU.name: (FLAMBEAU_LIGHT, FLAMBEAU),
+    JERBITON.name: (JERBITON, JERBITON_DARK),
+    TYTALUS.name: (TYTALUS_LIGHT, TYTALUS),
+    DIEDNE.name: (DIEDNE_LIGHT, DIEDNE),
+}
+
+#: Each House palette's In Creation twin, light or dark, made from its own
+#: colours. Scriptorum, first, has its twins drawn by hand.
+for _light_and_dark in list(LIGHT_AND_DARK.values())[1:]:
+    for _house_palette in _light_and_dark:
+        IN_CREATION[_house_palette.name] = cooled(_house_palette)
+
+#: The theme each palette belongs to, by the palette's name (In Play).
+_THEME_OF: dict[str, str] = {
+    p.name: theme for theme, pair in LIGHT_AND_DARK.items() for p in pair
+}
+#: Each theme's palettes by name (In Play).
+_NAMED: dict[str, Palette] = {
+    p.name: p for pair in LIGHT_AND_DARK.values() for p in pair
+}
+
+
+class ThemeChoice(NamedTuple):
+    """A theme, by name, and whether it is drawn dark."""
+
+    name: str
+    dark: bool
+
+
+def theme_named(name: object) -> ThemeChoice | None:
+    """The theme a saved name means and the brightness that name is drawn
+    in: a theme's own name in its mood's ("Tremere" dark), or one of its
+    palettes' (an old "Scriptorum Dark", Scriptorum dark); None for a name
+    no theme has. A drafting twin's name is never saved, so means none."""
+    found = _NAMED.get(name) if isinstance(name, str) else None
+    if found is None:
+        return None
+    return ThemeChoice(_THEME_OF[found.name], found.dark)
+
+
+def in_brightness(theme: str, dark: bool) -> Palette:
+    """The theme called `theme` light or dark (In Play); Scriptorum's for
+    a name no theme has."""
+    light, night = LIGHT_AND_DARK.get(theme, LIGHT_AND_DARK[SCRIPTORUM.name])
+    return night if dark else light
+
+
+def theme_of(p: Palette) -> str:
+    """The name of the theme palette `p` belongs to, In Play or In
+    Creation (Scriptorum for Scriptorum Dark); its own name for a palette
+    no theme has."""
+    name = p.name.removesuffix(" Drafting")
+    return _THEME_OF.get(name, name)
+
 
 #: The pigments an illuminated initial takes in a House's theme, over
 #: PIGMENTS: its ground's two colours (lapis and vermilion in Scriptorum).
@@ -953,7 +1367,7 @@ HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
 
 def pigments(p: Palette) -> dict[str, str]:
     """An illuminated initial's pigments on palette `p`'s page."""
-    own = HOUSE_PIGMENTS.get(p.name.removesuffix(" Drafting"), {})
+    own = HOUSE_PIGMENTS.get(theme_of(p), {})
     return {**PIGMENTS, **own}
 
 
@@ -1055,7 +1469,7 @@ HOUSE_METAL: dict[str, tuple[tuple[float, str], ...]] = {
 def metal(p: Palette) -> tuple[tuple[float, str], ...]:
     """The metal palette `p`'s theme gilds with: BURNISH, or its House's
     own."""
-    return HOUSE_METAL.get(p.name.removesuffix(" Drafting"), BURNISH)
+    return HOUSE_METAL.get(theme_of(p), BURNISH)
 
 
 #: An illuminated initial's pigments (illumination.py): the same in either
@@ -1344,5 +1758,5 @@ HOUSE_CARDS: dict[str, dict[str, str]] = {
 
 def opening_card(p: Palette) -> dict[str, str]:
     """The opening card's colours under palette `p`'s theme."""
-    own = HOUSE_CARDS.get(p.name.removesuffix(" Drafting"), {})
+    own = HOUSE_CARDS.get(theme_of(p), {})
     return {**OPENING_CARD, **own}

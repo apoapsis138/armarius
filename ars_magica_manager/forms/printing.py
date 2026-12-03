@@ -34,6 +34,7 @@ from ..print_layout import (
     PrintOptions,
 )
 from ..print_records import THEME_NAMES, file_stem
+from ..style.palettes import theme_named
 
 #: The settings key the last choices are kept under.
 PRINT_SETTINGS = "print_options"
@@ -138,9 +139,12 @@ def print_fields(
     return fields
 
 
-def options_from(values: dict[str, Any], *, asks_copy: bool = False) -> PrintOptions:
+def options_from(
+    values: dict[str, Any], *, asks_copy: bool = False, dark: bool = False
+) -> PrintOptions:
     """The options a filled-in form chose; a field left off keeps its
-    default. A Storyguide copy only when the form asked."""
+    default. A Storyguide copy only when the form asked; `dark`, the app's
+    brightness, as the desktop passes it."""
     sheet = values.get("sheet")
     return PrintOptions(
         paper=values.get("paper") or DEFAULT_OPTIONS.paper,
@@ -150,15 +154,18 @@ def options_from(values: dict[str, Any], *, asks_copy: bool = False) -> PrintOpt
         else PLAYER_COPY,
         sheet=sheet if sheet in SHEETS else DEFAULT_OPTIONS.sheet,
         theme=_theme(values.get("theme")),
+        dark=dark,
     )
 
 
 def _theme(value: object) -> str:
-    """A theme choice as saved or chosen; the default for anything else."""
-    return next(
-        (name for name in (HOUSE_COLOURS, *THEME_NAMES) if value == name),
-        DEFAULT_OPTIONS.theme,
-    )
+    """A theme choice as saved or chosen (an old "Scriptorum Dark" as
+    Scriptorum, whose brightness is now the app's); the default for
+    anything else."""
+    if value == HOUSE_COLOURS:
+        return HOUSE_COLOURS
+    found = theme_named(value)
+    return found.name if found is not None else DEFAULT_OPTIONS.theme
 
 
 def _kept_paper(paper: str) -> None:
@@ -211,13 +218,17 @@ def print_form(
     *,
     character: bool = True,
     asks_copy: bool = False,
+    dark: Callable[[], bool] = lambda: False,
 ) -> Form:
     """Print to PDF's options, starting from the last ones chosen, which it
     keeps (all but the copy); `then` gets the options and returns the next
-    step (where to save the PDF). `asks_copy`: offers_copy's answer."""
+    step (where to save the PDF). `asks_copy`: offers_copy's answer;
+    `dark`: whether the app is dark, which the desktop passes and which is
+    asked when the options are chosen (a sheet on the theme's paper prints
+    in that brightness, though it changed while the options were open)."""
 
     def apply(values: dict[str, Any]) -> Any:
-        options = options_from(values, asks_copy=asks_copy)
+        options = options_from(values, asks_copy=asks_copy, dark=dark())
         kept: dict[str, Any] = {"paper": options.paper}
         if character:
             kept["sheet"] = options.sheet

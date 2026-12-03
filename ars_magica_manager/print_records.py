@@ -71,7 +71,7 @@ from .sheets import character as cs
 from .sheets import covenant as cvs
 from .sheets import familiar as fs
 from .sheets import laboratory as ls
-from .style.palettes import HOUSES, SCRIPTORUM, SCRIPTORUM_DARK, Palette
+from .style.palettes import LIGHT_AND_DARK, SCRIPTORUM
 from .tables import Table as CoreTable
 from .viewing import Viewer
 
@@ -862,11 +862,9 @@ def document(
 
 # ---------------------------------------------------------------- themes
 
-#: The themes a sheet can be printed in, by name, in the Settings order.
-THEME_PALETTES: tuple[Palette, ...] = (SCRIPTORUM, SCRIPTORUM_DARK, *HOUSES)
-THEME_NAMES = tuple(p.name for p in THEME_PALETTES)
-#: A dark theme's light twin, printed on plain white.
-LIGHT_TWINS = {SCRIPTORUM_DARK.name: SCRIPTORUM.name}
+#: The themes a sheet can be printed in, by name, in the Settings order:
+#: each once, its brightness the app's (or light, on plain white).
+THEME_NAMES = tuple(LIGHT_AND_DARK)
 
 
 def _letters(name: str) -> str:
@@ -897,17 +895,6 @@ def theme_for(saga: Saga | None, record: Any, choice: str) -> str:
             if _letters(name) == _letters(house):
                 return name
     return SCRIPTORUM.name
-
-
-def printed_palette(theme: str, textured: bool) -> Palette:
-    """The colours a sheet in `theme` is printed in: the theme's own; on
-    plain white a dark theme's light twin, so no pale ink is put on white
-    (Scriptorum's colours for a dark House theme, which has none yet)."""
-    palette = next((p for p in THEME_PALETTES if p.name == theme), SCRIPTORUM)
-    if textured or not palette.dark:
-        return palette
-    twin = LIGHT_TWINS.get(palette.name, SCRIPTORUM.name)
-    return next(p for p in THEME_PALETTES if p.name == twin)
 
 
 def file_stem(name: str) -> str:
