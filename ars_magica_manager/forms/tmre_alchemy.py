@@ -11,7 +11,6 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import dice_text, table_rolls
-from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -394,10 +393,8 @@ def great_elixir_form(
             GREAT_TITLE,
             f"Set {escape(character.name)}'s Year Born: the Ease Factor is by age.",
         )
-    character_id = character.id
 
-    def build(on: Saga, source: random.Random) -> Form:
-        magus = entering.found(on.character(character_id))
+    def build(on: Saga, magus: Character, source: random.Random) -> Form:
         return Form(
             f"{GREAT_TITLE}: {escape(magus.name)}",
             lambda: great_fields(magus),
@@ -410,6 +407,4 @@ def great_elixir_form(
         )
 
     # Drunk in the laboratory, never in a scene: it never posts.
-    return table_rolls.away(
-        saga, build, rng=rng, character_id=character_id, where=character.name
-    )
+    return table_rolls.away_for(saga, character, rng, build)

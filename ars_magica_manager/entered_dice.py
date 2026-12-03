@@ -8,7 +8,8 @@ plays the roll again from the start with the faces so far; the rules work
 out doublings and botches from the faces as they always do (rules.dice;
 DE pp. 7-8).
 
-Only d10s are asked for. A draw that is no die anyone throws (a tie
+A rule's dice are d10s; other dice (`/roll 3d6`) are asked for face by
+face (`other_dice_prompt`). A draw that is no die anyone throws (a tie
 broken by chance) is settled at once, the same way every time.
 
 Pattern: Strategy. A rule takes any source of chance; this one asks a
@@ -21,9 +22,10 @@ from __future__ import annotations
 import copy
 import random
 from collections.abc import Callable, Sequence
+from enum import StrEnum
 from typing import Any
 
-from . import at_table, viewing
+from . import at_table, dice_text, viewing
 from .commands import Form
 from .form_spec import DialogField, shown
 from .markup import escape
@@ -33,20 +35,18 @@ from .rules import dice as dice_rules
 
 
 class NeedDie(Exception):
-    """A roll stopped for a die not yet entered: `why` says which ("Bero's
-    Defence: stress die"); `label` is the roll ("Bero's Defence", "" when
-    unnamed), `part` the throw's part in its die (rules.dice: "stress die",
-    "a 1: roll again and double"), and `botch_dice` how many botch dice a
-    first 0 on a stress die calls for."""
+    """A roll stopped for a die not yet entered: `label` is the roll
+    ("Bero's Defence", "" when unnamed), `part` the throw's part in its die
+    (rules.dice: "stress die", "a 1: roll again and double"), `botch_dice`
+    how many botch dice a first 0 on a stress die calls for, and `why`
+    says which die ("Bero's Defence: stress die")."""
 
-    def __init__(
-        self, why: str, label: str = "", part: str = "", botch_dice: int = 0
-    ) -> None:
-        super().__init__(why)
-        self.why = why
+    def __init__(self, label: str, part: str, botch_dice: int = 0) -> None:
         self.label = label
-        self.part = part or why
+        self.part = part
         self.botch_dice = botch_dice
+        self.why = f"{label}: {part}" if label else part
+        super().__init__(self.why)
 
 
 class EnteringDice(DrawnDice):
@@ -64,9 +64,9 @@ class EnteringDice(DrawnDice):
         """The roll the next dice are for (rules.dice.rolling)."""
         self._label = label
 
-    def throwing(self, why: str) -> None:
+    def throwing(self, throw: dice_rules.Throw) -> None:
         """The next throw's part in its die (rules.dice)."""
-        self._why = why
+        self._why = throw.why
 
     def taking_botch_dice(self, count: int) -> None:
         """The botch dice the next stress die takes (rules.dice)."""
@@ -76,8 +76,7 @@ class EnteringDice(DrawnDice):
         if (start, stop, step) != (10, None, 1):
             return start if stop is not None else 0
         if self._given >= len(self._faces):
-            why = f"{self._label}: {self._why}" if self._label else self._why
-            raise NeedDie(why, self._label, self._why, self._botch_dice)
+            raise NeedDie(self._label, self._why, self._botch_dice)
         face = self._faces[self._given]
         self._given += 1
         return face
@@ -89,12 +88,21 @@ class EnteringDice(DrawnDice):
 
 # -- a command whose dice may be entered --
 
-#: Who rolls the saga's dice (Saga.who_rolls): the app; the app or the
-#: person, chosen for each roll; or the person, every die.
-APP_ROLLS = "app"
-ALLOWED = "allowed"
-EVERY_DIE = "every"
-SETTINGS = [
+
+class WhoRolls(StrEnum):
+    """Who rolls the saga's dice (Saga.who_rolls, saved as the value): the
+    app; the app or the person, chosen for each roll; or the person, every
+    die."""
+
+    APP = "app"
+    ALLOWED = "allowed"
+    EVERY_DIE = "every"
+
+
+APP_ROLLS = WhoRolls.APP
+ALLOWED = WhoRolls.ALLOWED
+EVERY_DIE = WhoRolls.EVERY_DIE
+SETTINGS: list[tuple[str, str]] = [
     ("The app rolls", APP_ROLLS),
     ("Entered dice allowed", ALLOWED),
     ("Every die entered", EVERY_DIE),
@@ -105,13 +113,16 @@ HOST_ONLY = "Only the host changes who rolls the dice."
 #: The Dice choice: the app rolls, or the person enters the dice.
 ROLL = "roll"
 ENTER = "enter"
+DICE_OPTIONS = [("Roll for me", ROLL), ("I'll roll it", ENTER)]
 
 
-def setting(saga: Saga) -> str:
+def setting(saga: Saga) -> WhoRolls:
     """Who rolls the saga's dice (SETTINGS); the app for a value this
     version doesn't know."""
-    found = saga.who_rolls
-    return found if found in (ALLOWED, EVERY_DIE) else APP_ROLLS
+    try:
+        return WhoRolls(saga.who_rolls)
+    except ValueError:
+        return APP_ROLLS
 
 
 def offered(saga: Saga) -> bool:
@@ -137,7 +148,7 @@ def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
             "Dice",
             "select",
             ROLL,
-            options=[("Roll for me", ROLL), ("I'll roll it", ENTER)],
+            options=DICE_OPTIONS,
             hint=hint
             or "I'll roll it asks for each die in turn, saying whose roll it "
             "is and why.",
@@ -160,7 +171,7 @@ def enterer() -> str:
 
 def mark() -> str:
     """The mark a line with an entered die ends with: who entered it."""
-    return f"(entered by {enterer()})"
+    return dice_text.entered_mark(enterer())
 
 
 #: The mark of a die the app rolled under Every die entered (Advance
@@ -226,14 +237,16 @@ def entered(
     return play(EnteringDice(faces))
 
 
-def _box(key: str, label: str, hint: str = "", **shown: Any) -> DialogField:
+def _box(
+    key: str, label: str, hint: str = "", required: bool = True, **shown: Any
+) -> DialogField:
     """A box for one d10's face as read: a whole number, 0 to 9."""
     return DialogField(
         key,
         escape(label[:1].upper() + label[1:]),
         "optint",
         None,
-        required=True,
+        required=required,
         hint=hint,
         **shown,
     )
@@ -279,24 +292,23 @@ def die_prompt(where: str, why: str, then: Callable[[int], Any]) -> Form:
 AGAIN_BOXES = 3
 
 
-def _same(box: str) -> str:
-    return box
-
-
 def die_boxes(
     where: str,
     part: str,
     botch_dice: int,
-    key: Callable[[str], str] = _same,
+    key: Callable[[str], str],
     shown: Callable[[dict[str, Any]], bool] | None = None,
+    required: bool = True,
 ) -> list[DialogField]:
     """The growing boxes for one whole die whose first throw is `part`
     (rules.dice), face by face as read (0 to 9): a box for that throw,
     and, shown as the faces are typed, a box for each throw the rules then
     call for (DE p. 7): after a stress die's 1, the next throw; after its
     first 0, `botch_dice` botch dice (none: the 0 is just 0). `key` names
-    each box's field ("face", "again_1", "botch_1" by default), so one form
-    can hold several dice; `shown`, if given, must hold too."""
+    each box's field from its own name ("face", "again_1", "botch_1"), so
+    one form can hold several dice; `shown`, if given, must hold too.
+    Not `required`, a box may be left empty (the form's own check says
+    when it may)."""
     grows = part in (dice_rules.STRESS, dice_rules.AGAIN)
     botches = botch_dice if part == dice_rules.STRESS else 0
 
@@ -313,6 +325,7 @@ def die_boxes(
             key("face"),
             part,
             f"{escape(where)}: the face your d10 shows, 0 to 9, as you read it.",
+            required,
             **({"show_if": also} if shown is not None else {}),
         )
     ]
@@ -321,6 +334,7 @@ def die_boxes(
             _box(
                 key(f"again_{i}"),
                 dice_rules.AGAIN,
+                required=required,
                 show_if=lambda values, i=i: ones(values, i),
             )
             for i in range(1, AGAIN_BOXES + 1)
@@ -329,6 +343,7 @@ def die_boxes(
         _box(
             key(f"botch_{i}"),
             dice_rules.botch_why(i, botches),
+            required=required,
             show_if=lambda values: also(values) and values.get(key("face")) == 0,
         )
         for i in range(1, botches + 1)
@@ -340,18 +355,58 @@ def die_faces(
     values: dict[str, Any],
     part: str,
     botch_dice: int,
-    key: Callable[[str], str] = _same,
+    key: Callable[[str], str],
 ) -> tuple[int, ...]:
-    """The faces typed into `die_boxes`' boxes, in the order thrown."""
+    """The faces typed into `die_boxes`' boxes, in the order thrown, up to
+    the first box left empty (the dice after it are the app's)."""
     botches = botch_dice if part == dice_rules.STRESS else 0
+    if values.get(key("face")) is None:
+        return ()
     found = [int(values[key("face")])]
     for i in range(1, AGAIN_BOXES + 1):
         if found[-1] != 1 or values.get(key(f"again_{i}")) is None:
             break
         found.append(int(values[key(f"again_{i}")]))
     if found[0] == 0:
-        found += [int(values[key(f"botch_{i}")]) for i in range(1, botches + 1)]
+        for i in range(1, botches + 1):
+            if values.get(key(f"botch_{i}")) is None:
+                break
+            found.append(int(values[key(f"botch_{i}")]))
     return tuple(found)
+
+
+def other_dice_prompt(
+    title: str, count: int, sides: int, then: Callable[[tuple[int, ...]], Any]
+) -> Form:
+    """Ask for `count` other dice of `sides` sides (`/roll 3d6`), a box
+    for each face as read, 1 to `sides`; `then` gets the faces in order."""
+    boxes = [
+        DialogField(
+            f"face_{i}",
+            f"Die {i}" if count > 1 else "Face",
+            "optint",
+            None,
+            required=True,
+            hint=f"The face your d{sides} shows, 1 to {sides}." if i == 1 else "",
+        )
+        for i in range(1, count + 1)
+    ]
+
+    def problem(values: dict[str, Any]) -> str | None:
+        for spec in boxes:
+            face = values.get(spec.key)
+            if isinstance(face, int) and not 1 <= face <= sides:
+                return f"A d{sides}'s face is 1 to {sides}: {spec.label} is {face}."
+        return None
+
+    return Form(
+        escape(title),
+        lambda: boxes,
+        lambda values: then(tuple(int(values[b.key]) for b in boxes)),
+        validate=problem,
+        save_label="Enter",
+        help_id="entered-dice",
+    )
 
 
 def roll_prompt(
@@ -360,10 +415,10 @@ def roll_prompt(
     """Ask for the whole die `need` stopped the roll for, with its growing
     boxes (die_boxes): as many botch dice as `need` says. `then` gets the
     faces in the order thrown."""
-    boxes = die_boxes(where, need.part, need.botch_dice)
+    boxes = die_boxes(where, need.part, need.botch_dice, str)
 
     def faces(values: dict[str, Any]) -> tuple[int, ...]:
-        return die_faces(values, need.part, need.botch_dice)
+        return die_faces(values, need.part, need.botch_dice, str)
 
     return Form(
         escape(need.label or where),

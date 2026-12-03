@@ -639,7 +639,12 @@ def impress(
         return Form(shown, list, apply, save_label="Roll", help_id=AGENTS_SECTION)
 
     form = table_rolls.rolled(
-        saga, build, rng=rng, character_id=character.id, where=agent.name, post=False
+        saga,
+        build,
+        rng=rng,
+        character_id=character.id,
+        where=agent.name,
+        posting=table_rolls.Posting.AS_BUILT,
     )
     if not form.fields():
         return Act(lambda: form.apply({}), title=shown)

@@ -95,7 +95,7 @@ def _diary(saga: Saga, character: Character, name: str, lines: list[str]) -> Non
             saga.current_year,
             saga.current_season,
             name,
-            table_rolls.marked("\n".join([*lines, f"Rules: {mr.SOURCE}"])),
+            "\n".join([*lines, f"Rules: {mr.SOURCE}"]),
         )
     )
 
@@ -642,9 +642,11 @@ def _boom(ask: _Ask) -> Outcome:
     back, what = mr.boom_return(total, ask.points, botched)
     return Outcome(
         [
-            f"Intelligence + Area Lore + {said} = {total}. {what} {ask.points} "
-            f"set aside, {back} back (pp. 111-112). Use it when the troupe's "
-            "boom comes."
+            table_rolls.marked(
+                f"Intelligence + Area Lore + {said} = {total}. {what} "
+                f"{ask.points} set aside, {back} back (pp. 111-112). Use it when "
+                "the troupe's boom comes."
+            )
         ],
         labor=back - ask.points,
     )
@@ -731,8 +733,10 @@ def _party(ask: _Ask) -> Outcome:
     owed = mr.favors(total, mr.PARTY_PER_FAVOR)
     return Outcome(
         [
-            f"{said} + {added} = {total}: the benefits of {owed} Favor(s), one "
-            "for each 5 rounded up (p. 129)."
+            table_rolls.marked(
+                f"{said} + {added} = {total}: the benefits of {owed} Favor(s), "
+                "one for each 5 rounded up (p. 129)."
+            )
         ],
         silver=-pounds,
     )

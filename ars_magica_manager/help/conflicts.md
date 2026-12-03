@@ -750,8 +750,9 @@ three settings, which only the host changes:
   type them in, roll by roll, under **Dice**.
 - **Every die entered**: every roll asks for its dice, with no Dice
   choice. A **Free roll**, the sheet's **Roll** and a typed `/roll` ask
-  for the d10 too; a `/roll` of other dice (`/roll 3d6`) is refused, as
-  only d10s are entered. Wherever this help says "with Entered dice
+  for the d10 too, and a `/roll` of other dice (`/roll 3d6`) asks for
+  each die's face as you read it, 1 to its sides; the line is marked
+  with who entered them. Wherever this help says "with Entered dice
   allowed on", Every die entered asks for the dice straight away.
 
 A roll made from a Remote seat is still rolled by the app, at the host,
@@ -839,7 +840,9 @@ lord who agrees in play) is simply made: nothing to type, nothing marked.
 **Nothing changes until the last die is in.** The roll is first played on
 a copy of the saga to learn which dice it needs, then played once for
 real with your faces. Cancelling part way leaves the saga, the Chronicle
-and every Diary as they were.
+and every Diary as they were. If the saga changed while you typed, so
+that the roll now takes fewer dice than you gave, nothing is rolled: make
+the roll again.
 
 **The mark.** Every line with a die you typed ends "(entered by" and your
 name, or "the storyguide": the dice line under the result, the roll's line

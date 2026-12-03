@@ -874,7 +874,7 @@ def roll_card(
     card.column.addWidget(DiceRow(body, p, reason is not None, strike, spend))
     card.column.addWidget(_outcome(body, p, reason is not None))
     if body.get("entered_by"):
-        said = f"(entered by {body['entered_by']})"
+        said = dice_text.entered_mark(body["entered_by"])
         entered = text(said, p["dim"] if quiet else p["label"], serif(HINT))
         entered.setObjectName("entered")
         card.column.addWidget(entered)
@@ -935,8 +935,16 @@ def form_roll_card(
         if isinstance(kept, list)
         else []
     )
-    if wholes:  # faces drawn outside the die helpers are drawn, not said
-        said = dice_text.dice_text(wholes)
+    entered_by = str(body.get("entered_by") or "")
+    if wholes or entered_by:  # faces drawn outside the die helpers are drawn
+        said = " ".join(
+            part
+            for part in (
+                dice_text.dice_text(wholes) if wholes else "",
+                dice_text.entered_mark(entered_by) if entered_by else "",
+            )
+            if part
+        )
         line_of_dice = text(said, p["dim"] if quiet else p["label"], serif(HINT))
         line_of_dice.setObjectName("dice-line")
         line_of_dice.setWordWrap(True)
@@ -1008,8 +1016,10 @@ def dice_card(
     expression = chronicle.dice_expression(
         _whole(body, "count"), _whole(body, "sides"), modifier
     )
+    entered_by = str(body.get("entered_by") or "")
+    mark = f" {dice_text.entered_mark(entered_by)}" if entered_by else ""
     dice = text(
-        f"{expression}: {', '.join(terms)}",
+        f"{expression}: {', '.join(terms)}{mark}",
         p["dim"] if quiet else p["label"],
         serif(HINT),
         wrap=True,

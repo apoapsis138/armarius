@@ -589,7 +589,7 @@ def _discoveries(
         lambda: _retire_flawed(
             saga, worked, lambda: _new_labs(saga, worked, answers, lost, backup, rng)
         ),
-        season_dice.labelled(rng, season_dice.SETTLING),
+        lambda: season_dice.named(rng(), season_dice.SETTLING),
     )
 
 
@@ -730,8 +730,8 @@ def _world_turns(
             ),
         )
 
-    found = season_dice.with_label(world_turns.season_proposals, season_dice.WORLD)(
-        saga, rng()
+    found = world_turns.season_proposals(
+        saga, season_dice.named(rng(), season_dice.WORLD)
     )
     if not found:
         return played()
@@ -768,7 +768,7 @@ def _finish(
         saga,
         worked,
         answers.secured,
-        season_dice.labelled(rng, season_dice.END)(),
+        season_dice.named(rng(), season_dice.END),
         backup=backup,
         lost=lost,
         gathered=answers.gathered,
@@ -811,6 +811,7 @@ def _finish(
             f" {character.name} survived a disease Crisis: place the Aging "
             "Point (on Aging & Warping, or asked before the next season)."
         )
+    message += season_dice.astray_note(rng())
     said = " ".join((escape(message), *moved, *lapsing))
     if backup is not None:
         # The saga just after the advance, beside the backup from before

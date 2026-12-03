@@ -44,7 +44,7 @@ def _who_rolls(saga: Saga, values: dict[str, Any]) -> list[str]:
     """Who rolls the dice, as chosen; while a Session is under way, the
     host tells the table in its Chronicle."""
     before = entered_dice.setting(saga)
-    saga.who_rolls = values[sss.WHO_ROLLS]
+    saga.who_rolls = str(values[sss.WHO_ROLLS])
     session = chronicle.under_way(saga)
     now = entered_dice.setting(saga)
     if session is None or now == before:

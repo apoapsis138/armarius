@@ -15,9 +15,9 @@ import random
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import Protocol, runtime_checkable
 
 from .. import entered_dice
-from ..rules import dice as dice_rules
 
 _SEASON: ContextVar[random.Random | None] = ContextVar("season_chance", default=None)
 
@@ -38,6 +38,19 @@ def source() -> random.Random:
     return found if found is not None else random.Random()
 
 
+@runtime_checkable
+class Counting(Protocol):
+    """A season's source whose dice a person may enter (season_dice): the
+    roll its next dice are for, and how many faces it has given out that
+    a person entered, and that the app rolled under Every die entered."""
+
+    label: str
+    entered_count: int
+    app_rolled: int
+
+    def rolling(self, label: str) -> None: ...
+
+
 #: How many faces a source has given out that a person entered, and that
 #: the app rolled under Every die entered.
 Counts = tuple[int, int]
@@ -46,7 +59,9 @@ Counts = tuple[int, int]
 def counted(rng: random.Random) -> Counts:
     """The faces `rng` has given out so far, entered and rolled by the app
     under Every die entered ((0, 0) for a source that only rolls)."""
-    return int(getattr(rng, "entered", 0)), int(getattr(rng, "app_rolled", 0))
+    if isinstance(rng, Counting):
+        return rng.entered_count, rng.app_rolled
+    return 0, 0
 
 
 def marked_since(said: str, rng: random.Random, before: Counts) -> str:
@@ -63,12 +78,12 @@ def rolling(rng: random.Random, label: str) -> Iterator[None]:
     season_dice's does) gives out meanwhile are for `label` ("Tiberius's
     aging roll"); then whatever they were for before again. Any other
     source is left alone: a form's entered dice keep the form's name."""
-    before = getattr(rng, "label", None)
-    if before is None:
+    if not isinstance(rng, Counting):
         yield
         return
-    dice_rules.rolling(rng, label)
+    before = rng.label
+    rng.rolling(label)
     try:
         yield
     finally:
-        dice_rules.rolling(rng, before)
+        rng.rolling(before)

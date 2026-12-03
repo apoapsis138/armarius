@@ -70,7 +70,7 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
         faces=[4],
         lines=["No aging crisis."],
         by=HOST,
-        whole_dice=[{"face": 4}],
+        thrown=chronicle.Thrown([{"face": 4}]),
     )
     dice = chronicle.DiceRequest(
         count=2,

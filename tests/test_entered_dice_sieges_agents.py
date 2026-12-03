@@ -203,7 +203,8 @@ def test_impress_begun_before_a_session_posts_its_entered_die_marked() -> None:
     ]
     assert entry.body["faces"] == [4]
     line = chronicle.form_roll_line(entry.body)
-    assert line.endswith("(entered by the storyguide)")
+    # The mark follows the dice, once.
+    assert "Stress die 4 (entered by the storyguide);" in line
     assert line.count("(entered by") == 1
 
 

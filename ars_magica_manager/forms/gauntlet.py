@@ -9,7 +9,6 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from .. import entered_dice as entering
 from .. import sourcebooks, table_rolls
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
@@ -163,10 +162,8 @@ def gauntlet_form(
         return Refuse(
             GAUNTLET_TITLE, "Only an apprentice (Social Status) faces the Gauntlet."
         )
-    character_id = character.id
 
-    def build(on: Saga, source: random.Random) -> Form:
-        who = entering.found(on.character(character_id))
+    def build(on: Saga, who: Character, source: random.Random) -> Form:
         return Form(
             f"{GAUNTLET_TITLE}: {escape(who.name)}",
             lambda: gauntlet_fields(who),
@@ -179,9 +176,7 @@ def gauntlet_form(
         )
 
     # The Gauntlet is a season's trial, not a scene's roll: it never posts.
-    return table_rolls.away(
-        saga, build, rng=rng, character_id=character_id, where=character.name
-    )
+    return table_rolls.away_for(saga, character, rng, build)
 
 
 # ---------------------------------------------------------------------------

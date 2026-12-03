@@ -33,10 +33,7 @@ def _kept(_saga: Saga) -> None:
 
 #: The faces entered for a roll aren't the dice it now takes (its sheet or
 #: the saga changed while they were asked for).
-FACES_CHANGED = (
-    "The roll changed while its dice were entered, and takes other dice "
-    "now: nothing was rolled. Make the roll again."
-)
+FACES_CHANGED = table_rolls.FACES_CHANGED
 
 
 def _fits(saga: Saga, request: chronicle.RollRequest, faces: tuple[int, ...]) -> bool:
@@ -87,10 +84,18 @@ class HostTable:
             "The roll couldn't be saved.",
         )
 
-    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+    def roll_dice(
+        self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
         return self._write(
             lambda book: chronicle.dice_roll(
-                book, self.saga, self.session, request, by=self.who
+                book,
+                self.saga,
+                self.session,
+                request,
+                by=self.who,
+                faces=faces,
+                entered_by=entered_dice.enterer() if faces else "",
             ),
             "The roll couldn't be saved.",
         )

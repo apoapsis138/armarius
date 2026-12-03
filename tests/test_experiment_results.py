@@ -140,6 +140,26 @@ def test_extra_vis_is_paid_or_the_season_is_a_complete_failure():
     assert saga.character("m").raw_vis == {"creo": 2}
 
 
+def test_a_complete_failure_s_die_rolled_by_the_app_is_marked_so():
+    """Under Every die entered, the Complete Failure's die (which says
+    whether the creation is destroyed) comes from a question the season's
+    table never saw, so the app rolls it, and its line says so."""
+    import random
+
+    from ars_magica_manager.forms import season_dice
+
+    saga, worked = _resolve(5, 8)
+    faces = season_dice.Faces(random.Random(1), every=True)
+    dice = season_dice.SeasonDice(faces)
+    form = er.experiment_results(saga, worked, lambda: "done", lambda: dice)
+    assert isinstance(form, Form)
+    form.apply(_values(form, a_s0_kind="vis"))
+    chart = worked[0].lab_work.experiment
+    failure = next(line for line in chart.results if "Complete Failure" in line)
+    assert f"Simple die {chart.failure_die or 10}" in failure
+    assert failure.endswith("(rolled by the app)")
+
+
 def test_a_bonus_spell_opens_the_spell_form_and_is_learned():
     saga, worked = _resolve(5, 8)
     form = _form(saga, worked)

@@ -165,12 +165,13 @@ def apply_sale(
         )
     else:
         outcome = f"The standard price: {found.price} pence."
-    lines = [f"Sold {goods}. {rolled}", outcome]
+    # Entered dice: the dice line, the Diary's too, ends with who entered them.
+    lines = [table_rolls.marked(f"Sold {goods}. {rolled}"), outcome]
     diaries.write(
         saga.current_year,
         saga.current_season,
         f"Sold: {goods}",
-        table_rolls.marked(" ".join([*lines, f"Rules: {sl.SOURCE}."])),
+        " ".join([*lines, f"Rules: {sl.SOURCE}."]),
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")

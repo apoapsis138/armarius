@@ -882,10 +882,12 @@ def test_lone_botch_dice_draw_no_die_and_loose_faces_stay_out_of_the_line() -> N
         character_id="aelfric",
         visibility=chronicle.PUBLIC,
         faces=[4, 0, 7],
-        whole_dice=[
-            {"stress": False, "faces": [], "botch_faces": [4, 0]},
-            {"face": 7},
-        ],
+        thrown=chronicle.Thrown(
+            [
+                {"stress": False, "faces": [], "botch_faces": [4, 0]},
+                {"face": 7},
+            ]
+        ),
         lines=["Something goes wrong."],
         by=HOST,
     )
@@ -908,10 +910,12 @@ def test_a_form_rolls_whole_dice_show_their_doublings_and_botch_dice() -> None:
         character_id="aelfric",
         visibility=chronicle.PUBLIC,
         faces=[1, 4, 0, 0],
-        whole_dice=[
-            {"stress": True, "faces": [1, 4], "botch_faces": []},
-            {"stress": True, "faces": [0], "botch_faces": [0]},
-        ],
+        thrown=chronicle.Thrown(
+            [
+                {"stress": True, "faces": [1, 4], "botch_faces": []},
+                {"stress": True, "faces": [0], "botch_faces": [0]},
+            ]
+        ),
         lines=["The quarry gets away."],
         by=HOST,
     )
@@ -927,6 +931,48 @@ def test_a_form_rolls_whole_dice_show_their_doublings_and_botch_dice() -> None:
     assert _text(card, "dice-line") == (
         "Stress die 1, 4 → 4 × 2 = 8; Stress die 0; 1 botch die 0: botch, 1 zero"
     )
+
+
+@pytest.mark.usefixtures("app")
+def test_a_form_roll_s_entered_dice_are_marked_on_its_dice_line() -> None:
+    pane, saga, session, book, _ran = _pane()
+
+    chronicle.form_roll(
+        book,
+        saga,
+        session,
+        form="Defend",
+        character_id="aelfric",
+        visibility=chronicle.PUBLIC,
+        faces=[5],
+        thrown=chronicle.Thrown(
+            [{"stress": True, "faces": [5], "botch_faces": []}], entered_by="Ana"
+        ),
+        lines=["Rules: Defence."],
+        by=HOST,
+    )
+
+    card = pane.card_list()[-1]
+    assert _text(card, "dice-line") == "Stress die 5 (entered by Ana)"
+    assert _text(card, "result") == "Rules: Defence."
+
+
+@pytest.mark.usefixtures("app")
+def test_other_dice_entered_are_marked_on_their_dice_line() -> None:
+    pane, saga, session, book, _ran = _pane()
+
+    chronicle.dice_roll(
+        book,
+        saga,
+        session,
+        chronicle.DiceRequest(2, 6),
+        by=HOST,
+        faces=(6, 2),
+        entered_by="Ana",
+    )
+
+    card = pane.card_list()[-1]
+    assert _text(card, "dice-line") == "2d6: 6, 2 (entered by Ana)"
 
 
 @pytest.mark.usefixtures("app")

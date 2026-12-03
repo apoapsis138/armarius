@@ -143,6 +143,11 @@ def invocation_line(die: int, modifier: int, ease_die: int, base: int = 15) -> s
     return f"{rolled} against {base} + {die_text(simple(ease_die))} = {base + ease_die}"
 
 
+def entered_mark(by: str) -> str:
+    """The mark a line with an entered die ends with: who entered it."""
+    return f"(entered by {by})"
+
+
 def already_said(lines: Sequence[str], said: str) -> bool:
     """Whether `lines` already say every part of the dice line `said` (a
     roll that writes its own dice line needs no second)."""

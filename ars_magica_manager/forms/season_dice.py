@@ -20,20 +20,19 @@ serves the faces and finds the rolls still needed.
 
 from __future__ import annotations
 
-import copy
 import random
-import re
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from .. import entered_dice, seasons, world_turns
 from ..commands import Answer, Confirm, Form
-from ..form_spec import DialogField
+from ..form_spec import DialogField, shown
 from ..markup import escape
 from ..models import Saga, SeasonPlan
 from ..recorded_dice import DrawnDice
 from ..rules import dice as dice_rules
+from ..seasons import projection
 
 #: A die: its roll's label and its place among that roll's dice.
 Key = tuple[str, int]
@@ -58,11 +57,14 @@ class Row:
     """A die the season will throw and no one has given yet: `part` is its
     first throw's part in it (rules.dice: "stress die", or "a 1: roll again
     and double" for one whose entered faces ran out), and `botch_dice`
-    how many botch dice a first 0 on a stress die takes."""
+    how many botch dice a first 0 on a stress die takes, or, when `alone`,
+    how many botch dice a roll of botch dice alone throws (an unsafe
+    laboratory's, DE p. 288), `part` its first."""
 
     key: Key
     part: str
     botch_dice: int = 0
+    alone: bool = False
 
     @property
     def label(self) -> str:
@@ -86,7 +88,8 @@ class Faces:
         #: from this seed, the same in every play of the season.
         self.seed = app.randrange(1 << 30)
         self.faces: dict[Key, list[int]] = {}
-        self.entered: set[Key] = set()
+        #: The dice whose faces a person typed, with how many they typed.
+        self.typed: dict[Key, int] = {}
         self.rolled: set[Key] = set()
         #: Every die entered: each row is the person's, and a die the app
         #: rolls is one marked rolled by the app.
@@ -101,25 +104,21 @@ class Faces:
             self.rolled.add(row.key)
             return
         self.faces.setdefault(row.key, []).extend(faces)
-        self.entered.add(row.key)
-
-
-def _continues(part: str) -> bool:
-    """Whether a throw is part of the die before it (a 1's next throw, a
-    first 0's botch dice) rather than a new die."""
-    return (
-        part == dice_rules.AGAIN
-        or part.startswith("a 0:")
-        or (part.startswith("botch die ") and not part.startswith("botch die 1 "))
-    )
+        self.typed[row.key] = self.typed.get(row.key, 0) + len(faces)
 
 
 class SeasonDice(DrawnDice):
     """The season's source of chance once dice may be entered: each die
     thrown is served from `faces`. A die not known yet is rolled by the
     app in the real play (`trial` None); in a play on a copy it is noted
-    as `needed` and given `trial`'s face for now. `entered` counts the
-    entered faces given out, for the lines' marks (seasons.chance)."""
+    as `needed` and given `trial`'s face for now. It counts the entered
+    faces it gives out (`entered_count`), and under Every die entered the
+    app's (`app_rolled`), for the lines' marks (seasons.chance.Counting).
+
+    A die is known by its roll's label and its place among that roll's
+    dice, so a real play that throws a different number of dice under a
+    roll than the copy did hands its typed faces to the wrong dice: the
+    play notes those rolls (`astray`) for Advance Season to tell."""
 
     def __init__(self, faces: Faces, trial: int | None = None) -> None:
         super().__init__()
@@ -127,52 +126,97 @@ class SeasonDice(DrawnDice):
         self._trial = trial
         self._others = random.Random(faces.seed)
         self.label = ""
-        self._part = ""
+        self._throw: dice_rules.Throw | None = None
         self._botch_dice = 0
         self._counts: dict[str, int] = {}
         self._key: Key | None = None
         self._at = 0
-        self.needed: list[Row] = []
-        self.entered = 0
-        #: Under Every die entered, the app's faces given out (seasons.chance).
+        self._needed: dict[Key, Row] = {}
+        self.entered_count = 0
         self.app_rolled = 0
+        self._served: dict[Key, int] = {}
+        self._strays: dict[str, None] = {}
+
+    @property
+    def needed(self) -> list[Row]:
+        """The dice not known yet that a play on a copy threw, in order."""
+        return list(self._needed.values())
+
+    def astray(self) -> list[str]:
+        """The rolls whose typed faces the real play didn't throw as the
+        copy did (fewer dice, or more), so some went to another die."""
+        unused = (
+            key[0]
+            for key, count in self._faces.typed.items()
+            if self._served.get(key, 0) < count
+        )
+        found = {**self._strays, **dict.fromkeys(unused)}
+        return [label or UNNAMED for label in found]
 
     def rolling(self, label: str) -> None:
         self.label = label
 
-    def throwing(self, why: str) -> None:
-        self._part = why
+    def throwing(self, throw: dice_rules.Throw) -> None:
+        self._throw = throw
 
     def taking_botch_dice(self, count: int) -> None:
         self._botch_dice = count
 
     def randrange(self, start: int, stop: int | None = None, step: int = 1) -> int:
-        part, self._part = self._part, ""
-        if not part or (start, stop, step) != (10, None, 1):
+        throw, self._throw = self._throw, None
+        if throw is None or (start, stop, step) != (10, None, 1):
             return self._others.randrange(start, stop, step)
-        if self._key is None or not _continues(part):
+        if self._key is None or not throw.continues:
             count = self._counts.get(self.label, 0)
             self._counts[self.label] = count + 1
             self._key, self._at = (self.label, count), 0
         key, at = self._key, self._at
         self._at += 1
         known = self._faces.faces.get(key, [])
-        if at < len(known):
-            if key in self._faces.entered:
-                self.entered += 1
-            elif self._faces.every:
-                self.app_rolled += 1
-            return known[at]
-        if self._trial is None or key in self._faces.rolled:
-            face = self._faces.app.randrange(10)
-            self._faces.faces.setdefault(key, []).append(face)
-            if self._faces.every:
-                self.app_rolled += 1
-            return face
-        if all(row.key != key for row in self.needed):
-            botch_dice = self._botch_dice if part == dice_rules.STRESS else 0
-            self.needed.append(Row(key, part, botch_dice))
-        return self._trial
+        by_app = at >= len(known)
+        if by_app:
+            if self._trial is not None and key not in self._faces.rolled:
+                self._need(key, throw)
+                return self._trial
+            if not known and self._typed_under(key[0]):
+                # A die the copy never threw, under a roll whose dice were
+                # typed: the real play threw that roll's dice otherwise.
+                self._strays[key[0]] = None
+            known = self._faces.faces.setdefault(key, [])
+            known.append(self._faces.app.randrange(10))
+        if key in self._faces.typed and not by_app:
+            self._served[key] = self._served.get(key, 0) + 1
+            self.entered_count += 1
+        elif self._faces.every:
+            self.app_rolled += 1
+        return known[at]
+
+    def _typed_under(self, label: str) -> bool:
+        return any(key[0] == label for key in self._faces.typed)
+
+    def _need(self, key: Key, throw: dice_rules.Throw) -> None:
+        if key in self._needed:
+            return
+        if throw.botch_dice_alone:
+            row = Row(key, throw.why, throw.botch_dice_alone, alone=True)
+        else:
+            stress = throw.why == dice_rules.STRESS
+            row = Row(key, throw.why, self._botch_dice if stress else 0)
+        self._needed[key] = row
+
+
+def astray_note(rng: random.Random) -> str:
+    """What the played season says when typed faces went astray (see
+    SeasonDice): which rolls to check against the faces given. Nothing
+    for any other source, or when every face went to its own die."""
+    if not isinstance(rng, SeasonDice) or not (rolls := rng.astray()):
+        return ""
+    return (
+        " The season's choices changed which dice were thrown, so some faces "
+        "you gave may have gone to another die: check "
+        + ", ".join(rolls)
+        + " in the Diary."
+    )
 
 
 #: Plays the season on a copy with the source given.
@@ -191,15 +235,20 @@ def season_trial(
     world's turn, seasons.finish_season), played on a copy of the saga."""
 
     def play(dice: random.Random) -> None:
-        copied, lost_copied = copy.deepcopy((saga, lost))
+        # A fresh copy per try, by the projection's quicker pickle copy.
+        copied, lost_copied = projection.copied((saga, lost))
         gone = {p.character_id for p in lost_copied}
         worked = [
             o for o in seasons.resolve(copied, dice) if o.character_id not in gone
         ]
-        with_label(world_turns.season_proposals, WORLD)(copied, dice)
-        dice_rules.rolling(dice, END)
+        world_turns.season_proposals(copied, named(dice, WORLD))
         seasons.finish_season(
-            copied, worked, secured, dice, lost=lost_copied, gathered=gathered
+            copied,
+            worked,
+            secured,
+            named(dice, END),
+            lost=lost_copied,
+            gathered=gathered,
         )
 
     return play
@@ -211,29 +260,10 @@ END = "The season's end"
 SETTLING = "Experiment results"
 
 
-def with_label(
-    run: Callable[[Saga, random.Random], Any], label: str
-) -> Callable[[Saga, random.Random], Any]:
-    """`run`, its dice named `label`."""
-
-    def named(saga: Saga, rng: random.Random) -> Any:
-        dice_rules.rolling(rng, label)
-        return run(saga, rng)
-
-    return named
-
-
-def labelled(
-    rng: Callable[[], random.Random], label: str
-) -> Callable[[], random.Random]:
-    """A factory of sources whose dice are named `label`."""
-
-    def make() -> random.Random:
-        found = rng()
-        dice_rules.rolling(found, label)
-        return found
-
-    return make
+def named(rng: random.Random, label: str) -> random.Random:
+    """`rng`, the dice it gives out next named `label` if it listens."""
+    dice_rules.rolling(rng, label)
+    return rng
 
 
 def needed(faces: Faces, trial: Trial) -> list[Row]:
@@ -252,13 +282,18 @@ def needed(faces: Faces, trial: Trial) -> list[Row]:
     return [row for row in low.needed if row in both]
 
 
-def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Confirm:
+def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Any:
     """Enter any dice this season? Yes: the table, then the season played
     with its faces; The app rolls them: the season as ever; No: the date
-    stays."""
+    stays. A season that throws no dice isn't asked about them."""
+    faces = Faces(rng())
+    rows = needed(faces, trial)
+    if not rows:
+        dice = SeasonDice(faces)
+        return then(lambda: dice)
     return Confirm(
         QUESTION,
-        lambda: _next(Faces(rng()), trial, then, first=True),
+        lambda: table(rows, faces, lambda: _next(faces, trial, then)),
         yes_label="Enter dice",
         title="The Season's Dice",
         others=(Answer("The app rolls them", lambda: then(rng)),),
@@ -294,26 +329,19 @@ def _key(index: int, die: int = 0) -> Callable[[str], str]:
     return name
 
 
-#: A roll of botch dice alone (an unsafe laboratory's, DE p. 288): its
-#: first die's part, and how many there are.
-_LONE_BOTCH = re.compile(r"botch die 1 of (\d+)")
-
-
 def _dice(row: Row) -> list[tuple[str, int]]:
     """Each die a row asks for, as (part, botch dice): one, or every
     botch die of a roll of botch dice alone."""
-    lone = _LONE_BOTCH.fullmatch(row.part)
-    if lone is None:
+    if not row.alone:
         return [(row.part, row.botch_dice)]
-    count = int(lone[1])
+    count = row.botch_dice
     return [(row.part, 0)] + [
-        (f"botch die {i} of {count}", 0) for i in range(2, count + 1)
+        (dice_rules.lone_botch_why(i, count), 0) for i in range(2, count + 1)
     ]
 
 
-def _entering(values: dict[str, Any], index: int, every: bool = False) -> bool:
-    if every:
-        return not values.get(APP_REST)
+def _entering(values: dict[str, Any], index: int) -> bool:
+    """Whether row `index` is I'll roll it (Entered dice allowed)."""
     chosen = values.get(SET_ALL, EACH)
     return chosen == entered_dice.ENTER or (
         chosen == EACH and values.get(f"dice_{index}") == entered_dice.ENTER
@@ -330,8 +358,9 @@ def _choices(every: bool) -> list[DialogField]:
                 "Let the app roll the rest this time",
                 "check",
                 False,
-                hint="This season's dice still to come, these and any they "
-                "bring, are rolled by the app and marked so.",
+                hint="The faces typed here are kept; a row left empty, and "
+                "any die still to come this season, is rolled by the app and "
+                "marked so.",
             )
         ]
     return [
@@ -382,20 +411,20 @@ def table(
                     "Dice",
                     "select",
                     entered_dice.ROLL,
-                    options=[
-                        ("Roll for me", entered_dice.ROLL),
-                        ("I'll roll it", entered_dice.ENTER),
-                    ],
+                    options=entered_dice.DICE_OPTIONS,
                     show_if=lambda values: values.get(SET_ALL, EACH) == EACH,
                 )
             )
         for die, (part, botch_dice) in enumerate(_dice(row)):
+            # Under Every die entered the boxes stay when the rest goes to
+            # the app: what is typed is kept, an empty box is the app's.
             found = entered_dice.die_boxes(
                 row.label,
                 part,
                 botch_dice,
                 _key(index, die),
-                lambda values, index=index: _entering(values, index, every),
+                None if every else lambda values, index=index: _entering(values, index),
+                required=not every,
             )
             boxes += found
             fields += found
@@ -404,26 +433,34 @@ def table(
         if every and values.get(APP_REST):
             faces.app_rest = True
         for index, row in enumerate(rows):
-            if not _entering(values, index, every):
+            typed = [
+                entered_dice.die_faces(values, part, botch_dice, _key(index, die))
+                for die, (part, botch_dice) in enumerate(_dice(row))
+            ]
+            given = every or _entering(values, index)
+            if not given or not all(typed):
                 faces.give(row, None)
                 continue
-            faces.give(
-                row,
-                [
-                    face
-                    for die, (part, botch_dice) in enumerate(_dice(row))
-                    for face in entered_dice.die_faces(
-                        values, part, botch_dice, _key(index, die)
-                    )
-                ],
-            )
+            faces.give(row, [face for die in typed for face in die])
         return then()
+
+    def problem(values: dict[str, Any]) -> str | None:
+        found = entered_dice.faces_problem(boxes, values)
+        if found or not every or values.get(APP_REST):
+            return found
+        for spec in boxes:
+            if shown(spec, values) and values.get(spec.key) is None:
+                return (
+                    f"{spec.label}: type the face, or tick Let the app roll "
+                    "the rest this time."
+                )
+        return None
 
     return Form(
         "The Season's Dice" if first else "More Dice This Season",
         lambda: fields,
         apply,
-        validate=lambda values: entered_dice.faces_problem(boxes, values),
+        validate=problem,
         save_label="Continue",
         help_id=HELP_ID,
     )

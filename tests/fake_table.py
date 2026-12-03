@@ -84,7 +84,10 @@ class FakeTable:
         self.faces.append(faces)
         return self.refuse
 
-    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+    def roll_dice(
+        self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
+        del faces
         self.diced.append(request)
         return self.refuse
 

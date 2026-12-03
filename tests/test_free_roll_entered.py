@@ -140,11 +140,52 @@ def test_under_every_die_entered_a_roll_that_can_t_be_made_is_refused_on_the_lin
     assert len(book.entries) == before
 
 
-def test_under_every_die_entered_other_dice_are_refused() -> None:
+def _other_dice(*faces: int) -> tuple[list[Form], Any]:
+    asked: list[Form] = []
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        asked.append(question)
+        return {f"face_{i}": face for i, face in enumerate(faces, 1)}
+
+    return asked, ask
+
+
+@pytest.mark.usefixtures("no_draw")
+def test_under_every_die_entered_other_dice_ask_for_their_faces() -> None:
     at, book = _at(EVERY_DIE)
     before = len(book.entries)
-    done = chronicle_commands.run_line(at, "/roll 3d6", ())
-    assert done.refused == chronicle_commands.OTHER_DICE_ENTERED
+    done = chronicle_commands.run_line(at, "/roll 3d6+1 for the bridge", ())
+    assert done.refused is None and done.then is not None
+    assert len(book.entries) == before
+    asked, ask = _other_dice(6, 1, 4)
+    drive(done.then, ask)
+    [form] = asked
+    assert [f.key for f in form.fields()] == ["face_1", "face_2", "face_3"]
+    assert "1 to 6" in form.fields()[0].hint
+    entry = book.entries[-1]
+    assert entry.kind == chronicle.DICE_ROLL
+    assert (entry.body["faces"], entry.body["total"]) == ([6, 1, 4], 12)
+    assert entry.body["entered_by"] == "the storyguide"
+    line = chronicle.dice_roll_line(entry.body)
+    assert line.endswith("3d6+1: 6, 1, 4, +1 = 12 (entered by the storyguide)")
+
+
+def test_another_die_s_face_must_be_one_of_its_sides() -> None:
+    at, _book = _at(EVERY_DIE)
+    done = chronicle_commands.run_line(at, "/roll 2d4", ())
+    assert isinstance(done.then, Form)
+    problem = done.then.validate({"face_1": 0, "face_2": 3})
+    assert problem is not None and "1 to 4" in problem
+    assert done.then.validate({"face_1": 4, "face_2": 3}) is None
+
+
+def test_a_host_refuses_other_dice_whose_faces_don_t_fit() -> None:
+    at, book = _at(EVERY_DIE)
+    before = len(book.entries)
+    request = chronicle.DiceRequest(2, 6)
+    assert at.table.roll_dice(request, (3,)) is not None
+    assert at.table.roll_dice(request, (3, 7)) is not None
     assert len(book.entries) == before
 
 

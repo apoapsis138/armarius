@@ -131,6 +131,7 @@ from ars_magica_manager.models.hermetic_projects import (
     INTANGIBLE_ASSASSIN,
     LIVING_CORPSE,
 )
+from ars_magica_manager.recorded_dice import DrawnDice
 from ars_magica_manager.rules import acclaim as acclaim_rules
 from ars_magica_manager.rules import devotion as saints
 from ars_magica_manager.rules import disease as disease_rules
@@ -2015,7 +2016,7 @@ def test_an_incapacitated_patient_s_recovery_dice_may_be_entered() -> None:
     assert "(entered by" in halfgrim.diary[-1].details
 
 
-class _Labelled(random.Random):
+class _Labelled(DrawnDice):
     """Throws the given faces, noting which roll each was for."""
 
     def __init__(self, *faces: int) -> None:
@@ -2049,6 +2050,35 @@ def test_each_recovery_die_says_whose_roll_it_is() -> None:
         "Grog's surgical intervention",
         "Halfgrim's Recovery roll, Bloody Flux",
     ]
+
+
+def test_a_surgery_s_aging_dice_are_entered_with_the_rest() -> None:
+    """A Light wound's intervention calls for an Aging roll at once (A&A
+    p. 62): under I'll roll it its dice are asked for with the Recovery
+    roll's, not rolled by the app once Keep is chosen."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    halfgrim.wounds = Wounds(light=1)
+    halfgrim.characteristics.stamina = -3
+    halfgrim.background.year_born = saga.current_year - 40
+    values = {f.key: f.value for f in health.recovery_fields(halfgrim, saga)}
+    values = {**values, "which": "all", "intervene": True, "chirurgeon": "g"}
+    asked: list[str] = []
+
+    def ask(question: Question) -> Any:
+        if isinstance(question, Confirm):
+            return True
+        assert isinstance(question, Form)
+        keys = [f.key for f in question.fields()]
+        if "face" in keys:
+            asked.append(question.title)
+            return dict.fromkeys(keys, 2)
+        return {**values, "dice": ENTER}
+
+    drive(_form(health.recovery_form(saga, halfgrim)), ask)
+    assert any("Aging" in title for title in asked), asked
+    aging = [e for e in halfgrim.diary if "Aging" in e.name]
+    assert aging and "(entered by" in aging[-1].details
 
 
 @pytest.mark.parametrize(
