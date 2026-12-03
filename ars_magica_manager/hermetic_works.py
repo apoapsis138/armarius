@@ -24,8 +24,16 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from . import aegis, hermetic_projects, mobile_covenants, seat, viewing
-from .commands import Command, Confirm, Form, Refuse, SectionOps
+from . import (
+    aegis,
+    aegis_invites,
+    at_table,
+    hermetic_projects,
+    mobile_covenants,
+    seat,
+    viewing,
+)
+from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, ListEditor, pairs
 from .forms import cast_ritual, travel
 from .grids import Grid
@@ -295,6 +303,38 @@ def _not_up(saga: Saga, covenant: Covenant, title: str) -> Refuse | None:
     return None
 
 
+def _not_theirs(saga: Saga, covenant: Covenant, title: str) -> Refuse | None:
+    """Why whoever sits here may not invite or revoke, or None: they may
+    neither change the covenant nor act as a participating magus of its
+    Aegis (aegis_invites.magi_for)."""
+    if aegis_invites.magi_for(saga, covenant, viewing.current()):
+        return None
+    return Refuse(
+        title,
+        "Only a participating magus you play may invite someone into the "
+        "Aegis or revoke an invitation.",
+    )
+
+
+def _ask(saga: Saga, covenant: Covenant, call: aegis_invites.AegisCall) -> list[str]:
+    """Make `call`: here, for whoever may change the covenant (a seat's
+    change then travels as any record's); else asked of the host, through
+    the Remote seat while a game is joined, or on the host's own window.
+    Notes saying why not, if it wasn't made."""
+    if seat.may_change(saga, covenant):
+        aegis_invites.carry_out(saga, call)
+        return []
+    table = at_table.seat()
+    player = viewing.current().player
+    if table is not None:
+        why = table.aegis(call)
+    elif player is not None:
+        why = aegis_invites.at_window(saga, player, call)
+    else:
+        why = aegis_invites.UNKNOWN
+    return notes(escape(why)) if why else []
+
+
 def _invite_fields(
     guests: list[Character], givers: list[Character]
 ) -> list[DialogField]:
@@ -324,9 +364,11 @@ def invite_form(saga: Saga, covenant: Covenant) -> Command:
     """Invite: a participating magus gives a token of the Aegis to someone
     not native to it, who becomes a native (DE p. 371); the Diary says
     so."""
-    if refused := _refused(saga, covenant, INVITE) or _not_up(saga, covenant, INVITE):
+    if refused := _not_up(saga, covenant, INVITE) or _not_theirs(
+        saga, covenant, INVITE
+    ):
         return refused
-    givers = aegis.participating_magi(saga, covenant)
+    givers = aegis_invites.magi_for(saga, covenant, viewing.current())
     native_ids = aegis.natives(covenant)
     guests = [
         c
@@ -336,7 +378,6 @@ def invite_form(saga: Saga, covenant: Covenant) -> Command:
     if not guests:
         return Refuse(INVITE, "Everyone in the saga is native to the Aegis already.")
     guest_ids, giver_ids = {c.id for c in guests}, {c.id for c in givers}
-    name = travel.traveller_name(saga)
 
     def problem(values: dict[str, Any]) -> str | None:
         if refused := _not_up(saga, covenant, INVITE):
@@ -349,16 +390,11 @@ def invite_form(saga: Saga, covenant: Covenant) -> Command:
             return "They are native to the Aegis already."
         return None
 
-    def apply(values: dict[str, Any]) -> None:
-        invited, giver = values[INVITED], values[GIVER]
-        covenant.aegis_invited.append(AegisInvitation(invited, giver))
-        aegis.write_diary(
-            saga,
-            covenant,
-            f"{name(giver)} gave {name(invited)} a token of the Aegis of the Hearth.",
-            invited,
-            giver,
+    def apply(values: dict[str, Any]) -> list[str]:
+        call = aegis_invites.AegisCall(
+            aegis_invites.INVITE, covenant.id, values[INVITED], values[GIVER]
         )
+        return _ask(saga, covenant, call)
 
     return Form(
         INVITE,
@@ -374,20 +410,21 @@ def revoke(saga: Saga, covenant: Covenant, index: int) -> Command:
     """Revoke: a participating magus names someone invited, who is native
     no more (DE p. 371); the Diary says so. Those who took part in the
     casting can't be revoked."""
-    if refused := _refused(saga, covenant, REVOKE) or _not_up(saga, covenant, REVOKE):
+    if refused := _not_up(saga, covenant, REVOKE) or _not_theirs(
+        saga, covenant, REVOKE
+    ):
         return refused
     invitation = covenant.aegis_invited[index]
     name = travel.traveller_name(saga)(invitation.character_id)
+    # Any participating magus may revoke any invitation: the first they
+    # may act as does.
+    reviser = aegis_invites.magi_for(saga, covenant, viewing.current())[0]
+    call = aegis_invites.AegisCall(
+        aegis_invites.REVOKE, covenant.id, invitation.character_id, reviser.id
+    )
 
-    def apply() -> None:
-        if invitation in covenant.aegis_invited:
-            covenant.aegis_invited.remove(invitation)
-        aegis.write_diary(
-            saga,
-            covenant,
-            f"{name}'s invitation into the Aegis of the Hearth was revoked.",
-            invitation.character_id,
-        )
+    def apply() -> list[str]:
+        return _ask(saga, covenant, call)
 
     return Confirm(
         f"Revoke {escape(name)}'s invitation into the Aegis?",

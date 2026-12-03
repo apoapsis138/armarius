@@ -18,14 +18,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from . import players, storage, viewing
-from .models import Character, Player, Saga
-
-
-def runs_the_saga(player: Player | None) -> bool:
-    """Whether this seat is the storyguide's: the storyguide's own window
-    (no player) or a copy signed in as a storyguide."""
-    return player is None or player.role == players.STORYGUIDE
+from . import aegis_invites, players, storage, viewing
+from .models import Character, Covenant, Player, Saga
+from .players import runs_the_saga
+from .sections import INVITED_SECTION
 
 
 def sign_in(
@@ -89,21 +85,31 @@ PLANS_PART = "section-char-season"
 def read_only(part: str = "") -> bool:
     """Whether the page on show is one whoever sits here may not change: a
     page draws no Add, Edit or Delete for it, whatever its sections hold.
-    `part` names the section asking: a character's This Season is open to
-    its Steward too."""
-    if _on_show is None or may_change(*_on_show):
-        return False
-    return not (part == PLANS_PART and may_plan(*_on_show))
+    `part` names the section asking (`may_change_part`)."""
+    return _on_show is not None and not may_change_part(*_on_show, part)
+
+
+def may_change_part(saga: Saga, record: Any, part: str) -> bool:
+    """Whether whoever sits here may change section `part` of `record`'s
+    page: all of a record they may change; a character's This Season as its
+    Steward too; a covenant's Invited as a participating magus of its Aegis
+    whom they play (aegis_invites.may_invite)."""
+    if may_change(saga, record):
+        return True
+    if part == PLANS_PART:
+        return may_plan(saga, record)
+    if part == INVITED_SECTION:
+        return isinstance(record, Covenant) and aegis_invites.may_invite(
+            saga, record, viewing.current()
+        )
+    return False
 
 
 def may_change(saga: Saga, record: Any = None) -> bool:
     """Whether whoever sits in this copy may change `record` (None: the
     saga itself). A storyguide, the host included, changes their own
     records and those with no storyguide, never another's (ADR 0015)."""
-    viewer = viewing.current()
-    if runs_the_saga(viewer.player):
-        return viewing.runs(viewer, record, saga)
-    return players.may_change(saga, viewer.player, record)
+    return players.may_change_as(saga, viewing.current(), record)
 
 
 def may_plan(saga: Saga, record: Any) -> bool:

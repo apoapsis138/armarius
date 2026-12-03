@@ -16,13 +16,15 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from fake_table import FakeTable
 from gui_steps import answering, buttons, section_buttons
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
+from test_aegis_invitations import _played
 from test_cast_aegis import _saga as aegis_saga
 from test_hermetic_projects import tower_saga
 from test_menagerie import menagerie_saga
 
-from ars_magica_manager import seat, staged_projects, storage
+from ars_magica_manager import aegis_invites, at_table, seat, staged_projects, storage
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
@@ -212,6 +214,86 @@ def test_a_seat_that_may_only_read_sees_no_invite_or_revoke(
     assert "Invited" in _words(chapter)
     shown = {b.text().strip() for b in chapter.findChildren(QPushButton)}
     assert not shown & {INVITE, REVOKE}
+
+
+def _player_window(invited: bool, plays_a_participant: bool = True) -> MainWindow:
+    """The covenant's Hermetic Works with Pia seated, who plays Custos (m)
+    without covenant rights; Altera (n) is a participating magus too, and
+    Custos one only if `plays_a_participant`."""
+    saga, _ = aegis_saga()
+    saga.characters.append(Character(id="v", name="Viator", type="companion"))
+    keep = saga.covenants[0]
+    player = _played(saga)
+    keep.aegis_of_the_hearth = 20
+    keep.aegis_participant_ids = ["m", "n"] if plays_a_participant else ["n"]
+    keep.aegis_invited = [AegisInvitation("v", "n")] if invited else []
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_covenant("c")
+    window.sit_as(player)
+    return window
+
+
+def test_a_player_invites_as_their_own_magus_from_the_covenant_page(app):
+    window = _player_window(invited=False)
+    page = _page(window, WORKS)
+    assert list(section_buttons(page, INVITED_TITLE)) == [INVITE, REVOKE]
+    assert not _shown(page) & {"Edit Aegis", "Cast"}
+    asked = answering(window, {"invited": "v", "giver": "m"})
+    section_buttons(page, INVITED_TITLE)[INVITE].click()
+    assert [d.windowTitle() for d in asked] == [INVITE]
+    covenant = storage.load_saga(window.saga.id).covenant("c")  # type: ignore[union-attr]
+    assert covenant is not None
+    assert covenant.aegis_invited == [AegisInvitation("v", "m")]
+
+
+def test_a_player_revokes_another_magus_token_from_the_covenant_page(app):
+    window = _player_window(invited=True)
+    page = _page(window, WORKS)
+    invited = section_buttons(page, INVITED_TITLE)
+    holder = invited[REVOKE].parentWidget()
+    section = holder.parentWidget() if holder is not None else None
+    view = section.findChild(QTableView) if section is not None else None
+    assert view is not None
+    view.selectRow(0)
+    asked = answering(window, True)
+    section_buttons(page, INVITED_TITLE)[REVOKE].click()
+    assert isinstance(asked[0], ConfirmDialog)
+    covenant = storage.load_saga(window.saga.id).covenant("c")  # type: ignore[union-attr]
+    assert covenant is not None and covenant.aegis_invited == []
+
+
+@pytest.fixture
+def seated_table(monkeypatch: pytest.MonkeyPatch) -> FakeTable:
+    """A FakeTable as a joined game's seat, whatever the window draws."""
+    table = FakeTable()
+    monkeypatch.setattr(at_table, "seat", lambda: table)
+    return table
+
+
+def test_a_player_at_a_remote_seat_invites_by_asking_the_host(app, seated_table):
+    window = _player_window(invited=False)
+    page = _page(window, WORKS)
+    asked = answering(window, {"invited": "v", "giver": "m"})
+    section_buttons(page, INVITED_TITLE)[INVITE].click()
+    assert [d.windowTitle() for d in asked] == [INVITE]
+    assert seated_table.aegis_calls == [
+        aegis_invites.AegisCall(aegis_invites.INVITE, "c", "v", "m")
+    ]
+    # The host makes the change; the seat's own copy isn't written.
+    covenant = storage.load_saga(window.saga.id).covenant("c")  # type: ignore[union-attr]
+    assert covenant is not None and covenant.aegis_invited == []
+
+
+def test_a_player_whose_magus_took_no_part_sees_no_invite_or_revoke(app):
+    window = _player_window(invited=True, plays_a_participant=False)
+    assert not _shown(_page(window, WORKS)) & {INVITE, REVOKE}
+
+
+def _shown(page: CovenantPage) -> set[str]:
+    """The words on the Hermetic Works chapter's buttons."""
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
+    return {b.text().strip() for b in chapter.findChildren(QPushButton)}
 
 
 def test_the_tower_its_works_and_devices(app):

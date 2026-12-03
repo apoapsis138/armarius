@@ -20,6 +20,7 @@ from collections.abc import Callable, Coroutine
 from typing import Any
 
 from .. import (
+    aegis_invites,
     chronicle,
     fight_turns,
     handout_arrangement,
@@ -33,6 +34,7 @@ from ..undo_season import Undo
 from .bridge import LoopThread
 from .client import (
     ActRefused,
+    AegisRefused,
     ChangeNotSaved,
     ChronicleRefused,
     MessageRefused,
@@ -442,6 +444,20 @@ class SeatSession:
             return "The host can't be reached just now."
         return None
 
+    def aegis(self, call: aegis_invites.AegisCall) -> str | None:
+        """Ask the host to invite into an Aegis or revoke an invitation, as
+        a participating magus this seat's Player plays; None once saved,
+        else the host's reason."""
+        try:
+            self._loop.run(self._own(lambda c: c.aegis(call)), timeout=ROLL_WAIT)
+        except AegisRefused as refused:
+            return refused.why
+        except NeedsPasscode, NoCredential:
+            return "Sign in again to invite or revoke."
+        except ChannelError, SignInError, ConnectionError, TimeoutError:
+            return "The host can't be reached just now."
+        return None
+
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         """This seat's Player's own arrangement, from the host."""
         try:
@@ -659,6 +675,9 @@ class SeatTable:
 
     def act(self, call: fight_turns.ActCall) -> str | None:
         return self.seat.act(call)
+
+    def aegis(self, call: aegis_invites.AegisCall) -> str | None:
+        return self.seat.aegis(call)
 
     def held(self) -> chronicle.HasEntries | None:
         return self._held

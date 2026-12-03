@@ -26,6 +26,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 
 from . import (
     chronicle,
@@ -127,10 +128,19 @@ def _knows(view: Saga, viewer: viewing.Viewer, record: object) -> bool:
     return record is None or viewing.readable(viewer, record, view)
 
 
+def _found_readable(view: Saga, viewer: viewing.Viewer, found: object) -> bool:
+    """Whether a record looked up is there and the reader may read it."""
+    return found is not None and viewing.readable(viewer, found, view)
+
+
 def _knows_key(view: Saga, viewer: viewing.Viewer, kept: str) -> bool:
     kind, _, record_id = kept.partition(":")
-    found = references.find(view, kind, record_id)
-    return found is not None and viewing.readable(viewer, found, view)
+    return _found_readable(view, viewer, references.find(view, kind, record_id))
+
+
+def knows_character(view: Saga, viewer: viewing.Viewer, character_id: str) -> bool:
+    """Whether `viewer` may read the character `character_id` names."""
+    return _found_readable(view, viewer, view.character(character_id))
 
 
 def _knows_story(view: Saga, viewer: viewing.Viewer, story_id: str) -> bool:
@@ -191,6 +201,15 @@ def _hide_lines(view: Saga, viewer: viewing.Viewer) -> None:
     for covenant in view.covenants:
         covenant.diary = [
             e for e in covenant.diary if viewing.diary_readable(view, e, viewer)
+        ]
+        # An invitation into its Aegis of someone they don't know of goes;
+        # a giver they don't know of is blanked.
+        covenant.aegis_invited = [
+            replace(i, giver_id="")
+            if i.giver_id and not knows_character(view, viewer, i.giver_id)
+            else i
+            for i in covenant.aegis_invited
+            if knows_character(view, viewer, i.character_id)
         ]
     for neighbour in view.neighbours:
         lines = place_diary(neighbour)

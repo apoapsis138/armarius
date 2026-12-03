@@ -1331,6 +1331,14 @@ up and a participating magus. Those who took part can't be revoked. Each
 writes a line in the covenant's Diary, under Defence &
 Magic, naming who was invited or revoked.
 
+The storyguide, and a player with covenant rights, may invite or revoke
+as any participating magus. A player without covenant rights sees Invite
+and Revoke only when they play a participating magus, and acts as that
+magus: Given by offers only the magi they play, and they may revoke an
+invitation whoever gave it. This works the same at the host's window and
+from a Remote seat, whose ask the host checks and saves. A player sees
+only the invitations of characters they know of.
+
 Casting the Aegis again, losing it or setting it to level 0 ends every
 invitation, and the troupe hands out new tokens (DE p. 371).
 

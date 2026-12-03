@@ -256,6 +256,22 @@ def may_change(
     return False
 
 
+def runs_the_saga(player: Player | None) -> bool:
+    """Whether a seat is the storyguide's: the storyguide's own window (no
+    player) or a copy signed in as a storyguide."""
+    return player is None or player.role == STORYGUIDE
+
+
+def may_change_as(saga: Saga, viewer: viewing.Viewer, record: Any = None) -> bool:
+    """Whether `viewer` may change `record` (None: the saga itself): a
+    storyguide, the host included, their own records and those with no
+    storyguide, never another's (ADR 0015); a Player as `may_change` says.
+    The host asks it of a Remote seat's Player too."""
+    if runs_the_saga(viewer.player):
+        return viewing.runs(viewer, record, saga)
+    return may_change(saga, viewer.player, record)
+
+
 def may_make(player: Player | None, kind: str) -> bool:
     """Whether `player` (None: the storyguide's own window) may make a new
     character of `kind` ("magus", "grog", a companion's type): a storyguide

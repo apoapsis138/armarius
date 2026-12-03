@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ars_magica_manager import (
+    aegis_invites,
     chronicle,
     fight_turns,
     handout_arrangement,
@@ -49,6 +50,7 @@ class FakeTable:
         self.withdrawn: list[int] = []
         self.arranged: list[handout_arrangement.Arrange] = []
         self.acted: list[fight_turns.ActCall] = []
+        self.aegis_calls: list[aegis_invites.AegisCall] = []
 
     def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
         del player_id
@@ -125,6 +127,10 @@ class FakeTable:
 
     def act(self, call: fight_turns.ActCall) -> str | None:
         self.acted.append(call)
+        return self.refuse
+
+    def aegis(self, call: aegis_invites.AegisCall) -> str | None:
+        self.aegis_calls.append(call)
         return self.refuse
 
     def held(self) -> chronicle.HasEntries | None:
