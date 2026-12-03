@@ -354,7 +354,8 @@ includes:
 
 Click an underlined name to open its record's page. **Back** returns to
 the page you came from. In Standing, **Open** in Links opens the record
-the chosen link points at; on a story, **Open** in Involves.
+the chosen link points at; on a story, **Open** in its Overview's
+Involves.
 
 **See also:** [A neighbour](help:neighbour), [Links](help:section-links)
 
@@ -1644,9 +1645,16 @@ A story's page opens on its Overview, the story at a glance:
 - **Involves**: a card for each record the story
   [Involves](help:story-involves), its lead first, marked "lead", then
   the rest in the order they were linked. Each shows the record's kind
-  and the link's note. Click a card to choose it, then **Open** to go to
-  its record; or double-click the card (a seat that may only read has
-  no Open: double-click there).
+  and the link's note. Click a card to choose it: it is outlined, and
+  the Inspector shows its kind, the link's note and the record's own
+  Summary. Then **Edit** changes the link's record or note, **Delete**
+  takes it off, and **Open** goes to its record; a double-click on a
+  card opens it too. **Add Link** asks what to link to, as a
+  [Links](help:section-links) section does. Edit, Delete and Open are
+  greyed until a card is chosen (with one card, it is the one). A seat
+  that may only read has none of these buttons: double-click there.
+- **Favours**, only when the story has favours owed, with their own
+  Add, Edit and Delete (see [Favours](help:section-favours)).
 - How many [Tied lines](help:tied-lines) other records hold, when there
   are any.
 
@@ -1744,9 +1752,9 @@ end is worked out from it.
 
 - The story's [Overview](help:tab-nb-overview) shows them as cards;
   **Open** or a double-click goes to one.
-- The story's [Involves](help:section-links), in its Links chapter:
-  **Add** asks what to link to, **Edit** changes a link's record or
-  note, **Delete** takes it off.
+- On the Overview, **Add Link** asks what to link to; choose a card and
+  **Edit** changes its link's record or note, **Delete** takes it off.
+  A story has no Links chapter.
 - Each record it involves lists the story under **In stories** on its
   [Connections](help:section-connections), not under Linked from. Click
   the story's name to open it.

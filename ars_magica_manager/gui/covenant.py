@@ -205,27 +205,6 @@ def _points_line(total: QLabel, buttons: Sequence[QWidget], height: int) -> QWid
     return line
 
 
-def _choose_cards_by(
-    cards: Sequence[ClickableCard], indexes: Sequence[int], chooser: Chooser
-) -> None:
-    """As editing.choose_cards, for cards shown in another order than
-    their rows: clicking card i chooses row `indexes[i]`."""
-    for card, index in zip(cards, indexes, strict=True):
-        before = card.clicked
-
-        def clicked(index: int = index, before: Callable[[], None] = before) -> None:
-            chooser.choose(index)
-            before()
-
-        card.clicked = clicked
-
-    def outline(chosen: int | None) -> None:
-        for card, index in zip(cards, indexes, strict=True):
-            card.set_chosen(index == chosen)
-
-    chooser.listeners.append(outline)
-
-
 class CovenantPage(QWidget):
     """A covenant in the Codex layout. Choosing a person or a laboratory
     opens their page; choosing anything else shows it in the inspector."""
@@ -1598,7 +1577,7 @@ class CovenantPage(QWidget):
                 name, "Diary", cov_diary.info_text(covenant, index, self.saga)
             )
             cards.append(card)
-        _choose_cards_by(cards, [entry.index for entry in entries], chooser)
+        choose_cards(cards, chooser, rows=[entry.index for entry in entries])
         return scrolling_page(
             p,
             section(

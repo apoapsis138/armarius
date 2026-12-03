@@ -5,6 +5,8 @@ covenant's own fields."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 from .. import (
@@ -12,6 +14,7 @@ from .. import (
     creation,
     deletion,
     neighbours,
+    overviews,
     places,
     vassals,
     viewing,
@@ -514,6 +517,38 @@ def link_ops(saga: Saga, record: Any) -> SectionOps:
         remove=remove,
         rows=lambda: [world.link_label(saga, link) for link in links],
         anchor=LINKS_ADD,
+    )
+
+
+def card_link_ops(
+    saga: Saga, record: Any, ops: SectionOps, cards: Sequence[overviews.Card]
+) -> SectionOps:
+    """`record`'s Links verbs (`ops`) over its Overview's `cards`: row i
+    is card i, so a Link the page shows no card for (its record gone,
+    unread, or the record itself) is never acted on. Edit edits the
+    card's Link; Delete takes off every Link to its record, since a
+    record linked twice shows one card."""
+    links: list[Link] = record.links
+
+    def remove(index: int) -> Command:
+        card = cards[index]
+        target = world.link_target(saga, links[card.link])
+        twins = [k for k in links if world.link_target(saga, k) is target]
+        if len(twins) == 1 and ops.remove is not None:
+            return ops.remove(card.link)
+
+        def apply() -> None:
+            for twin in twins:
+                links.remove(twin)
+
+        return Confirm(f"Delete the {len(twins)} links to {escape(card.name)}?", apply)
+
+    edit = ops.edit
+    return replace(
+        ops,
+        edit=None if edit is None else lambda index: edit(cards[index].link),
+        remove=None if ops.remove is None else remove,
+        rows=lambda: [card.name for card in cards],
     )
 
 

@@ -249,12 +249,13 @@ def offered() -> list[NeighbourKind]:
     return [k for k in KINDS.values() if k.group != STORIES]
 
 
-def standing_title(kind: NeighbourKind) -> str:
+def standing_title(kind: NeighbourKind) -> str | None:
     """The page's chapter of favours and links: Standing with an attitude,
-    Links for a story, Found Here for a place or a custom."""
-    if kind.attitude:
-        return "Standing"
-    return "Links" if kind.group == STORIES else "Found Here"
+    Found Here for a place or a custom; None for a story, whose links and
+    any favours are on its Overview."""
+    if kind.group == STORIES:
+        return None
+    return "Standing" if kind.attitude else "Found Here"
 
 
 def kind_of(neighbour: Neighbour) -> NeighbourKind:

@@ -1,4 +1,4 @@
-"""The desktop's Involves and In stories: a story page's Involves section
+"""The desktop's Involves and In stories: a story Overview's Involves
 adds a link to a place, a neighbour's Links offer Neighbour and Place, and
 a name under In stories opens the story."""
 
@@ -41,9 +41,8 @@ def test_a_story_s_involves_add_links_a_place() -> None:
     window.open_neighbour("crown")
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    page.codex.open_chapter("Links")
     asked = answering(window, "Place", {"target_id": "drachenfels", "note": "lair"})
-    click(section_buttons(page, "Involves")["Add"])
+    click(section_buttons(page.codex.chapter(0), "Involves")["Add Link"])
     menu = asked[0]
     assert isinstance(menu, MenuDrop)
     assert {"Neighbour", "Place", "Laboratory"} <= set(menu.entries())

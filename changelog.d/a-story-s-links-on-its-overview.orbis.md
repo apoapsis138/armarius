@@ -1,0 +1,1 @@
+**Edit what a story involves from its Overview.** Click a card to choose it and see it in the Inspector; Add Link, Edit, Delete and Open sit on the Involves heading. A story has no Links chapter now, and its favours, when it has any, show on the Overview.

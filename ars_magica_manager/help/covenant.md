@@ -176,9 +176,10 @@ linked to lists this one in its own
 neighbour's, place's or creature's page. So a link is made once and
 shows from both ends.
 
-On a story's page this section is headed **Involves**: the records the
-story is about. Each of them lists the story under **In stories**, not
-under Linked from.
+A story's links are its **Involves**, the records the story is about,
+shown as cards on the story's [Overview](help:tab-nb-overview), where
+**Add Link**, **Edit** and **Delete** change them. Each of them lists
+the story under **In stories**, not under Linked from.
 **Open** opens the record the chosen link points at. A book or a
 possession has no page of its own to open.
 

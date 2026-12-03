@@ -19,8 +19,10 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import stories, story_chapters, story_lines, tied_lines, viewing, world
+from .markup import escape
 from .models import Neighbour, Saga
 from .references import Fact, Ref, ref
+from .sections import LINKS_SECTION
 
 #: What a card says a record is, and the artwork concept of its icon:
 #: ("Town", "town"). The kinds' table passes its own (neighbours.describe).
@@ -34,7 +36,8 @@ LEAD = "lead"
 class Card:
     """A record named on the Overview: its name, what it is, its icon's
     artwork concept, its role ("lead", or ""), the note on its Link, the
-    record to open, and its Link's place in the record's Links."""
+    record to open, its Link's place in the record's Links, and the
+    record's own Summary (a neighbour's; "" for anything else)."""
 
     name: str
     kind: str
@@ -43,15 +46,31 @@ class Card:
     note: str
     target: Ref
     link: int
+    about: str = ""
+
+
+def inspected(card: Card) -> str:
+    """What the Inspector shows of a chosen card (app markup): what the
+    record is, the note on its Link, then the record's Summary."""
+    kind = f"{card.kind} · {card.role}" if card.role else card.kind
+    lines = [f"[$label]Kind:[/] {escape(kind)}"]
+    if card.note:
+        lines.append(f"[$label]Link:[/] {escape(card.note)}")
+    if card.about:
+        lines += ["", escape(card.about)]
+    return "\n".join(lines)
 
 
 @dataclass(frozen=True)
 class CardRow:
-    """A titled row of cards, and what it says with none."""
+    """A titled row of cards, and what it says with none; `section` is the
+    section (section_verbs) whose Add, Edit and Delete act on the cards'
+    Links."""
 
     title: str
     cards: tuple[Card, ...]
     empty: str
+    section: str
 
 
 @dataclass(frozen=True)
@@ -73,8 +92,10 @@ class Latest:
 class Overview:
     """What a record's Overview shows: its Summary (and what it says
     while none is written), the facts box beside it under its title, the
-    latest chapter under the Summary (None for none), its rows of cards
-    and its hint lines."""
+    latest chapter under the Summary (None for none), its rows of cards,
+    its hint lines, and whether the record's Favours are drawn under the
+    cards (a story's, only when it has some: a page that has a chapter
+    for them draws them there)."""
 
     summary: str
     unwritten: str
@@ -83,6 +104,7 @@ class Overview:
     latest: Latest | None
     rows: list[CardRow]
     hints: list[str]
+    favours: bool = False
 
 
 #: What a story that Involves nothing says in place of its cards: to its
@@ -109,9 +131,15 @@ def _involves(saga: Saga, story: Neighbour, describe: Describe) -> CardRow:
         seen.append(target)
         kind, concept = describe(target)
         role = LEAD if lead is not None and target is lead else ""
-        cards.append(Card(found.name, kind, concept, role, link.note, found, at))
+        about = target.summary.strip() if isinstance(target, Neighbour) else ""
+        cards.append(Card(found.name, kind, concept, role, link.note, found, at, about))
     cards.sort(key=lambda c: c.role != LEAD)
-    return CardRow("Involves", tuple(cards), NO_ONE_YET if storyguide else NO_ONE_KNOWN)
+    return CardRow(
+        "Involves",
+        tuple(cards),
+        NO_ONE_YET if storyguide else NO_ONE_KNOWN,
+        LINKS_SECTION,
+    )
 
 
 def _latest(story: Neighbour) -> Latest | None:
@@ -168,4 +196,5 @@ def story(saga: Saga, record: Neighbour, describe: Describe) -> Overview:
         latest=_latest(record),
         rows=[_involves(saga, record, describe)],
         hints=_tied_hint(saga, record),
+        favours=bool(record.favours),
     )

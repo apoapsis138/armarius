@@ -75,7 +75,7 @@ from .editing import Chooser, RowVerb, Run, follower, hint_line, verb_buttons
 from .figures import fact_grid, prose
 from .heraldry import arms_section
 from .manage import RecordControls
-from .overview import overview_chapter
+from .overview import PageParts, overview_chapter
 from .pages import page_header
 from .ruled_entry import RuledEntry
 from .style.ornaments import InspectorFrame
@@ -168,9 +168,14 @@ class NeighbourPage(QWidget):
                     saga,
                     neighbour,
                     kind.overview(saga, neighbour),
-                    p,
-                    run,
-                    self._open_chapter,
+                    PageParts(
+                        p,
+                        run,
+                        self.ops,
+                        self.codex.inspect,
+                        self.codex.inspector.shown,
+                        self._open_chapter,
+                    ),
                 ),
             )
         if kind.tab is not None:
@@ -186,7 +191,9 @@ class NeighbourPage(QWidget):
             self.codex.add(
                 more.title, more.icon or kind.key, self._kind_chapter(more, facts=False)
             )
-        self.codex.add(neighbours.standing_title(kind), "region", self._standing())
+        standing = neighbours.standing_title(kind)
+        if standing is not None:
+            self.codex.add(standing, "region", self._standing())
         if stories.is_story(neighbour):
             viewer = viewing.current()
             found = tied_lines.of(saga, neighbour, viewer)

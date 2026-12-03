@@ -2,25 +2,32 @@
 for it, drawn. The Summary (and the latest chapter under it) beside the
 box of facts, stacking with the box on top when the chapter is narrow;
 then each row of cards, three across (two when narrow), a click choosing
-a card for the section's Open and a double-click opening its record;
-then the hint lines.
+a card's Link for the row's Add Link, Edit, Delete and Open (the
+record's Links verbs, section_verbs) and showing it in the Inspector, a
+double-click opening its record; then the record's Favours, when the
+Overview draws them, and the hint lines.
 
 Pattern: Composite, as every chapter is: sections of widgets in the
-Codex; the chapter never asks what kind of record it shows."""
+Codex; the chapter never asks what kind of record it shows. The verbs
+are the Links section's own table-driven SectionOps, a row for each card
+(world.card_link_ops) instead of each Link."""
 
 from __future__ import annotations
 
 import html
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, SignalInstance
 from PySide6.QtGui import QMouseEvent, QResizeEvent
 from PySide6.QtWidgets import QBoxLayout, QGridLayout, QVBoxLayout, QWidget
 
 from .. import artwork, overviews
 from ..commands import SectionOps
 from ..forms import go_to as go_to_forms
+from ..forms import world as world_forms
 from ..models import Neighbour, Saga
+from .character_sheet import favours_section
 from .editing import (
     Chooser,
     RowVerb,
@@ -144,36 +151,55 @@ def _latest(
     return line
 
 
+@dataclass(frozen=True)
+class PageParts:
+    """What the Overview uses of the page it is on: its palette and run,
+    its sections' verbs (section_verbs.ops_of), the Inspector's inspect
+    and shown (a chosen card lets go once the Inspector shows something
+    else), and how to turn to another chapter."""
+
+    p: Palette
+    run: Run
+    ops: dict[str, SectionOps]
+    inspect: Callable[[str, str, str], None]
+    shown: SignalInstance
+    open_chapter: Callable[[str], None]
+
+
+#: The words of a card row's buttons: Add Link, as its empty line says.
+LINK_NOUNS = ("Add Link", "Edit", "Delete")
+
+
 def _row(
-    saga: Saga,
-    record: Neighbour,
-    row: overviews.CardRow,
-    p: Palette,
-    run: Run,
+    saga: Saga, record: Neighbour, row: overviews.CardRow, page: PageParts
 ) -> tuple[QWidget, QGridLayout | None]:
-    """A row of cards under its title, Open on the title's line; and the
-    grid the cards are laid out in (None with no cards: the row says so
-    instead)."""
+    """A row of cards under its title, its section's Add Link, Edit and
+    Delete and Open on the title's line; and the grid the cards are laid
+    out in (None with no cards: the row says so instead). A click
+    chooses a card for the verbs (world.card_link_ops: they act on its
+    Link) and shows it in the Inspector."""
+    p, run = page.p, page.run
     cards = list(row.cards)
     drawn = [RecordCard(card, p) for card in cards]
     for card, frame in zip(cards, drawn, strict=True):
         frame.opened = lambda card=card: run(
             go_to_forms.open_link(saga, record, card.link)
         )
+        frame.clicked = lambda card=card: page.inspect(
+            card.name, row.title, overviews.inspected(card)
+        )
     chooser = Chooser()
-    choose_cards(drawn, chooser)
+    choose_cards(drawn, chooser, page.shown)
     opens: Sequence[RowVerb] = [
         (
             "Open",
             "open",
             lambda i: go_to_forms.open_link(saga, record, cards[i].link),
-            lambda i: (
-                0 <= i < len(cards) and go_to_forms.opens(saga, record, cards[i].link)
-            ),
+            lambda i: go_to_forms.opens(saga, record, cards[i].link),
         )
     ]
-    ops = SectionOps(rows=lambda: [card.name for card in cards])
-    buttons = verb_buttons(ops, chooser, run, p, more=opens)
+    ops = world_forms.card_link_ops(saga, record, page.ops[row.section], cards)
+    buttons = verb_buttons(ops, chooser, run, p, nouns=LINK_NOUNS, more=opens)
     if not cards:
         return section(row.title, p, hint_line(row.empty, p), buttons=buttons), None
     holder = QWidget()
@@ -186,14 +212,10 @@ def _row(
 
 
 def overview_chapter(
-    saga: Saga,
-    record: Neighbour,
-    shown: overviews.Overview,
-    p: Palette,
-    run: Run,
-    open_chapter: Callable[[str], None],
+    saga: Saga, record: Neighbour, overview: overviews.Overview, page: PageParts
 ) -> QWidget:
-    """The Overview chapter of `record`, as `shown` works it out."""
+    """The Overview chapter of `record`, as `overview` works it out."""
+    p = page.p
     summary = QWidget()
     column = QVBoxLayout(summary)
     column.setContentsMargins(0, 0, 0, 0)
@@ -202,16 +224,18 @@ def overview_chapter(
         section(
             "Summary",
             p,
-            prose(shown.summary, p)
-            if shown.summary
-            else text(shown.unwritten, p["dim"], serif(VALUE, italic=True), wrap=True),
+            prose(overview.summary, p)
+            if overview.summary
+            else text(
+                overview.unwritten, p["dim"], serif(VALUE, italic=True), wrap=True
+            ),
         )
     )
-    if shown.latest is not None:
-        column.addWidget(_latest(shown.latest, p, open_chapter))
+    if overview.latest is not None:
+        column.addWidget(_latest(overview.latest, p, page.open_chapter))
     column.addStretch(1)
-    grid = fact_grid(shown.facts, p, 1, follow=follower(run))
-    facts = section(shown.facts_title, p, grid)
+    grid = fact_grid(overview.facts, p, 1, follow=follower(page.run))
+    facts = section(overview.facts_title, p, grid)
     top = QWidget()
     box = QBoxLayout(QBoxLayout.Direction.RightToLeft, top)
     box.setContentsMargins(0, 0, 0, 0)
@@ -220,11 +244,15 @@ def overview_chapter(
     box.addWidget(summary, 3)
     rows: list[QWidget] = []
     grids: list[QGridLayout] = []
-    for row in shown.rows:
-        part, cards = _row(saga, record, row, p, run)
+    for row in overview.rows:
+        part, cards = _row(saga, record, row, page)
         rows.append(part)
         if cards is not None:
             grids.append(cards)
+    if overview.favours:
+        rows.append(
+            favours_section(record, page.ops[world_forms.FAVOURS_SECTION], p, page.run)
+        )
     body = _Overview(box, grid, grids)
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
@@ -232,7 +260,7 @@ def overview_chapter(
     stack.addWidget(top)
     for part in rows:
         stack.addWidget(part)
-    for words in shown.hints:
+    for words in overview.hints:
         stack.addWidget(hint_line(words, p))
     body.arrange(False)
     return scrolling_page(p, body)
