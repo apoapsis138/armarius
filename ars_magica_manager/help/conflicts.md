@@ -740,7 +740,10 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
 - rolls made away from the scene, which never go to the Chronicle: **Make
   a Ligature**, **Apothecary's Store**, a boom or a party in **Invest Time
   or Money**, **Test the Great Elixir**, **An Artist's Career**, **A
-  Scholar's Career** and a rolled **Gauntlet**
+  Scholar's Career**, a rolled **Gauntlet**, **Draft the Charter** and
+  **Seek a Loophole**; a tower's **Stress Check** and **Conjure Levels**,
+  **Breed a Pair**, **Warning Bell**, **Lower an Aegis** and **Death
+  Roll**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

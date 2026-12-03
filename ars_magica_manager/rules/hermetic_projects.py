@@ -428,6 +428,17 @@ def shown_project(covenant: Covenant) -> HermeticProject | None:
     )
 
 
+def covenant_project(
+    saga: Saga, covenant_id: str, project_id: str
+) -> tuple[Covenant, HermeticProject] | None:
+    """The covenant and its project with these ids, if both are there."""
+    covenant = saga.covenant(covenant_id)
+    if covenant is None:
+        return None
+    found = next((p for p in covenant.hermetic_projects if p.id == project_id), None)
+    return (covenant, found) if found is not None else None
+
+
 def projects_of_mason(saga: Saga, character: Character) -> list[HermeticProject]:
     """The projects whose master mason `character` is, in the saga."""
     return [

@@ -19,6 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import catalog
+from . import staged_projects as staged
 from .arts import FORMS
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
@@ -1032,9 +1033,22 @@ def breed_form(
         return Refuse(BREED_PAIR, "Show a menagerie first.")
     if not _sires(project) or not _dams(project):
         return Refuse(BREED_PAIR, "The menagerie needs a male and a female.")
+    # A season's breeding, never a scene's roll: it never posts, and only one
+    # who may roll for the lead handler breeds at a Session.
+    return staged.project_roll(
+        saga,
+        covenant,
+        project,
+        rng,
+        _breed_on,
+        also=lambda values: [str(values.get("handler") or "")],
+    )
 
+
+def _breed_on(
+    saga: Saga, covenant: Covenant, project: HermeticProject, roller: random.Random
+) -> Form:
     def apply(values: dict[str, Any]) -> list[str]:
-        roller = rng or random.Random()
         sire, dam = _pair(project, values)
         if sire is None or dam is None:
             return ["Choose a male and a female."]

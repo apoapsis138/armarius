@@ -19,9 +19,11 @@ PACKAGE = Path(table_rolls.__file__).parent
 #: source, and the front-ends'
 #: own drawing (a picture's jitter), which roll nothing for the rules.
 LEFT_OUT = {"chronicle", "recorded_dice", "table_rolls"}
+#: A project's roll (a tower's, a menagerie's, a staged project's) goes
+#: through staged_projects.project_roll, which hands it to `away`.
 BUILDS_A_SOURCE = re.compile(
     r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing|rolled|away)\("
-    r"|\brecording\("
+    r"|\brecording\(|\bstaged\.project_roll\("
 )
 #: The one wrapper for a rolling form: it takes the Session's dice and hands
 #: the form to table_rolls.form itself.

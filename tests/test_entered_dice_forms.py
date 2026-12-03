@@ -22,16 +22,20 @@ from ars_magica_manager import (
     disputations,
     fight_morale,
     health,
+    hermetic_projects,
     labor,
     manors,
     melee_events,
+    menagerie,
     mystic_paths,
     selling,
     siege_actions,
     sieges,
+    staged_projects,
     table_rolls,
     table_rules,
     theban_customs,
+    town_charter,
     town_court,
     viewing,
 )
@@ -56,6 +60,7 @@ from ars_magica_manager.forms import (
     cast_ritual,
     cast_spell,
     certamen_duel,
+    charter_strength,
     covers,
     craft_magic,
     faerie_dealings,
@@ -118,6 +123,11 @@ from ars_magica_manager.models import (
     Wounds,
     XpAllocation,
 )
+from ars_magica_manager.models.hermetic_projects import (
+    BURNING_CITY,
+    INTANGIBLE_ASSASSIN,
+    LIVING_CORPSE,
+)
 from ars_magica_manager.rules import acclaim as acclaim_rules
 from ars_magica_manager.rules import devotion as saints
 from ars_magica_manager.rules import disease as disease_rules
@@ -133,6 +143,7 @@ from ars_magica_manager.rules import gauntlet as gauntlet_rules
 from ars_magica_manager.rules import mysticism as mysticism_rules
 from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
+from ars_magica_manager.rules import staged_projects as staged_rules
 from ars_magica_manager.rules import tmre_alchemy as alchemy_rules
 from ars_magica_manager.rules import tmre_spirits as spirit_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
@@ -140,11 +151,15 @@ from ars_magica_manager.rules.xp import ability_xp, art_xp
 from tests import test_acclaim as acclaim_tests
 from tests import test_faerie_dealings as faerie_tests
 from tests import test_gauntlet as gauntlet_tests
+from tests import test_hermetic_projects as tower_tests
 from tests import test_hunting as hunting_tests
 from tests import test_labor_merchants as labor_tests
+from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
+from tests import test_polemic as polemic_tests
 from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
+from tests import test_staged_projects as staged_tests
 from tests import test_table_rolls_fights as fight_tests
 from tests import test_theban_customs as theban_tests
 from tests import test_tmre_alchemy as alchemy_tests
@@ -1267,6 +1282,101 @@ def _gauntlet(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, method=gauntlet_rules.ROLLED, ability="Magic Theory")
 
 
+def _charter_saga() -> Saga:
+    """Freiburg's charter with Duke Berthold, the lord's side at 14 (TME p. 36)."""
+    saga, town = polemic_tests._town()
+    town_charter.charter_lords(town)[0]["superior_strength"] = 14
+    saga.rule_options.update(ALLOWED)
+    return saga
+
+
+def _draft(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = charter_strength.draft_form(saga, saga.neighbours[0], 0)
+    return _opened(command)
+
+
+def _loophole(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = charter_strength.loophole_form(saga, saga.neighbours[0], 0)
+    return _opened(command)
+
+
+def _covenant_charter_saga() -> Saga:
+    """A covenant's own charter (town_charter.charter_of, an Adapter)."""
+    saga = _charter_saga()
+    town = saga.neighbours.pop()
+    covenant = Covenant(id="c", saga_id=saga.id, name="Durenmar")
+    covenant.charter = town.details
+    saga.covenants.append(covenant)
+    return saga
+
+
+def _draft_covenant_charter(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    charter = town_charter.charter_of(saga.covenants[0])
+    return _opened(charter_strength.draft_form(saga, charter, 0))
+
+
+def _tower_saga() -> Saga:
+    """The Schattenbach Spire (Hermetic Projects pp. 36-41)."""
+    saga = tower_tests.tower_saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _tower_stress(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(hermetic_projects.stress_form(saga, saga.covenants[0]))
+
+
+def _conjure_levels(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(hermetic_projects.conjure_form(saga, saga.covenants[0]))
+
+
+def _menagerie_saga() -> Saga:
+    """A menagerie with a buck and a doe (Hermetic Projects pp. 140-142)."""
+    saga = menagerie_tests.menagerie_saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _breed(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = menagerie.breed_form(saga, saga.covenants[0])
+    return _opened(
+        command, aim=menagerie_tests.BEST, sire="bock", dam="geiss", handler="ol"
+    )
+
+
+def _burning_city() -> Saga:
+    """Vulcan's Hearth, a Burning City (Hermetic Projects pp. 16-17)."""
+    return _allowed(staged_tests.saga(BURNING_CITY))
+
+
+def _bell(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(staged_projects.bell_form(saga, saga.covenants[0]))
+
+
+def _assassin() -> Saga:
+    """An Intangible Assassin (Hermetic Projects pp. 94-95)."""
+    return _allowed(staged_tests.saga(INTANGIBLE_ASSASSIN))
+
+
+def _keystone(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = staged_projects.aegis_form(saga, saga.covenants[0])
+    return _opened(command, spell=staged_rules.KEYSTONE, level=10, penetration=40)
+
+
+def _living_corpse() -> Saga:
+    """A Living Corpse (Hermetic Projects pp. 108-111), its stages given
+    fixed ids so the two sagas compared match."""
+    saga = _allowed(staged_tests.saga(LIVING_CORPSE))
+    for number, stage in enumerate(saga.covenants[0].hermetic_projects[0].stages):
+        stage.id = f"stage-{number}"
+    return saga
+
+
+def _death_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = staged_projects.death_form(saga, saga.covenants[0])
+    return _opened(command, who="magus", option="chart", days=2)
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1355,6 +1465,15 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "keep a sponsor": (_career_saga, _keep_sponsor),
     "seek a place at a school": (_career_saga, _seek_a_place),
     "the gauntlet, rolled": (_gauntlet_saga, _gauntlet),
+    "draft the charter": (_charter_saga, _draft),
+    "draft a covenant's own charter": (_covenant_charter_saga, _draft_covenant_charter),
+    "seek a loophole": (_charter_saga, _loophole),
+    "a tower's stress check": (_tower_saga, _tower_stress),
+    "conjure a tower's levels": (_tower_saga, _conjure_levels),
+    "breed a pair": (_menagerie_saga, _breed),
+    "ring the warning bell": (_burning_city, _bell),
+    "lower an aegis with the keystone": (_assassin, _keystone),
+    "a magus's death roll": (_living_corpse, _death_roll),
 }
 
 
