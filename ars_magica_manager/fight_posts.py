@@ -299,6 +299,8 @@ def kept_harm(harm: spell_effects.Harm) -> chronicle.PendingHarm:
     }
     if harm.heal:
         kept["heal"] = harm.heal
+    if harm.sources:
+        kept["sources"] = list(harm.sources)
     if harm.aid:
         kept["aid"] = harm.aid
     if harm.condition is not None:
@@ -318,6 +320,7 @@ def pending(
             h["fatigue"],
             h["text"],
             heal=h.get("heal", ""),
+            sources=tuple(h.get("sources", [])),
             aid=h.get("aid", 0),
             condition=(
                 Condition.from_dict(cast(dict[str, Any], h["condition"]))

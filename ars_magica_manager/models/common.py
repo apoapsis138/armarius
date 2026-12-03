@@ -88,6 +88,20 @@ FATIGUE_LEVELS: tuple[FatigueLevel, ...] = (
     "unconscious",
 )
 
+#: Where a wound came from: an injury heals with Chirurgy, the rest with
+#: Medicine (DE p. 405).
+WOUND_SOURCES: tuple[str, ...] = ("injury", "disease", "poison", "deprivation")
+
+
+def wound_sources_fit(sources: object) -> bool:
+    """Whether `sources` is a list of WOUND_SOURCES, each at most once."""
+    return (
+        isinstance(sources, list)
+        and all(s in WOUND_SOURCES for s in sources)
+        and len(set(sources)) == len(sources)
+    )
+
+
 # Point magnitude for each tier, per the core rules: Major Virtues cost, and
 # Major Flaws grant, three points; Minor is one point; Free is zero either
 # way. A catalog entry's `cost` sign follows `type` (positive for a Virtue's

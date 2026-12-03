@@ -17,7 +17,7 @@ outright (The Wound that Weeps, DE p. 335).
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, NotRequired, TypedDict, cast
 
@@ -47,7 +47,8 @@ __all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
 SOURCE = (
     "Ars Magica Definitive Edition, Spell Damage, p. 394; Perdo, p. 318; "
     "The Wound that Weeps, p. 335; Creo Corpus healing, p. 331; "
-    "Wizard's Icy Grip, p. 346; Parching Wind, p. 323"
+    "Wizard's Icy Grip, p. 346; Parching Wind, p. 323; healing by a wound's "
+    "source, p. 332"
 )
 
 #: Rolls a stress die onto a base: (label, base, whose roll) -> the total.
@@ -89,6 +90,8 @@ class Harm:
     heal: str = ""
     aid: int = 0
     condition: Condition | None = None
+    #: The wound sources `heal` reaches (models.WOUND_SOURCES; (): any).
+    sources: tuple[str, ...] = ()
 
 
 class WoundBody(TypedDict):
@@ -121,6 +124,33 @@ def _a(word: str) -> str:
     return f"{'an' if word[:1].lower() in 'aeiou' else 'a'} {word}"
 
 
+def reach(sources: Sequence[str]) -> str:
+    """The wound sources a heal reaches, as said after it (" from injury
+    or deprivation"; "" for any)."""
+    return f" from {' or '.join(sources)}" if sources else ""
+
+
+def told(harm: Harm, applied: Mapping[str, object]) -> str:
+    """How `harm` reads once `apply` has made it so: as worded, but a heal
+    that found no wound it reaches says it healed nothing."""
+    if harm.heal and "healed" not in applied:
+        return f"has no {harm.heal.title()} Wound or less{reach(harm.sources)} to heal"
+    return harm.text
+
+
+def retold(
+    text: str,
+    name: str,
+    harms: Sequence[Harm],
+    applied: Sequence[Mapping[str, object]],
+) -> str:
+    """`text`, which said each of `harms` after `name` before they landed,
+    with each said as it landed (`told`)."""
+    for harm, done in zip(harms, applied, strict=True):
+        text = text.replace(f"{name} {harm.text}", f"{name} {told(harm, done)}")
+    return text
+
+
 def worded(harm: Harm) -> Harm:
     """`harm` with the words its one part reads as after the target's name:
     how each effect is said, and how the host words again a spell's
@@ -134,7 +164,9 @@ def worded(harm: Harm) -> Harm:
     elif harm.fatigue:
         text = f"loses {harm.fatigue} Fatigue level{'s' if harm.fatigue > 1 else ''}"
     elif harm.heal:
-        text = f"is healed of {_a(harm.heal.title())} Wound or less"
+        text = (
+            f"is healed of {_a(harm.heal.title())} Wound or less{reach(harm.sources)}"
+        )
     elif harm.aid:
         text = f"gets +{harm.aid} to Recovery rolls"
     elif harm.condition is not None:
@@ -179,7 +211,7 @@ def _fatigue(effect: SpellEffect, at: Landing) -> Harm | None:
 
 def _healing(effect: SpellEffect, at: Landing) -> Harm | None:
     if effect.wound:
-        return worded(Harm(heal=effect.wound))
+        return worded(Harm(heal=effect.wound, sources=tuple(effect.sources)))
     return worded(Harm(aid=effect.amount))
 
 
@@ -224,7 +256,7 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     holder.fatigue_level = FATIGUE_LEVELS[after]
     applied: Applied = {"wound": wound, "fatigue": after - index}
     crisis = holder.wounds.crisis
-    healed = _heal(holder.wounds, harm.heal) if harm.heal else None
+    healed = _heal(holder.wounds, harm.heal, harm.sources) if harm.heal else None
     if healed is not None:
         applied["healed"] = healed.severity
         applied["healed_state"] = {
@@ -245,16 +277,20 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     return applied
 
 
-def _heal(wounds: Wounds, worst: str) -> WoundState | None:
+def _heal(wounds: Wounds, worst: str, sources: tuple[str, ...]) -> WoundState | None:
     """Heal one wound of `worst` or, with none, of the worst lesser level
     there is (a spell that heals a Medium Wound heals a Light one, DE p.
-    331); the wound healed, None for none."""
+    331), only from one of `sources` when it names any (a spell for
+    injuries can't heal a disease, DE p. 332); the wound healed, None for
+    none."""
     found = recovery.states(wounds)
+    reached = [s for s in found if not sources or s.source in sources]
     for severity in reversed(HEALABLE[: HEALABLE.index(worst) + 1]):
-        left = without_one(found, severity)
-        if len(left) < len(found):
-            recovery.set_states(wounds, left)
-            return next(s for s in found if not any(s is k for k in left))
+        left = without_one(reached, severity)
+        if len(left) < len(reached):
+            healed = next(s for s in reached if not any(s is k for k in left))
+            recovery.set_states(wounds, [s for s in found if s is not healed])
+            return healed
     return None
 
 

@@ -23,6 +23,7 @@ from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import Character, Condition, Saga
+from .models.common import wound_sources_fit
 from .models.traits import CONDITION, HEALABLE, WOUND_LEVELS
 from .rules import fight, options, spell_effects
 
@@ -173,7 +174,16 @@ def effects_form(
             if values.get(f"effect_{i}")
         ]
         applied = [spell_effects.apply(harm, target) for harm, _ in chosen]
-        text = "; ".join(label for _, label in chosen) + "." if chosen else NO_EFFECTS
+        text = (
+            spell_effects.retold(
+                "; ".join(label for _, label in chosen) + ".",
+                target.name,
+                [harm for harm, _ in chosen],
+                applied,
+            )
+            if chosen
+            else NO_EFFECTS
+        )
         refused = (
             _post(book, roll, audience, text, target, applied)
             if book is not None and roll is not None and audience is not None
@@ -260,6 +270,7 @@ class SentHarm(TypedDict):
     fatigue: NotRequired[int]
     text: NotRequired[str]
     heal: NotRequired[str]
+    sources: NotRequired[list[str]]
     aid: NotRequired[int]
     condition: NotRequired[SentCondition]
 
@@ -330,11 +341,15 @@ def from_seat(
 
 def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
     """One effect a seat sent, as the host words it, or why it can't be:
-    exactly one part, each within the rules' range."""
+    exactly one part, each within the rules' range; wound sources only
+    beside a healed wound, each once (they only narrow it)."""
     wound, fatigue = sent.get("wound", ""), sent.get("fatigue", 0)
     heal, aid = sent.get("heal", ""), sent.get("aid", 0)
+    sources = sent.get("sources", [])
     if wound not in ("", *WOUND_LEVELS) or heal not in ("", *HEALABLE):
         return "A spell's effect names no wound."
+    if sources and (not heal or not wound_sources_fit(sources)):
+        return "A spell's effect names no wound source."
     if not 0 <= fatigue <= MOST_FATIGUE or not 0 <= aid <= MOST_AID:
         return "A spell's effect is out of range."
     condition = None
@@ -347,7 +362,12 @@ def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
         return "A spell's effect does one thing."
     return spell_effects.worded(
         spell_effects.Harm(
-            wound=wound, fatigue=fatigue, heal=heal, aid=aid, condition=condition
+            wound=wound,
+            fatigue=fatigue,
+            heal=heal,
+            sources=tuple(sources),
+            aid=aid,
+            condition=condition,
         )
     )
 

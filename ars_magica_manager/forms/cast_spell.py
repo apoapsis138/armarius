@@ -426,8 +426,8 @@ def cast(
         if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
             told = notes(escape(said), escape(working))
             return Then(cast_posts.effects_form(saga, target, done.harms, told, None))
-        for harm in done.harms:
-            spell_effects.apply(harm, target)
+        applied = [spell_effects.apply(harm, target) for harm in done.harms]
+        said = spell_effects.retold(said, target.name, done.harms, applied)
         return notes(escape(said), escape(working))
     # A Table roll: the effects are kept on it. A seat's always wait for the
     # storyguide, who checks them.
@@ -438,6 +438,10 @@ def cast(
     )
     if "pending" in kept:
         said += " The storyguide confirms its effects in the Chronicle."
+    else:
+        said = spell_effects.retold(
+            said, target.name, done.harms, kept.get("applied", [])
+        )
     return table_rolls.Posted(
         notes(escape(said), escape(working)),
         kept,

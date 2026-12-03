@@ -18,7 +18,7 @@ from ..arts import FORMS
 from ..commands import Form, picked
 from ..form_spec import DialogField, ListEditor, attr, pairs
 from ..markup import escape
-from ..models import Modifier, Spell, SpellEffect
+from ..models import WOUND_SOURCES, Modifier, Spell, SpellEffect
 from ..models.traits import (
     CONDITION,
     DAMAGE,
@@ -29,6 +29,7 @@ from ..models.traits import (
     WOUND,
     WOUND_LEVELS,
 )
+from ..rules.spell_effects import reach
 from ..totals import MODIFIER_TYPES, describe_modifier
 
 KEY = "effects"
@@ -57,9 +58,11 @@ _KIND_FIELDS: dict[str, tuple[str, ...]] = {
     DAMAGE: ("amount", "form", "no_soak", "no_armour"),
     WOUND: ("wound",),
     FATIGUE: ("amount",),
-    HEALING: ("wound", "amount"),
+    HEALING: ("wound", "amount", "sources"),
     CONDITION: ("condition", "modifiers"),
 }
+#: A tick for each wound source healing reaches, by its field's key.
+_SOURCE_KEYS: dict[str, str] = {f"heals_{s}": s for s in WOUND_SOURCES}
 
 
 def _kind(values: dict[str, Any]) -> str:
@@ -68,6 +71,32 @@ def _kind(values: dict[str, Any]) -> str:
 
 def _shown(key: str) -> Any:
     return lambda values: key in _KIND_FIELDS[_kind(values)]
+
+
+def _sources_shown(values: dict[str, Any]) -> bool:
+    """The wound sources show for healing that names a wound."""
+    return _kind(values) == HEALING and bool(values.get("wound"))
+
+
+def _source_fields(existing: SpellEffect | None) -> list[DialogField]:
+    """A tick for each wound source healing a wound reaches (none: any)."""
+    held = attr(existing, "sources", [])
+    return [
+        DialogField(
+            key,
+            f"Heals {source}",
+            "check",
+            source in held,
+            show_if=_sources_shown,
+            hint=(
+                ""
+                if i
+                else "Tick where the wounds it heals came from; with none "
+                "ticked it heals a wound from any source (DE p. 332)."
+            ),
+        )
+        for i, (key, source) in enumerate(_SOURCE_KEYS.items())
+    ]
 
 
 # --------------------------------------------------- a Condition's changes
@@ -152,7 +181,8 @@ def row(effect: SpellEffect) -> str:
     if effect.kind == HEALING:
         if effect.wound:
             article = "an" if effect.wound[0] in "aeiou" else "a"
-            return f"Heals: {article} {_level(effect.wound)} wound"
+            reached = reach(effect.sources)
+            return f"Heals: {article} {_level(effect.wound)} wound{reached}"
         return f"Heals: +{effect.amount} to Recovery rolls"
     changes = "; ".join(change_row(m) for m in effect.modifiers)
     return f"Condition: {effect.condition}" + (f" ({changes})" if changes else "")
@@ -219,6 +249,7 @@ def effect_fields(existing: SpellEffect | None) -> list[DialogField]:
             hint="Wound: inflicted outright. Healing: one wound of that level "
             "healed, or the worst lesser one (Dead can't be healed).",
         ),
+        *_source_fields(existing),
         DialogField(
             "condition",
             "Condition",
@@ -256,6 +287,10 @@ def _effect_kwargs(values: dict[str, Any]) -> dict[str, Any]:
         parts["no_armour"] = bool(values.get("no_armour"))
     if "wound" in own:
         parts["wound"] = values.get("wound") or ""
+    if "sources" in own and _sources_shown(values):
+        ticked = [s for k, s in _SOURCE_KEYS.items() if values.get(k)]
+        # Every source ticked is the same as none: it heals any.
+        parts["sources"] = [] if len(ticked) == len(_SOURCE_KEYS) else ticked
     if "condition" in own:
         parts["condition"] = (values.get("condition") or "").strip()
         parts["modifiers"] = list(values.get("modifiers") or [])

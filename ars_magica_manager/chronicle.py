@@ -2229,13 +2229,14 @@ class ConditionBody(TypedDict):
 class PendingHarm(TypedDict):
     """One of a spell's effects waiting to land (spell_effects.Harm): the
     wound ("" for none), the Fatigue levels and how it reads; when it has
-    them, the wound it heals, its Recovery bonus and the Condition it
-    leaves."""
+    them, the wound it heals and the wound sources it reaches, its
+    Recovery bonus and the Condition it leaves."""
 
     wound: str
     fatigue: int
     text: str
     heal: NotRequired[str]
+    sources: NotRequired[list[str]]
     aid: NotRequired[int]
     condition: NotRequired[ConditionBody]
 

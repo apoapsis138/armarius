@@ -231,9 +231,6 @@ def _realm_counts(data: object) -> dict[str, int]:
     return found
 
 
-#: Where a wound came from: an injury heals with Chirurgy, the rest with
-#: Medicine (DE p. 405).
-WOUND_SOURCES: tuple[str, ...] = ("injury", "disease", "poison", "deprivation")
 #: A wound's severities, least first; "incapacitating" is the
 #: incapacitated flag's.
 WOUND_SEVERITIES: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating")

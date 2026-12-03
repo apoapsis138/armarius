@@ -11,7 +11,14 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import at_table, cast_posts, chronicle, table_rolls, viewing
+from ars_magica_manager import (
+    at_table,
+    cast_posts,
+    chronicle,
+    fight_posts,
+    table_rolls,
+    viewing,
+)
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse, Then
 from ars_magica_manager.forms import cast_spell, free_roll, menu, more
@@ -375,6 +382,39 @@ def test_with_confirming_on_the_storyguide_ticks_the_effects_that_land():
     assert grog.fatigue_level == "winded"
 
 
+def _mending(saga: Saga, magus: Character) -> dict[str, Any]:
+    """Mending Touch at Bertrand: heals a Light Wound from injury."""
+    saga.spells.append(
+        Spell(
+            "mend",
+            "Mending Touch",
+            "Creo",
+            "Corpus",
+            level=5,
+            effects=[SpellEffect("healing", wound="light", sources=["injury"])],
+        )
+    )
+    magus.spells_known.append(KnownSpell("mend"))
+    return _values(saga, magus, **{cast_spell.spell_key(magus): "mend"}, target="g")
+
+
+def test_healing_with_no_wound_it_reaches_says_so_as_it_lands():
+    saga, magus, _grog = _saga()
+    _confirming(saga, False)
+    said = " ".join(cast_spell.cast(saga, _mending(saga, magus), _Dice(4)))
+    assert "Bertrand has no Light Wound or less from injury to heal." in said
+
+
+def test_confirmed_healing_with_no_wound_it_reaches_says_so():
+    saga, magus, _grog = _saga()
+    _confirming(saga, True)
+    then = cast_spell.cast(saga, _mending(saga, magus), _Dice(4))
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    said = then.step.apply({f.key: f.value for f in then.step.fields()})
+    assert isinstance(said, list)
+    assert said == ["Bertrand has no Light Wound or less from injury to heal."]
+
+
 def test_a_typed_target_s_effects_are_said_not_kept():
     saga, magus, _grog = _saga()
     _confirming(saga, True)
@@ -587,6 +627,17 @@ def test_a_seat_s_effects_are_worded_again_by_the_host_and_wait():
     ]
 
 
+def test_a_seat_s_healing_keeps_its_wound_sources():
+    saga, _magus, grog = _saga()
+    heal = spell_effects.worded(
+        spell_effects.Harm(heal="light", sources=("injury", "deprivation"))
+    )
+    sent = cast_posts.for_host(cast_posts.waiting_on(grog, [heal]))
+    kept = cast_posts.from_seat(saga, cast_spell.TITLE, sent)
+    assert not isinstance(kept, str)
+    assert fight_posts.pending(kept) == [heal]
+
+
 def test_a_seat_sends_a_condition_by_its_spell_and_name_alone():
     _s, _magus, grog = _saga()
     calmed = Condition(
@@ -666,6 +717,25 @@ def test_a_seat_s_condition_is_made_again_from_the_host_s_spell():
                 "pending": [{"condition": {"spell_id": "tire", "name": "Glad"}}],
             },
             "That spell leaves no such Condition.",
+        ),
+        (
+            {"target": "g", "pending": [{"heal": "light", "sources": ["fire"]}]},
+            "A spell's effect names no wound source.",
+        ),
+        (
+            {
+                "target": "g",
+                "pending": [{"heal": "light", "sources": ["injury", "injury"]}],
+            },
+            "A spell's effect names no wound source.",
+        ),
+        (
+            {"target": "g", "pending": [{"aid": 3, "sources": ["injury"]}]},
+            "A spell's effect names no wound source.",
+        ),
+        (
+            {"target": "g", "pending": [{"heal": "light", "sources": "injury"}]},
+            "The spell's effects aren't readable.",
         ),
     ],
 )
