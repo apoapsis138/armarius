@@ -47,7 +47,7 @@ def _signed(n: int) -> str:
 def _weapon(character: Character) -> tuple[str, combat.CombatTotals]:
     weapons = [i for i in character.inventory if i.kind == "weapon"]
     weapon = weapons[0] if weapons else bare_hands()
-    return weapon.name, combat.combat_totals(character, weapon)
+    return combat.row_label(weapon), combat.combat_totals(character, weapon)
 
 
 def _resistance(character: Character) -> str:

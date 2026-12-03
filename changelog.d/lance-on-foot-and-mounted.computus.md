@@ -1,0 +1,1 @@
+**The lance on foot and in the saddle.** A lance's main Combat totals row, on the sheet and in print, now says "Lance (on foot, as Long Spear)", as it's wielded on foot. With Ride, the Mounted line adds Initiative and Damage to Attack and Defence, and names the shield fought with.

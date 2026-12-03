@@ -3941,8 +3941,13 @@ weapon's and the shield's minimum Strength are checked separately (DE
 p. 400). **Defence against missiles** counts the Combat Ability and the
 carried shield only, not the weapon (DE p. 395), whatever the weapon.
 
-**Flags and limits.** On foot a lance's totals are a Long Spear's, with
-Great Weapon (DE pp. 400-401). A weapon or shield whose minimum Strength
+**Flags and limits.** A lance is wielded from horseback, as a Single
+Weapon with a shield; on foot it is wielded two-handed as a Long Spear,
+with Great Weapon and no shield (DE pp. 400-401). So its main row, on
+the sheet, in print and on the cast at a glance, is labelled **Lance (on
+foot, as Long Spear)**. On the sheet, a character with Ride finds its
+mounted figures on the **Mounted** line (below); print shows only the
+row. A weapon or shield whose minimum Strength
 is above the character's is flagged (DE p. 400). A weapon whose Combat
 Ability the character lacks is used untrained, with three more botch
 dice. A crossbow's Damage adds no Strength (Lords of Men p. 138).
@@ -4052,10 +4057,12 @@ A natural weapon's Qualities and Inferiorities (Improved or Reduced
 Attack, Defense, Damage, Initiative) count for the weapon named when
 they're taken. Improved Damage takes the bonus nominated for the fight.
 
-**Mounted.** A character with Ride also gets a **Mounted** line. On a
-trained warhorse, Ride (at most +3) adds to Attack and Defence with a
-melee weapon, and to Defence alone with a missile weapon. That's DE p.
-397, which Lords of Men pp. 126-127 expands: the Attack bonus is for melee
+**Mounted.** A character with Ride also gets a **Mounted** line, with
+Initiative, Attack, Defence and Damage as fought from the saddle (a lance
+as a Single Weapon, with the shield the line names). On a trained
+warhorse, Ride (at most +3) adds to Attack and Defence with a melee
+weapon, and to Defence alone with a missile weapon. That's DE p. 397,
+which Lords of Men pp. 126-127 expands: the Attack bonus is for melee
 only.
 
 - Shooting from a moving horse costs -1 at a walk or trot, -3 at a canter
