@@ -39,7 +39,6 @@ import datetime
 import json
 import os
 import random
-import re
 import secrets
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
@@ -1523,12 +1522,6 @@ def viewer_of(saga: Saga, who: str) -> viewing.Viewer:
     return viewing.viewer_for(player, hosts=False)
 
 
-def where_named(words: str, name: str) -> int:
-    """Where `name` is written in `words` as a whole word, or -1."""
-    found = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", words)
-    return found.start() if found is not None else -1
-
-
 def _link_problem(
     saga: Saga, words: str, links: tuple[references.Ref, ...], who: str
 ) -> str | None:
@@ -1541,7 +1534,7 @@ def _link_problem(
         record = references.target(saga, link)
         if record is None or not viewing.readable(looking, record, saga):
             return "Link only records you may open."
-        if where_named(words, link.name) < 0:
+        if references.where_named(words, link.name) < 0:
             return "A linked record's name must be in the Message."
     return None
 
@@ -1680,7 +1673,7 @@ def message_fact(entry: Entry, saga: Saga, viewer: viewing.Viewer) -> references
             if (record := references.target(saga, link)) is not None
             and viewing.readable(viewer, record, saga)
         ),
-        key=lambda link: where_named(words, link.name),
+        key=lambda link: references.where_named(words, link.name),
     )
     return references.Fact(message_label(body), words, tuple(shown))
 

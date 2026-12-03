@@ -3,10 +3,12 @@ writes ahead of a Session, kept in the saga's Handouts list (Saga
 content) and Shown to the table on the night (ADR 0021).
 
 A Handout is a title, a Stationery (vellum, a sealed letter, a
-proclamation), its text in the app's markup with the six handout tags
-(handout_markup.py), up to four pictures, who found it and where, and the
-Story it belongs to. The pictures are files already in the saga (a map's,
-a portrait) or new ones copied into the handouts folder. Only the
+proclamation, a page), its text in the app's markup with the six handout
+tags (handout_markup.py), the records it links (each named in its text,
+a link only for a reader who may open it: viewing.readable), up to four
+pictures, who found it and where, and the Story it belongs to. The
+pictures are files already in the saga (a map's, a portrait) or new ones
+copied into the handouts folder. Only the
 storyguide holds them (viewing.STORYGUIDE_ONLY, seat_view) until one is
 Shown.
 
@@ -21,24 +23,36 @@ from __future__ import annotations
 import hashlib
 import shutil
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
 from . import handout_layout as layout
 from . import handout_markup as hm
 from . import page_lists as pls
-from . import picture_files, record_links, scenes, shapes, stories, story_chapters
+from . import (
+    picture_files,
+    record_links,
+    references,
+    scenes,
+    shapes,
+    stories,
+    story_chapters,
+    viewing,
+)
 from .commands import Choice
-from .markup import escape
+from .markup import escape, plain
 from .models import Handout, HandoutPicture, Saga
 from .paths import HANDOUTS, MAPS, PORTRAITS
+from .references import Ref, where_named
 from .rules import sites
 
 #: The most characters a Handout's text may have.
 MOST_TEXT = 20_000
 #: The most pictures a Handout may have.
 MOST_PICTURES = hm.MOST_PICTURES
+#: The most records a Handout may link.
+MOST_LINKS = 20
 
 #: What each kind of picture is called beside its name, by folder.
 PICTURE_KINDS: dict[str, str] = {
@@ -63,10 +77,21 @@ def find(saga: Saga, handout_id: str) -> Handout | None:
 # -- what it may say --
 
 
-def why_not(title: str, text: str, pictures: int) -> str | None:
-    """Why a Handout with this title, text and number of pictures can't be
-    kept, or None: the text's length, the pictures' count, and the
-    character rule every text the Chronicle carries keeps."""
+def why_not(
+    title: str,
+    text: str,
+    pictures: int,
+    links: Sequence[Ref] = (),
+    *,
+    held: Collection[str] = (),
+) -> str | None:
+    """Why a Handout with this title, text, number of pictures and linked
+    records can't be kept, or None: the text's length, the pictures' and
+    links' counts, each linked record named in the text as a whole word,
+    and the character rule every text the Chronicle carries keeps. A link
+    in `held` (kept before, as "kind:id") needn't be named: its record may
+    have been renamed since, and it is a link again once the text names
+    it."""
     if len(text) > MOST_TEXT:
         return (
             f"A Handout's text is at most {MOST_TEXT:,} characters "
@@ -74,7 +99,37 @@ def why_not(title: str, text: str, pictures: int) -> str | None:
         )
     if pictures > MOST_PICTURES:
         return f"A Handout has at most {MOST_PICTURES} pictures."
+    if len(links) > MOST_LINKS:
+        return f"A Handout links at most {MOST_LINKS} records."
+    shown = plain(text)
+    unnamed = [
+        escape(r.name)
+        for r in links
+        if references.key(r) not in held and where_named(shown, r.name) < 0
+    ]
+    if unnamed:
+        return f"A linked record's name must be in the text: {', '.join(unnamed)}."
     return shapes.why_not_words(title) or shapes.why_not_words(text)
+
+
+# -- its links --
+
+
+def links_of(
+    saga: Saga, handout: Handout, viewer: viewing.Viewer | None = None
+) -> tuple[Ref, ...]:
+    """The records `handout` links that `viewer` (by default whoever is
+    looking) may open, in order, each by its name now. A link to a record
+    since gone, or one with no name, is passed over."""
+    looking = viewer or viewing.current()
+    found: list[Ref] = []
+    for kept in handout.links:
+        link = references.from_key(saga, kept)
+        if link is not None and link.name:
+            record = references.target(saga, link)
+            if viewing.readable(looking, record, saga):
+                found.append(link)
+    return tuple(found)
 
 
 # -- its pictures --
@@ -442,14 +497,23 @@ def preview_reading(
     saga: Saga,
     handout: Handout,
     read: picture_files.PictureSource = picture_files.local_picture,
+    *,
+    viewer: viewing.Viewer | None = None,
 ) -> layout.Reading:
     """A saved Handout as a Reading, what a shown copy carries, so its
     Preview opens in the window a player's copy opens in. Its pictures are
     numbered as a Show numbers them, one for each of the Handout's, each
     captioned with its name and read through `read` (None for one not
-    there or larger than a Show copies: a placeholder naming it)."""
+    there or larger than a Show copies: a placeholder naming it). Its
+    links are those `viewer` (by default whoever is looking) may open."""
     names = [picture_name(saga, p) for p in handout.pictures]
-    laid = layout.lay_out(handout.title, handout.stationery, handout.text, names)
+    laid = layout.lay_out(
+        handout.title,
+        handout.stationery,
+        handout.text,
+        names,
+        links=links_of(saga, handout, viewer),
+    )
     found = (read(p.folder, p.name) for p in handout.pictures)
     return layout.Reading(
         laid,

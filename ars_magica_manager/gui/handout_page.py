@@ -18,7 +18,8 @@ from __future__ import annotations
 import html
 import math
 import random
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -44,7 +45,8 @@ from PySide6.QtWidgets import (
 from .. import handout_layout as layout
 from .. import handout_markup as hm
 from ..handout_layout import Laid, Placed, Preview, Stationery
-from ..models import PROCLAMATION, SEALED_LETTER, VELLUM
+from ..models import PAGE, PROCLAMATION, SEALED_LETTER, VELLUM
+from ..references import Ref
 from ..style import fonts
 from ..style.palettes import DRAWN, PIGMENTS
 from .markup_html import to_html
@@ -65,11 +67,12 @@ PAGE_WIDTH = 620
 
 #: Each Stationery's tone over the laid paper, and how dark its edges
 #: grow: a vellum's warm skin, a letter's fresh paper, a proclamation's
-#: heavy parchment.
+#: heavy parchment, a page's plain paper, barely darkened.
 TONES: dict[str, tuple[str, int, int]] = {
     VELLUM: (DRAWN["vellum"], 46, 70),
     SEALED_LETTER: (DRAWN["letter-paper"], 70, 40),
     PROCLAMATION: (DRAWN["proclamation"], 60, 95),
+    PAGE: (DRAWN["letter-paper"], 40, 20),
 }
 
 #: The side of a seal, in pixels, and the room it takes at the foot.
@@ -82,16 +85,84 @@ PICTURE_TALLEST = 320
 INITIAL_SIDE = 58
 
 
-def _label(words: str, font: QFont, align: str, colour: str) -> QLabel:
+#: Where a rich text's tags are, so links are put in its words alone.
+_TAG = re.compile(r"(<[^>]*>)")
+
+
+def linked(rich: str, links: Sequence[Ref]) -> tuple[str, dict[str, Ref]]:
+    """`rich` (HTML) with each whole-word name of `links` in its words made
+    a link in the primary ink, and each link's Ref by its href. A longer
+    name is linked before a shorter one inside it. A name is a whole word
+    across the tags too: one running on into the words past a tag
+    (Mill<b>stone</b>) is not linked."""
+    by_name = {html.escape(r.name): r for r in links if r.name}
+    if not by_name:
+        return rich, {}
+    names = sorted(by_name, key=len, reverse=True)
+    pattern = re.compile(rf"(?<!\w)({'|'.join(map(re.escape, names))})(?!\w)")
+    by_href: dict[str, Ref] = {}
+
+    def anchor(found: re.Match[str]) -> str:
+        ref = by_name[found.group(1)]
+        href = f"{ref.kind}/{ref.id}"
+        by_href[href] = ref
+        return (
+            f'<a href="{html.escape(href)}" style="color:{INK["primary"]}; '
+            f'text-decoration:underline">{found.group(1)}</a>'
+        )
+
+    parts = _TAG.split(rich)
+    words = parts[::2]  # the words between the tags
+    for at, part in enumerate(words):
+        # A letter each side from the words past the tags, so the pattern
+        # sees across them; only a name wholly in this part is linked.
+        before = next((w[-1] for w in reversed(words[:at]) if w), "")
+        after = next((w[0] for w in words[at + 1 :] if w), "")
+        end = len(before) + len(part)
+
+        def inside(
+            found: re.Match[str], start: int = len(before), end: int = end
+        ) -> str:
+            if found.start() < start or found.end() > end:
+                return found.group(0)
+            return anchor(found)
+
+        linked_part = pattern.sub(inside, f"{before}{part}{after}")
+        parts[2 * at] = linked_part[len(before) : len(linked_part) - len(after)]
+    return "".join(parts), by_href
+
+
+def _label(
+    words: str,
+    font: QFont,
+    align: str,
+    colour: str,
+    links: Sequence[Ref] = (),
+    follow: Callable[[Ref], None] | None = None,
+) -> QLabel:
     """A block's words (markup) as rich text, wrapped, set where it
-    stands."""
-    label = QLabel(to_html(words, INK))
+    stands; given `follow`, each of `links` it names a link that opens
+    it."""
+    rich, by_href = linked(to_html(words, INK), links if follow else ())
+    label = QLabel(rich)
     label.setTextFormat(Qt.TextFormat.RichText)
     label.setWordWrap(True)
     label.setFont(font)
     label.setStyleSheet(own_sheet(f"color:{colour}; background:transparent"))
     label.setAlignment(_ALIGN[align] | Qt.AlignmentFlag.AlignTop)
-    label.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
+    if follow is None or not by_href:
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
+        return label
+    label.setTextInteractionFlags(
+        Qt.TextInteractionFlag.LinksAccessibleByMouse
+        | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+    )
+    label.setCursor(Qt.CursorShape.PointingHandCursor)
+    named = ", ".join(r.name for r in by_href.values())
+    label.setToolTip(f"<qt>{html.escape(f'Open {named}')}</qt>")
+    label.linkActivated.connect(
+        lambda href: follow(by_href[href]) if href in by_href else None
+    )
     return label
 
 
@@ -209,13 +280,20 @@ class HandoutPage(QWidget):
     """A laid-out Handout on its Stationery: the page painted, the title
     and blocks set on it as its Stationery says. `pictures` are its
     pictures by number less one (None for one this computer hasn't got,
-    drawn as a placeholder naming it)."""
+    drawn as a placeholder naming it). Given `follow`, the records a block
+    names (Placed.links) are links it opens."""
 
-    def __init__(self, laid: Laid, pictures: Sequence[QPixmap | None] = ()) -> None:
+    def __init__(
+        self,
+        laid: Laid,
+        pictures: Sequence[QPixmap | None] = (),
+        follow: Callable[[Ref], None] | None = None,
+    ) -> None:
         super().__init__()
         self.setObjectName("handout-page")
         self.laid = laid
         self.pictures = list(pictures)
+        self.follow = follow
         sheet = laid.stationery
         self.setFixedWidth(PAGE_WIDTH)
         side = round(PAGE_WIDTH * sheet.margin)
@@ -278,9 +356,15 @@ class HandoutPage(QWidget):
 
     def _block(self, block: Placed) -> QWidget:
         ink = INK["foreground"]
+        links, follow = block.links, self.follow
         if block.kind == hm.HEADING:
             return _label(
-                block.text, serif(16, bold=True, caps=True), block.align, INK["heading"]
+                block.text,
+                serif(16, bold=True, caps=True),
+                block.align,
+                INK["heading"],
+                links,
+                follow,
             )
         if block.kind == hm.FLOURISH:
             return ShortRule(INK)
@@ -296,9 +380,11 @@ class HandoutPage(QWidget):
             initial = IlluminatedInitial(block.initial, INK, INITIAL_SIDE)
             initial.setObjectName("handout-initial")
             line.addWidget(initial, 0, Qt.AlignmentFlag.AlignTop)
-            line.addWidget(_label(block.text, serif(13.5), block.align, ink), 1)
+            line.addWidget(
+                _label(block.text, serif(13.5), block.align, ink, links, follow), 1
+            )
             return row
-        return _label(block.text, serif(13.5), block.align, ink)
+        return _label(block.text, serif(13.5), block.align, ink, links, follow)
 
     def _picture(self, block: Placed) -> QWidget:
         found = (
@@ -493,7 +579,9 @@ WINDOW_TALLEST = 860
 class HandoutWindow(Window):
     """A Handout drawn on its Stationery in a window of its own, on the
     theme's paper, the page scrolling when it is taller than the window,
-    with Close under it. No heading: the Stationery draws its title."""
+    with Close under it. No heading: the Stationery draws its title.
+    Given `follows`, the records its words name are links: following one
+    keeps it as `followed` and closes the window, for the record to open."""
 
     def __init__(
         self,
@@ -501,14 +589,18 @@ class HandoutWindow(Window):
         p: Palette,
         pictures: Sequence[QPixmap | None] = (),
         parent: QWidget | None = None,
+        *,
+        follows: bool = False,
     ) -> None:
         # Both parts are plain text already.
         title = f"{laid.title} ({laid.stationery.label})"
         super().__init__(title, p, parent, as_written=True)
         self.setObjectName("handout-window")
         head = self.head_room()
+        #: The record whose link was followed, or None.
+        self.followed: Ref | None = None
         #: The HandoutPage (Window's `page` is the frame's paper round it).
-        self.handout = HandoutPage(laid, pictures)
+        self.handout = HandoutPage(laid, pictures, self._follow if follows else None)
         area = QScrollArea()
         area.setWidget(self.handout)
         area.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -525,6 +617,10 @@ class HandoutWindow(Window):
             PAGE_WIDTH + scrollbar + 18 + margins.left() + margins.right(),
             min(WINDOW_TALLEST, self.handout.minimumHeight() + 70) + head,
         )
+
+    def _follow(self, found: Ref) -> None:
+        self.followed = found
+        self.accept()
 
 
 def preview_window(

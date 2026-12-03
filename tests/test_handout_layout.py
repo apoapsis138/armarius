@@ -16,6 +16,7 @@ from ars_magica_manager.forms.handouts import handout_fields, handout_form
 from ars_magica_manager.handout_layout import Placed
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
+    PAGE,
     PROCLAMATION,
     SEALED_LETTER,
     STATIONERY,
@@ -27,6 +28,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.paths import HANDOUTS, PORTRAITS
 from ars_magica_manager.picture_files import KINDS
+from ars_magica_manager.references import Ref
 
 TEXT = (
     "[heading] A Proclamation\n"
@@ -87,6 +89,37 @@ def test_every_stationery_has_its_page_and_an_unknown_one_reads_as_vellum():
     assert layout.stationery(SEALED_LETTER).title == layout.TITLE_DOCKET
     assert layout.stationery(PROCLAMATION).edge == layout.EDGE_GILT
     assert layout.stationery("papyrus") is layout.STATIONERY[VELLUM]
+
+
+def test_a_page_is_plain_paper_titled_by_a_heading():
+    page = layout.stationery(PAGE)
+    assert page.label == "A page"
+    assert page.title == layout.TITLE_HEADING
+    assert page.edge == layout.EDGE_NONE
+    assert not page.seal and page.folds == 0
+
+
+ANSELM = Ref("characters", "c2", "Anselm")
+MILL = Ref("neighbours", "n1", "The Mill")
+
+
+def test_each_block_carries_the_links_whose_names_it_holds():
+    text = "[heading] Of Anselm\nAnselm went to **The Mill**.\n\nNo one else."
+    laid = layout.lay_out("Notes", PAGE, text, links=[ANSELM, MILL])
+    assert [b.links for b in laid.blocks] == [(ANSELM,), (ANSELM, MILL), ()]
+
+
+def test_an_initial_s_links_are_those_named_in_the_words_drawn_after_it():
+    # The initial takes the A off Anselm, so the label drawn holds no
+    # Anselm to link; The Mill further on is linked.
+    text = "[initial] Anselm went to The Mill."
+    laid = layout.lay_out("Notes", PAGE, text, links=[ANSELM, MILL])
+    assert laid.blocks[0].links == (MILL,)
+
+
+def test_a_link_is_named_only_as_a_whole_word():
+    laid = layout.lay_out("Notes", PAGE, "Anselmo came.", links=[ANSELM])
+    assert laid.blocks[0].links == ()
 
 
 def test_an_untitled_handout_is_laid_out_untitled():

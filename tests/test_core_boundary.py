@@ -195,6 +195,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 # Which fields name which records: data about the models,
                 # which deleting (sessions among others) forgets through.
                 "record_links",
+                # A Ref to a record and where its name stands in words: a
+                # Handout's laid-out blocks carry the records they name.
+                "references",
                 "sessions",
                 "shapes",
                 # A story's kinds and movement, and the move of older

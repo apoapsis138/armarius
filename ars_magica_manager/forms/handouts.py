@@ -1,8 +1,9 @@
 """The Handouts list's form, independent of how it is drawn (handouts.py).
 
 Add, Edit and Delete a written Handout. Its form asks for a title, a
-Stationery, its text (the app's markup with the six handout tags), up to
-four pictures (one already in the saga, or a new file copied into the
+Stationery, its text (the app's markup with the six handout tags), the
+records it links (as the Message composer links them), up to four
+pictures (one already in the saga, or a new file copied into the
 handouts folder), who found it, where, and the Story it belongs to. Its
 Preview lays what it holds on its Stationery (handout_layout), unsaved.
 
@@ -14,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .. import handouts, scenes
+from .. import handouts, references, scenes, viewing
 from ..catalog_filters import KIND
 from ..commands import (
     Choice,
@@ -23,6 +24,7 @@ from ..commands import (
     Command,
     Confirm,
     Form,
+    Go,
     Picked,
     PickerKind,
     Refuse,
@@ -30,11 +32,13 @@ from ..commands import (
     confirm_delete,
 )
 from ..form_spec import DialogField, ListEditor
-from ..handout_layout import Preview
-from ..markup import add_title, escape
+from ..handout_layout import FOLLOW, Preview
+from ..markup import add_title, escape, plain
 from ..models import STATIONERY, VELLUM, Handout, Saga
 from ..picture_files import SUFFIXES
+from ..references import Ref, where_named
 from ..sections import HANDOUTS_SECTION
+from . import message
 
 HANDOUTS_HELP = "handouts-written"
 #: What a saved Handout's Preview from the list is titled.
@@ -75,6 +79,54 @@ def _choose_picture(saga: Saga) -> Command:
     )
 
 
+def _linkable(saga: Saga) -> dict[str, Ref]:
+    """The records the writer may link, by the key a Handout keeps."""
+    return {references.key(r): r for r in message.linkable(saga, viewing.current())}
+
+
+def _links_field(saga: Saga, existing: Handout | None) -> DialogField:
+    """Link records: each one's name written into the text, a link for a
+    reader who may open it."""
+    refs = _linkable(saga)
+    held = list(existing.links) if existing else []
+
+    def name(each: Any) -> str:
+        """The linked record's name now ("" once it is gone or unnamed)."""
+        found = refs.get(str(each)) or references.from_key(saga, str(each))
+        return found.name if found is not None else ""
+
+    def record(each: Any) -> str:
+        return name(each) or "(a record with no name)"
+
+    def name_new_links(values: dict[str, Any]) -> dict[str, Any]:
+        """Each linked name not yet in the text, on a line of its own after
+        it (the end of a tag's line would join that tag)."""
+        text = str(values.get("text") or "")
+        shown = plain(text)
+        for each in values.get("links") or []:
+            named = name(each)
+            if named and where_named(shown, named) < 0:
+                text = f"{text}\n{named}" if text else named
+                shown = plain(text)
+        return {"text": text}
+
+    return DialogField(
+        "links",
+        "Link records",
+        "picker",
+        held,
+        display=lambda chosen: "; ".join(record(c) for c in chosen or []) or "(none)",
+        items=ListEditor(
+            record,
+            lambda _current: message.link_chooser(saga, refs, Picked),
+            "Link a record",
+        ),
+        fills=name_new_links,
+        hint=f"Up to {handouts.MOST_LINKS}. Each one's name goes into the text; "
+        "a reader who may open it gets a link wherever it is named.",
+    )
+
+
 def handout_fields(saga: Saga, existing: Handout | None) -> list[DialogField]:
     stories = scenes.story_options(saga)
     finders = handouts.finder_options(saga)
@@ -93,7 +145,8 @@ def handout_fields(saga: Saga, existing: Handout | None) -> list[DialogField]:
             "select",
             existing.stationery if existing else VELLUM,
             options=[(s.capitalize(), s) for s in STATIONERY],
-            hint="What it is drawn on: vellum, a sealed letter or a proclamation.",
+            hint="What it is drawn on: vellum, a sealed letter, a proclamation "
+            "or a plain page.",
         ),
         DialogField(
             "text",
@@ -109,6 +162,7 @@ def handout_fields(saga: Saga, existing: Handout | None) -> list[DialogField]:
                 f"alone on a line. At most {handouts.MOST_TEXT:,} characters."
             ),
         ),
+        _links_field(saga, existing),
         DialogField(
             "pictures",
             "Pictures",
@@ -159,11 +213,24 @@ def handout_fields(saga: Saga, existing: Handout | None) -> list[DialogField]:
     ]
 
 
-def _validate(values: dict[str, Any]) -> str | None:
+def _chosen_links(saga: Saga, values: dict[str, Any]) -> list[Ref]:
+    """The records the form links, each once, those since gone left out."""
+    found = (
+        references.from_key(saga, str(kept))
+        for kept in dict.fromkeys(values.get("links") or [])
+    )
+    return [r for r in found if r is not None]
+
+
+def _validate(
+    saga: Saga, existing: Handout | None, values: dict[str, Any]
+) -> str | None:
     return handouts.why_not(
         values.get("title") or "",
         values.get("text") or "",
         len(dict.fromkeys(values.get("pictures") or [])),
+        _chosen_links(saga, values),
+        held=existing.links if existing else (),
     )
 
 
@@ -180,6 +247,7 @@ def _store(saga: Saga, existing: Handout | None, values: dict[str, Any]) -> Hand
     if place != handout.place_id:
         handout.place_id, handout.place_name = place, ""
     handout.story_id = values.get("story") or ""
+    handout.links = [references.key(r) for r in _chosen_links(saga, values)]
     if existing is None:
         saga.handouts.append(handout)
     return handout
@@ -196,7 +264,7 @@ def handout_form(saga: Saga, existing: Handout | None) -> Form:
         title,
         lambda: handout_fields(saga, existing),
         lambda values: _store(saga, existing, values),
-        validate=_validate,
+        validate=lambda values: _validate(saga, existing, values),
         help_id=HANDOUTS_HELP,
         preview=lambda values: _preview(saga, values),
     )
@@ -225,15 +293,21 @@ def preview_handout(saga: Saga, row: int | None) -> Form | Refuse:
     its Stationery, as a Reading each front-end draws in place of fields
     (the window a player's shown copy opens in, on the desktop; its text
     under its Stationery's name, in the terminal), its pictures named.
-    Closing it changes nothing, and nobody else sees it."""
+    Closing it changes nothing, and nobody else sees it; following one of
+    its links opens that record (the reading's values carry FOLLOW)."""
     listed = handouts.shown(saga)
     if row is None or not 0 <= row < len(listed):
         return Refuse(PREVIEW_TITLE, "Choose a Handout first.")
     handout = listed[row]
+
+    def follow(values: dict[str, Any]) -> Go | None:
+        followed = values.get(FOLLOW)
+        return Go(followed) if followed is not None else None
+
     return Form(
         f"{PREVIEW_TITLE}: {escape(handout.title or '(untitled)')}",
         list,
-        lambda _values: None,
+        follow,
         save_label="Close",
         help_id=HANDOUTS_SECTION,
         reading=handouts.preview_reading(saga, handout),

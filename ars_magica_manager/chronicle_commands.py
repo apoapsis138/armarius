@@ -456,7 +456,7 @@ def _named(words: str, links: tuple[references.Ref, ...]) -> tuple[references.Re
     kept = {
         (link.kind, link.id): link
         for link in links
-        if link.name and chronicle.where_named(words, link.name) >= 0
+        if link.name and references.where_named(words, link.name) >= 0
     }
     return tuple(kept.values())
 

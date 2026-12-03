@@ -331,6 +331,7 @@ from .polemic import POLEMIC as POLEMIC
 from .polemic import TEXT_KINDS as TEXT_KINDS
 from .polemic import Argument as Argument
 from .polemic import PolemicText as PolemicText
+from .saga import PAGE as PAGE
 from .saga import PROCLAMATION as PROCLAMATION
 from .saga import SEALED_LETTER as SEALED_LETTER
 from .saga import STATIONERY as STATIONERY

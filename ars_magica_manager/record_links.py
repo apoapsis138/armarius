@@ -127,9 +127,9 @@ SECRETS = "secrets"
 #: (references.RULER_KINDS, which sits a layer above; a test keeps the
 #: two the same).
 ACTORS: tuple[str, ...] = (CHARACTERS, NEIGHBOURS, CREATURES)
-#: What a Scene may show, as "kind:id": a record with a page
-#: (references.KINDS, kept the same by the same test), or a map.
-SHOWABLE: tuple[str, ...] = (
+#: The records with a page (references.KINDS, kept the same by the same
+#: test): what a Handout may link.
+PAGED: tuple[str, ...] = (
     CHARACTERS,
     COVENANTS,
     LABORATORIES,
@@ -137,8 +137,9 @@ SHOWABLE: tuple[str, ...] = (
     TRIBUNALS,
     NEIGHBOURS,
     CREATURES,
-    MAPS_KIND,
 )
+#: What a Scene may show, as "kind:id": a record with a page, or a map.
+SHOWABLE: tuple[str, ...] = (*PAGED, MAPS_KIND)
 
 #: What a story's lead may name, as "kind:id": a record a story's
 #: Involves can link that has a page (references.LINK_KINDS's kinds).
@@ -844,6 +845,12 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             name_into="place_name",
         ),
         _f("story_id", NEIGHBOURS, noun=_of("Handout", "Handouts", "story")),
+        _f(
+            "links",
+            *PAGED,
+            noun=_of("Handout", "Handouts", "link"),
+            prefixed=True,
+        ),
     ),
     HandoutPicture: (
         _f(
