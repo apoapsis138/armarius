@@ -92,9 +92,9 @@ The Activity list offers what this character may do. Activities marked "magi" ar
   - Write a tractatus on an Art, an Ability or a spell's Mastery (DE p. 379). An author writes at most half their Ability score, or a fifth of their Art score, rounded up, in tractatus on it. Only their originals count toward that, not copies or translations of them.
   - Copy a book. A book on the Arts or Parma Magica needs Magic Theory 1, and one on a Supernatural Ability needs that Ability or a Realm Lore at 1. Otherwise the copy is corrupt (DE p. 381).
   - Translate a book.
-  - Copy Lab Texts, or Casting Tablets.
+  - Copy Lab Texts, or Casting Tablets. One of a General spell needs a level of its own: until it has one, copying or rewriting it says to set its level first.
   - Edit a florilegium. It binds the tractatus on one subject you can get at, as many as you could write on it, from a collection twice that size. Each adds +1 Quality, or +2 for an authority (Ability 10 or Art 35) from a collection five times the size. Editing at all needs Ability 6 or Art 20.
-  - Write Casting Tablets (magi) of a spell they've mastered. A season writes Latin x 20 levels, as many tablets as that holds.
+  - Write Casting Tablets (magi) of a spell they've mastered. A season writes Latin x 20 levels, as many tablets as that holds. A General spell known at no level needs its level set first, on Known Spells.
   - Rewrite Lab Texts for general use (magi).
   - Teach Lab Text abbreviations (magi).
 - **Apprentices and research (magi):** Search for an apprentice, Open an apprentice's Arts, Teach a Hermetic Virtue and Seek an insight.

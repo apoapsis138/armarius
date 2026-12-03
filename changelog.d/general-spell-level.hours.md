@@ -1,0 +1,1 @@
+**Set a General spell's level.** A General spell added from the catalog shows "level not set" on Known Spells, and its Edit sets the level, making the magus's own version at it. Until then it can't be cast, taught or written as a Casting Tablet (once a runaway number of level 1 tablets), nor its Lab Texts copied.
