@@ -37,6 +37,7 @@ from ..rules import living as living_rules
 from ..rules import warping as warping_rules
 from ..rules import xp as xp_rules
 from ..rules.realms import home_aura
+from . import chance
 from .plans import _cite, _gain_line, effect_lines, plan_subject, spell_names
 
 
@@ -269,13 +270,16 @@ def gain_warping(
         if aura is None:
             aura, _ = home_aura(saga, character)
         recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
-        result = realm_warping.respond(
-            answer, character, points, aura, recorded, saga, enter=enter
-        )
+        before = chance.entered(rng)
+        label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
+        with chance.rolling(rng, label):
+            result = realm_warping.respond(
+                answer, character, points, aura, recorded, saga, enter=enter
+            )
         source = realm_warping.SOURCES[answer]
         notes += result.notes
         if recorded.said:
-            notes.append(recorded.said)
+            notes.append(chance.marked_since(recorded.said, rng, before))
         if result.entered:
             name = realm_warping.NAMES[answer]
             if answer == realm_warping.MAGIC and (
@@ -352,6 +356,42 @@ def _aging_summary(result: aging_rules.AgingResult) -> str:
     )
 
 
+def _aging_crisis(
+    saga: Saga,
+    character: Character,
+    age: int,
+    points_to_place: bool,
+    rng: random.Random,
+    when: tuple[str, int],
+) -> list[str]:
+    """The Crisis an aging roll brought, and what it does: its notes."""
+    aging = character.aging
+    text, ends = aging_rules.crisis(character, age, aging.decrepitude, rng, saga)
+    notes = [text]
+    if points_to_place and aging_rules.fatal_crisis(text):
+        # The Crisis is rolled with the raised Decrepitude, whichever
+        # Characteristics take the points; the survival roll is the
+        # table's, after they are placed.
+        notes.append(
+            "Place the Aging Points before the survival roll: one in "
+            "Stamina may lower it."
+        )
+    if ends:
+        aging.longevity_modifier = 0
+        # The Lesser Elixir's dose ends with it (TMRE p. 43).
+        tmre_alchemy.end_elixir(character)
+    harmless = aging_rules.unaging(character) and not aging_rules.fatal_crisis(text)
+    if harmless:
+        notes.append("Unaging: a Crisis that can't kill does no harm (DE p. 114).")
+    else:
+        after, after_year = next_season(*when)
+        aging.recovering = f"{after} {after_year}"
+    if aging_rules.leper(character):
+        character.wounds.heavy += 1
+        notes.append("Leprosy: a Heavy Wound with the Crisis (DE p. 135).")
+    return notes
+
+
 def age_character(
     saga: Saga,
     character: Character,
@@ -378,6 +418,7 @@ def age_character(
             "",
             "No aging roll: a being of Magic no longer ages (TMRE p. 44).",
         )
+    raw, before = rng, chance.entered(rng)
     rng = recorded = RecordingDice(rng)  # its dice go in the Diary line
     familiar = saga.familiar_of(character.id)
     bronze = familiar.bronze_cord if familiar is not None else 0
@@ -392,9 +433,13 @@ def age_character(
             + grog_discipline.rations_living(character, year)
             + living_rules.chevauchee_aging(saga, character)
         )
-    result = aging_rules.roll(character, age, living, bronze, rng, saga, young=young)
+    with chance.rolling(raw, f"{character.name}'s aging roll"):
+        result = aging_rules.roll(
+            character, age, living, bronze, rng, saga, young=young
+        )
     aging = character.aging
-    camp = _camp_disease(saga, character, year, rng)
+    with chance.rolling(raw, f"{character.name}'s camp disease"):
+        camp = _camp_disease(saga, character, year, rng)
     if result.apparent:
         aging.apparent_age = (
             aging.apparent_age if aging.apparent_age is not None else age - 1
@@ -422,30 +467,11 @@ def age_character(
         )
     aging.decrepitude = aging_rules.decrepitude_score(aging.decrepitude_points)
     if result.crisis:
-        text, ends = aging_rules.crisis(character, age, aging.decrepitude, rng, saga)
-        notes.append(text)
-        if result.any_points and aging_rules.fatal_crisis(text):
-            # The Crisis is rolled with the raised Decrepitude, whichever
-            # Characteristics take the points; the survival roll is the
-            # table's, after they are placed.
-            notes.append(
-                "Place the Aging Points before the survival roll: one in "
-                "Stamina may lower it."
+        with chance.rolling(raw, f"{character.name}'s Crisis"):
+            notes += _aging_crisis(
+                saga, character, age, bool(result.any_points), rng, (season, year)
             )
-        if ends:
-            aging.longevity_modifier = 0
-            # The Lesser Elixir's dose ends with it (TMRE p. 43).
-            tmre_alchemy.end_elixir(character)
-        harmless = aging_rules.unaging(character) and not aging_rules.fatal_crisis(text)
-        if harmless:
-            notes.append("Unaging: a Crisis that can't kill does no harm (DE p. 114).")
-        else:
-            after, after_year = next_season(season, year)
-            aging.recovering = f"{after} {after_year}"
-        if aging_rules.leper(character):
-            character.wounds.heavy += 1
-            notes.append("Leprosy: a Heavy Wound with the Crisis (DE p. 135).")
-    said = dice_text.whole_dice_text(recorded.dice)
+    said = chance.marked_since(dice_text.whole_dice_text(recorded.dice), raw, before)
     if said:
         notes.append(said)
     summary = _aging_summary(result)

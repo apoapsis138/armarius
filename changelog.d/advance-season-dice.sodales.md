@@ -1,0 +1,1 @@
+**Advance Season asks for the season's dice.** With entered dice allowed, it lists every roll the season will make, whose and why, each Roll for me or I'll roll it. A Crisis or a lab botch's Twilight follows in a further table. Plan Season's Stress die box is gone, and a saved one is dropped.

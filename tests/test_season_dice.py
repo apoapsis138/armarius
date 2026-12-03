@@ -1,0 +1,358 @@
+"""Advance Season's dice: under Entered dice allowed, "Enter any dice this
+season?", then one table of every roll the season will make, each row
+"Roll for me" or "I'll roll it" with its growing boxes, and a further
+table for the rolls those dice bring (a Crisis, a lab botch's Warping),
+until none are left; the season is then played once with every face.
+Plan Season's own "Stress die" box is gone. Ars Magica Definitive Edition
+p. 7 (dice), p. 391 (aging), p. 228 (Twilight), p. 378 (vis study)."""
+
+from __future__ import annotations
+
+import dataclasses
+import random
+from collections.abc import Callable, Iterator
+from typing import Any
+
+from ars_magica_manager import commands, season_dice, seasons
+from ars_magica_manager.entered_dice import ENTER, ROLL
+from ars_magica_manager.forms import advance
+from ars_magica_manager.forms import season as season_forms
+from ars_magica_manager.models import (
+    Ability,
+    ArtScore,
+    Character,
+    Characteristics,
+    Covenant,
+    Laboratory,
+    Saga,
+    SeasonPlan,
+    Spell,
+    XpAllocation,
+)
+from ars_magica_manager.rules import activities as rules
+from ars_magica_manager.rules import (
+    apprentice_seasons,
+    experiment,
+    lab_seasons,
+    options,
+)
+from ars_magica_manager.rules.xp import ability_xp, art_xp
+
+#: The four activities whose plan had its own Stress die box.
+TYPED = (
+    rules.VIS_STUDY,
+    apprentice_seasons.SEARCH,
+    experiment.INTEGRATE,
+    "search_lacuna",
+)
+ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
+QUESTION = "Enter any dice this season?"
+MARK = "(entered by the storyguide)"
+FACE = 7
+
+
+class _Sevens(random.Random):
+    """A d10 that always shows 7."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return FACE
+
+
+def _vis_saga(**rule_options: object) -> Saga:
+    """Terrena studies Creo from her own vis this Spring."""
+    magus = Character(id="m", name="Terrena", type="magus", covenant_id="c")
+    magus.arts = {"creo": ArtScore(xp=art_xp(10))}
+    magus.raw_vis = {"creo": 3}
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[Covenant(id="c", saga_id="s", name="Keep")],
+        characters=[magus],
+        rule_options={**ALLOWED, **rule_options},
+    )
+    saga.season_plans = [
+        SeasonPlan(
+            "m",
+            1220,
+            "Spring",
+            rules.VIS_STUDY,
+            [XpAllocation("art:Creo")],
+            vis_from="character",
+        )
+    ]
+    return saga
+
+
+def _aging_saga() -> Saga:
+    """Tiberius, 60, rolls for aging this Winter: a die + 6 - 1 (Living
+    Conditions); an 8 makes 13, a Crisis (DE p. 391)."""
+    covenant = Covenant(id="c", saga_id="s", name="Keep", living_conditions_magi=1)
+    magus = Character(id="m", name="Tiberius", type="magus", covenant_id="c")
+    magus.background.year_born = 1160
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[covenant],
+        characters=[magus],
+        rule_options=dict(ALLOWED),
+    )
+    saga.current_season = "Winter"
+    return saga
+
+
+Ask = Callable[[commands.Question], Any]
+
+
+def _answering(
+    table: Callable[[dict[str, Any], list[str]], dict[str, Any]],
+    seen: list[commands.Question] | None = None,
+) -> Ask:
+    """Yes to the dice question and every other; each dice table answered
+    by `table(defaults, row names)`; every other form as it comes."""
+
+    def ask(question: commands.Question) -> Any:
+        if seen is not None:
+            seen.append(question)
+        if isinstance(question, commands.Form):
+            fields = question.fields()
+            values = {f.key: f.value for f in fields if f.kind != "info"}
+            if "set_all" in values:
+                rows = [str(f.value) for f in fields if f.key.startswith("_row_")]
+                return table(values, rows)
+            return values
+        return True
+
+    return ask
+
+
+def _every(face: int = FACE) -> Callable[[dict[str, Any], list[str]], dict[str, Any]]:
+    """I'll roll every one, each die (and each botch die) showing `face`."""
+
+    def fill(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
+        faces = {k: face for k in values if k.startswith(("face_", "botch_"))}
+        return {**values, "set_all": ENTER, **faces}
+
+    return fill
+
+
+def _questions(seen: list[commands.Question]) -> list[str]:
+    return [q.question for q in seen if isinstance(q, commands.Confirm)]
+
+
+def _tables(seen: list[commands.Question]) -> list[list[str]]:
+    return [
+        [str(f.value) for f in q.fields() if f.key.startswith("_row_")]
+        for q in seen
+        if isinstance(q, commands.Form) and "set_all" in {f.key for f in q.fields()}
+    ]
+
+
+def _flat(found: Any, at: str = "") -> Iterator[tuple[str, Any]]:
+    if isinstance(found, dict):
+        for key, value in found.items():
+            yield from _flat(value, f"{at}.{key}")
+    elif isinstance(found, list):
+        for i, value in enumerate(found):
+            yield from _flat(value, f"{at}[{i}]")
+    else:
+        yield at, found
+
+
+def _kept(saga: Saga) -> dict[str, Any]:
+    """What the saga keeps, but for the mark and the records' ids."""
+    return {
+        at: value.replace(f" {MARK}", "") if isinstance(value, str) else value
+        for at, value in _flat(dataclasses.asdict(saga))
+        if not at.endswith(".id")
+    }
+
+
+def _magus_diary(saga: Saga) -> str:
+    return "\n".join(e.name + "\n" + e.details for e in saga.characters[0].diary)
+
+
+# -- the question --
+
+
+def test_the_question_is_asked_only_while_entered_dice_are_allowed():
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(_vis_saga()), _answering(_every(), seen))
+    assert QUESTION in _questions(seen)
+    seen.clear()
+    off = _vis_saga()
+    off.rule_options = {}
+    commands.drive(advance.play_season(off), _answering(_every(), seen))
+    assert QUESTION not in _questions(seen)
+    assert off.current_season == "Summer"
+
+
+def test_the_app_rolls_them_plays_the_season_as_before():
+    saga = _vis_saga()
+
+    def ask(question: commands.Question) -> Any:
+        if isinstance(question, commands.Confirm) and question.question == QUESTION:
+            return commands.Other(0)
+        return _answering(_every())(question)
+
+    commands.drive(advance.play_season(saga, rng=_Sevens), ask)
+    assert saga.current_season == "Summer"
+    assert saga.characters[0].arts["creo"].xp == art_xp(10) + FACE
+    assert MARK not in _magus_diary(saga)
+
+
+# -- the table --
+
+
+def test_the_table_names_whose_roll_each_row_is_and_why():
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(_vis_saga()), _answering(_every(), seen))
+    assert _tables(seen) == [["Terrena's Study from vis: stress die"]]
+
+
+def test_a_season_with_every_row_entered_equals_one_rolled_with_those_faces():
+    seeded = _vis_saga()
+
+    def app_rolls(question: commands.Question) -> Any:
+        if isinstance(question, commands.Confirm) and question.question == QUESTION:
+            return commands.Other(0)
+        return _answering(_every())(question)
+
+    commands.drive(advance.play_season(seeded, rng=_Sevens), app_rolls)
+    entered = _vis_saga()
+    commands.drive(advance.play_season(entered), _answering(_every()))
+    assert _kept(entered) == _kept(seeded)
+    assert entered.characters[0].arts["creo"].xp == art_xp(10) + FACE
+    assert _magus_diary(entered).count(MARK) == 1
+
+
+def test_set_all_roll_for_me_rolls_every_row():
+    saga = _vis_saga()
+
+    def roll_all(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
+        return {**values, "set_all": ROLL}
+
+    commands.drive(advance.play_season(saga, rng=_Sevens), _answering(roll_all))
+    assert saga.characters[0].arts["creo"].xp == art_xp(10) + FACE
+    assert MARK not in _magus_diary(saga)
+
+
+def test_row_by_row_each_row_says_roll_for_me_or_i_ll_roll_it():
+    saga = _vis_saga()
+
+    def row_by_row(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
+        assert values["set_all"] == "each" and values["dice_0"] == ROLL
+        return {**values, "dice_0": ENTER, "face_0": 1, "again_0_1": 4}
+
+    commands.drive(advance.play_season(saga), _answering(row_by_row))
+    # A 1 rolls again and doubles: 4 x 2 = 8 (DE p. 7).
+    assert saga.characters[0].arts["creo"].xp == art_xp(10) + 8
+    assert MARK in _magus_diary(saga)
+
+
+# -- further tables --
+
+
+def test_a_crisis_after_an_entered_aging_roll_comes_as_a_further_table():
+    saga = _aging_saga()
+    seen: list[commands.Question] = []
+    faces = iter([8, 3])
+
+    def table(values: dict[str, Any], _rows: list[str]) -> dict[str, Any]:
+        return _every(next(faces))(values, _rows)
+
+    commands.drive(advance.play_season(saga), _answering(table, seen))
+    assert _tables(seen) == [
+        ["Tiberius's aging roll: stress die"],
+        ["Tiberius's Crisis: simple die"],
+    ]
+    diary = _magus_diary(saga)
+    assert "Aging Total 13" in diary and "(die 3)" in diary
+    assert MARK in diary
+
+
+def _lab_saga() -> Saga:
+    """Tiberius experiments as he invents Bolt (risk +1): a simple die on
+    the Lab Total, and a stress die on the Extraordinary Results chart
+    whose botch is Warping for everyone in the lab (DE pp. 274-275)."""
+    covenant = Covenant(id="c", saga_id="s", name="Keep")
+    magus = Character(id="m", name="Tiberius", type="magus", covenant_id="c")
+    magus.characteristics = Characteristics(intelligence=2)
+    magus.abilities = [Ability("Magic Theory", xp=ability_xp(6))]
+    magus.arts = {"creo": ArtScore(xp=art_xp(10)), "ignem": ArtScore(xp=art_xp(10))}
+    magus.assigned_lab_id = "lab"
+    lab = Laboratory(id="lab", covenant_id="c", name="Tower", owner_id="m")
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[covenant],
+        characters=[magus],
+        laboratories=[lab],
+        rule_options=dict(ALLOWED),
+    )
+    saga.spells = [Spell("bolt", "Bolt", "Creo", "Ignem", level=10)]
+    seasons.plan_lab_work(
+        saga,
+        SeasonPlan(
+            "m",
+            1220,
+            "Spring",
+            lab_seasons.INVENT,
+            lab_id="lab",
+            spell_id="bolt",
+            experimenting=True,
+            risk=1,
+        ),
+    )
+    return saga
+
+
+def test_a_lab_botch_s_twilight_comes_as_a_further_table():
+    saga = _lab_saga()
+    seen: list[commands.Question] = []
+    # The first table: the simple die and the chart's stress die, a 0
+    # whose botch dice all show 0. The botch's Warping sets off Wizard's
+    # Twilight, whose dice come next (DE p. 228).
+    commands.drive(advance.play_season(saga), _answering(_every(0), seen))
+    first, *more = _tables(seen)
+    assert any("stress die" in row for row in first)
+    assert more and any("Wizard's Twilight" in row for row in more[0])
+    assert saga.characters[0].aging.warping_points > 0
+    assert MARK in _magus_diary(saga)
+
+
+def test_a_season_with_no_rolls_left_is_played_on_one_copy_not_two():
+    played: list[random.Random] = []
+    faces = season_dice.Faces(random.Random(1))
+    assert season_dice.needed(faces, played.append) == []
+    assert len(played) == 1
+
+
+# -- Plan Season's die box is gone --
+
+
+def test_plan_season_has_no_stress_die_box():
+    magus = Character(id="m", name="Terrena", type="magus")
+    saga = Saga(id="s", name="S", characters=[magus])
+    for activity in TYPED:
+        plan = SeasonPlan(
+            character_id="m", year=1220, season="Spring", activity=activity
+        )
+        keys = [f.key for f in season_forms.season_plan_fields(saga, magus, plan)]
+        assert "die" not in keys
+
+
+def test_a_saved_plan_s_typed_die_is_dropped_on_load():
+    for activity in TYPED:
+        data = {"character_id": "m", "year": 1220, "season": "Spring"}
+        plan = SeasonPlan.from_dict({**data, "activity": activity, "die": 7})
+        assert plan.die is None
+    lab = SeasonPlan.from_dict(
+        {
+            "character_id": "m",
+            "year": 1220,
+            "season": "Spring",
+            "activity": "x",
+            "die": 7,
+        }
+    )
+    assert lab.die == 7  # a lab plan's Die (Lab Planning) stays

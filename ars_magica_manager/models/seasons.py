@@ -357,7 +357,19 @@ class SeasonPlan:
         if old and not d.get("conversions"):
             d["conversions"] = [str(old)]
         d["conversions"] = [str(v) for v in d.get("conversions") or [] if v]
+        if d.get("activity") in _DIE_ENTERED_AT_ADVANCE:
+            # Its Stress die is entered at Advance Season now, not typed
+            # into the plan.
+            d.pop("die", None)
         return cls(**known_fields(cls, d))
+
+
+#: The activities whose plan once kept a typed Stress die (vis study, the
+#: apprentice search, integrating an insight, the lacuna search): their die
+#: is entered at Advance Season instead, so a saved one is dropped.
+_DIE_ENTERED_AT_ADVANCE = frozenset(
+    ("vis_study", "search_apprentice", "integrate_insight", "search_lacuna")
+)
 
 
 def _stirpes(raw: object) -> dict[str, int]:

@@ -1,4 +1,5 @@
-"""The guard over every form on the one wrapper (table_rolls.rolled): with
+"""The guard over every form on the one wrapper (table_rolls.rolled), and
+Advance Season's dice table (season_dice): with
 I'll roll it, a roll stopped at its first box leaves the saga as it was;
 faces entered play exactly as the same faces rolled; and the result names
 who entered them once. Ars Magica Definitive Edition p. 7, Die Rolls."""
@@ -12,19 +13,21 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import sieges, table_rolls
+from ars_magica_manager import season_dice, sieges, table_rolls
 from ars_magica_manager.commands import (
     CANCELLED,
     Act,
     Command,
+    Confirm,
     Finished,
     Form,
+    Other,
     Question,
     drive,
 )
 from ars_magica_manager.entered_dice import ENTER, ROLL
+from ars_magica_manager.forms import advance, cast_ritual, cast_spell
 from ars_magica_manager.forms import agents as agent_forms
-from ars_magica_manager.forms import cast_ritual, cast_spell
 from ars_magica_manager.models import (
     Ability,
     Agent,
@@ -35,12 +38,15 @@ from ars_magica_manager.models import (
     KnownSpell,
     Laboratory,
     Saga,
+    SeasonPlan,
     Siege,
     Spell,
     SpellEffect,
+    XpAllocation,
 )
 from ars_magica_manager.rules import options, spell_effects
 from ars_magica_manager.rules import siege as siege_rules
+from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
@@ -146,6 +152,27 @@ def _siege(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return sieges.next_event(saga, saga.sieges[0]), values
 
 
+def _vis_study_saga() -> Saga:
+    """Terrena studies Creo from her own vis this Spring: a stress die."""
+    saga = _magus_saga()
+    saga.season_plans = [
+        SeasonPlan(
+            "m",
+            1220,
+            "Spring",
+            VIS_STUDY,
+            [XpAllocation("art:Creo")],
+            vis_from="character",
+        )
+    ]
+    return saga
+
+
+def _advance(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    # The season's own source, so the rolled play is the patched one.
+    return advance.advance_season(saga, rng=lambda: table_rolls.plain_source()), {}
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -153,23 +180,46 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "set a task": (_lord_saga, _set_task),
     "resolve the task": (_lord_saga, _resolve),
     "next siege event": (_siege_saga, _siege),
+    "advance season": (_vis_study_saga, _advance),
 }
 
 
-def _form(command: Command) -> Form:
-    assert isinstance(command, Form), command
+def _form(command: Command) -> Form | Confirm:
+    assert isinstance(command, (Form, Confirm)), command
     return command
 
 
 def _entering(values: dict[str, Any], stop: bool = False) -> Callable[[Question], Any]:
-    """Chooses I'll roll it, then types 7 in every box (or stops at the first)."""
+    """Chooses I'll roll it, then types 7 in every box (or stops at the
+    first); Advance Season's question is answered Enter dice, and its
+    table I'll roll every one."""
 
     def ask(question: Question) -> Any:
+        if isinstance(question, Confirm):
+            return True
         assert isinstance(question, Form)
-        keys = [f.key for f in question.fields()]
+        fields = question.fields()
+        keys = [f.key for f in fields]
         if "face" in keys:
             return CANCELLED if stop else dict.fromkeys(keys, FACE)
+        if season_dice.SET_ALL in keys:
+            if stop:
+                return CANCELLED
+            shown = {f.key: f.value for f in fields if f.kind != "info"}
+            faces = {k: FACE for k in keys if k.startswith(("face_", "botch_"))}
+            return {**shown, season_dice.SET_ALL: ENTER, **faces}
         return {**values, "dice": ENTER}
+
+    return ask
+
+
+def _rolling(values: dict[str, Any]) -> Callable[[Question], Any]:
+    """Roll for me; Advance Season's question answered The app rolls them."""
+
+    def ask(question: Question) -> Any:
+        if isinstance(question, Confirm):
+            return Other(0) if question.question == season_dice.QUESTION else True
+        return {**values, "dice": ROLL}
 
     return ask
 
@@ -196,11 +246,11 @@ def _flat(found: Any, at: str = "") -> Iterator[tuple[str, Any]]:
 
 
 def _kept(saga: Saga) -> dict[str, Any]:
-    """What the saga keeps, but for the mark (a Diary entry's, or a dice
+    """What the saga keeps, but for the mark (in a Diary entry, or a dice
     line only entered dice add to a siege's record) and the records' ids,
     which are new for each saga made."""
     return {
-        at: value.removesuffix(f" {MARK}") if isinstance(value, str) else value
+        at: value.replace(f" {MARK}", "") if isinstance(value, str) else value
         for at, value in _flat(dataclasses.asdict(saga))
         if not at.endswith(".id") and value != f"{SIEGE_DICE} {MARK}"
     }
@@ -215,13 +265,19 @@ def test_faces_entered_play_as_the_same_faces_rolled(
     seeded = make()
     command, values = opened(seeded)
     form = _form(command)
-    drive(form, lambda _q: {**values, "dice": ROLL})
+    drive(form, _rolling(values))
     entered = make()
     command, values = opened(entered)
     outcome = drive(_form(command), _entering(values))
     assert _kept(entered) == _kept(seeded)
-    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
-    assert " ".join(outcome.end).count(MARK) == 1
+    assert isinstance(outcome, Finished)
+    if isinstance(outcome.end, advance.Played):
+        # A season's results are its records: the mark is in the Diary.
+        said = " ".join(str(v) for _, v in _flat(dataclasses.asdict(entered)))
+    else:
+        assert isinstance(outcome.end, list)
+        said = " ".join(outcome.end)
+    assert said.count(MARK) == 1
 
 
 @pytest.mark.parametrize("opened", [_cast_spell, _cast_ritual])

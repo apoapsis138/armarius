@@ -25,7 +25,9 @@ from typing import Any
 from .. import (
     aegis,
     aging_due,
+    entered_dice,
     mobile_covenants,
+    season_dice,
     seasons,
     storage,
     tribunal_terms,
@@ -503,7 +505,7 @@ def _waiting(
     waiting = seasons.waiting_sources(saga, secured)
     every = frozenset(source.id for _covenant, source in waiting)
     if not waiting or isinstance(rng, Deferring):
-        return _discoveries(saga, CovenantAnswers(secured, every), lost, backup, rng)
+        return _dice(saga, CovenantAnswers(secured, every), lost, backup, rng)
 
     def apply(values: dict[str, Any]):
         gathered = frozenset(
@@ -512,7 +514,7 @@ def _waiting(
             if values.get(f"gather_{index}")
         )
         answers = CovenantAnswers(secured, gathered)
-        return _discoveries(saga, answers, lost, backup, rng)
+        return _dice(saga, answers, lost, backup, rng)
 
     return Form(
         "Vis Sources Waiting",
@@ -544,6 +546,27 @@ def _waiting(
     )
 
 
+def _dice(
+    saga: Saga,
+    answers: CovenantAnswers,
+    lost: tuple[SeasonPlan, ...],
+    backup: Backup,
+    rng: Callable[[], random.Random],
+):
+    """While the saga allows entered dice (never at a Remote seat, nor in
+    a downtime run), whether to enter any of the season's dice: on yes,
+    the table of its rolls (season_dice), then the season played with
+    their faces."""
+
+    def then(dice: Callable[[], random.Random]) -> Any:
+        return _discoveries(saga, answers, lost, backup, dice)
+
+    if isinstance(rng, Deferring) or not entered_dice.dice_fields(saga):
+        return then(rng)
+    trial = season_dice.season_trial(saga, answers.secured, answers.gathered, lost)
+    return season_dice.ask(trial, then, rng)
+
+
 def _discoveries(
     saga: Saga,
     answers: CovenantAnswers,
@@ -564,7 +587,7 @@ def _discoveries(
         lambda: _retire_flawed(
             saga, worked, lambda: _new_labs(saga, worked, answers, lost, backup, rng)
         ),
-        rng,
+        season_dice.labelled(rng, season_dice.SETTLING),
     )
 
 
@@ -705,7 +728,9 @@ def _world_turns(
             ),
         )
 
-    found = world_turns.season_proposals(saga, rng())
+    found = season_dice.with_label(world_turns.season_proposals, season_dice.WORLD)(
+        saga, rng()
+    )
     if not found:
         return played()
     if isinstance(rng, Deferring) and saga.current_season == SEASONS[-1]:
@@ -741,7 +766,7 @@ def _finish(
         saga,
         worked,
         answers.secured,
-        rng(),
+        season_dice.labelled(rng, season_dice.END)(),
         backup=backup,
         lost=lost,
         gathered=answers.gathered,
