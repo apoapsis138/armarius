@@ -8,6 +8,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
@@ -197,6 +198,8 @@ def influence(
                 else "short of 9: nothing."
             ),
         )
+    # Entered dice: the roll's line, the Diary's too, ends with who entered them.
+    said[0] = table_rolls.marked(said[0])
     character.diary.append(
         DiaryEntry(
             saga.current_year,
@@ -215,19 +218,20 @@ def holy_influence_form(
     a Divine aura; Roll rolls it, kept in the Diary."""
     if character is None:
         return Refuse(TITLE, "Choose a character first.")
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character.id))
+        return Form(
             f"{TITLE}: {escape(who.name)}",
             lambda: fields(who),
-            lambda values: influence(saga, who, values, chance),
+            lambda values: influence(on, who, values, source),
             validate=lambda values: problem(who, values),
             live=_live(who),
             save_label="Roll",
             help_id=HELP,
             inspector="The Influence Roll",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )

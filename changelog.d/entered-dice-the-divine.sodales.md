@@ -1,0 +1,1 @@
+**Your own dice for the faiths and the schools.** Invoking saints and baraka, Holy and Infernal Influence, Confidence through Sin, exorcism, petitions, Disputatio and Circulate a Text now offer I'll roll it, at a Session too, each box naming whose die it is. An Ordination season loses its die box: Advance Season's dice table asks for it.

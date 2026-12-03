@@ -7,6 +7,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
@@ -125,19 +126,20 @@ def sin_form(
             "Confidence through sin needs a Personality Trait or Flaw with a "
             "penchant for a sin (RoP: The Infernal p. 24).",
         )
-    chance = rng or table_rolls.dice()
-    sinner = character
-    return table_rolls.form(
-        Form(
+
+    def build(on: Saga, source: random.Random) -> Form:
+        sinner = entering.found(on.character(character.id))
+        return Form(
             f"{SIN_TITLE}: {escape(sinner.name)}",
             lambda: sin_fields(sinner),
-            lambda values: indulge(saga, sinner, values, chance),
+            lambda values: indulge(on, sinner, values, source),
             live=_sin_live(sinner),
             help_id=SIN_HELP,
             inspector="Sin and Redemption",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )
 
 
@@ -282,6 +284,8 @@ def influence(
                 else "short of 9: no trait."
             ),
         )
+    # Entered dice: the roll's line, the Diary's too, ends with who entered them.
+    lines[0] = table_rolls.marked(lines[0])
     character.diary.append(
         DiaryEntry(
             saga.current_year,
@@ -300,19 +304,20 @@ def influence_form(
     rolls it, kept in the Diary."""
     if character is None:
         return Refuse(INFLUENCE_TITLE, "Choose a character first.")
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character.id))
+        return Form(
             f"{INFLUENCE_TITLE}: {escape(who.name)}",
             lambda: influence_fields(who),
-            lambda values: influence(saga, who, values, chance),
+            lambda values: influence(on, who, values, source),
             validate=lambda values: influence_problem(who, values),
             live=_influence_live(who),
             save_label="Roll",
             help_id=INFLUENCE_HELP,
             inspector="The Influence Roll",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )

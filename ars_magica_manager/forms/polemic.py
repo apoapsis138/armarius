@@ -15,6 +15,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import polemic as pl
 from .. import sourcebooks, table_rolls, viewing
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
@@ -1113,8 +1114,8 @@ def circulate_form(
         return Refuse(CIRCULATE_TITLE, "That text is out already.")
     if pl.book_of(saga, text) is None:
         return Refuse(CIRCULATE_TITLE, "Its book is no longer in the library.")
-    chance = rng or table_rolls.dice()
     found = text
+    held = argument
 
     def problem(_values: dict[str, Any]) -> str | None:
         if rules.needs_study(found.kind) and not found.studied:
@@ -1124,21 +1125,39 @@ def circulate_form(
             )
         return None
 
-    return table_rolls.form(
-        Form(
+    def build(on: Saga, source: random.Random) -> Form:
+        # The text looked up afresh on the saga the roll is played on.
+        here = entering.found(on.tribunal(tribunal.id))
+        at = entering.place(tribunal.arguments, held)
+        mine = here.arguments[at]
+        written = mine.texts[entering.place(held.texts, found)]
+        return Form(
             CIRCULATE_TITLE,
-            lambda: circulate_fields(saga, found),
-            lambda values: circulate(
-                saga, tribunal, argument, found, values, dice.simple_die(chance)
-            ),
+            lambda: circulate_fields(on, written),
+            lambda values: [
+                circulate(on, here, mine, written, values, _circulation_die(source))
+            ],
             validate=problem,
-            live=lambda values: circulate_live(saga, argument, found, values),
+            live=lambda values: circulate_live(on, mine, written, values),
             save_label="Roll",
             help_id=CIRCULATE_HELP,
             inspector="The Copies Go Out",
-        ),
+        )
+
+    return table_rolls.rolled(
         saga,
+        build,
+        rng=rng,
+        where=pl.book_words(saga, text),
+        # The circulator may be another's character (a sponsor, TME p. 29).
+        also=lambda values: [str(values.get("who") or "")],
     )
+
+
+def _circulation_die(source: random.Random) -> int:
+    """The season's Circulation Roll: a simple die (TME p. 29)."""
+    dice.rolling(source, "The Circulation Roll")
+    return dice.simple_die(source)
 
 
 def tab_offered(saga: Saga) -> bool:

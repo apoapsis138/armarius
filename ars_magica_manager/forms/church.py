@@ -18,6 +18,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .. import catalog, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import ChoiceReads, DialogField, pairs
 from ..markup import EmptyNote, add_title, escape, fit
@@ -514,8 +515,9 @@ def season_fields(
     character: Character, plan: SeasonPlan | None, activity_is: ActivityIs
 ) -> list[DialogField]:
     """Plan a Season: Ordination's own fields: the grade sought, who
-    examines him, ordained outside his birth diocese, and the die if it is
-    rolled at the table."""
+    examines them, ordained outside their birth diocese, and whether the
+    grade's Social Status replaces theirs. The examination's die is
+    Advance Season's (entered there, under Entered dice allowed)."""
     ours = plan is not None and plan.activity == ORDINATION
     shown = activity_is(ORDINATION)
     grades = cl.examinable(character.church)
@@ -560,14 +562,6 @@ def season_fields(
             f"own (Clerk, then Priest; {TC} pp. 25, 34; DE p. 63). Untick to "
             "leave it for the troupe to change on Virtues & Flaws.",
         ),
-        DialogField(
-            "ordination_die",
-            "Stress die rolled at the table",
-            "optint",
-            plan.die if plan is not None and ours else None,
-            placeholder="(rolled when the season is applied)",
-            show_if=shown,
-        ),
     ]
 
 
@@ -580,7 +574,6 @@ READS: ChoiceReads = (
             "examiner": v.get("ordination_examiner") or "",
             "ordained_elsewhere": bool(v.get("ordination_elsewhere")),
             "swap_status": bool(v.get("ordination_swap", True)),
-            "die": v.get("ordination_die"),
         },
     ),
 )
@@ -1058,40 +1051,52 @@ def petition_form(
     rng: random.Random | None = None,
 ) -> Command:
     """Petition the Church (or edit a petition): the arguments are rolled
-    when it is made."""
+    when it is made, with the table's dice."""
     career = character.church
     if index is not None and not 0 <= index < len(career.petitions):
         return Refuse("Edit Petition", "Choose a petition first.")
-    existing = career.petitions[index] if index is not None else None
+    original = career.petitions[index] if index is not None else None
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        made = petition_from(character, values, existing)
-        if made.made and any(
-            a not in made.argument_rolls and a not in made.argument_botches
-            for a in made.arguments
-        ):
-            cl.roll_arguments(saga, character, made, rng or random.Random())
-        if index is None:
-            career.petitions.append(made)
-        else:
-            career.petitions[index] = made
-        if not made.made:
-            return notes(f"Planned: {escape(made.ask)}.")
-        return notes(
-            f"{escape(made.ask)}: {cl.petition_total(made)} against "
-            f"{cl.petition_ease(made)}, {cl.petition_result(made).lower()}.",
-            escape(_arguments_line(made)),
+    def build(on: Saga, source: random.Random) -> Form:
+        petitioner = entering.found(on.character(character.id))
+        petitions = petitioner.church.petitions
+        # The petition edited, looked up afresh: the list may change while
+        # the dice are entered, and the trial's copy holds its own.
+        at = None if original is None else entering.place(career.petitions, original)
+        existing = petitions[at] if at is not None else None
+
+        def apply(values: dict[str, Any]) -> list[str]:
+            made = petition_from(petitioner, values, existing)
+            if made.made and any(
+                a not in made.argument_rolls and a not in made.argument_botches
+                for a in made.arguments
+            ):
+                cl.roll_arguments(on, petitioner, made, source)
+            if at is None:
+                petitions.append(made)
+            else:
+                petitions[at] = made
+            if not made.made:
+                return notes(f"Planned: {escape(made.ask)}.")
+            return notes(
+                f"{escape(made.ask)}: {cl.petition_total(made)} against "
+                f"{cl.petition_ease(made)}, {cl.petition_result(made).lower()}.",
+                escape(_arguments_line(made)),
+            )
+
+        return Form(
+            "Petition the Church" if index is None else "Edit Petition",
+            lambda: petition_fields(on, petitioner, existing),
+            apply,
+            validate=_petition_problem,
+            live=petition_live(petitioner, existing),
+            save_label="Petition" if index is None else "Save",
+            help_id=PETITION_HELP,
+            inspector="The Petition",
         )
 
-    return Form(
-        "Petition the Church" if index is None else "Edit Petition",
-        lambda: petition_fields(saga, character, existing),
-        apply,
-        validate=_petition_problem,
-        live=petition_live(character, existing),
-        save_label="Petition" if index is None else "Save",
-        help_id=PETITION_HELP,
-        inspector="The Petition",
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )
 
 
@@ -1428,45 +1433,49 @@ def exorcism_form(
     """Perform an Exorcism: a calculator; Roll rolls it and says what came
     of it (the Points spent are the player's to mark)."""
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        total, _terms = _exorcism_terms(character, values)
-        might = int(values.get("might") or 0)
-        roll = dice.roll(rng or table_rolls.dice(), total, ease_factor=might, saga=saga)
-        shown = "a botch" if roll.die.botched else str(roll.die.value)
-        lines = [
-            f"Exorcism: the die shows {shown}, total {roll.total} against {might}."
-        ]
-        if roll.succeeded:
-            lines.append("The demon is exorcised.")
-            resistance = int(values.get("resistance") or 0)
-            if resistance:
-                penetration = roll.total - might
-                lines.append(
-                    f"Penetration {penetration} against Magic Resistance {resistance}: "
-                    + (
-                        "it penetrates."
-                        if penetration > resistance
-                        else "it does not penetrate."
-                    )
-                )
-        else:
-            lines.append("The demon stays.")
-        return notes(*lines)
-
-    return table_rolls.form(
-        Form(
+    def build(on: Saga, source: random.Random) -> Form:
+        exorcist = entering.found(on.character(character.id))
+        return Form(
             "Perform an Exorcism",
-            lambda: exorcism_fields(saga, character),
-            apply,
-            live=exorcism_live(character),
+            lambda: exorcism_fields(on, exorcist),
+            lambda values: _exorcised(on, exorcist, values, source),
+            live=exorcism_live(exorcist),
             save_label="Roll",
             cancel_label="Close",
             help_id=EXORCISM_HELP,
             inspector="The Rite",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )
+
+
+def _exorcised(
+    saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
+) -> list[str]:
+    """The rite rolled against the demon's Might, and what came of it."""
+    total, _terms = _exorcism_terms(character, values)
+    might = int(values.get("might") or 0)
+    roll = dice.roll(rng, total, ease_factor=might, saga=saga)
+    shown = "a botch" if roll.die.botched else str(roll.die.value)
+    lines = [f"Exorcism: the die shows {shown}, total {roll.total} against {might}."]
+    if roll.succeeded:
+        lines.append("The demon is exorcised.")
+        resistance = int(values.get("resistance") or 0)
+        if resistance:
+            penetration = roll.total - might
+            lines.append(
+                f"Penetration {penetration} against Magic Resistance {resistance}: "
+                + (
+                    "it penetrates."
+                    if penetration > resistance
+                    else "it does not penetrate."
+                )
+            )
+    else:
+        lines.append("The demon stays.")
+    return notes(*lines)
 
 
 # -- the tab as a whole --

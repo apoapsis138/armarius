@@ -1681,6 +1681,12 @@ acts of piety:
   - A season's fast gives +1 to invoking a saint that season, and Invoke a
     Saint ticks it. It costs a Fatigue level all season.
 
+While the saga allows entered dice, **Dice** offers I'll roll it on Invoke
+a Saint and Threaten a Saint, at a Session too, which asks for each die in
+turn (see [Who rolls the dice](help:entered-dice)). An invocation asks the
+petitioner's die, then the storyguide's: whoever enters the dice types
+both, so the storyguide's is no longer secret.
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Confidence through Sin
@@ -1696,7 +1702,9 @@ Flaw with a penchant for one of the seven deadly sins, and how they sin:
   Infernal Warping Point.
 
 **Save** adds the point, and a ceremony's Warping Point counted as
-Infernal, and writes it in the Diary.
+Infernal, and writes it in the Diary. It rolls no die, so I'll roll it,
+offered under **Dice** while the saga allows entered dice, asks for none
+(see [Who rolls the dice](help:entered-dice)).
 
 A trait counts toward a sin by the table on p. 21. Each sin has its
 opposing virtue and five traits on either side (Proud/Loyal,
@@ -1747,7 +1755,9 @@ Power: The Infernal, Infernal Influence and Tarnish, pp. 23-24).
 **Personal** influence is a season in company. **Ceremonial** is a short
 ceremony that needs Infernal Lore 1 and spends a Confidence Point.
 **Roll** rolls it, spends a ceremony's point and writes the result in the
-Diary.
+Diary. While the saga allows entered dice, **Dice** offers I'll roll it,
+at a Session too, which asks for the die in a box (see
+[Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -1874,7 +1884,9 @@ ceremony that spends a Faith Point (with True Faith) or a Confidence
 Point, which adds nothing to the roll. A group praying with the leader
 adds its modifier. That's everyone's Ceremony less their number, and each
 one's Presence + Leadership (p. 36). **Roll** rolls it, spends a
-ceremony's point and writes the result in the Diary.
+ceremony's point and writes the result in the Diary. While the saga allows
+entered dice, **Dice** offers I'll roll it, at a Session too, which asks
+for the die in a box (see [Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -2354,6 +2366,8 @@ The line above Dispute shows each side's totals before the die:
 Each question is an exchange. The opponent states and the respondent replies, then the respondent states and the opponent replies. A statement that beats the reply costs the other side a symbolic Fatigue level for every 5 points, or part of 5, by which its Weakening beats their Resistance, with the usual penalties. Five lose the disputatio. Otherwise the side that lost fewer wins when the questions run out. **Dispute** rolls it all and shows each exchange, and **Keep** writes it in both characters' Diaries.
 
 Afterwards each rolls Stamina + a stress die against the number of questions. A failure costs a real Long-Term Fatigue level, and a botch one more for each 0. Keep takes these off their Fatigue.
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for every die in turn, both sides', named by whose statement, reply or Stamina check it is (see [Who rolls the dice](help:entered-dice)). At a Session, only someone who may roll for both characters types them, and both Diaries say who entered the dice.
 
 The winner of an epideictic or deliberative disputatio gains an experience point toward a Good Academic Reputation, or gives the loser one toward a Bad one, once a season at most. The Diary notes it for you to add. The winner of a forensic one proves the case.
 
@@ -4478,7 +4492,11 @@ and their powers:
 - choosing a specific miracle of theirs, rather than general aid, -5.
 
 **The Baraka** shows the total, the chance and the forbear's powers.
-**Pray** rolls it, and the Diary records it.
+**Pray** rolls it, and the Diary records it. While the saga allows entered
+dice, **Dice** offers I'll roll it, at a Session too, which asks for the
+petitioner's die, then the storyguide's (see
+[Who rolls the dice](help:entered-dice)): whoever enters the dice types
+both, so the storyguide's is no longer secret.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -4660,6 +4678,12 @@ if it isn't made in the same season (p. 48).
 
 Untick **Made now** to keep a petition planned, with no total yet.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each argument's die by name (see
+[Who rolls the dice](help:entered-dice)). A petition made now is a table
+roll, its arguments' dice kept in the [Chronicle](help:chronicle) while a
+Session is under way.
+
 ## Add a Canon Case
 <!-- help: canon-case -->
 
@@ -4695,6 +4719,9 @@ realms' auras don't hinder it (DE p. 411). It must reach the Might the
 demon invested in the energumen, and Penetrate their Magic Resistance if
 they have any. **Roll** rolls it. Mark the Points spent on the sheet. An
 Irregular cleric can't use Faith Points (p. 37), and the calculator warns.
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for the die in a box (see
+[Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 

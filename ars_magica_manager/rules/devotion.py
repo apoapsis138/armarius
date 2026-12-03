@@ -439,9 +439,17 @@ def petition(
     return Petition(total, tuple(terms), reason)
 
 
-def invoke(total: int, rng: random.Random) -> Invocation:
-    """The petitioner's simple die and the storyguide's, against 15 + it."""
-    return Invocation(total, dice.simple_die(rng), dice.simple_die(rng))
+def invoke(total: int, rng: random.Random, who: str = "") -> Invocation:
+    """The petitioner's simple die and the storyguide's, against 15 + it,
+    each named for a source that asks for faces (`who`: the petitioner)."""
+    petitioner = who or "The petitioner"
+    dice.rolling(rng, f"{petitioner}'s invocation")
+    die = dice.simple_die(rng)
+    dice.rolling(
+        rng,
+        f"The storyguide's die against {who or 'them'} (15 + a simple die, in secret)",
+    )
+    return Invocation(total, die, dice.simple_die(rng))
 
 
 def chance(total: int) -> float:

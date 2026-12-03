@@ -709,6 +709,7 @@ def roll_arguments(
     for ability, bonus in petition.arguments.items():
         if bonus <= 0:
             continue
+        dice.rolling(rng, f"{character.name}'s {ability} argument")
         die = dice.stress_die(rng, saga=saga)
         base = character.characteristics.intelligence + ability_level(
             character, ability
