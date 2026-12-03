@@ -31,9 +31,13 @@ two after asking. While the character is In Creation, the sheet is drawn
 on ruled drafting vellum, and **Worksheet** under the mode opens the
 Creation Worksheet, which walks through the creation steps.
 
-The frame over the rail, the height of the header, holds the character's
-portrait. Click it to choose a picture from anywhere on the computer.
-Click it again and a question offers **Choose Another** or **Remove**
+The frame over the rail holds the character's portrait. It is always the
+shape of a painted portrait, 4 wide to 5 high, as large as the rail and
+the header allow, on every page and in every theme, as a familiar's and
+a creature's frames are. A picture of another shape is cropped to fit: a
+tall one keeps its top, where the face usually is, and a wide one its
+middle. Click the frame to choose a picture from anywhere on the
+computer. Click it again and a question offers **Choose Another** or **Remove**
 (the frame then shows the symbol below). The app keeps a copy in the save
 folder's `portraits`
 folder, so moving or deleting the original doesn't lose it. A portrait

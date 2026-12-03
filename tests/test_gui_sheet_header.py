@@ -14,7 +14,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QRect, QRectF, QSize, QSizeF, Qt
 from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
@@ -33,6 +33,7 @@ from ars_magica_manager.gui.sheet_header import (
     TWO_ROWS,
     Caption,
     CharacteristicCards,
+    Frame,
     characteristics_layout,
     remember_characteristics_layout,
 )
@@ -374,10 +375,12 @@ def test_the_portrait_keeps_the_rails_width_at_the_apps_own_size(
     app: object, theme: str, in_creation: bool
 ):
     """At 1400 by 900 the name's row makes room for the portrait, not the
-    portrait for the row: the frame is the rail's whole track."""
+    portrait for the row: the frame is the largest 4:5 in the rail's
+    whole track."""
     sheet = _themed_sheet(theme, in_creation)
     assert sheet.window_.width() == 1400
-    assert sheet.portrait.width() == sheet.codex.pages.x() - FOOT_GAP
+    assert _frame(sheet) == Frame.fit(_track(sheet))
+    assert _four_by_five(_frame(sheet))
 
 
 @pytest.mark.parametrize("theme", WIDE_THEMES)
@@ -441,13 +444,90 @@ def test_the_buttons_wrap_within_the_rows_height_when_the_window_narrows(
         assert _x(sheet, button) + button.width() < _x(sheet, side)
 
 
-def test_the_portrait_fills_the_track_over_the_rail(app):
+# The portrait frame: always 4:5, the largest that fits its track, at the
+# track's top and centred across it.
+
+
+def _four_by_five(frame: QRect | QSize) -> bool:
+    """4:5, to the pixel its height is rounded to."""
+    across, down = Frame.SHAPE
+    return abs(frame.width() * down - frame.height() * across) <= across / 2
+
+
+@pytest.mark.parametrize(
+    ("track", "fitted"),
+    [
+        (QRect(10, 20, 200, 400), QRect(10, 20, 200, 250)),  # tall: the top
+        (QRect(10, 20, 300, 250), QRect(60, 20, 200, 250)),  # wide: centred
+        (QRect(0, 0, 167, 248), QRect(0, 0, 167, 209)),  # the rail's own
+        (QRect(0, 0, 100, 400), QRect(0, 0, 100, 125)),  # under the least
+    ],
+)
+def test_a_frame_is_the_largest_four_by_five_in_its_track(track: QRect, fitted: QRect):
+    assert Frame.fit(track) == fitted
+    assert _four_by_five(Frame.fit(track))
+
+
+@pytest.mark.parametrize(
+    ("picture", "kept"),
+    [
+        (QSize(400, 1000), QRectF(0, 0, 400, 500)),  # tall: its top
+        (QSize(1000, 500), QRectF(300, 0, 400, 500)),  # wide: its middle
+        (QSize(400, 500), QRectF(0, 0, 400, 500)),  # 4:5: all of it
+    ],
+)
+def test_a_picture_is_cropped_to_four_by_five_keeping_a_face(
+    picture: QSize, kept: QRectF
+):
+    assert Frame.crop(picture, QSizeF(160, 200)) == kept
+
+
+def test_a_frame_squeezed_to_nothing_crops_nothing():
+    assert Frame.crop(QSize(400, 500), QSizeF(8, 0)) == QRectF()
+
+
+def test_a_frame_is_never_under_120_by_150(app: object):
     sheet = _shown_sheet()
-    portrait = sheet.portrait
-    assert _x(sheet, portrait) == _x(sheet, sheet.codex.side)
-    assert portrait.width() == sheet.codex.pages.x() - FOOT_GAP
-    assert portrait.height() == sheet.header.height()
-    assert portrait.height() > 2 * portrait.LEAST.height()
+    sheet.header.grid.set_rail(0)
+    sheet.window_.resize(400, 1000)
+    _settle()
+    assert _placed(sheet, "portrait").width() >= 120
+    assert _placed(sheet, "portrait").height() >= 150
+
+
+def _track(page: Page) -> QRect:
+    """The portrait's track, in the page: over the rail, the header's height."""
+    header = page.header.mapTo(page, QPoint(0, 0))
+    width = page.codex.pages.x() - FOOT_GAP
+    return QRect(_x(page, page.codex.side), header.y(), width, page.header.height())
+
+
+def _frame(page: Page) -> QRect:
+    frame = _placed(page, "portrait")
+    return QRect(frame.mapTo(page, QPoint(0, 0)), frame.size())
+
+
+def test_the_portrait_is_the_largest_four_by_five_over_the_rail(app):
+    sheet = _shown_sheet()
+    assert _frame(sheet) == Frame.fit(_track(sheet))
+    assert _frame(sheet).width() == sheet.codex.pages.x() - FOOT_GAP
+    assert _four_by_five(_frame(sheet))
+
+
+def test_a_rail_dragged_wide_keeps_a_four_by_five_centred_over_it(app):
+    """Wider than the header is tall allows, the frame keeps its shape,
+    centred over the rail, and the header grows no taller."""
+    sheet = _shown_sheet()
+    tall = sheet.header.height()
+    grid = sheet.header.grid
+    grid.set_rail(tall + FOOT_GAP)  # a track as wide as the header is tall
+    _settle()
+    frame = _placed(sheet, "portrait").geometry()
+    assert _four_by_five(frame)
+    assert frame.width() < tall
+    assert frame.height() <= tall == sheet.header.height()
+    middle = tall / 2
+    assert abs(frame.x() + frame.width() / 2 - middle) <= 2
 
 
 def test_choosing_one_row_in_manage_lays_the_cards_out_again_at_once(app):
@@ -532,9 +612,8 @@ def _lined_up(page: Page) -> None:
     row, past it."""
     codex = page.codex
     cards, side, info = (_placed(page, w) for w in ("cards", "side", "info"))
-    frame = _placed(page, "portrait")
-    assert _x(page, frame) == _x(page, codex.side)
-    assert frame.height() == page.header.height()
+    assert _frame(page) == Frame.fit(_track(page))
+    assert _four_by_five(_frame(page))
     right = _x(page, page.header) + page.header.width() - PAGE_MARGIN
     assert _x(page, cards) == _x(page, codex.pages) + PAGE_MARGIN
     assert _x(page, cards) + cards.width() == right

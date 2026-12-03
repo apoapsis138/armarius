@@ -1,0 +1,1 @@
+**Every portrait is the same shape.** The frame over the rail is now always 4 wide to 5 high, a painted portrait's shape, on characters, familiars and creatures, full or compact. A picture of another shape is cropped to fit, a tall one keeping its top so the face stays in view.

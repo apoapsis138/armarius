@@ -152,8 +152,9 @@ def test_the_character_header_is_compact_on_a_short_window(app):
     assert _title(page).name.font().pointSizeF() == HEADING.size
     tops = {card.geometry().top() for card in header.cards_widget().cards.values()}
     assert len(tops) == 1, "compact lays the cards in one row"
-    assert page.portrait.height() == COMPACT_PICTURE
     assert page.portrait.width() == COMPACT_PICTURE
+    across, down = page.portrait.SHAPE
+    assert page.portrait.height() == COMPACT_PICTURE * down // across, "as full"
 
 
 def test_the_window_switches_only_when_it_crosses_800_px(app, monkeypatch):
