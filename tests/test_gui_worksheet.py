@@ -300,6 +300,7 @@ def test_a_rows_verbs_are_greyed_out_where_they_cant_act(app):
     _choose_row(page, "Early Childhood", 0)
     assert buttons["Change its xp"].isEnabled()
     # The Virtues step has no Edit: its rows are only removed.
+    page.open_step("virtues_flaws")
     assert "Edit" not in section_buttons(page, "Virtues and Flaws")
 
 

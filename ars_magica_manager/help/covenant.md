@@ -14,10 +14,10 @@ medallion is in its realm's colour. Loyalty's is teal above zero and rose
 below, whatever the season.
 
 The rail on the left lists the chapters: **Overview**, **Charter**,
-**People**, **Covenfolk**, **Laboratories**, **Library**, **Treasury**,
-**Inventory**, **Manors** (and **Projects** once one is begun),
-**Seasons**, **Diary**, **History**, [**Secrets**](help:tab-secrets),
-**Build** and **Manage**. The help below calls three of them by older
+**People**, **Covenfolk**, [**Hermetic Works**](help:tab-cov-projects),
+**Laboratories**, **Library**, **Treasury**,
+**Inventory**, **Manors**, **Seasons**, **Diary**, **History**,
+[**Secrets**](help:tab-secrets), **Build** and **Manage**. The help below calls three of them by older
 names. Covenfolk is Inhabitants, Treasury is Economics and
 Inventory is Possessions. Click a row or card and the inspector on the
 right shows its figures, and its rules text and book page where there is
@@ -76,27 +76,15 @@ start of the Charter chapter. The season shown comes from the saga, so
 change it there. **Edit Covenant** beside The Covenant types the rest:
 
 - the name, Tribunal and Year Founded
-- the Aegis of the Hearth and its Penetration
 - the two Living Conditions
 - the base Aura, Aura Realm and Covenant Season.
 
+The header shows the Aegis of the Hearth's level. The rest of the Aegis,
+and Edit Aegis, is in the [Hermetic Works](help:section-cov-aegis)
+chapter.
+
 The Aura shown adds any Boon that raises it to the base you typed. That
 total is the aura every laboratory of the covenant starts from.
-
-Casting the Aegis of the Hearth with [Cast a Ritual](help:cast-ritual) sets
-its level and Penetration for you, and the sheet then shows **Aegis cast**,
-the season and year, and **Aegis' natives**, those who took part (DE p.
-371). Edit Covenant corrects a cast Aegis' level or Penetration and keeps
-its date and natives; an Aegis typed there without casting has no date.
-Both stay until the Aegis is cast again, or lost.
-
-A cast Aegis lasts a Year (DE p. 304). Advancing into the season before it
-ends says "The Aegis of the Hearth at (covenant) lapses next season".
-Advancing into the season it was cast, a year on, ends it: its level and
-Penetration drop to 0, its date and natives are cleared, and the covenant's
-Diary says so. Casting it again before then starts a new Year (DE p. 304;
-errata p. 32). An Aegis typed without a date never lapses, and setting the
-Aegis to 0 in Edit Covenant forgets its date and natives.
 
 Leave a Living Conditions blank and it follows the Covenant Season (DE p.
 190), and the sheet shows the season beside it. Type a number to set it
@@ -817,7 +805,7 @@ ship's magi stop inside the Dominion, and a ship with its own aura gives
 way to a stronger port on the surface.
 
 A ship covenant holds an Aegis only docked at a Port for the whole
-season, not at an Anchorage. Edit Covenant refuses a higher Aegis
+season, not at an Anchorage. Edit Aegis refuses a higher Aegis
 anywhere else. One still held away from a Port is lost when Advance
 Season keeps it there. The book only has its magi work at anchor (Through
 the Aegis p. 23), so this is the app's ruling.
@@ -1277,21 +1265,99 @@ Beside the section's title:
 See [Enchanted Devices](help:section-lab-devices) for what using an
 effect shows.
 
-## Projects
+## Hermetic Works
 <!-- help: tab-cov-projects -->
 
-A covenant's great works (Hermetic Projects):
+The magic worked on the covenant as a whole. Every covenant has this
+chapter: between Covenfolk and Laboratories, or right after the Sketch
+of a Line or Sketch covenant. Its Aegis of the
+Hearth comes first, then those invited into it, then its great works
+(Hermetic Projects):
 
 - a Great Tower (pp. 36-41)
 - a Menagerie (pp. 119-142)
 - or one followed stage by stage, a Burning City, an Intangible Assassin
   or a Living Corpse (pp. 9-28, 77-118).
 
-Projects shows once a project is begun.
 Begin Project is in Undertakings, in the Seasons chapter.
-Deleting the last project hides it again.
 
-**See also:** [Possessions](help:tab-cov-possessions), [Economics](help:tab-cov-economics)
+**See also:** [Cast a Ritual](help:cast-ritual), [Possessions](help:tab-cov-possessions), [Economics](help:tab-cov-economics)
+
+### Aegis of the Hearth
+<!-- help: section-cov-aegis -->
+
+The covenant's Aegis: its **Level**, **Penetration**, the season and year
+it was **Cast**, when it **Lapses**, and the **Participants**, those who
+took part in the casting, who are its natives (DE p. 371).
+
+**Cast** opens [Cast a Ritual](help:cast-ritual) with the Aegis of the
+Hearth chosen, on this covenant. Choose the caster in the form: it offers
+the magi who know an Aegis or can reach a Casting Tablet of one, this
+covenant's first. During a Session the roll is one caster's, so the form
+starts on this covenant's first such magus and offers no other; to cast
+it as another, use Cast a Ritual on their Known Spells. With nobody who
+can, Cast says so. Casting it sets the level, Penetration,
+date and participants for you.
+
+**Edit Aegis** sets them by hand, for an Aegis cast before the saga began
+or a correction. It writes nothing in the Diary. Give both the season and
+the year it was cast, or neither: an Aegis with no date never lapses.
+Its **Participants** picker opens on this covenant's own, and on those
+in the Scene while one plays; clear either filter to pick anyone.
+Its **Invited** picker sets who has been invited since, each keeping who
+gave their token while that magus still took part; anyone added here has no
+giver, and someone who took part can't be invited too.
+Setting the level to 0 forgets its Penetration, date, participants and
+invited.
+A ship covenant away from a Port can't raise its Aegis (see
+[Whereabouts](help:section-cov-whereabouts)).
+
+A cast Aegis lasts a Year (DE p. 304). Advancing into the season before it
+ends says "The Aegis of the Hearth at (covenant) lapses next season".
+Advancing into the season it was cast, a year on, ends it: its level and
+Penetration drop to 0, its date, participants and invited are cleared,
+and the covenant's Diary says so. Casting it again before then starts a
+new Year (DE p. 304; errata p. 32).
+
+Cast and Edit Aegis need the right to change the covenant. A Remote seat
+sees the Aegis without the buttons.
+
+### Invited
+<!-- help: section-cov-aegis-invited -->
+
+Those invited into the Aegis since it was cast, each with the magus who
+gave them its token (**Given by**). The invited are natives, as those who
+took part are: the Aegis doesn't hinder their magic (DE p. 371). The
+covenant's printed record lists them too.
+
+**Invite** gives someone a token. Choose who is invited, from the saga's
+characters who aren't native already, and who gives it, from the
+**participating magi**: those who took part in the casting with The Gift
+opened to the Hermetic Arts, apprentices included. Invite says why it
+can't when there's no Aegis up, no participating magus or nobody left to
+invite. **Revoke** takes the chosen invitation back: any participating
+magus may do so by name, without the token, so Revoke too needs an Aegis
+up and a participating magus. Those who took part can't be revoked. Each
+writes a line in the covenant's Diary, under Defence &
+Magic, naming who was invited or revoked.
+
+The storyguide, and a player with covenant rights, may invite or revoke
+as any participating magus. A player without covenant rights sees Invite
+and Revoke only when they play a participating magus, and acts as that
+magus: Given by offers only the magi they play, and they may revoke an
+invitation whoever gave it. This works the same at the host's window and
+from a Remote seat, whose ask the host checks and saves. A player sees
+only the invitations of characters they know of.
+
+Casting the Aegis again, losing it or setting it to level 0 ends every
+invitation, and the troupe hands out new tokens (DE p. 371).
+
+**Enchanted items** aren't listed and can't be invited. An item is native
+when it was inside the boundary when the Aegis was cast, was made inside it
+by a native, or is used by a native (DE p. 371).
+
+Invite and Revoke need the right to change the covenant. A Remote seat
+sees the invited it may read, without the buttons.
 
 ### Hermetic Projects
 <!-- help: section-cov-projects -->

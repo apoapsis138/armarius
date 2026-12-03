@@ -64,6 +64,8 @@ class Target:
     defence: int = 0
     form_bonus: Callable[[str], int] = field(default=lambda _form: 0)
     character: Character | None = None
+    #: What its armour adds to `soak` (0 when typed: not known).
+    armour: int = 0
 
 
 def resistance_of(
@@ -100,6 +102,7 @@ def character_target(
         figures.missile_defence,
         lambda each: derived.form_bonus(character, each),
         character,
+        figures.armour,
     )
 
 
@@ -478,5 +481,6 @@ def _effects(
             ],
             lines=lines,
             leaves=c.leaves,
+            armour=target.armour,
         ),
     )

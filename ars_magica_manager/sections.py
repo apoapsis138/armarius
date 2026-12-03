@@ -312,7 +312,7 @@ POWERS_SECTION = "section-char-powers"
 #: (forms.constant_effect).
 CONSTANT_EFFECTS_SECTION = "section-char-constant-effects"
 #: The Conditions spells have left on a character, which the storyguide
-#: ends (forms.condition).
+#: ends, or keeps up when one is a spell's aid (forms.condition).
 CONDITIONS_SECTION = "section-char-conditions"
 #: A character's agents (forms.agents): the people he controls through
 #: personal bonds, on their own tab.
@@ -343,8 +343,11 @@ ORDINATIONS_SECTION = "section-char-ordinations"
 PETITIONS_SECTION = "section-char-petitions"
 CANON_SECTION = "section-char-canon"
 
-#: A covenant's Projects tab (hermetic_projects.py, Hermetic Projects): its
+#: A covenant's Hermetic Works tab (hermetic_works.py): its Aegis of the
+#: Hearth, then its Hermetic Projects (hermetic_projects.py): its
 #: projects, the shown one's tower, its works and its craft devices.
+AEGIS_SECTION = "section-cov-aegis"
+INVITED_SECTION = "section-cov-aegis-invited"
 PROJECTS_SECTION = "section-cov-projects"
 #: A covenant's History tab (covenant_history.py): its timeline and its
 #: eras.
@@ -387,7 +390,7 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     CUSTODIA_SECTION: frozenset({"add", "edit", "remove"}),
     POWERS_SECTION: frozenset({"add", "edit", "remove"}),
     CONSTANT_EFFECTS_SECTION: frozenset({"add", "edit", "remove"}),
-    CONDITIONS_SECTION: frozenset({"remove"}),
+    CONDITIONS_SECTION: frozenset({"edit", "remove"}),
     COVERS_SECTION: frozenset({"add", "edit", "remove"}),
     AGENTS_SECTION: frozenset({"add", "edit", "remove"}),
     LAB_TRAITS_SECTION: frozenset({"add", "edit", "remove"}),
@@ -501,7 +504,9 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     ORDINATIONS_SECTION: frozenset({"add", "edit", "remove"}),
     PETITIONS_SECTION: frozenset({"add", "edit", "remove"}),
     CANON_SECTION: frozenset({"add", "edit", "remove"}),
-    # A covenant's Hermetic Projects.
+    # A covenant's Hermetic Works: its Aegis, then its Hermetic Projects.
+    AEGIS_SECTION: frozenset({"edit"}),
+    INVITED_SECTION: frozenset({"add", "remove"}),
     PROJECTS_SECTION: frozenset({"add", "edit", "remove"}),
     HISTORY_SECTION: frozenset({"add", "edit", "remove"}),
     ERAS_SECTION: frozenset({"add", "edit", "remove"}),

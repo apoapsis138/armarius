@@ -42,6 +42,7 @@ from .catalog_filters import (
     CatalogFilters,
     Facet,
     Filter,
+    Tick,
 )
 from .form_spec import DialogField
 from .handout_layout import Preview, Reading
@@ -179,8 +180,9 @@ class Choose:
     #: the entries with the value chosen (Choice.facets). A catalog picker
     #: gives none: it takes its catalog's from catalog_filters.CATALOGS
     #: (`bar`). A filter heads nothing: only `headings` does. Each is a
-    #: name, or a Facet declared with its own words ("Any name").
-    filters: tuple[str | Facet, ...] = ()
+    #: name, a Facet declared with its own words ("Any name"), or a Tick
+    #: ("In this Scene").
+    filters: tuple[str | Facet | Tick, ...] = ()
     #: Entries listed first, under RECENT, while no filter is chosen and
     #: nothing is typed (repeats of entries further down).
     recent: Callable[[], list[Choice]] | None = None
@@ -204,6 +206,10 @@ class Choose:
     #: (PickerMemory); never its title, so two pickers sharing a title
     #: each remember their own. "" remembers nothing.
     picker: str = field(default="", kw_only=True)
+    #: What some filters open on, by filter name, over what the picker
+    #: remembers: where the form knows better (who takes part in an Aegis
+    #: starts on its covenant). A value no entry has is any.
+    starts_on: dict[str, Any] = field(default_factory=dict, kw_only=True)
 
     def __post_init__(self) -> None:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
@@ -230,6 +236,11 @@ class Choose:
             raise ValueError(
                 f"{self.title!r}: a menu has no filters, recent entries or "
                 "Show everything"
+            )
+        names = {f if isinstance(f, str) else f.name for f in self.filters}
+        if unknown := sorted(set(self.starts_on) - names):
+            raise ValueError(
+                f"{self.title!r}: starts on filters it doesn't offer: {unknown}"
             )
 
 
@@ -301,7 +312,7 @@ def bar(
     step: Choose, choices: Sequence[Choice], others: Sequence[Choice] | None = None
 ) -> tuple[Filter, ...]:
     """The filters `step` offers over `choices`, in bar order: its
-    catalog's, or a facet for each it names itself; a record picker that
+    catalog's, or a facet (or tick) for each it names itself; a record picker that
     names none offers Kind when its entries, with Show everything's, are
     of more than one kind. A front-end that has Show everything's entries
     already passes them as `others`, so the step isn't asked again."""
@@ -310,7 +321,8 @@ def bar(
         return declared.filters
     if step.filters:
         return tuple(
-            each if isinstance(each, Facet) else Facet(each) for each in step.filters
+            each if isinstance(each, Facet | Tick) else Facet(each)
+            for each in step.filters
         )
     if step.kind is PickerKind.RECORD:
         if others is None:

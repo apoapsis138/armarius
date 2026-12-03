@@ -96,6 +96,15 @@ def test_soak_from_stamina_armour_virtues_and_the_adjustment():
     assert derived.carried_load(character.inventory) == 6 + 2
 
 
+def test_armour_soak_is_what_the_worn_armour_adds():
+    bare = _character(characteristics=Characteristics(stamina=2))
+    assert derived.armour_soak(bare) == 0
+    mail = Possession(id="b", kind="armor", name="Chain", armor_protection=6, load=6)
+    worn = _character("vf_tough", inventory=[mail])
+    assert derived.armour_soak(worn) == 6
+    assert derived.soak(worn).total == 6 + 3
+
+
 def test_frail_and_nephilim():
     assert derived.soak(_character("vf_frail")).total == -3
     assert derived.size(_character("vf_blood_of_the_nephilim")).total == 1

@@ -6,9 +6,11 @@ grog. The header shows the name, Confidence, Warping, Decrepitude and how
 the character is faring. It and the Characteristic cards under it stay on
 the page whichever chapter is open. The header lines up with the page
 below it: the portrait sits over the rail, the cards run from the rail to
-the window's right edge, and their **Characteristics** button and the bookmark sit
-at the end of the name's row. They keep in line when the window is
-resized. The rail on the left lists the chapters:
+the window's right edge, and the bookmark sits at the end of the name's
+row. They keep in line when the window is resized. Where the window is
+narrow, the buttons beside the name (**Edit** and the rest) wrap onto
+further lines, so the portrait keeps its width. The rail on the left lists
+the chapters:
 
 - Description
 - Abilities
@@ -147,7 +149,7 @@ doesn't change. Every Delete of a whole record warns this way.
 
 The eight Characteristics, as cards in the header. While the character
 is In Creation, all eight are typed in at once with the **Characteristics** button
-at the end of the name's row, by the bookmark; In Play that button is
+after **Edit** in the name's row; In Play that button is
 gone, and the cards are changed one at a time. They're always on the
 page, in one row or two as chosen under Display in the Manage chapter.
 Click a card to see it in the inspector: what the
@@ -737,7 +739,10 @@ character or roll for their wounds now.
 or holds a Ritual's Casting Tablet, and on their laboratory's A Season's
 Work. The magus casts it now, and the season stays free.
 
-Choose the **Caster** and the **Ritual**. A General Ritual, such as the
+Choose the **Caster** and the **Ritual**: from Known Spells it starts on
+the Ritual chosen there, if any. A row's **Cast** opens it with the caster
+and the Ritual already chosen, cast from what the magus knows, with no
+Casting Tablet. A General Ritual, such as the
 Aegis of the Hearth, is cast at the level the magus knows it at: set it on
 Known Spells with Edit first. The **Aura** is the covenant's, to start with. Untick
 **Cast calmly** when the casting is under stress. Choose where the **Vis
@@ -774,13 +779,18 @@ the Diary note for the storyguide to run (DE p. 263).
 
 **The Aegis of the Hearth.** Casting the Aegis also asks for the
 **Covenant** it protects, the caster's to start, and **Who takes part**
-besides the caster. When it's cast, the covenant's Aegis becomes the
-spell's level and its Penetration the Casting Total less the level plus the
-caster's Penetration, or less the level alone from a tablet. The date and
+besides the caster. Its picker opens on those of the **Covenant** chosen
+and, while a Scene plays, on those **In this Scene**; clear either filter to
+pick anyone, since anyone may take part (DE p. 371). When it's cast, the
+covenant's Aegis becomes the spell's level and its Penetration the Casting
+Total less the level plus the caster's Penetration, or less the level alone
+from a tablet. The date and
 those who took part, its natives, are kept with it, and the covenant's
 Diary has the line too (DE pp. 370-371). A new casting replaces all of
 them, at a higher level or not (errata p. 32). A failure or a botch leaves
-the Aegis as it was. See [Recast the Aegis each Winter](help:guide-recast-aegis).
+the Aegis as it was. **Cast** on a covenant's
+[Aegis of the Hearth](help:section-cov-aegis) opens this form with the
+Aegis chosen. See [Recast the Aegis each Winter](help:guide-recast-aegis).
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
@@ -801,9 +811,12 @@ spell now, at the table or between Sessions, outside a fight. A spell cast in
 a fight is cast from [Next Blow](help:fights) or its action card instead.
 
 Choose the **Caster** and how to **Cast**: **Formulaic** casts one of their Known
-Spells (Rituals are cast with [Cast a Ritual](help:cast-ritual)), and
+Spells, starting on the one chosen there if it isn't a Ritual (Rituals
+are cast with [Cast a Ritual](help:cast-ritual)), and
 **Spontaneous** casts what the caster says, by its **Technique**, **Form**
-and **Level**. Untick **Fatiguing** for a spontaneous spell cast without
+and **Level**. A row's **Cast** on Known Spells opens it with the caster
+and the spell already chosen, cast Formulaic, so Enter casts it at once
+when nothing else is needed. Untick **Fatiguing** for a spontaneous spell cast without
 spending Fatigue. The **Aura** and its realm are those of the Scene playing,
 where the caster is in one, or else their covenant's, and can be changed.
 At a Session the caster is the character the form was opened on, since the
@@ -1024,9 +1037,11 @@ Edition p. 405). The rolls go into the Diary.
 **Recovery Roll** rolls once for each wound now, or for the worst one
 only. That's the roll for doing more than the wounds allow, which can only
 hold or worsen. It also sets the **magical aid** every Recovery roll adds,
-such as a Zenodochium's +9 (Against the Dark p. 98) or a Purification of
-the Festering Wound. It rolls each disease once too. Keep applies the
-rolls.
+such as a Zenodochium's +9 (Against the Dark p. 98). A healing spell's aid,
+such as Purification of the Festering Wounds, is a Condition instead,
+counted on the rolls its Duration lasts through (see
+[Conditions](help:section-char-conditions)). Only the better of the two
+counts. It rolls each disease once too. Keep applies the rolls.
 
 With the **Art & Academe medicine** rule option, Recovery Roll also
 offers:
@@ -2309,14 +2324,16 @@ The named states on the character, such as Slowed or Stone-skinned. Each lists t
 
 A Condition comes from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)), or from a Virtue's state. One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them, or the player leaves a Virtue's state.
 
-**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. Only the storyguide has it: a player sees their character's Conditions but can't end them.
+A healing spell's **Magical aid** adds its bonus to each Recovery roll its Duration lasts through, as the spell must hold for the whole interval (DE p. 406). Cast once, it counts from the season's start: a Sun one on the first of an Incapacitating wound's or a Crisis's twice-daily rolls, a Moon one on a Light wound's first two weekly rolls, a Ring or Year one on every roll. A Recovery Roll made by hand counts it when its Duration outlasts that roll's interval, and First Aid counts any that holds. At the season's end a Sun or Moon Condition from a spell ends, and a Year one ends after four seasons.
+
+**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. **Edit** on a Magical aid ticks **Kept up**, for a caster who renews the spell before it ends: it then counts on every Recovery roll and stays past the season until ended. Only the storyguide has them: a player sees their character's Conditions but can't change them.
 
 ### Virtues in a state
 <!-- help: virtue-states -->
 
 Three Virtues put the character in a state that holds for a while, and the state is a Condition. **Enter or Leave a State**, beside Health's buttons, enters it, and again leaves it. With two such Virtues, it asks which. While the state holds, the penalties it ignores don't count on the sheet or on any roll:
 
-- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count.
+- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count. Losing Fatigue down to Unconscious ends it, whatever took the Fatigue (a fight, a spell, a Ritual, a season's work or the Health chips), and the app says so where it reports what happened. Wounds alone don't end it, Incapacitated included, and nor does magic that knocks them out without taking Fatigue: use **Enter or Leave a State** for that. Taking the Fatigue back doesn't bring it back.
 - **Dream Magic** (The Mysteries Revised Edition p. 106): while their spirit walks a dream, a dream traveller loses no Fatigue and takes no Fatigue penalty. Their real wounds stay with the body, so the body's wound penalties don't count either; only dream wounds take from their totals there, as [Dream Working](help:dream-working) keeps them.
 - **The Living Ghost** (The Mysteries Revised Edition p. 74): in their Ghostly Body, they ignore both Fatigue and wound penalties.
 
@@ -3168,11 +3185,22 @@ at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the
 whole saga. A spell the magus invented, or one of the saga's own, also
 has its **Effects** there, what it does to whoever it lands on (see
-[Spell effects](help:spell-effects)). The list's Shared
-column marks it, with ✓ once shared and "Not yet" before.
-Once shared, a spell stays shared. **Cast a Spell** casts one of them, or
-a spontaneous spell, now (see [Cast a Spell](help:cast-spell)). While the
-magus knows a Ritual spell, **Cast a Ritual** is here too (see
+[Spell effects](help:spell-effects)). The inspector says whether a spell
+the magus invented is shared with the saga, or not yet. Once shared, a
+spell stays shared.
+
+**Cast**, in each row's last column, casts that row's spell: a Ritual with
+[Cast a Ritual](help:cast-ritual) and any other with
+[Cast a Spell](help:cast-spell), the caster and the spell already chosen.
+Tab reaches it and Enter or Space presses it. It's there for a magus with
+Arts whom whoever sits here may act for; a read-only seat sees none.
+
+**Cast a Spell**, which casts one of them or a spontaneous spell now, and,
+while the magus knows a Ritual or holds a Ritual's Casting Tablet, **Cast
+a Ritual** sit side by side on a row of their own under Add, Edit and
+Delete. Each opens on the spell chosen in the list when it's the kind it
+casts, a Ritual for Cast a Ritual and any other for Cast a Spell, and on
+the first otherwise (see [Cast a Spell](help:cast-spell) and
 [Cast a Ritual](help:cast-ritual)).
 
 A General spell is known at the level of the version learnt: any level,

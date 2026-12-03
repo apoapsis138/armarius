@@ -11,6 +11,8 @@ covenant, a row a person.
 
 from __future__ import annotations
 
+from functools import partial
+
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from .. import (
@@ -77,21 +79,28 @@ class SeasonsPage(QWidget):
         )
         outer.addWidget(self.header)
         self.codex = Codex(p, page_summary.seasons(saga))
+        # Each chapter is built when first on show (Codex.add).
         if played is not None:
             record = played.advanced.record
             self.codex.add(
-                RESULTS, "season", self._record(record, played.message, results=True)
+                RESULTS,
+                "season",
+                partial(self._record, record, played.message, results=True),
             )
             if records and records[0] is record:
                 records = records[1:]
             if played.changed:
-                self.codex.add(CHANGED, "season", self._changed(played.changed))
-        self.codex.add(AHEAD, "season", self._ahead())
+                self.codex.add(
+                    CHANGED, "season", partial(self._changed, played.changed)
+                )
+        self.codex.add(AHEAD, "season", self._ahead)
         if viewing.reads(part="section-attention"):
-            self.codex.add(NEEDS_YOU, "season", self._needs_you())
+            self.codex.add(NEEDS_YOU, "season", self._needs_you)
         for record in records:
             self.codex.add(
-                seasons.record_label(saga, record), "season", self._record(record)
+                seasons.record_label(saga, record),
+                "season",
+                partial(self._record, record),
             )
         if not records and played is None:
             outer.addWidget(

@@ -756,11 +756,12 @@ def hunt(
         covenants=[covenant] if covenant is not None else [],
         neighbours=lord,
     )
+    ended: list[str] = []
     for character in people:
         for _ in range(done.long_term.get(character.name, 0)):
-            if harm.lose_fatigue(character, long_term=True):
+            if harm.lose_fatigue(character, long_term=True, said=ended):
                 break
-    return notes(f"{done.title}.", *done.lines)
+    return notes(f"{done.title}.", *done.lines, *(escape(line) for line in ended))
 
 
 def _ground_on(ground: Ground, on: Saga) -> Ground:

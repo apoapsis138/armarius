@@ -335,3 +335,23 @@ def test_the_faerie_commands_are_offered_in_the_deeds_chapter():
     assert more.available("faerie_offer", plain)
     saga.books_in_play = ["DE"]
     assert not more.available("faerie_offer", plain)
+
+
+def test_ars_fabulosa_and_an_offer_say_when_the_riastradh_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _saga()
+    who = in_the_riastradh(saga.character("b"), "dazed")
+    form = forms.ars_fabulosa_form(saga, who, random.Random(3))
+    assert isinstance(form, Form)
+    values = {f.key: f.value for f in form.fields()}
+    said = form.apply({**values, "trait_0": True, "might": 8})
+    assert any(RIASTRADH_ENDS in line for line in said)
+    assert not who.conditions
+    magus = in_the_riastradh(saga.character("m"), "dazed")
+    offer = forms.faerie_offer_form(saga, magus, random.Random(5))
+    assert isinstance(offer, Form)
+    values = {f.key: f.value for f in offer.fields()}
+    offer.apply({**values, "change_text": "a bridge of leaves"})
+    assert RIASTRADH_ENDS in magus.diary[-1].details
+    assert not magus.conditions

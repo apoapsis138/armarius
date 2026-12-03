@@ -255,6 +255,28 @@ def primitive_outfit(character: Character) -> bool:
     )
 
 
+def _armour(character: Character) -> tuple[list[Line], int]:
+    """The worn armour's Soak lines, Primitive Equipment's -1 among them,
+    and what they add (none and 0 with no armour)."""
+    lines = list(armour_rules.soak_lines(character.inventory))
+    if not any(line.amount for line in lines):
+        return [], 0
+    total = armour_rules.protection(character.inventory)
+    if primitive_outfit(character):
+        lines.append(
+            Line("Primitive Equipment (armour)", amount=-1, source="character")
+        )
+        total -= 1
+    return lines, total
+
+
+def armour_soak(character: Character) -> int:
+    """What the armour worn adds to Soak: its Protection, less 1 for
+    Primitive Equipment (0 with none). Damage armour doesn't stop leaves
+    this out (Wizard's Icy Grip, DE p. 346)."""
+    return _armour(character)[1]
+
+
 def soak(character: Character) -> Breakdown:
     """Stamina + armour Protection + Soak Virtues + the typed adjustment."""
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
@@ -268,15 +290,9 @@ def soak(character: Character) -> Breakdown:
             )
         )
         total += character.animal.protection
-    armour = armour_rules.soak_lines(character.inventory)
-    if any(line.amount for line in armour):
-        lines += armour
-        total += armour_rules.protection(character.inventory)
-        if primitive_outfit(character):
-            lines.append(
-                Line("Primitive Equipment (armour)", amount=-1, source="character")
-            )
-            total -= 1
+    armour, worn = _armour(character)
+    lines += armour
+    total += worn
     for effect in effects.collect(sources(character), "soak"):
         amount = effect.amount or 0
         lines.append(Line(effect.name, amount=amount, source=effect.kind))

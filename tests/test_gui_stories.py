@@ -416,6 +416,7 @@ def test_a_diary_line_opens_the_story_it_names(app: QApplication) -> None:
     window.open_covenant(window.saga.covenants[0].id)
     page = window.page()
     assert isinstance(page, CovenantPage)
+    page.codex.open_chapter("Diary")
     line = next(
         card
         for card in page.findChildren(ClickableCard)

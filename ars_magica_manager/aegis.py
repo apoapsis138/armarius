@@ -12,11 +12,23 @@ season advance, as tribunal_terms' rulings with a term are.
 
 from __future__ import annotations
 
+from . import viewing
 from .commands import notes
 from .markup import escape
-from .models import SEASONS, Covenant, CovenantDiaryEntry, Saga, season_order
+from .models import (
+    SEASONS,
+    Character,
+    Covenant,
+    CovenantDiaryEntry,
+    Saga,
+    season_order,
+)
+from .rules.study import gifted
+from .rules.warping import opened_to_arts
 
 DEFENCE = "Defence & Magic"
+#: The name its Diary lines go under.
+NAME = "The Aegis of the Hearth"
 
 
 def lost(covenant: Covenant, year: int, season: str, why: str) -> list[str]:
@@ -30,13 +42,53 @@ def lost(covenant: Covenant, year: int, season: str, why: str) -> list[str]:
     covenant.aegis_penetration = 0
     covenant.aegis_cast_year, covenant.aegis_cast_season = None, ""
     covenant.aegis_participant_ids = []
+    covenant.aegis_invited = []
     text = f"Its Aegis of the Hearth, level {level}, is gone: {why}"
     covenant.diary.append(
-        CovenantDiaryEntry(
-            year, season, "The Aegis of the Hearth", text, category=DEFENCE
-        )
+        CovenantDiaryEntry(year, season, NAME, text, category=DEFENCE)
     )
     return notes(f"{escape(covenant.name)}: {escape(text)}")
+
+
+def write_diary(saga: Saga, covenant: Covenant, text: str, *ids: str) -> None:
+    """A Defence & Magic line on its Aegis in the covenant's Diary, this
+    season, hidden from players while a character it names (by id) is
+    unknown to them (viewing.about)."""
+    covenant.diary.append(
+        CovenantDiaryEntry(
+            saga.current_year,
+            saga.current_season,
+            NAME,
+            text,
+            category=DEFENCE,
+            about=viewing.about(*filter(None, map(saga.character, ids))),
+        )
+    )
+
+
+def is_participating_magus(character: Character) -> bool:
+    """Whether a participant is a participating magus: one with The Gift
+    opened to the Hermetic Arts, a magus or an apprentice (DE p. 371)."""
+    return gifted(character) and opened_to_arts(character)
+
+
+def participating_magi(saga: Saga, covenant: Covenant) -> list[Character]:
+    """The participants in its Aegis who may invite others into it and
+    revoke their invitations (DE p. 371)."""
+    return [
+        character
+        for character_id in covenant.aegis_participant_ids
+        if (character := saga.character(character_id)) is not None
+        and is_participating_magus(character)
+    ]
+
+
+def natives(covenant: Covenant) -> set[str]:
+    """The ids of its Aegis' natives: those who took part, and those
+    invited since."""
+    return {*covenant.aegis_participant_ids} | {
+        i.character_id for i in covenant.aegis_invited
+    }
 
 
 def lapses(covenant: Covenant) -> int | None:

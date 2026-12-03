@@ -10,7 +10,9 @@ from typing import Any
 
 from ars_magica_manager import deeds, entered_dice, vis
 from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import cast_ritual, menu, more
+from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
     ArtScore,
     Character,
@@ -20,7 +22,9 @@ from ars_magica_manager.models import (
     Laboratory,
     Saga,
     Spell,
+    VirtueFlawInstance,
 )
+from ars_magica_manager.rules.casting_virtues import RIGID
 from ars_magica_manager.rules.xp import art_xp
 
 
@@ -104,6 +108,86 @@ def test_on_the_laboratory_the_owner_casts_from_the_laboratory_s_vis():
     }
     assert values["caster"] == "m" and values["vis_from"] == vis.LABORATORY
     assert cast_ritual.problem(saga, values) is None
+
+
+def _chosen_page(saga: Saga, magus: Character, row: int | None) -> Page:
+    """The character's page with Known Spells' row `row` chosen."""
+    return Page(
+        saga,
+        NodeKind.CHARACTER,
+        character=magus,
+        rows=lambda section: row if section == "section-known-spells" else None,
+    )
+
+
+def test_it_opens_on_the_ritual_chosen_in_known_spells_with_its_vis():
+    saga, magus = _saga()
+    saga.spells.append(Spell("fort", "A Ward", "Rego", "Vim", level=15, ritual=True))
+    magus.spells_known.append(KnownSpell("fort"))
+    magus.raw_vis["vim"] = 10
+    form = menu.command(_chosen_page(saga, magus, 3), "cast_ritual")
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields[cast_ritual.spell_key(magus)].value == "fort"
+    # 3 pawns, all Vim: the Form and Technique are both Vim.
+    assert (fields["form_vis"].value, fields["technique_vis"].value) == (3, 0)
+
+
+def test_a_chosen_formulaic_spell_leaves_it_on_the_first_ritual():
+    saga, magus = _saga()
+    for row in (2, None):
+        form = menu.command(_chosen_page(saga, magus, row), "cast_ritual")
+        assert isinstance(form, Form)
+        fields = {f.key: f for f in form.fields()}
+        assert fields[cast_ritual.spell_key(magus)].value == "wall"
+
+
+def _opening(form: Form) -> dict[str, Any]:
+    """The form's fields as it opens, by key, with their starting values."""
+    return {f.key: f.value for f in form.fields()}
+
+
+def test_from_a_row_the_caster_and_ritual_are_settled_and_not_shown():
+    saga, magus = _saga()
+    saga.spells.append(Spell("fort", "A Ward", "Rego", "Vim", level=15, ritual=True))
+    magus.spells_known.append(KnownSpell("fort"))
+    magus.raw_vis["vim"] = 10
+    form = cast_ritual.spell_form(saga, magus, "fort")
+    values = _opening(form)
+    shown = {f.key for f in form.fields() if f.show_if is None or f.show_if(values)}
+    settled = {"caster", "cast_from", cast_ritual.spell_key(magus)}
+    assert not (settled | {cast_ritual.tablet_key(magus)}) & shown
+    assert (values["form_vis"], values["technique_vis"]) == (3, 0)
+    full = _values(saga, magus) | {
+        cast_ritual.spell_key(magus): "fort",
+        "form_vis": 3,
+        "technique_vis": 0,
+    }
+    assert form.validate is not None and form.validate(values) is None
+    assert form.live is not None and form.live(values) == cast_ritual.live(saga, full)
+
+
+def test_from_a_row_it_casts_as_the_full_form_does(monkeypatch: Any):
+    saga, magus = _saga()
+    monkeypatch.setattr(cast_ritual.table_rolls, "dice", lambda: _Dice(4))
+    form = cast_ritual.spell_form(saga, magus, "wall")
+    form.apply(_opening(form))
+    assert magus.raw_vis == {"terram": 6, "creo": 8}
+
+
+def test_from_a_row_a_ritual_that_can_t_be_cast_says_why():
+    saga, magus = _saga()
+    form = cast_ritual.spell_form(saga, magus, "ward")
+    assert form.validate is not None
+    assert "set its level first" in (form.validate(_opening(form)) or "")
+
+
+def test_from_a_row_a_ritual_a_rigid_magus_can_t_cast_says_why():
+    saga, magus = _saga()
+    magus.virtues_flaws = [VirtueFlawInstance(RIGID)]
+    form = cast_ritual.spell_form(saga, magus, magus.spells_known[0].spell_id)
+    assert form.validate is not None
+    assert "Rigid Magic" in (form.validate(_opening(form)) or "")
 
 
 def test_the_live_line_shows_the_total_before_the_die_the_botch_dice_and_vis():
@@ -225,9 +309,6 @@ def test_the_vis_must_be_the_ritual_s_pawns_within_each_art_and_the_pool():
 
 
 def test_a_magus_who_cant_put_vis_in_a_casting_cant_cast_a_ritual():
-    from ars_magica_manager.models import VirtueFlawInstance
-    from ars_magica_manager.rules.casting_virtues import RIGID
-
     saga, magus = _saga()
     magus.virtues_flaws = [VirtueFlawInstance(RIGID)]
     assert "Rigid Magic" in (cast_ritual.problem(saga, _values(saga, magus)) or "")
@@ -374,3 +455,14 @@ def test_it_is_offered_to_a_magus_who_knows_a_ritual_and_their_laboratory():
     magus.spells_known = [KnownSpell("bolt")]
     assert not more.available("cast_ritual", on_sheet)
     assert not more.available("cast_ritual", lab)
+
+
+def test_a_ritual_whose_fatigue_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga, magus = _saga()
+    in_the_riastradh(magus, "tired")
+    told = cast_ritual.cast(saga, _values(saga, magus), _Dice(9, 0))
+    assert RIASTRADH_ENDS in told[0]
+    assert RIASTRADH_ENDS in magus.diary[-1].details
+    assert not magus.conditions

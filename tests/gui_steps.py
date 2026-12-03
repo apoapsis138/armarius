@@ -23,10 +23,11 @@ refusal, the notes after a step) goes to `window.told` as (title, words).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QEnterEvent
+from PySide6.QtGui import QEnterEvent, QIcon
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -45,6 +46,7 @@ from ars_magica_manager.gui.forms import (
     FieldsDialog,
     MenuDrop,
 )
+from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.paths import APP_NAME
 
 
@@ -175,6 +177,47 @@ def buttons(page: QWidget, words: str) -> list[QPushButton]:
         for b in page.findChildren(QPushButton)
         if b.objectName() == "edit" and b.text().strip() == words
     ]
+
+
+def count_chapter_builds(monkeypatch: Any) -> dict[int, list[str]]:
+    """From now on, the chapters each Codex builds, by the Codex's id, in
+    order: a chapter handed over built counts at once, one handed over as a
+    builder when it builds (Codex.add)."""
+    seen: dict[int, list[str]] = {}
+    real = Codex.add
+
+    def counting(
+        codex: Codex,
+        name: str,
+        icon: str | QIcon,
+        page: QWidget | Callable[[], QWidget],
+        part: str = "",
+    ) -> None:
+        mine = seen.setdefault(id(codex), [])
+        if isinstance(page, QWidget):
+            before = codex.rail.count()
+            real(codex, name, icon, page, part)
+            if codex.rail.count() > before:
+                mine.append(name)
+            return
+        build = page
+
+        def counted() -> QWidget:
+            mine.append(name)
+            return build()
+
+        real(codex, name, icon, counted, part)
+
+    monkeypatch.setattr(Codex, "add", counting)
+    return seen
+
+
+def open_chapter(page: QWidget | None, name: str) -> None:
+    """Turn the record page `page` to its chapter `name`, which is built
+    only when first turned to (Codex.add)."""
+    codex = getattr(page, "codex", None)
+    assert isinstance(codex, Codex), page
+    codex.open_chapter(name)
 
 
 def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:

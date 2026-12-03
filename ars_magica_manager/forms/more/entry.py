@@ -38,6 +38,10 @@ class MoreAction:
     #: section title). None: wherever its section is shown; () nowhere
     #: but More (Restore: each list's own button).
     places: tuple[tuple[NodeKind, str], ...] | None = None
+    #: True: where a page sets it out, it goes on a row of its own under
+    #: the section's title, with the others that ask for one, not beside
+    #: the title.
+    own_row: bool = False
     #: When it is offered, by the record on show (asked first).
     on_record: Callable[[ActionFacts], bool] | None = None
     #: When it is offered, by the section focus is in.

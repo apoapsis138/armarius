@@ -18,7 +18,6 @@ from .. import (
     boon_hook_text,
     catalog,
     entry_reading,
-    mobile_covenants,
     places,
     sourcebooks,
     vassals,
@@ -79,11 +78,7 @@ from .virtue import param_choices, param_fields, params_from
 
 #: Edit Covenant's whole-number fields after Year Founded, as (attribute,
 #: label).
-_COVENANT_INT_FIELDS: tuple[tuple[str, str], ...] = (
-    ("aegis_of_the_hearth", "Aegis of the Hearth"),
-    ("aegis_penetration", "Aegis' Penetration"),
-    ("aura", "Aura"),
-)
+_COVENANT_INT_FIELDS: tuple[tuple[str, str], ...] = (("aura", "Aura"),)
 #: Edit Covenant's Living Conditions: blank follows the season.
 _LIVING_FIELDS: tuple[tuple[str, str, str], ...] = (
     (
@@ -102,8 +97,9 @@ _LIVING_FIELDS: tuple[tuple[str, str, str], ...] = (
 
 
 def covenant_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
-    """Edit Covenant: its name, Tribunal, founding, Aegis, living
-    conditions, aura (unless its place gives it one), place and season."""
+    """Edit Covenant: its name, Tribunal, founding, living conditions,
+    aura (unless its place gives it one), place and season. Its Aegis is
+    Hermetic Works' Edit Aegis (hermetic_works)."""
     cov = covenant
     placed = sites.covenant_place(saga, cov) is not None
     fields = [
@@ -173,11 +169,6 @@ def apply_covenant(covenant: Covenant, values: dict[str, Any]) -> None:
         places.put(covenant, values.pop("where"))
     for attribute, value in values.items():
         setattr(covenant, attribute, value)
-    if not covenant.aegis_of_the_hearth:
-        # No Aegis: forget its date and natives, so one typed later has no
-        # date and never lapses (aegis.py).
-        covenant.aegis_cast_year, covenant.aegis_cast_season = None, ""
-        covenant.aegis_participant_ids = []
 
 
 def covenant_form(saga: Saga, covenant: Covenant) -> Form:
@@ -193,10 +184,7 @@ def covenant_form(saga: Saga, covenant: Covenant) -> Form:
         "Edit Covenant",
         lambda: covenant_fields(saga, covenant),
         apply,
-        validate=lambda values: (
-            vassals.problem(saga, covenant, values)
-            or mobile_covenants.aegis_problem(saga, covenant, values)
-        ),
+        validate=lambda values: vassals.problem(saga, covenant, values),
     )
 
 

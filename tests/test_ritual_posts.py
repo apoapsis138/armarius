@@ -26,6 +26,7 @@ from ars_magica_manager import (
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import cast_ritual, free_roll
 from ars_magica_manager.models import (
+    AegisInvitation,
     Book,
     Casting,
     Character,
@@ -435,6 +436,41 @@ def test_the_storyguide_s_own_aegis_lands_at_once_and_a_strike_undoes_it(
         book, saga.sessions[0], entry.number, viewing.HOST, saga
     ).apply({"reason": "Wrong covenant"})
     assert keep.aegis_of_the_hearth == 10
+
+
+def test_a_struck_recast_gives_back_the_old_aegis_s_invitations(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga, magus = _saga()
+    keep = saga.covenants[0]
+    keep.aegis_of_the_hearth, keep.aegis_participant_ids = 10, ["m"]
+    keep.aegis_invited = [AegisInvitation("g", "m")]
+    book = _session(saga, monkeypatch, 5)
+    _cast_at_table(saga, magus)
+    assert keep.aegis_invited == []
+    entry = _last_roll(saga)
+    free_roll.strike_form(
+        book, saga.sessions[0], entry.number, viewing.HOST, saga
+    ).apply({"reason": "Cast by mistake"})
+    assert keep.aegis_invited == [AegisInvitation("g", "m")]
+
+
+def test_an_older_chronicle_s_aegis_puts_back_nobody_invited():
+    saga, _magus = _saga()
+    keep = saga.covenants[0]
+    keep.aegis_of_the_hearth, keep.aegis_participant_ids = 20, ["m"]
+    keep.aegis_invited = [AegisInvitation("g", "m")]
+    after: chronicle.AegisBody = {
+        "covenant": "c",
+        "level": 20,
+        "penetration": 0,
+        "year": None,
+        "season": "",
+        "participants": ["m"],
+    }
+    before: chronicle.AegisBody = {**after, "level": 10, "participants": []}
+    ritual_posts.restore(saga, before, after)
+    assert (keep.aegis_of_the_hearth, keep.aegis_invited) == (10, [])
 
 
 def test_a_landed_aegis_is_put_back_when_the_roll_isn_t_kept(

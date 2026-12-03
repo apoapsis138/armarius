@@ -1072,20 +1072,24 @@ def piety_form(saga: Saga, character: Character | None) -> Command:
             title = "Bought an indulgence"
         elif act == VIGIL:
             task = str(values.get("task") or "").strip()
-            out = harm.lose_fatigue(character, long_term=True)
+            ended: list[str] = []
+            out = harm.lose_fatigue(character, long_term=True, said=ended)
             character.background.confidence_points += 1
             lines = [
                 f"A night's vigil before {task}: a Confidence Point for it"
-                + (" (already unconscious)." if out else ", and a Fatigue level.")
+                + (" (already unconscious)." if out else ", and a Fatigue level."),
+                *ended,
             ]
             title = "Kept a vigil"
         else:
             dv.keep_fast(character, saga.current_season, saga.current_year)
-            out = harm.lose_fatigue(character, long_term=True)
+            ended = []
+            out = harm.lose_fatigue(character, long_term=True, said=ended)
             lines = [
                 f"A fast through {saga.current_season} {saga.current_year}: +1 to "
                 "invoking a saint, and a Fatigue level all season"
-                + (" (already unconscious)." if out else ".")
+                + (" (already unconscious)." if out else "."),
+                *ended,
             ]
             title = "Kept a fast"
         _diary(saga, character, title, " ".join(lines))

@@ -9,12 +9,14 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from . import (
+    aegis_invites,
     at_table,
     chronicle,
     entered_dice,
     fight_turns,
     handout_arrangement,
     picture_files,
+    players,
     references,
     scene_play,
     shows,
@@ -189,6 +191,12 @@ class HostTable:
             ),
             "The blow couldn't be saved.",
         )
+
+    def aegis(self, call: aegis_invites.AegisCall) -> str | None:
+        player = players.player_by_id(self.saga, self.who)
+        if player is None:
+            return aegis_invites.UNKNOWN
+        return aegis_invites.at_window(self.saga, player, call)
 
     def held(self) -> chronicle.HasEntries | None:
         try:

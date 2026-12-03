@@ -1,0 +1,1 @@
+**Tremere by day's rust reads on its stone.** Tremere's light rust is a touch deeper, the same rust, so its words stay readable on a panel or a chosen row, and its marks still show on a card, In Play and In Creation.

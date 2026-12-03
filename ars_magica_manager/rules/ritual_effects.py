@@ -7,7 +7,8 @@ keeps: so far the Aegis of the Hearth, which raises a covenant's Aegis.
   roll has no Penetration: DE p. 263), and those who take part in the
   casting are its natives. A new casting replaces the last, at a higher
   level or not (errata p. 32), so the date it was cast and its natives
-  are kept with it.
+  are kept with it, and those invited into the last are invited no more
+  (DE p. 371).
 
 Pattern: a Strategy reduced to a dict, EFFECTS, from a spell's name to the
 function that applies it. A later Ritual's effect is one more entry, and a
@@ -17,10 +18,10 @@ Ritual with none is simply not in it.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from .. import catalog
-from ..models import Character, Covenant, KnownSpell, Spell
+from ..models import AegisInvitation, Character, Covenant, KnownSpell, Spell
 from .general_spells import base_name
 from .magic_combat import penetration_mastery
 from .penetration import penetration_bonus, penetration_total
@@ -67,6 +68,10 @@ class Aegis:
     year: int | None
     season: str
     participants: tuple[str, ...]
+    #: Those invited since, with who gave each a token: none for a new
+    #: casting. Not compared, so an Aegis put back (ritual_posts.restore)
+    #: matches the one raised whoever was invited into it since.
+    invited: tuple[AegisInvitation, ...] = field(default=(), compare=False)
 
 
 def aegis_of(covenant: Covenant) -> Aegis:
@@ -77,6 +82,7 @@ def aegis_of(covenant: Covenant) -> Aegis:
         covenant.aegis_cast_year,
         covenant.aegis_cast_season,
         tuple(covenant.aegis_participant_ids),
+        tuple(replace(i) for i in covenant.aegis_invited),
     )
 
 
@@ -87,6 +93,7 @@ def set_aegis(covenant: Covenant, aegis: Aegis) -> None:
     covenant.aegis_cast_year = aegis.year
     covenant.aegis_cast_season = aegis.season
     covenant.aegis_participant_ids = list(aegis.participants)
+    covenant.aegis_invited = [replace(i) for i in aegis.invited]
 
 
 def raised(covenant: Covenant, aegis: Aegis) -> Done:

@@ -38,6 +38,7 @@ from functools import cache
 from typing import Any, cast, get_args, get_origin, get_type_hints
 
 from .models import (
+    AegisInvitation,
     Agent,
     Argument,
     AtlasMap,
@@ -458,6 +459,10 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             CHARACTERS,
             noun=_of(*_COVENANT, "Aegis native", "Aegis natives"),
         ),
+    ),
+    AegisInvitation: (
+        _f("character_id", CHARACTERS, noun="Aegis invitation", on_delete=DROP),
+        _f("giver_id", CHARACTERS, noun="Aegis invitation's giver"),
     ),
     CharterSeal: (_f("character_id", CHARACTERS, noun="charter seal", on_delete=DROP),),
     Censure: (_f("character_id", CHARACTERS, noun="censure", on_delete=DROP),),
@@ -1166,7 +1171,7 @@ def _forget(saga: Saga, kind: str, names: dict[str, str]) -> list[Change]:
             continue
         changes.append(Change(_GROUP[how], link, found.entry))
         if how == DROP and slot.alone:
-            _drop(found)
+            drop(found)
             dropped.append(found.entry)
         elif how == NAME:
             _remember_name(found.entry, link, slot, names[link.id_in(slot.raw)])
@@ -1208,7 +1213,8 @@ def warning(saga: Saga, record: Any, delete: Delete) -> list[str]:
     return change_lines(delete(copied, gone))
 
 
-def _drop(found: Found) -> None:
+def drop(found: Found) -> None:
+    """Take the entry out of whatever holds it (a list, a dict, a field)."""
     holder = found.holder
     if isinstance(holder, list):
         holder[:] = [e for e in holder if e is not found.entry]
@@ -1311,7 +1317,7 @@ def _map_field(
             if name:
                 _remember_name(entry, link, slot, name)
         elif link.on_delete == DROP and slot.alone:
-            _drop(found)
+            drop(found)
             return True
         else:
             _clear(entry, link, slot)

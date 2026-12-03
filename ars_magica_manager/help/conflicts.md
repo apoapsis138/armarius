@@ -379,13 +379,34 @@ does nothing if it doesn't penetrate.
   against the spell's Form + stress die. What gets through is a wound by
   the target's Size, as for any blow (DE p. 394). A spell with **No Soak**,
   such as most Perdo damage, rolls against no Soak at all (DE p. 318).
+  One where **Armour doesn't count**, such as Wizard's Icy Grip or
+  Parching Wind, leaves out only the armour's Protection: Stamina, the Form
+  Bonus and every other bonus to Soak still count (DE pp. 323, 346). A
+  fighter typed by hand keeps their whole Soak, since the app doesn't know
+  their armour.
 - **Wound**: a named wound, inflicted outright with no roll, such as the
   Light Wound of The Wound that Weeps (DE p. 335).
 - **Fatigue**: the target loses that many Fatigue levels.
 - **Healing**: either one wound of a named level is healed, or the worst
   lesser one if there is none of that level; or a bonus is added to the
-  target's Recovery rolls (DE p. 331). Only the better of that bonus and
-  any other magical aid, such as a Zenodochium's, counts (DE p. 406).
+  target's Recovery rolls (DE p. 331). The bonus is a Condition, Magical
+  aid, that counts on each Recovery roll its Duration lasts through, since
+  the spell must hold for the whole interval (DE p. 406). Cast once, it
+  counts from the season's start for as long as its Duration lasts: a
+  Sun spell the first of an Incapacitating wound's or a Crisis's
+  twice-daily rolls, a Moon spell a Light wound's first two weekly rolls
+  but never a month or a season, and a Ring or Year spell every roll; a
+  Sun or Moon one ends with the season, a Year one after four. A caster
+  who renews it before it ends, such as the Soothing Balm reapplied at
+  each sunrise and sunset, keeps it
+  up: the storyguide ticks **Kept up** with Edit in the
+  [Conditions](help:section-char-conditions) section, and it then counts
+  on every roll. Only the better of that bonus and any other magical aid,
+  such as a Zenodochium's, counts (DE p. 406). A
+  healed wound can be limited to where it came from: tick **Heals
+  injury**, **Heals disease**, **Heals poison** or **Heals deprivation**
+  on the effect, and only a wound from a ticked source is healed; with
+  none ticked, any wound is (DE p. 332).
   Healing that isn't Momentary or Ritual only holds wounds off while it
   lasts: the storyguide keeps track of that.
 - **Condition**: a named state, such as Slowed, with the changes it makes
@@ -394,21 +415,36 @@ does nothing if it doesn't penetrate.
   20 rounds of the fight (DE p. 304), or when the fight is won or
   restarted; the storyguide ends the rest. On a sheet that's End in its
   [Conditions](help:section-char-conditions) section; on a typed fighter,
-  untick the Condition in **Edit Combatant**. A Virtue's state, such as
-  the Ríastradh, is a Condition too, which its player enters and leaves
-  with **Enter or Leave a State** (see
-  [Virtues in a state](help:virtue-states)).
+  untick the Condition in **Edit Combatant**. Cast again on the same
+  target, a spell refreshes the Condition it left, starting it anew,
+  rather than adding a second; a different spell's Condition still adds
+  to it. Striking the second casting gives the first one back, if the
+  Condition still holds and the first casting wasn't struck too. The
+  books give no general rule on a spell cast twice; this follows spells
+  that say so for themselves. A Virtue's state, such as the Ríastradh, is
+  a Condition too, which its player enters and leaves with **Enter or
+  Leave a State** (see [Virtues in a state](help:virtue-states)).
 
 **Which catalog spells carry effects.** Each is read from the spell's own
 text, so check one against the source and page the spell shows. They are
 the spells that:
 
 - do a set damage to their target, such as Pilum of Fire (+15) or Arc of
-  Fiery Ribbons (+10 to each of the group);
+  Fiery Ribbons (+10 to each of the group), or damage armour doesn't stop,
+  such as Wizard's Icy Grip (+20), Parching Wind (+10) or Curse of the
+  Desert (+15, with a Condition reminding the storyguide that the target
+  dies unless they drink within minutes; the storyguide ends it once they
+  drink). Parching Wind and Curse of the Desert harm a person or an animal
+  only when cast with a Corpus or Animal requisite (DE p. 323): the
+  storyguide checks it;
 - name a wound, such as The Wound that Weeps or The Wound that Wails;
 - take Fatigue levels, such as Invocation of Weariness;
 - heal one wound or add to Recovery rolls, such as The Chirurgeon's Healing
-  Touch or Purification of the Festering Wounds;
+  Touch (a Light Wound from injury or deprivation, never poison or
+  disease), Gentle Touch of the Purified Body (a Light Wound from poison or
+  disease only), Purification of the Festering Wounds (+9, Moon) or the
+  Soothing Balm of Telesphorus (+15, Sun, for wounds as well as disease:
+  Dies Irae p. 95 and its errata);
 - leave a lasting change to Soak, Size, Initiative, Attack, Defense or a
   Casting Total, such as Gift of the Bear's Fortitude (Soak +3), Curse of
   the Unruly Tongue (−6 to cast) or Hornet Fire (−3 to Initiative, Attack,
@@ -424,9 +460,8 @@ round or only after a roll of the target's own (Tower of Whirling Water,
 Grip of the Choking Hand, Curse of the Leprous Flesh); a wind or chill that
 lingers over an area (Talons of the Winds, Conjuration of the Indubitable
 Cold); a trap that waits for its victim (Trap for the Thief in the Night);
-an aimed blast the app doesn't roll to hit (The Fall); damage that only armour
-doesn't stop (Parching Wind, Curse of the Desert, Wizard's Icy Grip), since
-No Soak would take away Stamina too; healing of every wound at once; harm
+an aimed blast the app doesn't roll to hit (The Fall); healing of every
+wound at once; harm
 that only heals like a wound, such as blindness; and changes to rolls the
 app doesn't total, such as Communication or Stealth.
 

@@ -51,7 +51,7 @@ from .markup import escape
 from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Session
 from .models.definitions import ROLL_CHARACTERISTICS
 from .rules import creation_access, derived, dice, realms, scores
-from .rules.spell_effects import WoundBody
+from .rules.spell_effects import ConditionBody, WoundBody
 
 # -- Audience --
 
@@ -2015,10 +2015,19 @@ class FormRollKept(TypedDict):
     aegis_after: NotRequired[AegisBody]
 
 
+class InvitedBody(TypedDict):
+    """Someone invited into an Aegis (models.AegisInvitation): their id and
+    the id of who gave them its token ("" for none)."""
+
+    character_id: str
+    giver_id: str
+
+
 class AegisBody(TypedDict):
     """An Aegis of the Hearth on a covenant (rules.ritual_effects.Aegis):
     one waiting to be raised, with the spell or tablet it was cast from,
-    or one replaced."""
+    or one replaced, with those invited into it (none in an older
+    Chronicle)."""
 
     covenant: str
     level: int
@@ -2026,6 +2035,7 @@ class AegisBody(TypedDict):
     year: int | None
     season: str
     participants: list[str]
+    invited: NotRequired[list[InvitedBody]]
     spell_id: NotRequired[str]
     tablet_id: NotRequired[str]
 
@@ -2227,44 +2237,17 @@ class BlowBody(TypedDict):
     pending: NotRequired[list[PendingHarm]]
 
 
-class ModifierBody(TypedDict):
-    """A Modifier as a waiting Condition keeps it (models.Modifier)."""
-
-    applies_to: str
-    amount: float | None
-    multiplier: float | None
-    target: str | None
-    activity: str | None
-    when: dict[str, str] | None
-    amount_param: str | None
-    amount_divisor: int
-
-
-class ConditionBody(TypedDict):
-    """A Condition waiting to land, as a record (models.Condition)."""
-
-    id: str
-    name: str
-    spell_id: str
-    spell_name: str
-    modifiers: list[ModifierBody]
-    duration: str
-    fight_id: str
-    round: int
-    session_id: str
-    date: str
-
-
 class PendingHarm(TypedDict):
     """One of a spell's effects waiting to land (spell_effects.Harm): the
     wound ("" for none), the Fatigue levels and how it reads; when it has
-    them, the wound it heals, its Recovery bonus and the Condition it
-    leaves."""
+    them, the wound it heals and the wound sources it reaches, its
+    Recovery bonus and the Condition it leaves."""
 
     wound: str
     fatigue: int
     text: str
     heal: NotRequired[str]
+    sources: NotRequired[list[str]]
     aid: NotRequired[int]
     condition: NotRequired[ConditionBody]
 
@@ -2273,8 +2256,8 @@ class Landed(TypedDict):
     """What one of a spell's effects changed on a combatant (its id): the
     wound added ("" for none) and the Fatigue levels lost; when there
     were any, the wound healed (its level and state, and the crisis count
-    before), the Recovery bonus set and the one before, and the id of the
-    Condition left."""
+    before), the Recovery bonus set and the one before, the id of the
+    Condition left, and the one of the same spell it replaced."""
 
     combatant: str
     wound: str
@@ -2285,6 +2268,7 @@ class Landed(TypedDict):
     aid: NotRequired[int]
     aid_before: NotRequired[int]
     condition: NotRequired[str]
+    replaced: NotRequired[ConditionBody]
 
 
 class SpellEffectsBody(TypedDict):

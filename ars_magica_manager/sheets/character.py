@@ -466,14 +466,16 @@ def art_info_text(character: Character, art: str) -> str:
 
 
 def known_spell_info_text(saga: Saga, character: Character, index: int) -> str:
-    """A known spell's details: the spell, how well the magus casts it, and
-    its Mastery."""
+    """A known spell's details: the spell, whether it is shared with the
+    saga when the magus invented it, how well they cast it, and its Mastery."""
     known = character.spells_known[index]
     spell = catalog.find_spell(saga, known.spell_id)
     if spell is None:
         lines = [problem(f"Unknown spell: {escape(known.spell_id)}")]
     else:
         lines = [spl.detail_text(saga, spell), ""]
+        if invented := spl.invention_line(saga, character, spell.id):
+            lines += [invented, ""]
         lines += ct.known_spell_casting_lines(saga, character, known, spell)
     lines += [
         "",
@@ -612,8 +614,6 @@ class SpellRow:
     target: str
     ritual: bool
     mastery: int
-    #: "Own" for a spell they invented, "Shared" once it is the saga's.
-    invented: str = ""
 
     @property
     def level_text(self) -> str:
@@ -658,7 +658,6 @@ def spell_table(saga: Saga, character: Character) -> list[SpellRow]:
                 spell.target,
                 spell.ritual,
                 known.mastery_score,
-                spl.invention(saga, character, spell.id),
             )
         )
     return rows

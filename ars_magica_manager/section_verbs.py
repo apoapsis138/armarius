@@ -22,7 +22,7 @@ from . import (
     conflicts,
     creation,
     guest_stays,
-    hermetic_projects,
+    hermetic_works,
     manors,
     mobile_covenants,
     seat,
@@ -322,7 +322,7 @@ def covenant_ops(saga: Saga, covenant: Covenant) -> dict[str, SectionOps]:
         **guest_stays.section_ops(saga, covenant),
         **mobile_covenants.section_ops(saga, covenant),
         **secrets_ops(saga, covenant),
-        **hermetic_projects.covenant_ops(saga, covenant),
+        **hermetic_works.covenant_ops(saga, covenant),
         BOONS_SECTION: covenant_forms.boon_hook_ops(saga, covenant, "Boon"),
         HOOKS_SECTION: covenant_forms.boon_hook_ops(saga, covenant, "Hook"),
         COVENANT_REPUTATIONS_SECTION: trait_forms.trait_ops(
@@ -491,7 +491,7 @@ def ops_of(saga: Saga, record: object) -> dict[str, SectionOps]:
         return table
     return {
         section: ops
-        if section == seat.PLANS_PART and seat.may_plan(saga, record)
+        if seat.may_change_part(saga, record, section)
         else replace(ops, add=None, edit=None, remove=None)
         for section, ops in table.items()
     }

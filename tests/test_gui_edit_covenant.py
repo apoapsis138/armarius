@@ -104,6 +104,7 @@ def test_adding_a_boon_chooses_it_from_the_catalog_then_names_it(app):
 
 def test_an_empty_inhabitant_section_adds_and_its_table_row_is_edited(app):
     window = _window()
+    _page(window).codex.open_chapter("Covenfolk")
     controls = section_buttons(_page(window), "Turb")
     assert not controls["Edit"].isEnabled()
     answering(window, {"name": "The watch", "quantity": "6"})
@@ -126,6 +127,7 @@ def test_editing_loyalty_and_a_source_of_income(app):
     ]
     window = _window(saga)
     asked = answering(window, {"familiarity": "2"})
+    _page(window).codex.open_chapter("Covenfolk")
     section_buttons(_page(window), "Loyalty")["Edit"].click()
     assert _saved(window).loyalty.familiarity == 2
     # Its window is wide enough for its long labels and the fields beside
@@ -149,6 +151,7 @@ def test_editing_loyalty_and_a_source_of_income(app):
         assert loyalty.area.verticalScrollBar().maximum() == 0
     loyalty.hide()
     page = _page(window)
+    page.codex.open_chapter("Treasury")
     controls = section_buttons(page, "Sources of Income")
     assert not controls["Edit"].isEnabled()  # two rows, none chosen
     table = page.tables["income"]
@@ -172,6 +175,7 @@ def test_a_book_is_added_to_the_library_and_a_chosen_one_deleted(app):
             "quality": "7",
         },
     )
+    _page(window).codex.open_chapter("Library")
     section_buttons(_page(window), "Library")["Add"].click()
     assert window.saga is not None
     saved = storage.load_saga(window.saga.id)
@@ -195,6 +199,7 @@ def test_a_diary_entry_is_added_and_its_card_edited(app):
     ]
     window = _window(saga)
     answering(window, {"name": "Bought a mill", "pounds": "-12"})
+    _page(window).codex.open_chapter("Diary")
     section_buttons(_page(window), "Diary")["Add"].click()
     diary = _saved(window).diary
     assert [e.name for e in diary] == ["Founded", "Bought a mill"]

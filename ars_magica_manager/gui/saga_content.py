@@ -101,9 +101,6 @@ CHAPTERS = (
 #: The written Handouts' chapter, shown to the storyguide only.
 HANDOUTS_CHAPTER = ("Handouts", "lab_text")
 
-#: The chapters too long to draw every time the page opens.
-LATER = ("Goods", "Traditions")
-
 #: The spell table's columns.
 SPELL_COLUMNS = ["Spell", "Arts", "Level", "Range/Duration/Target", "Ritual", "Source"]
 
@@ -162,11 +159,9 @@ class SagaContentPage(QWidget):
             viewing.reads(part=CONTENT_HANDOUTS_TAB) and not virtual_tabletop.on()
         )
         shown = CHAPTERS + ((HANDOUTS_CHAPTER,) if handouts_here else ())
+        # Each chapter is built when first on show (Codex.add).
         for name, concept in shown:
-            # The Goods ledger and the traditions' cards are long: drawn
-            # when first turned to.
-            build = builders[name]
-            self.codex.add(name, concept, build if name in LATER else build())
+            self.codex.add(name, concept, builders[name])
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:

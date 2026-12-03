@@ -4,7 +4,8 @@ character, a familiar or a creature: anything holding wounds and a
 Fatigue Level) and returns the step a front-end runs, as an Edit form's
 Save is run, or None when the click would change nothing. A click
 changes only the value it names: no Diary entry, no knock-on between
-Wounds and Fatigue, nothing else on the sheet."""
+Wounds and Fatigue, nothing else on the sheet, save that Unconscious ends
+the Ríastradh (`set_fatigue`)."""
 
 from __future__ import annotations
 
@@ -14,10 +15,13 @@ from typing import Protocol
 
 from .commands import Act, Confirm
 from .markup import escape
-from .models import FatigueLevel, Wounds
-from .rules import recovery
+from .models import Character, FatigueLevel, Wounds
+from .rules import recovery, virtue_states
 
-SOURCE = "Ars Magica Definitive Edition, Fatigue and Wounds, pp. 403-405"
+SOURCE = (
+    "Ars Magica Definitive Edition, Fatigue and Wounds, pp. 403-405; "
+    "The Contested Isle, the Ríastradh, p. 121"
+)
 
 # -- Fatigue (DE p. 403) --
 
@@ -30,14 +34,21 @@ class HasFatigue(Protocol):
 
 def set_fatigue(record: HasFatigue, level: FatigueLevel) -> Act | None:
     """Set `record`'s Fatigue Level to `level`; None if it is there
-    already, so clicking the lit chip changes and saves nothing."""
+    already, so clicking the lit chip changes and saves nothing. The one
+    knock-on: a character set Unconscious leaves the Ríastradh, and its
+    line is the note it ends with (The Contested Isle p. 121)."""
     if record.fatigue_level == level:
         return None
+    return Act(lambda: fatigue_to(record, level))
 
-    def apply() -> None:
-        record.fatigue_level = level
 
-    return Act(apply)
+def fatigue_to(record: HasFatigue, level: FatigueLevel) -> list[str] | None:
+    """Put `record` at `level`, as Health's chip and the Edit Fatigue form
+    do: the notes it ends with (a character's Ríastradh ended), or None."""
+    record.fatigue_level = level
+    if not isinstance(record, Character):
+        return None
+    return [escape(line) for line in virtue_states.end_at_unconscious(record)] or None
 
 
 # -- wounds: add or heal one of a severity --

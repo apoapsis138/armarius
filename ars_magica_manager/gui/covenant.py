@@ -16,6 +16,7 @@ saga_overview.py), as the terminal's covenant sheet does.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -34,7 +35,7 @@ from .. import (
     deeds,
     giving,
     guest_stays,
-    hermetic_projects,
+    hermetic_works,
     manors,
     mobile_covenants,
     page_summary,
@@ -246,11 +247,14 @@ class CovenantPage(QWidget):
         self.inspector = self.codex.inspector
         labs = ov.lab_cards(saga, covenant_id)
         chapters = []
+        # Every covenant's Hermetic Works (its Aegis, then its Hermetic
+        # Projects) follows its first chapter.
         if covenant is not None and covenant.detail != FULL:
             # A Line or Sketch covenant: one chapter of what it is to the
-            # saga, and its Diary.
+            # saga, its Hermetic Works, Charter and Diary.
             chapters += [
                 ("Sketch", "covenant", lambda: self._sketch(covenant)),
+                (hermetic_works.TITLE, "covenant", lambda: self._works(covenant)),
                 ("Charter", "charter", lambda: self._charter(covenant)),
                 ("Diary", "year", lambda: self._diary(covenant)),
             ]
@@ -262,7 +266,10 @@ class CovenantPage(QWidget):
         if covenant is None or covenant.detail == FULL:
             chapters.append(("People", "character", self._people))
         if covenant is not None and covenant.detail == FULL:
-            chapters.append(("Covenfolk", "players", lambda: self._covenfolk(covenant)))
+            chapters += [
+                ("Covenfolk", "players", lambda: self._covenfolk(covenant)),
+                (hermetic_works.TITLE, "covenant", lambda: self._works(covenant)),
+            ]
         full = covenant is None or covenant.detail == FULL
         if full and (covenant is not None or labs):
             chapters.append(("Laboratories", "laboratory", lambda: self._labs(labs)))
@@ -275,11 +282,6 @@ class CovenantPage(QWidget):
             if deeds.MANORS not in deeds.covenant_interests_off(covenant):
                 chapters.append(
                     ("Manors", "place", lambda: self._manors(covenant)),
-                )
-            # A covenant's Hermetic Projects, once one is begun: after Manors.
-            if hermetic_projects.has_projects(covenant):
-                chapters.append(
-                    ("Projects", "covenant", lambda: self._projects(covenant)),
                 )
         if full:
             chapters.append(("Seasons", "season", self._seasons))
@@ -298,10 +300,11 @@ class CovenantPage(QWidget):
             )
         if covenant is not None and full:
             chapters.append(("Build", "covenant", lambda: self._build(covenant)))
+        # Each chapter is built when first on show (Codex.add).
         for name, concept, build in chapters:
-            self.codex.add(name, concept, build())
+            self.codex.add(name, concept, build)
         if covenant is not None and controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(p))
+            self.codex.add("Manage", "manage", partial(controls.chapter, p))
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:
@@ -1267,9 +1270,10 @@ class CovenantPage(QWidget):
             self.codex,
         ).chapter(manors.COVENANT_TAB)
 
-    def _projects(self, covenant: Covenant) -> QWidget:
-        """The covenant's Hermetic Projects, and the shown one's tower,
-        works and craft devices (hermetic_projects.py)."""
+    def _works(self, covenant: Covenant) -> QWidget:
+        """The covenant's Hermetic Works: its Aegis of the Hearth
+        (hermetic_works.py), then its Hermetic Projects and the shown one's
+        tower, works and craft devices (hermetic_projects.py)."""
         saga = self.saga
         return KindChapters(
             saga,
@@ -1278,7 +1282,7 @@ class CovenantPage(QWidget):
             self.run,
             self._table(covenant),
             self.codex,
-        ).chapter(hermetic_projects.projects_tab(saga, covenant))
+        ).chapter(hermetic_works.tab(saga, covenant))
 
     def _history(self, covenant: Covenant) -> QWidget:
         """Everything dated written about the covenant, in its eras

@@ -39,11 +39,13 @@ def test_each_kind_shows_only_its_own_fields():
     form = spell_effects.effect_form(None)
     values = _values(form)
     assert values["kind"] == "damage"
-    assert {"amount", "form", "no_soak"} <= _shown(form, values)
+    assert {"amount", "form", "no_soak", "no_armour"} <= _shown(form, values)
     assert "wound" not in _shown(form, values)
     values["kind"] = "wound"
     assert "wound" in _shown(form, values)
-    assert not {"amount", "form", "no_soak", "condition"} & _shown(form, values)
+    assert not {"amount", "form", "no_soak", "no_armour", "condition"} & _shown(
+        form, values
+    )
     values["kind"] = "condition"
     assert {"condition", "modifiers"} <= _shown(form, values)
     assert "amount" not in _shown(form, values)
@@ -53,6 +55,24 @@ def test_a_damage_effect_is_made_from_its_fields():
     form = spell_effects.effect_form(None)
     values = _values(form) | {"amount": 15, "form": "Ignem", "no_soak": False}
     assert _made(form, values) == SpellEffect("damage", amount=15, form="Ignem")
+
+
+def test_damage_armour_doesnt_stop_is_ticked_on_its_form():
+    form = spell_effects.effect_form(None)
+    values = _values(form) | {"amount": 20, "no_armour": True}
+    assert _made(form, values) == SpellEffect("damage", amount=20, no_armour=True)
+    assert spell_effects.row(SpellEffect("damage", amount=20, no_armour=True)) == (
+        "Damage +20 (armour doesn't count)"
+    )
+
+
+def test_no_soak_and_armour_doesnt_count_are_refused_together():
+    form = spell_effects.effect_form(None)
+    assert form.validate is not None
+    values = _values(form) | {"amount": 20, "no_soak": True, "no_armour": True}
+    assert form.validate(values) == (
+        "Choose No Soak or Armour doesn't count, not both."
+    )
 
 
 def test_only_the_kind_s_own_fields_are_kept():
@@ -98,6 +118,51 @@ def test_an_effect_the_catalog_would_refuse_is_refused():
         "Damage is +0 or more."
     )
     assert form.validate(base | {"kind": "damage", "amount": 10}) is None
+
+
+def test_healing_a_wound_shows_the_sources_it_heals():
+    form = spell_effects.effect_form(None)
+    sources = {"heals_injury", "heals_disease", "heals_poison", "heals_deprivation"}
+    values = _values(form) | {"kind": "healing", "wound": ""}
+    assert not sources & _shown(form, values)
+    values["wound"] = "light"
+    assert sources <= _shown(form, values)
+    values["kind"] = "wound"
+    assert not sources & _shown(form, values)
+
+
+def test_healing_keeps_the_sources_ticked():
+    form = spell_effects.effect_form(None)
+    values = _values(form) | {
+        "kind": "healing",
+        "wound": "light",
+        "heals_poison": True,
+        "heals_disease": True,
+    }
+    assert _made(form, values) == SpellEffect(
+        "healing", wound="light", sources=["disease", "poison"]
+    )
+    values |= {"heals_poison": False, "heals_disease": False}
+    assert _made(form, values) == SpellEffect("healing", wound="light")
+    every = {"heals_injury", "heals_disease", "heals_poison", "heals_deprivation"}
+    values |= dict.fromkeys(every, True)
+    assert _made(form, values) == SpellEffect("healing", wound="light")
+
+
+def test_a_recovery_bonus_keeps_no_sources():
+    form = spell_effects.effect_form(None)
+    values = _values(form) | {"kind": "healing", "amount": 3, "heals_injury": True}
+    assert _made(form, values) == SpellEffect("healing", amount=3)
+
+
+def test_editing_healing_starts_from_its_sources():
+    existing = SpellEffect("healing", wound="light", sources=["injury", "deprivation"])
+    values = _values(spell_effects.effect_form(existing))
+    assert values["heals_injury"] and values["heals_deprivation"]
+    assert not values["heals_disease"] and not values["heals_poison"]
+    assert spell_effects.row(existing) == (
+        "Heals: a Light wound from injury or deprivation"
+    )
 
 
 def test_editing_an_effect_starts_from_it():

@@ -530,3 +530,22 @@ def test_the_hunt_is_offered_on_manors_and_on_ahead():
         "area_lore_on_journey",
     ):
         assert action in menu_forms.NOT_ON_PAGES
+
+
+def test_a_chase_that_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _saga()
+    konrad = saga.character("konrad")
+    assert konrad is not None
+    in_the_riastradh(konrad, "dazed")
+    konrad.characteristics.stamina = -3
+    lord = saga.neighbour("dieter")
+    assert lord is not None
+    form = _form(hf.hunt_on_manor(saga, lord, 0, Fixed()))
+    values = {f.key: f.value for f in form.fields()}
+    values.update(hunters=["konrad"], huntsmen=["konrad"], native=False)
+    konrad.characteristics.presence = 1
+    said = form.apply(values)
+    assert any(RIASTRADH_ENDS in line for line in said)
+    assert not konrad.conditions

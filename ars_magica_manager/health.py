@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import copy
 import random
-from typing import Any, NamedTuple
+from dataclasses import dataclass
+from typing import Any
 
 from . import entered_dice as entering
 from . import table_rolls
@@ -15,6 +16,7 @@ from .form_spec import DialogField, pairs
 from .markup import a_or_an, escape
 from .models import (
     Character,
+    Condition,
     DiaryEntry,
     Disease,
     FatigueLevel,
@@ -305,26 +307,32 @@ def _values(values: dict[str, Any]) -> dict[str, Any]:
     return found
 
 
-class State(NamedTuple):
-    """A character's wounds and Fatigue, as a roll found them."""
+@dataclass(frozen=True)
+class _Health:
+    """What a rolled harm or recovery may change, put back until Keep:
+    the wounds, Fatigue, and the Conditions (Unconscious ends the
+    Ríastradh)."""
 
     wounds: Wounds
     fatigue_level: FatigueLevel
     long_term_fatigue: int
+    conditions: list[Condition]
 
 
-def _state(character: Character) -> State:
-    return State(
+def _health(character: Character) -> _Health:
+    return _Health(
         copy.deepcopy(character.wounds),
         character.fatigue_level,
         character.long_term_fatigue,
+        list(character.conditions),
     )
 
 
-def _restore(character: Character, state: State) -> None:
-    character.wounds = state.wounds
-    character.fatigue_level = state.fatigue_level
-    character.long_term_fatigue = state.long_term_fatigue
+def _restore(character: Character, health: _Health) -> None:
+    character.wounds = copy.deepcopy(health.wounds)
+    character.fatigue_level = health.fatigue_level
+    character.long_term_fatigue = health.long_term_fatigue
+    character.conditions = list(health.conditions)
 
 
 def _marked_last(lines: list[str]) -> list[str]:
@@ -346,9 +354,9 @@ def take_harm_form(
 
         def apply(values: dict[str, Any]) -> Command:
             kind = values["kind"]
-            before = _state(harmed)
+            before = _health(harmed)
             done = harm.apply(on, harmed, kind, _values(values), source)
-            after = _state(harmed)
+            after = _health(harmed)
             _restore(harmed, before)
             # Marked now: Keep comes after the roll is played.
             noted = _marked_last(done.lines)
@@ -503,8 +511,8 @@ def recovery_fields(
             "Magical aid to every Recovery roll",
             "int",
             character.wounds.aid,
-            hint="A Zenodochium's +9, Purification of the Festering Wound; kept "
-            "until changed.",
+            hint="A Zenodochium's +9; kept until changed. A healing spell's "
+            "aid is a Condition instead.",
         )
     )
     return fields
@@ -563,9 +571,10 @@ def _surgery(
         saga, character, chirurgeon, record, str(values.get("procedure")), rng
     )
     if done.wound == "fatigue":
-        harm.lose_fatigue(character, long_term=False)
-    else:
-        recovery.add_wound(character.wounds, done.wound)
+        ended: list[str] = []
+        harm.lose_fatigue(character, long_term=False, said=ended)
+        return [*done.lines, *ended]
+    recovery.add_wound(character.wounds, done.wound)
     return done.lines
 
 
@@ -586,7 +595,7 @@ def recovery_form(
         patient = entering.found(on.character(patient_id))
 
         def apply(values: dict[str, Any]) -> Command:
-            before = _state(patient)
+            before = _health(patient)
             patient.wounds.aid = int(values.get("aid") or 0)
             which = values.get("which") or "all"
             chosen = _chirurgeon_id(values)
@@ -611,7 +620,7 @@ def recovery_form(
                 ) + disease.roll_now(
                     on, patient, living.living_conditions(on, patient), source
                 )
-            after = _state(patient)
+            after = _health(patient)
             _restore(patient, before)
             # Marked now: Keep comes after the roll is played.
             noted = _marked_last(lines)

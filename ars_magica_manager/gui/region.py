@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from .. import (
     battles,
     hermetic_projects,
+    hermetic_works,
     lords,
     manors,
     marriages,
@@ -44,6 +45,7 @@ from ..models import Covenant, Neighbour, Saga
 from ..models.hermetic_projects import BURNING_CITY, INTANGIBLE_ASSASSIN, LIVING_CORPSE
 from ..neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
 from ..sections import (
+    AEGIS_SECTION,
     BATTLES_SECTION,
     BEASTS_SECTION,
     CHARTER_LORDS_SECTION,
@@ -522,6 +524,9 @@ class KindChapters:
             return {manors.BUY: lambda: run(manors.buy_form(saga, n))}
         if entry.section_id == HOUSEHOLD_SECTION:
             return {manors.SETTLE: lambda: run(manors.settle_form(saga, n))}
+        # A covenant's Hermetic Works: Cast the Aegis beside Edit Aegis.
+        if entry.section_id == AEGIS_SECTION:
+            return {hermetic_works.CAST: lambda: run(hermetic_works.cast_step(saga, n))}
         # A covenant's Hermetic Projects: the tower's Stress Check and
         # Conjure Levels.
         if entry.section_id == TOWER_SECTION:
@@ -575,7 +580,13 @@ class KindChapters:
                 else text(grid.empty, p["dim"], serif(VALUE, italic=True), wrap=True)
             )
         buttons = verb_buttons(
-            self.ops[entry.section_id], chooser, self.run, p, more=more
+            self.ops[entry.section_id],
+            chooser,
+            self.run,
+            p,
+            nouns=entry.nouns,
+            more=more,
+            part=entry.section_id,
         )
         # The commands that need no row go after Add, Edit and Delete.
         ops = self.ops[entry.section_id]
@@ -599,7 +610,7 @@ class KindChapters:
                     p,
                 ),
             )
-        return section(title, p, *widgets, buttons=buttons)
+        return section(title, p, *widgets, buttons=buttons, part=entry.section_id)
 
     def _ledger(
         self, entry: KindList, keys: Sequence[int | None], chooser: Chooser

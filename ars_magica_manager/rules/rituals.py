@@ -302,12 +302,13 @@ def cost_text(cost: Cost) -> str:
     return text
 
 
-def take_cost(character: Character, levels: int) -> Cost:
+def take_cost(character: Character, levels: int, said: list[str] | None = None) -> Cost:
     """Take a Ritual's long-term Fatigue `levels` on `character`, and the
-    wound past unconsciousness."""
+    wound past unconsciousness; what falling unconscious ended goes on
+    `said`, as harm.lose_fatigue's does."""
     cost = fatigue_cost(character.fatigue_level, levels)
     for _ in range(cost.lost):
-        harm.lose_fatigue(character, long_term=True)
+        harm.lose_fatigue(character, long_term=True, said=said)
     if cost.wound is not None:
         recovery.add_wound(character.wounds, cost.wound)
     return cost

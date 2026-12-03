@@ -1,0 +1,1 @@
+**Hermetic Works.** A covenant's Projects chapter is now Hermetic Works, on every covenant, between Covenfolk and Laboratories. Its Aegis of the Hearth sits on top with its date, lapse and participants. **Edit Aegis** sets these by hand, and **Cast** opens Cast a Ritual with the Aegis chosen. Edit Covenant no longer sets the Aegis.

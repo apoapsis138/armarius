@@ -357,3 +357,24 @@ def test_icons_are_offered_only_where_they_can_be_painted_or_venerated():
     assert church is not None
     churches.relics(church).append({"name": "Icon", "kind": "eikon", "quality": 5})
     assert available("venerate_icon", page)
+
+
+def test_an_emergency_veneration_that_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _saga()
+    monk = in_the_riastradh(saga.character("c"), "dazed")
+    church = saga.neighbour("ch")
+    assert church is not None
+    churches.relics(church).append(
+        {
+            "name": "The Hodegetria",
+            "saint": "the Theotokos",
+            "kind": "eikon",
+            "quality": 12,
+        }
+    )
+    rushed = _form(byzantine.venerate_form(saga, monk, Faces(9)))
+    lines = rushed.apply({"icon": "ch:0", "emergency": True})
+    assert any(RIASTRADH_ENDS in line for line in lines)
+    assert not monk.conditions

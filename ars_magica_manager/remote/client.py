@@ -23,6 +23,7 @@ import aiohttp
 
 from .. import (
     __version__,
+    aegis_invites,
     cast_posts,
     chronicle,
     fight_turns,
@@ -35,6 +36,7 @@ from .. import (
     updates,
 )
 from ..models import Saga
+from .aegis_inviting import MESSAGES
 from .changes import SAGA, change_messages
 from .events import CHRONICLE, EVENTS, MAX_LINES, PAST_CAP, entry_of
 from .identity import normalise_pin
@@ -158,6 +160,14 @@ class SceneRefused(Exception):
 
 class ActRefused(Exception):
     """The host wouldn't take the fight's turn; the reason."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
+class AegisRefused(Exception):
+    """The host wouldn't make the invitation or revocation; the reason."""
 
     def __init__(self, why: str) -> None:
         super().__init__(why)
@@ -719,6 +729,24 @@ class RemoteClient:
             return number
         if reply.type == "act_refused":
             raise ActRefused(str(reply.body.get("why", "")))
+        raise UnreadableReply
+
+    async def aegis(self, call: aegis_invites.AegisCall) -> None:
+        """Ask the host to make `call`: an invitation into an Aegis, or its
+        revocation. AegisRefused with the host's reason, or the uniform one
+        for a call it refuses outright (a record it won't name)."""
+        body: Body = {
+            "covenant": call.covenant_id,
+            "invited": call.invited_id,
+            "magus": call.magus_id,
+        }
+        reply = await self.request(MESSAGES[call.kind], body)
+        if reply.type == "aegis_done":
+            return
+        if reply.type == "aegis_refused":
+            raise AegisRefused(str(reply.body.get("why", ""))[:200])
+        if reply.type == "refused":
+            raise AegisRefused(aegis_invites.UNKNOWN)
         raise UnreadableReply
 
     async def confidence(self, number: int, points: int) -> int:

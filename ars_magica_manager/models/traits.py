@@ -10,7 +10,14 @@ from typing import Any
 
 from ..arts import FORMS
 from ..rules import xp as xp_rules
-from .common import ExperimentalEffect, Modifier, experimental_effects, known_fields
+from .common import (
+    WOUND_SOURCES,
+    ExperimentalEffect,
+    Modifier,
+    experimental_effects,
+    known_fields,
+    wound_sources_fit,
+)
 
 
 @dataclass
@@ -184,22 +191,28 @@ class SpellEffect:
 
     damage: `amount` is the X of stress die + X; the target's Soak adds
     the Form Bonus of `form` (the spell's own Form when ""), and `no_soak`
-    allows none (most Perdo damage, DE p. 318). wound: `wound` is one of
-    WOUND_LEVELS, inflicted outright. fatigue: `amount` levels lost.
+    allows none (most Perdo damage, DE p. 318); `no_armour` leaves out
+    only the armour's Protection (Wizard's Icy Grip, DE p. 346). wound:
+    `wound` is one of WOUND_LEVELS, inflicted outright. fatigue: `amount`
+    levels lost.
     healing (DE p. 331): `wound` heals one wound of that level or the
-    worst lesser one, or `amount` is a bonus to Recovery rolls.
+    worst lesser one, from one of `sources` (WOUND_SOURCES; none listed:
+    any; DE p. 332), or `amount` is a bonus to Recovery rolls.
     condition: leaves the Condition `condition`, holding `modifiers`."""
 
     kind: str
     amount: int = 0
     form: str = ""
     no_soak: bool = False
+    no_armour: bool = False
     wound: str = ""
     condition: str = ""
     modifiers: list[Modifier] = field(default_factory=list)
+    sources: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self._check_common()
+        self._check_sources()
         if self.kind == WOUND and self.wound not in WOUND_LEVELS:
             raise ValueError(
                 f"A wound effect names one of {WOUND_LEVELS}, not {self.wound!r}"
@@ -250,14 +263,33 @@ class SpellEffect:
             raise ValueError(
                 f"A spell effect's no_soak is true or false, not {self.no_soak!r}"
             )
+        if not isinstance(self.no_armour, bool):
+            raise ValueError(
+                f"A spell effect's no_armour is true or false, not {self.no_armour!r}"
+            )
         if self.kind not in EFFECT_KINDS:
             raise ValueError(
                 f"Unknown spell effect {self.kind!r}; must be one of {EFFECT_KINDS}"
+            )
+        if self.no_armour and (self.kind != DAMAGE or self.no_soak):
+            raise ValueError(
+                "Only damage that Soak counts against can leave out armour"
             )
         if self.kind == DAMAGE and self.amount < 0:
             raise ValueError(f"A spell's damage is +0 or more, not {self.amount}")
         if self.form and self.form not in FORMS:
             raise ValueError(f"Unknown Form {self.form!r} for a spell's damage")
+
+    def _check_sources(self) -> None:
+        if not self.sources:
+            return
+        if self.kind != HEALING or not self.wound:
+            raise ValueError("Only healing that names a wound heals from sources")
+        if not wound_sources_fit(self.sources):
+            raise ValueError(
+                f"A healing effect's sources are some of {WOUND_SOURCES}, each "
+                f"once, not {self.sources!r}"
+            )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> SpellEffect:

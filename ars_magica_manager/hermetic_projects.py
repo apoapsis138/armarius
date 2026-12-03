@@ -105,11 +105,6 @@ def shown(saga: Saga, holder: Neighbour) -> HermeticProject | None:
     return hp.shown_project(covenant) if covenant is not None else None
 
 
-def has_projects(covenant: Covenant | None) -> bool:
-    """Whether the covenant shows a Projects tab: once a project is begun."""
-    return covenant is not None and bool(covenant.hermetic_projects)
-
-
 def _name(saga: Saga, character_id: str) -> str:
     found = saga.character(character_id) if character_id else None
     return found.name if found is not None else ""
@@ -1455,11 +1450,17 @@ def staged_tab(saga: Saga, covenant: Covenant) -> KindTab:
 def projects_tab(saga: Saga, covenant: Covenant) -> KindTab:
     """The covenant's Projects tab: its projects, the one shown's tower,
     works and craft devices; a Menagerie's or a staged project's own
-    sections when one is shown."""
-    if shown_kind(covenant) == MENAGERIE:
+    sections when one is shown; the list alone with none (the Hermetic
+    Works tab puts the Aegis above it, hermetic_works.py)."""
+    kind = shown_kind(covenant)
+    if kind == MENAGERIE:
         return menagerie_tab(saga, covenant)
-    if shown_kind(covenant) in STAGED_KINDS:
+    if kind in STAGED_KINDS:
         return staged_tab(saga, covenant)
+    if not kind:
+        return KindTab(
+            "Projects", TAB_ID, (PROJECTS_LIST,), icon="covenant", panel=PANEL
+        )
     return KindTab(
         "Projects",
         TAB_ID,
@@ -1500,5 +1501,6 @@ def projects_tab(saga: Saga, covenant: Covenant) -> KindTab:
 
 
 def covenant_ops(saga: Saga, covenant: Covenant) -> dict[str, SectionOps]:
-    """The Projects tab's lists and the tower's Edit, by section."""
+    """The Projects tab's lists and the tower's Edit, by section (the
+    Hermetic Works tab adds the Aegis's: hermetic_works.covenant_ops)."""
     return tab_ops(saga, manors_of(covenant), projects_tab(saga, covenant))

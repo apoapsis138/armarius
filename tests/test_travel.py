@@ -385,3 +385,14 @@ def test_from_and_to_fill_the_miles_from_the_atlas():
     atlas.set_scale(m, (0.0, 1.0), (0.25, 1.0), 10, "miles")
     assert fills(values) == {"miles": 20, "measure": tr.DIRECT}
     assert fields["start"].fills is not None
+
+
+def test_a_forced_march_that_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _with_travellers()
+    anna = in_the_riastradh(saga.character("anna"), "weary")
+    values = {**BARGE, "measure": tr.ROUTE, "miles": 60, "means": "foot", "quick": True}
+    told = travel_forms.travel(saga).apply(values)
+    assert any(RIASTRADH_ENDS in line for line in told)
+    assert not anna.conditions

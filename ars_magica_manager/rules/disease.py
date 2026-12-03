@@ -57,7 +57,7 @@ import random
 from dataclasses import dataclass, replace
 
 from ..models import Character, Disease, Saga
-from . import derived, dice, options
+from . import conditions, derived, dice, options
 from .breakdown import Breakdown, Line
 from .lab import ability_score
 
@@ -99,6 +99,15 @@ NO_HERBS = "no_herbs"
 WEEKS = 13
 MONTH_WEEKS = (4, 8, 13)
 DAYS = 91
+#: The days an Interval spans, for which spells' magical aid lasts it out
+#: (DE p. 406), and between a Crisis's twice-daily rolls.
+INTERVAL_DAYS: dict[str, float] = {
+    DAY: 1,
+    "week": DAYS_A_WEEK,
+    "month": MONTH_WEEKS[0] * DAYS_A_WEEK,
+    "season": DAYS,
+}
+HALF_DAY = 0.5
 
 
 @dataclass(frozen=True)
@@ -494,10 +503,25 @@ def condition_lines(saga: Saga | None, character: Character) -> list[Line]:
     return lines
 
 
+def interval_days(disease: Disease) -> float:
+    """The days between a disease's Recovery rolls: half a day in a Crisis."""
+    if disease.level == CRITICAL:
+        return HALF_DAY
+    return INTERVAL_DAYS.get(disease.interval, DAYS)
+
+
 def recovery_total(
-    saga: Saga | None, character: Character, disease: Disease, living: int
+    saga: Saga | None,
+    character: Character,
+    disease: Disease,
+    living: int,
+    *,
+    days: float | None = None,
 ) -> Breakdown:
-    """The Disease Recovery Total before the die."""
+    """The Disease Recovery Total before the die, for a roll whose interval
+    ends `days` from its start (its own Interval for None), which says
+    which spells' magical aid lasts it out: the same aid as a wound's
+    (AID_SOURCE)."""
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
     planned = prognosis(saga, character, living)
     if planned.lines and planned.total > severity(disease):
@@ -514,8 +538,9 @@ def recovery_total(
     if wounded := derived.character_wound_penalty(character, diseases=False):
         lines.append(Line("Wound Penalty", amount=wounded, source=SOURCE))
     lines += condition_lines(saga, character)
-    if character.wounds.aid:
-        lines.append(Line("Magical aid", amount=character.wounds.aid, source=SOURCE))
+    lines += conditions.aid_lines(
+        character, interval_days(disease) if days is None else days
+    )
     if disease.bonus:
         lines.append(Line("Stable rolls", amount=disease.bonus, source=SOURCE))
     if disease.crisis:
@@ -539,13 +564,16 @@ def roll(
     disease: Disease,
     living: int,
     rng: random.Random,
+    *,
+    days: float | None = None,
 ) -> str:
     """One Disease Recovery roll, applied to `disease` (its stage, bonus
     and crisis); "cured" leaves it at stage "" for the caller to drop, and
-    a death in Crisis marks the character dead. Returns what happened."""
+    a death in Crisis marks the character dead. Returns what happened.
+    `days` as for `recovery_total`."""
     if disease.interval == LIFELONG:
         return f"{disease.name} is lifelong: no Recovery roll."
-    base = int(recovery_total(saga, character, disease, living).total)
+    base = int(recovery_total(saga, character, disease, living, days=days).total)
     disease.surgery = 0  # it helps the next roll only
     die = dice.stress_die(rng, botch_dice(character), saga=saga)
     total = base + (0 if die.botched else die.value)
@@ -599,8 +627,10 @@ def season(
     for disease in list(wounds.diseases):
         if disease.level != CRITICAL:
             continue
-        for _ in range(2 * DAYS):
-            said = roll(saga, character, disease, living, rng)
+        for index in range(2 * DAYS):
+            said = roll(
+                saga, character, disease, living, rng, days=(index + 1) * HALF_DAY
+            )
             if disease.level != CRITICAL or wounds.dead:
                 lines.append(said)
                 break
@@ -610,13 +640,16 @@ def season(
             return lines
     for week in range(1, WEEKS + 1):
         for disease in wounds.diseases:
-            for _ in range(DAYS_A_WEEK if disease.interval == DAY else 1):
+            daily = disease.interval == DAY
+            for day in range(1, (DAYS_A_WEEK if daily else 1) + 1):
                 if not disease.level or disease.level == CRITICAL:
                     break
                 if not _due(disease, week) or wounds.dead:
                     break
+                days = (week - 1) * DAYS_A_WEEK + day if daily else week * DAYS_A_WEEK
                 lines.append(
-                    f"Week {week}: " + roll(saga, character, disease, living, rng)
+                    f"Week {week}: "
+                    + roll(saga, character, disease, living, rng, days=days)
                 )
         wounds.diseases = [d for d in wounds.diseases if d.level]
         if wounds.dead:

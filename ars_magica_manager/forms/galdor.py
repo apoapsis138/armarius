@@ -24,9 +24,8 @@ from ..models import (
     TraditionEffect,
     VirtueFlawInstance,
 )
-from ..models import FATIGUE_LEVELS as FATIGUE
 from ..rules import casting as hermetic_casting
-from ..rules import dice, galdor, realms
+from ..rules import dice, galdor, harm, realms
 from ..rules import hedge_casting as hc
 from ..rules.casting import magnitude
 from ..rules.enchantment import frequency_of
@@ -212,10 +211,13 @@ def conjure_problem(character: Character, values: dict[str, Any]) -> str | None:
     return _level_problem(character, values)
 
 
-def _tire(character: Character, levels: int) -> None:
-    """Lose Fatigue levels, to the last the sheet has."""
-    at = FATIGUE.index(character.fatigue_level)
-    character.fatigue_level = FATIGUE[min(at + levels, len(FATIGUE) - 1)]
+def _tire(character: Character, levels: int) -> list[str]:
+    """Lose Fatigue levels, to the last the sheet has: any line it ends
+    with (Unconscious ends the Ríastradh)."""
+    said: list[str] = []
+    for _ in range(levels):
+        harm.lose_fatigue(character, long_term=False, said=said)
+    return said
 
 
 def _hold(
@@ -228,25 +230,28 @@ def _hold(
     for hour in range(1, hours + 1):
         rolled = dice.stress_die(rng, 1, saga=saga)
         if rolled.botched:
-            _tire(character, tired)
-            return [f"Hour {hour}: the song botches and fails."], rolled.botches, False
+            return (
+                [f"Hour {hour}: the song botches and fails.", *_tire(character, tired)],
+                rolled.botches,
+                False,
+            )
         going, tiring = galdor.holds_song(base + rolled.value, hour)
         tired += 1 if tiring else 0
         if not going:
-            _tire(character, tired)
             return (
                 [
                     f"The song fails in hour {hour} ({base + rolled.value} against "
-                    f"{galdor.hold_ease(hour)}), for {plural(tired, 'Fatigue level')}."
+                    f"{galdor.hold_ease(hour)}), for {plural(tired, 'Fatigue level')}.",
+                    *_tire(character, tired),
                 ],
                 0,
                 False,
             )
-    _tire(character, tired)
     return (
         [
             f"They hold the song {plural(hours, 'hour')}, for "
-            f"{plural(tired, 'Fatigue level')}."
+            f"{plural(tired, 'Fatigue level')}.",
+            *_tire(character, tired),
         ],
         0,
         True,

@@ -680,3 +680,15 @@ def test_a_yazata_needs_ritual_purity_and_is_never_threatened():
     assert "can't be threatened" in str(threat.validate(values))
     saga.books_in_play = ["RoP:D"]
     assert "yazata" not in {f.key for f in invoke.fields()}
+
+
+def test_a_vigil_that_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _saga()
+    thomas = in_the_riastradh(saga.character("t"), "dazed")
+    form = _form(forms.piety_form(saga, thomas))
+    said = form.apply(_values(form, act=forms.VIGIL, task="the trial by combat"))
+    assert any(RIASTRADH_ENDS in line for line in said)
+    assert RIASTRADH_ENDS in thomas.diary[-1].details
+    assert not thomas.conditions

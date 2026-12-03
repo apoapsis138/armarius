@@ -8,6 +8,7 @@ any other."""
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
@@ -23,6 +24,7 @@ from ..models import (
     VirtueFlawInstance,
 )
 from . import effects
+from .breakdown import Line
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Ten: Hermetic Magic, Durations, "
@@ -32,6 +34,20 @@ SOURCE = (
 DIAMETER_ROUNDS = 20
 #: The `kind` a Condition's effects carry in a breakdown.
 KIND = "condition"
+#: The modifier type of a healing spell's bonus to Recovery rolls.
+MAGICAL_AID = "magical_aid"
+AID_SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, magical aid "
+    "to Recovery rolls, p. 406; Chapter Nine: Hermetic Magic, Durations, p. 304"
+)
+#: How many days into a season each Duration holds for certain (DE p.
+#: 304): Sun until the next sunrise or sunset, Moon until the new and the
+#: full moon have both set, Ring and Year past the season's end. A Condition
+#: of any other Duration never lasts a whole recovery interval.
+REACH: dict[str, float] = {"Sun": 0.5, "Moon": 14, "Ring": math.inf, "Year": math.inf}
+#: The season ends a Year Condition holds through: it ends at the fourth
+#: equinox or solstice after its casting (DE p. 304).
+YEAR_SEASONS = 4
 
 
 @dataclass(frozen=True)
@@ -65,6 +81,51 @@ def name(condition: Condition) -> str:
     return condition.name or "(unnamed)"
 
 
+def magical_aid(character: Character, days: float) -> int:
+    """The magical aid to a Recovery roll whose interval ends `days` from
+    its start: the better of the aid entered by hand and each Condition's
+    that holds the whole interval (kept up, or a Duration reaching that
+    far; at 0 days, a roll made now, every one holding), never their sum
+    (DE p. 406)."""
+    held = [
+        modifier.amount
+        for condition in character.conditions
+        if condition.kept_up or days <= 0 or REACH.get(condition.duration, -1) >= days
+        for modifier in condition.modifiers
+        if modifier.applies_to == MAGICAL_AID and modifier.amount
+    ]
+    return int(max([character.wounds.aid, *held]))
+
+
+def aid_lines(
+    character: Character, days: float, source: str = AID_SOURCE
+) -> list[Line]:
+    """The Magical aid line of a Recovery-like roll's total, for an
+    interval ending `days` from its start; none without aid."""
+    aid = magical_aid(character, days)
+    return [Line("Magical aid", amount=aid, source=source)] if aid else []
+
+
+def season_end(character: Character) -> list[str]:
+    """End the Conditions the season's end outlasts: each Sun and Moon one
+    not kept up, and each Year one at its fourth season's end (counting
+    the rest on); a line for each. A Virtue's state, and a Condition of
+    any other Duration, holds until it is ended."""
+    lines: list[str] = []
+    for condition in list(character.conditions):
+        if condition.virtue_id or condition.kept_up:
+            continue
+        if condition.duration == "Year":
+            condition.seasons_held += 1
+            if condition.seasons_held < YEAR_SEASONS:
+                continue
+        elif condition.duration not in ("Sun", "Moon"):
+            continue
+        character.conditions.remove(condition)
+        lines.append(f"{name(condition)} ends ({condition.duration}).")
+    return lines
+
+
 def end(holder: Character | Combatant, condition_id: str) -> Condition | None:
     """End the Condition `condition_id` on `holder`; the one ended, or None
     when it holds no such Condition."""
@@ -72,6 +133,41 @@ def end(holder: Character | Combatant, condition_id: str) -> Condition | None:
     if found is not None:
         holder.conditions.remove(found)
     return found
+
+
+def refresh(holder: Character | Combatant, made: Condition) -> Condition | None:
+    """Put `made` on `holder`: in place of the Condition its spell already
+    left there (the same spell and name), so a spell cast again starts its
+    Condition anew rather than stacking it; else beside the rest. The one
+    replaced, None for none. A Virtue's state is never replaced. A spell's
+    aid kept up stays kept up: casting it again is what keeps it up."""
+    old = next(
+        (
+            c
+            for c in holder.conditions
+            if made.spell_id
+            and c.spell_id == made.spell_id
+            and c.name == made.name
+            and not c.virtue_id
+        ),
+        None,
+    )
+    if old is None:
+        holder.conditions.append(made)
+    else:
+        made.kept_up = made.kept_up or old.kept_up
+        holder.conditions[holder.conditions.index(old)] = made
+    return old
+
+
+def swap(holder: Character | Combatant, condition_id: str, back: Condition) -> None:
+    """Put `back` in place of the Condition `condition_id` on `holder`, if
+    it still holds (one ended since stays ended)."""
+    at = next(
+        (i for i, c in enumerate(holder.conditions) if c.id == condition_id), None
+    )
+    if at is not None:
+        holder.conditions[at] = back
 
 
 def _holders(saga: Saga, fight: Fight) -> Iterator[Character | Combatant]:

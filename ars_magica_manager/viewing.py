@@ -519,7 +519,6 @@ PLAYER_BARRED_ACTIONS: frozenset[str] = frozenset(
         "import_data",
         "give",
         "give_silver",
-        "share_spell",
         "update_record",
         "export_saga",
         "export_cult",

@@ -8,14 +8,17 @@ import pytest
 
 from ars_magica_manager import health_edits
 from ars_magica_manager.commands import Act, Finished, drive
+from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.models import (
     FATIGUE_LEVELS,
     Character,
     Creature,
     Familiar,
     FatigueLevel,
+    Saga,
+    VirtueFlawInstance,
 )
-from ars_magica_manager.rules import derived
+from ars_magica_manager.rules import battle_transformation, derived, virtue_states
 
 
 def _records() -> list[Character | Familiar | Creature]:
@@ -64,3 +67,41 @@ def test_setting_the_fatigue_level_leaves_wounds_and_long_term_fatigue() -> None
     drive(step, _never_asked)
     assert (grog.wounds.light, grog.long_term_fatigue) == (2, 1)
     assert grog.diary == []
+
+
+def _raging() -> Character:
+    conall = Character(id="c", name="Conall", type="companion")
+    conall.virtues_flaws = [VirtueFlawInstance(battle_transformation.RIASTRADH)]
+    virtue_states.enter(conall, battle_transformation.RIASTRADH)
+    return conall
+
+
+def test_setting_unconscious_ends_the_riastradh_and_says_so() -> None:
+    conall = _raging()
+    step = health_edits.set_fatigue(conall, "unconscious")
+    assert step is not None
+    done = drive(step, _never_asked)
+    assert done == Finished(["Conall's Ríastradh ends (Unconscious)."])
+    assert conall.conditions == []
+    # Set back by hand, it doesn't come back.
+    again = health_edits.set_fatigue(conall, "dazed")
+    assert again is not None
+    drive(again, _never_asked)
+    assert conall.conditions == []
+
+
+def test_setting_a_level_short_of_unconscious_keeps_the_riastradh() -> None:
+    conall = _raging()
+    step = health_edits.set_fatigue(conall, "dazed")
+    assert step is not None
+    assert drive(step, _never_asked) == Finished(None)
+    assert len(conall.conditions) == 1
+
+
+def test_the_edit_fatigue_form_set_to_unconscious_ends_the_riastradh() -> None:
+    conall = _raging()
+    edit = character_forms.description_edits(Saga("s", "Saga"), conall)["Fatigue"]
+    assert edit.apply({"level": "unconscious"}) == [
+        "Conall's Ríastradh ends (Unconscious)."
+    ]
+    assert conall.conditions == []

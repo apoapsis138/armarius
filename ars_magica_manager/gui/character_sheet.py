@@ -88,7 +88,7 @@ from ..forms import criamon as criamon_forms
 from ..forms import device as device_forms
 from ..forms import go_to as go_to_forms
 from ..forms import menu as menu_forms
-from ..forms import menu_steps, player_handouts
+from ..forms import menu_steps, player_handouts, row_cast
 from ..forms import notes_goals as goal_forms
 from ..forms import power as power_forms
 from ..forms import read_in_full as read_forms
@@ -183,6 +183,7 @@ from .widgets import (
     XP_FROM,
     ClickableCard,
     Codex,
+    FlowBlock,
     Pips,
     Symbol,
     TallRows,
@@ -539,11 +540,20 @@ def device_section(
 
 class _ShownRows(QSortFilterProxyModel):
     """A sorting model that shows only the rows whose first column's
-    UserRole is among those a filter bar lets through (all, until told)."""
+    UserRole is among those a filter bar lets through (all, until told).
+    The `unsorted` column (the row Casts) isn't sorted by: clicking its
+    header keeps the order there was."""
 
-    def __init__(self) -> None:
+    def __init__(self, unsorted: int) -> None:
         super().__init__()
         self._shown: set[int] | None = None
+        self._unsorted = unsorted
+
+    def sort(
+        self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder
+    ) -> None:
+        if column != self._unsorted:
+            super().sort(column, order)
 
     def show_only(self, shown: set[int]) -> None:
         self.beginFilterChange()
@@ -909,7 +919,8 @@ class CharacterSheet(QWidget):
         confidence.addStretch(1)
         row.addLayout(confidence)
         row.addSpacing(10)
-        row.addWidget(Dial(cs.warping_dial(c), "Warping", p["text-warning"], p))
+        warping = Dial(cs.warping_dial(c), "Warping", p["text-warning"], p)
+        row.addWidget(warping)
         row.addWidget(Dial(cs.decrepitude_dial(c), "Decrepitude", p["text-error"], p))
         status = QVBoxLayout()
         status.setSpacing(XS)
@@ -917,19 +928,26 @@ class CharacterSheet(QWidget):
             status.addWidget(pill(STATUS, words, p[TONES[tone]], p))
         status.addStretch(1)
         row.addLayout(status)
+        # The buttons in a block that wraps onto further lines where the
+        # row is short of room, so the portrait over the rail keeps its
+        # width (sheet_header.HeaderGrid); never taller than the dials, so
+        # the header is never taller for it.
+        buttons = FlowBlock(tallest=warping.minimumHeight())
         mode = self.controls.mode(p) if self.controls is not None else None
         if mode is not None:
-            row.addWidget(mode, 0, Qt.AlignmentFlag.AlignTop)
+            buttons.flow.addWidget(mode)
         self.sanctum_button = self._sanctum_button()
         if self.sanctum_button is not None:
-            row.addWidget(self.sanctum_button, 0, Qt.AlignmentFlag.AlignTop)
+            buttons.flow.addWidget(self.sanctum_button)
         self.info_edit = changing_button(
             "Edit",
             p,
             lambda: self.run(cf.character_info_form(self.saga, c)),
         )
         self.info_edit.setToolTip("Edit Character Info")
-        row.addWidget(self.info_edit, 0, Qt.AlignmentFlag.AlignTop)
+        buttons.flow.addWidget(self.info_edit)
+        buttons.flow.addWidget(self._characteristics_edit())
+        row.addWidget(buttons, 0, Qt.AlignmentFlag.AlignTop)
         return box
 
     def _sanctum_button(self) -> QPushButton | None:
@@ -952,10 +970,10 @@ class CharacterSheet(QWidget):
         )
         return button
 
-    def _characteristics_side(self) -> QWidget:
-        """At the end of the name's row: the cards' Characteristics button
-        (their form), only while the character is In Creation (In Play the
-        cards are edited one at a time), and the bookmark."""
+    def _characteristics_edit(self) -> QPushButton:
+        """The cards' Characteristics button (their form), after Edit, only
+        while the character is In Creation (In Play the cards are edited
+        one at a time)."""
         self.characteristics_edit = changing_button(
             "Characteristics",
             self.p,
@@ -964,9 +982,12 @@ class CharacterSheet(QWidget):
         self.characteristics_edit.setToolTip("Edit Characteristics")
         if not self.character.in_creation:
             self.characteristics_edit.hide()
+        return self.characteristics_edit
+
+    def _characteristics_side(self) -> QWidget:
+        """At the end of the name's row: the bookmark."""
         return characteristics_side(
-            self.characteristics_edit,
-            self.controls.bookmark(self.p) if self.controls else None,
+            None, self.controls.bookmark(self.p) if self.controls else None
         )
 
     # Chapters
@@ -1597,24 +1618,40 @@ class CharacterSheet(QWidget):
                 if c.type == "magus"
                 else []
             ),
-            section(
-                f"Known Spells ({len(c.spells_known)})",
-                p,
-                self._spells(spells),
-                buttons=[
-                    *verb_buttons(
-                        self._table()[section_verbs.KNOWN_SPELLS_SECTION],
-                        spells,
-                        self.run,
-                        p,
-                    ),
-                    *(self.placer.buttons("Known Spells") if self.placer else []),
-                ],
-            ),
+            self._known_spells(spells),
             self._raw_vis(),
             *([section("Magic Outside the Lab", p, buttons=others)] if others else []),
         ]
         return scrolling_page(p, *parts)
+
+    def _known_spells(self, spells: Chooser) -> QWidget:
+        """Known Spells: Add, Edit and Delete beside the title, and the cast
+        buttons on a row of their own, opening on the chosen spell."""
+        p, c = self.p, self.character
+        placer = (
+            self.placer.choosing(
+                section_verbs.KNOWN_SPELLS_SECTION,
+                lambda: spells.row(len(c.spells_known)),
+            )
+            if self.placer
+            else None
+        )
+        beside, own = placer.split("Known Spells") if placer else ([], [])
+        return section(
+            f"Known Spells ({len(c.spells_known)})",
+            p,
+            self._spells(spells),
+            buttons=[
+                *verb_buttons(
+                    self._table()[section_verbs.KNOWN_SPELLS_SECTION],
+                    spells,
+                    self.run,
+                    p,
+                ),
+                *beside,
+            ],
+            own_row=own,
+        )
 
     def _research(self) -> QWidget:
         return research_chapter(
@@ -1726,6 +1763,40 @@ class CharacterSheet(QWidget):
 
         return show
 
+    def _row_casts(
+        self,
+        view: QTableView,
+        proxy: QSortFilterProxyModel,
+        rows: Sequence[cs.SpellRow],
+    ) -> None:
+        """A Cast button in each Known Spells row's last cell, casting that
+        row's spell (row_cast): set again for rows the filters bring back,
+        since a filtered-out row's button goes with it."""
+        saga, c, p = self.saga, self.character, self.p
+        named = {row.index: row.name for row in rows}
+
+        def cast(index: int) -> Callable[[], None]:
+            spell_id = c.spells_known[index].spell_id
+            return lambda: self.run(row_cast.row_cast(saga, c, spell_id))
+
+        def place(*_args: object) -> None:
+            last = proxy.columnCount() - 1
+            for r in range(proxy.rowCount()):
+                cell = proxy.index(r, last)
+                if view.indexWidget(cell) is not None:
+                    continue
+                index = proxy.index(r, 0).data(Qt.ItemDataRole.UserRole)
+                button = edit_button("Cast", p, cast(index), "magic")
+                button.setAccessibleName(f"Cast {named[index]}")
+                button.setToolTip(f"Cast {named[index]}")
+                button.setAutoDefault(True)  # Enter presses it, as Space does
+                view.setIndexWidget(cell, button)
+
+        place()
+        proxy.layoutChanged.connect(place)
+        proxy.rowsInserted.connect(place)
+        proxy.modelReset.connect(place)
+
     def _spells(self, chooser: Chooser | None = None) -> QWidget:
         """Known Spells as a table that sorts by any column, under the
         filter bar of the spells catalog's filters (page_lists), which come
@@ -1733,7 +1804,8 @@ class CharacterSheet(QWidget):
         p, saga, c = self.p, self.saga, self.character
         rows = cs.spell_table(saga, c)
         model = _spell_model(rows, p)
-        proxy = _ShownRows()
+        casts = model.columnCount() - 1
+        proxy = _ShownRows(unsorted=casts)
         proxy.setSourceModel(model)
         view = QTableView()
         view.setModel(proxy)
@@ -1750,11 +1822,23 @@ class CharacterSheet(QWidget):
         header = view.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+
+        def keep_sort(section: int, _order: Qt.SortOrder) -> None:
+            # The Casts' header isn't sorted by (_ShownRows): its arrow
+            # goes back to the column the rows are sorted by.
+            if section == casts:
+                header.setSortIndicator(proxy.sortColumn(), proxy.sortOrder())
+
+        header.sortIndicatorChanged.connect(keep_sort)
         _table_style(view, p)
         _fit_height(view, max(len(rows), 1))
         view.selectionModel().currentRowChanged.connect(self._known_spell_shower())
         if chooser is not None:
             choose_rows(view, chooser, lambda row: rows[row].index)
+        if row_cast.casts_from_rows(saga, c):
+            self._row_casts(view, proxy, rows)
+        else:
+            view.setColumnHidden(casts, True)
 
         entries = pls.known_spell_entries(saga, c)
         #: What the table says when the search and filters hide every spell.
@@ -2431,7 +2515,9 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
         "Duration",
         "Target",
         "Mastery",
-        "Shared",
+        # Each row's Cast (CharacterSheet._row_casts); empty for a seat
+        # that may not act for the magus.
+        "",
     ]
     model = QStandardItemModel(0, len(columns))
     model.setHorizontalHeaderLabels(columns)
@@ -2460,16 +2546,6 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
         mastery.setForeground(QBrush(QColor(p["accent"])))
         mastery.setToolTip(f"Mastery {row.mastery}")
         duration = row.duration + (", Ritual" if row.ritual else "")
-        # A spell they invented: a mark once the saga has it.
-        shared = _item(
-            {"Shared": "✓", "Own": "Not yet"}.get(row.invented, ""),
-        )
-        if row.invented == "Shared":
-            shared.setForeground(QBrush(QColor(p["accent"])))
-            shared.setToolTip("Invented and shared with the saga")
-        elif row.invented == "Own":
-            shared.setForeground(QBrush(QColor(p["dim"])))
-            shared.setToolTip("Invented; Edit it to share it with the saga")
         model.appendRow(
             [
                 name,
@@ -2479,7 +2555,7 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
                 _item(duration),
                 _item(row.target),
                 mastery,
-                shared,
+                _item(),
             ]
         )
     return model

@@ -14,6 +14,7 @@ Delete act on the card or row last clicked.
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
@@ -165,12 +166,13 @@ class LaboratoryPage(QWidget):
             "Stores": self._stores,
             "Seasons": self._seasons,
         }
+        # Each chapter is built when first on show (Codex.add).
         for name, concept in CHAPTERS:
-            self.codex.add(name, concept, builders[name]())
+            self.codex.add(name, concept, builders[name])
             if name == "Lab Totals" and research_text.under_way(saga, lab):
-                self.codex.add("Research", "lab_text", self._research())
+                self.codex.add("Research", "lab_text", self._research)
         if controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(palette))
+            self.codex.add("Manage", "manage", partial(controls.chapter, palette))
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:

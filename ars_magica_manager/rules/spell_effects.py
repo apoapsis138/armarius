@@ -10,20 +10,27 @@ which `undo` takes back when the roll is struck from the Chronicle.
 
 Damage is a stress die + X against Soak + the Form Bonus + a stress die
 (DE p. 394), the wound by the target's Size as any blow's; most Perdo
-damage allows no Soak (DE p. 318). A named wound is inflicted outright
-(The Wound that Weeps, DE p. 335).
+damage allows no Soak (DE p. 318), and some leaves out armour (Wizard's
+Icy Grip, DE p. 346; Parching Wind, p. 323). A named wound is inflicted
+outright (The Wound that Weeps, DE p. 335).
+
+A spell cast again on a target refreshes the Condition it left there
+rather than stacking a second (conditions.refresh). The books give no
+general rule on a spell cast twice; this follows the spells that say so
+for themselves.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Container, Mapping, Sequence
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, NotRequired, TypedDict, cast
 
 from ..models import (
     Character,
     Combatant,
     Condition,
+    Modifier,
     SpellEffect,
     Wounds,
     WoundState,
@@ -45,8 +52,13 @@ __all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
 
 SOURCE = (
     "Ars Magica Definitive Edition, Spell Damage, p. 394; Perdo, p. 318; "
-    "The Wound that Weeps, p. 335; Creo Corpus healing, p. 331"
+    "The Wound that Weeps, p. 335; Creo Corpus healing, p. 331; "
+    "Wizard's Icy Grip, p. 346; Parching Wind, p. 323; healing by a wound's "
+    "source, p. 332"
 )
+
+#: The name of the Condition a spell's bonus to Recovery rolls leaves.
+AID_CONDITION = "Magical aid"
 
 #: Rolls a stress die onto a base: (label, base, whose roll) -> the total.
 Roll = Callable[[str, int, str], int]
@@ -69,6 +81,9 @@ class Landing:
     #: What a Condition it leaves starts from (Prototype): the spell's id,
     #: name and Duration, and when it began.
     leaves: Condition = field(default_factory=lambda: Condition(""))
+    #: What armour adds to `soak`, left out against damage armour doesn't
+    #: stop (0 for a typed target, whose armour isn't known).
+    armour: int = 0
 
 
 @dataclass(frozen=True)
@@ -84,6 +99,8 @@ class Harm:
     heal: str = ""
     aid: int = 0
     condition: Condition | None = None
+    #: The wound sources `heal` reaches (models.WOUND_SOURCES; (): any).
+    sources: tuple[str, ...] = ()
 
 
 class WoundBody(TypedDict):
@@ -95,12 +112,48 @@ class WoundBody(TypedDict):
     first_aid: int
 
 
+class ModifierBody(TypedDict):
+    """A Modifier as a kept Condition holds it (models.Modifier)."""
+
+    applies_to: str
+    amount: float | None
+    multiplier: float | None
+    target: str | None
+    activity: str | None
+    when: dict[str, str] | None
+    amount_param: str | None
+    amount_divisor: int
+
+
+class ConditionBody(TypedDict):
+    """A Condition kept as a record (models.Condition): one waiting to
+    land, or one a repeat casting replaced."""
+
+    id: str
+    name: str
+    spell_id: str
+    spell_name: str
+    modifiers: list[ModifierBody]
+    duration: str
+    fight_id: str
+    round: int
+    session_id: str
+    date: str
+    kept_up: NotRequired[bool]
+    seasons_held: NotRequired[int]
+
+
+def record(condition: Condition) -> ConditionBody:
+    """`condition` as a record an entry keeps."""
+    return cast(ConditionBody, asdict(condition))
+
+
 class Applied(TypedDict):
     """What one Harm actually changed, for undoing it: the wound added
     ("" for none) and the Fatigue levels lost; when there were any, the
     wound healed (its level, its state and the Incapacitated crisis count
     before), the Recovery bonus set and the one it replaced, and the
-    Condition's id."""
+    Condition's id and the one of the same spell it replaced."""
 
     wound: str
     fatigue: int
@@ -110,10 +163,40 @@ class Applied(TypedDict):
     aid: NotRequired[int]
     aid_before: NotRequired[int]
     condition: NotRequired[str]
+    #: The Condition the same spell had left, which this one replaced
+    #: (models.Condition as a record), to give back whole (Memento).
+    replaced: NotRequired[ConditionBody]
 
 
 def _a(word: str) -> str:
     return f"{'an' if word[:1].lower() in 'aeiou' else 'a'} {word}"
+
+
+def reach(sources: Sequence[str]) -> str:
+    """The wound sources a heal reaches, as said after it (" from injury
+    or deprivation"; "" for any)."""
+    return f" from {' or '.join(sources)}" if sources else ""
+
+
+def told(harm: Harm, applied: Mapping[str, object]) -> str:
+    """How `harm` reads once `apply` has made it so: as worded, but a heal
+    that found no wound it reaches says it healed nothing."""
+    if harm.heal and "healed" not in applied:
+        return f"has no {harm.heal.title()} Wound or less{reach(harm.sources)} to heal"
+    return harm.text
+
+
+def retold(
+    text: str,
+    name: str,
+    harms: Sequence[Harm],
+    applied: Sequence[Mapping[str, object]],
+) -> str:
+    """`text`, which said each of `harms` after `name` before they landed,
+    with each said as it landed (`told`)."""
+    for harm, done in zip(harms, applied, strict=True):
+        text = text.replace(f"{name} {harm.text}", f"{name} {told(harm, done)}")
+    return text
 
 
 def worded(harm: Harm) -> Harm:
@@ -129,7 +212,9 @@ def worded(harm: Harm) -> Harm:
     elif harm.fatigue:
         text = f"loses {harm.fatigue} Fatigue level{'s' if harm.fatigue > 1 else ''}"
     elif harm.heal:
-        text = f"is healed of {_a(harm.heal.title())} Wound or less"
+        text = (
+            f"is healed of {_a(harm.heal.title())} Wound or less{reach(harm.sources)}"
+        )
     elif harm.aid:
         text = f"gets +{harm.aid} to Recovery rolls"
     elif harm.condition is not None:
@@ -149,11 +234,15 @@ def _damage(effect: SpellEffect, at: Landing) -> Harm | None:
         soak = 0
         at.lines.append("No Soak against it")
     else:
+        base = at.soak
+        if effect.no_armour and at.armour:
+            base -= at.armour
+            at.lines.append(f"Armour doesn't count (Soak {-at.armour:+d})")
         form = effect.form or at.form
         bonus = at.form_bonus(form)
         if bonus:
             at.lines.append(f"{form} Form Bonus +{bonus}")
-        soak = at.roll("Soak", at.soak + bonus, at.target)
+        soak = at.roll("Soak", base + bonus, at.target)
     excess = damage - soak
     at.lines.append(f"Damage {damage} against Soak {soak}: {max(0, excess)} through")
     band = derived.wound_for(excess, at.size)
@@ -168,10 +257,23 @@ def _fatigue(effect: SpellEffect, at: Landing) -> Harm | None:
     return worded(Harm(fatigue=effect.amount))
 
 
+def aid_condition(leaves: Condition, amount: int) -> Condition:
+    """The Condition a spell's bonus to Recovery rolls leaves, holding it
+    for the spell's Duration (DE p. 406), made from `leaves` (Prototype)."""
+    return replace(
+        leaves,
+        name=AID_CONDITION,
+        modifiers=[Modifier(conditions.MAGICAL_AID, amount=amount)],
+        id=new_instance_id(),
+    )
+
+
 def _healing(effect: SpellEffect, at: Landing) -> Harm | None:
     if effect.wound:
-        return worded(Harm(heal=effect.wound))
-    return worded(Harm(aid=effect.amount))
+        return worded(Harm(heal=effect.wound, sources=tuple(effect.sources)))
+    return worded(
+        Harm(aid=effect.amount, condition=aid_condition(at.leaves, effect.amount))
+    )
 
 
 def _condition(effect: SpellEffect, at: Landing) -> Harm | None:
@@ -215,7 +317,7 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
     holder.fatigue_level = FATIGUE_LEVELS[after]
     applied: Applied = {"wound": wound, "fatigue": after - index}
     crisis = holder.wounds.crisis
-    healed = _heal(holder.wounds, harm.heal) if harm.heal else None
+    healed = _heal(holder.wounds, harm.heal, harm.sources) if harm.heal else None
     if healed is not None:
         applied["healed"] = healed.severity
         applied["healed_state"] = {
@@ -225,34 +327,47 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
             "first_aid": healed.first_aid,
         }
         applied["crisis"] = crisis
-    if harm.aid > holder.wounds.aid:
-        # The better magical aid counts, not both (DE p. 406).
+    if harm.aid > holder.wounds.aid and harm.condition is None:
+        # An entry kept before aid became a Condition: the better magical
+        # aid counts, not both (DE p. 406).
         applied["aid_before"] = holder.wounds.aid
         applied["aid"] = holder.wounds.aid = harm.aid
     if harm.condition is not None:
         held = replace(harm.condition, modifiers=list(harm.condition.modifiers))
-        holder.conditions.append(held)
+        old = conditions.refresh(holder, held)
+        if old is not None:
+            applied["replaced"] = record(old)
         applied["condition"] = held.id
     return applied
 
 
-def _heal(wounds: Wounds, worst: str) -> WoundState | None:
+def _heal(wounds: Wounds, worst: str, sources: tuple[str, ...]) -> WoundState | None:
     """Heal one wound of `worst` or, with none, of the worst lesser level
     there is (a spell that heals a Medium Wound heals a Light one, DE p.
-    331); the wound healed, None for none."""
+    331), only from one of `sources` when it names any (a spell for
+    injuries can't heal a disease, DE p. 332); the wound healed, None for
+    none."""
     found = recovery.states(wounds)
+    reached = [s for s in found if not sources or s.source in sources]
     for severity in reversed(HEALABLE[: HEALABLE.index(worst) + 1]):
-        left = without_one(found, severity)
-        if len(left) < len(found):
-            recovery.set_states(wounds, left)
-            return next(s for s in found if not any(s is k for k in left))
+        left = without_one(reached, severity)
+        if len(left) < len(reached):
+            healed = next(s for s in reached if not any(s is k for k in left))
+            recovery.set_states(wounds, [s for s in found if s is not healed])
+            return healed
     return None
 
 
-def undo(applied: Applied, holder: Character | Combatant) -> None:
+def undo(
+    applied: Applied,
+    holder: Character | Combatant,
+    struck: Container[str] = frozenset(),
+) -> None:
     """Take back what `apply` changed: a healed wound comes back as it was,
-    and a Recovery bonus goes back to the one before unless a later spell's
-    has replaced it."""
+    a Recovery bonus goes back to the one before unless a later spell's
+    has replaced it, and a Condition the same spell had left comes back
+    unless its own casting was struck too (`struck`: the ids of the
+    Conditions struck castings left)."""
     if applied["wound"]:
         recovery.heal_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
@@ -272,7 +387,12 @@ def undo(applied: Applied, holder: Character | Combatant) -> None:
     if "aid" in applied and holder.wounds.aid == applied["aid"]:
         holder.wounds.aid = applied.get("aid_before", 0)
     left = applied.get("condition", "")
-    if left:
+    replaced = applied.get("replaced")
+    if replaced is not None and replaced["id"] not in struck:
+        # The Condition it refreshed comes back, if what it left still
+        # holds (Memento).
+        conditions.swap(holder, left, Condition.from_dict(cast(Any, replaced)))
+    elif left:
         conditions.end(holder, left)
 
 

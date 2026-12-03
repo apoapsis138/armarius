@@ -37,7 +37,6 @@ from ... import inhabitants as inh
 from ... import lab_texts as lt
 from ... import mystery_cults as cults_core
 from ... import sessions as ss
-from ... import spells as spl
 from ...actions import (
     RECORD_SECTION,
     SECTION_VERBS,
@@ -1120,15 +1119,6 @@ def acts_on_device(action: str) -> Callable[[ActionFacts, str], bool]:
         return section in DEVICE_SECTIONS and facts.device_action_enabled(action)
 
     return rule
-
-
-def shares_spell(facts: ActionFacts, section: str) -> bool:
-    character = facts.selected_character
-    return (
-        section == "section-known-spells"
-        and character is not None
-        and bool(spl.shareable_spells(character))
-    )
 
 
 def boosts_spell(facts: ActionFacts, section: str) -> bool:

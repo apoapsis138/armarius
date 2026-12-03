@@ -196,7 +196,7 @@ def chip_row(
     line.setSpacing(S)
     heading = text(label, p["label"], serif(HINT, italic=True))
     line.addWidget(heading, 0, Qt.AlignmentFlag.AlignTop)
-    block = _ChipBlock()
+    block = FlowBlock()
     for words, lit, on_click in chips:
         block.flow.addWidget(
             pill(FILTER, words, p["label"], p, on_click=on_click, chosen=lit)
@@ -210,17 +210,35 @@ def chip_row(
     return row
 
 
-class _ChipBlock(QWidget):
-    """A chip_row's chips: asks for them all on one line, and wraps them
-    onto more (its FlowLayout) only where the width given is less."""
+class FlowBlock(QWidget):
+    """Widgets in a block that asks for them all on one line, and wraps
+    them onto more (its FlowLayout) only where the width given is less: a
+    chip_row's chips, a sheet header's buttons. Given `tallest`, it is
+    never so narrow that its lines take more height than that."""
 
-    def __init__(self) -> None:
+    def __init__(self, tallest: int | None = None) -> None:
         super().__init__()
         self.flow = FlowLayout(self, spacing=S, row_spacing=XS)
         self.flow.setContentsMargins(0, 0, 0, 0)
+        self.tallest = tallest
 
     def sizeHint(self) -> QSize:
         return self.flow.one_line()
+
+    def minimumSizeHint(self) -> QSize:
+        least = self.flow.minimumSize()
+        if self.tallest is None:
+            return least
+        # The narrowest width at which they fit `tallest`: a wider block is
+        # never taller, so halve the range between one item and one line.
+        low, high = least.width(), max(least.width(), self.flow.one_line().width())
+        while low < high:
+            middle = (low + high) // 2
+            if self.flow.heightForWidth(middle) <= self.tallest:
+                high = middle
+            else:
+                low = middle + 1
+        return QSize(low, least.height())
 
 
 def relight_chips(row: QWidget, lit: Sequence[bool], p: Palette) -> None:

@@ -27,7 +27,7 @@ from . import chronicle, diaries, mobile_covenants, shapes, viewing
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
-from .models import Character, Covenant, Saga
+from .models import AegisInvitation, Character, Covenant, Saga
 from .rules import ritual_effects, rituals
 
 #: The form whose roll keeps an Aegis (forms.cast_ritual's title).
@@ -54,8 +54,9 @@ GONE_COVENANT = "That Aegis' covenant is no longer in the saga."
 
 
 def body_of(covenant: Covenant, aegis: ritual_effects.Aegis) -> chronicle.AegisBody:
-    """`aegis` on `covenant`, as the Chronicle keeps it."""
-    return {
+    """`aegis` on `covenant`, as the Chronicle keeps it: those invited into
+    it only when there are any."""
+    body: chronicle.AegisBody = {
         "covenant": covenant.id,
         "level": aegis.level,
         "penetration": aegis.penetration,
@@ -63,6 +64,12 @@ def body_of(covenant: Covenant, aegis: ritual_effects.Aegis) -> chronicle.AegisB
         "season": aegis.season,
         "participants": list(aegis.participants),
     }
+    if aegis.invited:
+        body["invited"] = [
+            {"character_id": i.character_id, "giver_id": i.giver_id}
+            for i in aegis.invited
+        ]
+    return body
 
 
 def _aegis(body: chronicle.AegisBody) -> ritual_effects.Aegis:
@@ -72,6 +79,10 @@ def _aegis(body: chronicle.AegisBody) -> ritual_effects.Aegis:
         body["year"],
         body["season"],
         tuple(body["participants"]),
+        tuple(
+            AegisInvitation(i["character_id"], i["giver_id"])
+            for i in body.get("invited", [])
+        ),
     )
 
 

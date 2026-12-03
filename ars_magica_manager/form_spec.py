@@ -87,6 +87,18 @@ class ListEditor:
     entry: Callable[[Any], Any]
     #: The title of the list, where a front-end shows it on its own.
     title: str = ""
+    #: `entry` given the form's other values too, which a front-end calls
+    #: in its place when there is one (who takes part in an Aegis starts on
+    #: the covenant chosen): `entry_given_values(item, values)`.
+    entry_given_values: Callable[[Any, dict[str, Any]], Any] | None = None
+
+
+def list_entry(editor: ListEditor, item: Any, values: dict[str, Any]) -> Any:
+    """The first step of editing `item` in a list field (adding one when
+    None), given the form's `values` when its entry reads them."""
+    if editor.entry_given_values is not None:
+        return editor.entry_given_values(item, values)
+    return editor.entry(item)
 
 
 class FieldError(ValueError):

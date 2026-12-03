@@ -258,6 +258,20 @@ def _cast_ritual(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return cast_ritual.cast_form(saga, magus), values
 
 
+def _row_cast_spell(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    magus = saga.characters[0]
+    form = cast_spell.spell_form(saga, magus, "bolt")
+    assert isinstance(form, Form)
+    return form, {f.key: f.value for f in form.fields() if f.key != "dice"}
+
+
+def _row_cast_ritual(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    magus = saga.characters[0]
+    form = cast_ritual.spell_form(saga, magus, "wall")
+    assert isinstance(form, Form)
+    return form, {f.key: f.value for f in form.fields() if f.key != "dice"}
+
+
 def _impress(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return agent_forms.impress(saga, saga.characters[0], 1), {}
 
@@ -1452,6 +1466,8 @@ def _search_the_library(saga: Saga) -> tuple[Command, dict[str, Any]]:
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
+    "cast a spell from its row": (_magus_saga, _row_cast_spell),
+    "cast a ritual from its row": (_magus_saga, _row_cast_ritual),
     "impress": (_lord_saga, _impress),
     "set a task": (_lord_saga, _set_task),
     "resolve the task": (_lord_saga, _resolve),

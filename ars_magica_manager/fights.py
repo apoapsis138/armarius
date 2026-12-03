@@ -51,6 +51,7 @@ from .models import (
     FightGroup,
     FightSide,
     Saga,
+    SpellEffect,
 )
 from .recorded_dice import RecordingDice
 from .rules import (
@@ -1570,13 +1571,24 @@ def _magic_lines(
             f"Indirect: Magic Resistance doesn't stop it; aimed at {aim:+d} + "
             f"stress die against Defence {_terms(guard)} + stress die (DE p. 223)."
         )
-    damage = values.get("spell_damage")
-    if damage is not None:
-        soak = target.vanguard.figures().soak
-        lines.append(
-            f"Damage +{damage} + stress die against Soak {soak:+d} + stress die."
-        )
+    if blow.damage is not None:
+        lines.append(_damage_line(odds.effects, blow.damage, target))
     return lines
+
+
+def _damage_line(
+    effects: Sequence[SpellEffect], damage: int, target: rules.Unit
+) -> str:
+    """The damage a spell or device will roll, against the Soak its effect
+    allows: none, or without the armour (DE pp. 318, 346)."""
+    [hurt, *_] = rules.blow_effects(effects, damage)
+    if hurt.no_soak:
+        return f"Damage +{damage} + stress die against no Soak."
+    figures = target.vanguard.figures()
+    soak, note = figures.soak, ""
+    if hurt.no_armour and figures.armour:
+        soak, note = soak - figures.armour, " (armour doesn't count)"
+    return f"Damage +{damage} + stress die against Soak {soak:+d}{note} + stress die."
 
 
 def _pierce_text(odds: rules.MagicOdds) -> str:
@@ -1845,7 +1857,12 @@ def _effects_form(
             )
             return notes(NO_EFFECTS, *([escape(turned_down)] if turned_down else []))
         applied = [spell_effects.apply(harm, victim.bearer()) for harm, _ in chosen]
-        text = "; ".join(label for _, label in chosen) + "."
+        text = spell_effects.retold(
+            "; ".join(label for _, label in chosen) + ".",
+            name,
+            [harm for harm, _ in chosen],
+            applied,
+        )
         was_over = bool(fight.over)
         lines = rules.landed(saga, fight, text)
         ends = bool(fight.over) and not was_over

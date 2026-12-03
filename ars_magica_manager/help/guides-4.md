@@ -1740,20 +1740,23 @@ with the covenant's magi taking part.
 1. **Know it at a level.** The Aegis is a General spell. On Aurelia's Known
    Spells, Edit it and set its **Level** to 20. A tablet of the Aegis in
    the covenant's library works too, at the level set on the tablet.
-2. **Open Cast a Ritual.** In Winter, press **Cast a Ritual** on Aurelia's
-   Known Spells, and choose the Aegis.
+2. **Open Cast a Ritual.** In Winter, press **Cast** on the Aegis of the
+   Hearth, at the top of Fengheld's Hermetic Works. It opens Cast a Ritual
+   with the Aegis chosen; choose Aurelia as the caster. **Cast a Ritual**
+   on Aurelia's Known Spells does the same.
 3. **Say where and who.** **Covenant** is Aurelia's, to start. Add the
-   other magi and anyone else in the casting to **Who takes part**. They
-   and Aurelia are its natives, whom it doesn't hinder (DE p. 371).
+   other magi and anyone else in the casting to **Who takes part**: its
+   picker opens on Fengheld's own, and clearing **Covenant** lists anyone.
+   They and Aurelia are its natives, whom it doesn't hinder (DE p. 371).
 4. **Pay and cast.** Check the vis, then **Cast**. On a success, Fengheld's
-   sheet shows the Aegis, its Penetration, **Aegis cast** and **Aegis'
-   natives**, and its Diary has the line.
+   Hermetic Works shows the Aegis, its Penetration, when it was cast, when
+   it lapses and who took part, and its Diary has the line.
 5. **Do it again next Winter.** Advancing into Autumn says the Aegis lapses
    next season, and advancing into Winter ends it. Cast it again in Autumn
    or that Winter: a new casting replaces the last, at a higher level or
    the same (errata p. 32), and its natives with it.
 
-**See also:** [Cast a Ritual](help:cast-ritual), [The top of the sheet](help:section-cov-info)
+**See also:** [Cast a Ritual](help:cast-ritual), [Aegis of the Hearth](help:section-cov-aegis)
 
 # How to find an action
 <!-- help: guide-find-action -->
@@ -1761,7 +1764,7 @@ with the covenant's magi taking part.
 Your knight is riding in a tournament's melee tonight, and you can't see
 where the app keeps it. The sheet's sections keep their own Add, Edit and
 Delete and the Definitive Edition's actions, such as Take Harm on Health,
-Place Aging Points on Aging and Share Spell on Known Spells. What a
+Place Aging Points on Aging and Cast a Spell on Known Spells. What a
 supplement brings is found by what it is.
 
 1. **Done in a story?** Open the [Deeds chapter](help:tab-deeds) and look

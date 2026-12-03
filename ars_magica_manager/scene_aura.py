@@ -98,6 +98,16 @@ def present_ids(session: Session, book: chronicle.HasEntries | None) -> set[str]
     }
 
 
+def present_now(saga: Saga) -> set[str] | None:
+    """Who is present in the Scene playing in the Session under way, by
+    id, as this copy of the saga holds it; None while none plays or where
+    who is present isn't known (present_ids)."""
+    session = chronicle.under_way(saga)
+    if session is None:
+        return None
+    return present_ids(session, held(saga, session))
+
+
 def for_character(
     saga: Saga,
     session: Session,

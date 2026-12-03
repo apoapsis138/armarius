@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import html
 from collections.abc import Callable
+from functools import partial
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPaintEvent, QPixmap
@@ -86,8 +87,11 @@ class WorksheetPage(QWidget):
         outer.addWidget(self.broken)
         self.codex = Codex(palette, page_summary.worksheet(saga, record))
         self.steps = rules.steps_for(record)
+        # Each step is built when first on show (Codex.add).
         for step, status in ws.step_statuses(saga, record):
-            self.codex.add(step.title, step_mark(status, palette), self._step(step))
+            self.codex.add(
+                step.title, step_mark(status, palette), partial(self._step, step)
+            )
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:

@@ -25,12 +25,13 @@ from typing import Any
 from . import covenant_charter as cc
 from . import enchanted_devices as ed
 from . import familiars as fam
+from . import hermetic_works, troupe, viewing
 from . import lab_texts as lt
 from . import saga_overview as ov
-from . import troupe, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
 from .forms import covenant_history
 from .forms import world as world_forms
+from .manors import manors_of
 from .markup import plain, plural
 from .models import FULL, LINE, Character, Covenant, Familiar, Laboratory, Saga
 from .print_layout import (
@@ -215,6 +216,27 @@ def _overview(saga: Saga, covenant: Covenant) -> list[Block]:
         ]
     blocks += _boons_hooks(covenant)
     return [Heading("Overview"), *blocks] if blocks else []
+
+
+def _hermetic_works(saga: Saga, covenant: Covenant, reader: Viewer) -> list[Block]:
+    """Its Aegis of the Hearth and those invited into it, as the Hermetic
+    Works chapter shows them; nothing with no Aegis up."""
+    if not covenant.aegis_of_the_hearth:
+        return []
+    blocks: list[Block] = [
+        Heading(hermetic_works.TITLE),
+        Heading(hermetic_works.AEGIS_TITLE, 2),
+        Facts(fact_pairs(cvs.aegis_facts(saga, covenant), reader)),
+    ]
+    invited = hermetic_works.invited_grid(saga, manors_of(covenant))
+    if invited.rows:
+        columns = tuple(Column(title, 0.5, "l") for title in invited.columns)
+        rows = tuple(tuple(Cell(text) for text in row) for row in invited.rows)
+        blocks += [
+            Heading(hermetic_works.INVITED_TITLE, 2),
+            Table(columns, rows, ()),
+        ]
+    return blocks
 
 
 def _charter(saga: Saga, covenant: Covenant) -> list[Block]:
@@ -465,11 +487,12 @@ def covenant_document(
     options: PrintOptions = DEFAULT_OPTIONS,
     reader: Viewer = viewing.STORYGUIDE_VIEWER,
 ) -> Document:
-    """A covenant's whole printed record: its Overview, Charter, People
-    and Covenfolk, Laboratories a line each, Library, Treasury and
-    Inventory, then its Diary, History and the Secrets the copy may hold.
-    Seasons, Build and Manage are for the screen. A Line or Sketch
-    covenant prints what it is to the saga, its Charter and its Diary."""
+    """A covenant's whole printed record: its Overview, its Aegis (Hermetic
+    Works), Charter, People and Covenfolk, Laboratories a line each,
+    Library, Treasury and Inventory, then its Diary, History and the
+    Secrets the copy may hold. Seasons, Build and Manage are for the
+    screen. A Line or Sketch covenant prints what it is to the saga, its
+    Aegis, its Charter and its Diary."""
     subtitle = plain(cvs.subtitle(saga, covenant))
     aura = cvs.aura(covenant)
     blocks: list[Block] = [
@@ -483,10 +506,12 @@ def covenant_document(
     ]
     if covenant.detail != FULL:
         blocks += _sketch(saga, covenant)
+        blocks += _hermetic_works(saga, covenant, reader)
         blocks += _charter(saga, covenant)
         blocks += _diary(covenant)
     else:
         blocks += _overview(saga, covenant)
+        blocks += _hermetic_works(saga, covenant, reader)
         blocks += _charter(saga, covenant)
         blocks += _people(saga, covenant)
         blocks += _covenfolk(saga, covenant)

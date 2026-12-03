@@ -1008,6 +1008,11 @@ A grand magical undertaking, such as building a covenant inside a volcano,
 pursued by a magus, council or covenant through many seasons of laboratory
 work and stories. (Hermetic Projects pp. 6-7)
 
+**Hermetic Works**:
+A covenant's chapter for the magic worked on the whole covenant: its Aegis
+of the Hearth on top, its Hermetic Projects below.
+_Avoid_: Projects (the chapter's old name)
+
 ### Magic
 
 **Art**:
@@ -1089,6 +1094,23 @@ participants, those a participating magus invites with the ritual's token,
 and enchanted items present or made within it. The natives are set afresh
 at each casting; everyone else is foreign. (DE p. 371)
 _Avoid_: member, resident
+
+**Participating magus**:
+A participant with The Gift opened to the Hermetic Arts, a magus or an
+apprentice. Only a participating magus may invite someone into the Aegis,
+and any of them may revoke an invitation. (DE p. 371)
+
+**Invited native**:
+Someone who didn't take part in casting the Aegis but was given its token
+by a participating magus, and so is a native until it is cast again, ends
+or the invitation is revoked. (DE p. 371)
+_Avoid_: guest
+
+**Token**:
+The small object designated in the Aegis ritual that a participating magus
+gives to make someone an invited native. Revoking needs no token, only the
+name. (DE p. 371)
+_Avoid_: key, pass
 
 **Harvest**:
 Gathering a vis source's yield in its season, once a year: by the

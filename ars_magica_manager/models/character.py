@@ -231,9 +231,6 @@ def _realm_counts(data: object) -> dict[str, int]:
     return found
 
 
-#: Where a wound came from: an injury heals with Chirurgy, the rest with
-#: Medicine (DE p. 405).
-WOUND_SOURCES: tuple[str, ...] = ("injury", "disease", "poison", "deprivation")
 #: A wound's severities, least first; "incapacitating" is the
 #: incapacitated flag's.
 WOUND_SEVERITIES: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating")
@@ -327,8 +324,8 @@ class Wounds:
     #: familiar's wounds leave it 0 (a familiar has base_soak).
     soak: int = 0
     states: list[WoundState] = field(default_factory=list)
-    #: Magical aid to every Recovery roll, typed (a Zenodochium's +9, a
-    #: Purification of the Festering Wound).
+    #: Magical aid to every Recovery roll, typed (a Zenodochium's +9); a
+    #: spell's is a Condition instead, for its Duration.
     aid: int = 0
     #: For an Incapacitating wound, the cumulative -1 of its rolls so far.
     crisis: int = 0
@@ -716,7 +713,9 @@ class Condition:
     the date. A Diameter Condition ends after twenty rounds of its fight;
     the storyguide ends any other. A Virtue's state (the Ríastradh, Dream
     Magic, the Living Ghost) is a Condition too, keeping the Virtue's id:
-    its player leaves it."""
+    its player leaves it. One `kept_up` is recast as often as it ends, so
+    it never ends at a season's end; a Year one counts the season ends it
+    has held through (`seasons_held`)."""
 
     name: str
     spell_id: str = ""
@@ -728,6 +727,8 @@ class Condition:
     round: int = 0
     session_id: str = ""
     date: str = ""
+    kept_up: bool = False
+    seasons_held: int = 0
     id: str = field(default_factory=new_instance_id)
 
     @classmethod

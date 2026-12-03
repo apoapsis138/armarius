@@ -42,9 +42,12 @@ from ..rules import (
     penetration,
     realms,
     spell_effects,
+    virtue_states,
 )
 from ..rules import table_cast as rules
 from .page import Page
+from .settled import settled
+from .spell_start import chosen_known_spell, start_spell
 
 TITLE = cast_posts.SPELL_ROLL
 #: Cast a Spell's own help page.
@@ -119,17 +122,21 @@ def _named(spell: Spell) -> str:
     return f"{escape(spell.name)} ({escape(spl.shorthand(spell))})"
 
 
-def _spell_fields(saga: Saga, who: list[Character]) -> list[DialogField]:
-    """Each caster's spell choice, shown for them."""
+def _spell_fields(
+    saga: Saga, who: list[Character], spell_id: str | None = None
+) -> list[DialogField]:
+    """Each caster's spell choice, shown for them; the first caster's
+    starts on `spell_id` when they know it."""
     found: list[DialogField] = []
     for magus in who:
         known = spells_known(saga, magus)
+        start = start_spell(known, spell_id if magus is who[0] else None)
         found.append(
             DialogField(
                 spell_key(magus),
                 "Spell",
                 "select",
-                known[0][1].id if known else None,
+                start.id if start else None,
                 options=[(_named(s), s.id) for _k, s in known],
                 hint="A Formulaic spell they know. A Ritual is cast with "
                 "Cast a Ritual.",
@@ -149,9 +156,12 @@ def _targets(saga: Saga) -> list[tuple[str, str]]:
     ]
 
 
-def fields(saga: Saga, caster: Character) -> list[DialogField]:
-    """The form, starting on `caster` and their first spell. At a Session
-    only `caster` casts: the roll is theirs in the Chronicle."""
+def fields(
+    saga: Saga, caster: Character, *, spell_id: str | None = None
+) -> list[DialogField]:
+    """The form, starting on `caster` and `spell_id` (their first spell
+    unless they know it as a Formulaic spell). At a Session only `caster`
+    casts: the roll is theirs in the Chronicle."""
     who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
     aura, realm = scene_aura.aura_now(saga, caster)
 
@@ -178,7 +188,7 @@ def fields(saga: Saga, caster: Character) -> list[DialogField]:
             FORMULAIC if spells_known(saga, caster) else SPONTANEOUS,
             options=list(HOW),
         ),
-        *_spell_fields(saga, who),
+        *_spell_fields(saga, who, spell_id),
         DialogField(
             "technique",
             "Technique",
@@ -411,6 +421,7 @@ def cast(
             "a Fatigue level" if done.fatigue == 1 else f"{done.fatigue} Fatigue levels"
         )
         said += f" {magus.name} spends {levels}."
+        said = " ".join([said, *virtue_states.end_at_unconscious(magus)])
     target = saga.character(values.get("target")) if done.harms else None
     if target is None:
         return notes(escape(said), escape(working))
@@ -418,8 +429,9 @@ def cast(
         if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
             told = notes(escape(said), escape(working))
             return Then(cast_posts.effects_form(saga, target, done.harms, told, None))
-        for harm in done.harms:
-            spell_effects.apply(harm, target)
+        applied = [spell_effects.apply(harm, target) for harm in done.harms]
+        said = spell_effects.retold(said, target.name, done.harms, applied)
+        said = " ".join([said, *virtue_states.end_at_unconscious(target)])
         return notes(escape(said), escape(working))
     # A Table roll: the effects are kept on it. A seat's always wait for the
     # storyguide, who checks them.
@@ -428,31 +440,60 @@ def cast(
         if at_table.seat() is not None
         else cast_posts.settle(saga, target, done.harms)
     )
+    held = list(target.conditions)
     if "pending" in kept:
         said += " The storyguide confirms its effects in the Chronicle."
-    return table_rolls.Posted(
-        notes(escape(said), escape(working)),
-        kept,
-        lambda: cast_posts.take_back(saga, kept.get("applied", [])),
+    else:
+        said = spell_effects.retold(
+            said, target.name, done.harms, kept.get("applied", [])
+        )
+        said = " ".join([said, *virtue_states.end_at_unconscious(target)])
+
+    def unless_kept() -> None:
+        """The roll refused: its effects don't land, nor what they ended."""
+        cast_posts.take_back(saga, kept.get("applied", []))
+        target.conditions = held
+
+    return table_rolls.Posted(notes(escape(said), escape(working)), kept, unless_kept)
+
+
+def _form(
+    on: Saga, caster: Character, source: random.Random, spell_id: str | None
+) -> Form:
+    return Form(
+        TITLE,
+        lambda: fields(on, on.character(caster.id) or caster, spell_id=spell_id),
+        lambda values: cast(on, values, source),
+        validate=lambda values: problem(on, values),
+        live=lambda values: live(on, values),
+        save_label="Cast",
+        help_id=HELP_ID,
     )
 
 
-def cast_form(saga: Saga, caster: Character) -> Form:
-    def build(on: Saga, source: random.Random) -> Form:
-        return Form(
-            TITLE,
-            lambda: fields(on, on.character(caster.id) or caster),
-            lambda values: cast(on, values, source),
-            validate=lambda values: problem(on, values),
-            live=lambda values: live(on, values),
-            save_label="Cast",
-            help_id=HELP_ID,
-        )
+def cast_form(saga: Saga, caster: Character, *, spell_id: str | None = None) -> Form:
+    return table_rolls.rolled(
+        saga,
+        lambda on, source: _form(on, caster, source, spell_id),
+        character_id=caster.id,
+        where=caster.name,
+    )
 
-    return table_rolls.rolled(saga, build, character_id=caster.id, where=caster.name)
+
+def spell_form(saga: Saga, caster: Character, spell_id: str) -> Form:
+    """Cast from a Known Spells row: `caster` casts `spell_id`, both
+    settled and not shown, so only what's left to decide shows."""
+    fixed = {"caster": caster.id, "how": FORMULAIC, spell_key(caster): spell_id}
+    return table_rolls.rolled(
+        saga,
+        lambda on, source: settled(_form(on, caster, source, spell_id), fixed),
+        character_id=caster.id,
+        where=caster.name,
+    )
 
 
 def step(page: Page) -> Command:
-    """More's step: the character on show casts."""
+    """More's step: the character on show casts, starting on the spell
+    chosen in their Known Spells."""
     assert page.character is not None
-    return cast_form(page.saga, page.character)
+    return cast_form(page.saga, page.character, spell_id=chosen_known_spell(page))
