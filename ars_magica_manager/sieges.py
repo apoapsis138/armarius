@@ -870,62 +870,46 @@ def next_event(
         return Refuse(
             "Next Siege Event", f"The siege has ended: {escape(siege.ended)}."
         )
-    dice = rng or table_rolls.dice()
 
-    def event(
-        on: Saga, castle: Siege, values: dict[str, Any], source: random.Random
-    ) -> tuple[rules.Played, list[str]]:
-        """The event and the supplies rolls the interval it begins brings."""
-        played = play_event(castle, values, source, on)
-        supplies = [] if castle.ended else rules.pass_interval(castle, source, on)
-        return played, supplies
+    def build(on: Saga, source: random.Random) -> Form:
+        castle = on.sieges[entering.place(saga.sieges, siege)]
 
-    def play(values: dict[str, Any], source: random.Random, entered: bool) -> list[str]:
-        # An event is dated the day it is played (the first when the siege
-        # is invested, LoM p. 112); the interval it begins passes after it.
-        day = siege.days
-        recorded = RecordingDice(source)
-        played, supplies = event(saga, siege, values, recorded)
-        said = entering.marked(recorded.said, entered)
-        siege.events.append(
-            SiegeEvent(
-                day,
-                values.get("event") or rules.WAIT,
-                played.text,
-                [*played.lines, *supplies, *([said] if entered and said else [])],
+        def apply(values: dict[str, Any]) -> list[str]:
+            # An event is dated the day it is played (the first when the
+            # siege is invested, LoM p. 112); the interval it begins passes
+            # after it.
+            day = castle.days
+            recorded = RecordingDice(source)
+            played = play_event(castle, values, recorded, on)
+            supplies = [] if castle.ended else rules.pass_interval(castle, recorded, on)
+            # Entered dice are kept in the siege's record, marked.
+            said = table_rolls.marked(recorded.said)
+            castle.events.append(
+                SiegeEvent(
+                    day,
+                    values.get("event") or rules.WAIT,
+                    played.text,
+                    [
+                        *played.lines,
+                        *supplies,
+                        *([said] if table_rolls.entered_now() and said else []),
+                    ],
+                )
             )
-        )
-        return notes(
-            played.text,
-            *played.lines,
-            *supplies,
-            *record_ending(saga, siege),
-            escape(said) if entered else "",
-        )
+            return notes(
+                played.text, *played.lines, *supplies, *record_ending(on, castle)
+            )
 
-    def apply(values: dict[str, Any]) -> Any:
-        if not entering.chosen(values):
-            return play(values, dice, False)
-        return entering.entered(
-            saga,
-            siege.name,
-            lambda s, r: event(
-                s, s.sieges[entering.place(saga.sieges, siege)], values, r
-            ),
-            lambda source: play(values, source, True),
-        )
-
-    return table_rolls.form(
-        Form(
-            f"Next Siege Event: {escape(siege.name)}",
-            lambda: [*event_fields(siege), *table_rolls.dice_choice(saga)],
+        return Form(
+            f"Next Siege Event: {escape(castle.name)}",
+            lambda: event_fields(castle),
             apply,
-            live=lambda v: event_live(siege, v),
+            live=lambda v: event_live(castle, v),
             save_label="Play",
             help_id="sieges",
-        ),
-        saga,
-    )
+        )
+
+    return table_rolls.rolled(saga, build, rng=rng, where=siege.name)
 
 
 def ended_when(siege: Siege) -> tuple[str, int]:

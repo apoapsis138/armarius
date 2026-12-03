@@ -750,7 +750,8 @@ The line under the form gives the Casting Total before the die, the level,
 the botch dice and the pawns. A Ritual always rolls a stress die, with
 botch dice for its vis and the aura, and none for a mastered Ritual cast
 calmly (DE pp. 213, 216). While the saga allows entered dice, **Dice**
-offers I'll roll it, which asks for each die in turn.
+offers I'll roll it, at a Session too, which asks for the die in boxes
+that grow as you type (see [Who rolls the dice](help:entered-dice)).
 
 **Cast** rolls it and pays for it at once: the vis, the long-term Fatigue
 levels the Ritual table gives, and a wound for any level past

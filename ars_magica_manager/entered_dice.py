@@ -23,21 +23,31 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from . import viewing
+from . import at_table, viewing
 from .commands import Form
 from .form_spec import DialogField
 from .markup import escape
 from .models import Saga
 from .recorded_dice import DrawnDice
+from .rules import dice as dice_rules
 from .rules import options
 
 
 class NeedDie(Exception):
-    """A roll stopped for a die not yet entered: `why` says which."""
+    """A roll stopped for a die not yet entered: `why` says which ("Bero's
+    Defence: stress die"); `label` is the roll ("Bero's Defence", "" when
+    unnamed), `part` the throw's part in its die (rules.dice: "stress die",
+    "a 1: roll again and double"), and `botch_dice` how many botch dice a
+    first 0 on a stress die calls for."""
 
-    def __init__(self, why: str) -> None:
+    def __init__(
+        self, why: str, label: str = "", part: str = "", botch_dice: int = 0
+    ) -> None:
         super().__init__(why)
         self.why = why
+        self.label = label
+        self.part = part or why
+        self.botch_dice = botch_dice
 
 
 class EnteringDice(DrawnDice):
@@ -49,6 +59,7 @@ class EnteringDice(DrawnDice):
         self._given = 0
         self._label = ""
         self._why = "a die"
+        self._botch_dice = 0
 
     def rolling(self, label: str) -> None:
         """The roll the next dice are for (rules.dice.rolling)."""
@@ -58,12 +69,16 @@ class EnteringDice(DrawnDice):
         """The next throw's part in its die (rules.dice)."""
         self._why = why
 
+    def taking_botch_dice(self, count: int) -> None:
+        """The botch dice the next stress die takes (rules.dice)."""
+        self._botch_dice = count
+
     def randrange(self, start: int, stop: int | None = None, step: int = 1) -> int:
         if (start, stop, step) != (10, None, 1):
             return start if stop is not None else 0
         if self._given >= len(self._faces):
             why = f"{self._label}: {self._why}" if self._label else self._why
-            raise NeedDie(why)
+            raise NeedDie(why, self._label, self._why, self._botch_dice)
         face = self._faces[self._given]
         self._given += 1
         return face
@@ -77,8 +92,12 @@ ENTER = "enter"
 
 
 def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
-    """The Dice choice, while the saga allows entered dice (none else)."""
+    """The Dice choice, while the saga allows entered dice (none else),
+    and never at a Remote seat: its dice are the host's until a seat can
+    send faces."""
     if not options.is_on(saga, options.ENTERED_DICE_ALLOWED):
+        return []
+    if at_table.seat() is not None:
         return []
     return [
         DialogField(
@@ -99,13 +118,18 @@ def chosen(values: dict[str, Any]) -> bool:
     return values.get("dice") == ENTER
 
 
+def mark() -> str:
+    """The mark a line with an entered die ends with: who entered it."""
+    viewer = viewing.current()
+    who = viewer.player.name if viewer.player is not None else "the storyguide"
+    return f"(entered by {who})"
+
+
 def marked(said: str, entered: bool) -> str:
     """A dice line, marked with who entered its dice when they were."""
     if not (said and entered):
         return said
-    viewer = viewing.current()
-    who = viewer.player.name if viewer.player is not None else "the storyguide"
-    return f"{said} (entered by {who})"
+    return f"{said} {mark()}"
 
 
 def place(records: Sequence[object], record: object) -> int:
@@ -137,25 +161,113 @@ def entered(
     return play(EnteringDice(faces))
 
 
+def _box(key: str, label: str, hint: str = "", **shown: Any) -> DialogField:
+    """A box for one d10's face as read: a whole number, 0 to 9."""
+    return DialogField(
+        key,
+        escape(label[:1].upper() + label[1:]),
+        "optint",
+        None,
+        required=True,
+        hint=hint,
+        **shown,
+    )
+
+
+def _faces_problem(
+    form_fields: Sequence[DialogField], values: dict[str, Any]
+) -> str | None:
+    for spec in form_fields:
+        face = values.get(spec.key)
+        if isinstance(face, int) and not 0 <= face <= 9:
+            return f"A d10's face is 0 to 9: {spec.label} is {face}."
+    return None
+
+
 def die_prompt(where: str, why: str, then: Callable[[int], Any]) -> Form:
     """Ask for one d10's face, as read (0 to 9), for `why` ("Bero's
-    Defence: stress die"); `then` gets the face."""
+    Defence: stress die"); `then` gets the face. A fight asks die by die."""
+    boxes = [
+        _box(
+            "face",
+            "Face",
+            f"{escape(where)}: the face your d10 shows, 0 to 9 (a 0 is a 0: "
+            "it may call for botch dice).",
+        )
+    ]
     return Form(
         escape(why),
-        lambda: [
-            DialogField(
-                "face",
-                "Face",
-                "select",
-                None,
-                options=[(str(n), str(n)) for n in range(10)],
-                required=True,
-                allow_blank=True,
-                hint=f"{escape(where)}: the face your d10 shows, 0 to 9 "
-                "(a 0 is a 0: it may call for botch dice).",
-            )
-        ],
+        lambda: boxes,
         lambda values: then(int(values["face"])),
+        validate=lambda values: _faces_problem(boxes, values),
+        save_label="Enter",
+        help_id="entered-dice",
+    )
+
+
+#: The most 1s in a row one prompt has boxes for; a longer run is asked
+#: on in the next.
+AGAIN_BOXES = 3
+
+
+def roll_prompt(
+    where: str, need: NeedDie, then: Callable[[tuple[int, ...]], Any]
+) -> Form:
+    """Ask for the whole die `need` stopped the roll for, face by face as
+    read (0 to 9): a box for the throw needed, and, shown as the faces are
+    typed, a box for each throw the rules then call for (DE p. 7): after a
+    stress die's 1, the next throw; after its first 0, the situation's
+    botch dice, as many as `need` says (none: the 0 is just 0). `then`
+    gets the faces in the order thrown."""
+    first = need.part
+    grows = first in (dice_rules.STRESS, dice_rules.AGAIN)
+    botches = need.botch_dice if first == dice_rules.STRESS else 0
+
+    def ones(values: dict[str, Any], upto: int) -> bool:
+        """Whether every face before again box `upto` is a 1."""
+        keys = ["face", *(f"again_{i}" for i in range(1, upto))]
+        return all(values.get(k) == 1 for k in keys)
+
+    boxes = [
+        _box(
+            "face",
+            first,
+            f"{escape(where)}: the face your d10 shows, 0 to 9, as you read it.",
+        )
+    ]
+    if grows:
+        boxes += [
+            _box(
+                f"again_{i}",
+                dice_rules.AGAIN,
+                show_if=lambda values, i=i: ones(values, i),
+            )
+            for i in range(1, AGAIN_BOXES + 1)
+        ]
+    boxes += [
+        _box(
+            f"botch_{i}",
+            dice_rules.botch_why(i, botches),
+            show_if=lambda values: values.get("face") == 0,
+        )
+        for i in range(1, botches + 1)
+    ]
+
+    def faces(values: dict[str, Any]) -> tuple[int, ...]:
+        found = [int(values["face"])]
+        for i in range(1, AGAIN_BOXES + 1):
+            if found[-1] != 1 or f"again_{i}" not in values:
+                break
+            found.append(int(values[f"again_{i}"]))
+        if found[0] == 0:
+            found += [int(values[f"botch_{i}"]) for i in range(1, botches + 1)]
+        return tuple(found)
+
+    return Form(
+        escape(need.label or where),
+        lambda: boxes,
+        lambda values: then(faces(values)),
+        validate=lambda values: _faces_problem(boxes, values),
         save_label="Enter",
         help_id="entered-dice",
     )

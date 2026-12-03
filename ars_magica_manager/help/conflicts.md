@@ -145,8 +145,8 @@ leaves.
 - **Rolling your own dice.** With the saga's **Entered dice allowed** on
   (Saga Settings, Dice and Combat), Next Blow and Next Round ask **Roll for
   me** or **I'll roll it**. I'll roll it asks for each d10 of the blow, or
-  of the whole round, in turn, both sides'. See
-  [Rolling your own dice](help:entered-dice).
+  of the whole round, in turn, both sides': type the face it shows, 0 to
+  9, into the box. See [Who rolls the dice](help:entered-dice).
 - **Restart the Fight** clears the order and the chronicle. Wounds already
   written onto sheets stay.
 
@@ -545,7 +545,7 @@ force, a spell that repairs a wall, the experts' totals, or how it ended.
 Living under siege costs Living Conditions (see **Life inside** under
 [More on a siege](help:siege-more)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Next Siege Event posts the event's dice and the supplies rolls it brings, and offers no Dice choice then. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Next Siege Event posts the event's dice and the supplies rolls it brings. Its Dice choice is still offered then: dice you type go to the Chronicle marked "(entered by" and who typed them (see [Who rolls the dice](help:entered-dice)). See [Table rolls](help:table-rolls).
 
 The siege's page shows the seasons it has run as medallions, drawn in the
 set the saga chooses (the saga's settings, Medallion style). The sets are
@@ -692,11 +692,11 @@ from its start and the days it has run (p. 112).
 men-at-arms on every wall until sunset, so no wall looks undefended
 (p. 116).
 
-## Rolling your own dice
+## Who rolls the dice
 <!-- help: entered-dice -->
 
 With the saga's **Entered dice allowed** on (Saga Settings, Dice and
-Combat), you can roll a roll's dice at the table and enter them. These
+Combat), you can roll a roll's dice on the table and type them in. These
 offer **Roll for me** or **I'll roll it** under **Dice**:
 
 - a fight's **Next Blow** and **Next Round**, every die of the blow or
@@ -704,13 +704,36 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
 - a siege's **Next Siege Event**, the event's dice and any supplies rolls
   it brings
 - an agent's **Impress**, **Set a Task** and **Resolve the Task**
+- **Cast** a spell (Known Spells) and **Cast a Ritual**
 
-I'll roll it asks for each d10 in turn, in a window naming whose roll it
-is and why: "Bero's Defence: stress die", "a 1: roll again and double",
-"a 0: the botch die". Enter the face as it shows, 0 to 9; the rules work
-out the doublings and botches (DE p. 7). Nothing changes until the last
-die is in, so cancelling part way leaves everything as it was. The dice
-line marks those dice entered, and by whom.
+**Typing a roll.** I'll roll it asks for each die the roll needs, in a
+window named for whose roll it is ("Bero's Defence"). Type the face your
+d10 shows, 0 to 9, into the box: a face outside that is refused. The
+boxes grow as you type, as the rules ask for more dice (DE p. 7):
 
-While a Session is Under way, an agent's rolls and a siege's events are
-the host's, as every Table roll is: they offer no Dice choice.
+- On a stress die, a **1** adds a box for the next die ("a 1: roll again
+  and double"), and another 1 there adds one more.
+- A **first 0** adds a box for each of the roll's botch dice ("a 0: botch
+  die 1 of 2"). With no botch dice, the 0 is simply 0 and needs no more.
+- Any other face ends the die.
+
+A roll with more dice (a mine and the castle's defence, say) asks for each
+in turn, and a very long run of 1s carries on in the next window. The app
+works out the doublings and the botches from the faces; you never type a
+total. A fight asks die by die instead, as its blows reveal what they
+need.
+
+**Nothing changes until the last die is in.** The roll is first played on
+a copy of the saga to learn which dice it needs, then played once for
+real with your faces. Cancelling part way leaves the saga, the Chronicle
+and every Diary as they were.
+
+**The mark.** Every line with a die you typed ends "(entered by" and your
+name, or "the storyguide": the dice line under the result, the roll's line
+in the Chronicle, and the Diary.
+
+**At a Session.** I'll roll it is offered while a Session is Under way too:
+the roll goes to the Chronicle with your faces, marked. A **Blind** roll's
+dice are the storyguide's alone to type, so a player is told to choose
+Roll for me or ask the storyguide. At a Remote seat the choice isn't
+offered yet: a seat's rolls are the host's.

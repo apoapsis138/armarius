@@ -38,6 +38,15 @@ class DrawnDice(random.Random):
         return bits
 
 
+def tell(source: random.Random, listener: str, said: object) -> None:
+    """Tell `source` what `rules.dice` told the source over it (the roll,
+    a throw's part, a stress die's botch dice), if it listens, so a source
+    that asks a person for faces knows what to ask through any wrapper."""
+    found = getattr(source, listener, None)
+    if callable(found):
+        found(said)
+
+
 #: A die as a form roll's entry keeps it: a whole die
 #: (`{"stress", "faces", "botch_faces"}`, as `rules.dice.DieResult` has
 #: them) or a face drawn outside the die helpers (`{"face"}`).
@@ -71,6 +80,15 @@ class RecordingDice(DrawnDice):
         face = self._source.randint(a, b)
         self.faces.append(face)
         return face
+
+    def rolling(self, label: str) -> None:
+        tell(self._source, "rolling", label)
+
+    def throwing(self, why: str) -> None:
+        tell(self._source, "throwing", why)
+
+    def taking_botch_dice(self, count: int) -> None:
+        tell(self._source, "taking_botch_dice", count)
 
     def note(self, face: int) -> None:
         """Keep a face drawn from some other source (a watch's)."""

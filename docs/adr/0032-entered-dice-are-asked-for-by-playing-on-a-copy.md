@@ -20,3 +20,10 @@ Each try is played on a copy of the saga (`copy.deepcopy`), never the saga itsel
 - Dice-made helpers (`rules.dice`) tell the source each throw's part ("stress die", "a 1: roll again and double", "a 0: botch die 1 of 2"), and a rule may tell it whose roll comes next (`dice.rolling`), so the prompt can say what to throw.
 - Only d10s are asked for. A draw that is no die anyone throws, such as a tie broken by chance, is settled the same way every time.
 - The same approach can serve the other rolling forms (the rest of "Who rolls the dice") without auditing them first.
+
+## Amendment: one wrapper for the other forms
+
+Every rolling form outside a fight goes through one wrapper, `table_rolls.rolled(saga, build)`. The form gives a build: a function that makes the form against a given saga and source of chance, looking its records up by id or place so the build works as well on a copy. The wrapper adds the Dice choice beside the form's fields, plays the trial on a copy with the faces so far, and asks for each whole die it lacks in one prompt (the face, then a box for each further throw a 1 calls for, then the botch dice a first 0 calls for), rather than die by die as a fight does. The rules tell the source how many botch dice the situation calls for before the stress die is thrown (`taking_botch_dice`), so the prompt can grow its boxes as the faces are typed. A fight keeps its own prompt, die by die, since a blow's dice belong to both sides.
+
+- During a Session the wrapper still offers the choice on the host's computer; the trial writes nothing to the Chronicle, and the real play posts the faces typed, its line ending with who entered them. A Blind roll's dice are the storyguide's to enter. A Remote seat isn't offered the choice: its dice are drawn from the host.
+- A form is now a Decorator chain: the form, wrapped by `table_rolls.form` (the Chronicle), wrapped by `rolled` (the choice), its rules drawing from a recording source over the entering one.

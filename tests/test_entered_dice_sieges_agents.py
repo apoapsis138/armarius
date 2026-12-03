@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ars_magica_manager import entered_dice, sieges, viewing
+from ars_magica_manager import chronicle, entered_dice, sieges, viewing
 from ars_magica_manager.commands import (
     CANCELLED,
     Act,
@@ -50,11 +50,11 @@ class _Table:
 
     def __call__(self, question: Question) -> Any:
         assert isinstance(question, Form)
-        if [f.key for f in question.fields()] == ["face"]:
+        if "face" in {f.key for f in question.fields()}:
             self.asked.append(question.title)
             if len(self.asked) > self.stop_after:
                 return CANCELLED
-            return {"face": str(self.faces.pop(0))}
+            return {"face": self.faces.pop(0)}
         return {**self.values, "dice": ENTER}
 
 
@@ -67,7 +67,7 @@ def test_a_mine_asks_for_its_dice_and_plays_the_faces_entered() -> None:
     saga, castle = _siege()
     table = _Table(5, 2, values={"event": siege_rules.UNDERMINE, "wall": "0"})
     outcome = drive(sieges.next_event(saga, castle), table)
-    assert table.asked == ["Mine Attack: stress die", "Castle Defense: stress die"]
+    assert table.asked == ["Mine Attack", "Castle Defense"]
     # 10 + 5 = 15 against 0 + Defense Bonus 2 + 2 = 4: the Defenses fall a step.
     assert castle.defenses == "Shoddy"
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
@@ -111,7 +111,7 @@ def test_impress_asks_for_its_die_and_impresses_on_the_face_entered() -> None:
     assert isinstance(step, Form)
     table = _Table(4)
     outcome = drive(step, table)
-    assert table.asked == ["Impress Magister Hartwig: stress die"]
+    assert table.asked == ["Impress Magister Hartwig"]
     # 4 + Presence 2 + Leadership 3 = 9 against 6.
     assert lord.agents[1].impressed
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
@@ -137,7 +137,7 @@ def test_set_a_task_asks_for_the_persuasion_die() -> None:
     }
     table = _Table(9, values=values)
     outcome = drive(agent_forms.set_task(saga, lord, 0), table)
-    assert table.asked == ["Lord Robert's persuasion: stress die"]
+    assert table.asked == ["Lord Robert's persuasion"]
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     # 9 + Communication 1 + Leadership 3 + Bond 2 = 15 against 18.
     assert "the die shows 9, + 6 (Leadership) = 15 against 18." in outcome.end[0]
@@ -149,7 +149,7 @@ def test_resolve_the_task_asks_for_the_agents_die() -> None:
     values = {"total": 5, "band": "easy", "ease": 6, "risk": "none"}
     table = _Table(3, values=values)
     outcome = drive(agent_forms.resolve(saga, lord, 0), table)
-    assert table.asked == ["Sir Konrad's task: simple die"]
+    assert table.asked == ["Sir Konrad's task"]
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert "The die shows 3, + 5" in " ".join(outcome.end)
 
@@ -180,20 +180,29 @@ def test_an_entered_dice_line_names_a_bracketed_player_safely() -> None:
     assert castle.events[-1].lines[-1].endswith("(entered by Ann [GM])")
 
 
-def test_impress_refuses_entered_dice_once_a_session_is_under_way() -> None:
+def test_impress_begun_before_a_session_posts_its_entered_die_marked() -> None:
     lord = _lord()
     saga = Saga(id="s", name="S", characters=[lord], rule_options=ALLOWED)
     step = agent_forms.impress(saga, lord, 1)
 
     def ask(question: Question) -> Any:
         assert isinstance(question, Form)
-        if [f.key for f in question.fields()] == ["face"]:
+        if "face" in {f.key for f in question.fields()}:
             # A Session begins in another window while the die is entered.
-            saga.sessions = [Session("evening", under_way=True)]
-            return {"face": "4"}
+            saga.sessions.append(Session("evening"))
+            chronicle.begin(saga, saga.sessions[-1], by=viewing.HOST)
+            return {"face": 4}
         return {"dice": ENTER}
 
     outcome = drive(step, ask)
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
-    assert not lord.agents[1].impressed
-    assert "A Session is under way" in " ".join(outcome.end)
+    assert lord.agents[1].impressed
+    [entry] = [
+        e
+        for e in chronicle.read(saga, saga.sessions[-1]).entries
+        if e.kind == chronicle.FORM_ROLL
+    ]
+    assert entry.body["faces"] == [4]
+    line = chronicle.form_roll_line(entry.body)
+    assert line.endswith("(entered by the storyguide)")
+    assert line.count("(entered by") == 1

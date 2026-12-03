@@ -332,7 +332,7 @@ def test_running_the_stockade_at_the_table_posts_its_supplies_rolls(
     assert told[0].endswith(f"day {siege.days}.")
 
 
-def test_the_next_siege_event_at_the_table_posts_and_hides_entered_dice(
+def test_the_next_siege_event_at_the_table_posts_and_offers_entered_dice(
     host_rolls: Any,
 ) -> None:
     saga, siege = _siege()
@@ -343,9 +343,10 @@ def test_the_next_siege_event_at_the_table_posts_and_hides_entered_dice(
 
     form = sieges.next_event(saga, siege)
     assert isinstance(form, Form)
+    assert "dice" in _keys(form)
     form.apply(_public({"event": siege_rules.WAIT}))
 
-    posted = _posted(book, form, typed="dice")
+    posted = _posted(book, form)
     assert posted.body["character_name"] == ""
     assert posted.body["lines"][0] == "The stockade holds."
     assert siege.events[0].day == 0

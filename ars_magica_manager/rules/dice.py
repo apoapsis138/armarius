@@ -80,13 +80,29 @@ def rolling(rng: random.Random, label: str) -> None:
         listener(label)
 
 
-def _botch_why(index: int, count: int) -> str:
+#: Each throw's part in its die, as a source that asks for faces names it.
+STRESS = "stress die"
+AGAIN = "a 1: roll again and double"
+SIMPLE = "simple die"
+
+
+def botch_why(index: int, count: int) -> str:
+    """Botch die `index` of `count`'s part in a stress die's first 0."""
     return "a 0: the botch die" if count == 1 else f"a 0: botch die {index} of {count}"
+
+
+def _taking(rng: random.Random, botch_dice: int) -> None:
+    """Tell `rng`, if it listens, how many botch dice the stress die about
+    to be thrown takes, so a source that asks for faces knows how many a
+    first 0 calls for before it is thrown."""
+    listener = getattr(rng, "taking_botch_dice", None)
+    if callable(listener):
+        listener(botch_dice)
 
 
 def simple_die(rng: random.Random) -> int:
     """1-10 (a 0 reads as 10)."""
-    face = _d10(rng, "simple die")
+    face = _d10(rng, SIMPLE)
     _tell(rng, DieResult(value=face or 10, faces=(face,), stress=False))
     return face or 10
 
@@ -132,10 +148,11 @@ def stress_die(
     if options.is_on(saga, "simple_dice_only"):
         value = simple_die(rng)
         return DieResult(value=value, faces=(value % 10,), stress=False)
-    first = _d10(rng, "stress die")
+    count = max(botch_dice, 0)
+    _taking(rng, count)
+    first = _d10(rng, STRESS)
     if first == 0:
-        count = max(botch_dice, 0)
-        botch_faces = tuple(_d10(rng, _botch_why(i + 1, count)) for i in range(count))
+        botch_faces = tuple(_d10(rng, botch_why(i + 1, count)) for i in range(count))
         result = DieResult(value=0, faces=(0,), botch_faces=botch_faces)
         _tell(rng, result)
         return result
@@ -143,7 +160,7 @@ def stress_die(
     multiplier = 1
     while faces[-1] == 1:
         multiplier *= 2
-        faces.append(_d10(rng, "a 1: roll again and double"))
+        faces.append(_d10(rng, AGAIN))
     last = faces[-1] if len(faces) == 1 else (faces[-1] or 10)
     result = DieResult(value=last * multiplier, faces=tuple(faces))
     _tell(rng, result)
