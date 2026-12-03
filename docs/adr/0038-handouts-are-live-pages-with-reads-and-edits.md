@@ -27,5 +27,7 @@ Pattern: Protection Proxy, the one rule in front of every reader and writer; the
 - A Handout gains `owner`, `grants` and `about`, each empty by default; no migration, since no saga has used Handouts in play.
 - A storyguide's written Handouts still travel in packs (`packs.handouts_of`), their grants left behind; a Player's Handouts never do, as the Players never do.
 - The storyguide reads every Handout, a Player's included, and the page tells the Player so.
-- Show, Withdraw, record and picture Handouts and a player writing their own change with the stories that build them; until then a Show still leaves its frozen copy.
+- A Show gives Reads on a storyguide's Handout to those it reaches: the written Handout shown, or one it makes of a record or picture (its `source`), which keeps each Show's given Secrets and whom it reached (`shows`); Withdraw takes back the Reads its Show gave. Frozen copies are retired: the files an older Show left are no longer read, and its Chronicle entry reads by title alone.
+- A record Handout's own record is held by its readers' seats even when the troupe doesn't know it, so it can be drawn for them; the record's pages still read it as unknown.
+- Record and picture Handouts never travel in an export or pack.
 - The Remote seats threat model's rows for Handouts, at boundary B3, list the host's refusals.

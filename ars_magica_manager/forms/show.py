@@ -6,21 +6,27 @@ shows, while the Session is Under way.
 
 Where it goes: the Table this copy acts at (host_table.here): the host's
 own Chronicle, or the host through a Remote seat's connection. Either way
-the host makes the one frozen copy.
+the host gives Reads on the Handout shown, or one it makes of the record
+or picture (shows.py); `opened` draws it, live, for whoever opens the
+Show.
 
 Pattern: the core Form (a FieldsDialog builder), its apply a Command for
 the Table to carry out (Remote Proxy), as the Message composer's does."""
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from typing import Any
 
 from .. import (
     at_table,
     chronicle,
+    handout_access,
     handout_layout,
     handouts,
     host_table,
+    picture_files,
     print_handouts,
     record_links,
     references,
@@ -145,7 +151,7 @@ def _secret_fields(saga: Saga, who: str) -> list[DialogField]:
     def ticked(chosen: Any) -> str:
         count = len(chosen or [])
         if not count:
-            return "None: the copy holds only those revealed"
+            return "None: it shows only those revealed"
         return f"{count} ticked" if count > 1 else "1 ticked"
 
     return [
@@ -160,7 +166,8 @@ def _secret_fields(saga: Saga, who: str) -> list[DialogField]:
             display=ticked,
             choose=lambda current, values: secrets_chooser(saga, who, current, values),
             choose_with_values=True,
-            hint="Its Secrets not yet revealed: those you tick go with the copy.",
+            hint="Its Secrets not yet revealed: those you tick are shown with it, "
+            "as they read now, to those it is shown to.",
         ),
         DialogField(
             ALSO_REVEAL,
@@ -202,16 +209,18 @@ def _key_of(preset: Showable | None) -> str:
 
 
 def what_options(saga: Saga) -> list[tuple[str, str]]:
-    """What may be shown: each record by name and kind, then each written
-    Handout, then each picture already in the saga: on the host's
-    computer, those whose file it has; at a Remote seat, which holds no
-    files, each the saga names."""
+    """What may be shown: each record by name and kind, then each of the
+    storyguide's written Handouts, then each picture already in the saga:
+    on the host's computer, those whose file it has; at a Remote seat,
+    which holds no files, each the saga names."""
     records = [
         (f"{r.name} ({_KIND_NAMES[r.kind]})", _record_key(r))
         for r in shows.records(saga)
     ]
     written = [
-        (f"Handout: {h.title or UNTITLED}", _handout_key(h)) for h in saga.handouts
+        (f"Handout: {h.title or UNTITLED}", _handout_key(h))
+        for h in saga.handouts
+        if not (h.owner or h.source)
     ]
     named = (
         record_links.pictures(saga)
@@ -250,7 +259,7 @@ def _chosen(
 
 def _missing_pictures(saga: Saga, handout_id: str) -> str:
     """The warning a Show of written Handout `handout_id` gives when some
-    of its pictures will be blank boxes in every copy (not on this
+    of its pictures will be blank boxes for its readers (not on this
     computer, or too large), naming them; "" when none will. A Remote
     seat holds no picture files, so only the host's computer checks."""
     found = handouts.find(saga, handout_id) if handout_id else None
@@ -267,7 +276,8 @@ def _missing_pictures(saga: Saga, handout_id: str) -> str:
     else:
         which = f"Pictures {', '.join(named)} aren't on this computer or are"
     return (
-        f"Shown, but {which} too large to show: each copy has a blank box in its place."
+        f"Shown, but {which} too large to show: its readers see a blank box in "
+        "its place."
     )
 
 
@@ -320,9 +330,9 @@ def show_form(
                 first,
                 options=[("(choose)", ""), *what_options(saga)],
                 fills=named,
-                hint="A record's copy is as the players read it now, kept as it "
-                "is; a written Handout is copied as it stands, and a picture as "
-                "it is.",
+                hint="Those it is shown to read it as it is whenever they open "
+                "it: a record as they may read it, a written Handout or a "
+                "picture as it is now.",
             ),
             DialogField(
                 "title",
@@ -388,8 +398,8 @@ def show_form(
 
 
 def copy_form(shown: shows.Shown) -> Form:
-    """A Show's copy to read: the record's sheet as it was shown; for a
-    picture, its name (the desktop draws the picture itself); for a
+    """A Show's Handout to read: a record's sheet as its reader may read it
+    now; for a picture, its name (the desktop draws the picture itself); for a
     written Handout, its Reading (laid out only through the tag parser),
     which each front-end draws in place of the fields, its text under its
     Stationery's name (handouts.copy_markup) kept as the field's words."""
@@ -432,8 +442,8 @@ def live_record(saga: Saga, entry: chronicle.Entry, who: str) -> references.Ref 
 def shown_entries(
     saga: Saga, session: Session, who: str, book: chronicle.HasEntries
 ) -> list[chronicle.Entry]:
-    """The Shows of `book` that `who` reads and may open, newest first:
-    those withdrawn only for the Session's storyguide."""
+    """The Shows of `book` that `who` reads and may open (may_open),
+    newest first: those withdrawn only for the Session's storyguide."""
     reader = chronicle.Reader(book, who, session, saga)
     gone = (
         set()
@@ -443,7 +453,7 @@ def shown_entries(
     return [
         e
         for e in reversed(reader.entries())
-        if e.kind == chronicle.SHOW and e.number not in gone
+        if e.kind == chronicle.SHOW and e.number not in gone and may_open(saga, e, who)
     ]
 
 
@@ -457,9 +467,152 @@ def _titled(entry: chronicle.Entry, gone: set[int]) -> str:
     return f"{title} (withdrawn)" if entry.number in gone else title
 
 
-def open_one(table: Table, entry: chronicle.Entry) -> Command:
-    """Open Show `entry`'s copy, at the Table this copy acts at."""
-    found = table.open_show(entry)
+#: What an older Show (one that made a frozen copy) says when opened.
+OLD_SHOW = (
+    "This Show is from before Shows opened live Handouts: only its title is kept."
+)
+#: Why a picture Handout doesn't open: its picture couldn't be fetched.
+NO_PICTURE = "This Handout's picture can't be read."
+#: What a record Handout says once its record is gone from the saga.
+RECORD_GONE = "What this Handout showed is no longer in the saga."
+
+#: Where a Handout's pictures come from: (folder, file name) to its bytes.
+ReadPicture = Callable[[str, str], bytes | None]
+
+
+def _secrets_shown(saga: Saga, handout: Handout, viewer: viewing.Viewer) -> str:
+    """The Secrets each Show of `handout` gave `viewer`, as they read when
+    shown, under the day each was shown; for a storyguide, every Show's,
+    under whom it was shown to."""
+    player = viewer.player.id if viewer.player is not None else ""
+    names = {p.id: p.name for p in saga.players}
+    parts = []
+    for given in handout.shows:
+        if viewer.is_storyguide:
+            whom = ", ".join(names.get(p, "") for p in given.to) or "no one"
+        elif player in given.to:
+            whom = "you"
+        else:
+            continue
+        if not given.secrets:
+            continue
+        parts.append(f"## Shown to {whom} on {chronicle.shown_day(given.time)}")
+        parts += [f"### {s.title}\n\n{s.text}" for s in given.secrets]
+    return "\n\n".join(parts)
+
+
+def handout_shown(
+    saga: Saga, handout: Handout, who: str, read_picture: ReadPicture
+) -> shows.Shown:
+    """Handout `handout` as `who` reads it now: a picture Handout's
+    picture; a record Handout's record as `who` may read it (the table's
+    Player view for a storyguide), though the troupe doesn't know it, with
+    the Secrets shown to them beneath; a written Handout as it stands."""
+    picture = shows.picture_of(handout)
+    if picture is not None:
+        return shows.Shown(
+            handout.title, picture=read_picture(*picture), picture_name=picture[1]
+        )
+    if handout.source:
+        viewer = chronicle.viewer_of(saga, who)
+        record = shows.record_of(saga, handout)
+        if record is None:
+            return shows.Shown(handout.title, RECORD_GONE)
+        # A storyguide reads it as the players may (the table's Player
+        # view), never whole: it is what was shown.
+        drawn = viewing.TABLE_VIEWER if viewer.is_storyguide else viewer
+        try:
+            with shows.known_while(record):
+                text = show_copy.player_copy(saga, record, viewer=drawn)
+        except KeyError, IndexError:
+            return shows.Shown(handout.title, RECORD_GONE)
+        given = _secrets_shown(saga, handout, viewer)
+        return shows.Shown(handout.title, f"{text}\n\n{given}" if given else text)
+    return shows.Shown(
+        handout.title,
+        handout.text,
+        stationery=handout.stationery,
+        pictures=tuple(read_picture(p.folder, p.name) for p in handout.pictures),
+    )
+
+
+def opened(
+    saga: Saga, entry: chronicle.Entry, who: str, read_picture: ReadPicture
+) -> shows.Shown | str:
+    """Show `entry`'s Handout as `who` reads it now, or why it doesn't open:
+    an older Show's frozen copy is no longer read, and a Handout gone, or
+    one `who` no longer reads (a withdrawn Show's), isn't there."""
+    if not shows.is_live(entry):
+        return OLD_SHOW
+    handout = _readable_handout(saga, entry, who)
+    if handout is None:
+        return shows.GONE_NOTE
+    return readable_shown(saga, handout, who, read_picture)
+
+
+def _readable_handout(saga: Saga, entry: chronicle.Entry, who: str) -> Handout | None:
+    """Live Show `entry`'s Handout, when `who` reads it now."""
+    handout = handouts.find(saga, str(entry.body["handout"]))
+    viewer = chronicle.viewer_of(saga, who)
+    if handout is None or not handout_access.may_read(viewer, handout):
+        return None
+    return handout
+
+
+def may_open(saga: Saga, entry: chronicle.Entry, who: str) -> bool:
+    """Whether `who` opens Show `entry`: a live Show whose Handout they
+    read now (not one who joined the table after it, nor after its
+    withdrawal)."""
+    return shows.is_live(entry) and _readable_handout(saga, entry, who) is not None
+
+
+def readable_shown(
+    saga: Saga, handout: Handout, who: str, read_picture: ReadPicture
+) -> shows.Shown | str:
+    """`handout_shown`, or why it can't be read: a picture Handout whose
+    picture couldn't be fetched."""
+    shown = handout_shown(saga, handout, who, read_picture)
+    if shows.picture_of(handout) is not None and shown.picture is None:
+        return NO_PICTURE
+    return shown
+
+
+#: The longest a Handout's pictures may add to opening it at a seat, all of
+#: them together: one asked for after that is drawn as a placeholder (each
+#: ask is itself a few seconds at most, seat_session.PICTURE_WAIT).
+PICTURES_WAIT = 12.0
+
+
+def within(
+    read: ReadPicture, wait: float, *, clock: Callable[[], float] = time.monotonic
+) -> ReadPicture:
+    """`read`, until `wait` seconds have passed since the first picture was
+    asked for; after that every picture is None."""
+    start: list[float] = []
+
+    def bounded(folder: str, name: str) -> bytes | None:
+        if not start:
+            start.append(clock())
+        if clock() - start[0] >= wait:
+            return None
+        return read(folder, name)
+
+    return bounded
+
+
+def picture_reader() -> ReadPicture:
+    """Where this copy fetches a Handout's pictures: from the host at a
+    Remote seat (within PICTURES_WAIT, all told), else from this computer's
+    folders."""
+    seat = at_table.seat()
+    if seat is None:
+        return picture_files.local_picture
+    return within(seat.picture, PICTURES_WAIT)
+
+
+def open_one(saga: Saga, entry: chronicle.Entry, who: str) -> Command:
+    """Open Show `entry`'s Handout, as `who` reads it now."""
+    found = opened(saga, entry, who, picture_reader())
     if isinstance(found, str):
         return Refuse(TITLE, escape(found))
     return copy_form(found)
@@ -482,14 +635,17 @@ def shows_held(
 
 def open_show(saga: Saga, session: Session) -> Command:
     """Open a Show of `session`: choose one of those whoever uses this copy
-    reads, then read its copy (the terminal's way to the Show cards)."""
-    table, found = shows_held(saga, session, chronicle.here())
+    reads, then read its Handout."""
+    who = chronicle.here()
+    table, found = shows_held(saga, session, who)
     book = table.held()
     gone = shows.withdrawn(book) if book is not None else set()
     return Choose(
         "Open a Show",
         lambda: [Choice(escape(_titled(e, gone)), e.number) for e in found],
-        lambda number: open_one(table, next(e for e in found if e.number == number)),
+        lambda number: open_one(
+            saga, next(e for e in found if e.number == number), who
+        ),
         empty=STILL_OUT_NONE,
         kind=PickerKind.RECORD,
         picker="open_show",
@@ -508,8 +664,8 @@ def withdraw_one(table: Table, entry: chronicle.Entry) -> Confirm:
         return notes(refused) if refused else []
 
     return Confirm(
-        f"Withdraw {title}? Its card says it was withdrawn, and no player can "
-        "open its copy again; a copy open now closes.",
+        f"Withdraw {title}? Its card says it was withdrawn, and those it gave "
+        "Reads lose them, unless another Show still reaches them.",
         apply,
         yes_label="Withdraw",
         title=WITHDRAW_TITLE,
@@ -586,7 +742,7 @@ def show_here(
     if problem:
         return Refuse(TITLE, problem)
     who = chronicle.here()
-    table = host_table.here(saga, session, who, show_copy.player_copy)
+    table = host_table.here(saga, session, who)
     return show_form(saga, session, who, table, preset, to or default_to(saga, session))
 
 
@@ -604,6 +760,8 @@ def why_not_handout(saga: Saga, row: int | None) -> str | None:
     listed = handouts.shown(saga)
     if row is None or not 0 <= row < len(listed):
         return "Choose a Handout first."
+    if listed[row].owner or listed[row].source:
+        return "Only the storyguide's own written Handouts are shown this way."
     session = chronicle.under_way(saga)
     if session is None:
         return "No Session is under way."

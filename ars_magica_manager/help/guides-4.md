@@ -1850,7 +1850,7 @@ find it.
    A secret written as one long piece? **Split by Paragraph** first.
 6. **At the table, show and reveal at once.** While a Session is under
    way, [Show](help:chronicle-shows) the grove, tick the secrets they
-   found, and tick **Also reveal**: the players get the copy, and the
+   found, and tick **Also reveal**: the players get its Handout, and the
    grove and those secrets are revealed as in steps 3 and 5.
 
 **See also:** [Player view](help:player-view), [How to host a saga](help:guide-hosting)
@@ -1980,8 +1980,8 @@ Friday's game has started round your desk, and Ana's magus Aelfric is climbing a
    For a number the rules don't give, such as which of the abbey's hundred cells the thief hid in, type `/roll d% blind for the cell` in the Chronicle line. Other dice work too: `/roll 3d6+2`.
 8. **Roll from a form.** Aelfric's nerve is tested: on his sheet, click **Roll** on Personality Traits. Choose Brave, Ease Factor 9, and leave **Who sees the roll** at Blind. The die field is gone: click **Roll**, and the host rolls. The form says whether his nerve holds, as ever, and the Chronicle shows the same words with the face drawn. See [Table rolls](help:table-rolls).
 9. **Whisper.** In the Chronicle line at the foot of the pane, type `/w Ben: The abbot's ring is missing from` and choose **Link a record…** on the die's **▾**: choose St Gall, and its name goes into the line. Above the line it reads "To: A Whisper to Ben, which the storyguide also sees": press Enter. Only Ben and you see it, and St Gall is a link for Ben if they may open it. Plain words with no `/w` go to the whole Table. See [The Chronicle line and its commands](help:chronicle-commands).
-10. **Show the map.** Click **Show** in **Now playing**, at the top of the Chronicle pane. Choose the Atlas's map of the valley under **Show**, and leave **To** empty for the Table. Each player gets a Show card; **Open** shows the map as it was when you showed it. See [Show](help:chronicle-shows).
-11. **Prepare a letter, then show it.** Before Friday, under **Handouts** on the saga page's **Chronicle** chapter, click **Add a Handout**: title it "The abbot's letter", choose a sealed letter, and write `[heading] To the magi of the valley` above its words. When the players find it, choose it on Handouts and click **Show**. Each player gets a Show card and keeps the letter in their Handouts as it stood then, even if you fix a typo later. See [Writing a Handout](help:handouts-written).
+10. **Show the map.** Click **Show** in **Now playing**, at the top of the Chronicle pane. Choose the Atlas's map of the valley under **Show**, and leave **To** empty for the Table. Each player gets a Show card; **Open** shows the map, and it stays in their Handouts. See [Show](help:chronicle-shows).
+11. **Prepare a letter, then show it.** Before Friday, under **Handouts** on the saga page's **Chronicle** chapter, click **Add a Handout**: title it "The abbot's letter", choose a sealed letter, and write `[heading] To the magi of the valley` above its words. When the players find it, choose it on Handouts and click **Show**. Each player gets a Show card and keeps the letter in their Handouts, read as it stands, so a typo you fix later is fixed for them too. See [Writing a Handout](help:handouts-written).
 12. **Strike a mistake.** Click **Strike** beside the dice of a roll made for the wrong character. Say why: the roll stays in the Chronicle, struck through and marked Struck, with your reason.
 13. **End the Session** with **End Session** in **Now playing**. It's marked Played, its Chronicle is kept to read from the row, and the Confidence spent comes off each sheet. Then, under **After the Session**, it offers Close the Chapter for each chapter played tonight and Confidence for the Evening for each character cast, one at a time: take each or **Skip** it.
 

@@ -1,7 +1,7 @@
 """What can be done at the table, as one interface: while a Session is
 under way, roll (and roll other dice), spend Confidence, answer a Roll
-request, send a Message, open a form's roll, Show something and open a
-Show's copy, set and end a Scene, and take a fight's turn; and at any
+request, send a Message, open a form's roll, Show something (and fetch a
+Handout's pictures), set and end a Scene, and take a fight's turn; and at any
 time, read a played Session's Chronicle. The host's own window does each
 in its Chronicle
 (host_table.HostTable); a Remote seat asks its host (seat_session's
@@ -21,7 +21,7 @@ import random
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from . import chronicle, handout_arrangement, handout_list, references, shows
+from . import chronicle, handout_arrangement, references
 from .models import Session
 
 if TYPE_CHECKING:
@@ -85,23 +85,13 @@ class Table(Protocol):
 
     def show(self, call: chronicle.ShowCall) -> str | None: ...
 
-    def open_show(self, entry: chronicle.Entry) -> shows.Shown | str:
-        """The copy Show `entry` names, as this person may open it, or why
-        it can't be opened."""
-        ...
-
     def withdraw(self, number: int) -> str | None:
         """Withdraw Show `number` (the Session's storyguide's alone)."""
         ...
 
-    def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
-        """Player `player_id`'s Handouts, as this person may read them (their
-        own; any Player's for a storyguide), or why not."""
-        ...
-
-    def search_handouts(self, player_id: str, words: str) -> set[str] | str:
-        """The keys of Player `player_id`'s Handouts whose copies hold
-        `words`, searched where the copies are kept, or why not."""
+    def picture(self, folder: str, name: str) -> bytes | None:
+        """A picture the saga names, for a Handout drawn here: from this
+        computer's folders, or asked of the host (None: it isn't there)."""
         ...
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
@@ -112,11 +102,6 @@ class Table(Protocol):
     def arrange(self, player_id: str, call: handout_arrangement.Arrange) -> str | None:
         """Carry out `call` on Player `player_id`'s arrangement (theirs
         alone): None once it is kept, else why not."""
-        ...
-
-    def open_handout(self, copy: handout_list.Copy) -> shows.Shown | str:
-        """A Handout's copy, from any Session, as this person may open it
-        (a Show they saw, not withdrawn), or why not."""
         ...
 
     def set_scene(self, call: chronicle.SceneCall) -> str | None: ...

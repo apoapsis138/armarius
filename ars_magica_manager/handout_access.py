@@ -13,6 +13,7 @@ and writer goes through."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, cast
 
 from . import handouts, shapes, viewing
@@ -107,6 +108,13 @@ def why_not_change(
     return None
 
 
+def shared_since(grants: dict[str, str], was: dict[str, str]) -> set[str]:
+    """The Players whose grant a Share changed from `was` to `grants`: given
+    Reads or Edits anew, or the other one. Their grant is then the Share's,
+    not a Show's (shows.take_back leaves it)."""
+    return {p for p, grant in grants.items() if was.get(p) != grant}
+
+
 def handout_from(data: object) -> Handout | None:
     """A Handout from plain data another computer sent, its shape checked
     before it is built (shapes.check_raw); None for data that isn't one."""
@@ -115,6 +123,18 @@ def handout_from(data: object) -> Handout | None:
     except ValueError:
         return None
     return Handout.from_dict(cast(dict[str, Any], data))
+
+
+def exported(handouts: list[Handout]) -> list[Handout]:
+    """What an export or pack carries of `handouts`: the storyguide's own
+    written ones, each a copy with no grants or Shows, since it carries no
+    Player; none made by a Show of a record or picture, which lives only
+    in its saga (ADR 0038)."""
+    return [
+        replace(h, grants={}, shows=[])
+        for h in handouts
+        if not h.owner and not h.source
+    ]
 
 
 def readable(viewer: viewing.Viewer, saga: Saga) -> list[Handout]:
@@ -148,7 +168,8 @@ def why_not_handout(
     saga: Saga, handout: Handout, *, owner: str, kept: Handout | None = None
 ) -> str | None:
     """Why `handout`, as another computer sent it, can't be kept, or None:
-    it must be `owner`'s, its grants each Reads or Edits for another Player
+    it must be `owner`'s, made of what it was and with the Shows it had
+    (shows.py writes those), its grants each Reads or Edits for another Player
     of the saga, its Stationery one of the app's, its text as any Handout's
     (handouts.why_not), its pictures ones the saga already has, and what it
     is about one of the saga's characters. What it `kept` from the saga's
@@ -156,6 +177,12 @@ def why_not_handout(
     since gone."""
     if handout.owner != owner:
         return "A Handout's owner can't be changed."
+    # What it was made of and the Shows that gave Reads on it are the
+    # host's alone to write (shows.py).
+    if handout.source != (kept.source if kept is not None else ""):
+        return "What a Handout was shown of can't be changed."
+    if handout.shows != (kept.shows if kept is not None else []):
+        return "A Handout's Shows are made at the table."
     players = {p.id for p in saga.players}
     held = kept.grants if kept is not None else {}
     for player_id, grant in handout.grants.items():

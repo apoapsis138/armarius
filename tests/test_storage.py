@@ -741,13 +741,22 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
         )
     )
     saga.scenes.append(models.Scene("sc1", title="The ford"))
-    # A written Handout with a picture.
+    # A written Handout with a picture, Shown with a Secret.
     saga.handouts.append(
         models.Handout(
             "h1",
             title="A letter",
             pictures=[models.HandoutPicture("handouts", "seal.png")],
             found_by_id=magus.id,
+            shows=[
+                models.HandoutShow(
+                    "show1",
+                    "2026-01-01T00:00:00+00:00",
+                    to=["p1"],
+                    granted=["p1"],
+                    secrets=[models.GivenSecret("Kept", "The seal is forged.")],
+                )
+            ],
         )
     )
     # An ask for a teacher's season.

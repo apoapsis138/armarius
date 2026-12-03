@@ -1,27 +1,19 @@
-"""Shows from and to Remote seats (protocol 4; shows.py).
+"""Shows from Remote seats (protocol 4; shows.py).
 
 A storyguide's seat Shows with `show`: what to show (a record by kind and
 id, a picture already in the saga by folder and name, or a written
-Handout by its id), its title, the
-Players shown (none: the Table), an open story and the record's Secrets
-ticked to go with it, by their place. The host makes the one
-copy itself, through the Player view, and writes the entry as that seat's
-Player; the who-may rule is the host's (table_rules.why_not_lead).
+Handout by its id), its title, the Players shown (none: the Table), an
+open story and the record's Secrets ticked to go with it, by their place.
+The host gives Reads on the Handout shown, or one it makes of the record
+or picture, saves the saga and writes the entry as that seat's Player;
+the who-may rule is the host's (table_rules.why_not_lead).
 
-Any seat opens a Show's copy with `show_copy`, by the Show's id: the host
-sends it only while the seat's Player sees the Show's entry, and refuses
-any other id as if there were none. A shown picture comes by the picture
-request (records.py), in the Show folder, on the same terms.
-
-A Player's Handouts, and their arrangement, travel by handing.py's
-messages; a Handout's copy comes by `show_copy`, as a Show's does.
+A seat opens a Show's Handout from its own copy of the saga, which holds
+it once its Player is given Reads (seat_view); a picture comes by the
+picture request (records.py), for a seat that may read a Handout of it.
 
 A storyguide's seat withdraws a Show with `withdraw_show`, by its entry's
-number; from then on no seat but the Session's storyguide's is sent its
-copy or picture (shows.seen).
-
-This module sits a layer above the rest of the listener's messages: the
-copy is the record's printed sheet (show_copy.py)."""
+number: the host takes back the Reads it gave (shows.take_back)."""
 
 from __future__ import annotations
 
@@ -29,26 +21,16 @@ import re
 import time
 from collections.abc import Callable
 
-from .. import (
-    chronicle,
-    models,
-    references,
-    show_copy,
-    shows,
-    storage,
-)
+from .. import chronicle, models, players, references, shows, storage
 from ..models import Saga
 from .events import table_verb
 from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
-from .records import PICTURE_NAME_MAX, in_parts
+from .protocol import Body, Field, MessageSpec
+from .records import PICTURE_NAME_MAX
 
 #: Shows one seat may make in a minute.
 SHOWS_PER_MINUTE = 30
-#: Show copies one seat may open in a minute: each reads the Chronicles
-#: until it finds the Show.
-OPENS_PER_MINUTE = 30
-#: The longest Show id a seat may ask for.
+#: The longest record, story or Handout id a seat may send.
 SHOW_ID_MAX = 64
 
 
@@ -85,6 +67,15 @@ def call_of(body: Body) -> chronicle.ShowCall:
     )
 
 
+def _saver(saga: Saga, by: str) -> Callable[[Saga], object]:
+    """Save the saga as seat Player `by` saves it."""
+    player = players.player_by_id(saga, by)
+    if player is None:
+        raise ValueError("The Player is gone.")
+    name = player.name
+    return lambda kept: storage.save_saga(kept, storage.Saver(name))
+
+
 def _show(
     book: chronicle.Chronicle,
     saga: Saga,
@@ -93,7 +84,7 @@ def _show(
     body: Body,
 ) -> chronicle.Entry:
     return shows.show(
-        book, saga, under_way, call_of(body), by=by, copier=show_copy.player_copy
+        book, saga, under_way, call_of(body), by=by, save=_saver(saga, by)
     )
 
 
@@ -107,13 +98,13 @@ def _withdraw(
     number = body["number"]
     if isinstance(number, bool) or not isinstance(number, int):
         raise ValueError("There is no such Show.")
-    return shows.withdraw(book, saga, under_way, number, by=by)
+    return shows.withdraw(book, saga, under_way, number, by=by, save=_saver(saga, by))
 
 
 def show_specs(
     saga_id: str, clock: Callable[[], float] = time.monotonic
 ) -> list[MessageSpec]:
-    """`show`, `show_copy` and `withdraw_show`, for a signed-in seat."""
+    """`show` and `withdraw_show`, for a signed-in seat."""
     show = table_verb(
         saga_id,
         RateLimiter(SHOWS_PER_MINUTE, 60.0, clock),
@@ -134,23 +125,6 @@ def show_specs(
         act=_withdraw,
     )
 
-    opens = RateLimiter(OPENS_PER_MINUTE, 60.0, clock)
-
-    def copy(session: Session, body: Body) -> Reply:
-        show_id = str(body["show"])
-        if not opens.allow(session.device_id or session.player_id):
-            return Reply(
-                "show_refused", {"why": "Too many Shows opened: wait a minute."}
-            )
-        try:
-            saga = storage.load_saga(saga_id)
-            if shows.seen(saga, show_id, session.player_id) is None:
-                raise Refused
-            blob = shows.copy_text(saga_id, show_id)
-        except OSError, ValueError:
-            raise Refused from None
-        return in_parts("show_copy", blob, {"show": show_id})
-
     return [
         MessageSpec(
             "show",
@@ -164,15 +138,13 @@ def show_specs(
                 "story_id": Field(str, max_length=SHOW_ID_MAX, required=False),
                 # The Secrets ticked, one a line: "place:mark".
                 "secrets": Field(str, max_length=2_000, required=False),
-                # Whether the Show also reveals the record (its copy is
-                # made as the players will know it).
+                # Whether the Show also reveals the record.
                 "reveal": Field(bool, required=False),
-                # A written Handout, by its id (shows.py copies it).
+                # A written Handout, by its id.
                 "handout": Field(str, max_length=SHOW_ID_MAX, required=False),
             },
             show,
         ),
-        MessageSpec("show_copy", {"show": Field(str, max_length=SHOW_ID_MAX)}, copy),
         MessageSpec(
             "withdraw_show",
             {"number": Field(int, low=1, high=2**31 - 1)},

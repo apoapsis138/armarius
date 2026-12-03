@@ -74,7 +74,8 @@ MAPS = "maps"
 HANDOUTS = "handouts"
 #: Each Session's Chronicle, by saga (chronicle.py).
 CHRONICLES = "chronicles"
-#: Each Show's frozen copy, by saga (shows.py).
+#: Each Player's arrangement of their Handouts, by saga
+#: (handout_arrangement.py); older Shows' frozen copies, no longer read.
 SHOWS = "shows"
 SETTINGS = "app_settings.json"
 
@@ -267,7 +268,7 @@ def move_legacy_data(old: Path = DATA_DIR, new: Path | None = None) -> list[str]
 
 def move_user_data(old: Path, new: Path) -> list[str]:
     """Move the user data from the folder `old` to `new`: each saga file,
-    backup, export, portrait, map picture, Chronicle, Show's copy, the
+    backup, export, portrait, map picture, Chronicle, Handout arrangement, the
     settings file and the host key not already at
     `new` is moved; one already there is left where it was, never
     overwritten. Hidden files (a saga's presence marks) stay. Returns a

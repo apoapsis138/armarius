@@ -14,7 +14,13 @@ from pathlib import Path
 import pytest
 from admin_support import FakeConsole, ok, refused
 
-from ars_magica_manager import chronicle, host_backup, shows, storage, viewing
+from ars_magica_manager import (
+    chronicle,
+    handout_arrangement,
+    host_backup,
+    storage,
+    viewing,
+)
 from ars_magica_manager import players as pl
 from ars_magica_manager.models import Saga, Session
 from ars_magica_manager.remote.devices import devices_path
@@ -57,17 +63,35 @@ def test_a_backup_holds_the_sagas_chronicles(saga: Saga, folder: Path) -> None:
     assert json.loads(kept.splitlines()[0])["kind"] == "begin"
 
 
-def test_a_backup_holds_the_sagas_show_copies(saga: Saga, folder: Path) -> None:
-    """ADR 0020: a saga's backup includes its Shows' copies."""
-    kept = shows.folder_of(saga.id)
-    kept.mkdir(parents=True)
-    (kept / "abc.json").write_text('{"title": "A letter"}', encoding="utf-8")
+def test_a_backup_holds_the_players_arrangements(saga: Saga, folder: Path) -> None:
+    """A saga's backup includes each Player's arrangement of their
+    Handouts, kept beside it."""
+    kept = handout_arrangement.path_of(saga.id, "ana")
+    kept.parent.mkdir(parents=True)
+    kept.write_text('{"folders": ["Letters"], "places": []}', encoding="utf-8")
 
     made = host_backup.take(saga.id, saga.name, folder)
 
     with zipfile.ZipFile(made.path) as archive:
-        copy = json.loads(archive.read("shows/dammerstein/abc.json"))
-    assert copy["title"] == "A letter"
+        copy = json.loads(archive.read("shows/dammerstein/handouts-ana.json"))
+    assert copy["folders"] == ["Letters"]
+
+
+def test_a_backup_leaves_out_the_copies_older_shows_made(
+    saga: Saga, folder: Path
+) -> None:
+    """Shows once kept a frozen copy beside the arrangements; nothing
+    reads those now, so a backup doesn't carry them."""
+    shows_folder = handout_arrangement.folder_of(saga.id)
+    shows_folder.mkdir(parents=True)
+    (shows_folder / "show-3.json").write_text("{}", encoding="utf-8")
+    (shows_folder / "handouts-ana.json").write_text("{}", encoding="utf-8")
+
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    with zipfile.ZipFile(made.path) as archive:
+        names = [n for n in archive.namelist() if n.startswith("shows/")]
+    assert names == ["shows/dammerstein/handouts-ana.json"]
 
 
 def test_a_backup_holds_the_saga_and_its_seat_files(saga: Saga, folder: Path) -> None:

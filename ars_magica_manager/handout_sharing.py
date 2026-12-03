@@ -34,6 +34,9 @@ def share(
         raise ShareRefused(why)
     before = replace(handout, grants=dict(handout.grants))
     handout.grants = dict(grants)
+    claimed = handout_access.shared_since(handout.grants, before.grants)
+    for shown in handout.shows:
+        shown.granted = [p for p in shown.granted if p not in claimed]
     if viewer.hosts:
         by = viewer.player.id if viewer.player is not None else viewing.HOST
         told(saga, before, handout, by=by)

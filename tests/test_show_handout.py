@@ -1,15 +1,14 @@
-"""Showing a written Handout (shows.py, forms/show.py): each Show freezes
-a copy of its title, Stationery, text and pictures; editing the Handout
-later changes no copy; a reader draws the copy only through the tag
-parser; it is a "written" Handout in each Player's list, never opened as
-a live record."""
+"""Showing a written Handout (shows.py, forms/show.py): the Show gives
+Reads on the Handout itself, which its readers read as it is now
+(ADR 0038), drawn only through the tag parser; it is a "written" Handout
+in each Player's list, never opened as a live record."""
 
 from __future__ import annotations
 
 from typing import cast
 
 import pytest
-from test_shows import PICTURE, _begun, _show
+from test_shows import PICTURE, _begun, _read, _show
 
 from ars_magica_manager import (
     chronicle,
@@ -23,7 +22,7 @@ from ars_magica_manager import (
 from ars_magica_manager.actions import ActionFacts
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.form_spec import DialogField
-from ars_magica_manager.forms import more, player_handouts
+from ars_magica_manager.forms import more
 from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.forms.more import rules as more_rules
 from ars_magica_manager.models import (
@@ -68,37 +67,40 @@ def _shown_letter(
     return saga, session, book, letter, entry
 
 
-# -- the frozen copy --
+# -- read live --
 
 
-def test_a_shown_handouts_copy_is_frozen_when_it_is_shown() -> None:
+def test_a_shown_handout_reads_as_it_is_now() -> None:
     saga, _session, _book, letter, entry = _shown_letter()
-    letter.text, letter.stationery, letter.title = "Changed", VELLUM, "New title"
-    (paths.data_dir() / paths.MAPS / "rhine.png").write_bytes(b"changed since")
+    letter.text, letter.stationery = "Changed", VELLUM
 
-    copy = shows.opened(saga.id, entry)
+    shown = _read(saga, entry, "ana")
 
-    assert copy.written and copy.stationery == PROCLAMATION
-    assert copy.text == LETTER
-    assert copy.pictures == (PICTURE, None)
+    assert shown.written and shown.stationery == VELLUM
+    assert shown.text == "Changed"
+    assert shown.title == "The Count's Letter"  # the Handout's own title
 
 
-def test_its_entry_names_the_handout_and_its_pictures_named_for_the_show() -> None:
+def test_its_pictures_are_fetched_as_its_reader_opens_it() -> None:
+    saga, _session, _book, _letter, entry = _shown_letter()
+    asked: list[tuple[str, str]] = []
+
+    def fetch(folder: str, name: str) -> bytes | None:
+        asked.append((folder, name))
+        return PICTURE if name == "rhine.png" else None
+
+    shown = show_forms.opened(saga, entry, "ana", fetch)
+
+    assert isinstance(shown, shows.Shown)
+    assert shown.pictures == (PICTURE, None)
+    assert asked == [(paths.MAPS, "rhine.png"), (paths.HANDOUTS, "gone.png")]
+
+
+def test_its_entry_names_the_handout_and_no_record() -> None:
     _saga, _session, _book, _letter, entry = _shown_letter()
-    show_id = str(entry.body["show"])
 
     assert entry.body["handout"] == "letter"
-    assert entry.body["ref"] == [] and entry.body["picture"] == ""
-    assert entry.body["pictures"] == [f"{show_id}-1.png"]
-
-
-def test_only_a_player_shown_may_fetch_its_pictures() -> None:
-    saga, _session, _book, _letter, entry = _shown_letter(to=("ben",))
-    [name] = entry.body["pictures"]
-
-    assert shows.shows_picture(saga, name, "ben")
-    assert not shows.shows_picture(saga, name, "ana")
-    assert not shows.shows_picture(saga, f"{entry.body['show']}-2.png", "ben")
+    assert entry.body["ref"] == []
 
 
 def test_a_handout_not_in_the_saga_or_with_a_record_too_isnt_shown() -> None:
@@ -112,20 +114,6 @@ def test_a_handout_not_in_the_saga_or_with_a_record_too_isnt_shown() -> None:
     both = chronicle.ShowCall("T", picture=("maps", "rhine.png"), handout="letter")
     assert why(saga, session, both, HOST) is not None
     assert why(saga, session, chronicle.ShowCall("T", handout="letter"), HOST) is None
-
-
-def test_a_copy_with_a_stationery_the_app_doesnt_know_is_vellum() -> None:
-    copy = shows.from_copy({"title": "T", "stationery": "papyrus", "text": "x"})
-
-    assert copy.written and copy.stationery == VELLUM
-    assert not shows.from_copy({"title": "T", "text": "x"}).written
-
-
-def test_a_copys_pictures_are_bare_file_names_or_none() -> None:
-    data = {"pictures": ["a-1.png", "../secret.png", 3, "", "b-2.png", "c", "d"]}
-
-    assert shows.copy_pictures(data) == ["a-1.png", "", "", ""]
-    assert shows.copy_pictures({"pictures": "a.png"}) == []
 
 
 # -- reading the copy --
@@ -162,21 +150,12 @@ def test_a_copys_picture_is_named_by_its_place_alone() -> None:
 # -- in each Player's list --
 
 
-def test_it_is_a_written_handout_in_the_list_and_filters_as_written() -> None:
-    saga, _session, _book, _letter, _entry = _shown_letter(to=("ana",))
+def test_it_is_a_written_handout_in_the_list() -> None:
+    saga, _session, _book, letter, _entry = _shown_letter(to=("ana",))
 
-    [kept] = handout_list.of_player(saga, "ana")
-
-    assert (kept.key, kept.kind) == ("handout:letter", handout_list.WRITTEN)
-    facets = dict(player_handouts._facets(saga, "ana", kept, ""))  # pyright: ignore[reportPrivateUsage]
-    assert facets["Kind"] == "Written"
-
-
-def test_its_words_are_searched_without_its_tags() -> None:
-    saga, _session, _book, _letter, _entry = _shown_letter(to=("ana",))
-
-    assert handout_list.matching(saga, "ana", "greetings") == {"handout:letter"}
-    assert handout_list.matching(saga, "ana", "heading") == set()
+    assert handout_list.given_to(saga, "ana") == [letter]
+    assert handout_list.kind_of(letter) == handout_list.WRITTEN
+    assert handout_list.given_to(saga, "ben") == []
 
 
 def test_no_live_record_is_offered_for_a_written_handout() -> None:
@@ -215,7 +194,7 @@ def test_a_show_warns_the_storyguide_of_a_picture_it_cant_copy() -> None:
     assert book.entries[-1].body["handout"] == "letter"
     assert said == [
         "Shown, but Picture 2 (gone.png) isn't on this computer or is too large "
-        "to show: each copy has a blank box in its place."
+        "to show: its readers see a blank box in its place."
     ]
     assert shows.missing_pictures(saga, "letter") == [2]
 

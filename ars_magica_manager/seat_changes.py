@@ -116,6 +116,8 @@ def apply_change(
             result = _with_hidden(kind, visible, host_full, saga, reader)
     if kind == "handouts":
         _check_handout(saga, player, host_full, result)
+        if result is not None and host_full is not None:
+            result = _shared_since(result, host_full)
     changed = dict(full)
     changed[kind] = _replaced(full[kind], kind, key, result)
     kept, refused = players.guard_changes(player, full, changed)
@@ -208,10 +210,15 @@ def _handout_with_hidden(
     visible: Record, host_full: Record, host_seen: Record
 ) -> Record:
     """A Handout as the Player left it, with what their seat never held put
-    back: the grants of others, the links to records they don't know of,
+    back: its source and Shows, the grants of others, the links to records
+    they don't know of,
     and a finder, place, Story or character blanked from them that they
     left as it was."""
     record = dict(visible)
+    # What it was shown of, and its Shows, are the host's alone (shows.py):
+    # the host's stand, as a record's Secrets do.
+    record["source"] = host_full.get("source", "")
+    record["shows"] = host_full.get("shows", [])
     grants = visible.get("grants")
     if isinstance(grants, dict):
         others = {
@@ -230,6 +237,20 @@ def _handout_with_hidden(
         if blanked and all(visible.get(f) == host_seen.get(f) for f in fields):
             record |= {f: host_full.get(f) for f in fields}
     return record
+
+
+def _shared_since(result: Record, host_full: Record) -> Record:
+    """A Handout as Shared from a seat: each Player whose grant the Share
+    changed is no longer one its Shows gave Reads (as handout_sharing.share
+    does at the host)."""
+    claimed = handout_access.shared_since(
+        result.get("grants") or {}, host_full.get("grants") or {}
+    )
+    shows = [
+        {**s, "granted": [p for p in s.get("granted", []) if p not in claimed]}
+        for s in result.get("shows") or []
+    ]
+    return {**result, "shows": shows}
 
 
 def _check_handout(

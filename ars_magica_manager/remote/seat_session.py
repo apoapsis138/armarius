@@ -23,10 +23,8 @@ from .. import (
     chronicle,
     fight_turns,
     handout_arrangement,
-    handout_list,
     players,
     references,
-    shows,
     table_rolls,
 )
 from ..models import Saga, Session
@@ -72,34 +70,9 @@ class NeedsPasscode(Exception):
 CHRONICLE_RETRY = 3.0
 #: The longest a roll may hold the window.
 ROLL_WAIT = 8.0
-#: The longest opening a Show's copy may hold the window: a map may be
-#: large, but a lost host must not freeze the seat for long.
+#: The longest reading a played Session or an arrangement may hold the
+#: window: a lost host must not freeze the seat for long.
 OPEN_WAIT = 12.0
-#: The longest a written Handout copy's pictures may add to opening it,
-#: all of them together: one not here by then is drawn as a placeholder.
-HANDOUT_PICTURES_WAIT = 12.0
-
-
-async def handout_pictures(
-    client: RemoteClient,
-    names: list[str],
-    wait: float = HANDOUT_PICTURES_WAIT,
-) -> tuple[bytes | None, ...]:
-    """A written Handout copy's pictures (by their names in the Show
-    folder; "" for none), fetched by the picture request on `client`, the
-    connection the copy came on, within one `wait` for them all. One the
-    host refuses, or that isn't here by then, is None (a placeholder); if
-    the connection fails, so are the rest, and the copy still opens."""
-    found: list[bytes | None] = [None] * len(names)
-    try:
-        async with asyncio.timeout(wait):
-            for place, name in enumerate(names):
-                if name:
-                    found[place] = await client.picture(shows.FOLDER, name)
-    # UnreadableReply is a ChannelError.
-    except TimeoutError, ChannelError, ConnectionError:
-        pass
-    return tuple(found)
 
 
 class SeatSession:
@@ -410,21 +383,6 @@ class SeatSession:
             return "The host can't be reached just now."
         return None
 
-    def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
-        """Player `player_id`'s Handouts, from the host, which works them
-        out from every Session's Chronicle; else why not."""
-        try:
-            return self._loop.run(
-                self._own(lambda c: c.handouts(player_id)), timeout=OPEN_WAIT
-            )
-        except ShowRefused as refused:
-            return refused.why
-        except NeedsPasscode, NoCredential:
-            return "Sign in again to read your Handouts."
-        # UnreadableReply is a ChannelError.
-        except ChannelError, SignInError, ConnectionError, TimeoutError:
-            return "The host can't be reached just now."
-
     def played_session(self, session_id: str) -> chronicle.SeatChronicle | str:
         """Played Session `session_id`'s Chronicle as the host sends it to
         this seat's Player (filtered and stamped there, as the live one is),
@@ -484,32 +442,6 @@ class SeatSession:
             return "The host can't be reached just now."
         return None
 
-    def open_show(self, entry: chronicle.Entry) -> shows.Shown | str:
-        """Show `entry`'s copy, from the host (its picture too), which sends
-        it only while this seat's Player sees the Show; else why not."""
-        return self._fetch_copy(
-            str(entry.body.get("show", "")), str(entry.body.get("picture", ""))
-        )
-
-    def open_handout(self, copy: handout_list.Copy) -> shows.Shown | str:
-        """A Handout's copy, from any Session, fetched from the host on the
-        same terms as a Show's (open_show)."""
-        return self._fetch_copy(copy.show_id, copy.picture)
-
-    def search_handouts(self, player_id: str, words: str) -> set[str] | str:
-        """Which of a Player's Handouts hold `words`, searched by the host."""
-        try:
-            return self._loop.run(
-                self._own(lambda c: c.search_handouts(player_id, words)),
-                timeout=OPEN_WAIT,
-            )
-        except ShowRefused as refused:
-            return refused.why
-        except NeedsPasscode, NoCredential:
-            return "Sign in again to search your Handouts."
-        except ChannelError, SignInError, ConnectionError, TimeoutError:
-            return "The host can't be reached just now."
-
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         """This seat's Player's own arrangement, from the host."""
         try:
@@ -538,27 +470,6 @@ class SeatSession:
         except ChannelError, SignInError, ConnectionError, TimeoutError:
             return "The host can't be reached just now."
         return None
-
-    def _fetch_copy(self, show_id: str, name: str) -> shows.Shown | str:
-        async def fetch(client: RemoteClient) -> shows.Shown:
-            kept = await client.show_copy(show_id)
-            picture = await client.picture(shows.FOLDER, name) if name else None
-            if name and picture is None:
-                raise ShowRefused("This Show's picture can't be fetched.")
-            pictures = await handout_pictures(client, shows.copy_pictures(kept))
-            return shows.from_copy(kept, picture, pictures)
-
-        try:
-            return self._loop.run(
-                self._own(fetch), timeout=OPEN_WAIT + HANDOUT_PICTURES_WAIT
-            )
-        except ShowRefused as refused:
-            return refused.why
-        except NeedsPasscode, NoCredential:
-            return "Sign in again to open it."
-        # UnreadableReply is a ChannelError.
-        except ChannelError, SignInError, ConnectionError, TimeoutError:
-            return "The host can't be reached just now."
 
     async def _own[T](
         self, work: Callable[[RemoteClient], Coroutine[Any, Any, T]]
@@ -724,23 +635,18 @@ class SeatTable:
     def show(self, call: chronicle.ShowCall) -> str | None:
         return self.seat.show(call)
 
-    def open_show(self, entry: chronicle.Entry) -> shows.Shown | str:
-        return self.seat.open_show(entry)
-
     def withdraw(self, number: int) -> str | None:
         return self.seat.withdraw(number)
 
-    def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
-        return self.seat.handouts(player_id)
-
-    def open_handout(self, copy: handout_list.Copy) -> shows.Shown | str:
-        return self.seat.open_handout(copy)
+    def picture(self, folder: str, name: str) -> bytes | None:
+        try:
+            return self.seat.picture(folder, name)
+        # UnreadableReply is a ChannelError.
+        except ChannelError, ConnectionError, TimeoutError:
+            return None
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         return self.seat.arrangement(player_id)
-
-    def search_handouts(self, player_id: str, words: str) -> set[str] | str:
-        return self.seat.search_handouts(player_id, words)
 
     def arrange(self, player_id: str, call: handout_arrangement.Arrange) -> str | None:
         return self.seat.arrange(player_id, call)

@@ -1,7 +1,8 @@
 """The desktop's Show for a written Handout: a Show button on the Handouts
 (the saga page's Chronicle chapter), beside Edit, opens Show on the chosen
-Handout; its copy opens on its Stationery in the window its Preview
-draws (gui/handout_copy.py), laid out only through the tag parser."""
+Handout; the Show's card opens it on its Stationery in the window its
+Preview draws (gui/handout_copy.py), laid out only through the tag
+parser."""
 
 from __future__ import annotations
 
@@ -30,7 +31,6 @@ from ars_magica_manager import (
     chronicle,
     commands,
     paths,
-    show_copy,
     shows,
     viewing,
     virtual_tabletop,
@@ -106,8 +106,9 @@ def test_the_show_button_shows_the_chosen_handout() -> None:
     book.refresh()
     entry = book.entries[-1]
     assert (entry.kind, entry.body["handout"]) == (chronicle.SHOW, "letter")
-    copy = shows.opened(saga.id, entry)
-    assert copy.pictures == (PICTURE,)
+    assert saga.handouts[0].grants == {"ana": "reads", "ben": "reads"}
+    opened = show_forms.opened(saga, entry, "ana", show_forms.picture_reader())
+    assert isinstance(opened, shows.Shown) and opened.pictures == (PICTURE,)
 
 
 @pytest.mark.usefixtures("app")
@@ -202,7 +203,7 @@ def test_the_chronicle_card_opens_a_written_copy_on_its_stationery() -> None:
         session,
         chronicle.ShowCall("A letter", handout="letter"),
         by=viewing.HOST,
-        copier=show_copy.player_copy,
+        save=lambda _s: None,
     )
 
     found = pane.card_list()[-1].findChild(QToolButton, "open-show")
@@ -213,6 +214,6 @@ def test_the_chronicle_card_opens_a_written_copy_on_its_stationery() -> None:
 
     window = pane.shown_copy
     assert isinstance(window, HandoutWindow)
-    assert window.handout.laid.title == "A letter"
+    assert window.handout.laid.title == "The Count's Letter"
     assert_framed(window)
     window.close()

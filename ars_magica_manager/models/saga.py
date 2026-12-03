@@ -138,6 +138,37 @@ class HandoutPicture:
 
 
 @dataclass
+class GivenSecret:
+    """A Secret a Show gave with a record Handout, as it read then."""
+
+    title: str = ""
+    text: str = ""
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> GivenSecret:
+        return cls(**known_fields(cls, data))
+
+
+@dataclass
+class HandoutShow:
+    """One Show of a Handout (shows.py): the Show's id, when, the Players
+    it reached, those it gave Reads (none had them before), and the Secrets
+    it gave with a record Handout."""
+
+    show: str
+    time: str = ""
+    to: list[str] = field(default_factory=list)
+    granted: list[str] = field(default_factory=list)
+    secrets: list[GivenSecret] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> HandoutShow:
+        d = dict(data)
+        d["secrets"] = [GivenSecret.from_dict(s) for s in d.get("secrets") or []]
+        return cls(**known_fields(cls, d))
+
+
+@dataclass
 class Handout:
     """A written Handout (handouts.py): a title, its Stationery, its text
     in the app's markup with the handout tags (handout_markup.py), the
@@ -171,11 +202,18 @@ class Handout:
     grants: dict[str, str] = field(default_factory=dict)
     #: The character it is about, by id, if any.
     about: str = ""
+    #: What a Show made it of (shows.py): a record as "kind:id", or a
+    #: picture as "picture:folder:name"; "" for a written Handout.
+    source: str = ""
+    #: Each Show of it still out, oldest first: whom it reached, and what
+    #: it gave.
+    shows: list[HandoutShow] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Handout:
         d = dict(data)
         d["pictures"] = [HandoutPicture.from_dict(p) for p in d.get("pictures") or []]
+        d["shows"] = [HandoutShow.from_dict(s) for s in d.get("shows") or []]
         return cls(**known_fields(cls, d))
 
 
