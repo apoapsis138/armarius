@@ -148,7 +148,7 @@ class SessionPage(QWidget):
                     lambda: run(scene_verbs.end_here(saga, session)),
                 )
             )
-        if chronicle.has_chronicle(saga, session):
+        if session_forms.has_chronicle_here(saga, session):
             verbs.append(
                 (
                     "Chronicle",

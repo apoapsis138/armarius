@@ -95,7 +95,7 @@ class HostReads:
 
 def here(saga: Saga) -> Reads:
     """Where whoever uses this copy reads Handouts: through the Remote
-    seat while one is attached, else this computer's Chronicles."""
+    seat while a game is joined, else this computer's Chronicles."""
     seat = at_table.seat()
     return seat if seat is not None else HostReads(saga, chronicle.here())
 

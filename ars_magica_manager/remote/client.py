@@ -36,7 +36,7 @@ from .. import (
 )
 from ..models import Saga
 from .changes import SAGA, change_messages
-from .events import CHRONICLE, EVENTS, MAX_LINES, entry_of
+from .events import CHRONICLE, EVENTS, MAX_LINES, PAST_CAP, entry_of
 from .identity import normalise_pin
 from .proof import NONCE_BYTES, make_proof
 
@@ -134,6 +134,14 @@ class MessageRefused(Exception):
 
 class ShowRefused(Exception):
     """The host wouldn't make the Show, or send its copy; the reason."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
+class ChronicleRefused(Exception):
+    """The host wouldn't send a played Session's Chronicle; the reason."""
 
     def __init__(self, why: str) -> None:
         super().__init__(why)
@@ -799,6 +807,34 @@ class RemoteClient:
         reply = await self.request("form_cancel")
         if reply.type != "noted":
             raise UnreadableReply
+
+    async def played_session(self, session_id: str) -> list[chronicle.Entry]:
+        """Played Session `session_id`'s entries, as the host sends them to
+        this seat's Player (as `events` would: filtered and stamped there).
+        ChronicleRefused with the host's reason."""
+        head = await self.request("played_session", {"session": session_id})
+        if head.type == "chronicle_refused":
+            raise ChronicleRefused(str(head.body.get("why", ""))[:200])
+        if head.type != "played_session" or head.body.get("session") != session_id:
+            raise UnreadableReply
+        try:
+            frames = json.loads(await self._parts(head, PAST_CAP))
+        except ValueError, RecursionError:
+            raise UnreadableReply from None
+        if not isinstance(frames, list):
+            raise UnreadableReply
+        found: list[chronicle.Entry] = []
+        for body in cast(list[Any], frames):
+            if not isinstance(body, dict):
+                raise UnreadableReply
+            try:
+                found_session, entry = entry_of(cast(Body, body))
+            except ValueError, RecursionError:
+                raise UnreadableReply from None
+            if found_session != session_id:
+                raise UnreadableReply
+            found.append(entry)
+        return found
 
     async def events(
         self, since: int, session_id: str = ""

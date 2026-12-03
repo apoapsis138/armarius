@@ -28,12 +28,13 @@ from .. import (
     shows,
     table_rolls,
 )
-from ..models import Saga
+from ..models import Saga, Session
 from ..saga_store import NotSaved
 from ..undo_season import Undo
 from .bridge import LoopThread
 from .client import (
     ChangeNotSaved,
+    ChronicleRefused,
     MessageRefused,
     NoCredential,
     RemoteClient,
@@ -411,6 +412,27 @@ class SeatSession:
         except ChannelError, SignInError, ConnectionError, TimeoutError:
             return "The host can't be reached just now."
 
+    def played_session(self, session_id: str) -> chronicle.SeatChronicle | str:
+        """Played Session `session_id`'s Chronicle as the host sends it to
+        this seat's Player (filtered and stamped there, as the live one is),
+        held as a seat holds one; else why not."""
+        try:
+            found = self._loop.run(
+                self._own(lambda c: c.played_session(session_id)),
+                timeout=OPEN_WAIT,
+            )
+        except ChronicleRefused as refused:
+            return refused.why
+        except NeedsPasscode, NoCredential:
+            return "Sign in again to read it."
+        # UnreadableReply is a ChannelError.
+        except ChannelError, SignInError, ConnectionError, TimeoutError:
+            return "The host can't be reached just now."
+        held = chronicle.SeatChronicle()
+        for entry in found:
+            held.take(session_id, entry)
+        return held
+
     def set_scene(self, call: chronicle.SceneCall) -> str | None:
         """Ask the host to set the Scene `call` names; None once its banner
         is in the Chronicle, else the host's reason (as `roll`)."""
@@ -699,6 +721,9 @@ class SeatTable:
 
     def held(self) -> chronicle.HasEntries | None:
         return self._held
+
+    def played(self, session: Session) -> chronicle.HasEntries | str:
+        return self.seat.played_session(session.id)
 
 
 class SeatFormRoll:

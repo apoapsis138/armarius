@@ -27,9 +27,11 @@ from ars_magica_manager.models import (
 from ars_magica_manager.remote import events, protocol
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.client import (
+    ChronicleRefused,
     MessageRefused,
     RemoteClient,
     RollRefused,
+    UnreadableReply,
     new_device_secret,
 )
 from ars_magica_manager.remote.events import ROLLS_PER_MINUTE
@@ -403,6 +405,134 @@ async def test_no_events_before_a_session_is_under_way(table: Table) -> None:
         assert await _gather(seat, 0, 1) == []
     finally:
         await seat.close()
+
+
+def play_a_second_session(table: Table) -> Session:
+    """s1 ended, and s2 played with Bea alone: a Table roll, a Blind roll
+    for Brigit and a Whisper to Bea, each marked."""
+    first = table.saga.sessions[0]
+    chronicle.end(table.saga, first, by=HOST)
+    second = Session(
+        "s2", castings=[Casting(player_id=table.id_of("Bea"), character_id="brigit")]
+    )
+    table.saga.sessions.append(second)
+    book = chronicle.begin(table.saga, second, by=HOST)
+    for asked in (
+        chronicle.RollRequest(for_what="MARKER-TABLE"),
+        chronicle.RollRequest(
+            character_id="brigit", visibility=chronicle.BLIND, for_what="MARKER-BLIND"
+        ),
+    ):
+        chronicle.free_roll(book, table.saga, second, asked, by=HOST, rng=Faces(5))
+    chronicle.message(
+        book, table.saga, second, "MARKER-WHISPER", to=(table.id_of("Bea"),), by=HOST
+    )
+    chronicle.end(table.saga, second, by=HOST)
+    storage.save_saga(table.saga)
+    return second
+
+
+async def test_a_seat_reads_any_played_session_as_its_audience_allows(
+    table: Table,
+) -> None:
+    """Use case 11: Anna wasn't at s2 but reads it, without what was kept
+    from her; Bea reads her Whisper, told it is for her. Nothing names a
+    Player by id but the author."""
+    play_a_second_session(table)
+    anna, bea = await table.seat("Anna"), await table.seat("Bea")
+    try:
+        for_anna = await anna.played_session("s2")
+        for_bea = await bea.played_session("s2")
+    finally:
+        await anna.close()
+        await bea.close()
+
+    seen_by_anna = repr([(e.kind, e.body) for e in for_anna])
+    assert "MARKER-TABLE" in seen_by_anna
+    assert "MARKER-BLIND" not in seen_by_anna
+    assert "MARKER-WHISPER" not in seen_by_anna
+    assert [e.kind for e in for_anna] == ["begin", "roll", "end"]
+    assert [e.kind for e in for_bea] == ["begin", "roll", "rolled", "message", "end"]
+    assert "total" not in for_bea[2].body  # only that Brigit's was rolled
+    whisper = for_bea[3]
+    assert whisper.for_you is True and "to" not in whisper.body
+    assert table.id_of("Bea") not in repr((whisper.audience, whisper.body))
+
+
+async def test_a_seat_is_refused_a_session_not_played_or_not_there(
+    table: Table,
+) -> None:
+    """The Session under way comes by the events connection; one never
+    begun has no Chronicle; and an id the saga lacks is no Session."""
+    table.saga.sessions.append(Session("s3"))
+    storage.save_saga(table.saga)
+    seat = await table.seat("Anna")
+    refused: list[str] = []
+    try:
+        for session_id in ("s1", "s3", "nowhere"):
+            with pytest.raises(ChronicleRefused) as why:
+                await seat.played_session(session_id)
+            refused.append(why.value.why)
+    finally:
+        await seat.close()
+
+    assert refused == [
+        chronicle.UNDER_WAY_NOTE,
+        chronicle.NO_CHRONICLE_NOTE,
+        chronicle.NO_CHRONICLE_NOTE,
+    ]
+
+
+async def test_past_sessions_are_limited_per_seat(table: Table) -> None:
+    play_a_second_session(table)
+    seat = await table.seat("Anna")
+    try:
+        for _ in range(events.PAST_PER_MINUTE):
+            await seat.played_session("s2")
+        with pytest.raises(ChronicleRefused) as refused:
+            await seat.played_session("s2")
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "Too many Chronicles asked for: wait a minute."
+
+
+async def test_a_past_entry_nested_too_deep_is_unreadable_not_a_crash(
+    table: Table, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A hostile host's body nested past Python's recursion limit is an
+    unreadable reply, as any malformed one is."""
+    play_a_second_session(table)
+    real = events.played
+
+    def nested(saga: Saga, player_id: str, session_id: str) -> object:
+        frames = real(saga, player_id, session_id)
+        assert not isinstance(frames, str)
+        frames[0].body["body"] = "[" * 100_000 + "]" * 100_000
+        return frames
+
+    monkeypatch.setattr(events, "played", nested)
+    seat = await table.seat("Anna")
+    try:
+        with pytest.raises(UnreadableReply):
+            await seat.played_session("s2")
+    finally:
+        await seat.close()
+
+
+async def test_a_chronicle_too_long_to_send_is_refused(
+    table: Table, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    play_a_second_session(table)
+    monkeypatch.setattr(events, "PAST_CAP", 10)
+    seat = await table.seat("Anna")
+    try:
+        with pytest.raises(ChronicleRefused) as refused:
+            await seat.played_session("s2")
+    finally:
+        await seat.close()
+
+    assert refused.value.why == events.TOO_LONG
 
 
 def test_an_entry_too_large_to_send_whole_goes_as_one_the_seat_cant_show() -> None:

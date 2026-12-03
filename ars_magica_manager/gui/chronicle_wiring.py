@@ -69,8 +69,10 @@ class ChronicleWiring(QObject):
         self.under_way_at_open = found.id if found is not None else None
 
     def left_game(self) -> None:
-        """A Joined game ended: its Chronicle was held in memory only."""
+        """A Joined game ended: its Chronicle was held in memory only, and
+        its Table goes with it."""
         self.seat_held = None
+        at_table.use_seat(None)
 
     def draw(self, saga: Saga | None, seat: SeatSession | None, player_id: str) -> None:
         """The pane and its button for `saga`: at a Remote seat (`seat`,
@@ -145,12 +147,14 @@ class ChronicleWiring(QObject):
     def _draw_seat(self, saga: Saga, seat: SeatSession, player_id: str) -> None:
         """At a Remote seat: the pane while the host's Session is under
         way, fed by the Chronicle's events connection; no setting needed
-        here (the host turned the preview on)."""
+        here (the host turned the preview on). The seat's Table is in use
+        either way, as a seat keeps no Chronicle files: a played Session's
+        is asked of the host."""
         session = chronicle.under_way(saga)
         self._show_button(session is not None)
         if session is None:
             self.pane.detach()
-            at_table.use_seat(None)
+            at_table.use_seat(seat.table(chronicle.SeatChronicle()))
             return
         held = self._held(seat, session)
         fresh = self.pane.book is not held

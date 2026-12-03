@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 import pytest
 import pytest_asyncio
 from fake_table import FakeTable
-from test_remote_events import PASSCODE, Table
+from test_remote_events import PASSCODE, Table, play_a_second_session
 
 from ars_magica_manager import (
     at_table,
@@ -25,7 +25,7 @@ from ars_magica_manager import (
     table_rules,
     viewing,
 )
-from ars_magica_manager.models import Character, Scene, SceneUse
+from ars_magica_manager.models import Character, Scene, SceneUse, Session
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.seat_session import SeatSession, SeatTable
 
@@ -214,6 +214,33 @@ async def test_only_the_sessions_storyguide_withdraws_a_show_at_the_host_or_a_se
     assert host.withdraw(number) is None
     book.refresh()
     assert book.entries[-1].kind == chronicle.WITHDRAWN
+
+
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_played_session_reads_the_same_at_the_host_and_from_a_seat(
+    hosted: Table, where: str
+) -> None:
+    """Use case 11: Anna reads s2, which she wasn't at, through
+    chronicle.Reader alike at either adapter: the Table's roll, never the
+    Blind roll nor Bea's Whisper. One never begun has no Chronicle."""
+    second = play_a_second_session(hosted)
+    never = Session("s3")
+    hosted.saga.sessions.append(never)
+    storage.save_saga(hosted.saga)
+    table, seat = await _table(hosted, where)
+    try:
+        book = await asyncio.to_thread(table.played, second)
+        refused = await asyncio.to_thread(table.played, never)
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+
+    assert not isinstance(book, str)
+    reader = chronicle.Reader(book, hosted.id_of("Anna"), second, hosted.saga)
+    read = reader.entries()
+    assert [e.kind for e in read] == ["begin", "roll", "end"]
+    assert "MARKER-BLIND" not in repr([e.body for e in read])
+    assert refused == chronicle.NO_CHRONICLE_NOTE
 
 
 def test_a_host_table_given_no_copier_makes_no_show() -> None:

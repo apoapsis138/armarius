@@ -130,7 +130,7 @@ def chronicle_verbs(saga: Saga, shown: list[Session]) -> list[RowVerb]:
             "Chronicle",
             "history",
             lambda row: session_forms.read_chronicle(saga, shown[row]),
-            lambda row: chronicle.has_chronicle(saga, shown[row]),
+            lambda row: session_forms.has_chronicle_here(saga, shown[row]),
         ),
     ]
 

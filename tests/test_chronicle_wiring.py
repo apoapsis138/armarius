@@ -357,6 +357,35 @@ def test_a_seats_pane_is_attached_with_its_table_already_in_use(
     assert seen == [table]
 
 
+@pytest.mark.usefixtures("app")
+def test_a_seat_with_no_session_under_way_still_acts_at_its_table() -> None:
+    """A seat keeps no Chronicle files: a played Session's is read through
+    its Table (use case 11) though no Session is under way."""
+    saga = _saga()
+    table = FakeTable()
+    wiring, pane, shown, _told = _wired()
+    try:
+        wiring.draw(saga, _Seat(table), "ana")  # type: ignore[arg-type]
+        assert at_table.seat() is table
+    finally:
+        at_table.use_seat(None)
+
+    assert pane.book is None
+    assert shown == [False]
+
+
+@pytest.mark.usefixtures("app")
+def test_leaving_a_game_leaves_its_table() -> None:
+    """A Joined game's Table goes when it ends, not at the next draw."""
+    wiring, _pane, _shown, _told = _wired()
+    try:
+        wiring.draw(_saga(), _Seat(FakeTable()), "ana")  # type: ignore[arg-type]
+        wiring.left_game()
+        assert at_table.seat() is None
+    finally:
+        at_table.use_seat(None)
+
+
 def test_refresh_reads_the_file_only_when_it_has_grown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

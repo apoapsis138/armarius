@@ -61,6 +61,7 @@ from ...forms import handouts as handout_forms
 from ...forms import hubris as hubris_forms
 from ...forms import notes_goals as goal_forms
 from ...forms import secrets as secret_forms
+from ...forms import sessions as sessions_forms
 from ...forms import tmre_spirits as tmre_spirit_forms
 from ...models import (
     FULL,
@@ -951,7 +952,9 @@ def rolls_from_sheet(facts: ActionFacts, section: str) -> bool:
 
 def reads_chronicle(facts: ActionFacts, section: str) -> bool:
     session = _chosen_session(facts, section)
-    return session is not None and chronicle.has_chronicle(facts.saga, session)
+    return session is not None and sessions_forms.has_chronicle_here(
+        facts.saga, session
+    )
 
 
 def shows_at_session(facts: ActionFacts, section: str) -> bool:

@@ -5,9 +5,12 @@ ADR 0006, so the terminal and the desktop do the same)."""
 
 from __future__ import annotations
 
-import pytest
+from collections.abc import Iterator
 
-from ars_magica_manager import chronicle, commands, virtual_tabletop
+import pytest
+from fake_table import FakeTable
+
+from ars_magica_manager import at_table, chronicle, commands, viewing, virtual_tabletop
 from ars_magica_manager import sessions as ss
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.forms import menu as menu_forms
@@ -138,6 +141,89 @@ def test_the_chronicle_shows_only_what_its_reader_may_see() -> None:
     session.storyguide_id = "ana"
 
     assert "MARKER" not in _words(_run(saga, "read_chronicle"))
+
+
+def _played_elsewhere(saga: Saga) -> tuple[Session, chronicle.SeatChronicle]:
+    """s1 played on the host, its account kept, and what a seat is sent of
+    its Chronicle; this copy keeps no file of it, as a seat keeps none."""
+    session = ss.in_order(saga)[0]
+    book = chronicle.begin(saga, session, by=chronicle.storyguide_of(session))
+    chronicle.message(book, saga, session, "MARKER", by=viewing.HOST)
+    chronicle.end(saga, session, by=viewing.HOST)
+    session.account_kept = True
+    sent = chronicle.SeatChronicle()
+    for entry in book.entries:
+        sent.take(session.id, entry)
+    chronicle.path_of(saga, session).unlink()
+    chronicle.forget_open()
+    return session, sent
+
+
+@pytest.fixture
+def at_seat() -> Iterator[None]:
+    """This copy is Ana's Remote seat."""
+    yield
+    at_table.use_seat(None)
+    viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def _seat(saga: Saga, table: FakeTable) -> None:
+    viewing.use(viewing.viewer_for(saga.players[0]), saga)
+    at_table.use_seat(table)
+
+
+@pytest.mark.usefixtures("preview", "at_seat")
+def test_at_a_seat_a_played_sessions_chronicle_is_asked_of_the_host() -> None:
+    """Use case 11: a seat holds no Chronicle files; the Sessions list
+    offers a played Session's Chronicle and reads it through the Table."""
+    saga = _saga()
+    session, sent = _played_elsewhere(saga)
+    table = FakeTable(played=sent)
+    _seat(saga, table)
+    row = ss.in_order(saga).index(session)
+
+    assert "read_chronicle" in _offered(saga, row)
+    assert "MARKER" in _words(_run(saga, "read_chronicle", row))
+    assert table.read_played == [session.id]
+
+
+@pytest.mark.usefixtures("preview", "at_seat")
+def test_at_a_seat_the_hosts_refusal_is_said() -> None:
+    saga = _saga()
+    session = _played_elsewhere(saga)[0]
+    _seat(saga, FakeTable(refuse="The host can't be reached just now."))
+    row = ss.in_order(saga).index(session)
+
+    step = _run(saga, "read_chronicle", row)
+
+    assert isinstance(step, commands.Refuse)
+    assert "The host can't be reached just now." in step.why
+
+
+@pytest.mark.usefixtures("preview", "at_seat")
+def test_at_a_seat_the_session_under_way_reads_only_its_own_entries() -> None:
+    """The seat's pane may still hold another Session's lines, before the
+    window redraws for one newly begun."""
+    saga = _saga()
+    session, sent = _played_elsewhere(saga)
+    session.account_kept, session.played = False, False
+    later = ss.in_order(saga)[1]
+    later.under_way = True
+    _seat(saga, FakeTable(held=sent))
+    row = ss.in_order(saga).index(later)
+
+    assert "MARKER" not in _words(_run(saga, "read_chronicle", row))
+
+
+@pytest.mark.usefixtures("preview", "at_seat")
+def test_at_a_seat_a_session_ticked_played_but_never_begun_offers_no_chronicle() -> (
+    None
+):
+    saga = _saga()
+    ss.in_order(saga)[0].played = True
+    _seat(saga, FakeTable())
+
+    assert "read_chronicle" not in _offered(saga)
 
 
 def test_the_verbs_change_the_sessions_list_and_reading_saves_nothing() -> None:
