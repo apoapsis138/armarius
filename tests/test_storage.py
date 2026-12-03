@@ -594,6 +594,9 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
     magus.covers.append(models.DeepCover("Reynard", role="a mercenary"))
     magus.stirpes.append(models.Stirps("Rooster", form="Animal", level=10))
     magus.constant_effects.append(ConstantEffect("Ring of Flight", powerful=True))
+    magus.conditions.append(
+        models.Condition("Clumsy", modifiers=[models.Modifier("combat_attack", -3)])
+    )
     magus.progress.append(Progress("vis", "Study"))
     magus.goals.append(models.PlayerGoal("g", "Master Creo", subject="art:creo"))
     magus.ordeals, magus.refused_vendettas = (

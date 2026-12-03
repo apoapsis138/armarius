@@ -55,7 +55,7 @@ from dataclasses import dataclass, field, replace
 
 from .. import catalog
 from ..models import Character, Possession
-from . import effects, equipment
+from . import conditions, effects, equipment
 from .breakdown import Breakdown, Line
 from .derived import (
     carried_load,
@@ -65,7 +65,7 @@ from .derived import (
     wound_penalty,
 )
 from .lab import ability_score
-from .scores import character_source
+from .scores import sources
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 11: Obstacles, Combat, pp. 393-395"
 CROSSBOW = "Crossbow"
@@ -282,15 +282,12 @@ def virtue_lines(character: Character, weapon: Possession, kind: str) -> list[Li
     (`kind`: initiative, attack, defense or damage) with `weapon`."""
     names = _names(weapon)
     lines: list[Line] = []
-    found = effects.collect(
-        [character_source(character.virtues_flaws)], f"combat_{kind}"
-    )
+    found = effects.collect(sources(character), f"combat_{kind}")
     for effect in found:
         if effect.target is not None and effect.target.strip().casefold() not in names:
             continue
-        lines.append(
-            Line(effect.name, amount=effect.amount or 0, source=VIRTUES_SOURCE)
-        )
+        source = conditions.SOURCE if effect.kind == conditions.KIND else VIRTUES_SOURCE
+        lines.append(Line(effect.name, amount=effect.amount or 0, source=source))
     if not any(vf.vf_id == PRIMITIVE for vf in character.virtues_flaws):
         return lines
     if kind in ("attack", "defense") and _cost(weapon) != INEXPENSIVE:

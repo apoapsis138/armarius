@@ -189,7 +189,7 @@ def test_restart_clears_the_order_and_chronicle_but_keeps_wounds():
     saga = saga_with(fight)
     fights.next_round(saga, fight, Scripted(5, 2, 5, 2)).apply()
     assert fight.over
-    rules.restart(fight)
+    rules.restart(saga, fight)
     assert (fight.round, fight.order, fight.log, fight.over) == (0, [], [], "")
     assert not fight.recorded
     assert target.wounds.dead

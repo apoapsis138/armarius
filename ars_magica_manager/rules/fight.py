@@ -53,6 +53,7 @@ from ..models import (
     FATIGUE_LEVELS,
     Character,
     Combatant,
+    Condition,
     Creature,
     Fight,
     FightEntry,
@@ -69,6 +70,7 @@ from . import (
     casting_virtues,
     combat,
     combat_groups,
+    conditions,
     derived,
     dice,
     general_spells,
@@ -301,14 +303,25 @@ class Fighter:
         penalty = derived.wound_penalty(wounds, vfs) + derived.fatigue_penalty(
             level, vfs
         )
+        held = self.bearer().conditions
+
+        def more(applies_to: str) -> int:
+            return conditions.amount(held, applies_to)
+
         return Figures(
-            init=typed.init + penalty,
-            attack=None if typed.attack is None else typed.attack + penalty,
-            defence=typed.defence + penalty,
-            damage=typed.damage,
-            soak=typed.soak,
-            size=typed.size,
-            missile_defence=typed.defence + penalty,
+            init=typed.init + penalty + more("combat_initiative"),
+            attack=(
+                None
+                if typed.attack is None
+                else typed.attack + penalty + more("combat_attack")
+            ),
+            defence=typed.defence + penalty + more("combat_defense"),
+            damage=None
+            if typed.damage is None
+            else typed.damage + more("combat_damage"),
+            soak=typed.soak + more("soak"),
+            size=typed.size + more("size"),
+            missile_defence=typed.defence + penalty + more("combat_defense"),
             ability=typed.ability,
             leadership=typed.leadership,
             bare_damage=typed.damage or 0,
@@ -1277,7 +1290,7 @@ def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
     begin(saga, fight, rng)
     who = actor(saga, fight)
     if who is None:
-        _next_round(fight)
+        _next_round(saga, fight)
         who = actor(saga, fight)
     if who is None:
         return Played("Nobody is left to act.")
@@ -1314,7 +1327,7 @@ def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
     fight.log.append(FightEntry(fight.round, played.text, played.lines))
     fight.turn += 1
     if not _decided(saga, fight) and actor(saga, fight) is None:
-        _next_round(fight)
+        _next_round(saga, fight)
     return played
 
 
@@ -1323,6 +1336,9 @@ def landed(saga: Saga, fight: Fight, text: str) -> list[str]:
     groups split and loosen as after any turn, the log keeps it, and the
     fight ends if a side is left alone. The working's lines."""
     lines = [*_split(saga, fight), *_loosen(saga, fight)]
+    if fight.over:
+        # Confirmed after the fight ended: a Diameter Condition is spent.
+        lines += conditions.lapse(saga, fight, every=True)
     fight.log.append(FightEntry(fight.round, text, lines))
     if not fight.over:
         _decided(saga, fight)
@@ -1350,12 +1366,18 @@ def _decided(saga: Saga, fight: Fight) -> bool:
     # A side's name is typed and has no number, so no verb agrees with it.
     fight.over = f"The fight goes to {side_name(fight, side)}."
     fight.log.append(FightEntry(fight.round, fight.over))
+    ended = conditions.lapse(saga, fight, every=True)
+    if ended:
+        fight.log.append(FightEntry(fight.round, " ".join(ended), []))
     return True
 
 
-def _next_round(fight: Fight) -> None:
+def _next_round(saga: Saga, fight: Fight) -> None:
     fight.round += 1
     fight.turn = 0
+    ended = conditions.lapse(saga, fight)
+    if ended:
+        fight.log.append(FightEntry(fight.round, " ".join(ended), []))
     if fight.round == 2 and any(
         c.invisible for side in fight.sides for c in side.combatants
     ):
@@ -1391,9 +1413,11 @@ def play_round(
     return played
 
 
-def restart(fight: Fight) -> None:
-    """Back to before Initiative: the order, round and chronicle cleared.
-    Wounds taken stay where they were written."""
+def restart(saga: Saga, fight: Fight) -> None:
+    """Back to before Initiative: the order, round and chronicle cleared,
+    and the Diameter Conditions the fight left ended. Wounds taken stay
+    where they were written."""
+    conditions.lapse(saga, fight, every=True)
     fight.round, fight.turn, fight.order, fight.initiative = 0, 0, [], {}
     fight.attacked_by, fight.attacked_last, fight.disengage_tries = {}, {}, {}
     fight.log, fight.over, fight.recorded = [], "", False
@@ -1652,6 +1676,9 @@ class MagicOdds:
     notes: list[str] = field(default_factory=list)
     #: The spell's own effects (none for a spontaneous spell or a device).
     effects: tuple[SpellEffect, ...] = ()
+    #: The spell's id and Duration, which a Condition it leaves keeps.
+    spell_id: str = ""
+    duration: str = ""
 
 
 def aura_realm(fight: Fight) -> str:
@@ -1796,6 +1823,8 @@ def spell_odds(
         ),
         notes=notes,
         effects=tuple(spell.effects) if spell is not None else (),
+        spell_id=spell.id if spell is not None else "",
+        duration=spell.duration if spell is not None else "",
     )
 
 
@@ -2076,7 +2105,33 @@ def _magic(
     effects = blow_effects(odds_.effects, blow.damage)
     if not effects:
         return Played(f"{odds_.name} takes {target.name}.", lines)
-    return _lands(saga, odds_, target.vanguard, effects, rng, lines)
+    return _lands(saga, fight, odds_, target.vanguard, effects, rng, lines)
+
+
+def _began(saga: Saga, fight: Fight, odds_: MagicOdds) -> Condition:
+    """What a Condition the spell leaves starts from: the spell, its
+    Duration, and when it began (the round, the Session and its date)."""
+    return Condition(
+        "",
+        spell_id=odds_.spell_id,
+        spell_name=odds_.name,
+        duration=odds_.duration,
+        fight_id=fight.id,
+        round=fight.round,
+        session_id=fight.session_id,
+        date=fought_on(saga, fight),
+    )
+
+
+def fought_on(saga: Saga, fight: Fight) -> str:
+    """The season and year of `fight`: its Session's, else the saga's; only
+    the parts that are set ("" for neither)."""
+    session = next((s for s in saga.sessions if s.id == fight.session_id), None)
+    if session is not None and session.year is not None:
+        season, year = session.season, session.year
+    else:
+        season, year = saga.current_season, saga.current_year
+    return " ".join(str(part) for part in (season, year) if part)
 
 
 def blow_effects(
@@ -2100,6 +2155,7 @@ def blow_effects(
 
 def _lands(
     saga: Saga,
+    fight: Fight,
     odds_: MagicOdds,
     victim: Fighter,
     effects: list[SpellEffect],
@@ -2123,6 +2179,7 @@ def _lands(
                 0
             ],
             lines=lines,
+            leaves=_began(saga, fight, odds_),
         ),
     )
     if not harms:

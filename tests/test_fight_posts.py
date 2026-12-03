@@ -306,7 +306,7 @@ def test_a_fight_restarted_outside_the_scene_drops_its_realm() -> None:
     fight = _fight(saga)
     _in_the_ford(saga, session, book)
     _blow(saga, fight)
-    rules.restart(fight)
+    rules.restart(saga, fight)
     chronicle.end(saga, session, by=HOST)
 
     _blow(saga, fight)

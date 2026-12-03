@@ -311,6 +311,9 @@ POWERS_SECTION = "section-char-powers"
 #: The supernatural effects on a character all the time
 #: (forms.constant_effect).
 CONSTANT_EFFECTS_SECTION = "section-char-constant-effects"
+#: The Conditions spells have left on a character, which the storyguide
+#: ends (forms.condition).
+CONDITIONS_SECTION = "section-char-conditions"
 #: A character's agents (forms.agents): the people he controls through
 #: personal bonds, on their own tab.
 AGENTS_SECTION = "section-char-agents"
@@ -384,6 +387,7 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     CUSTODIA_SECTION: frozenset({"add", "edit", "remove"}),
     POWERS_SECTION: frozenset({"add", "edit", "remove"}),
     CONSTANT_EFFECTS_SECTION: frozenset({"add", "edit", "remove"}),
+    CONDITIONS_SECTION: frozenset({"remove"}),
     COVERS_SECTION: frozenset({"add", "edit", "remove"}),
     AGENTS_SECTION: frozenset({"add", "edit", "remove"}),
     LAB_TRAITS_SECTION: frozenset({"add", "edit", "remove"}),

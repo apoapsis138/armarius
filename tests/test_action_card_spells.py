@@ -20,6 +20,7 @@ from ars_magica_manager.models import (
     Fight,
     FightSide,
     KnownSpell,
+    Modifier,
     Saga,
     Session,
     Spell,
@@ -187,7 +188,7 @@ def test_two_confirm_forms_for_one_blow_land_its_effects_once() -> None:
 def test_a_restarted_fights_old_effects_are_not_offered() -> None:
     saga, session, book, fight, brigand = _table()
     blow = _cast(saga, session, book)
-    rules.restart(fight)
+    rules.restart(saga, fight)
     assert blow.number not in fights.waiting(saga, book)
     assert isinstance(fights.confirm_effects(saga, book, blow.number), Refuse)
 
@@ -222,6 +223,53 @@ def test_effects_on_a_victim_gone_from_the_fight_are_refused() -> None:
     assert isinstance(refused, Refuse)
     assert "left the fight" in refused.why
     assert not [e for e in book.entries if e.kind == chronicle.SPELL_EFFECTS]
+
+
+SLOW = Spell(
+    id="slow",
+    name="The Leaden Limbs",
+    technique="Perdo",
+    form="Corpus",
+    level=15,
+    duration="Diameter",
+    effects=[
+        SpellEffect(
+            "condition",
+            condition="Slowed",
+            modifiers=[Modifier("combat_initiative", amount=-5)],
+        )
+    ],
+)
+
+
+def test_a_condition_waits_lands_with_its_beginning_and_is_struck() -> None:
+    saga, session, book, fight, brigand = _table()
+    saga.spells.append(SLOW)
+    saga.characters[0].spells_known.append(KnownSpell("slow"))
+    call = fight_turns.ActCall(
+        fight.id, "a", rules.Blow(rules.CAST, "brigand", spell="slow")
+    )
+    fight_turns.act(book, saga, session, call, by="ana", rng=Scripted(6), save=id)
+    book.refresh()
+    blow = next(e for e in reversed(book.entries) if e.kind == chronicle.BLOW)
+    assert brigand.conditions == []
+
+    _confirm(saga, book, blow.number)
+
+    [made] = brigand.conditions
+    assert (made.name, made.spell_id, made.spell_name, made.duration) == (
+        "Slowed",
+        "slow",
+        "The Leaden Limbs",
+        "Diameter",
+    )
+    assert (made.fight_id, made.round, made.session_id) == (fight.id, 1, session.id)
+    assert made.modifiers == [Modifier("combat_initiative", amount=-5)]
+
+    free_roll.strike_form(book, session, blow.number, HOST, saga).apply(
+        {"reason": "Wrong spell"}
+    )
+    assert brigand.conditions == []
 
 
 def test_next_blows_effects_left_unconfirmed_wait_on_the_blow() -> None:

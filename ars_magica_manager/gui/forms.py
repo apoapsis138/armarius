@@ -23,7 +23,7 @@ from typing import Any
 
 import shiboken6
 from PySide6.QtCore import QEvent, QObject, QSize, Qt
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent
+from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -240,6 +240,31 @@ class FormWindow(Window):
 WIDEST_WINDOW, TALLEST_WINDOW = 1100, 820
 
 
+class _FieldsBody(QWidget):
+    """The fields' page inside their scrolling box. Resized by the box, it
+    works its rows out again before they are drawn: Qt's form layout can
+    reuse row heights it worked out for another width, and has already
+    placed the rows with them by the time this runs."""
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        if (layout := self.layout()) is not None:
+            layout.invalidate()
+            layout.activate()
+        super().resizeEvent(event)
+
+
+def _settle(widget: QWidget) -> None:
+    """Lay out the boxes from `widget` up to its window, innermost first, so
+    a size `widget` just changed counts at once. Left to Qt, the change
+    climbs one box per trip through the event loop, after a form has
+    measured its fields (_size_window)."""
+    box: QWidget | None = widget
+    while box is not None and not box.isWindow():
+        if (layout := box.layout()) is not None:
+            layout.activate()
+        box = box.parentWidget()
+
+
 class FieldsDialog(FormWindow):
     """A form from `fields`; `values` holds what it saved, after exec()
     returns Accepted. `validate` and `live` are commands.Form's."""
@@ -309,7 +334,7 @@ class FieldsDialog(FormWindow):
     def _fields_area(self, fields: list[DialogField]) -> QScrollArea:
         """The fields, a labelled row each, in a box that scrolls once
         the window is as tall as it may be (_size_window)."""
-        body = QWidget()
+        body = _FieldsBody()
         self.form = QFormLayout(body)
         self.form.setContentsMargins(0, XS, S, XS)
         self.form.setHorizontalSpacing(L)
@@ -738,6 +763,7 @@ class _ListField(QWidget):
             + 2 * self.list.frameWidth()
             + 4
         )
+        _settle(self)
         self._enable()
 
     def _chosen(self) -> int | None:

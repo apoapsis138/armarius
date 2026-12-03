@@ -51,6 +51,7 @@ from .markup import escape
 from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Session
 from .models.definitions import ROLL_CHARACTERISTICS
 from .rules import creation_access, derived, dice, realms, scores
+from .rules.spell_effects import WoundBody
 
 # -- Audience --
 
@@ -2148,22 +2149,64 @@ class BlowBody(TypedDict):
     pending: NotRequired[list[PendingHarm]]
 
 
+class ModifierBody(TypedDict):
+    """A Modifier as a waiting Condition keeps it (models.Modifier)."""
+
+    applies_to: str
+    amount: float | None
+    multiplier: float | None
+    target: str | None
+    activity: str | None
+    when: dict[str, str] | None
+    amount_param: str | None
+    amount_divisor: int
+
+
+class ConditionBody(TypedDict):
+    """A Condition waiting to land, as a record (models.Condition)."""
+
+    id: str
+    name: str
+    spell_id: str
+    spell_name: str
+    modifiers: list[ModifierBody]
+    duration: str
+    fight_id: str
+    round: int
+    session_id: str
+    date: str
+
+
 class PendingHarm(TypedDict):
     """One of a spell's effects waiting to land (spell_effects.Harm): the
-    wound ("" for none), the Fatigue levels and how it reads."""
+    wound ("" for none), the Fatigue levels and how it reads; when it has
+    them, the wound it heals, its Recovery bonus and the Condition it
+    leaves."""
 
     wound: str
     fatigue: int
     text: str
+    heal: NotRequired[str]
+    aid: NotRequired[int]
+    condition: NotRequired[ConditionBody]
 
 
 class Landed(TypedDict):
     """What one of a spell's effects changed on a combatant (its id): the
-    wound added ("" for none) and the Fatigue levels lost."""
+    wound added ("" for none) and the Fatigue levels lost; when there
+    were any, the wound healed (its level and state, and the crisis count
+    before), the Recovery bonus set and the one before, and the id of the
+    Condition left."""
 
     combatant: str
     wound: str
     fatigue: int
+    healed: NotRequired[str]
+    healed_state: NotRequired[WoundBody]
+    crisis: NotRequired[int]
+    aid: NotRequired[int]
+    aid_before: NotRequired[int]
+    condition: NotRequired[str]
 
 
 class SpellEffectsBody(TypedDict):

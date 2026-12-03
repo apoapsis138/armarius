@@ -378,7 +378,7 @@ def _modifiers(
     used = (*own, *(r.casefold() for r in requisites))
     return [
         e
-        for e in effects.collect([scores.character_source(magus.virtues_flaws)], kind)
+        for e in effects.collect(scores.sources(magus), kind)
         if e.modifier.activity in (None, activity)
         and (method or e.entry.id != METHOD_CASTER)
         and (

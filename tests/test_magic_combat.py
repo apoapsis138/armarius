@@ -319,7 +319,7 @@ def test_an_invisible_attacker_strikes_with_surprise_and_goes_first():
     labels = {t.label: t.amount for t in chances.attack}
     assert labels["Invisible"] == 6 and labels["Surprise"] == 3
     # The rolled order stands from the second round.
-    rules._next_round(fight)
+    rules._next_round(saga, fight)
     assert fight.order == ["quick", "ghost"]
 
 
@@ -492,5 +492,5 @@ def test_invisibility_and_locating_survive_a_save():
     again = Fight.from_dict(dataclasses.asdict(fight))
     assert again.located == {"ghost": ["guard"]}
     assert again.sides[1].combatants[0].invisible == "clear"
-    rules.restart(again)
+    rules.restart(saga_with(again), again)
     assert again.located == {}
