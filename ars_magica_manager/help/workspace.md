@@ -1155,6 +1155,7 @@ Once a Session has been begun with [Begin Session](help:chronicle), End Session 
 
 A page to read aloud before the next Session, with what happened since the last one:
 
+- **Last time**: from the last played Session's [evening](help:session-evening), its Scenes, outcomes noted and Shows, as the Player view, plus any line its storyguide starred and less any they unstarred
 - its chapters, with who went
 - the seasons played since
 - what the world did each year (The World Turns)
@@ -1608,7 +1609,9 @@ Each reader sees only the lines they could see on the night: a Blind roll's only
 
 On a played Session's page, under its facts.
 
-**See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page)
+**Stars:** a filled star (★) beside a line puts it in [Previously On](help:previously-on)'s **Last time**, an empty one (☆) leaves it out. Scenes set, outcomes noted and Shows the whole table saw start starred. Click a star to add a line, such as a roll that turned the evening, or to drop one. Only the storyguide stars lines, on the host's computer. A Blind or Private line stays out of the Player view's Last time, though starred.
+
+**See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page), [Previously On](help:previously-on)
 
 ## A Session's Scenes
 <!-- help: scenes -->

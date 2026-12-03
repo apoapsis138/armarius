@@ -6,9 +6,11 @@ evening's account) are drawn under these."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .. import evening
 from .. import sessions as ss
-from ..models import Saga, Session
+from ..models import AccountLine, Saga, Session
 from ..references import Fact
 
 
@@ -64,14 +66,14 @@ def shows_evening(session: Session) -> bool:
 
 def evening_groups(
     saga: Saga, session: Session, who: str
-) -> list[tuple[str, list[str]]]:
+) -> list[tuple[str, list[AccountLine]]]:
     """The evening's account as `who` may read it (evening.for_reader), by
     Scene in order, each time a Scene was set its own group: each one's
     heading (the Scene's title, BEFORE_SCENES or BETWEEN_SCENES, or ""
     when no Scene was set all evening) and its lines."""
     lines = evening.for_reader(saga, session, who)
     any_scene = any(line.play for line in lines)
-    groups: list[tuple[str, list[str]]] = []
+    groups: list[tuple[str, list[AccountLine]]] = []
     last: tuple[int, str] | None = None
     for line in lines:
         if line.scene:
@@ -83,5 +85,29 @@ def evening_groups(
         if (line.play, line.scene) != last:
             groups.append((heading, []))
             last = (line.play, line.scene)
-        groups[-1][1].append(line.text)
+        groups[-1][1].append(line)
     return groups
+
+
+@dataclass(frozen=True)
+class Star:
+    """A line's star on "The evening": its glyph, its name (what a screen
+    reader says) and its tip."""
+
+    glyph: str
+    name: str
+    tip: str
+
+
+#: In Previously On's "Last time", or not.
+STARRED = Star(
+    "★", "In Last time", "In Previously On's Last time: click to leave it out"
+)
+UNSTARRED = Star(
+    "☆", "Not in Last time", "Not in Previously On's Last time: click to add it"
+)
+
+
+def star_mark(line: AccountLine) -> Star:
+    """`line`'s star."""
+    return STARRED if evening.in_last_time(line) else UNSTARRED
