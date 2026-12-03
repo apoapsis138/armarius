@@ -2789,6 +2789,8 @@ It changes as the Arts, Characteristics or covenant change. The Virtues and Flaw
 - Penetration, by Weak Magic
 - the Fatigue a spell costs, by Enfeebled, Withstand Casting or Mythic Blood.
 
+**Deficient Arts.** A Deficient Technique or Form halves the Casting Total, die included (DE p. 125). The score itself stays whole, so a halved cell carries a ½ mark: on the desktop grid, in the sheet text, on the printed sheet and in its Markdown. A pair with both Deficiencies is quartered and marked ¼. A note under the grid names each halved Art, such as "½ Perdo: the Casting Total, die included, is halved (Deficient Technique, DE p. 125)". Clicking a halved cell says "Formulaic: (score + die) × 1/2 >= level casts it", and the Formulaic line under the grid adds the rule for each mark. The heat map's colour still follows the whole score.
+
 **Virtues that count only sometimes.** The app works out the scores but doesn't play a cast out. So a Virtue or Flaw that counts only in its circumstance is named in a "When they apply" line under the scores:
 
 - Special Circumstances (+3)
