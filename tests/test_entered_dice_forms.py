@@ -16,13 +16,16 @@ import pytest
 from ars_magica_manager import (
     baraka,
     chronicle,
+    churches,
     devotion,
     disputations,
     manors,
+    mystic_paths,
     selling,
     sieges,
     table_rolls,
     table_rules,
+    theban_customs,
     town_court,
     viewing,
 )
@@ -46,14 +49,19 @@ from ars_magica_manager.forms import (
     certamen_duel,
     covers,
     craft_magic,
+    faerie_dealings,
     galdor,
     goetic,
     hedge_cast,
     holy_influence,
+    hubris,
     hunting,
     lacuna,
     season_dice,
     ships,
+    tmre_divination,
+    tmre_dreams,
+    tmre_spirits,
     tunnel,
     turbulence,
 )
@@ -92,15 +100,24 @@ from ars_magica_manager.models import (
     XpAllocation,
 )
 from ars_magica_manager.rules import devotion as saints
+from ars_magica_manager.rules import divine_state, options, spell_effects
 from ars_magica_manager.rules import galdor as galdor_rules
-from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules import mysticism as mysticism_rules
 from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
+from ars_magica_manager.rules import tmre_spirits as spirit_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from tests import test_faerie_dealings as faerie_tests
 from tests import test_hunting as hunting_tests
+from tests import test_mystic_paths as mystic_tests
 from tests import test_ships as ship_tests
+from tests import test_theban_customs as theban_tests
+from tests import test_tmre_divination as divination_tests
+from tests import test_tmre_dreams as dream_tests
+from tests import test_tmre_spirits as spirit_tests
 from tests import test_turbulence as turbulence_tests
+from tests import test_verditius_2 as verditius_tests
 from tests.test_chronicle import Faces
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
@@ -746,6 +763,177 @@ def _area_lore(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return command, {**values, "who": "konrad", "sought": "village_inn"}
 
 
+def _allowed(saga: Saga) -> Saga:
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _opened(command: Command, **more: Any) -> tuple[Command, dict[str, Any]]:
+    """`command` with its fields' first values, changed by `more`."""
+    assert isinstance(command, Form), command
+    values = {f.key: f.value for f in command.fields() if f.key != "dice"}
+    return command, {**values, **more}
+
+
+def _faerie_saga() -> Saga:
+    """Vasilisa, who bargains with faeries (RoP: Faerie pp. 25-29, 131)."""
+    return _allowed(faerie_tests._saga())
+
+
+def _ars_fabulosa(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    vasilisa = saga.character("b")
+    command = faerie_dealings.ars_fabulosa_form(saga, vasilisa)
+    return _opened(command, trait_0=True, might=8)
+
+
+def _faerie_bargain(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Her wish worked out with her Trait as specialty, then a contest:
+    three stress dice, the faerie's one of them (pp. 102-103, 132)."""
+    command = faerie_dealings.faerie_bargain_form(saga, saga.character("b"))
+    return _opened(
+        command,
+        faerie="the Oak King",
+        wants=True,
+        wants_specialty=True,
+        ending=faerie_dealings.CONTEST,
+        trait="Oak",
+    )
+
+
+def _faerie_offer(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = faerie_dealings.faerie_offer_form(saga, saga.character("b"))
+    return _opened(command, change_text="a bridge of leaves")
+
+
+def _spirit_saga() -> Saga:
+    """A theurgist who intuits synthemata and is to ascend (TMRE pp. 84-88)."""
+    magus = spirit_tests._magus(
+        spirit_rules.SYNTHEMATA_MAGIA, spirit_rules.ASCENDANCY, rego=10, vim=8
+    )
+    return _allowed(spirit_tests._saga(magus))
+
+
+def _intuit(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = tmre_spirits.spirits_form(saga, saga.character("m"))
+    working = {"working": tmre_spirits.INTUIT, "might": 10, "name_hiding": 5}
+    return _opened(command, **working)
+
+
+def _ascend(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = tmre_spirits.spirits_form(saga, saga.character("m"))
+    return _opened(command, working=tmre_spirits.ASCENSION)
+
+
+def _augur_saga() -> Saga:
+    """Numera, a Pyromancer (TMRE pp. 59-62)."""
+    return _allowed(divination_tests._saga(divination_tests._augur()))
+
+
+def _divine(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = tmre_divination.divination_form(saga, saga.character("m"))
+    return _opened(command, ease=15, ceremonial=5, resistance=10)
+
+
+def _astrologer_saga() -> Saga:
+    """An astrologer with Celestial Magic (TMRE pp. 47-50)."""
+    star = divination_tests._augur("vf_celestial_magic")
+    return _allowed(divination_tests._saga(star))
+
+
+def _favorable_hour(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A favorable hour: a stress die, then two simple dice for the hour."""
+    command = tmre_divination.astrology_form(saga, saga.character("m"))
+    return _opened(command, what=tmre_divination.HOUR, bonus=2)
+
+
+def _dream_saga() -> Saga:
+    """Morphea the dream traveler and Ivan, a grog who dreams (TMRE p. 105)."""
+    ivan = Character(id="p", name="Ivan", type="grog")
+    ivan.characteristics = Characteristics(perception=2, intelligence=1)
+    return _allowed(dream_tests._saga(dream_tests._morphea(), ivan))
+
+
+def _dreamer_aware(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = tmre_dreams.dream_form(saga, saga.character("m"))
+    return _opened(command, roll=tmre_dreams.AWARE, dreamer="p")
+
+
+def _hubris_saga() -> Saga:
+    """A Verditius with Hubris (HoH: Mystery Cults p. 120)."""
+    magus = verditius_tests._magus("vf_verditius_magic", "vf_hubris")
+    return _allowed(verditius_tests._saga(magus))
+
+
+def _resist_vendetta(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = hubris.hubris_form(saga, saga.character("m"))
+    return _opened(command, what=hubris.RESIST, resisting=3, challenger=2)
+
+
+def _theban_saga() -> Saga:
+    """Theodoros the hieromonk, Basil, and an icon in St Demetrios (The
+    Sundered Eagle pp. 44-48, 133-134)."""
+    saga = theban_tests._saga()
+    church = saga.neighbour("ch")
+    assert church is not None
+    churches.relics(church).append(
+        churches.Relic(
+            name="The Hodegetria", saint="the Theotokos", kind="eikon", quality=12
+        )
+    )
+    return _allowed(saga)
+
+
+def _letter(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = theban_customs.letter_form(saga, saga.character("c"))
+    return _opened(command, lore="Faerie Lore")
+
+
+def _oath(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Basil broke his oath: two simple dice, the monk's and the spirit's."""
+    command = theban_customs.oath_form(saga, saga.character("c"))
+    curse = "vf_lesser_malediction_ashen_food"
+    return _opened(command, breaker="r", styx=True, might=20, curse=curse)
+
+
+def _greek_fire(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = theban_customs.greek_fire_form(saga, saga.character("c"))
+    return _opened(command, doses=3, safety=0)
+
+
+def _venerate(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = theban_customs.venerate_form(saga, saga.character("c"))
+    return _opened(command, icon="ch:0", emergency=True)
+
+
+def _mystic_saga() -> Saga:
+    """Clara, a monist past her first Ascent, with a Font of Knowledge (The
+    Church p. 24; RoP: The Divine p. 41; DE p. 165)."""
+    saga = mystic_tests._saga()
+    clara = saga.character("c")
+    assert clara is not None
+    divine_state.set_path(clara, mysticism_rules.MONISTIC)
+    divine_state.note_ascent(clara)
+    font = Ability("Font of Knowledge", "Supernatural", xp=ability_xp(1))
+    clara.abilities.append(font)
+    return _allowed(saga)
+
+
+def _revelation(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Her die, then the one against her Warping."""
+    command = mystic_paths.monistic_revelation_form(saga, saga.character("c"))
+    return _opened(command, points=3, choice=mysticism_rules.MINOR_VIRTUE)
+
+
+def _gods_aid(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = mystic_paths.gods_aid_form(saga, saga.character("c"))
+    return _opened(command, aim="the fight")
+
+
+def _font(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = mystic_paths.font_form(saga, saga.character("c"))
+    return _opened(command, ability="Magic Lore", uses=1)
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -791,6 +979,22 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "the hunt on the road": (_hunting_saga, _hunt_on_the_road),
     "hawking": (_hunting_saga, _hawking),
     "area lore": (_hunting_saga, _area_lore),
+    "ars fabulosa": (_faerie_saga, _ars_fabulosa),
+    "a faerie bargain": (_faerie_saga, _faerie_bargain),
+    "an offer to faerie": (_faerie_saga, _faerie_offer),
+    "intuit synthemata": (_spirit_saga, _intuit),
+    "ascension": (_spirit_saga, _ascend),
+    "divination": (_augur_saga, _divine),
+    "astrology, a favorable hour": (_astrologer_saga, _favorable_hour),
+    "dream working, a dreamer aware": (_dream_saga, _dreamer_aware),
+    "hubris, resisting a vendetta": (_hubris_saga, _resist_vendetta),
+    "a hermetic letter": (_theban_saga, _letter),
+    "invoke a broken oath": (_theban_saga, _oath),
+    "make greek fire": (_theban_saga, _greek_fire),
+    "venerate an icon in an emergency": (_theban_saga, _venerate),
+    "monistic revelation": (_mystic_saga, _revelation),
+    "invoke god's aid": (_mystic_saga, _gods_aid),
+    "font of knowledge": (_mystic_saga, _font),
 }
 
 
@@ -945,6 +1149,23 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_hunting_saga, _hunt_on_manor, 0),
         (_hunting_saga, _hawking, 0),
         (_hunting_saga, _area_lore, 0),
+        (_faerie_saga, _ars_fabulosa, 0),
+        (_faerie_saga, _faerie_bargain, 0),
+        (_faerie_saga, _faerie_offer, 0),
+        (_spirit_saga, _intuit, 0),
+        (_augur_saga, _divine, 0),
+        (_astrologer_saga, _favorable_hour, 0),
+        (_dream_saga, _dreamer_aware, 0),
+        (_dream_saga, _dreamer_aware, 1),
+        (_hubris_saga, _resist_vendetta, 0),
+        (_theban_saga, _letter, 0),
+        (_theban_saga, _oath, 0),
+        (_theban_saga, _oath, 1),
+        (_theban_saga, _greek_fire, 0),
+        (_theban_saga, _venerate, 0),
+        (_mystic_saga, _revelation, 0),
+        (_mystic_saga, _gods_aid, 0),
+        (_mystic_saga, _font, 0),
     ],
 )
 def test_one_gone_while_the_dice_are_entered_changes_nothing(
@@ -968,6 +1189,25 @@ def test_one_gone_while_the_dice_are_entered_changes_nothing(
     assert "gone" in " ".join(outcome.end)
     saga.characters.insert(gone, who)
     assert dataclasses.asdict(saga) == before
+
+
+class _NoDice(random.Random):
+    def randrange(self, *args: Any, **kwargs: Any) -> int:
+        raise AssertionError("a die was drawn")
+
+
+def test_a_dreamer_gone_before_the_roll_draws_no_die() -> None:
+    saga = _dream_saga()
+    command = tmre_dreams.dream_form(saga, saga.character("m"), _NoDice())
+    assert isinstance(command, Form)
+    saga.characters = [c for c in saga.characters if c.id != "p"]
+
+    outcome = drive(
+        command, lambda _: {"roll": tmre_dreams.AWARE, "dreamer": "p", "dice": ROLL}
+    )
+
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
 
 
 def _records_gone(
@@ -1029,6 +1269,45 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
     assert dataclasses.asdict(saga) == before
 
 
+def test_an_icon_taken_down_while_the_dice_are_entered_costs_no_fatigue() -> None:
+    saga = _theban_saga()
+    church = saga.neighbour("ch")
+    assert church is not None
+    _records_gone(saga, _venerate, lambda: churches.relics(church).clear())
+    assert saga.characters[0].fatigue_level == "fresh"
+
+
+def test_an_icon_before_the_one_venerated_taken_down_leaves_it_venerated() -> None:
+    """The icon is found again itself, not by its row: taking down one
+    listed before it while the dice are entered venerates the same icon."""
+    saga = _theban_saga()
+    church = saga.neighbour("ch")
+    assert church is not None
+    held = churches.relics(church)
+    held.append(
+        churches.Relic(name="The Pantokrator", saint="St Demetrios", kind="eikon")
+    )
+    [key] = [k for label, k, _ in theban_customs.icon_choices(saga) if "Panto" in label]
+    command, values = _venerate(saga)
+    first = next(r for r in held if r["name"] == "The Hodegetria")
+    dropped: list[bool] = []
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if not dropped:
+                held.remove(first)
+                dropped.append(True)
+            return dict.fromkeys((f.key for f in question.fields()), FACE)
+        return {**values, "icon": key, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    said = " ".join(outcome.end)
+    assert dropped and "gone" not in said and "Theotokos" not in said
+    assert saga.characters[0].fatigue_level != "fresh"
+
+
 @pytest.mark.parametrize("name", [n for n in FORMS if n != "advance season"])
 def test_the_form_asks_no_die_of_its_own_but_offers_the_dice(name: str) -> None:
     # Advance Season offers its dice as a question, and Plan Season's own
@@ -1082,6 +1361,22 @@ def _entered_by(saga: Saga, player: Player, command: Command, values: Any) -> An
         return drive(_form(command), _entering(values))
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_a_player_types_no_dice_that_curse_a_character_another_plays() -> None:
+    """A heard oath lays the malediction on the oath-breaker's sheet (The
+    Sundered Eagle p. 48): Ana, who plays Theodoros, may not type the dice
+    that curse Basil, whom Ben plays."""
+    saga = _theban_saga()
+    ana = _at_a_session(saga, "c", "r")
+    before = dataclasses.asdict(saga)
+    command, values = _oath(saga)
+
+    outcome = _entered_by(saga, ana, command, values)
+
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+    assert dataclasses.asdict(saga)["characters"] == before["characters"]
 
 
 def test_a_player_types_no_dice_for_a_captain_another_plays() -> None:

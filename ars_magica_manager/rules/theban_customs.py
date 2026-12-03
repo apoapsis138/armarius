@@ -138,7 +138,10 @@ def oath_total(character: Character, styx: bool) -> tuple[int, tuple[str, ...]]:
 
 def invoke_oath(character: Character, styx: bool, rng: random.Random) -> Invocation:
     total, _ = oath_total(character, styx)
-    return Invocation(total, dice.simple_die(rng), dice.simple_die(rng))
+    dice.rolling(rng, "The Oath Invocation")
+    die = dice.simple_die(rng)
+    dice.rolling(rng, "The Ease Factor's die (15 + it)")
+    return Invocation(total, die, dice.simple_die(rng))
 
 
 def punishment_tier(might: int | None) -> str:

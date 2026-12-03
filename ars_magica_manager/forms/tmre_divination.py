@@ -16,6 +16,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import diaries, scene_aura, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -382,7 +383,9 @@ def apply_divination(
         if divination.kind in (td.SYMBOLIC, td.DREAM_CALLING)
         else td.SOURCE
     )
-    diaries.write_ruled(saga, character, DIVINATION_TITLE, " ".join(lines), source)
+    diaries.write_ruled(
+        saga, character, DIVINATION_TITLE, table_rolls.marked(" ".join(lines)), source
+    )
     return notes(*(escape(line) for line in lines))
 
 
@@ -398,20 +401,23 @@ def divination_form(
             "Hermetic divination needs Divination & Augury or Hermetic Dream "
             "Interpreter (The Mysteries Revised Edition, p. 59).",
         )
-    who, chance = character, rng or table_rolls.dice()
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{DIVINATION_TITLE}: {escape(who.name)}",
-            lambda: divination_fields(saga, who),
-            lambda values: apply_divination(saga, who, values, chance),
+            lambda: divination_fields(on, who),
+            lambda values: apply_divination(on, who, values, source),
             validate=divination_problem(who),
             live=lambda values: _bullets(divination_lines(who, values)),
             save_label="Roll",
             help_id=HELP_DIVINATION,
             inspector="The Divination",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -662,6 +668,7 @@ def apply_astrology(
         bonus = _number(values.get("bonus"))
         line = td.favorable_hour_outcome(rolled, bonus)
         if rolled.succeeded:
+            dice.rolling(rng, "The favorable hour")
             line += f" The hour: hour {td.favorable_hour(rng)} after midnight."
     else:
         line = td.horoscope_outcome(rolled, "sphere's setting")
@@ -671,7 +678,11 @@ def apply_astrology(
         ASTROLOGY_TITLE,
     )
     diaries.write_ruled(
-        saga, character, ASTROLOGY_TITLE, f"{reckoning}: {line}", source
+        saga,
+        character,
+        ASTROLOGY_TITLE,
+        table_rolls.marked(f"{reckoning}: {line}"),
+        source,
     )
     return notes(escape(f"{reckoning}: {line}"))
 
@@ -689,18 +700,21 @@ def astrology_form(
             "Periapt or divining by Astrology (The Mysteries Revised Edition, "
             "pp. 47-50).",
         )
-    who, chance = character, rng or table_rolls.dice()
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{ASTROLOGY_TITLE}: {escape(who.name)}",
             lambda: astrology_fields(who),
-            lambda values: apply_astrology(saga, who, values, chance),
+            lambda values: apply_astrology(on, who, values, source),
             validate=astrology_problem(who),
             live=lambda values: _bullets(astrology_lines(who, values)),
             save_label="Roll",
             help_id=HELP_ASTROLOGY,
             inspector="The Reckoning",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
