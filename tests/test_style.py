@@ -85,6 +85,30 @@ def test_a_faint_colour_on_a_dark_page_is_lightened_in_its_own_hue():
     assert _hue_gap(label, faint) < 0.02
 
 
+def test_scriptorum_drafting_hints_keep_their_grey_green():
+    """The drafting desk's grey hints were darkened to read, but stay the
+    grey-green they were drawn in (#5C6560)."""
+    from ars_magica_manager.style import palettes as pal
+
+    assert _hue_gap(pal.DRAFTING["dim"], "#5C6560") < 0.01
+
+
+def test_a_dark_page_only_ever_lightens_its_words():
+    """A ground no light colour can stand on (here a pale panel on a dark
+    page) can't drag the words back down to the page's own darkness: on a
+    dark page they only ever go lighter, on a light one only darker."""
+    from ars_magica_manager.style import palettes as pal
+
+    faint = "#5E5848"
+    pale = {"label": faint, "panel": "#B0B0B0", "selection": "#B0B0B0"}
+    p = pal.Palette(
+        "Pale Panel", dark=True, colours={**pal.SCRIPTORUM_DARK.colours, **pale}
+    )
+    label = pal.readable(p)["label"]
+    assert pal.luminance(label) > pal.luminance(faint)
+    assert pal.contrast(label, p["background"]) >= pal.READABLE + pal.FLOOR_MARGIN
+
+
 def test_every_theme_has_a_light_and_a_dark_palette_in_the_core():
     """The pairing printing reads, as the desktop does: one Scriptorum with
     both brightnesses, then each House, each palette and its drafting twin

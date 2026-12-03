@@ -63,16 +63,20 @@ def test_every_contrast_token_stands_out_in_every_theme() -> None:
     assert not failing, "\n".join(failing)
 
 
-#: The colours words and helper text are written in on any ground.
-WORDS = ("text-accent", "label", "dim")
-
-
 def _grounds(p: pal.Palette, paper: str) -> dict[str, str]:
     """Every ground words sit on, as drawn over `paper` (the page's worst
-    patch): the page, a card, a panel, and a chosen and a hovered row's
-    wash at its strongest, over the page and over a card."""
+    patch), measured here apart from the core's own reckoning: the page, a
+    card (over the page or a panel), a panel, a selected row's fill, and a
+    chosen and a hovered row's wash at its strongest, over the page and
+    over a card."""
     card = pal.mixed(paper, p["surface"], pal.CARD_OPACITY / 255)
-    grounds = {"page": paper, "card": card, "panel": p["panel"]}
+    grounds = {
+        "page": paper,
+        "card": card,
+        "panel": p["panel"],
+        "card on a panel": pal.mixed(p["panel"], p["surface"], pal.CARD_OPACITY / 255),
+        "selected row": p["selection"],
+    }
     for row, alpha in (("chosen row", pal.WASH), ("hover row", pal.HOVER_WASH)):
         grounds[row] = pal.mixed(paper, p["accent"], alpha / 255)
         grounds[f"{row} on a card"] = pal.mixed(card, p["accent"], alpha / 255)
@@ -93,11 +97,25 @@ def test_words_and_helper_text_read_on_every_ground(theme: liveries.Theme) -> No
     for p in theme.palettes:
         paper = worst_ground(theme.look.paper(p), p.dark)
         for name, ground in _grounds(p, paper).items():
-            for key in WORDS:
+            for key in pal.WORDS:
                 ratio = pal.contrast(p[key], ground)
                 if ratio < floor:
                     failing.append(f"{p.name}: {key} on {name} {ratio:.2f}")
     assert not failing, "\n".join(failing)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
+def test_the_core_reckons_the_paper_at_least_as_deep_as_it_is_drawn(
+    theme: liveries.Theme,
+) -> None:
+    """PAPER_DEPTH, the core's stand-in for the drawn texture, is no
+    shallower than the darkest patch (lightest, on a dark page) of any
+    theme's paper, so readable() moves a colour far enough on its own."""
+    for p in theme.palettes:
+        paper = worst_ground(theme.look.paper(p), p.dark)
+        depth = pal.contrast(paper, p["background"])
+        assert depth <= pal.PAPER_DEPTH[p.dark], f"{p.name}: {depth:.3f}"
 
 
 @pytest.mark.usefixtures("app")

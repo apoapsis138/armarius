@@ -126,6 +126,23 @@ def _standing(colour: str, grounds: tuple[str, ...], ratio: float) -> str:
     return colour
 
 
+def _stepped(
+    colour: str, grounds: tuple[str, ...], ratio: float, *, lighter: bool
+) -> str:
+    """`colour` in its own hue, made lighter (or darker) only as far as it
+    must be to stand `ratio` against every one of `grounds` (or as near as
+    it can): one way only, so no ground can undo another's move."""
+    h, lightness, s = _hls(colour)
+    step = 0.01 if lighter else -0.01
+    best = colour
+    while any(contrast(best, ground) < ratio for ground in grounds):
+        lightness += step
+        if not 0.0 <= lightness <= 1.0:
+            return best
+        best = _from_hls(h, lightness, s)
+    return best
+
+
 def _greyed(colour: str) -> str:
     """`colour` with most of its colour taken out."""
     h, lightness, s = _hls(colour)
@@ -196,8 +213,10 @@ CARD_OPACITY = 215
 WASH, HOVER_WASH = 70, 22
 #: How far the darkest patch of any light theme's textured paper stands
 #: from its plain page, and the lightest patch of any dark one's, as a
-#: contrast ratio: the page a readable colour is measured on.
-PAPER_DEPTH = (1.26, 1.2)
+#: contrast ratio: the page a readable colour is measured on. Read off the
+#: drawn paper (gui/style/vellum.worst_ground) and rounded up: at most
+#: 1.252 on a light page, 1.191 on a dark one.
+PAPER_DEPTH = {False: 1.26, True: 1.2}
 #: The colours words and helper text are written in: rust-coloured words,
 #: labels and grey hints.
 WORDS = ("text-accent", "label", "dim")
@@ -205,19 +224,20 @@ WORDS = ("text-accent", "label", "dim")
 
 def _grounds(p: Palette) -> tuple[str, ...]:
     """Every ground words sit on in `p`, as drawn over the page's darkest
-    patch (lightest, on a dark page): the page, a card, a panel, and a
-    chosen and a hovered row's wash at its strongest, over the page and
-    over a card."""
+    patch (lightest, on a dark page): the page, a card (over the page or a
+    panel), a panel, a selected row's fill, and a chosen and a hovered
+    row's wash at its strongest, over the page and over a card."""
     colours = p.colours
-    page = colours["background"]
-    paper = retuned(page, page, PAPER_DEPTH[p.dark])
+    page, panel = colours["background"], colours["panel"]
+    paper = _stepped(page, (page,), PAPER_DEPTH[p.dark], lighter=p.dark)
     card = mixed(paper, colours["surface"], CARD_OPACITY / 255)
+    card_on_panel = mixed(panel, colours["surface"], CARD_OPACITY / 255)
     washes = (
         mixed(under, colours["accent"], alpha / 255)
         for alpha in (WASH, HOVER_WASH)
         for under in (paper, card)
     )
-    return (paper, card, colours["panel"], *washes)
+    return (paper, card, panel, card_on_panel, colours["selection"], *washes)
 
 
 def readable(p: Palette) -> Palette:
@@ -227,7 +247,7 @@ def readable(p: Palette) -> Palette:
     dark one. A colour that already reads is left as it was chosen."""
     grounds = _grounds(p)
     floor = READABLE + FLOOR_MARGIN
-    moved = {key: _standing(p[key], grounds, floor) for key in WORDS}
+    moved = {key: _stepped(p[key], grounds, floor, lighter=p.dark) for key in WORDS}
     if all(moved[key] == p[key] for key in WORDS):
         return p
     return Palette(p.name, p.dark, {**p.colours, **moved}, ruled=p.ruled)
@@ -364,7 +384,7 @@ DRAFTING = _drafting(
         "rule": "#A9B5AD",
         "selection": "#D8DFD4",
         "label": "#424A46",
-        "dim": "#444B46",
+        "dim": "#454C48",
         "text-accent": "#5D4305",
         "paper-fleck": "#3C4E56",
         "shadow": "#0E1A20",
