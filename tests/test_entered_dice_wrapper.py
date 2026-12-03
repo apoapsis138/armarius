@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import at_table, chronicle, table_rolls, viewing
+from ars_magica_manager import at_table, chronicle, entered_dice, table_rolls, viewing
 from ars_magica_manager.commands import (
     CANCELLED,
     Finished,
@@ -245,6 +245,60 @@ def test_a_roll_the_person_may_not_make_is_refused_before_its_dice(
     assert table.asked == []
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert saga.name == "S"
+
+
+def test_a_roll_drawing_another_s_dice_is_theirs_to_enter_too(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    """A roll with both sides' dice (a Certamen duel) asks whether the
+    person may roll for the other side as well."""
+    saga, _ = session
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        table = _Table({"face": 5})
+        table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+        form = table_rolls.rolled(saga, _build, also=lambda _values: ["bero"])
+        outcome = drive(form, table)
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert table.asked == []
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert saga.name == "S"
+
+
+def _rolls_nothing(on: Saga, _source: random.Random) -> Form:
+    def apply(_values: dict[str, Any]) -> list[str]:
+        on.name = "agreed"
+        return notes("The lord agrees.")
+
+    return Form("Bargain", list, apply, save_label="Save")
+
+
+def test_i_ll_roll_it_on_a_roll_needing_no_die_plays_it_unmarked(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    """Nothing to enter: no box and no mark, at the table or not."""
+    saga, _ = session
+    table = _Table()
+    table.values = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+    outcome = drive(table_rolls.rolled(saga, _rolls_nothing), table)
+    assert table.asked == []
+    assert isinstance(outcome, Finished) and outcome.end == ["The lord agrees."]
+    assert saga.name == "agreed"
+
+
+def _gone(_on: Saga, _source: random.Random) -> Form:
+    def apply(_values: dict[str, Any]) -> list[str]:
+        raise entered_dice.Gone(entered_dice.GONE)
+
+    return Form("Duel", list, apply, save_label="Duel")
+
+
+def test_a_record_gone_before_roll_for_me_says_so() -> None:
+    told = table_rolls.rolled(_saga(), _gone).apply({"dice": ROLL})
+    assert told == [entered_dice.GONE]
 
 
 def test_entered_dice_drawn_then_cancelled_are_marked_in_the_chronicle(

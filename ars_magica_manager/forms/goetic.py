@@ -8,6 +8,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import scene_aura, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
@@ -263,19 +264,21 @@ def goetic_form(
     """More's Ars Goetia: the calculator; Roll rolls it once."""
     if character is None or not gr.holds_goetic_art(character):
         return Refuse(TITLE, "Only one who holds a Goetic Art works the Ars Goetia.")
-    chance = rng or table_rolls.dice()
-    sorcerer = character
-    return table_rolls.form(
-        Form(
+    sorcerer_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        sorcerer = entering.found(on.character(sorcerer_id))
+        return Form(
             f"{TITLE}: {escape(sorcerer.name)}",
-            lambda: goetic_fields(saga, sorcerer),
-            lambda values: roll(saga, sorcerer, values, chance),
+            lambda: goetic_fields(on, sorcerer),
+            lambda values: roll(on, sorcerer, values, source),
             live=_live(sorcerer),
             save_label="Roll",
             cancel_label="Close",
             help_id=HELP_ID,
             inspector="The Goetic Total",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=sorcerer_id, where=character.name
     )

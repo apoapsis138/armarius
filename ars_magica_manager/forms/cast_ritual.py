@@ -652,9 +652,7 @@ def cast(
     the host, else waiting for the storyguide's Confirm; the Diary is
     written once the roll is kept."""
     choice = _chosen(saga, values)
-    magus, spell = choice.magus, choice.spell
-    if magus is None:  # deleted while the dice were entered
-        raise entering.Gone(entering.GONE)
+    magus, spell = entering.found(choice.magus), choice.spell
     assert spell is not None
     covenant = saga.covenant(values.get(AEGIS_COVENANT))
     if (
