@@ -1086,7 +1086,15 @@ _Avoid_: the covenant's Parma
 
 **Participant**:
 Anyone who takes part in casting an Aegis of the Hearth, magus or mundane.
-Each participant is a native of that Aegis until it ends. (DE p. 371)
+Each participant is a native of that Aegis until it ends. Not the same as
+a **Vigil member**. (DE p. 371)
+
+**Vigil member**:
+A magus joined with others through Wizard's Vigil to cast one Ritual
+together, whether or not they cast the Vigil themselves. The members share
+the Ritual's level and each takes Warping from its botch. Only magi can be
+members; an Aegis's participants can be anyone. (DE p. 370)
+_Avoid_: participant (for a Vigil)
 
 **Native**:
 Someone or something the Aegis of the Hearth doesn't hinder: its

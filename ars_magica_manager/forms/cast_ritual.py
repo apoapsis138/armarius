@@ -18,6 +18,14 @@ Liberales 1, Latin 4: DE p. 271). The tablet fixes the spell and its vis;
 its roll is Stamina + Technique + Form + aura + stress die, with its own
 table (DE p. 263): Fatigue even when it works, Warping Points far short of
 the level, and a Twilight check at two or more, noted for the storyguide.
+
+"Through a Wizard's Vigil" (not at a Session) casts it with other magi
+(rules.vigil, DE p. 370): those who cast the Vigil roll it first, and only
+if their Vigils reach twice the Ritual's level does the caster roll,
+against that level shared by the members, with a botch die more for each.
+The caster pays; each Vigil costs its caster Fatigue; a botch warps every
+member; the line goes in every member's Diary, and an Aegis takes the
+members as participants.
 """
 
 from __future__ import annotations
@@ -49,14 +57,17 @@ from ..rules import (
     casting,
     dice,
     general_spells,
+    harm,
     house_magic,
     realms,
     ritual_effects,
     rituals,
+    warping,
 )
+from ..rules import vigil as vigil_rules
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
-from ..rules.casting_virtues import incompatible, ritual_vis
+from ..rules.casting_virtues import incompatible
 from . import participants, travel
 from .page import Page
 from .settled import settled
@@ -73,6 +84,16 @@ CAST_FROM = [("A spell they know", KNOWN), ("A Casting Tablet", TABLET)]
 #: The Aegis of the Hearth's own fields: the covenant it protects, and who
 #: else takes part, its natives besides the caster (DE p. 371).
 AEGIS_COVENANT, AEGIS_PARTICIPANTS = "aegis_covenant", "aegis_participants"
+
+#: Through a Wizard's Vigil (DE p. 370): the tick, whether the caster casts
+#: the Vigil too, and each other magus's part in it.
+VIGIL, CASTER_CASTS = "vigil", "vigil_caster_casts"
+NOT_IN, TAKES_PART, CASTS = "out", "member", "casts"
+VIGIL_PARTS = [
+    ("Not in the Vigil", NOT_IN),
+    ("Takes part", TAKES_PART),
+    ("Casts the Vigil", CASTS),
+]
 
 
 # -- who casts what --
@@ -172,38 +193,171 @@ def _chosen(saga: Saga, values: dict[str, Any]) -> _Choice:
     return _Choice(magus, None)
 
 
-def _pawns(magus: Character, spell: Spell) -> int | None:
+def _pawns(magus: Character, spell: Spell, *, halved: bool = True) -> int | None:
     """The pawns the Ritual takes from this caster (None: they can't put
-    vis in a casting, or it has no level)."""
+    vis in a casting, or it has no level); `halved` as rituals.ritual_pawns."""
     if spell.level is None:
         return None
-    return ritual_vis(magus, casting.magnitude(spell.level))
+    return rituals.ritual_pawns(magus, spell.level, halved=halved)
 
 
-def _split(magus: Character, spell: Spell, pool: dict[str, int]) -> tuple[int, int]:
+def _split(
+    magus: Character, spell: Spell, pool: dict[str, int], *, halved: bool = True
+) -> tuple[int, int]:
     """The pawns of Form and of Technique vis a Ritual draws: from `pool`
     when it holds enough, else as the caster's Arts alone would allow."""
     if spell.level is None:
         return 0, 0
-    taken = rituals.draw_vis(magus, spell.technique, spell.form, spell.level, pool)
+    level = spell.level
+    taken = rituals.draw_vis(
+        magus, spell.technique, spell.form, level, pool, halved=halved
+    )
     if taken is None:
         plenty = {spell.form.lower(): 999, spell.technique.lower(): 999}
         taken = (
-            rituals.draw_vis(magus, spell.technique, spell.form, spell.level, plenty)
+            rituals.draw_vis(
+                magus, spell.technique, spell.form, level, plenty, halved=halved
+            )
             or {}
         )
     return taken.get(spell.form, 0), taken.get(spell.technique, 0)
 
 
 def _suggested(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
-    """The vis split for the caster, Ritual and pool now chosen."""
+    """The vis split for the caster, Ritual, Vigil and pool now chosen."""
     choice = _chosen(saga, values)
     magus, spell = choice.magus, choice.spell
     if magus is None or spell is None:
         return {}
     pool = dict(vis.pool_of(saga, magus, values.get("vis_from") or vis.CHARACTER))
-    form_vis, technique_vis = _split(magus, spell, pool)
+    form_vis, technique_vis = _split(magus, spell, pool, halved=_halved(saga, values))
     return {"form_vis": form_vis, "technique_vis": technique_vis}
+
+
+# -- a Wizard's Vigil --
+
+
+def vigil_key(magus_id: str) -> str:
+    """The form's field for that magus's part in a Wizard's Vigil."""
+    return f"vigil_{magus_id}"
+
+
+def _vigil_magi(saga: Saga) -> list[Character]:
+    """Who may be in a Wizard's Vigil from here: those whose Arts are
+    opened, and whom whoever sits here may change (their Fatigue, Warping
+    and Diary)."""
+    return [
+        c
+        for c in saga.characters
+        if warping.opened_to_arts(c) and seat.may_change(saga, c)
+    ]
+
+
+class _Vigil(NamedTuple):
+    """A Wizard's Vigil's members, the caster first, and those of them who
+    cast it."""
+
+    members: list[Character]
+    casters: list[Character]
+
+
+def _vigil(saga: Saga, values: dict[str, Any]) -> _Vigil | None:
+    """The Vigil the form chooses, or None when the Ritual is cast alone."""
+    magus = saga.character(values.get("caster"))
+    if magus is None or not values.get(VIGIL):
+        return None
+    members, vigil_casters = [magus], [magus] if values.get(CASTER_CASTS) else []
+    for other in _vigil_magi(saga):
+        part = values.get(vigil_key(other.id))
+        if other is magus or part not in (TAKES_PART, CASTS):
+            continue
+        members.append(other)
+        if part == CASTS:
+            vigil_casters.append(other)
+    return _Vigil(members, vigil_casters)
+
+
+def _halved(saga: Saga, values: dict[str, Any]) -> bool:
+    """Whether Mercurian Magic may halve the vis: always cast alone, and
+    through a Vigil only when every member has it (DE p. 98)."""
+    chosen = _vigil(saga, values)
+    return chosen is None or vigil_rules.all_mercurian(chosen.members)
+
+
+def _vigil_fields(saga: Saga, fills: Any) -> list[DialogField]:
+    """The Vigil's tick, the caster's own part, and each other magus's.
+    None at a Session, where only the caster casts: a Table roll is one
+    magus's."""
+    if chronicle.under_way(saga):
+        return []
+
+    def ticked(values: dict[str, Any]) -> bool:
+        return bool(values.get(VIGIL))
+
+    return [
+        DialogField(
+            VIGIL,
+            "Through a Wizard's Vigil",
+            "check",
+            False,
+            hint="Magi cast the Ritual together: those who cast Wizard's Vigil "
+            "roll first, and the caster rolls against the level shared by "
+            "the members (DE p. 370).",
+            fills=fills,
+        ),
+        DialogField(
+            CASTER_CASTS,
+            "The caster casts the Vigil too",
+            "check",
+            True,
+            show_if=ticked,
+            fills=fills,
+        ),
+        *(
+            DialogField(
+                vigil_key(magus.id),
+                escape(magus.name),
+                "select",
+                NOT_IN,
+                options=list(VIGIL_PARTS),
+                show_if=lambda values, magus_id=magus.id: (
+                    ticked(values) and values.get("caster") != magus_id
+                ),
+                fills=fills,
+            )
+            for magus in _vigil_magi(saga)
+        ),
+    ]
+
+
+def _vigil_problem(saga: Saga, chosen: _Vigil, spell: Spell) -> str:
+    """Why the Vigil can't cast `spell`; "" when it can."""
+    level = spell.level or 0
+    most = vigil_rules.most_members(level)
+    if len(chosen.members) > most:
+        return (
+            f"A Ritual of level {level} takes at most {most} magi in its Wizard's "
+            "Vigil, the caster among them (DE p. 370)."
+        )
+    if not chosen.casters:
+        return "Choose who casts the Vigil: at least one member casts Wizard's Vigil."
+    for magus in chosen.casters:
+        found = vigil_rules.vigil_known(saga, magus)
+        if found is None:
+            return (
+                f"{escape(magus.name)} doesn't know Wizard's Vigil, so can't cast it."
+            )
+        if found[1].level is None:
+            return escape(general_spells.not_set_reason(found[1].name, magus.name))
+    reach = vigil_rules.most_effective_level(saga, chosen.casters, spell)
+    if reach < vigil_rules.needed(level):
+        return (
+            f"The Vigils could reach at most {reach}, short of "
+            f"{vigil_rules.needed(level)}, twice "
+            "the Ritual's level: more members must cast it, or know it higher "
+            "(DE p. 370)."
+        )
+    return ""
 
 
 # -- the form --
@@ -440,6 +594,7 @@ def fields(
             "calmly has no botch dice (DE p. 213).",
             show_if=known_shown,
         ),
+        *_vigil_fields(saga, fills),
         *_aegis_fields(saga, protected or caster.covenant_id),
         DialogField(
             "vis_from",
@@ -500,7 +655,12 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
         return escape(why)
     if incompatible(magus, spell.technique, spell.form, tuple(spell.requisites)):
         return "Incompatible Arts: these Arts can't be used together (DE p. 134)."
-    pawns = _pawns(magus, spell)
+    chosen_vigil = _vigil(saga, values)
+    if chosen_vigil is not None and chronicle.under_way(saga):
+        return "A Session is under way: a Wizard's Vigil isn't cast at the table."
+    if chosen_vigil is not None and (why := _vigil_problem(saga, chosen_vigil, spell)):
+        return why
+    pawns = _pawns(magus, spell, halved=_halved(saga, values))
     if pawns is None:
         return (
             f"Rigid Magic: {escape(magus.name)} can't put vis into a casting, so "
@@ -574,7 +734,9 @@ def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]
     assert spell is not None
     if choice.tablet is not None and choice.magus is not None:
         pool = dict(_pool(saga, choice.magus, values))
-        form_vis, technique_vis = _split(choice.magus, spell, pool)
+        form_vis, technique_vis = _split(
+            choice.magus, spell, pool, halved=_halved(saga, values)
+        )
     else:
         form_vis = values.get("form_vis") or 0
         technique_vis = values.get("technique_vis") or 0
@@ -642,6 +804,9 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     terms = _terms(values)
     paid = _paid(saga, choice, values)
     pawns = sum(paid.values())
+    level = spell.level or 0
+    chosen_vigil = _vigil(saga, values)
+    members = len(chosen_vigil.members) if chosen_vigil is not None else 0
     botches = rituals.botch_dice(
         saga,
         magus,
@@ -650,6 +815,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
         aura_realm=terms.aura_realm,
         mastery=_mastery(choice),
         calm=terms.calm,
+        members=members,
     )
     botch_words = (
         "no botch dice"
@@ -658,47 +824,120 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     )
     source_words = " from a Casting Tablet" if choice.tablet is not None else ""
     fixed = ", as the tablet fixes" if choice.tablet is not None else ""
+    against = f"against {_against(spell, chosen_vigil)}"
+    if chosen_vigil is not None:
+        reach = vigil_rules.most_effective_level(saga, chosen_vigil.casters, spell)
+        against += (
+            f", once their Vigils reach {vigil_rules.needed(level)} (at most {reach})"
+        )
     return (
-        f"{total_words(_score(magus, choice, terms))}{source_words}, against level "
-        f"{spell.level}; {botch_words}; {pawns} pawns of vis "
+        f"{total_words(_score(magus, choice, terms))}{source_words}, {against}; "
+        f"{botch_words}; {pawns} pawns of vis "
         f"({paid.get(spell.form, 0)} {spell.form}, "
         f"{paid.get(spell.technique, 0)} {spell.technique}){fixed}."
     )
 
 
-def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> rituals.Casting:
-    """The Ritual's roll alone, changing nothing."""
+class _Rolled(NamedTuple):
+    """A casting's rolls: the Vigils', in order, and the Ritual's (None:
+    the Vigils fell short, so it wasn't rolled)."""
+
+    vigils: list[vigil_rules.VigilRoll]
+    ritual: rituals.Casting | None
+
+
+def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
+    """The Vigils' rolls and the Ritual's, changing nothing."""
     choice = _chosen(saga, values)
     magus, spell, known = choice.magus, choice.spell, choice.known
     assert magus is not None and spell is not None and spell.level is not None
     terms = _terms(values)
     paid_pawns = sum(_paid(saga, choice, values).values())
-    dice.rolling(rng, f"{magus.name}'s {spell.name}")
+    level, members, vigils = spell.level, 0, []
+    chosen_vigil = _vigil(saga, values)
+    if chosen_vigil is not None:
+        for member in chosen_vigil.casters:
+            found = vigil_rules.vigil_known(saga, member)
+            if found is None:  # problem() refuses it
+                continue
+            vigils.append(
+                vigil_rules.roll(
+                    saga,
+                    member,
+                    *found,
+                    rng=rng,
+                    # A tablet has no Cast calmly: its Vigils are cast
+                    # under stress.
+                    calm=terms.calm and known is not None,
+                    aura=terms.aura,
+                    aura_realm=terms.aura_realm,
+                )
+            )
+        if vigil_rules.effective_level(vigils, spell) < vigil_rules.needed(spell.level):
+            return _Rolled(vigils, None)
+        members = len(chosen_vigil.members)
+        level = vigil_rules.target(spell.level, members)
+    vigil_botch = next((v.die for v in vigils if v.botched), None)
+    if known is not None or vigil_botch is None:
+        # A tablet's leader rolls no die of their own when a Vigil botched.
+        dice.rolling(rng, f"{magus.name}'s {spell.name}")
     if known is None:
-        return rituals.cast_tablet(
+        return _Rolled(
+            vigils,
+            rituals.cast_tablet(
+                saga,
+                magus,
+                spell,
+                paid_pawns=paid_pawns,
+                rng=rng,
+                aura=terms.aura,
+                aura_realm=terms.aura_realm,
+                level=level,
+                members=members,
+                vigil_botch=vigil_botch,
+            ),
+        )
+    return _Rolled(
+        vigils,
+        rituals.cast(
             saga,
             magus,
-            spell,
+            spell.technique,
+            spell.form,
+            level,
             paid_pawns=paid_pawns,
             rng=rng,
             aura=terms.aura,
             aura_realm=terms.aura_realm,
-        )
-    return rituals.cast(
-        saga,
-        magus,
-        spell.technique,
-        spell.form,
-        spell.level,
-        paid_pawns=paid_pawns,
-        rng=rng,
-        aura=terms.aura,
-        aura_realm=terms.aura_realm,
-        mastery=known.mastery_score,
-        calm=terms.calm,
-        requisites=spell.requisites,
-        mastery_abilities=casting.mastery_counts(known.mastery_abilities),
+            mastery=known.mastery_score,
+            calm=terms.calm,
+            members=members,
+            requisites=spell.requisites,
+            mastery_abilities=casting.mastery_counts(known.mastery_abilities),
+        ),
     )
+
+
+def _vigil_text(rolled: vigil_rules.VigilRoll) -> str:
+    """One Vigil's roll, for the line."""
+    rolls = f"Casting Score {rolled.score}, {die_text(rolled.die)}"
+    if rolled.botched:
+        did = f"botched ({rolled.die.botches} zero(es)); {rolls}"
+    else:
+        did = (
+            f"{rolled.total} against level {rolled.level}, "
+            f"{'cast' if rolled.cast else 'not cast'}; {rolls}"
+        )
+    tired = f"; {rolled.fatigue} Fatigue level(s)" if rolled.fatigue else ""
+    return f"{rolled.magus.name}'s Wizard's Vigil {did}{tired}"
+
+
+def _take_vigils(rolled: _Rolled, ended: list[str]) -> None:
+    """Each Vigil's short-term Fatigue on its caster (DE p. 213); what
+    falling unconscious ended goes on `ended`."""
+    for each in rolled.vigils:
+        for _ in range(each.fatigue):
+            harm.lose_fatigue(each.magus, long_term=False, said=ended)
 
 
 def _sentence(text: str) -> str:
@@ -734,36 +973,45 @@ def cast(
             "A Session is under way: its rolls are the host's. Cast the "
             "Ritual again to roll at the table."
         )
+    chosen_vigil = _vigil(saga, values)
+    if chosen_vigil is not None and table_rolls.posting():
+        # Opened before a Session began: its fields aren't offered at one.
+        return notes(
+            "A Session is under way: a Wizard's Vigil isn't cast at the table. "
+            "Cast the Ritual again to roll it alone."
+        )
+    members = chosen_vigil.members if chosen_vigil is not None else [magus]
     paid = _paid(saga, choice, values)
-    done = _roll(saga, values, rng or table_rolls.dice())
-    vis.pay(_pool(saga, magus, values), paid)
+    rolls = _roll(saga, values, rng or table_rolls.dice())
     ended: list[str] = []
-    tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue, ended))
-    if warped := rituals.take_warping(magus, done.warping):
-        tired += f"; {warped}"
-    spent = rituals.vis_text(paid)
+    _take_vigils(rolls, ended)
     cast_as = f"{magus.name}: {spell.name} ({spl.shorthand(spell)})"
     if choice.tablet is not None:
         cast_as += " from a Casting Tablet"
-    rolled = entering.marked(
-        f"Casting Score {done.score}, {die_text(done.die)}", entered
+    vigil_words = _vigil_words(chosen_vigil, rolls, spell, entered)
+    if chosen_vigil is not None:
+        cast_as += " through a Wizard's Vigil"
+    done = rolls.ritual
+    if done is None:
+        line = " ".join(
+            [
+                f"{cast_as}.{vigil_words} So no Ritual is rolled, and no vis is spent.",
+                *ended,
+            ]
+        )
+        _write_diary(saga, spell, line, members, [])
+        return notes(escape(line))
+    vis.pay(_pool(saga, magus, values), paid)
+    tired = _take_ritual_cost(magus, done, chosen_vigil, ended)
+    line = _ritual_line(
+        cast_as,
+        done,
+        _against(spell, chosen_vigil),
+        entering.marked(f"Casting Score {done.score}, {die_text(done.die)}", entered),
+        rituals.vis_text(paid),
+        tired,
     )
-    if done.botched:
-        line = (
-            f"{cast_as} botched ({done.die.botches} zero(es)); {rolled}. Its "
-            f"{spent} vis is spent, {tired}, and the storyguide decides what "
-            "the Ritual did instead."
-        )
-    elif not done.outcome.cast:
-        line = (
-            f"{cast_as} fails: {done.total} against level {spell.level}; "
-            f"{rolled}. {_sentence(tired)}, and its {spent} vis spent."
-        )
-    else:
-        line = (
-            f"{cast_as} is cast: {done.total} against level {spell.level}; "
-            f"{rolled}. {_sentence(tired)}, and {spent} vis spent."
-        )
+    line += vigil_words
     # What the Ritual did, for those the app keeps; what it changed has the
     # line in its Diary too.
     did = ritual_effects.Done()
@@ -774,7 +1022,7 @@ def cast(
             spell,
             ritual_effects.penetration(magus, spell, done.total, choice.known),
             covenant,
-            _participants(saga, magus, values),
+            _participants(saga, members, values),
             saga.current_year,
             saga.current_season,
         )
@@ -786,14 +1034,7 @@ def cast(
     line = " ".join([line, *ended])
 
     def write_diary() -> None:
-        diaries.write(
-            saga.current_year,
-            saga.current_season,
-            f"{TITLE}: {spell.name}",
-            line,
-            characters=[magus],
-            covenants=list(did.covenants),
-        )
+        _write_diary(saga, spell, line, members, list(did.covenants))
 
     if posted is not None:
         return table_rolls.Posted(
@@ -830,10 +1071,101 @@ def _aegis_at_table(
     return waits, table_rolls.Posted([], kept)
 
 
-def _participants(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
-    """Who takes part in an Aegis: the caster first, then each one chosen
-    who is still in the saga, once."""
-    found = [magus.id]
+def _vigil_words(
+    chosen: _Vigil | None, rolls: _Rolled, spell: Spell, entered: bool
+) -> str:
+    """The Vigils' rolls and what they reach, for the line ("" alone)."""
+    if chosen is None:
+        return ""
+    reached = vigil_rules.effective_level(rolls.vigils, spell)
+    each = entering.marked("; ".join(_vigil_text(v) for v in rolls.vigils), entered)
+    return (
+        f" {each}. The Vigils reach {reached} of the "
+        f"{vigil_rules.needed(spell.level or 0)} "
+        "the Ritual needs."
+    )
+
+
+def _take_ritual_cost(
+    magus: Character,
+    done: rituals.Casting,
+    chosen: _Vigil | None,
+    ended: list[str],
+) -> str:
+    """The Ritual's Fatigue and a tablet's Warping on the roller, and a
+    botch's Warping on every Vigil member (DE p. 390), in words."""
+    tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue, ended))
+    if warped := rituals.take_warping(magus, done.warping):
+        tired += f"; {warped}"
+    if chosen is not None and done.botched:
+        warps = vigil_rules.warp_members(chosen.members, done.die.botches)
+        tired += "".join(f"; {w}" for w in warps)
+    return tired
+
+
+def _against(spell: Spell, chosen: _Vigil | None) -> str:
+    """What the Ritual was rolled against: its level, or through a Vigil
+    that level shared by the members."""
+    level = spell.level or 0
+    if chosen is None:
+        return f"level {level}"
+    members = len(chosen.members)
+    target = vigil_rules.target(level, members)
+    return f"{target} (level {level} shared by {members} members)"
+
+
+def _ritual_line(
+    cast_as: str,
+    done: rituals.Casting,
+    against: str,
+    rolled: str,
+    spent: str,
+    tired: str,
+) -> str:
+    """The Ritual's roll and what it cost, in a sentence or two."""
+    if done.botched:
+        return (
+            f"{cast_as} botched ({done.die.botches} zero(es)); {rolled}. Its "
+            f"{spent} vis is spent, {tired}, and the storyguide decides what "
+            "the Ritual did instead."
+        )
+    if not done.outcome.cast:
+        return (
+            f"{cast_as} fails: {done.total} against {against}; "
+            f"{rolled}. {_sentence(tired)}, and its {spent} vis spent."
+        )
+    return (
+        f"{cast_as} is cast: {done.total} against {against}; "
+        f"{rolled}. {_sentence(tired)}, and {spent} vis spent."
+    )
+
+
+def _write_diary(
+    saga: Saga,
+    spell: Spell,
+    line: str,
+    members: list[Character],
+    covenants: list[Covenant],
+) -> None:
+    """The casting's line in the Diary of the caster and each Vigil member
+    (`members`, the caster first), and of what it changed."""
+    diaries.write(
+        saga.current_year,
+        saga.current_season,
+        f"{TITLE}: {spell.name}",
+        line,
+        characters=members,
+        covenants=covenants,
+    )
+
+
+def _participants(
+    saga: Saga, members: list[Character], values: dict[str, Any]
+) -> list[str]:
+    """Who takes part in an Aegis: the caster first, any Vigil members
+    (`members`, the caster first), then each one chosen who is still in the
+    saga, once."""
+    found = [m.id for m in members]
     for character_id in values.get(AEGIS_PARTICIPANTS) or []:
         if character_id not in found and saga.character(character_id) is not None:
             found.append(character_id)

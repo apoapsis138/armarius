@@ -776,6 +776,30 @@ at 21 to 30 short of the level, and the spell's magnitude in Warping Points
 further short. Two or more call for a Twilight check, which the result and
 the Diary note for the storyguide to run (DE p. 263).
 
+**Through a Wizard's Vigil.** Tick **Through a Wizard's Vigil** to cast
+the Ritual with other magi, and choose for each magus **Not in the
+Vigil**, **Takes part** or **Casts the Vigil**; **The caster
+casts the Vigil too** is the caster's own choice. A Vigil takes one magus,
+and one more for every five levels of the Ritual, the caster among them,
+and at least one of them casts Wizard's Vigil, a General spell set to a
+level on their Known Spells (DE p. 370). The line under the form gives the
+level the caster rolls against: the Ritual's level shared by the members,
+rounded up.
+
+**Cast** rolls each Vigil first, a Formulaic spell with its own Fatigue: a
+simple die when cast calmly, a stress die with botch dice when not. Each
+Vigil cast counts at its level less 10, and Mercurian Magic adds its
+Mastery in the Vigil and in the Ritual (DE p. 98). Only if they reach
+twice the Ritual's level is the Ritual rolled; otherwise no vis is spent.
+The Ritual has a botch die more for each member, even mastered and cast
+calmly, and a botch gives every member a Warping Point for each zero (DE
+p. 390). The caster pays the vis, halved by Mercurian Magic only when
+every member has it. Penetration stays against the full level. From a
+Casting Tablet, the caster botches when any Vigil does (DE p. 263). An
+Aegis cast through a Vigil takes the members as those who took part. The
+casting goes in every member's Diary. The form offers no Vigil while a
+Session is under way.
+
 **The Aegis of the Hearth.** Casting the Aegis also asks for the
 **Covenant** it protects, the caster's to start, and **Who takes part**
 besides the caster. Its picker opens on those of the **Covenant** chosen

@@ -46,7 +46,10 @@ from . import casting, dice, harm, library, realm_warping, realms, recovery, war
 from .casting_virtues import ritual_vis
 from .lab import art_score
 
-SOURCE = "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 404"
+SOURCE = (
+    "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 370 "
+    "(Wizard's Vigil), 404; Errata p. 36"
+)
 
 
 # -- what a magus may cast --
@@ -89,18 +92,26 @@ def art_cap(magus: Character, art: str) -> int:
     return score + bonus
 
 
+def ritual_pawns(magus: Character, level: int, *, halved: bool = True) -> int | None:
+    """The pawns a Ritual of `level` takes from the magus (None: they can't
+    cast a Ritual); `halved` as casting_virtues.ritual_vis."""
+    return ritual_vis(magus, casting.magnitude(level), halved=halved)
+
+
 def draw_vis(
     magus: Character,
     technique: str,
     form: str,
     level: int,
     pool: Mapping[str, int],
+    *,
+    halved: bool = True,
 ) -> dict[str, int] | None:
     """The vis a Ritual of `level` takes from `pool` (Art, lower case ->
     pawns): Form first, then Technique, at most the magus's score in each
     (Art -> pawns). None when the pool or their Arts fall short, or they can't
-    cast a Ritual at all."""
-    pawns = ritual_vis(magus, casting.magnitude(level))
+    cast a Ritual at all. `halved` as ritual_pawns."""
+    pawns = ritual_pawns(magus, level, halved=halved)
     if pawns is None:
         return None
     taken: dict[str, int] = {}
@@ -166,12 +177,15 @@ def botch_dice(
     aura_realm: str = realms.HERMETIC,
     mastery: int = 0,
     calm: bool = False,
+    members: int = 0,
 ) -> int:
     """The botch dice a Ritual rolls: one, one a pawn of vis, and the rest
-    casting.botch_dice counts; none for a mastered Ritual cast calmly."""
+    casting.botch_dice counts; none for a mastered Ritual cast calmly. Cast
+    through a Wizard's Vigil, one more for each of its `members`, even
+    mastered and calm (DE p. 370)."""
     if mastery and calm:
-        return 0
-    return casting.botch_dice(
+        return members
+    return members + casting.botch_dice(
         vis_pawns=vis_pawns,
         aura_realm=aura_realm,
         aura=aura,
@@ -193,12 +207,14 @@ def cast(
     paid_pawns: int,
     rng: random.Random,
     calm: bool = False,
+    members: int = 0,
     **terms: Unpack[casting.CastingTerms],
 ) -> Casting:
     """Roll a Ritual of `level` paid with `paid_pawns` of vis, and read the
     table. `terms` are the Casting Score's (casting.CastingTerms): the aura,
     and for a known spell its Mastery score, which adds to it, and its
-    requisites, which count as for any spell."""
+    requisites, which count as for any spell. Through a Wizard's Vigil,
+    `level` is its target and `members` its members (botch_dice)."""
     breakdown = ritual_score(magus, technique, form, **terms)
     botches = botch_dice(
         saga,
@@ -208,6 +224,7 @@ def cast(
         aura_realm=terms.get("aura_realm", realms.HERMETIC),
         mastery=terms.get("mastery", 0),
         calm=calm,
+        members=members,
     )
     die = dice.stress_die(rng, botches, saga=saga)
     total = 0 if die.botched else casting.casting_total(breakdown, die.value)
@@ -229,21 +246,36 @@ def cast_tablet(
     rng: random.Random,
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
+    level: int | None = None,
+    members: int = 0,
+    vigil_botch: dice.DieResult | None = None,
 ) -> Casting:
     """Roll a Ritual `spell` from a Casting Tablet, paid with `paid_pawns`
     of vis, and read the tablet's table (DE p. 263): Stamina + Technique +
     Form + aura + stress die, no Mastery or Artes Liberales; Fatigue even
-    when it works; Warping Points far short of the level."""
-    level = spell.level or 0
+    when it works; Warping Points far short of the level. Through a
+    Wizard's Vigil, `level` is its target (the Warping far short still the
+    spell's magnitude) and `members` its members; a
+    botched Vigil (`vigil_botch`) botches the leader too, with its zeros,
+    and no die is rolled (DE p. 263)."""
+    if level is None:
+        level = spell.level or 0
     breakdown = casting.tablet_casting_score(
         magus, spell, aura=aura, aura_realm=aura_realm
     )
     botches = botch_dice(
-        saga, magus, vis_pawns=paid_pawns, aura=aura, aura_realm=aura_realm
+        saga,
+        magus,
+        vis_pawns=paid_pawns,
+        aura=aura,
+        aura_realm=aura_realm,
+        members=members,
     )
-    die = dice.stress_die(rng, botches, saga=saga)
+    die = vigil_botch or dice.stress_die(rng, botches, saga=saga)
     total = 0 if die.botched else casting.casting_total(breakdown, die.value)
-    outcome = casting.tablet_outcome(total, level, ritual=True)
+    outcome = casting.tablet_outcome(
+        total, level, ritual=True, spell_level=spell.level or 0
+    )
     if die.botched:
         # As from memory: a botch never casts, and costs the table's 0.
         outcome = replace(outcome, cast=False)
@@ -252,9 +284,10 @@ def cast_tablet(
 
 
 def take_warping(character: Character, points: int) -> str:
-    """Add a tablet casting's Warping Points to `character` (the Magic
-    realm's), and say so ("" for none). The Twilight check two or more
-    call for is the storyguide's to run (DE p. 263)."""
+    """Add Warping Points from a Ritual (a tablet's table, or a Wizard's
+    Vigil's botch) to `character` (the Magic realm's), and say so ("" for
+    none). The Twilight check two or more call for is the storyguide's to
+    run (DE pp. 263, 390)."""
     if points <= 0:
         return ""
     if warping.immune(character):
