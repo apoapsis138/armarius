@@ -116,7 +116,8 @@ def test_adding_and_deleting_a_flaw_from_its_card(app: object):
     page.open_chapter("Virtues & Flaws")
     flaws = section_buttons(page, "Flaws  ·  0 points")
     assert not flaws["Edit"].isEnabled() and not flaws["Delete"].isEnabled()
-    answering(window, "Afflicted Tongue  [Minor Flaw, General]")
+    # What the tongue is, left blank.
+    answering(window, "Afflicted Tongue  [Minor Flaw, General]  (needs: detail)", {})
     flaws["Add"].click()
     saved = _saved(saga_id).virtues_flaws
     assert saved[-1].vf_id == "vf_afflicted_tongue"
@@ -128,6 +129,54 @@ def test_adding_and_deleting_a_flaw_from_its_card(app: object):
     assert isinstance(asked[0], ConfirmDialog)
     assert asked[0].question == "Delete Afflicted Tongue?"
     assert _saved(saga_id).virtues_flaws == [VirtueFlawInstance("vf_the_gift")]
+
+
+def test_a_flaw_s_typed_detail_shows_as_typed_in_its_row(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
+
+    window, saga_id = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    flaws = section_buttons(page, "Flaws  ·  0 points")
+    fear = "Fear  [Minor Flaw, Personality]  (needs: detail)"
+    asked = answering(window, fear, {"detail": "the Infernal"})
+    flaws["Add"].click()
+    assert asked[1].windowTitle() == "Fear"
+    assert _saved(saga_id).virtues_flaws[-1] == VirtueFlawInstance(
+        "vf_fear", {"detail": "the Infernal"}
+    )
+    shown = [plain(label.text()) for label in _page(window).findChildren(QLabel)]
+    assert any("Fear (the Infernal)" in text for text in shown), shown
+
+
+def test_editing_a_flaw_can_clear_its_typed_detail(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [
+            VirtueFlawInstance("vf_fear", {"detail": "spiders"})
+        ]
+
+    window, saga_id = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    answering(window, {"detail": ""})
+    section_buttons(page, "Flaws  ·  1 point")["Edit"].click()
+    assert _saved(saga_id).virtues_flaws == [VirtueFlawInstance("vf_fear", {})]
+
+
+def test_editing_a_virtue_keeps_a_typed_name_as_typed(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [
+            VirtueFlawInstance("vf_minor_magical_focus", {"focus": "Crafter of Herbam"})
+        ]
+
+    window, saga_id = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    answering(window, {})
+    section_buttons(page, "Virtues  ·  1 point")["Edit"].click()
+    [focus] = _saved(saga_id).virtues_flaws
+    assert focus.params["focus"] == "Crafter of Herbam"
 
 
 def test_editing_a_virtue_changes_what_it_names(app: object):

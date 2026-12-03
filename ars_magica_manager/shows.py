@@ -16,7 +16,9 @@ is copied; an older Show's frozen copy is no longer read, and its entry
 reads by its title alone (one not marked "live").
 
 Withdraw takes back the Reads its Show gave, from each Player no other
-Show of that Handout still reaches; a Share since (Edits) stands.
+Show of that Handout still reaches; a Share since (Edits) stands. Hide
+from the Players on a record may take back the Reads on the Handout made
+of it (take_back_made_of).
 
 Pattern: Protection Proxy (handout_access's grants stand in front of the
 Handout), replacing ADR 0020's Memento-like frozen copy."""
@@ -27,7 +29,7 @@ import contextlib
 import copy
 import hashlib
 import secrets
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Collection, Generator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -51,6 +53,7 @@ from .models import (
     HandoutPicture,
     HandoutShow,
     Laboratory,
+    Player,
     Saga,
     Secret,
     Session,
@@ -310,6 +313,11 @@ def record_of(saga: Saga, handout: Handout) -> Any:
     return references.target(saga, references.Ref(kind, record_id, ""))
 
 
+def _made_from(saga: Saga, source: str) -> Handout | None:
+    """The storyguide's Handout a Show made of `source`, if one was."""
+    return next((h for h in saga.handouts if not h.owner and h.source == source), None)
+
+
 def _handout_for(saga: Saga, call: chronicle.ShowCall) -> Handout:
     """The storyguide's Handout `call` gives Reads on: the written one it
     shows, the one an earlier Show made of the same record or picture, or
@@ -319,7 +327,7 @@ def _handout_for(saga: Saga, call: chronicle.ShowCall) -> Handout:
         assert found is not None  # why_not_ask
         return found
     source = source_of(call)
-    found = next((h for h in saga.handouts if not h.owner and h.source == source), None)
+    found = _made_from(saga, source)
     if found is not None:
         return found
     made = Handout(
@@ -451,6 +459,37 @@ def take_back(handout: Handout, show_id: str) -> None:
         if still is not None:
             still.granted.append(player)
         elif handout.grants.get(player) == READS:
+            del handout.grants[player]
+
+
+# -- hiding the record shown --
+
+
+def made_of(saga: Saga, record: Any) -> Handout | None:
+    """The storyguide's Handout Shows made of `record`, if one was."""
+    found = references.ref(record)
+    return _made_from(saga, references.key(found)) if found is not None else None
+
+
+def holders(saga: Saga, record: Any) -> list[Player]:
+    """The Players who read the Handout made of `record`, in the saga's
+    order."""
+    handout = made_of(saga, record)
+    held = handout.grants if handout is not None else {}
+    return [p for p in saga.players if held.get(p.id) == READS]
+
+
+def take_back_made_of(saga: Saga, record: Any, players: Collection[str]) -> None:
+    """Take the Reads of `players` on the Handout made of `record` back,
+    whichever Show or Share gave them. Its Shows stay on it, with the
+    Secrets they gave, giving those Players nothing now; Edits stand."""
+    handout = made_of(saga, record)
+    if handout is None:
+        return
+    for show in handout.shows:
+        show.granted = [p for p in show.granted if p not in players]
+    for player in players:
+        if handout.grants.get(player) == READS:
             del handout.grants[player]
 
 

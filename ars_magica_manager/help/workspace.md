@@ -1256,6 +1256,7 @@ While a Session is under way, its storyguide can **Show** the players something 
 - **At a Remote seat,** the Handout, the record it shows and its picture reach your computer only while you read it: a Show that isn't yours never does.
 - **Withdraw** takes a Show back, after asking: the Reads it gave are taken back (Reads another Show still out gave stay, as do Reads or Edits its owner has Shared since), a line in the Chronicle, seen by whoever saw the Show, says so, and its card reads Withdrawn. The saga is saved first. Only the Session's storyguide withdraws, while it is under way, and the storyguide still reads the Handout.
 - A withdrawn Show's Handout that a player has open on the desktop closes.
+- **Hide from the Players** on a record you have shown names the players who hold its Handout and offers **Withdraw their Handouts too**, ticked. Ticked, the Reads of those it names go, whichever Show or Share gave them, and Edits stay. The Shows stay in the Chronicle as they were, and you still see the Secrets each gave.
 - **A Show from before** Shows made live Handouts keeps its title in the Chronicle, but its copy isn't opened any more.
 
 The Handouts and their Reads are kept in the saga. An Export or a Content pack carries the storyguide's written Handouts, without their Reads or Shows, and not those a Show made of a record or picture.
@@ -1732,6 +1733,7 @@ The app remembers it for each saga on this computer. A player at a Remote seat a
 
 - **Known to the players.** Every record of the world beyond the troupe is either known to the players or not. That's a neighbour or place, a creature, a covenant the troupe doesn't play, or a character no player plays. One they don't know of is left out of every list, Find, the Atlas and Looking Ahead. A page that names it shows neither its name nor a link, and a line that names nothing else is left out. The troupe's own characters, covenants and laboratories are always known.
 - **Reveal to the Players** tells them of a record, and a dated line saying so goes in each troupe covenant's Diary. **Hide from the Players** takes it back, and takes that line out. It can also [hide many records](help:mark-unknown) at once.
+  When players hold the record as a Handout because you [showed](help:chronicle-shows) it, Hide names them, with **Withdraw their Handouts too**, ticked. Ticked, they no longer read it; unticked, they read it as they did.
   Both are in the record's Manage chapter.
 - **The seal** under a record's bookmark ribbon shows which it is. It's an eye in a ring, struck through and inked red while the record is hidden from the players, and plain once it's known. Hover over it to read Hidden or Known, and click it to reveal or hide the record. The troupe's own records have none, and Player view shows none.
 - **The storyguide's alone:** each record's [Secrets](help:tab-secrets), a place's or lord's [Roll Tables](help:tab-nb-tables), Needs You, Saga Management, Saga Settings, the saga page's Chronicle chapter, the Armarium, the Custodia Mirabilium and the Players list of Saga Content. The books in play, catalogs, House Rules and spells stay on show.

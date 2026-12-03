@@ -1,4 +1,5 @@
 from ars_magica_manager import catalog
+from ars_magica_manager.forms import virtue as virtue_forms
 
 
 def test_house_catalog_loads_all_twelve_houses():
@@ -20,7 +21,9 @@ def test_every_house_names_its_creation_benefit_from_the_virtue_catalog():
         assert bool(house.virtues) != bool(house.free), house.id
         for option in house.virtues:
             entry = virtues[option["vf_id"]]
-            assert set(option["params"]) == set(entry.parameters), house.id
+            # What may be left blank, such as a Heartbeast's beast, may be.
+            required = set(entry.parameters) - set(virtue_forms.OPTIONAL_PARAMS)
+            assert required <= set(option["params"]) <= set(entry.parameters), house.id
         assert not house.ability or house.ability in abilities, house.id
     by_id = catalog.load_house_catalog_by_id()
     assert [o["params"] for o in by_id["house_bonisagus"].virtues] == [

@@ -1850,7 +1850,7 @@ def _siwa(b: Builder, p: Places) -> None:
                 "Tough",
                 "Warrior",
                 "Well-Traveled",
-                ("Ability Block", {"detail": "Languages"}),
+                ("Ability Block", {"abilities": "Languages"}),
                 "Reckless (Minor)",
                 (
                     "Social Handicap",

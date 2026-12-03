@@ -73,7 +73,7 @@ LUGH: StatBlock = {
         ("Favors", {"detail": "airy spirit"}),
         "Twilight Prone",
         ("Driven (Minor)", {"detail": "for Hibernia to withdraw from the Order"}),
-        ("Flawed Parma Magica", {"detail": "Corpus"}),
+        ("Flawed Parma Magica", {"form": "Corpus"}),
         "Slow Caster",
     ],
     "traits": {
@@ -162,10 +162,10 @@ CONCHOBOR: StatBlock = {
         "The Gift",
         "Hermetic Magus",
         ("Major Magical Focus", {"focus": "commanding natural forces"}),
-        ("Strong Faerie Blood", {"detail": "goblin"}),
+        ("Strong Faerie Blood", {"blood": "goblin"}),
         "Faerie Magic",
         "Good Teacher",
-        ("Nature Lore", {"detail": "Underworld"}),
+        ("Nature Lore", {"nature": "Underworld"}),
         "Second Sight",
         vf_deficient_technique("Muto"),
         ("Favors", {"detail": "Tuatha Dé"}),
@@ -263,7 +263,7 @@ CAILLEACH: StatBlock = {
         "Verditius Magic",
         ("Tormenting Master", {"detail": "Lugh-éccnaid and Conchobor"}),
         ("Driven (Minor)", {"detail": "prove her value at Longmist"}),
-        ("Ability Block", {"detail": "Martial"}),
+        ("Ability Block", {"abilities": "Martial"}),
     ],
     "traits": {"Driven": 3, "Keen to venture out of the covenant": 2, "Practical": 1},
     "reputations": {
@@ -487,7 +487,10 @@ MICHEAL: StatBlock = {
         "Self-Confident",
         "Blatant Gift",
         "Pagan (Major)",
-        ("Deleterious Circumstances", {"detail": "when not casting from a circle"}),
+        (
+            "Deleterious Circumstances",
+            {"circumstance": "when not casting from a circle"},
+        ),
     ],
     "traits": {
         "Calculating": 3,
@@ -630,7 +633,7 @@ EAMONN: StatBlock = {
     "warping": (0, 4),
     "apparent_age": 27,
     "virtues_flaws": [
-        ("Faerie Blood", {"detail": "Sidhe"}),
+        ("Faerie Blood", {"blood": "Sidhe"}),
         "Bard",
         "Educated (Bardic)",
         "Enchanting Storytelling",
