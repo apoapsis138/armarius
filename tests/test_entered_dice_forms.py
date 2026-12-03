@@ -37,6 +37,7 @@ from ars_magica_manager import (
     theban_customs,
     town_charter,
     town_court,
+    towns,
     viewing,
 )
 from ars_magica_manager.commands import (
@@ -73,6 +74,7 @@ from ars_magica_manager.forms import (
     hunting,
     lacuna,
     season_dice,
+    ship_build,
     ships,
     tmre_alchemy,
     tmre_divination,
@@ -133,9 +135,11 @@ from ars_magica_manager.rules import devotion as saints
 from ars_magica_manager.rules import disease as disease_rules
 from ars_magica_manager.rules import (
     divine_state,
+    great_library,
     group_morale,
     harm,
     options,
+    ship_building,
     spell_effects,
 )
 from ars_magica_manager.rules import galdor as galdor_rules
@@ -148,12 +152,15 @@ from ars_magica_manager.rules import tmre_alchemy as alchemy_rules
 from ars_magica_manager.rules import tmre_spirits as spirit_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from ars_magica_manager.tribunal_packages import rhine_library
 from tests import test_acclaim as acclaim_tests
 from tests import test_faerie_dealings as faerie_tests
 from tests import test_gauntlet as gauntlet_tests
+from tests import test_great_library as library_tests
 from tests import test_hermetic_projects as tower_tests
 from tests import test_hunting as hunting_tests
 from tests import test_labor_merchants as labor_tests
+from tests import test_manors as manors_tests
 from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
 from tests import test_polemic as polemic_tests
@@ -168,6 +175,7 @@ from tests import test_tmre_dreams as dream_tests
 from tests import test_tmre_spirits as spirit_tests
 from tests import test_turbulence as turbulence_tests
 from tests import test_verditius_2 as verditius_tests
+from tests.support import everything_saga
 from tests.test_chronicle import Faces
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
@@ -1377,6 +1385,67 @@ def _death_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, who="magus", option="chart", days=2)
 
 
+def _stables_saga() -> Saga:
+    """Count Dieter's stables, run by Ulrich (Lords of Men pp. 60-61)."""
+    saga = _allowed(manors_tests._saga())
+    saga.neighbours[0].details["establishments"] = [
+        {"kind": "Stables", "quality": "Excellent", "lowered": 1}
+    ]
+    return saga
+
+
+def _winter_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = manors.winter_roll(saga, saga.neighbours[0], 0)
+    return _opened(command, who="ulrich", ability="profession")
+
+
+def _fair_saga() -> Saga:
+    """Soest's fair, which a covenant trades at."""
+    return _allowed(everything_saga())
+
+
+def _fair_income(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    soest = saga.neighbour("soest")
+    assert soest is not None
+    return _opened(towns.roll_fair(saga, soest, 0))
+
+
+def _shipyard_saga() -> Saga:
+    """A magus of Oculus who raises a ship by ritual (HP pp. 62-67)."""
+    covenant = Covenant(id="c", saga_id="s", name="Oculus")
+    magus = Character(id="w", name="Marcus", type="magus", covenant_id="c")
+    magus.characteristics = Characteristics(intelligence=3)
+    magus.abilities = [Ability("Finesse", xp=ability_xp(5))]
+    return _allowed(Saga(id="s", name="S", characters=[magus], covenants=[covenant]))
+
+
+def _build_a_ship(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = ship_build.build_form(saga, saga.covenants[0])
+    return _opened(
+        command,
+        name="The Hermes",
+        ship_type="buss",
+        method=ship_building.CREO_RITUAL,
+        builder="w",
+    )
+
+
+def _library_saga() -> Saga:
+    """The Great Library at Durenmar (Guardians of the Forests pp. 55-57)."""
+    return _allowed(library_tests._saga()[0])
+
+
+def _search_the_library(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    tribunal = saga.tribunal("rhine")
+    assert tribunal is not None
+    return _opened(
+        rhine_library.search_form(saga, tribunal),
+        magus="corvinus",
+        sought=great_library.TRACTATUS,
+        subject="Vim",
+    )
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1474,6 +1543,10 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "ring the warning bell": (_burning_city, _bell),
     "lower an aegis with the keystone": (_assassin, _keystone),
     "a magus's death roll": (_living_corpse, _death_roll),
+    "the winter roll": (_stables_saga, _winter_roll),
+    "roll a fair's income": (_fair_saga, _fair_income),
+    "build a ship by ritual": (_shipyard_saga, _build_a_ship),
+    "search the great library": (_library_saga, _search_the_library),
 }
 
 

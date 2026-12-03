@@ -15,7 +15,8 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from .. import diaries
+from .. import diaries, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
@@ -332,24 +333,41 @@ def build(
         saga.current_year,
         saga.current_season,
         f"{TITLE}: {name}",
-        " ".join([*lines, f"Rules: {sb.SOURCE}."]),
+        table_rolls.marked(" ".join(lines)) + f" Rules: {sb.SOURCE}.",
         covenants=[covenant],
     )
     return notes(*map(escape, lines))
 
 
-def build_form(saga: Saga, covenant: Covenant | None) -> Command:
+def build_form(
+    saga: Saga, covenant: Covenant | None, rng: random.Random | None = None
+) -> Command:
+    """More's Build a Ship. A ship's building is a season's or a ritual's,
+    never a scene's roll: it never posts, and only one who may roll for the
+    builder builds at a Session."""
     if covenant is None:
         return Refuse(TITLE, "Choose a covenant first.")
     if not _people(saga, covenant):
         return Refuse(TITLE, f"{escape(covenant.name)} has no one to build her.")
-    return Form(
-        f"{TITLE}: {escape(covenant.name)}",
-        lambda: fields(saga, covenant),
-        lambda values: build(saga, covenant, values, random.Random()),
-        validate=lambda values: problem(saga, values),
-        live=live(saga),
-        save_label="Build",
-        help_id=HELP_ID,
-        inspector="The Ship",
+    covenant_id = covenant.id
+
+    def build_on(on: Saga, source: random.Random) -> Form:
+        found = entering.found(on.covenant(covenant_id))
+        return Form(
+            f"{TITLE}: {escape(found.name)}",
+            lambda: fields(on, found),
+            lambda values: build(on, found, values, source),
+            validate=lambda values: problem(on, values),
+            live=live(on),
+            save_label="Build",
+            help_id=HELP_ID,
+            inspector="The Ship",
+        )
+
+    return table_rolls.away(
+        saga,
+        build_on,
+        rng=rng,
+        where=covenant.name,
+        also=lambda values: [str(values.get("builder") or "")],
     )

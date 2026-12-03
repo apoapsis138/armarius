@@ -878,6 +878,11 @@ they're exempt. That's everything but lab notes and the records. Untick
 loan then covers no season until one is paid. A magus with no credit left
 can't read, so Contribute first.
 
+With the saga's Entered dice allowed on, **Dice** offers **I'll roll it**,
+to type the dice rolled on the table. At a Session, only someone who may
+roll for the magus can search. A season in the stacks is no scene's roll,
+so it never goes to the Chronicle.
+
 ## Contribute to the Great Library
 <!-- help: great-library-contribute -->
 

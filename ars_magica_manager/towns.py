@@ -19,8 +19,9 @@ from __future__ import annotations
 import random
 from typing import Any, Required, TypedDict, cast
 
-from . import economics
-from .commands import Command, Confirm, Refuse, SectionOps
+from . import economics, table_rolls
+from . import entered_dice as entering
+from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
@@ -319,7 +320,8 @@ def roll_fair(
     saga: Saga, neighbour: Neighbour, index: int, rng: random.Random | None = None
 ) -> Command:
     """More's Roll Income on the chosen fair: a stress die picks the year's
-    Income Modification, and the new income is kept if accepted."""
+    Income Modification, and the new income is kept. A year's trade is no
+    scene's roll, so it never posts."""
     listed = fairs(neighbour)
     if index >= len(listed):
         return Refuse("Roll Income", "Choose a fair first.")
@@ -330,29 +332,51 @@ def roll_fair(
             f"No covenant trades at {escape(fair['name'])}: edit it to say "
             "which, and its income can be rolled.",
         )
-    die = dice.stress_die(rng or random.Random(), saga=saga)
-    effect = effect_of(die)
-    before = fair_income(fair)
-    after = economics.projected_income(before, effect)
-    shown = "a botch" if die.botched else str(die.value)
+    town_id = neighbour.id
 
-    def apply() -> None:
+    def build(on: Saga, source: random.Random) -> Form:
+        found = fairs(entering.found(on.neighbour(town_id)))
+        return _fair_on(
+            on, entering.found(found[index] if index < len(found) else None), source
+        )
+
+    return table_rolls.away(saga, build, rng=rng, where=neighbour.name)
+
+
+def _fair_on(saga: Saga, fair: Fair, source: random.Random) -> Form:
+    before = fair_income(fair)
+
+    def apply(_values: dict[str, Any]) -> list[str]:
+        die = dice.stress_die(source, saga=saga)
+        effect = effect_of(die)
+        after = economics.projected_income(before, effect)
+        shown = "a botch" if die.botched else str(die.value)
         fair["income"] = after
         fair["last"] = (
             f"{saga.current_year}: {effect} "
             f"{economics.income_multiplier_text(effect)}, {before} to {after}"
         )
+        change = (
+            f"stays at {before}"
+            if after == before
+            else f"goes from {before} to {after}"
+        )
+        return notes(
+            f"{escape(fair['name'])}: the stress die shows {shown}, {effect} "
+            f"({economics.income_multiplier_text(effect)}). Its income {change} "
+            "pounds a year."
+        )
 
-    change = (
-        f"stays at {before}" if after == before else f"goes from {before} to {after}"
-    )
-    return Confirm(
-        f"{escape(fair['name'])}: the stress die shows {shown}, {effect} "
-        f"({economics.income_multiplier_text(effect)}). Its income {change} "
-        "pounds a year.",
+    return Form(
+        f"Roll a Fair's Income: {escape(fair['name'])}",
+        list,
         apply,
-        yes_label="Keep",
-        title="Roll a Fair's Income",
+        live=lambda _values: (
+            f"Its income is {before} pounds a year. A stress die picks the "
+            "year's Income Modification, and the new income is kept."
+        ),
+        save_label="Roll",
+        help_id=FAIRS_SECTION,
     )
 
 

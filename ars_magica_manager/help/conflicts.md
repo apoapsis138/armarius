@@ -743,7 +743,8 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   Scholar's Career**, a rolled **Gauntlet**, **Draft the Charter** and
   **Seek a Loophole**; a tower's **Stress Check** and **Conjure Levels**,
   **Breed a Pair**, **Warning Bell**, **Lower an Aegis** and **Death
-  Roll**
+  Roll**; the **Winter Roll**, a fair's **Roll Income**, **Build a Ship**
+  and **Search the Great Library**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

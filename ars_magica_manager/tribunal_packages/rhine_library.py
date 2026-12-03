@@ -34,6 +34,8 @@ import random
 from typing import Any
 
 from .. import books as bk
+from .. import entered_dice as entering
+from .. import table_rolls
 from ..arts import ART_LOOKUP
 from ..commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from ..form_spec import DialogField, pairs
@@ -808,8 +810,27 @@ def search_form(
     rng: random.Random | None = None,
 ) -> Form:
     """Search the Great Library: the roll the book gives for what is
-    sought, kept in Searches (GotF pp. 56-57)."""
+    sought, kept in Searches (GotF pp. 56-57). A season's search of the
+    stacks is no scene's roll: it never posts, and only one who may roll
+    for the magus searches at a Session."""
+    tribunal_id = tribunal.id
 
+    def build(on: Saga, source: random.Random) -> Form:
+        found = entering.found(on.tribunal(tribunal_id))
+        return _search_on(on, found, magus_id, source)
+
+    return table_rolls.away(
+        saga,
+        build,
+        rng=rng,
+        where=tribunal.name,
+        also=lambda values: [str(values.get("magus") or "")],
+    )
+
+
+def _search_on(
+    saga: Saga, tribunal: Tribunal, magus_id: str | None, source: random.Random
+) -> Form:
     def validate(values: dict[str, Any]) -> str | None:
         magus = saga.character(values.get("magus"))
         if magus is None:
@@ -848,7 +869,7 @@ def search_form(
         magus = saga.character(values["magus"])
         assert magus is not None
         wanted = _wanted(tribunal, magus, values)
-        result = gl.search(rng or random.Random(), saga, magus, wanted)
+        result = gl.search(source, saga, magus, wanted)
         entry: dict[str, Any] = {
             "magus_id": magus.id,
             "year": values.get("year") or saga.current_year,

@@ -1080,6 +1080,11 @@ The panel also says what opening her for enchantment takes (pp. 66-67):
   pawns, or all of them.
 - the Magic Theory to handle that in a season.
 
+With the saga's Entered dice allowed on, **Dice** offers **I'll roll it**,
+to type the craft magic's or the ritual's die rolled on the table. At a
+Session, only someone who may roll for the builder can build. A ship's
+building is no scene's roll, so it never goes to the Chronicle.
+
 The Diary records how she was built.
 
 ### Properties and Land

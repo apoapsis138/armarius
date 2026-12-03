@@ -475,9 +475,9 @@ def test_a_town_shows_its_size_and_rolls_its_fairs_income():
     botch = dice.DieResult(0, (0,), botch_faces=(0,))
     assert towns.effect_of(botch) == "Slump"
     roll = towns.roll_fair(saga, soest, 0, random.Random(14))  # an 18
-    assert isinstance(roll, Confirm)
-    assert "Expansion (x1.2). Its income goes from 40 to 48" in roll.question
-    roll.apply()
+    assert isinstance(roll, Form)
+    said = roll.apply({})
+    assert "Expansion (x1.2). Its income goes from 40 to 48" in said[0]
     fair = towns.fairs(soest)[0]
     assert (fair["income"], fair["last"]) == (48, "1220: Expansion x1.2, 40 to 48")
     fair["covenant_id"] = None
