@@ -217,6 +217,18 @@ def _overview(saga: Saga, covenant: Covenant) -> list[Block]:
     return [Heading("Overview"), *blocks] if blocks else []
 
 
+def _hermetic_works(saga: Saga, covenant: Covenant, reader: Viewer) -> list[Block]:
+    """Its Aegis of the Hearth, as the Hermetic Works chapter shows it;
+    nothing with no Aegis up."""
+    if not covenant.aegis_of_the_hearth:
+        return []
+    return [
+        Heading("Hermetic Works"),
+        Heading("Aegis of the Hearth", 2),
+        Facts(fact_pairs(cvs.aegis_facts(saga, covenant), reader)),
+    ]
+
+
 def _charter(saga: Saga, covenant: Covenant) -> list[Block]:
     charter = cc.charter_of(covenant)
     blocks: list[Block] = [Heading(cc.charter_title(charter))]
@@ -465,11 +477,12 @@ def covenant_document(
     options: PrintOptions = DEFAULT_OPTIONS,
     reader: Viewer = viewing.STORYGUIDE_VIEWER,
 ) -> Document:
-    """A covenant's whole printed record: its Overview, Charter, People
-    and Covenfolk, Laboratories a line each, Library, Treasury and
-    Inventory, then its Diary, History and the Secrets the copy may hold.
-    Seasons, Build and Manage are for the screen. A Line or Sketch
-    covenant prints what it is to the saga, its Charter and its Diary."""
+    """A covenant's whole printed record: its Overview, its Aegis (Hermetic
+    Works), Charter, People and Covenfolk, Laboratories a line each,
+    Library, Treasury and Inventory, then its Diary, History and the
+    Secrets the copy may hold. Seasons, Build and Manage are for the
+    screen. A Line or Sketch covenant prints what it is to the saga, its
+    Aegis, its Charter and its Diary."""
     subtitle = plain(cvs.subtitle(saga, covenant))
     aura = cvs.aura(covenant)
     blocks: list[Block] = [
@@ -483,10 +496,12 @@ def covenant_document(
     ]
     if covenant.detail != FULL:
         blocks += _sketch(saga, covenant)
+        blocks += _hermetic_works(saga, covenant, reader)
         blocks += _charter(saga, covenant)
         blocks += _diary(covenant)
     else:
         blocks += _overview(saga, covenant)
+        blocks += _hermetic_works(saga, covenant, reader)
         blocks += _charter(saga, covenant)
         blocks += _people(saga, covenant)
         blocks += _covenfolk(saga, covenant)

@@ -1434,11 +1434,17 @@ def staged_tab(saga: Saga, covenant: Covenant) -> KindTab:
 def projects_tab(saga: Saga, covenant: Covenant) -> KindTab:
     """The covenant's Projects tab: its projects, the one shown's tower,
     works and craft devices; a Menagerie's or a staged project's own
-    sections when one is shown."""
-    if shown_kind(covenant) == MENAGERIE:
+    sections when one is shown; the list alone with none (the Hermetic
+    Works tab puts the Aegis above it, hermetic_works.py)."""
+    kind = shown_kind(covenant)
+    if kind == MENAGERIE:
         return menagerie_tab(saga, covenant)
-    if shown_kind(covenant) in STAGED_KINDS:
+    if kind in STAGED_KINDS:
         return staged_tab(saga, covenant)
+    if not kind:
+        return KindTab(
+            "Projects", TAB_ID, (PROJECTS_LIST,), icon="covenant", panel=PANEL
+        )
     return KindTab(
         "Projects",
         TAB_ID,

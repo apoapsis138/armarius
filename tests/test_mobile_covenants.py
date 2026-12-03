@@ -9,6 +9,7 @@ import pytest
 from ars_magica_manager import (
     actions,
     book_packs,
+    hermetic_works,
     mobile_covenants,
     packs,
     places,
@@ -17,7 +18,6 @@ from ars_magica_manager import (
 from ars_magica_manager import ships as ship_text
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import advance, more
-from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import ships as ship_forms
 from ars_magica_manager.models import (
     Character,
@@ -270,12 +270,14 @@ def test_a_land_covenant_can_cast_at_any_stop():
     )
 
 
-def test_edit_covenant_refuses_an_aegis_at_anchor():
+def test_edit_aegis_refuses_an_aegis_at_anchor():
     saga = _saga()
     covenant = _with_ships(saga)
     covenant.stops.append(CovenantStop(1220, "Spring", "cove"))
-    form = covenant_forms.covenant_form(saga, covenant)
-    assert "anchor" in form.validate({"aegis_of_the_hearth": 20, "name": "Fleet"})
+    form = hermetic_works.aegis_form(saga, covenant)
+    assert isinstance(form, Form) and form.validate is not None
+    values = {f.key: f.value for f in form.fields()} | {"aegis_of_the_hearth": 20}
+    assert "anchor" in (form.validate(values) or "")
 
 
 # -- the route --

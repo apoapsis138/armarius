@@ -229,16 +229,18 @@ def test_the_covenant_page_shows_when_it_was_cast_and_its_natives():
     values = _values(saga, magus, changes={cast_ritual.AEGIS_PARTICIPANTS: ["g"]})
     cast_ritual.cast(saga, values, _Dice(5))
     keep = saga.covenants[0]
-    facts = {f.label: f.value for f in covenant_sheet.charter_facts(saga, keep)}
-    assert facts["Aegis cast"] == "Winter 1220"
-    assert facts["Aegis' natives"] == "Custos, Bruna"
+    facts = {f.label: f.value for f in covenant_sheet.aegis_facts(saga, keep)}
+    assert facts["Cast"] == "Winter 1220"
+    assert facts["Participants"] == "Custos, Bruna"
 
 
 def test_an_undated_aegis_shows_no_date():
     saga, _magus = _saga()
     saga.covenants[0].aegis_of_the_hearth = 20
-    facts = {f.label for f in covenant_sheet.charter_facts(saga, saga.covenants[0])}
-    assert "Aegis cast" not in facts
+    facts = {
+        f.label: f.value for f in covenant_sheet.aegis_facts(saga, saga.covenants[0])
+    }
+    assert facts["Cast"] == "not dated"
 
 
 def test_a_botch_leaves_the_aegis_as_it_was():
@@ -307,8 +309,8 @@ def test_no_aegis_shows_no_date_or_natives():
     keep = saga.covenants[0]
     keep.aegis_cast_year, keep.aegis_cast_season = 1220, "Winter"
     keep.aegis_participant_ids = ["m"]
-    facts = {f.label for f in covenant_sheet.charter_facts(saga, keep)}
-    assert "Aegis cast" not in facts and "Aegis' natives" not in facts
+    facts = {f.label for f in covenant_sheet.aegis_facts(saga, keep)}
+    assert "Cast" not in facts and "Participants" not in facts
 
 
 def test_a_native_the_reader_cant_see_is_left_out(monkeypatch: pytest.MonkeyPatch):
@@ -320,8 +322,8 @@ def test_a_native_the_reader_cant_see_is_left_out(monkeypatch: pytest.MonkeyPatc
         viewing, "reads", lambda record=None, part="": record is not grog
     )
     keep = saga.covenants[0]
-    facts = {f.label: f.value for f in covenant_sheet.charter_facts(saga, keep)}
-    assert facts["Aegis' natives"] == "Custos"
+    facts = {f.label: f.value for f in covenant_sheet.aegis_facts(saga, keep)}
+    assert facts["Participants"] == "Custos"
 
 
 def test_a_deleted_native_is_forgotten():

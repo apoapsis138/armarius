@@ -81,8 +81,6 @@ def aura(covenant: Covenant) -> Aura:
 def charter_facts(saga: Saga, covenant: Covenant) -> list[Fact]:
     facts = [
         Fact("Aegis of the Hearth", str(covenant.aegis_of_the_hearth)),
-        Fact("Aegis' Penetration", str(covenant.aegis_penetration)),
-        *_aegis_cast(saga, covenant),
         Fact("Living (Magi)", living.living_text(covenant, magi=True)),
         Fact("Living (Mundane)", living.living_text(covenant, magi=False)),
     ]
@@ -91,23 +89,37 @@ def charter_facts(saga: Saga, covenant: Covenant) -> list[Fact]:
     return facts + [Fact(label, value) for label, value in vassals.rows(saga, covenant)]
 
 
-def _aegis_cast(saga: Saga, covenant: Covenant) -> list[Fact]:
-    """When its Aegis was last cast and its natives the reader may see;
-    none for an Aegis typed in rather than cast, or with none up."""
-    if covenant.aegis_cast_year is None or not covenant.aegis_of_the_hearth:
-        return []
+def aegis_facts(saga: Saga, covenant: Covenant) -> list[Fact]:
+    """Its Aegis of the Hearth, as Hermetic Works shows it: the level, its
+    Penetration, when it was cast and when its Year is up (aegis.lapses),
+    and who took part that the reader may see, its natives (DE p. 371);
+    only "none" with no Aegis up."""
+    level = covenant.aegis_of_the_hearth
+    if not level:
+        return [Fact("Level", "none")]
     natives = [
         character.name
         for character_id in covenant.aegis_participant_ids
         if (character := saga.character(character_id)) is not None
         and viewing.reads(character)
     ]
+    dated = covenant.aegis_cast_year is not None and bool(covenant.aegis_cast_season)
     return [
+        Fact("Level", str(level)),
+        Fact("Penetration", str(covenant.aegis_penetration)),
         Fact(
-            "Aegis cast",
-            f"{covenant.aegis_cast_season} {covenant.aegis_cast_year}".strip(),
+            "Cast",
+            f"{covenant.aegis_cast_season} {covenant.aegis_cast_year}"
+            if dated
+            else "not dated",
         ),
-        Fact("Aegis' natives", ", ".join(natives)),
+        Fact(
+            "Lapses",
+            f"{covenant.aegis_cast_season} {(covenant.aegis_cast_year or 0) + 1}"
+            if dated
+            else "never: no date cast",
+        ),
+        Fact("Participants", ", ".join(natives) or "none recorded"),
     ]
 
 
