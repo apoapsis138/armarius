@@ -1588,7 +1588,7 @@
       "effects": [
         {
           "kind": "condition",
-          "condition": "Bound Fast",
+          "condition": "Bind Fast",
           "modifiers": [
             {
               "applies_to": "combat_initiative",
@@ -3860,13 +3860,7 @@
       "base_level": 4,
       "source": "DE",
       "page": "328",
-      "description": "Transforms a wind into an abrasive medium that tears and claws at everything in its path. Soft materials like leaves and cloth are shredded, and people take +4 damage from innumerable bloody cuts and abrasions. This spell cannot be cast if there is not a breeze of some sort blowing, thus making it difficult to use effectively indoors. The caster is not affected by the spell, even if the wind is blowing directly at him.\n\nIn Ossium of Bjornaer's version of this spell a strange keening can be heard in the air as it cuts through targets. Ossium's wizard's sigil manifests by making many of his spells eerie or frightening.\n\n(Base 4, +2 Voice, +1 Diam, +1 Rego requisite (additional effect: protect the caster))",
-      "effects": [
-        {
-          "kind": "damage",
-          "amount": 4
-        }
-      ]
+      "description": "Transforms a wind into an abrasive medium that tears and claws at everything in its path. Soft materials like leaves and cloth are shredded, and people take +4 damage from innumerable bloody cuts and abrasions. This spell cannot be cast if there is not a breeze of some sort blowing, thus making it difficult to use effectively indoors. The caster is not affected by the spell, even if the wind is blowing directly at him.\n\nIn Ossium of Bjornaer's version of this spell a strange keening can be heard in the air as it cuts through targets. Ossium's wizard's sigil manifests by making many of his spells eerie or frightening.\n\n(Base 4, +2 Voice, +1 Diam, +1 Rego requisite (additional effect: protect the caster))"
     },
     {
       "id": "spell_curse_of_the_evil_humors",
@@ -5649,7 +5643,7 @@
       "effects": [
         {
           "kind": "condition",
-          "condition": "Stature of the Giants of Eld",
+          "condition": "Assume the Stature of the Giants of Eld",
           "modifiers": [
             {
               "applies_to": "size",
@@ -6828,13 +6822,7 @@
       "base_level": 20,
       "source": "DE",
       "page": "336",
-      "description": "This spell inflicts leprosy on the target, which causes a person's flesh to rot off in a matter of weeks — a truly hideous sight. Much of the target's flesh literally hangs from his or her frame, and there is a pungent rotting smell about him at all times. The target takes an Incapacitating Wound from the disease, and must roll as normal to recover. The target also loses a point of Stamina by the time the disease ends. If the victim somehow survives this curse, he is shunned by mundane communities. If the victim succeeds in a Stamina roll against an Ease Factor of 6 when the spell is cast, he shakes off the disease, although he still feels unwell for a few days, and may have problems if an astute doctor realizes he is leprous.\n\n(Base 20, +1 Touch)",
-      "effects": [
-        {
-          "kind": "wound",
-          "wound": "incapacitating"
-        }
-      ]
+      "description": "This spell inflicts leprosy on the target, which causes a person's flesh to rot off in a matter of weeks — a truly hideous sight. Much of the target's flesh literally hangs from his or her frame, and there is a pungent rotting smell about him at all times. The target takes an Incapacitating Wound from the disease, and must roll as normal to recover. The target also loses a point of Stamina by the time the disease ends. If the victim somehow survives this curse, he is shunned by mundane communities. If the victim succeeds in a Stamina roll against an Ease Factor of 6 when the spell is cast, he shakes off the disease, although he still feels unwell for a few days, and may have problems if an astute doctor realizes he is leprous.\n\n(Base 20, +1 Touch)"
     },
     {
       "id": "spell_grip_of_the_choking_hand",
@@ -6912,13 +6900,7 @@
       "base_level": 10,
       "source": "AM",
       "page": "45",
-      "description": "Special: Requires ability to use Event duration\n\nInflicts a Medium Wound on any person who meets the definition of the target determined at the time of casting and who comes within the range of the casting point.\n\n(Base 10, +2 Voice, +1 Event [Mom])\n\nNote: This spell is listed as a possible laboratory project that may be produced from Insights gained from researching Defixio Magic.",
-      "effects": [
-        {
-          "kind": "wound",
-          "wound": "medium"
-        }
-      ]
+      "description": "Special: Requires ability to use Event duration\n\nInflicts a Medium Wound on any person who meets the definition of the target determined at the time of casting and who comes within the range of the casting point.\n\n(Base 10, +2 Voice, +1 Event [Mom])\n\nNote: This spell is listed as a possible laboratory project that may be produced from Insights gained from researching Defixio Magic."
     },
     {
       "id": "spell_circle_of_lethargy",
@@ -7174,7 +7156,7 @@
       "effects": [
         {
           "kind": "condition",
-          "condition": "Unruly Tongue",
+          "condition": "Curse of the Unruly Tongue",
           "modifiers": [
             {
               "applies_to": "casting_total",
@@ -7286,7 +7268,7 @@
       "effects": [
         {
           "kind": "condition",
-          "condition": "Quivering Manacles",
+          "condition": "Despair of the Quivering Manacles",
           "modifiers": [
             {
               "applies_to": "combat_initiative",
@@ -11413,13 +11395,7 @@
       "base_level": 4,
       "source": "DE",
       "page": "346",
-      "description": "Cools the air within ten paces of the target, leaving it slightly below freezing. All nonliving things are chilled thoroughly, not just on the surface. All living things (except you, if you cast with a Rego requisite) lose one Fatigue level. House fires become as small as campfires, bonfires become as small as torch fires, and campfires and smaller fires go out.\n\n(Base 4, +2 Voice, +1 Part, +2 size)",
-      "effects": [
-        {
-          "kind": "fatigue",
-          "amount": 1
-        }
-      ]
+      "description": "Cools the air within ten paces of the target, leaving it slightly below freezing. All nonliving things are chilled thoroughly, not just on the surface. All living things (except you, if you cast with a Rego requisite) lose one Fatigue level. House fires become as small as campfires, bonfires become as small as torch fires, and campfires and smaller fires go out.\n\n(Base 4, +2 Voice, +1 Part, +2 size)"
     },
     {
       "id": "spell_well_without_light",
@@ -14235,7 +14211,7 @@
       "effects": [
         {
           "kind": "condition",
-          "condition": "Raising the Auxiliaries",
+          "condition": "Raising the Auxiliaries for a Day",
           "modifiers": [
             {
               "applies_to": "combat_attack",
@@ -21805,13 +21781,7 @@
       "base_level": 5,
       "source": "DI",
       "page": "40",
-      "description": "Creates an amount of aether with the density of earth that travels 50 paces in an arc during the round in which the spell is cast. If this aether is aimed at an individual, a Perception + Finesse roll is made against the target's Defense roll. If successful, the target takes +30 damage.\n\n(Base 5, +4 for density of stone, +2 Voice)",
-      "effects": [
-        {
-          "kind": "damage",
-          "amount": 30
-        }
-      ]
+      "description": "Creates an amount of aether with the density of earth that travels 50 paces in an arc during the round in which the spell is cast. If this aether is aimed at an individual, a Perception + Finesse roll is made against the target's Defense roll. If successful, the target takes +30 damage.\n\n(Base 5, +4 for density of stone, +2 Voice)"
     },
     {
       "id": "spell_the_unseen_barrier",

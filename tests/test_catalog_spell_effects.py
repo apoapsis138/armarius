@@ -9,21 +9,21 @@ import pytest
 from ars_magica_manager import catalog
 from ars_magica_manager.forms.spell_effects import CONDITION_TOTALS
 from ars_magica_manager.models.common import Modifier
-from ars_magica_manager.models.traits import SpellEffect
+from ars_magica_manager.models.traits import Spell, SpellEffect
 
 
-def _spell(spell_id: str):
+def _spell(spell_id: str) -> Spell:
     return catalog.load_spell_catalog_by_id()[spell_id]
 
 
-def _effects_of(spell_id: str) -> list[SpellEffect]:
-    return _spell(spell_id).effects
+def _with_effects() -> list[Spell]:
+    return [s for s in catalog.load_spell_catalog() if s.effects]
 
 
 def test_every_catalog_effect_validates_at_load() -> None:
     raw = json.loads(catalog.SPELL_CATALOG_PATH.read_text(encoding="utf-8"))
     entries = [e for s in raw["spells"] for e in s.get("effects") or []]
-    assert len(entries) > 50
+    assert len(entries) > 45
     loaded = [e for s in catalog.load_spell_catalog() for e in s.effects]
     assert loaded == [SpellEffect.from_dict(e) for e in entries]
 
@@ -51,63 +51,99 @@ def test_a_catalog_with_a_bad_effect_fails_at_load(tmp_path: Path) -> None:
 
 
 def test_every_catalog_condition_changes_a_total_the_rules_count() -> None:
-    for spell in catalog.load_spell_catalog():
-        for effect in spell.effects:
-            if effect.kind == "condition":
-                assert effect.modifiers, spell.id
-                for m in effect.modifiers:
-                    assert m.applies_to in CONDITION_TOTALS, (spell.id, m)
+    offenders = [
+        (spell.id, effect.condition)
+        for spell in _with_effects()
+        for effect in spell.effects
+        if effect.kind == "condition"
+        and (
+            not effect.modifiers
+            or any(m.applies_to not in CONDITION_TOTALS for m in effect.modifiers)
+        )
+    ]
+    assert offenders == []
 
 
 def test_every_spell_with_effects_cites_its_source_and_page() -> None:
-    for spell in catalog.load_spell_catalog():
-        if spell.effects:
-            assert spell.source and spell.page, spell.id
+    assert [s.id for s in _with_effects() if not (s.source and s.page)] == []
 
 
-def test_pilum_of_fire_does_plus_fifteen_damage() -> None:
-    spell = _spell("spell_pilum_of_fire")
-    assert spell.effects == [SpellEffect("damage", amount=15)]
-    assert (spell.source, spell.page) == ("DE", "344")
-
-
-def test_the_wound_that_weeps_inflicts_a_light_wound() -> None:
-    spell = _spell("spell_the_wound_that_weeps")
-    assert spell.effects == [SpellEffect("wound", wound="light")]
-    assert (spell.source, spell.page) == ("DE", "335")
-
-
-def test_the_chirurgeons_healing_touch_heals_a_light_wound() -> None:
-    spell = _spell("spell_the_chirurgeon_s_healing_touch")
-    assert spell.effects == [SpellEffect("healing", wound="light")]
-    assert (spell.source, spell.page) == ("DE", "332")
-
-
-def test_purification_of_the_festering_wounds_aids_recovery() -> None:
-    assert _effects_of("spell_purification_of_the_festering_wounds") == [
-        SpellEffect("healing", amount=9)
+def test_every_condition_is_named_after_its_spell() -> None:
+    # The two longest names are shortened to their heart.
+    offenders = [
+        (spell.name, effect.condition)
+        for spell in _with_effects()
+        for effect in spell.effects
+        if effect.kind == "condition"
+        and effect.condition.casefold() not in spell.name.casefold()
     ]
+    assert offenders == []
 
 
-def test_invocation_of_weariness_takes_a_fatigue_level() -> None:
-    assert _effects_of("spell_invocation_of_weariness") == [
-        SpellEffect("fatigue", amount=1)
-    ]
+@pytest.mark.parametrize(
+    "spell_id",
+    [
+        # The target's own Stamina roll shakes off the disease.
+        "spell_curse_of_the_leprous_flesh",
+        # A trap: it wounds whoever later springs it, not a chosen target.
+        "spell_trap_for_the_thief_in_the_night",
+        # Aimed with Perception + Finesse against Defense, a roll not made.
+        "spell_the_fall",
+        # A wind and a chill that linger over an area.
+        "spell_talons_of_the_winds",
+        "spell_conjuration_of_the_indubitable_cold",
+    ],
+)
+def test_a_spell_the_storyguide_judges_carries_no_effects(spell_id: str) -> None:
+    assert _spell(spell_id).effects == []
 
 
-def test_gift_of_the_bears_fortitude_leaves_a_soak_condition() -> None:
-    spell = _spell("spell_gift_of_the_bear_s_fortitude")
-    assert spell.effects == [
-        SpellEffect(
-            "condition",
-            condition="Gift of the Bear's Fortitude",
-            modifiers=[Modifier("soak", amount=3)],
-        )
-    ]
-    assert (spell.source, spell.page) == ("DE", "334")
-
-
-def test_a_supplement_spell_carries_its_own_source() -> None:
-    spell = _spell("spell_fist_of_crippling")
-    assert spell.effects == [SpellEffect("wound", wound="heavy")]
-    assert (spell.source, spell.page) == ("HP", "86")
+@pytest.mark.parametrize(
+    ("spell_id", "effects", "cited"),
+    [
+        ("spell_pilum_of_fire", [SpellEffect("damage", amount=15)], ("DE", "344")),
+        (
+            "spell_the_wound_that_weeps",
+            [SpellEffect("wound", wound="light")],
+            ("DE", "335"),
+        ),
+        (
+            "spell_the_chirurgeon_s_healing_touch",
+            [SpellEffect("healing", wound="light")],
+            ("DE", "332"),
+        ),
+        (
+            "spell_purification_of_the_festering_wounds",
+            [SpellEffect("healing", amount=9)],
+            ("DE", "332"),
+        ),
+        (
+            "spell_invocation_of_weariness",
+            [SpellEffect("fatigue", amount=1)],
+            ("DE", "336"),
+        ),
+        (
+            "spell_gift_of_the_bear_s_fortitude",
+            [
+                SpellEffect(
+                    "condition",
+                    condition="Gift of the Bear's Fortitude",
+                    modifiers=[Modifier("soak", amount=3)],
+                )
+            ],
+            ("DE", "334"),
+        ),
+        # A supplement's spell carries its own book.
+        (
+            "spell_fist_of_crippling",
+            [SpellEffect("wound", wound="heavy")],
+            ("HP", "86"),
+        ),
+    ],
+)
+def test_a_published_spell_carries_its_effects_and_source(
+    spell_id: str, effects: list[SpellEffect], cited: tuple[str, str]
+) -> None:
+    spell = _spell(spell_id)
+    assert spell.effects == effects
+    assert (spell.source, spell.page) == cited

@@ -400,17 +400,26 @@ the spells that:
 
 - do a set damage to their target, such as Pilum of Fire (+15) or Arc of
   Fiery Ribbons (+10 to each of the group);
-- name a wound, such as The Wound that Weeps or Curse of the Leprous Flesh;
+- name a wound, such as The Wound that Weeps or The Wound that Wails;
 - take Fatigue levels, such as Invocation of Weariness;
 - heal one wound or add to Recovery rolls, such as The Chirurgeon's Healing
   Touch or Purification of the Festering Wounds;
 - leave a lasting change to Soak, Size, Initiative, Attack, Defense or a
   Casting Total, such as Gift of the Bear's Fortitude (Soak +3), Curse of
-  the Unruly Tongue (−6 to cast) or Hornet Fire (−3 to all of them).
+  the Unruly Tongue (−6 to cast) or Hornet Fire (−3 to Initiative, Attack,
+  Defense and casting). A Condition is named after its spell, the longest
+  names shortened.
+
+Curse of the Unruly Tongue, Befuddled Speaker and Shape of the Siren only
+hinder a spoken spell, but their Condition counts on every Casting Total:
+untick it in **Edit Combatant** while the target casts silently.
 
 Others are left for the storyguide to judge: damage that varies, comes each
 round or only after a roll of the target's own (Tower of Whirling Water,
-Grip of the Choking Hand, Crest of the Earth Wave); damage that only armour
+Grip of the Choking Hand, Curse of the Leprous Flesh); a wind or chill that
+lingers over an area (Talons of the Winds, Conjuration of the Indubitable
+Cold); a trap that waits for its victim (Trap for the Thief in the Night);
+an aimed blast the app doesn't roll to hit (The Fall); damage that only armour
 doesn't stop (Parching Wind, Curse of the Desert, Wizard's Icy Grip), since
 No Soak would take away Stamina too; healing of every wound at once; harm
 that only heals like a wound, such as blindness; and changes to rolls the
