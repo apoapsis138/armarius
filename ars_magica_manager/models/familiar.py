@@ -139,8 +139,7 @@ class Familiar:
     def from_dict(cls, data: dict[str, Any]) -> Familiar:
         d = dict(data)
         d["virtues_flaws"] = [
-            VirtueFlawInstance(**known_fields(VirtueFlawInstance, vf))
-            for vf in d.get("virtues_flaws", [])
+            VirtueFlawInstance.from_dict(vf) for vf in d.get("virtues_flaws", [])
         ]
         d["personality_traits"] = [
             ScoredTrait(**known_fields(ScoredTrait, t))

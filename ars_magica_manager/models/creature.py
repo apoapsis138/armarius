@@ -175,8 +175,7 @@ class Creature:
         d = move_secrets(known_fields(cls, data), "notes")
         d["characteristics"] = Characteristics.from_dict(d.get("characteristics") or {})
         d["virtues_flaws"] = [
-            VirtueFlawInstance(**known_fields(VirtueFlawInstance, vf))
-            for vf in d.get("virtues_flaws", [])
+            VirtueFlawInstance.from_dict(vf) for vf in d.get("virtues_flaws", [])
         ]
         for key in ("personality_traits", "reputations"):
             d[key] = [
