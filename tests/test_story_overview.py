@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from sagas import everything_saga
 
-from ars_magica_manager import neighbours, stories, viewing
-from ars_magica_manager.models import Link, Neighbour, Saga, Secret
+from ars_magica_manager import neighbours, overviews, sections, stories, viewing
+from ars_magica_manager.models import Favour, Link, Neighbour, Saga, Secret
 from ars_magica_manager.overviews import Overview
 
 
@@ -34,6 +34,8 @@ def test_the_lead_s_card_comes_first_marked_lead_then_the_rest_as_linked() -> No
     crown.details["lead"] = "neighbours:cologne"
     [involves] = _overview(saga, crown).rows
     assert involves.title == "Involves"
+    # Its verbs are the story's Links'.
+    assert involves.section == sections.LINKS_SECTION
     assert [(c.name, c.kind, c.role, c.note) for c in involves.cards] == [
         ("Archbishop of Cologne", "Church", "lead", ""),
         ("Aeolus", "Creature", "", "Carries its messengers"),
@@ -167,6 +169,48 @@ def test_a_player_who_may_read_none_it_involves_is_not_told_to_add_a_link() -> N
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER)
     assert involves.empty == "Involves no one you know of."
+
+
+def test_a_story_s_favours_show_on_its_overview_only_when_it_has_some() -> None:
+    saga = everything_saga()
+    crown = _crown(saga)
+    crown.favours = []
+    assert not _overview(saga, crown).favours
+    crown.favours = [Favour("Hid the king's crown")]
+    assert _overview(saga, crown).favours
+
+
+def test_a_story_has_no_standing_chapter_of_its_own() -> None:
+    story = neighbours.KINDS[neighbours.STORY]
+    assert neighbours.standing_title(story) is None
+    assert neighbours.standing_title(neighbours.KINDS["lord"]) == "Standing"
+
+
+def test_a_chosen_card_shows_its_link_and_its_record_in_the_inspector() -> None:
+    saga = everything_saga()
+    crown = _crown(saga)
+    soest = saga.neighbour("soest")
+    assert soest is not None
+    soest.summary = "A market town on the Hellweg."
+    crown.links = [Link("neighbours", "soest", "Its market [sic]")]
+    [involves] = _overview(saga, crown).rows
+    [card] = involves.cards
+    assert overviews.inspected(card).splitlines() == [
+        "[$label]Kind:[/] Town",
+        "[$label]Link:[/] Its market \\[sic]",
+        "",
+        "A market town on the Hellweg.",
+    ]
+
+
+def test_a_card_with_no_note_nor_summary_shows_its_kind_alone() -> None:
+    saga = everything_saga()
+    crown = _crown(saga)
+    crown.links = [Link("neighbours", "soest")]
+    crown.details["lead"] = "neighbours:soest"
+    [involves] = _overview(saga, crown).rows
+    [card] = involves.cards
+    assert overviews.inspected(card) == "[$label]Kind:[/] Town · lead"
 
 
 def test_the_tied_lines_hint_leaves_out_the_story_s_own_secrets() -> None:

@@ -12,20 +12,21 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering, buttons, section_buttons
+from gui_steps import answering, buttons, click, section_buttons
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant, everything_saga
 
-from ars_magica_manager import storage, stories, story_lines, viewing
+from ars_magica_manager import seat, storage, stories, story_lines, viewing
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
+from ars_magica_manager.gui.forms import MenuDrop
 from ars_magica_manager.gui.region import NeighbourPage
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import CHAPTER, Link
+from ars_magica_manager.models import CHAPTER, Favour, Link, Neighbour
 
 
 @pytest.fixture(scope="module")
@@ -145,6 +146,122 @@ def test_open_on_involves_opens_the_chosen_card_s_record(app: QApplication) -> N
     assert open_button.isEnabled()
     open_button.click()
     assert window.crumb_names()[-1] == "Soest"
+
+
+def _saved_crown(window: MainWindow) -> Neighbour:
+    assert window.saga is not None
+    found = storage.load_saga(window.saga.id).neighbour("crown")
+    assert found is not None
+    return found
+
+
+def _involves(window: MainWindow) -> dict[str, QPushButton]:
+    page = window.page()
+    assert isinstance(page, NeighbourPage)
+    return section_buttons(page.codex.chapter(0), "Involves")
+
+
+def test_a_click_chooses_a_card_for_edit_and_delete_and_shows_it_in_the_inspector(
+    app: QApplication,
+) -> None:
+    window = _crown_window()
+    page = window.page()
+    assert isinstance(page, NeighbourPage)
+    verbs = _involves(window)
+    assert set(verbs) == {"Add Link", "Edit", "Delete", "Open"}
+    assert not verbs["Edit"].isEnabled() and not verbs["Delete"].isEnabled()
+    soest = _card(page, "Soest")
+    click(soest)
+    assert verbs["Edit"].isEnabled() and verbs["Delete"].isEnabled()
+    assert soest.chosen and not _card(page, "Aeolus").chosen
+    assert page.codex.inspector.title.text() == "Soest"
+    assert "Town" in page.codex.inspector.body.text()
+
+
+def test_add_link_on_the_overview_links_a_place(app: QApplication) -> None:
+    window = _crown_window()
+    asked = answering(window, "Place", {"target_id": "drachenfels", "note": "lair"})
+    click(_involves(window)["Add Link"])
+    assert isinstance(asked[0], MenuDrop)
+    added = _saved_crown(window).links[-1]
+    assert (added.kind, added.target_id, added.note) == (
+        "places",
+        "drachenfels",
+        "lair",
+    )
+
+
+def test_edit_on_the_overview_changes_the_chosen_card_s_link(app: QApplication) -> None:
+    window = _crown_window()
+    page = window.page()
+    assert isinstance(page, NeighbourPage)
+    click(_card(page, "Soest"))
+    answering(window, {"note": "its market"})
+    click(_involves(window)["Edit"])
+    notes = {k.target_id: k.note for k in _saved_crown(window).links}
+    assert notes["soest"] == "its market"
+    assert notes["cologne"] == ""
+
+
+def test_delete_on_the_overview_takes_the_chosen_card_s_link_off(
+    app: QApplication,
+) -> None:
+    window = _crown_window()
+    page = window.page()
+    assert isinstance(page, NeighbourPage)
+    # The lead's card is first, though its Link is last: Delete takes the
+    # Link of the card chosen.
+    click(_card(page, "Archbishop of Cologne"))
+    asked = answering(window, True)
+    click(_involves(window)["Delete"])
+    assert asked, "Delete asks first"
+    assert [k.target_id for k in _saved_crown(window).links] == ["aeolus", "soest"]
+
+
+def test_a_story_has_no_links_chapter_and_no_favours_unless_it_has_some(
+    app: QApplication,
+) -> None:
+    window = _crown_window()
+    page = window.page()
+    assert isinstance(page, NeighbourPage)
+    assert "Links" not in page.chapters()
+    assert "Favours" not in [t.split(" (")[0] for t in _texts(page.codex.chapter(0))]
+
+
+def test_a_story_with_favours_keeps_them_on_its_overview_with_their_verbs(
+    app: QApplication,
+) -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.favours = [Favour("Hid the king's crown")]
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_neighbour("crown")
+    page = window.page()
+    assert isinstance(page, NeighbourPage)
+    favours = section_buttons(page.codex.chapter(0), "Favours")
+    assert {"Add", "Edit", "Delete"} <= set(favours)
+    answering(window, {"what": "Kept the ford"})
+    click(favours["Edit"])
+    assert [f.what for f in _saved_crown(window).favours] == ["Kept the ford"]
+
+
+def test_a_seat_that_may_only_read_sees_no_verbs_on_the_overview(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.favours = [Favour("Hid the king's crown")]
+    monkeypatch.setattr(seat, "read_only", lambda part="": True)
+    page = NeighbourPage(saga, crown, PALETTES[0])
+    overview = page.codex.chapter(0)
+    assert [
+        b.text().strip()
+        for b in overview.findChildren(QPushButton)
+        if b.objectName() == "edit"
+    ] == []
 
 
 def test_a_double_click_on_a_card_opens_its_record(app: QApplication) -> None:

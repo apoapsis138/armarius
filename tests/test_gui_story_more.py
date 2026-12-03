@@ -49,8 +49,8 @@ def _saved(saga: Saga, record_id: str = "crown") -> Neighbour:
 
 
 def _links(page: NeighbourPage) -> QWidget:
-    """The story's Links chapter, where its Involves is edited."""
-    return page.codex.chapter(page.chapters().index("Links"))
+    """The story's Overview, where its Involves is edited."""
+    return page.codex.chapter(page.chapters().index("Overview"))
 
 
 def _crown(saga: Saga) -> Neighbour:
