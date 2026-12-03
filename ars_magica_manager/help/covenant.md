@@ -1263,7 +1263,8 @@ effect shows.
 The magic worked on the covenant as a whole. Every covenant has this
 chapter: between Covenfolk and Laboratories, or right after the Sketch
 of a Line or Sketch covenant. Its Aegis of the
-Hearth comes first, then its great works (Hermetic Projects):
+Hearth comes first, then those invited into it, then its great works
+(Hermetic Projects):
 
 - a Great Tower (pp. 36-41)
 - a Menagerie (pp. 119-142)
@@ -1293,19 +1294,52 @@ date and participants for you.
 **Edit Aegis** sets them by hand, for an Aegis cast before the saga began
 or a correction. It writes nothing in the Diary. Give both the season and
 the year it was cast, or neither: an Aegis with no date never lapses.
-Setting the level to 0 forgets its Penetration, date and participants.
+Its **Invited** picker sets who has been invited since, each keeping who
+gave their token while that magus still took part; anyone added here has no
+giver, and someone who took part can't be invited too.
+Setting the level to 0 forgets its Penetration, date, participants and
+invited.
 A ship covenant away from a Port can't raise its Aegis (see
 [Whereabouts](help:section-cov-whereabouts)).
 
 A cast Aegis lasts a Year (DE p. 304). Advancing into the season before it
 ends says "The Aegis of the Hearth at (covenant) lapses next season".
 Advancing into the season it was cast, a year on, ends it: its level and
-Penetration drop to 0, its date and participants are cleared, and the
-covenant's Diary says so. Casting it again before then starts a new Year
-(DE p. 304; errata p. 32).
+Penetration drop to 0, its date, participants and invited are cleared,
+and the covenant's Diary says so. Casting it again before then starts a
+new Year (DE p. 304; errata p. 32).
 
 Cast and Edit Aegis need the right to change the covenant. A Remote seat
 sees the Aegis without the buttons.
+
+### Invited
+<!-- help: section-cov-aegis-invited -->
+
+Those invited into the Aegis since it was cast, each with the magus who
+gave them its token (**Given by**). The invited are natives, as those who
+took part are: the Aegis doesn't hinder their magic (DE p. 371). The
+covenant's printed record lists them too.
+
+**Invite** gives someone a token. Choose who is invited, from the saga's
+characters who aren't native already, and who gives it, from the
+**participating magi**: those who took part in the casting with The Gift
+opened to the Hermetic Arts, apprentices included. Invite says why it
+can't when there's no Aegis up, no participating magus or nobody left to
+invite. **Revoke** takes the chosen invitation back: any participating
+magus may do so by name, without the token, so Revoke too needs an Aegis
+up and a participating magus. Those who took part can't be revoked. Each
+writes a line in the covenant's Diary, under Defence &
+Magic, naming who was invited or revoked.
+
+Casting the Aegis again, losing it or setting it to level 0 ends every
+invitation, and the troupe hands out new tokens (DE p. 371).
+
+**Enchanted items** aren't listed and can't be invited. An item is native
+when it was inside the boundary when the Aegis was cast, was made inside it
+by a native, or is used by a native (DE p. 371).
+
+Invite and Revoke need the right to change the covenant. A Remote seat
+sees the invited it may read, without the buttons.
 
 ### Hermetic Projects
 <!-- help: section-cov-projects -->

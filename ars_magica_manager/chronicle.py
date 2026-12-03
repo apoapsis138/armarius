@@ -1992,10 +1992,19 @@ class FormRollKept(TypedDict):
     aegis_after: NotRequired[AegisBody]
 
 
+class InvitedBody(TypedDict):
+    """Someone invited into an Aegis (models.AegisInvitation): their id and
+    the id of who gave them its token ("" for none)."""
+
+    character_id: str
+    giver_id: str
+
+
 class AegisBody(TypedDict):
     """An Aegis of the Hearth on a covenant (rules.ritual_effects.Aegis):
     one waiting to be raised, with the spell or tablet it was cast from,
-    or one replaced."""
+    or one replaced, with those invited into it (none in an older
+    Chronicle)."""
 
     covenant: str
     level: int
@@ -2003,6 +2012,7 @@ class AegisBody(TypedDict):
     year: int | None
     season: str
     participants: list[str]
+    invited: NotRequired[list[InvitedBody]]
     spell_id: NotRequired[str]
     tablet_id: NotRequired[str]
 

@@ -38,6 +38,7 @@ from functools import cache
 from typing import Any, cast, get_args, get_origin, get_type_hints
 
 from .models import (
+    AegisInvitation,
     Agent,
     Argument,
     AtlasMap,
@@ -458,6 +459,10 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             CHARACTERS,
             noun=_of(*_COVENANT, "Aegis native", "Aegis natives"),
         ),
+    ),
+    AegisInvitation: (
+        _f("character_id", CHARACTERS, noun="Aegis invitation", on_delete=DROP),
+        _f("giver_id", CHARACTERS, noun="Aegis invitation's giver"),
     ),
     CharterSeal: (_f("character_id", CHARACTERS, noun="charter seal", on_delete=DROP),),
     Censure: (_f("character_id", CHARACTERS, noun="censure", on_delete=DROP),),

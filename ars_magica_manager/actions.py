@@ -55,6 +55,7 @@ from .sections import (
     HANDOUTS_SECTION,
     HIDDEN_SECTION,
     HOUSE_RULES_SECTION,
+    INVITED_SECTION,
     LAB_VF_SECTIONS,
     LIBRARY_SUBJECTS_SECTION,
     NEIGHBOUR_INFO_SECTION,
@@ -472,6 +473,17 @@ _NEW_RECORDS: dict[str, EmptyWords] = {
 }
 
 
+#: Lists whose Add is an action of its own, named for it (an Aegis'
+#: Invited, added to by Invite).
+_OWN_ADDS: dict[str, EmptyWords] = {
+    INVITED_SECTION: EmptyWords(
+        "Invited Natives",
+        "A participating magus gives someone a token of the Aegis (DE p. 371).",
+        "Invite",
+    ),
+}
+
+
 def _empty_words() -> dict[str, EmptyWords]:
     table = {
         section: EmptyWords(
@@ -481,7 +493,7 @@ def _empty_words() -> dict[str, EmptyWords]:
         )
         for section, words in SECTION_WORDS.items()
     }
-    return table | _NEW_RECORDS
+    return table | _NEW_RECORDS | _OWN_ADDS
 
 
 #: What each list says while it has no rows, by section id: every section

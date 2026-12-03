@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from ..arts import ART_BY_NAME
 from .common import SEASONS, Secret, known_fields, move_secrets
@@ -427,6 +427,28 @@ class CharterTemplate:
 
 
 @dataclass
+class AegisInvitation:
+    """Someone invited into a covenant's Aegis of the Hearth: a saga
+    character's id, and the participating magus' who gave them its token
+    ("" when set by hand in Edit Aegis) (DE p. 371)."""
+
+    character_id: str
+    giver_id: str = ""
+
+    @classmethod
+    def from_dict(cls, data: Any) -> AegisInvitation:
+        if not isinstance(data, dict):
+            raise ValueError(f"An invitation into an Aegis names nobody: {data!r}.")
+        data = cast(dict[str, Any], data)
+        character_id, giver_id = data.get("character_id"), data.get("giver_id") or ""
+        if not character_id or not isinstance(character_id, str):
+            raise ValueError(f"An invitation into an Aegis names nobody: {data!r}.")
+        if not isinstance(giver_id, str):
+            raise ValueError(f"An Aegis invitation's giver should be an id: {data!r}.")
+        return cls(character_id, giver_id)
+
+
+@dataclass
 class Covenant:
     id: str
     saga_id: str
@@ -459,6 +481,9 @@ class Covenant:
     aegis_cast_year: int | None = None
     aegis_cast_season: str = ""
     aegis_participant_ids: list[str] = field(default_factory=list)
+    #: Those invited into the Aegis since, by a token (DE p. 371): natives
+    #: too, until it is cast again or ends. Older saves load with none.
+    aegis_invited: list[AegisInvitation] = field(default_factory=list)
     #: Living Conditions typed for the magi and for everyone else; None
     #: follows the covenant's season (rules.living.season_living).
     living_conditions_magi: int | None = None
@@ -593,6 +618,12 @@ class Covenant:
             if d.get(key) == 0:
                 d[key] = None
         d["economics"] = Economics.from_dict(d.get("economics") or {})
+        invited = d.get("aegis_invited") or []
+        if not isinstance(invited, list):
+            raise ValueError(
+                f"A covenant's Aegis invitations should be a list: {invited!r}."
+            )
+        d["aegis_invited"] = [AegisInvitation.from_dict(i) for i in invited]
         d["boons_hooks"] = [
             VirtueFlawInstance(**known_fields(VirtueFlawInstance, bh))
             for bh in d.get("boons_hooks", [])

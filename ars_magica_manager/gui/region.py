@@ -580,7 +580,12 @@ class KindChapters:
                 else text(grid.empty, p["dim"], serif(VALUE, italic=True), wrap=True)
             )
         buttons = verb_buttons(
-            self.ops[entry.section_id], chooser, self.run, p, more=more
+            self.ops[entry.section_id],
+            chooser,
+            self.run,
+            p,
+            nouns=entry.nouns,
+            more=more,
         )
         # The commands that need no row go after Add, Edit and Delete.
         ops = self.ops[entry.section_id]

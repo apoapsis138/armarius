@@ -31,6 +31,7 @@ from . import saga_overview as ov
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
 from .forms import covenant_history
 from .forms import world as world_forms
+from .manors import manors_of
 from .markup import plain, plural
 from .models import FULL, LINE, Character, Covenant, Familiar, Laboratory, Saga
 from .print_layout import (
@@ -218,15 +219,24 @@ def _overview(saga: Saga, covenant: Covenant) -> list[Block]:
 
 
 def _hermetic_works(saga: Saga, covenant: Covenant, reader: Viewer) -> list[Block]:
-    """Its Aegis of the Hearth, as the Hermetic Works chapter shows it;
-    nothing with no Aegis up."""
+    """Its Aegis of the Hearth and those invited into it, as the Hermetic
+    Works chapter shows them; nothing with no Aegis up."""
     if not covenant.aegis_of_the_hearth:
         return []
-    return [
+    blocks: list[Block] = [
         Heading(hermetic_works.TITLE),
         Heading(hermetic_works.AEGIS_TITLE, 2),
         Facts(fact_pairs(cvs.aegis_facts(saga, covenant), reader)),
     ]
+    invited = hermetic_works.invited_grid(saga, manors_of(covenant))
+    if invited.rows:
+        columns = tuple(Column(title, 0.5, "l") for title in invited.columns)
+        rows = tuple(tuple(Cell(text) for text in row) for row in invited.rows)
+        blocks += [
+            Heading(hermetic_works.INVITED_TITLE, 2),
+            Table(columns, rows, ()),
+        ]
+    return blocks
 
 
 def _charter(saga: Saga, covenant: Covenant) -> list[Block]:
