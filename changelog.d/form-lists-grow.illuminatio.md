@@ -1,1 +1,1 @@
-**Lists in forms make room for each entry.** Adding to a list in a form, such as a Scene's Regulars or who goes on a journey, gives the new entry a row of its own and grows the window to hold it; the entries no longer pile up under the Add, Edit and Delete buttons.
+**Lists in forms make room for each entry.** Adding to a list in a form, such as a Scene's Regulars or who goes on a journey, gives the new entry a row of its own and grows the window to hold it, until the fields scroll; the entries no longer pile up under the Add, Edit and Delete buttons.

@@ -242,14 +242,27 @@ WIDEST_WINDOW, TALLEST_WINDOW = 1100, 820
 
 class _FieldsBody(QWidget):
     """The fields' page inside their scrolling box. Resized by the box, it
-    lays its rows out again from fresh: Qt's form layout can keep row
-    heights it worked out for another width, which left a list that had
-    just grown squeezed under its own buttons."""
+    works its rows out again before they are drawn: Qt's form layout can
+    reuse row heights it worked out for another width, and has already
+    placed the rows with them by the time this runs."""
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         if (layout := self.layout()) is not None:
             layout.invalidate()
+            layout.activate()
         super().resizeEvent(event)
+
+
+def _settle(widget: QWidget) -> None:
+    """Lay out the boxes from `widget` up to its window, innermost first, so
+    a size `widget` just changed counts at once. Left to Qt, the change
+    climbs one box per trip through the event loop, after a form has
+    measured its fields (_size_window)."""
+    box: QWidget | None = widget
+    while box is not None and not box.isWindow():
+        if (layout := box.layout()) is not None:
+            layout.activate()
+        box = box.parentWidget()
 
 
 class FieldsDialog(FormWindow):
@@ -346,7 +359,6 @@ class FieldsDialog(FormWindow):
         them (a wrapped hint, the live line or gloss), up to TALLEST_WINDOW,
         past which the fields scroll. `grow`: never smaller than it is now,
         so a window widened by hand stays so, and kept on the screen."""
-        self._settle_fields()
         area, body = self.area, self.body
         frame = 2 * area.frameWidth()
         scrollbar = area.verticalScrollBar().sizeHint().width()
@@ -370,20 +382,6 @@ class FieldsDialog(FormWindow):
             self.resize(width, tall)
             if self.isVisible():
                 keep_on_screen(self)
-
-    def _settle_fields(self) -> None:
-        """Lay out each field and the boxes round it, innermost first, so a
-        field that just changed its size (a list given a row) is measured
-        as it is now. Left to Qt, the news climbs one box per trip through
-        the event loop, after the window has been measured."""
-        for field in self.inputs.values():
-            widget: QWidget | None = field
-            while widget is not None:
-                if (layout := widget.layout()) is not None:
-                    layout.activate()
-                if widget is self.body:
-                    break
-                widget = widget.parentWidget()
 
     def _inspector(self, heading: str) -> InspectorFrame:
         """The live text boxed as a gloss at the foot of the page, under
@@ -765,6 +763,7 @@ class _ListField(QWidget):
             + 2 * self.list.frameWidth()
             + 4
         )
+        _settle(self)
         self._enable()
 
     def _chosen(self) -> int | None:
