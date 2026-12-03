@@ -96,7 +96,14 @@ def test_the_latest_chapter_is_the_last_written_with_its_first_line() -> None:
     ]
     latest = _overview(saga, crown).latest
     assert latest is not None
-    assert latest.text == "Summer 1221: They burned the hall."
+    # Its season is the link to the Diary, then the rest of the line.
+    assert latest.parts == ("Summer 1221", ": They burned the hall.")
+
+
+def test_a_latest_chapter_with_no_season_links_its_first_word() -> None:
+    latest = overviews.Latest("", "They met the king.", "Diary")
+    assert latest.parts == ("They", " met the king.")
+    assert overviews.Latest("", "", "Diary").parts == ("Diary", "")
 
 
 def test_the_storyguide_is_told_how_many_tied_lines_other_records_hold() -> None:
@@ -219,6 +226,8 @@ def test_a_card_with_no_note_nor_summary_shows_its_kind_alone() -> None:
     crown.details["lead"] = "neighbours:soest"
     [involves] = _overview(saga, crown).rows
     [card] = involves.cards
+    # What the card and the Inspector both call it.
+    assert card.what == "Town · lead"
     assert overviews.inspected(card) == "[$label]Kind:[/] Town · lead"
 
 

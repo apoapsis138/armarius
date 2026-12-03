@@ -63,9 +63,8 @@ class RecordCard(ClickableCard):
     def __init__(self, card: overviews.Card, p: Palette) -> None:
         super().__init__(p, pad=12)
         self.opened: Callable[[], None] = lambda: None
-        kind = f"{card.kind} · {card.role}" if card.role else card.kind
         card_title(
-            self, card.name, kind, p, symbol_label(artwork.icon(card.concept), p)
+            self, card.name, card.what, p, symbol_label(artwork.icon(card.concept), p)
         )
         _add_note(self, card.note, p)
 
@@ -136,8 +135,7 @@ def _latest(
     """The latest chapter's line, run in after its label in small
     capitals (so the cards under it stay in sight on a laptop), its season
     a link to the Diary (its first words, when it has no season)."""
-    link = latest.when or latest.words.split(" ")[0] or latest.chapter
-    rest = f": {latest.words}" if latest.when else latest.words[len(link) :]
+    link, rest = latest.parts
     label = (
         f'<span style="color:{p["label"]}; font-variant:small-caps">'
         "Latest chapter</span>&nbsp;&nbsp;"

@@ -63,12 +63,16 @@ class Card:
     link: int | None
     about: str = ""
 
+    @property
+    def what(self) -> str:
+        """What the card says the record is, with its role: "Town · lead"."""
+        return f"{self.kind} · {self.role}" if self.role else self.kind
+
 
 def inspected(card: Card) -> str:
     """What the Inspector shows of a chosen card (app markup): what the
     record is, the note on its Link, then the record's Summary."""
-    kind = f"{card.kind} · {card.role}" if card.role else card.kind
-    lines = [f"[$label]Kind:[/] {escape(kind)}"]
+    lines = [f"[$label]Kind:[/] {escape(card.what)}"]
     if card.note:
         lines.append(f"[$label]Link:[/] {escape(card.note)}")
     if card.about:
@@ -101,8 +105,14 @@ class Latest:
     chapter: str
 
     @property
-    def text(self) -> str:
-        return f"{self.when}: {self.words}" if self.when else self.words
+    def parts(self) -> tuple[str, str]:
+        """The line as the words that open the Diary (its season; its
+        first word with none, or the chapter's name with no words either)
+        and the rest of it."""
+        if self.when:
+            return self.when, f": {self.words}"
+        link = self.words.split(" ")[0] or self.chapter
+        return link, self.words[len(link) :] if self.words else ""
 
 
 @dataclass(frozen=True)
