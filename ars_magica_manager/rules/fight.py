@@ -82,6 +82,7 @@ from . import (
     realms,
     recovery,
     spell_effects,
+    virtue_states,
 )
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown
@@ -1330,6 +1331,7 @@ def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
         if target is not None:
             played.target = target.id
     played.actor = who.id
+    played.lines += _knocked_out(saga, fight)
     played.lines += _split(saga, fight)
     played.lines += _loosen(saga, fight)
     fight.log.append(FightEntry(fight.round, played.text, played.lines))
@@ -1343,7 +1345,7 @@ def landed(saga: Saga, fight: Fight, text: str) -> list[str]:
     """After a spell's effects the storyguide confirmed land (`text`):
     groups split and loosen as after any turn, the log keeps it, and the
     fight ends if a side is left alone. The working's lines."""
-    lines = [*_split(saga, fight), *_loosen(saga, fight)]
+    lines = [*_knocked_out(saga, fight), *_split(saga, fight), *_loosen(saga, fight)]
     if fight.over:
         # Confirmed after the fight ended: a Diameter Condition is spent.
         lines += conditions.lapse(saga, fight, every=True)
@@ -1351,6 +1353,17 @@ def landed(saga: Saga, fight: Fight, text: str) -> list[str]:
     if not fight.over:
         _decided(saga, fight)
     return lines
+
+
+def _knocked_out(saga: Saga, fight: Fight) -> list[str]:
+    """After a turn: the Ríastradh of each fighter it left Unconscious
+    ends (virtue_states.unconscious), however the Fatigue was lost."""
+    return [
+        line
+        for unit in units(saga, fight).values()
+        for fighter in unit.fighters
+        for line in virtue_states.end_at_unconscious(fighter.bearer())
+    ]
 
 
 def fighter_of(saga: Saga, fight: Fight, combatant_id: str) -> Fighter | None:

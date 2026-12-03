@@ -25,7 +25,7 @@ from .markup import escape
 from .models import Character, Condition, Saga
 from .models.common import wound_sources_fit
 from .models.traits import CONDITION, HEALABLE, WOUND_LEVELS
-from .rules import fight, options, spell_effects
+from .rules import fight, options, spell_effects, virtue_states
 
 TITLE = "Spell Effects"
 #: The form whose roll keeps a spell's effects (forms.cast_spell's title):
@@ -178,6 +178,7 @@ def effects_form(
             for i, (harm, label) in enumerate(zip(pending, labels, strict=True))
             if values.get(f"effect_{i}")
         ]
+        held = list(target.conditions)
         applied = [spell_effects.apply(harm, target) for harm, _ in chosen]
         text = (
             spell_effects.retold(
@@ -189,14 +190,17 @@ def effects_form(
             if chosen
             else NO_EFFECTS
         )
+        text = " ".join([text, *virtue_states.end_at_unconscious(target)])
         refused = (
             _post(book, roll, audience, text, target, applied)
             if book is not None and roll is not None and audience is not None
             else None
         )
         if refused:
-            # Not posted, they would be offered again: they don't land yet.
+            # Not posted, they would be offered again: they don't land yet,
+            # nor does a Ríastradh they ended.
             take_back(saga, fight_posts.landed(target.id, applied))
+            target.conditions = held
             return notes(escape(refused), "They haven't landed: Confirm them again.")
         return notes(escape(text))
 

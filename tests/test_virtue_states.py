@@ -2,25 +2,35 @@
 each carry a Condition in the virtue catalog, which the player enters and
 leaves; its penalty effect holds only while the Condition does."""
 
+import random
+from types import SimpleNamespace
+
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, disputations, health
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Confirm, Form, Refuse
+from ars_magica_manager.forms import certamen_duel
 from ars_magica_manager.forms import condition as condition_forms
+from ars_magica_manager.forms import galdor as galdor_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms import virtue_states as state_forms
 from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import (
     Character,
+    Combatant,
+    Fight,
+    FightSide,
     Modifier,
     Saga,
     SpellEffect,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import certamen, derived
+from ars_magica_manager.rules import certamen, derived, harm, recovery
+from ars_magica_manager.rules import fight as fight_rules
 from ars_magica_manager.rules import virtue_states as states
+from ars_magica_manager.rules.dice import DieResult
 from ars_magica_manager.sheets import character as sheet
 
 
@@ -234,3 +244,173 @@ def test_the_conditions_section_names_the_virtue_a_state_comes_from() -> None:
     states.enter(conall, "vf_r_astradh")
     assert condition_forms.table(conall).rows[0][1] == "Ríastradh (Virtue)"
     assert "leaves it with Enter or Leave a State" in condition_forms.info(conall, 0)
+
+
+def test_falling_unconscious_ends_the_riastradh_and_says_so() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    conall.fatigue_level = "unconscious"
+    assert states.end_at_unconscious(conall) == [
+        "Conall's Ríastradh ends (Unconscious)."
+    ]
+    assert states.holding(conall, "vf_r_astradh") is None
+    assert states.end_at_unconscious(conall) == []
+    conall.fatigue_level = "dazed"  # the Fatigue taken back: still ended
+    assert _penalties(conall)[1] == -5
+
+
+def test_short_of_unconscious_or_incapacitated_the_riastradh_holds() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    conall.fatigue_level = "dazed"
+    recovery.add_wound(conall.wounds, "incapacitating")
+    assert conall.wounds.incapacitated
+    assert states.end_at_unconscious(conall) == []
+    assert states.holding(conall, "vf_r_astradh") is not None
+
+
+def test_falling_unconscious_leaves_other_states_alone() -> None:
+    raisa = _with("vf_dream_magic", "vf_living_ghost")
+    states.enter(raisa, "vf_dream_magic")
+    states.enter(raisa, "vf_living_ghost")
+    raisa.fatigue_level = "unconscious"
+    assert states.end_at_unconscious(raisa) == []
+    assert len(raisa.conditions) == 2
+
+
+def _fight(character: Character) -> tuple[Saga, Fight]:
+    fight = Fight(
+        "Ford",
+        sides=[
+            FightSide(
+                "Ours",
+                combatants=[Combatant("Conall", "character", "c", id="conall")],
+            ),
+            FightSide("Theirs", combatants=[Combatant("Brigand", id="brigand")]),
+        ],
+    )
+    return Saga(id="s", name="S", fights=[fight], characters=[character]), fight
+
+
+def test_exertion_to_unconscious_in_a_fight_ends_the_riastradh() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    conall.fatigue_level = "dazed"
+    saga, fight = _fight(conall)
+    rng = random.Random(1)
+    fight_rules.begin(saga, fight, rng)
+    if fight_rules.actor(saga, fight).id != "conall":  # type: ignore[union-attr]
+        fight_rules.play(saga, fight, fight_rules.Blow(fight_rules.WAIT), rng)
+    played = fight_rules.play(
+        saga, fight, fight_rules.Blow(fight_rules.EXERTION, "brigand"), rng
+    )
+    assert played.actor == "conall"
+    assert conall.fatigue_level == "unconscious"
+    assert "Conall's Ríastradh ends (Unconscious)." in played.lines
+    assert states.holding(conall, "vf_r_astradh") is None
+    assert any(
+        "Conall's Ríastradh ends (Unconscious)." in entry.lines for entry in fight.log
+    )
+
+
+def test_fatigue_lost_out_of_a_fight_to_unconscious_ends_the_riastradh() -> None:
+    # Rituals, deprivation, vigils, travel and the rest lose it this way.
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    conall.fatigue_level = "tired"
+    said: list[str] = []
+    harm.lose_fatigue(conall, long_term=True, said=said)
+    assert len(conall.conditions) == 1 and said == []
+    harm.lose_fatigue(conall, long_term=True, said=said)
+    assert conall.conditions == []
+    assert said == ["Conall's Ríastradh ends (Unconscious)."]
+
+
+def test_fatigue_lost_while_already_unconscious_ends_a_riastradh_still_held() -> None:
+    conall = _raging("unconscious")
+    said: list[str] = []
+    assert harm.lose_fatigue(conall, long_term=False, said=said)
+    assert conall.conditions == []
+    assert said == ["Conall's Ríastradh ends (Unconscious)."]
+
+
+def _raging(level: str = "dazed", character: Character | None = None) -> Character:
+    raging = character or _with("vf_r_astradh")
+    if character is not None:
+        raging.virtues_flaws.append(VirtueFlawInstance("vf_r_astradh"))
+    states.enter(raging, "vf_r_astradh")
+    raging.fatigue_level = level  # type: ignore[assignment]
+    return raging
+
+
+ENDS = "Conall's Ríastradh ends (Unconscious)."
+
+
+def test_take_harm_cancelled_keeps_the_riastradh_and_kept_says_it_ends(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conall = _raging()
+    saga = Saga(id="s", name="S", characters=[conall])
+    monkeypatch.setattr(harm, "_stamina_check", lambda *a, **k: ("1", False))
+    form = health.take_harm_form(saga, conall)
+    assert isinstance(form, Form)
+    values = {"kind": harm.DEPRIVATION, "deprived": "air", "periods": 1}
+    shown = form.apply(values)
+    assert isinstance(shown, Confirm)
+    assert ENDS in shown.question
+    # Cancelled: nothing changes, the state included.
+    assert conall.fatigue_level == "dazed" and len(conall.conditions) == 1
+    shown = form.apply(values)
+    assert isinstance(shown, Confirm)
+    shown.apply()
+    assert conall.fatigue_level == "unconscious" and conall.conditions == []
+    assert ENDS in conall.diary[-1].details
+
+
+def test_certamen_lost_to_unconscious_ends_the_riastradh_and_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conall = _raging(character=Character(id="c", name="Conall", type="magus"))
+    rival = Character(id="r", name="Carolus", type="magus")
+    saga = Saga(id="s", name="S", characters=[conall, rival])
+    played = SimpleNamespace(
+        fatigue_lost=(1, 0), vis_spent=({}, {}), winner=rival, how="a fall", lines=[]
+    )
+    monkeypatch.setattr(certamen_duel.cd, "play", lambda *a, **k: played)
+    said = certamen_duel.duel(
+        saga, conall, {"rival": "r", "take_fatigue": True}, random.Random(1)
+    )
+    assert ENDS in said
+    assert conall.conditions == []
+    assert ENDS in conall.diary[-1].details
+
+
+def test_a_disputatio_that_tires_to_unconscious_ends_the_riastradh_in_the_diary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conall = _raging("tired")
+    other = Character(id="o", name="Odo", type="companion")
+    saga = Saga(id="s", name="S", characters=[conall, other])
+    monkeypatch.setattr(
+        disputations.disputatio, "over_exertion", lambda *a, **k: (0, 2)
+    )
+    form = disputations.disputatio_form(saga, conall, random.Random(3))
+    assert isinstance(form, Form)
+    keep = form.apply({f.key: f.value for f in form.fields()})
+    assert isinstance(keep, Confirm)
+    keep.apply()
+    assert conall.conditions == []
+    assert ENDS in conall.diary[-1].details
+
+
+def test_a_galdor_song_held_to_unconscious_ends_the_riastradh_and_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    conall = _raging()
+    monkeypatch.setattr(galdor_forms.galdor, "holds_song", lambda *a: (True, True))
+    monkeypatch.setattr(
+        galdor_forms.dice, "stress_die", lambda *a, **k: DieResult(5, (5,))
+    )
+    said, _zeroes, held = galdor_forms._hold(Saga(id="s", name="S"), conall, 1, None)  # type: ignore[arg-type]
+    assert held and ENDS in said
+    assert conall.conditions == []

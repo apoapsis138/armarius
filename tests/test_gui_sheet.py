@@ -1326,3 +1326,20 @@ def test_sessions_are_managed_in_saga_management(app):
     page.codex.open_chapter("Saga Management")
     titles = [label.text() for label in page.findChildren(QLabel)]
     assert any("Sessions (1)" in t for t in titles)
+
+
+def test_the_unconscious_chip_ends_the_riastradh_and_says_so(app):
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _sample_saga_with_covenant()
+    in_the_riastradh(saga.characters[0], "dazed")
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.show_character(window.saga.characters[0].id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    answering(window)
+    click(fatigue_chip(page, "Unconscious"))
+    assert not storage.load_saga(saga.id).characters[0].conditions
+    assert any(RIASTRADH_ENDS in words for _title, words in window.told)

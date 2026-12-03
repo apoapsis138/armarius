@@ -13,6 +13,20 @@ from sagas import (  # noqa: F401  (re-exported for the tests)
     quiet,
 )
 
+#: What a character who falls Unconscious in the Ríastradh is told.
+RIASTRADH_ENDS = "Ríastradh ends (Unconscious)."
+
+
+def in_the_riastradh(character, level: str):
+    """`character` in the warp-spasm at Fatigue `level`, the Virtue added."""
+    from ars_magica_manager.models import VirtueFlawInstance
+    from ars_magica_manager.rules import virtue_states
+
+    character.virtues_flaws.append(VirtueFlawInstance("vf_r_astradh"))
+    virtue_states.enter(character, "vf_r_astradh")
+    character.fatigue_level = level
+    return character
+
 
 def strip_markup(markup: str) -> str:
     """`markup` with simple tags like [b], [dim], [$text-error], [i $label]

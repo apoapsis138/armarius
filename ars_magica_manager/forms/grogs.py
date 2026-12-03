@@ -418,8 +418,9 @@ def apply_discipline(
     covenant = saga.covenant(character.covenant_id)
     for severity in done.wounds:
         recovery.add_wound(character.wounds, severity)
+    ended: list[str] = []
     for _ in range(done.fatigue):
-        harm.lose_fatigue(character, long_term=True)
+        harm.lose_fatigue(character, long_term=True, said=ended)
     change = _int(values.get("loyal_change"), 0)
     if change:
         change_loyal(character, change)
@@ -427,7 +428,7 @@ def apply_discipline(
     title = gd.LABELS[done.record.kind] + (
         f": {done.record.note}" if done.record.note else ""
     )
-    details = "\n".join(done.lines)
+    details = "\n".join([*done.lines, *ended])
     character.diary.append(
         DiaryEntry(saga.current_year, saga.current_season, title, details)
     )
@@ -437,7 +438,9 @@ def apply_discipline(
         )
     if done.leaves:
         leave_covenant(saga, character)
-    return notes(f"{character.name}: {title}.", *done.lines)
+    return notes(
+        f"{character.name}: {title}.", *done.lines, *(escape(line) for line in ended)
+    )
 
 
 def _refusal(saga: Saga, character: Character | None, title: str) -> Refuse | None:

@@ -11,8 +11,8 @@ from . import table_rolls, viewing
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
 from .markup import escape
-from .models import FATIGUE_LEVELS, Character, DiaryEntry, Saga
-from .rules import disputatio
+from .models import Character, DiaryEntry, Saga
+from .rules import disputatio, harm
 
 TITLE = "Disputatio"
 
@@ -184,20 +184,18 @@ def disputatio_form(
 
         def keep() -> None:
             for who, (_total, lost) in zip(people, checks, strict=True):
+                ended: list[str] = []
+                for _ in range(lost):
+                    harm.lose_fatigue(who, long_term=False, said=ended)
                 who.diary.append(
                     DiaryEntry(
                         saga.current_year,
                         saga.current_season,
                         f"Disputatio in {values['subject']} with "
                         f"{(other if who is character else character).name}",
-                        details,
+                        "\n".join([details, *ended]),
                     )
                 )
-                if lost:
-                    at = FATIGUE_LEVELS.index(who.fatigue_level)
-                    who.fatigue_level = FATIGUE_LEVELS[
-                        min(at + lost, len(FATIGUE_LEVELS) - 1)
-                    ]
 
         return Confirm(
             "\n".join(escape(line) for line in [*result.lines, "", outcome, *tired]),

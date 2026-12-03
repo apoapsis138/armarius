@@ -42,6 +42,7 @@ from ..rules import (
     penetration,
     realms,
     spell_effects,
+    virtue_states,
 )
 from ..rules import table_cast as rules
 from .page import Page
@@ -427,6 +428,7 @@ def cast(
             "a Fatigue level" if done.fatigue == 1 else f"{done.fatigue} Fatigue levels"
         )
         said += f" {magus.name} spends {levels}."
+        said = " ".join([said, *virtue_states.end_at_unconscious(magus)])
     target = saga.character(values.get("target")) if done.harms else None
     if target is None:
         return notes(escape(said), escape(working))
@@ -436,6 +438,7 @@ def cast(
             return Then(cast_posts.effects_form(saga, target, done.harms, told, None))
         applied = [spell_effects.apply(harm, target) for harm in done.harms]
         said = spell_effects.retold(said, target.name, done.harms, applied)
+        said = " ".join([said, *virtue_states.end_at_unconscious(target)])
         return notes(escape(said), escape(working))
     # A Table roll: the effects are kept on it. A seat's always wait for the
     # storyguide, who checks them.
@@ -444,17 +447,21 @@ def cast(
         if at_table.seat() is not None
         else cast_posts.settle(saga, target, done.harms)
     )
+    held = list(target.conditions)
     if "pending" in kept:
         said += " The storyguide confirms its effects in the Chronicle."
     else:
         said = spell_effects.retold(
             said, target.name, done.harms, kept.get("applied", [])
         )
-    return table_rolls.Posted(
-        notes(escape(said), escape(working)),
-        kept,
-        lambda: cast_posts.take_back(saga, kept.get("applied", [])),
-    )
+        said = " ".join([said, *virtue_states.end_at_unconscious(target)])
+
+    def unless_kept() -> None:
+        """The roll refused: its effects don't land, nor what they ended."""
+        cast_posts.take_back(saga, kept.get("applied", []))
+        target.conditions = held
+
+    return table_rolls.Posted(notes(escape(said), escape(working)), kept, unless_kept)
 
 
 def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:

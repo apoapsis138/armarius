@@ -403,3 +403,14 @@ def test_it_is_offered_to_a_magus_who_knows_a_ritual_and_their_laboratory():
     magus.spells_known = [KnownSpell("bolt")]
     assert not more.available("cast_ritual", on_sheet)
     assert not more.available("cast_ritual", lab)
+
+
+def test_a_ritual_whose_fatigue_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga, magus = _saga()
+    in_the_riastradh(magus, "tired")
+    told = cast_ritual.cast(saga, _values(saga, magus), _Dice(9, 0))
+    assert RIASTRADH_ENDS in told[0]
+    assert RIASTRADH_ENDS in magus.diary[-1].details
+    assert not magus.conditions

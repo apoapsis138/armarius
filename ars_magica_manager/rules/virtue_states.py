@@ -2,7 +2,8 @@
 catalog gives each a Condition (`VirtueFlawDef.state`), which the character
 is in while the state holds, so its Modifiers count only then.
 
-- Ríastradh: immune to Fatigue penalties while the battle frenzy lasts.
+- Ríastradh: immune to Fatigue penalties while the battle frenzy lasts,
+  which ends when the character falls Unconscious (`end_at_unconscious`).
 - Dream Magic: a spirit in a dream ignores Fatigue loss and its penalties;
   the body's wounds stay with the body, and only dream wounds hurt it
   (tmre_dreams counts those).
@@ -14,7 +15,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from .. import catalog
-from ..models import Character, Condition, VirtueFlawDef
+from ..models import Character, Combatant, Condition, VirtueFlawDef
+from .battle_transformation import RIASTRADH
 
 SOURCE = (
     "The Contested Isle, Chapter Seven: Gaelic Heroes, Ríastradh, p. 121; "
@@ -68,7 +70,7 @@ def offered(character: Character) -> list[State]:
     return found
 
 
-def holding(character: Character, vf_id: str) -> Condition | None:
+def holding(character: Character | Combatant, vf_id: str) -> Condition | None:
     """The Condition of the Virtue `vf_id`'s state, while the character is in it."""
     return next((c for c in character.conditions if c.virtue_id == vf_id), None)
 
@@ -92,13 +94,24 @@ def enter(character: Character, vf_id: str) -> Condition:
     return condition
 
 
-def leave(character: Character, vf_id: str) -> Condition | None:
+def leave(character: Character | Combatant, vf_id: str) -> Condition | None:
     """Take the character out of the state of their Virtue `vf_id`; the
     Condition that ended, or None when they weren't in it."""
     held = holding(character, vf_id)
     if held is not None:
         character.conditions.remove(held)
     return held
+
+
+def end_at_unconscious(holder: Character | Combatant) -> list[str]:
+    """End the Ríastradh of a character fallen Unconscious: it lasts until
+    they lose consciousness (The Contested Isle p. 121), so wounds alone,
+    even Incapacitating, keep it. Called wherever Fatigue rises; the line
+    it ends with, or none. Undoing the Fatigue doesn't enter it again."""
+    if holder.fatigue_level != "unconscious":
+        return []
+    ended = leave(holder, RIASTRADH)
+    return [f"{holder.name}'s {ended.name} ends (Unconscious)."] if ended else []
 
 
 def toggle(character: Character, vf_id: str) -> None:

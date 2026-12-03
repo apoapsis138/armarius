@@ -1,0 +1,1 @@
+**The Ríastradh ends at Unconscious.** A character in the warp-spasm whose Fatigue falls to Unconscious leaves it, and the app says so, whatever took the Fatigue: a fight, a spell, a Ritual, the Health chips or a season's work. Wounds alone, even Incapacitating, keep it, and taking the Fatigue back doesn't bring it back.
