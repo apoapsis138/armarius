@@ -731,6 +731,12 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   Roll**
 - the sheet's **Roll** on a Personality Trait, a familiar's too; **Take
   Harm** and **Recovery Roll**, each die named for whose roll it is
+- **Ars Fabulosa**, **A Faerie Bargain** and **An Offer to Faerie**;
+  **Spirits and Names**, **Divination**, **Astrology**, **Dream Working**
+  and **Hubris**; the Byzantine **Hermetic Letter**, **Invoke a Broken
+  Oath**, **Make Greek Fire** and **Venerate an Icon**; and the mystic
+  paths' **Monistic Revelation**, **Invoke God's Aid** and **Font of
+  Knowledge**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

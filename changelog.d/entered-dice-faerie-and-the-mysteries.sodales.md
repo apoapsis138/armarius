@@ -1,0 +1,1 @@
+**Your own dice for Faerie, the Byzantine customs and the mysteries.** Ars Fabulosa and the faerie bargains, Spirits and Names, Divination, Astrology, Dream Working, Hubris, the Byzantine customs and the mystic paths now offer I'll roll it, at a Session too, and nothing changes until the last die is in. Dream Working loses its own die fields.

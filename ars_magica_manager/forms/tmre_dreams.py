@@ -11,6 +11,7 @@ import random
 from typing import Any
 
 from .. import catalog, diaries, dice_text, table_rolls
+from .. import entered_dice as entering
 from .. import vis as vis_stores
 from ..arts import ARTS, FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
@@ -64,40 +65,10 @@ def _terms(breakdown: Breakdown) -> str:
 # -- the die ------------------------------------------------------------------
 
 
-def _die_fields() -> list[DialogField]:
-    return [
-        DialogField(
-            "die",
-            "Die",
-            "optint",
-            None,
-            placeholder="(blank: the app rolls it)",
-            hint="A stress die.",
-        ),
-        DialogField(
-            "botched",
-            "The die botched",
-            "check",
-            False,
-            show_if=lambda v: v.get("die") is not None,
-        ),
-    ]
-
-
-def _roll(
-    saga: Saga, values: dict[str, Any], rng: random.Random, botch_dice: int = 1
-) -> tuple[int, bool, str]:
+def _roll(saga: Saga, rng: random.Random) -> tuple[int, bool, str]:
     """The stress die: (its value, whether it botched, as shown in the one
     dice line's words)."""
-    typed = values.get("die")
-    if typed is not None:
-        botched = bool(values.get("botched"))
-        return (
-            int(typed),
-            botched,
-            dice_text.typed(int(typed), botched),
-        )
-    found = dice.stress_die(rng, botch_dice, saga=saga)
+    found = dice.stress_die(rng, 1, saga=saga)
     return found.value, found.botched, dice_text.die_text(found)
 
 
@@ -124,6 +95,14 @@ def _chosen(
 def _dreamer(saga: Saga, character: Character, values: dict[str, Any]) -> Character:
     chosen = values.get("dreamer") or character.id
     return next((c for c in saga.characters if c.id == chosen), character)
+
+
+def _dreamer_named(values: dict[str, Any]) -> list[str]:
+    """The dreamer whose die the roll throws, when it is theirs (TMRE p.
+    105)."""
+    if (values.get("roll") or SPELL) not in (AWARE, RESHAPE):
+        return []
+    return [str(values.get("dreamer") or "")]
 
 
 def _magus_power(dreamer: Character, values: dict[str, Any]) -> bool:
@@ -291,7 +270,6 @@ def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
             options=[(f"{name} ({ease})", name) for name, ease in dr.DISTURBANCES],
             show_if=_is(DISTURBED),
         ),
-        *_die_fields(),
     ]
 
 
@@ -310,9 +288,6 @@ def _dream_validate(saga: Saga, character: Character) -> Any:
             for key in ("earlier_light", "earlier_medium", "earlier_heavy")
         ):
             return "Earlier wounds can't be below 0."
-        die = values.get("die")
-        if die is not None and int(die) < 0:
-            return "A die can't be below 0."
         return None
 
     return validate
@@ -462,10 +437,9 @@ def _cast(
 
 
 def _dreams(
-    saga: Saga, character: Character, values: dict[str, Any], rolled: Die
+    dreamer: Character, values: dict[str, Any], rolled: Die
 ) -> tuple[str, list[str]]:
     die, botched, shown = rolled
-    dreamer = _dreamer(saga, character, values)
     reshaping = (values.get("roll") or SPELL) == RESHAPE
     if not reshaping:
         base = int(dr.awareness_base(dreamer).total)
@@ -530,11 +504,14 @@ def apply_dream(
     saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
     roll = values.get("roll") or SPELL
-    rolled = _roll(saga, values, rng)
+    named = values.get("dreamer") if roll in (AWARE, RESHAPE) else None
+    # The dreamer is found before the die, so one gone draws nothing.
+    dreamer = entering.found(saga.character(named)) if named else character
+    rolled = _roll(saga, rng)
     if roll == SPELL:
         name, lines = _cast(saga, character, values, rolled)
     elif roll in (AWARE, RESHAPE):
-        name, lines = _dreams(saga, character, values, rolled)
+        name, lines = _dreams(dreamer, values, rolled)
     elif roll == WOUND:
         name, lines = _wounded(character, values, rolled)
     else:
@@ -543,7 +520,7 @@ def apply_dream(
         saga.current_year,
         saga.current_season,
         name,
-        " ".join([*lines, f"Rules: {dr.SOURCE}."]),
+        f"{table_rolls.marked(' '.join(lines))} Rules: {dr.SOURCE}.",
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
@@ -564,22 +541,28 @@ def dream_form(
             DREAM_TITLE,
             f"{escape(character.name)} doesn't know Dream Magic (TMRE p. 102).",
         )
-    return table_rolls.form(
-        Form(
-            f"{DREAM_TITLE}: {escape(character.name)}",
-            lambda: dream_fields(saga, character),
-            lambda values: apply_dream(
-                saga, character, values, rng or table_rolls.dice()
-            ),
-            validate=_dream_validate(saga, character),
-            live=dream_live(saga, character),
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
+            f"{DREAM_TITLE}: {escape(who.name)}",
+            lambda: dream_fields(on, who),
+            lambda values: apply_dream(on, who, values, source),
+            validate=_dream_validate(on, who),
+            live=dream_live(on, who),
             save_label="Roll",
             help_id=DREAM_HELP,
             inspector="The Dream",
-        ),
+        )
+
+    return table_rolls.rolled(
         saga,
-        character_id=character.id,
-        typed=("die",),
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        also=_dreamer_named,
     )
 
 

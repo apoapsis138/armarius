@@ -10,6 +10,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import sourcebooks, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
@@ -47,12 +48,14 @@ def _bullets(lines: list[str]) -> str:
 
 
 def _diary(saga: Saga, character: Character, title: str, lines: list[str]) -> None:
+    """`lines` in the Diary, marked when their dice were entered."""
+    said = table_rolls.marked("\n".join(lines))
     character.diary.append(
         DiaryEntry(
             saga.current_year,
             saga.current_season,
             title,
-            "\n".join([*lines, f"Rules: {fd.SOURCE}"]),
+            f"{said}\nRules: {fd.SOURCE}",
         )
     )
 
@@ -321,6 +324,7 @@ def ars_roll(
     harm.lose_fatigue(character, long_term=False)
     lines: list[str] = []
     if power == fd.DISMISSING and values.get("deflect"):
+        dice.rolling(rng, "Deflecting: Quickness + Finesse")
         quick = dice.roll(
             rng,
             fd.deflect_total(character, applicable),
@@ -334,6 +338,7 @@ def ars_roll(
             f"{quick.die.value} = {quick.total} against Initiative {initiative}: "
             + ("in time." if beat else "too late; the power takes effect first.")
         )
+    dice.rolling(rng, power)
     rolled = dice.roll(
         rng, base, botch_dice=fd.botch_dice(character, aura, aura_realm), saga=saga
     )
@@ -382,21 +387,23 @@ def ars_fabulosa_form(
             "The Ars Fabulosa need a Sympathy Trait that fits the faerie (RoP: Faerie "
             "p. 131); they have none.",
         )
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{ARS_TITLE}: {escape(who.name)}",
-            lambda: ars_fields(saga, who),
-            lambda values: ars_roll(saga, who, values, chance),
+            lambda: ars_fields(on, who),
+            lambda values: ars_roll(on, who, values, source),
             validate=lambda values: ars_problem(who, values),
-            live=lambda values: _bullets(ars_lines(saga, who, values)),
+            live=lambda values: _bullets(ars_lines(on, who, values)),
             save_label="Roll",
             help_id=ARS_HELP_ID,
             inspector="The Bargainer's Total",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -584,6 +591,7 @@ def bargain_save(
     if values.get("wants"):
         ease = _int(values, "wants_ease", fd.WANTS_EASE)
         used = _specialty(trait, values, "wants_specialty")
+        dice.rolling(rng, "What it wants")
         rolled = dice.roll(
             rng,
             fd.wants_total(character, used),
@@ -600,12 +608,14 @@ def bargain_save(
         lines += _specialty_experience(character, used, rolled)
     if ending == CONTEST:
         used = _specialty(trait, values, "bargain_specialty")
+        dice.rolling(rng, f"{character.name}'s Bargain")
         mine = dice.roll(
             rng,
             fd.bargain_total(character, used),
             botch_dice=fd.specialty_botch_dice(character),
             saga=saga,
         )
+        dice.rolling(rng, "The faerie's Bargain")
         theirs = dice.roll(rng, _int(values, "faerie_total", 3), saga=saga)
         # The book gives no tie rule: a tie striking no bargain is the
         # app's assumption.
@@ -647,21 +657,23 @@ def faerie_bargain_form(
         return Refuse(
             BARGAIN_TITLE, "Only one who holds an Ars Fabulosa power is bound so."
         )
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{BARGAIN_TITLE}: {escape(who.name)}",
             lambda: bargain_fields(who),
-            lambda values: bargain_save(saga, who, values, chance),
+            lambda values: bargain_save(on, who, values, source),
             validate=lambda values: bargain_problem(who, values),
             live=lambda values: _bullets(bargain_lines(who, values)),
             save_label="Record",
             help_id=BARGAIN_HELP_ID,
             inspector="The Bargain",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -828,19 +840,21 @@ def faerie_offer_form(
     the Diary."""
     if character is None or character.animal is not None:
         return Refuse(OFFER_TITLE, "Choose a person first.")
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{OFFER_TITLE}: {escape(who.name)}",
-            lambda: offer_fields(saga, who),
-            lambda values: offer_roll(saga, who, values, chance),
+            lambda: offer_fields(on, who),
+            lambda values: offer_roll(on, who, values, source),
             validate=lambda values: offer_problem(who, values),
             live=lambda values: _bullets(offer_lines(who, values)),
             save_label="Roll",
             help_id=OFFER_HELP_ID,
             inspector="The Offer",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

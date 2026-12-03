@@ -1415,7 +1415,9 @@ requisite, as the Greater Dream Grimoire's Rego Corpus and Rego Terram
 spells have it (pp. 103-104, 109). A spell without one is refused. Only a
 magus with Dream Magic may learn them.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The die field is hidden then. See [Table rolls](help:table-rolls).
+The app rolls the die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). When the dreamer's sheet is deleted while the dice are typed, nothing is rolled.
+
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Hermetic Sacrifice
 <!-- help: hermetic-sacrifice -->
@@ -1597,6 +1599,13 @@ chapter's Faith.
   child's expertise. The Diary records her and the task that lifts it.
   Only that task done, or divine intervention, lifts it, so remove the Flaw
   then.
+
+While the saga allows entered dice, **Dice** offers I'll roll it on
+Hermetic Letter, Invoke a Broken Oath, Make Greek Fire and Venerate an
+Icon, at a Session too, which asks for each die in turn: the oath's
+Ease Factor die too, and Greek Fire's botch dice (see [Who rolls the
+dice](help:entered-dice)). When the oath-breaker's sheet is deleted, or
+the icon taken down, while the dice are typed, nothing is changed.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -1862,6 +1871,10 @@ it off and its margin, and what the Revelation brings. The Diary records
 it. The roll and what each Revelation needs are in
 [Mystic Paths](help:mystic-path).
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn, the one against the
+Warping Points too (see [Who rolls the dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Holy Influence
@@ -1935,6 +1948,10 @@ limit. Only the highest counts, and it's lost when the group fails a roll
 or splits (p. 42). The inspector shows each bonus's chance, and the Diary
 records the prayer.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn (see [Who rolls the
+dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Font of Knowledge
@@ -1948,6 +1965,10 @@ for each time they've drawn on it today, failures counted. Succeeding,
 they attempt a task with the Ability they lack as if they had it at 2.
 Name the Ability, and how often they've drawn on it today. The inspector
 shows the chance, and the Diary the roll.
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn (see [Who rolls the
+dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -2073,6 +2094,10 @@ repeats the figures. Nothing is kept, so apply what it gives by hand.
   cost + 5 x Decrepitude + 5 x their Flaw points if they outweigh their
   Virtues'. They roll Stamina against 9 or pass out.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn (see [Who rolls the
+dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Ars Fabulosa
@@ -2087,6 +2112,8 @@ A summoner's bargaining powers (Realms of Power: Faerie pp. 131-134). They're of
 - **Dismissing** cancels an effect, ends one on a being, or frees a being from an agreement. Several in a round take 6 off each beyond the first. Deflecting a power first needs Quickness + Finesse against its Initiative.
 - **Experience.** A 1 on the die gives each ticked Trait an experience point, and each botch die's 0 takes one, beyond the Warping limit. A negative Trait works the other way round, a botch deepening the penalty and a 1 lessening it (p. 103). Raising a negative Trait costs 10 xp from -1 to 0, 15 from -2, 20 from -3. Losing a point with none banked lowers the Trait a step. The book doesn't say, so that's the app's assumption. The roll goes into the Diary.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the deflecting roll's too (see [Who rolls the dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## A Faerie Bargain
@@ -2100,6 +2127,8 @@ How a bargain made in a summoning ended (RoP: Faerie pp. 132-133).
 - A Sympathy Trait used as a specialty on either roll makes it a stress die that may botch. A botch gives Warping Points, and the die's 1 or its botch moves the Trait's experience (pp. 102-103).
 - A summoner who breaks a bargain made in a summoning gains a -3 Sympathy Trait fitting the faerie, and may lose Faerie Rank. Dismissing can free the faerie instead (p. 134). It's kept in the Diary.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the faerie's too (see [Who rolls the dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## An Offer to Faerie
@@ -2112,6 +2141,8 @@ In the Faerie Realm, a character with an unspent fable point may bargain with th
 - **Ease Factor.** It's the threat the change overcomes. Trivial 6, Minor 9, Serious 12, Major 15, Overwhelming 18. Elysium takes 6 off the roll, unless the offer puts its story back on track (Ease Factor 3 less).
 - With Art & Academe, artistic Reputation adds 1 for each 3 or part, and a Faerie Patron's Might 1 for each 5 or part.
 - It costs a fable point and a Long-Term Fatigue level whether or not it's accepted. It's kept in the Diary.
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -3458,6 +3489,10 @@ flavour in brackets after it if you like, as the books do: **Hubris
 (Arrogant)** is still Hubris, on every Lab Total and here (DE p. 241;
 Houses of Hermes: Mystery Cults p. 119).
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for the die when resisting a vendetta (see [Who
+rolls the dice](help:entered-dice)).
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 **See also:** [Personality Traits](help:section-personality-traits),
@@ -3499,6 +3534,10 @@ open-ended (p. 62).
 
 The live box shows the total, the chance and the botch dice, one more per
 point of a non-Magic aura. **Roll** rolls it and keeps it in the Diary.
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn (see [Who rolls the
+dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -3543,6 +3582,10 @@ gold. Then come Know the Heavens (InVi 29) and Track the Heavens (ReTe
 Celestial Magic's Laboratory Horoscope, when its die is typed on the plan,
 takes its bonus off the pawns of vis that open an invested device. At
 least one pawn is still paid (p. 49).
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn, the storyguide's quick hour
+too (see [Who rolls the dice](help:entered-dice)).
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
