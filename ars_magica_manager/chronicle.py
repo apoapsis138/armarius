@@ -646,10 +646,16 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
             extra += aura[1]
     elif sheet.specialty:
         raise ValueError("A Specialty belongs to an Ability.")
-    wounds = derived.wound_penalty(character.wounds, character.virtues_flaws)
+    wounds = derived.wound_penalty(
+        character.wounds, character.virtues_flaws, conditions=character.conditions
+    )
     if wounds:
         terms.append(("Wounds", wounds))
-    fatigue = derived.fatigue_penalty(character.fatigue_level, character.virtues_flaws)
+    fatigue = derived.fatigue_penalty(
+        character.fatigue_level,
+        character.virtues_flaws,
+        conditions=character.conditions,
+    )
     if fatigue:
         terms.append(("Fatigue", fatigue))
     if request.modifier:

@@ -38,6 +38,7 @@ from .. import cast_ritual as cast_ritual_forms
 from .. import cast_spell as cast_spell_forms
 from .. import certamen_duel as certamen_forms
 from .. import church as church_forms
+from .. import condition as condition_forms
 from .. import covers as cover_forms
 from .. import craft_magic as craft_forms
 from .. import criamon as criamon_forms
@@ -93,6 +94,7 @@ from .rules import (
     goes_on_pilgrimage,
     grog_has_plan,
     grog_season,
+    has_a_state,
     has_asks,
     has_reputation,
     influences,
@@ -894,6 +896,17 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes("section-char-health", "tab-diary"),
         places=((NodeKind.CHARACTER, "Health"),),
         on_record=walks_in_faith(mystic_forms.offers_aura),
+    ),
+    # A Virtue's state, held as a Condition while the player keeps it
+    # (TCI p. 121, TMRE pp. 74 and 106).
+    MoreAction(
+        "virtue_state",
+        "z",
+        condition_forms.STATE_TITLE,
+        step=needs(character, condition_forms.state_step),
+        refresh=changes(whole_page=True),
+        places=((NodeKind.CHARACTER, "Health"),),
+        on_record=has_a_state,
     ),
     # House Verditius's Hubris and vendettas (HoH:MC, DE).
     MoreAction(

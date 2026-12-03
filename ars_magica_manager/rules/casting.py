@@ -257,10 +257,14 @@ def _body_lines(magus: Character) -> list[Line]:
     enc = encumbrance(load, magus.characteristics.strength)
     if enc:
         lines.append(Line("Encumbrance", amount=-enc, source=SOURCE))
-    wounded = wound_penalty(magus.wounds, magus.virtues_flaws)
+    wounded = wound_penalty(
+        magus.wounds, magus.virtues_flaws, conditions=magus.conditions
+    )
     if wounded:
         lines.append(Line("Wounds", amount=wounded, source=SOURCE))
-    tired = fatigue_penalty(magus.fatigue_level, magus.virtues_flaws)
+    tired = fatigue_penalty(
+        magus.fatigue_level, magus.virtues_flaws, conditions=magus.conditions
+    )
     if tired:
         lines.append(Line("Fatigue", amount=tired, source=SOURCE))
     return lines
@@ -738,11 +742,13 @@ def _has(magus: Character, vf_id: str) -> bool:
 
 
 def _wounds(magus: Character) -> int:
-    return wound_penalty(magus.wounds, magus.virtues_flaws)
+    return wound_penalty(magus.wounds, magus.virtues_flaws, conditions=magus.conditions)
 
 
 def _fatigue(magus: Character) -> int:
-    return fatigue_penalty(magus.fatigue_level, magus.virtues_flaws)
+    return fatigue_penalty(
+        magus.fatigue_level, magus.virtues_flaws, conditions=magus.conditions
+    )
 
 
 def fast_casting_speed(magus: Character, quick: int = 0) -> int:

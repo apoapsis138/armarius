@@ -392,7 +392,10 @@ does nothing if it doesn't penetrate.
   20 rounds of the fight (DE p. 304), or when the fight is won or
   restarted; the storyguide ends the rest. On a sheet that's End in its
   [Conditions](help:section-char-conditions) section; on a typed fighter,
-  untick the Condition in **Edit Combatant**.
+  untick the Condition in **Edit Combatant**. A Virtue's state, such as
+  the Ríastradh, is a Condition too, which its player enters and leaves
+  with **Enter or Leave a State** (see
+  [Virtues in a state](help:virtue-states)).
 
 **Which catalog spells carry effects.** Each is read from the spell's own
 text, so check one against the source and page the spell shows. They are

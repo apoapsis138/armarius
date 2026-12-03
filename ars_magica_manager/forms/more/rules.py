@@ -57,6 +57,7 @@ from ...forms import (
 )
 from ...forms import cast_ritual as cast_ritual_forms
 from ...forms import charter as charter_forms
+from ...forms import condition as condition_forms
 from ...forms import handouts as handout_forms
 from ...forms import hubris as hubris_forms
 from ...forms import notes_goals as goal_forms
@@ -217,6 +218,18 @@ def experiments(facts: ActionFacts) -> bool:
         and facts.on_record()
         and character is not None
         and bool(cults_core.experiments_for(facts.saga, character))
+    )
+
+
+def has_a_state(facts: ActionFacts) -> bool:
+    """Enter or Leave a State: a character with a Virtue whose state they
+    enter and leave (Ríastradh, Dream Magic, Living Ghost)."""
+    character = facts.selected_character
+    return (
+        facts.selected_kind == NodeKind.CHARACTER
+        and facts.on_record()
+        and character is not None
+        and condition_forms.offers_state(character)
     )
 
 

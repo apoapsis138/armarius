@@ -386,10 +386,14 @@ def rote_casting_score(
     ]
     label, amount = hybrid.aura_label(magus, aura_realm or "Magic", aura, casting=True)
     lines.append(Line(label, amount=amount, source=ROTE_SOURCE))
-    wounded = wound_penalty(magus.wounds, magus.virtues_flaws)
+    wounded = wound_penalty(
+        magus.wounds, magus.virtues_flaws, conditions=magus.conditions
+    )
     if wounded:
         lines.append(Line("Wounds", amount=wounded, source=casting.SOURCE))
-    tired = fatigue_penalty(magus.fatigue_level, magus.virtues_flaws)
+    tired = fatigue_penalty(
+        magus.fatigue_level, magus.virtues_flaws, conditions=magus.conditions
+    )
     if tired:
         lines.append(Line("Fatigue", amount=tired, source=casting.SOURCE))
     line = book_line(saga, magus) if book else None

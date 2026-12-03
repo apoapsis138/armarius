@@ -411,7 +411,10 @@ def avoidance_total(character: Character, living: int) -> Breakdown:
     if corpus := corpus_bonus(character):
         lines.append(Line("Corpus Form Bonus", amount=corpus, source=SOURCE))
     if wounded := derived.wound_penalty(
-        character.wounds, character.virtues_flaws, diseases=False
+        character.wounds,
+        character.virtues_flaws,
+        diseases=False,
+        conditions=character.conditions,
     ):
         lines.append(Line("Wound Penalty", amount=wounded, source=SOURCE))
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
@@ -514,7 +517,10 @@ def recovery_total(
     if corpus := corpus_bonus(character):
         lines.append(Line("Corpus Form Bonus", amount=corpus, source=SOURCE))
     if wounded := derived.wound_penalty(
-        character.wounds, character.virtues_flaws, diseases=False
+        character.wounds,
+        character.virtues_flaws,
+        diseases=False,
+        conditions=character.conditions,
     ):
         lines.append(Line("Wound Penalty", amount=wounded, source=SOURCE))
     lines += condition_lines(saga, character)

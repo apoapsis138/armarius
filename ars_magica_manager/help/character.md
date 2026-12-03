@@ -1368,7 +1368,9 @@ five things and writes it in their Diary.
   spirit loses no Fatigue (p. 106). Their Magic Resistance there is
   Imaginem + 5 x Parma Magica + the aura, or 3 less with Parma stretched
   over body and spirit as two (p. 103). A botch gains real Warping Points,
-  and Twilight is real, timed in the waking world (p. 106).
+  and Twilight is real, timed in the waking world (p. 106). While they
+  dream, **Enter or Leave a State** beside Health's buttons keeps their Fatigue
+  penalty off their totals (see [Virtues in a state](help:virtue-states)).
 - **The dreamer notices travelers**: Perception + Awareness + a stress die
   against 9 (p. 105). This roll and the next are the dreamer's, whoever's
   dream it is. So the form asks for the **Dreamer**, usually someone else.
@@ -2027,7 +2029,10 @@ repeats the figures. Nothing is kept, so apply what it gives by hand.
   their best Technique + Form, and a Magical Focus doubles the lower. Bind
   the Living Ghost is level 30 + the Haunt's Size levels. The
   Transformation is at least the limit, and the magus's Might is its level
-  less the Haunt's levels.
+  less the Haunt's levels. In their Ghostly Body they ignore wound and
+  Fatigue penalties (p. 74): **Enter or Leave a State**, beside Health's
+  buttons, keeps them off their totals (see
+  [Virtues in a state](help:virtue-states)).
 - **Ascendancy to the Hall of Heroes** (pp. 82-86): the Ascendant Form is
   at least their best Technique + Form, and 40. Its level / 2 is their
   Might. Each Transformation that penetrates gives its level less the
@@ -2210,11 +2215,22 @@ Don't list these here:
 ## Conditions
 <!-- help: section-char-conditions -->
 
-The named states spells have left on the character, such as Slowed or Stone-skinned. Each lists the spell that left it, its Duration and what it changes. While it holds, those changes count on every total they touch: Initiative, Attack, Defense, Damage, Soak, Size and the Casting Total. The section shows only while the character has one.
+The named states on the character, such as Slowed or Stone-skinned. Each lists the spell or Virtue it comes from, its Duration and what it changes. While it holds, those changes count on every total they touch: Initiative, Attack, Defense, Damage, Soak, Size, the Casting Total, and the wound and Fatigue penalties. The section shows only while the character has one.
 
-A Condition comes only from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)). One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them.
+A Condition comes from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)), or from a Virtue's state. One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them, or the player leaves a Virtue's state.
 
 **End** takes off the row last clicked, when its Duration runs out or the storyguide says so. Only the storyguide has it: a player sees their character's Conditions but can't end them.
+
+### Virtues in a state
+<!-- help: virtue-states -->
+
+Three Virtues put the character in a state that holds for a while, and the state is a Condition. **Enter or Leave a State**, beside Health's buttons, enters it, and again leaves it. With two such Virtues, it asks which. While the state holds, the penalties it ignores don't count on the sheet or on any roll:
+
+- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count.
+- **Dream Magic** (The Mysteries Revised Edition p. 106): while their spirit walks a dream, a dream traveller loses no Fatigue and takes no Fatigue penalty. Their real wounds stay with the body, but their dream wounds count there, so wound penalties still count.
+- **The Living Ghost** (The Mysteries Revised Edition p. 74): in their Ghostly Body, they ignore both Fatigue and wound penalties.
+
+The state's Fatigue and wounds are still marked on the sheet, and count again once it's left.
 
 ## Place Aging Points
 <!-- help: aging-due -->
@@ -2786,7 +2802,7 @@ A Faerie Blood's details say what its variety gives, the stronger Legacy benefit
 - bloodcap, brownie, dwarf, ettin, faerie god, ghul, goblin, huldra, nymph, padfoot, satyr, selkie, sidhe and undine (Realms of Power: Faerie pp. 106-110)
 - the jinni bloods 'afrit, ghula and jann (The Cradle and the Crescent pp. 77-78).
 
-A Lesser or Greater Charm's details give the charm rules (Realms of Power: Faerie p. 104). The Ríastradh's and the Lúan láith's say how they work in play (The Contested Isle pp. 120-121).
+A Lesser or Greater Charm's details give the charm rules (Realms of Power: Faerie p. 104). The Ríastradh's and the Lúan láith's say how they work in play (The Contested Isle pp. 120-121). The Ríastradh, Dream Magic and the Living Ghost are each a state the character enters and leaves beside Health's buttons (see [Virtues in a state](help:virtue-states)).
 
 A Faerie God's blood may name its Olympian. Choose "Faerie God: Zeus", or Hera, Poseidon, Demeter, Apollon, Artemis, Athene, Ares, Aphrodite, Hephaistos, Hermes, Dionysos or Hestia. The Virtue's details then list that god's Sympathy Traits to choose from (The Sundered Eagle p. 127). Zeus, for one, has Thunder & Lightning, Kings and Sky, with Fidelity negative.
 

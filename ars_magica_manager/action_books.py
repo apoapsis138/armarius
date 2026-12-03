@@ -140,6 +140,8 @@ NO_BOOK: frozenset[str] = frozenset(
         # Each by what the character holds (rules.faiths).
         "font_of_knowledge",
         "commanding_aura",
+        # By the Virtue the character holds (rules.virtue_states).
+        "virtue_state",
     }
 )
 

@@ -86,9 +86,9 @@ def _halving(magus: Character, art: str) -> float:
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
     c = magus.characteristics
     # Wounds and Fatigue take from every roll (DE pp. 403-404).
-    penalty = fatigue_penalty(magus.fatigue_level, magus.virtues_flaws) + wound_penalty(
-        magus.wounds, magus.virtues_flaws
-    )
+    penalty = fatigue_penalty(
+        magus.fatigue_level, magus.virtues_flaws, conditions=magus.conditions
+    ) + wound_penalty(magus.wounds, magus.virtues_flaws, conditions=magus.conditions)
     tech, frm = _art(magus, technique), _art(magus, form)
     if certamen_focus(magus):
         if tech <= frm:

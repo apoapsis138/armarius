@@ -976,6 +976,8 @@ NOT_RECORD_LINKS: set[tuple[str, str]] = {
     ("Condition", "spell_id"),
     ("Condition", "fight_id"),
     ("Condition", "session_id"),
+    # A Virtue's state names its catalog Virtue, not a record.
+    ("Condition", "virtue_id"),
 }
 
 _ID_LIKE = re.compile(r"(_id|_ids|_ref)$")

@@ -714,11 +714,13 @@ class Condition:
     total they apply to until it ends. It keeps the spell that left it (by
     id and name) and when it began: the fight and round, the Session and
     the date. A Diameter Condition ends after twenty rounds of its fight;
-    the storyguide ends any other."""
+    the storyguide ends any other. A Virtue's state (Ríastradh) is a
+    Condition too, keeping the Virtue's id: its player leaves it."""
 
     name: str
     spell_id: str = ""
     spell_name: str = ""
+    virtue_id: str = ""
     modifiers: list[Modifier] = field(default_factory=list)
     duration: str = ""
     fight_id: str = ""

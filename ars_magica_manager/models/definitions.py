@@ -25,6 +25,7 @@ from .common import (
 )
 from .holdings import GEAR_QUALITIES
 from .laboratory import LAB_SPECIALIZATIONS
+from .traits import CONDITION, SpellEffect
 
 
 @dataclass(frozen=True)
@@ -71,9 +72,14 @@ class VirtueFlawDef:
     #: What grants the entry by rule rather than purchase ("familiar_bond":
     #: binding a familiar gives both partners True Friend).
     granted_by: list[str] = field(default_factory=list)
+    #: A state the character enters and leaves (Ríastradh): a condition
+    #: effect, whose Condition holds its modifiers while the state does.
+    state: SpellEffect | None = None
 
     def __post_init__(self) -> None:
         _validate_vf_tier_cost(self.id, self.tier, self.cost)
+        if self.state is not None and self.state.kind != CONDITION:
+            raise ValueError(f"{self.id!r}: a state is a condition effect")
         if self.type not in VIRTUE_FLAW_SIDE:
             raise ValueError(f"Unknown type {self.type!r} for {self.id!r}")
         if (self.side == "Virtue" and self.cost < 0) or (
@@ -116,6 +122,8 @@ class VirtueFlawDef:
         d["modifiers"] = [
             Modifier(**known_fields(Modifier, m)) for m in d.get("modifiers", [])
         ]
+        if d.get("state"):
+            d["state"] = SpellEffect.from_dict(d["state"])
         return cls(**known_fields(cls, d))
 
 

@@ -324,8 +324,12 @@ def combat_totals(
     c = character.characteristics
     ability = weapon_ability(weapon)
     penalty = wound_penalty(
-        character.wounds, character.virtues_flaws
-    ) + fatigue_penalty(character.fatigue_level, character.virtues_flaws)
+        character.wounds, character.virtues_flaws, conditions=character.conditions
+    ) + fatigue_penalty(
+        character.fatigue_level,
+        character.virtues_flaws,
+        conditions=character.conditions,
+    )
     penalties = (
         [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
     )
