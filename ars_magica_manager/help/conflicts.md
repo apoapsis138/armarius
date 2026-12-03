@@ -715,6 +715,10 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
 - **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
   the road
 
+**Advance Season** asks once for the whole season instead: "Enter any
+dice this season?", then a table of the season's rolls, each Roll for me
+or I'll roll it (see [The season's dice](help:advance-season-dice)).
+
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a
 window named for whose roll it is ("Bero's Defence"). Type the face your
 d10 shows, 0 to 9, into the box: a face outside that is refused. The

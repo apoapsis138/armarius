@@ -21,7 +21,7 @@ Each magus, companion and Mythic Companion has one plan per season, wherever it 
 2. **Go to Planning.** Choose **Planning** in the rail on the left. The **This Season** section names the season, or says "Nothing planned".
 3. **Start a plan.** Click **Plan**, or **Edit** once a plan is made. The Plan Season form opens in a window, titled with the character's name and the season.
 4. **Choose the Activity.** The list is grouped by Type, with the character's recent activities at the top. See [Finding an activity](help:guide-seasons-find).
-5. **Fill in what it asks.** The form shows only the fields that activity needs, such as **Experience in**, a **Book** or a **Teacher / master**. Leave **Stress die** empty and the app rolls when the season is applied.
+5. **Fill in what it asks.** The form shows only the fields that activity needs, such as **Experience in**, a **Book** or a **Teacher / master**. A roll the season needs is made when the season is applied, by the app or, with entered dice allowed, by you (see [The season's dice](help:advance-season-dice)).
 6. **Check the line above Save.** It shows what the season will give, or what's wrong with the plan. Save refuses a plan that breaks a rule until it's fixed.
 7. **Save.** This Season now shows the plan and its expected gains.
 
