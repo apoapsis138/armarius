@@ -11,15 +11,17 @@ comes off Initiative here. The Combat Ability is the one the weapon's
 catalog entry names; a weapon typed in by hand has none.
 
 A specialty in the Combat Ability that names the weapon adds 1 to Attack
-and Defence (DE Chapter Five, Specialties). Virtues and Flaws add their
+and Defence (DE Chapter Five, Specialties); a Brawl one may use the book's
+wordings ("kicking", "dodging", "punching"), and a Single Weapon one that
+names a shield counts with any weapon fought with it (DE p. 171). Virtues and Flaws add their
 combat_* modifiers, all or those for the weapon's table or name (Lame,
 Missing Eye, Poor Eyesight, a natural weapon's Qualities); Primitive
 Equipment takes 1 from Attack and Defence with a weapon that isn't
 Inexpensive, and 1 from Initiative in armour that isn't.
 
 With a weapon and a shield, the two items' modifiers add together (DE p.
-393): a one-handed weapon of Single Weapon (a lance too) is fought with
-the best shield the character carries. Against missiles only a shield's
+393): a Single Weapon weapon (a lance too) is fought with the best shield
+the character carries, and no other weapon is (DE p. 171). Against missiles only a shield's
 Defence counts, with the Combat Ability (DE p. 395). A lance is wielded
 from horseback; on foot it is a long spear (DE pp. 400-401).
 
@@ -118,16 +120,16 @@ def carried_shield(character: Character) -> Possession | None:
     )
 
 
-#: The Combat Abilities whose weapons need both hands: a great weapon is
-#: two-handed and a bow needs two free hands (DE pp. 400-401). Any other
-#: weapon may be fought with a shield (DE p. 393).
-TWO_HANDED = ("Great Weapon", "Bows")
+#: The Combat Ability fought with a weapon in one hand and possibly a
+#: shield in the other (DE p. 171).
+SINGLE_WEAPON = "Single Weapon"
 
 
 def takes_shield(weapon: Possession) -> bool:
-    """Whether the weapon leaves the other hand free for a shield: one not
-    of a two-handed Ability, and not a shield itself."""
-    return weapon_ability(weapon) not in TWO_HANDED and not equipment.is_shield(weapon)
+    """Whether the weapon is fought with a shield: a Single Weapon weapon
+    that isn't a shield itself (DE p. 171). A great weapon, a bow, a thrown
+    weapon and a Brawl weapon take none."""
+    return weapon_ability(weapon) == SINGLE_WEAPON and not equipment.is_shield(weapon)
 
 
 def minimum_strength(weapon: Possession) -> int | None:
@@ -198,19 +200,46 @@ def _plain(name: str) -> str:
     return "".join(ch for ch in name.casefold() if ch.isalnum()).removesuffix("s")
 
 
+#: The specialty words that name a Brawl weapon, the book's wordings
+#: among them ("Brawl 3 (kicking)", DE p. 31). A weapon not here is named
+#: by its own name.
+SPECIALTY_WORDS: dict[str, frozenset[str]] = {
+    "weapon_dodge": frozenset({"dodge", "dodging"}),
+    "natural_dodge": frozenset({"dodge", "dodging"}),
+    "weapon_kick": frozenset({"kick", "kicking"}),
+    "weapon_fist": frozenset({"fist", "punch", "punching"}),
+}
+
+
+def _named(specialty: str, item: Possession) -> bool:
+    """Whether the specialty names the weapon or shield."""
+    names = {
+        _plain(name)
+        for name in _names(item) | SPECIALTY_WORDS.get(item.gear_id or "", frozenset())
+        if name not in ("melee", "missile", "natural")
+    }
+    return _plain(specialty) in names
+
+
 def specialty_applies(
-    character: Character, ability: str | None, weapon: Possession
+    character: Character,
+    ability: str | None,
+    weapon: Possession,
+    shield: Possession | None = None,
 ) -> bool:
-    """Whether the Combat Ability's specialty names the weapon."""
+    """Whether the Combat Ability's specialty names the weapon, or, for
+    Single Weapon, the shield fought with it: a shield specialty covers
+    "that shield with any weapon" (DE p. 171)."""
     found = next((a for a in character.abilities if a.name == ability), None)
     if found is None or not found.specialty:
         return False
-    names = {
-        _plain(name)
-        for name in _names(weapon)
-        if name not in ("melee", "missile", "natural")
-    }
-    return _plain(found.specialty) in names
+    if _named(found.specialty, weapon):
+        return True
+    return (
+        ability == SINGLE_WEAPON
+        and shield is not None
+        and _named(found.specialty, shield)
+    )
 
 
 def _cost(weapon: Possession) -> str:
@@ -278,11 +307,17 @@ def combat_totals(
         [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
     )
     enc = encumbrance(carried_load(character.inventory), c.strength)
-    skill_lines = [Line(ability, amount=skill, source=SOURCE)] if ability else []
-    if ability and specialty_applies(character, ability, weapon):
-        skill_lines.append(
-            Line(f"{ability} specialty", amount=1, source=SPECIALTY_SOURCE)
-        )
+    carried = carried_shield(character)
+
+    def _skill(shield_in_use: Possession | None) -> list[Line]:
+        lines = [Line(ability, amount=skill, source=SOURCE)] if ability else []
+        if ability and specialty_applies(character, ability, weapon, shield_in_use):
+            lines.append(
+                Line(f"{ability} specialty", amount=1, source=SPECIALTY_SOURCE)
+            )
+        return lines
+
+    skill_lines = _skill(off)
 
     made = equipment.quality_bonus(weapon)
     made_lines = (
@@ -347,11 +382,12 @@ def combat_totals(
             ]
         )
     )
-    carried = carried_shield(character)
+    # Against missiles the carried shield counts, and so does a Single
+    # Weapon specialty that names it.
     against_missiles = _total(
         [
             Line("Quickness", amount=c.quickness, source=SOURCE),
-            *skill_lines,
+            *_skill(carried),
             *_shield_lines(carried).get("defense", []),
             *virtue_lines(character, weapon, "defense"),
             *penalties,
