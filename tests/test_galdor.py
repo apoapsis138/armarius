@@ -12,6 +12,7 @@ import pytest
 from ars_magica_manager import catalog, tradition_text, traditions
 from ars_magica_manager.book_packs import iceland
 from ars_magica_manager.book_packs.fourth import Fourth, convert
+from ars_magica_manager.entered_dice import EnteringDice
 from ars_magica_manager.forms import galdor as forms
 from ars_magica_manager.forms import hedge_cast
 from ars_magica_manager.forms import tradition as tradition_forms
@@ -171,7 +172,7 @@ def values(**more):
 
 def test_conjure_writes_the_might_and_penetration_in_the_diary():
     c = galdraman()
-    said = forms.conjure(saga(), c, values(die=6, ritual=True))
+    said = forms.conjure(saga(), c, values(ritual=True), EnteringDice((6,)))
     assert c.diary[-1].name == "Conjured: Ol-galdor"
     assert "A spirit of Might 32 comes; Penetration 2." in said
     assert "It takes 6 pawns on arrival." in said
@@ -179,7 +180,7 @@ def test_conjure_writes_the_might_and_penetration_in_the_diary():
 
 def test_conjure_on_the_ground_can_fail_what_a_platform_would_not():
     c = galdraman()
-    said = forms.conjure(saga(), c, values(die=9, ground=True))
+    said = forms.conjure(saga(), c, values(ground=True), EnteringDice((9,)))
     assert "No spirit comes." in said
 
 
@@ -189,9 +190,7 @@ def test_conjure_holds_the_song_hour_by_hour_at_a_fatigue_cost(monkeypatch):
     )
     c = galdraman()
     c.abilities[0].xp = 15  # Music 2: Sta + Music + die is 6, short of 7, 8, 9.
-    said = forms.conjure(
-        saga(), c, values(level=10, duration="Concentration", die=9, hours=3)
-    )
+    said = forms.conjure(saga(), c, values(level=10, duration="Concentration", hours=3))
     assert "They hold the song 3 hours, for 3 Fatigue levels." in said
     assert c.fatigue_level == FATIGUE_LEVELS[3]
 
@@ -202,9 +201,7 @@ def test_conjure_ends_when_a_song_falls_more_than_three_short(monkeypatch):
     )
     c = galdraman()
     c.abilities[0].xp = 0  # Music 0: 4 against hour 2's 8.
-    said = forms.conjure(
-        saga(), c, values(level=10, duration="Concentration", die=9, hours=5)
-    )
+    said = forms.conjure(saga(), c, values(level=10, duration="Concentration", hours=5))
     assert any("The song fails in hour 2" in line for line in said)
     assert not any("after they stop" in line for line in said)
 
@@ -273,7 +270,7 @@ def test_a_lord_who_refuses_leaves_no_deal():
     assert c.diary[-1].name == "Bargain: L"
 
 
-def rolled(c: Character, die: int) -> dict:
+def rolled() -> dict:
     return {
         "lord": "L",
         "service": "S",
@@ -283,17 +280,18 @@ def rolled(c: Character, die: int) -> dict:
         "length": "A week",
         "duty": "None",
         "offered": 8,
-        "die": die,
     }
 
 
 def test_rolling_the_bargain_com_plus_bargain_plus_die_against_18():
     c = galdraman()
     c.abilities.append(Ability("Bargain", xp=30))  # 3
-    forms.bargain(saga(), c, rolled(c, 12))
+    twelve = (1, 6)  # a stress 1, then 6 doubled (DE p. 7)
+    forms.bargain(saga(), c, rolled(), EnteringDice(twelve))
     assert not galdor.deals(c)  # 2 + 3 + 12 = 17
-    forms.bargain(saga(), c, rolled(c, 13))
-    assert len(galdor.deals(c)) == 1
+    c.abilities[-1].xp = 50  # 4
+    forms.bargain(saga(), c, rolled(), EnteringDice(twelve))
+    assert len(galdor.deals(c)) == 1  # 2 + 4 + 12 = 18
 
 
 def test_a_botched_bargain_lays_the_flaw_for_the_lords_strength():
@@ -305,7 +303,7 @@ def test_a_botched_bargain_lays_the_flaw_for_the_lords_strength():
             return 0
 
     c = galdraman()
-    forms.bargain(saga(), c, {**rolled(c, 0), "die": None, "weak": True}, Zeroes())
+    forms.bargain(saga(), c, {**rolled(), "weak": True}, Zeroes())
     assert galdor.NUISANCE in [vf.vf_id for vf in c.virtues_flaws]
     assert not galdor.deals(c)
     assert galdor.botch_flaw(weak=False) == galdor.PLAGUED
@@ -328,11 +326,9 @@ def test_the_galdor_forms_leave_exports_key_alone():
     )
 
 
-def test_a_typed_zero_rolls_the_botch_dice():
+def test_a_zero_and_a_zero_on_its_botch_die_botches_the_song():
     c = galdraman()
-    forms.bargain(saga(), c, {**rolled(c, 0), "weak": True}, _Zeroes())
-    assert galdor.NUISANCE in [vf.vf_id for vf in c.virtues_flaws]
-    assert "It botches." in forms.conjure(saga(), c, values(die=0), _Zeroes())
+    assert "It botches." in forms.conjure(saga(), c, values(), _Zeroes())
 
 
 def test_a_rolled_die_shows_its_doubling_once() -> None:
@@ -356,10 +352,10 @@ def test_a_rolled_die_shows_its_doubling_once() -> None:
 
 def test_a_lone_minute_and_pawn_are_singular():
     c = galdraman()
-    said = forms.conjure(saga(), c, values(level=5, die=9, ritual=True))
+    said = forms.conjure(saga(), c, values(level=5, ritual=True), EnteringDice((9,)))
     assert "It takes 1 pawn on arrival." in said
     assert not any("1 minutes" in line for line in said)
-    said = forms.conjure(saga(), c, values(level=5, die=9))
+    said = forms.conjure(saga(), c, values(level=5), EnteringDice((9,)))
     assert any("1 minute of song" in line for line in said)
 
 
@@ -450,8 +446,8 @@ def test_binding_needs_a_deal_first():
 
 def test_a_binding_that_takes_goes_on_the_chapters_list():
     c = galdraman()
-    # 20: just enough for life.
-    forms.bind(saga(), c, bind_values(die=1, bonuses=-1))
+    # 18 + a die of 2 = 20: just enough for life.
+    forms.bind(saga(), c, bind_values(bonuses=-2), EnteringDice((2,)))
     item = c.tradition_effects[-1]
     assert (item.kind, item.rule, item.uses) == (
         galdor.BOUND_ITEM,
@@ -463,10 +459,10 @@ def test_a_binding_that_takes_goes_on_the_chapters_list():
 
 def test_a_single_service_has_one_charge_and_a_failed_binding_no_item():
     c = galdraman()
-    forms.bind(saga(), c, bind_values(die=1, binding=forms.SERVICE))
+    forms.bind(saga(), c, bind_values(binding=forms.SERVICE), EnteringDice((2,)))
     assert c.tradition_effects[-1].charges == 1
     before = len(c.tradition_effects)
-    forms.bind(saga(), c, bind_values(die=1, level=25, bonuses=-6))
+    forms.bind(saga(), c, bind_values(level=25, bonuses=-6), EnteringDice((2,)))
     assert len(c.tradition_effects) == before
 
 

@@ -140,6 +140,14 @@ class Gone(ValueError):
 GONE = "What this roll was for is gone: nothing was rolled."
 
 
+def found[R](record: R | None) -> R:
+    """`record`, looked up afresh on the saga a roll is played on; Gone
+    if it was deleted while the dice were entered."""
+    if record is None:
+        raise Gone(GONE)
+    return record
+
+
 def place(records: Sequence[object], record: object) -> int:
     """Where `record` itself is in `records` (not an equal one): looked up
     afresh for each try, since the list may change while dice are entered.

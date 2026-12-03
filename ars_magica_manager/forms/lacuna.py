@@ -11,6 +11,7 @@ import random
 from typing import Any
 
 from .. import catalog, table_rolls
+from .. import entered_dice as entering
 from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
@@ -436,20 +437,22 @@ def lacuna_form(
     """More's Cast in a Lacuna: the calculator; Roll rolls it once."""
     if magus is None or magus.type != "magus":
         return Refuse(TITLE, "Only a magus casts Hermetic spells.")
-    chance = rng or table_rolls.dice()
-    caster = magus
-    return table_rolls.form(
-        Form(
+    magus_id = magus.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        caster = entering.found(on.character(magus_id))
+        return Form(
             f"{TITLE}: {escape(caster.name)}",
-            lambda: lacuna_fields(saga, caster),
-            lambda values: roll(saga, caster, values, chance),
+            lambda: lacuna_fields(on, caster),
+            lambda values: roll(on, caster, values, source),
             validate=_validate,
-            live=_live(saga, caster),
+            live=_live(on, caster),
             save_label="Roll",
             cancel_label="Close",
             help_id=HELP_ID,
             inspector="The Casting",
-        ),
-        saga,
-        character_id=magus.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=magus_id, where=magus.name
     )

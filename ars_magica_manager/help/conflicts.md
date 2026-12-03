@@ -705,6 +705,10 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   it brings
 - an agent's **Impress**, **Set a Task** and **Resolve the Task**
 - **Cast** a spell (Known Spells) and **Cast a Ritual**
+- a hedge wizard's **Cast a Power**; a galdraman's **Conjure a Spirit**,
+  **Bargain with a Lord** and **Bind an Item**; **Certamen**, every die of
+  the duel; and **Roll** on **Craft by Magic**, **Cast in a Lacuna** and
+  **Ars Goetia**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me
@@ -725,7 +729,8 @@ A roll with more dice (a mine and the castle's defence, say) asks for each
 in turn, and a very long run of 1s carries on in the next window. The app
 works out the doublings and the botches from the faces; you never type a
 total. A fight asks die by die instead, as its blows reveal what they
-need.
+need. A roll that turns out to need no die (a power cast with none, a
+lord who agrees in play) is simply made: nothing to type, nothing marked.
 
 **Nothing changes until the last die is in.** The roll is first played on
 a copy of the saga to learn which dice it needs, then played once for

@@ -10,6 +10,7 @@ import random
 from typing import Any
 
 from .. import diaries, dice_text, scene_aura, seasons, table_rolls, traditions
+from .. import entered_dice as entering
 from ..commands import Form, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -63,17 +64,6 @@ def _aura_fields(saga: Saga, character: Character) -> list[DialogField]:
     ]
 
 
-def _die_field() -> DialogField:
-    return DialogField(
-        "die",
-        "Die",
-        "optint",
-        None,
-        hint="Blank: rolled now. Type the die shown at the table to use it "
-        "instead (0 is a zero, which may botch).",
-    )
-
-
 def _song_field(character: Character) -> DialogField:
     songs = galdor.songs_of(character)
     return DialogField(
@@ -113,11 +103,10 @@ def _roll(
     level: int,
     aura: int,
     aura_realm: str,
-    typed: int | None,
     rng: random.Random,
 ) -> tuple[int, int, str]:
     """(the die's value, a botch's zeroes, how to say the die): a stress die
-    with the casting's botch dice, or the one typed in."""
+    with the casting's botch dice."""
     tradition = _tradition()
     count = hc.botch_dice(
         tradition,
@@ -132,26 +121,15 @@ def _roll(
     cord = hermetic_casting.golden_cord(saga, character)
     if count > 1 and cord:
         count = max(1, count - cord)
-    return _die(saga, typed, count, rng)
+    return _die(saga, count, rng)
 
 
-def _die(
-    saga: Saga, typed: int | None, count: int, rng: random.Random
-) -> tuple[int, int, str]:
+def _die(saga: Saga, count: int, rng: random.Random) -> tuple[int, int, str]:
     """(the die's value, a botch's zeroes, how to say the die): a stress die
-    with `count` botch dice, or the die typed in. A typed 0 rolls the botch
-    dice, so a zero at the table can botch."""
-    if typed is not None:
-        value = max(0, int(typed))
-        zeroes = dice.botch_roll(rng, count, saga=saga) if value == 0 else 0
-        said = dice_text.typed(value)
-    else:
-        rolled = dice.stress_die(rng, count, saga=saga)
-        # The one dice line's words: each doubling and the botch dice.
-        return rolled.value, rolled.botches, dice_text.die_text(rolled)
-    if zeroes:
-        said += f", botched with {plural(zeroes, 'zero')}"
-    return value, zeroes, said
+    with `count` botch dice, in the one dice line's words (each doubling
+    and the botch dice)."""
+    rolled = dice.stress_die(rng, count, saga=saga)
+    return rolled.value, rolled.botches, dice_text.die_text(rolled)
 
 
 def _write(
@@ -162,13 +140,17 @@ def _write(
     zeroes: int,
     aura: int,
     rng: random.Random,
+    *,
+    rolled: bool = True,
 ) -> list[str]:
-    """The result in the Diary, and Warping for a botch's zeroes."""
+    """The result in the Diary (ending with who entered its dice, when
+    it `rolled` them), and Warping for a botch's zeroes."""
+    said = " ".join(lines)
     diaries.write(
         saga.current_year,
         saga.current_season,
         name,
-        " ".join(lines),
+        table_rolls.marked(said) if rolled else said,
         characters=[character],
     )
     told = list(lines)
@@ -219,7 +201,6 @@ def conjure_fields(saga: Saga, character: Character) -> list[DialogField]:
             show_if=lambda values: values.get("duration") == galdor.CONCENTRATION,
             hint="Rolls Sta + Music for each hour, and stops if the song fails.",
         ),
-        _die_field(),
     ]
 
 
@@ -293,7 +274,7 @@ def conjure(
         character, tradition, rule, (song,), aura=aura, aura_realm=aura_realm
     )
     value, zeroes, die_text = _roll(
-        saga, character, rule, song, level, aura, aura_realm, values.get("die"), rng
+        saga, character, rule, song, level, aura, aura_realm, rng
     )
     total = hc.casting_total(rule, int(score.total), value)
     result = galdor.conjured(total, level, duration)
@@ -335,18 +316,19 @@ def conjure(
 
 
 def conjure_form(saga: Saga, character: Character) -> Form:
-    return table_rolls.form(
-        Form(
-            f"{CONJURE_TITLE}: {escape(character.name)}",
-            lambda: conjure_fields(saga, character),
-            lambda values: conjure(saga, character, values),
-            validate=lambda values: conjure_problem(character, values),
+    def build(on: Saga, source: random.Random) -> Form:
+        singer = entering.found(on.character(character.id))
+        return Form(
+            f"{CONJURE_TITLE}: {escape(singer.name)}",
+            lambda: conjure_fields(on, singer),
+            lambda values: conjure(on, singer, values, source),
+            validate=lambda values: conjure_problem(singer, values),
             save_label="Sing",
             help_id=CONJURE_HELP,
-        ),
-        saga,
-        character_id=character.id,
-        typed=("die",),
+        )
+
+    return table_rolls.rolled(
+        saga, build, character_id=character.id, where=character.name
     )
 
 
@@ -455,15 +437,6 @@ def bargain_fields(character: Character) -> list[DialogField]:
             hint="A botch brings Supernatural Nuisance; from a stronger one, "
             "Plagued by Supernatural Entity.",
         ),
-        DialogField(
-            "die",
-            "Die",
-            "optint",
-            None,
-            show_if=_rolling,
-            hint="Blank: rolled now. Type the die shown at the table to use it "
-            "instead (0 is a zero, which may botch).",
-        ),
     ]
 
 
@@ -502,9 +475,11 @@ def bargain(
     how = values.get("how") or AGREES
     if how == AGREES:
         _strike(character, values)
-        return _write(saga, character, name, [f"{lord} agrees: {service}."], 0, 0, rng)
+        agrees = [f"{lord} agrees: {service}."]
+        return _write(saga, character, name, agrees, 0, 0, rng, rolled=False)
     if how == REFUSES:
-        return _write(saga, character, name, [f"{lord} refuses."], 0, 0, rng)
+        refuses = [f"{lord} refuses."]
+        return _write(saga, character, name, refuses, 0, 0, rng, rolled=False)
     level = values.get("level") or 0
     ease = galdor.bargain_ease(
         values.get("scope") or "Specific",
@@ -513,7 +488,7 @@ def bargain(
         standard=galdor.standard_vis(level),
         offered=values.get("offered") or 0,
     )
-    value, zeroes, die_text = _die(saga, values.get("die"), 1, rng)
+    value, zeroes, die_text = _die(saga, 1, rng)
     total = galdor.bargain_total(character, value)
     lines = [f"Bargain Total {total} ({die_text}) against {ease}."]
     if zeroes:
@@ -541,18 +516,19 @@ def _flaw_name(vf_id: str) -> str:
 
 
 def bargain_form(saga: Saga, character: Character) -> Form:
-    return table_rolls.form(
-        Form(
-            f"{BARGAIN_TITLE}: {escape(character.name)}",
-            lambda: bargain_fields(character),
-            lambda values: bargain(saga, character, values),
+    def build(on: Saga, source: random.Random) -> Form:
+        singer = entering.found(on.character(character.id))
+        return Form(
+            f"{BARGAIN_TITLE}: {escape(singer.name)}",
+            lambda: bargain_fields(singer),
+            lambda values: bargain(on, singer, values, source),
             validate=bargain_problem,
             save_label="Record",
             help_id=BARGAIN_HELP,
-        ),
-        saga,
-        character_id=character.id,
-        typed=("die",),
+        )
+
+    return table_rolls.rolled(
+        saga, build, character_id=character.id, where=character.name
     )
 
 
@@ -628,7 +604,6 @@ def bind_fields(saga: Saga, character: Character) -> list[DialogField]:
             hint="The item's shape and material bonuses (DE pp. 111-112).",
         ),
         *_aura_fields(saga, character),
-        _die_field(),
     ]
 
 
@@ -688,7 +663,7 @@ def bind(
     )
     level, needs = _needed(values)
     value, zeroes, die_text = _roll(
-        saga, character, rule, song, level, aura, aura_realm, values.get("die"), rng
+        saga, character, rule, song, level, aura, aura_realm, rng
     )
     total = score + value
     name = values["name"]
@@ -727,16 +702,17 @@ def bind(
 
 
 def bind_form(saga: Saga, character: Character) -> Form:
-    return table_rolls.form(
-        Form(
-            f"{BIND_TITLE}: {escape(character.name)}",
-            lambda: bind_fields(saga, character),
-            lambda values: bind(saga, character, values),
-            validate=lambda values: bind_problem(character, values),
+    def build(on: Saga, source: random.Random) -> Form:
+        singer = entering.found(on.character(character.id))
+        return Form(
+            f"{BIND_TITLE}: {escape(singer.name)}",
+            lambda: bind_fields(on, singer),
+            lambda values: bind(on, singer, values, source),
+            validate=lambda values: bind_problem(singer, values),
             save_label="Bind",
             help_id=BIND_HELP,
-        ),
-        saga,
-        character_id=character.id,
-        typed=("die",),
+        )
+
+    return table_rolls.rolled(
+        saga, build, character_id=character.id, where=character.name
     )
