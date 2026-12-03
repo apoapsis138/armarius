@@ -347,6 +347,7 @@ CANON_SECTION = "section-char-canon"
 #: Hearth, then its Hermetic Projects (hermetic_projects.py): its
 #: projects, the shown one's tower, its works and its craft devices.
 AEGIS_SECTION = "section-cov-aegis"
+INVITED_SECTION = "section-cov-aegis-invited"
 PROJECTS_SECTION = "section-cov-projects"
 #: A covenant's History tab (covenant_history.py): its timeline and its
 #: eras.
@@ -505,6 +506,7 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     CANON_SECTION: frozenset({"add", "edit", "remove"}),
     # A covenant's Hermetic Works: its Aegis, then its Hermetic Projects.
     AEGIS_SECTION: frozenset({"edit"}),
+    INVITED_SECTION: frozenset({"add", "remove"}),
     PROJECTS_SECTION: frozenset({"add", "edit", "remove"}),
     HISTORY_SECTION: frozenset({"add", "edit", "remove"}),
     ERAS_SECTION: frozenset({"add", "edit", "remove"}),

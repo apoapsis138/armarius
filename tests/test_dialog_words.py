@@ -32,6 +32,7 @@ ACTION_ADDS: dict[str, str] = {
     "section-trib-library-credit": "contributes to the Great Library",
     "section-trib-library-searches": "rolls a search of the Great Library",
     "section-nb-marriages": "arranges a marriage",
+    "section-cov-aegis-invited": "gives a token of the Aegis",
     # These create a whole record, as the New menu does, with its words.
     "section-bestiary": "New Creature",
     "section-region-lords": "New Neighbour",

@@ -1095,6 +1095,23 @@ and enchanted items present or made within it. The natives are set afresh
 at each casting; everyone else is foreign. (DE p. 371)
 _Avoid_: member, resident
 
+**Participating magus**:
+A participant with The Gift opened to the Hermetic Arts, a magus or an
+apprentice. Only a participating magus may invite someone into the Aegis,
+and any of them may revoke an invitation. (DE p. 371)
+
+**Invited native**:
+Someone who didn't take part in casting the Aegis but was given its token
+by a participating magus, and so is a native until it is cast again, ends
+or the invitation is revoked. (DE p. 371)
+_Avoid_: guest
+
+**Token**:
+The small object designated in the Aegis ritual that a participating magus
+gives to make someone an invited native. Revoking needs no token, only the
+name. (DE p. 371)
+_Avoid_: key, pass
+
 **Harvest**:
 Gathering a vis source's yield in its season, once a year: by the
 season's play, or by hand with Harvest vis by hand on. (Covenants pp. 35,

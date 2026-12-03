@@ -71,6 +71,9 @@ class KindList:
     #: Chips above the list on the desktop, each turning part of it on or
     #: off (a history's records); the terminal sets the same in a form.
     toggles: Callable[[Saga, Neighbour], list[Toggle]] | None = None
+    #: Its Add, Edit and Delete buttons' words on the desktop (an Aegis'
+    #: Invited: Invite and Revoke).
+    nouns: tuple[str, str, str] = ("Add", "Edit", "Delete")
 
 
 @dataclass(frozen=True)

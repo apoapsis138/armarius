@@ -158,6 +158,7 @@ from .covenant import STANDING_PROBATION as STANDING_PROBATION
 from .covenant import STANDINGS as STANDINGS
 from .covenant import STORY_EVENT as STORY_EVENT
 from .covenant import STORY_EVENT_STATUSES as STORY_EVENT_STATUSES
+from .covenant import AegisInvitation as AegisInvitation
 from .covenant import Censure as Censure
 from .covenant import CharterClause as CharterClause
 from .covenant import CharterSeal as CharterSeal

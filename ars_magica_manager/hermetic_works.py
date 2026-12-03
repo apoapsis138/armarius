@@ -1,7 +1,14 @@
 """A covenant's Hermetic Works chapter: the magic worked on the whole
 covenant. Its Aegis of the Hearth comes first, with Edit Aegis to set it
-by hand and Cast to cast it with Cast a Ritual; its Hermetic Projects
-follow (hermetic_projects.py builds the tab).
+by hand and Cast to cast it with Cast a Ritual; then those invited into
+it, with Invite and Revoke; its Hermetic Projects follow
+(hermetic_projects.py builds the tab).
+
+A participating magus (one who took part, with The Gift opened to the
+Arts: aegis.participating_magi) may give anyone a token of the Aegis,
+making them a native, and any participating magus may revoke it by name;
+each writes a Diary line. Casting it again, losing it or setting it to
+level 0 ends every invitation (DE p. 371).
 
 The Aegis lasts a Year, until the fourth equinox or solstice after it is
 cast (DE p. 304); those who take part in the casting are its natives
@@ -17,30 +24,44 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from . import hermetic_projects, mobile_covenants, seat
-from .commands import Command, Form, Refuse, SectionOps
+from . import aegis, hermetic_projects, mobile_covenants, seat, viewing
+from .commands import Command, Confirm, Form, Refuse, SectionOps
 from .form_spec import DialogField, ListEditor, pairs
 from .forms import cast_ritual, travel
+from .grids import Grid
 from .manors import manors_of
 from .markup import escape
-from .models import SEASONS, Covenant, Neighbour, Saga
-from .neighbour_lists import KindBlock, KindTab, tab_ops
+from .models import (
+    SEASONS,
+    AegisInvitation,
+    Character,
+    Covenant,
+    Neighbour,
+    Saga,
+)
+from .neighbour_lists import KindBlock, KindList, KindTab, tab_ops
 from .references import Fact
 from .ritual_posts import MOST_PENETRATION
-from .sections import AEGIS_SECTION
+from .sections import AEGIS_SECTION, INVITED_SECTION
 from .sheets import covenant as covenant_sheet
 
 TITLE = "Hermetic Works"
 AEGIS_TITLE = "Aegis of the Hearth"
+INVITED_TITLE = "Invited"
 EDIT_AEGIS = "Edit Aegis"
 CAST = "Cast"
-#: Edit Aegis's fields, by the covenant's own attribute names.
+INVITE, REVOKE = "Invite", "Revoke"
+#: Edit Aegis's fields, by the covenant's own attribute names, but for
+#: the invited (INVITED_IDS: their ids, each keeping who gave its token).
 LEVEL, PENETRATION = "aegis_of_the_hearth", "aegis_penetration"
 SEASON, YEAR, PARTICIPANTS = (
     "aegis_cast_season",
     "aegis_cast_year",
     "aegis_participant_ids",
 )
+INVITED_IDS = "aegis_invited_ids"
+#: Invite's fields: who is invited, and who gives them the token.
+INVITED, GIVER = "invited", "giver"
 
 
 def _refused(saga: Saga, covenant: Covenant, title: str) -> Refuse | None:
@@ -70,7 +91,8 @@ def _level_fields(covenant: Covenant) -> list[DialogField]:
             "Level",
             "int",
             covenant.aegis_of_the_hearth,
-            hint="0: no Aegis up, its date and who took part forgotten.",
+            hint="0: no Aegis up, its Penetration, date, who took part and "
+            "who was invited forgotten.",
         ),
         DialogField(PENETRATION, "Penetration", "int", covenant.aegis_penetration),
     ]
@@ -109,13 +131,27 @@ def _participant_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
             ),
             hint="Who took part in the casting: its natives until it is cast "
             "again (DE p. 371).",
-        )
+        ),
+        DialogField(
+            INVITED_IDS,
+            "Invited",
+            "picker",
+            [i.character_id for i in covenant.aegis_invited],
+            display=lambda chosen: "; ".join(name(c) for c in chosen) or "(none)",
+            items=ListEditor(
+                name,
+                travel.choose_traveller(saga, "Invited", picker="aegis_set_invited"),
+                "Invited",
+            ),
+            hint="Those given a token since: natives too, until it is cast "
+            "again (DE p. 371).",
+        ),
     ]
 
 
 def aegis_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
-    """Edit Aegis: its level and Penetration, when it was cast, and who
-    took part."""
+    """Edit Aegis: its level and Penetration, when it was cast, who took
+    part and who has been invited since."""
     return [
         *_level_fields(covenant),
         *_date_fields(covenant),
@@ -126,8 +162,9 @@ def aegis_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
 def aegis_problem(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> str | None:
     """Why Edit Aegis's values can't be saved, or None: a Penetration no
     cast could reach (ritual_posts.MOST_PENETRATION), a date with only its
-    season or its year (level 0 forgets it anyway), or a ship covenant away
-    from a Port raising its Aegis (mobile_covenants)."""
+    season or its year (level 0 forgets it anyway), someone both taking part
+    and invited, or a ship covenant away from a Port raising its Aegis
+    (mobile_covenants)."""
     level, penetration = values.get(LEVEL) or 0, values.get(PENETRATION) or 0
     if level < 0 or penetration < 0:
         return "The level and Penetration can't be below 0."
@@ -135,21 +172,49 @@ def aegis_problem(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> str
         return f"Penetration can't be above {MOST_PENETRATION:,}."
     if level and bool(values.get(SEASON)) != (values.get(YEAR) is not None):
         return "Give both the season and the year it was cast, or neither."
+    participants = set(values.get(PARTICIPANTS, covenant.aegis_participant_ids))
+    both = [c for c in values.get(INVITED_IDS, []) if c in participants]
+    if both:
+        return (
+            f"{travel.traveller_name(saga)(both[0])} took part in the casting, so needs no "
+            "invitation into it."
+        )
     return mobile_covenants.aegis_problem(saga, covenant, values)
 
 
+def _invitations(covenant: Covenant, ids: list[str]) -> list[AegisInvitation]:
+    """The invited as Edit Aegis sets them, once its participants are set:
+    each keeps who gave their token while the giver still took part, and
+    one new to the list has no giver."""
+    took_part = set(covenant.aegis_participant_ids)
+    givers = {
+        i.character_id: i.giver_id
+        for i in covenant.aegis_invited
+        if i.giver_id in took_part
+    }
+    return [AegisInvitation(c, givers.get(c, "")) for c in dict.fromkeys(ids)]
+
+
 def apply_aegis(covenant: Covenant, values: dict[str, Any]) -> None:
-    """Set the Aegis as given; at level 0 its Penetration, date and
-    participants are forgotten, so a level typed later has no date and
-    never lapses (aegis.py)."""
+    """Set the Aegis as given; at level 0 its Penetration, date, participants
+    and invited are forgotten, so a level typed later has no date and never
+    lapses (aegis.py)."""
+    invited = [i.character_id for i in covenant.aegis_invited]
     for attribute, value in values.items():
-        setattr(
-            covenant, attribute, list(value) if attribute == PARTICIPANTS else value
-        )
+        if attribute == INVITED_IDS:
+            invited = list(value)
+        else:
+            setattr(
+                covenant,
+                attribute,
+                list(value) if attribute == PARTICIPANTS else value,
+            )
+    covenant.aegis_invited = _invitations(covenant, invited)
     if not covenant.aegis_of_the_hearth:
         covenant.aegis_penetration = 0
         covenant.aegis_cast_year, covenant.aegis_cast_season = None, ""
         covenant.aegis_participant_ids = []
+        covenant.aegis_invited = []
 
 
 def aegis_form(saga: Saga, covenant: Covenant) -> Command:
@@ -212,15 +277,203 @@ AEGIS_BLOCK = KindBlock(
 )
 
 
+# -- Invite and Revoke ---------------------------------------------------------
+
+
+def _not_up(saga: Saga, covenant: Covenant, title: str) -> Refuse | None:
+    """Why nobody may invite into or revoke from its Aegis, or None: none
+    is up, or no participating magus took part (DE p. 371)."""
+    if not covenant.aegis_of_the_hearth:
+        return Refuse(title, f"{escape(covenant.name)} has no Aegis of the Hearth up.")
+    if not aegis.participating_magi(saga, covenant):
+        return Refuse(
+            title,
+            "Only a participating magus may invite someone into the Aegis or "
+            "revoke an invitation: one who took part in its casting, with The "
+            "Gift opened to the Arts.",
+        )
+    return None
+
+
+def _invite_fields(
+    guests: list[Character], givers: list[Character]
+) -> list[DialogField]:
+    return [
+        DialogField(
+            INVITED,
+            "Invited",
+            "select",
+            guests[0].id,
+            options=[(c.name, c.id) for c in guests],
+            hint="Given a token of the Aegis: a native of it until it is cast "
+            "again or ends (DE p. 371).",
+        ),
+        DialogField(
+            GIVER,
+            "Given by",
+            "select",
+            givers[0].id,
+            options=[(c.name, c.id) for c in givers],
+            hint="A participating magus: one who took part in the casting, "
+            "with The Gift opened to the Arts.",
+        ),
+    ]
+
+
+def invite_form(saga: Saga, covenant: Covenant) -> Command:
+    """Invite: a participating magus gives a token of the Aegis to someone
+    not native to it, who becomes a native (DE p. 371); the Diary says
+    so."""
+    if refused := _refused(saga, covenant, INVITE) or _not_up(saga, covenant, INVITE):
+        return refused
+    givers = aegis.participating_magi(saga, covenant)
+    native_ids = aegis.natives(covenant)
+    guests = [
+        c
+        for c in sorted(saga.characters, key=lambda c: c.name)
+        if c.name and c.id not in native_ids and viewing.reads(c)
+    ]
+    if not guests:
+        return Refuse(INVITE, "Everyone in the saga is native to the Aegis already.")
+    guest_ids, giver_ids = {c.id for c in guests}, {c.id for c in givers}
+    name = travel.traveller_name(saga)
+
+    def problem(values: dict[str, Any]) -> str | None:
+        if refused := _not_up(saga, covenant, INVITE):
+            return refused.why
+        if values.get(GIVER) not in giver_ids:
+            return "Only a participating magus may give a token of the Aegis."
+        if values.get(INVITED) not in guest_ids:
+            return "Choose someone from the list to invite."
+        if values.get(INVITED) in aegis.natives(covenant):
+            return "They are native to the Aegis already."
+        return None
+
+    def apply(values: dict[str, Any]) -> None:
+        invited, giver = values[INVITED], values[GIVER]
+        covenant.aegis_invited.append(AegisInvitation(invited, giver))
+        aegis.write_diary(
+            saga,
+            covenant,
+            f"{name(giver)} gave {name(invited)} a token of the Aegis of the Hearth.",
+            invited,
+            giver,
+        )
+
+    return Form(
+        INVITE,
+        lambda: _invite_fields(guests, givers),
+        apply,
+        validate=problem,
+        save_label=INVITE,
+        help_id=INVITED_SECTION,
+    )
+
+
+def revoke(saga: Saga, covenant: Covenant, index: int) -> Command:
+    """Revoke: a participating magus names someone invited, who is native
+    no more (DE p. 371); the Diary says so. Those who took part in the
+    casting can't be revoked."""
+    if refused := _refused(saga, covenant, REVOKE) or _not_up(saga, covenant, REVOKE):
+        return refused
+    invitation = covenant.aegis_invited[index]
+    name = travel.traveller_name(saga)(invitation.character_id)
+
+    def apply() -> None:
+        if invitation in covenant.aegis_invited:
+            covenant.aegis_invited.remove(invitation)
+        aegis.write_diary(
+            saga,
+            covenant,
+            f"{name}'s invitation into the Aegis of the Hearth was revoked.",
+            invitation.character_id,
+        )
+
+    return Confirm(
+        f"Revoke {escape(name)}'s invitation into the Aegis?",
+        apply,
+        yes_label=REVOKE,
+        title=REVOKE,
+    )
+
+
+def _shown_name(saga: Saga, character_id: str) -> str:
+    character = saga.character(character_id)
+    if character is None:
+        return "(gone)"
+    return character.name if viewing.reads(character) else "(not shown)"
+
+
+def _invited_shown(saga: Saga, covenant: Covenant) -> list[int]:
+    """Where each invited native the reader may see stands in the list."""
+    return [
+        n
+        for n, i in enumerate(covenant.aegis_invited)
+        if (c := saga.character(i.character_id)) is None or viewing.reads(c)
+    ]
+
+
+def invited_grid(saga: Saga, holder: Neighbour) -> Grid:
+    """Those invited into the Aegis and who gave each a token, leaving out
+    any the reader can't see."""
+    covenant = saga.covenant(holder.id)
+    invited = covenant.aegis_invited if covenant is not None else []
+    keys = _invited_shown(saga, covenant) if covenant is not None else []
+    return Grid(
+        ["Invited", "Given by"],
+        [
+            [
+                _shown_name(saga, invited[n].character_id),
+                _shown_name(saga, invited[n].giver_id) if invited[n].giver_id else "",
+            ]
+            for n in keys
+        ],
+        list[int | None](keys),
+        "Nobody has been invited into the Aegis.",
+    )
+
+
+def invited_ops(saga: Saga, holder: Neighbour) -> SectionOps:
+    """The Invited section's Invite and Revoke."""
+    covenant = saga.covenant(holder.id)
+    if covenant is None:
+        return SectionOps()
+    return SectionOps(
+        add=lambda: invite_form(saga, covenant),
+        remove=lambda index: revoke(saga, covenant, index),
+        rows=lambda: [
+            travel.traveller_name(saga)(i.character_id) for i in covenant.aegis_invited
+        ],
+    )
+
+
+#: The Hermetic Works tab's second section: those invited into the Aegis.
+INVITED_LIST = KindList(
+    INVITED_SECTION,
+    lambda _saga, _holder: INVITED_TITLE,
+    invited_grid,
+    invited_ops,
+    nouns=(INVITE, "", REVOKE),
+)
+
+
 # -- the tab -------------------------------------------------------------------
 
 
 def tab(saga: Saga, covenant: Covenant) -> KindTab:
-    """The covenant's Hermetic Works tab: its Aegis of the Hearth first,
-    then its Hermetic Projects tab's lists and sections
-    (hermetic_projects.projects_tab)."""
+    """The covenant's Hermetic Works tab: its Aegis of the Hearth and
+    those invited into it first, then its Hermetic Projects tab's lists and
+    sections (hermetic_projects.projects_tab)."""
     projects = hermetic_projects.projects_tab(saga, covenant)
-    return replace(projects, title=TITLE, blocks=(AEGIS_BLOCK, *projects.blocks))
+    blocks = tuple(
+        b if b.after else replace(b, after=INVITED_SECTION) for b in projects.blocks
+    )
+    return replace(
+        projects,
+        title=TITLE,
+        lists=(INVITED_LIST, *projects.lists),
+        blocks=(AEGIS_BLOCK, *blocks),
+    )
 
 
 def covenant_ops(saga: Saga, covenant: Covenant) -> dict[str, SectionOps]:

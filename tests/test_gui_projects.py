@@ -1,6 +1,6 @@
 """The desktop covenant's Hermetic Works chapter: on every covenant,
-between Covenfolk and Laboratories (after a Sketch's Sketch); its Aegis of the Hearth with Edit Aegis and Cast, then
-its Hermetic Projects (begun with Begin Project, in the Seasons chapter's
+between Covenfolk and Laboratories (after a Sketch's Sketch); its Aegis of the Hearth with Edit Aegis and Cast, those
+invited into it with Invite and Revoke, then its Hermetic Projects (begun with Begin Project, in the Seasons chapter's
 Undertakings); the tower's facts, its works and craft devices as ledger
 entries, and Stress Check and Conjure Levels as the tower's buttons
 (answered without showing the dialogs, gui_steps.answering)."""
@@ -17,7 +17,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, buttons, section_buttons
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
 from test_cast_aegis import _saga as aegis_saga
 from test_hermetic_projects import tower_saga
 from test_menagerie import menagerie_saga
@@ -26,10 +26,16 @@ from ars_magica_manager import seat, staged_projects, storage
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
-from ars_magica_manager.gui.forms import FieldsDialog
+from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.hermetic_works import INVITE, INVITED_TITLE, REVOKE
 from ars_magica_manager.hermetic_works import TITLE as WORKS
-from ars_magica_manager.models import SKETCH, HermeticProject
+from ars_magica_manager.models import (
+    SKETCH,
+    AegisInvitation,
+    Character,
+    HermeticProject,
+)
 
 
 @pytest.fixture(scope="module")
@@ -153,6 +159,59 @@ def test_cast_opens_cast_a_ritual_with_the_aegis_chosen(app):
     asked = answering(window, None)
     section_buttons(page, "Aegis of the Hearth")["Cast"].click()
     assert [d.windowTitle() for d in asked] == [cast_ritual.TITLE]
+
+
+def _invited_window(invited: bool) -> tuple[MainWindow, str]:
+    saga, _ = aegis_saga()
+    saga.characters.append(Character(id="v", name="Viator", type="companion"))
+    keep = saga.covenants[0]
+    keep.aegis_of_the_hearth, keep.aegis_participant_ids = 20, ["m"]
+    keep.aegis_invited = [AegisInvitation("v", "m")] if invited else []
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_covenant("c")
+    return window, saga.id
+
+
+def test_invite_from_the_desktop(app):
+    window, saga_id = _invited_window(invited=False)
+    page = _page(window, WORKS)
+    invited = section_buttons(page, INVITED_TITLE)
+    assert list(invited) == [INVITE, REVOKE]
+    asked = answering(window, {"invited": "v", "giver": "m"})
+    invited[INVITE].click()
+    assert [d.windowTitle() for d in asked] == [INVITE]
+    covenant = storage.load_saga(saga_id).covenant("c")
+    assert covenant is not None
+    assert covenant.aegis_invited == [AegisInvitation("v", "m")]
+
+
+def test_revoke_from_the_desktop(app):
+    window, saga_id = _invited_window(invited=True)
+    page = _page(window, WORKS)
+    invited = section_buttons(page, INVITED_TITLE)
+    holder = invited[REVOKE].parentWidget()
+    section = holder.parentWidget() if holder is not None else None
+    view = section.findChild(QTableView) if section is not None else None
+    assert view is not None
+    view.selectRow(0)
+    asked = answering(window, True)
+    section_buttons(page, INVITED_TITLE)[REVOKE].click()
+    assert isinstance(asked[0], ConfirmDialog) and "Viator" in asked[0].question
+    covenant = storage.load_saga(saga_id).covenant("c")
+    assert covenant is not None and covenant.aegis_invited == []
+
+
+def test_a_seat_that_may_only_read_sees_no_invite_or_revoke(
+    app, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda part="": True)
+    window, _ = _invited_window(invited=True)
+    page = _page(window, WORKS)
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
+    assert "Invited" in _words(chapter)
+    shown = {b.text().strip() for b in chapter.findChildren(QPushButton)}
+    assert not shown & {INVITE, REVOKE}
 
 
 def test_the_tower_its_works_and_devices(app):

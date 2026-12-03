@@ -1,0 +1,1 @@
+**Invitations into the Aegis.** Hermetic Works lists those invited into a covenant's Aegis of the Hearth, with who gave each a token. Invite has a participating magus give someone a token, and Revoke takes it back; each writes the Diary. Edit Aegis sets the invited by hand. Recasting, losing the Aegis or setting it to 0 ends every invitation.

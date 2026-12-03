@@ -23,7 +23,11 @@ from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.models import Book, Character, Covenant, Saga
 from ars_magica_manager.ritual_posts import MOST_PENETRATION
-from ars_magica_manager.sections import AEGIS_SECTION, PROJECTS_SECTION
+from ars_magica_manager.sections import (
+    AEGIS_SECTION,
+    INVITED_SECTION,
+    PROJECTS_SECTION,
+)
 from ars_magica_manager.sheets import covenant as covenant_sheet
 
 
@@ -70,7 +74,11 @@ def test_the_tab_puts_the_aegis_above_the_hermetic_projects():
     keep = saga.covenants[0]
     tab = hermetic_works.tab(saga, keep)
     assert tab.title == "Hermetic Works"
-    assert [p.section_id for p in tab.parts()] == [AEGIS_SECTION, PROJECTS_SECTION]
+    assert [p.section_id for p in tab.parts()] == [
+        AEGIS_SECTION,
+        INVITED_SECTION,
+        PROJECTS_SECTION,
+    ]
     ops = hermetic_works.covenant_ops(saga, keep)
     assert ops[AEGIS_SECTION].edit is not None
 
