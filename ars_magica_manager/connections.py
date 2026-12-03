@@ -13,6 +13,7 @@ function."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from . import (
@@ -23,12 +24,14 @@ from . import (
     viewing,
 )
 from .models import (
+    Book,
     Character,
     Covenant,
     Creature,
     Familiar,
     Laboratory,
     Neighbour,
+    Possession,
     Saga,
 )
 from .references import Fact, Ref
@@ -40,18 +43,38 @@ from .tribunal_packages import rhine
 SHOWN_ON = (Character, Covenant, Laboratory)
 
 
+@dataclass(frozen=True)
+class RecordType:
+    """A type of record a Link can point at (a neighbour aside, whose
+    kind says it all): the kind a Link to it has, what an Overview's card
+    calls it and its icon's artwork concept, and whether a page shows it
+    (and so the records that link back to it)."""
+
+    link_kind: str
+    label: str
+    concept: str
+    paged: bool = True
+
+
+#: Each type of record a Link points at but a neighbour, by its type.
+RECORD_TYPES: dict[type, RecordType] = {
+    Character: RecordType("characters", "Character", "character"),
+    Covenant: RecordType("covenants", "Covenant", "covenant"),
+    Laboratory: RecordType("laboratories", "Laboratory", "laboratory"),
+    Creature: RecordType("creatures", "Creature", "creature"),
+    Familiar: RecordType("familiars", "Familiar", "familiar"),
+    Book: RecordType("books", "Book", "library", paged=False),
+    Possession: RecordType("possessions", "Possession", "enchanted_item", paged=False),
+}
+
+
 def link_kind(record: Any) -> str | None:
     """The kind a Link to `record` has (models.LINK_KINDS), or None for
-    a record no Link points at."""
+    a record no page shows the links back to."""
     if isinstance(record, Neighbour):
         return "places" if sites.is_place(record) else "neighbours"
-    return {
-        Character: "characters",
-        Covenant: "covenants",
-        Laboratory: "laboratories",
-        Creature: "creatures",
-        Familiar: "familiars",
-    }.get(type(record))
+    found = RECORD_TYPES.get(type(record))
+    return found.link_kind if found is not None and found.paged else None
 
 
 def _shown(found: list[tuple[Any, str]]) -> list[tuple[Any, str]]:

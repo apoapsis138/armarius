@@ -10,10 +10,10 @@ import copy
 
 from support import everything_saga
 
-from ars_magica_manager import lords, neighbours, overviews, viewing
+from ars_magica_manager import connections, lords, neighbours, overviews, viewing
 from ars_magica_manager.commands import Act, Go, Refuse
 from ars_magica_manager.forms import go_to
-from ars_magica_manager.models import Link, Neighbour, Saga
+from ars_magica_manager.models import Book, Familiar, Link, Neighbour, Saga, Tribunal
 from ars_magica_manager.overviews import Overview
 from ars_magica_manager.references import Ref
 from ars_magica_manager.sheets import region as region_sheet
@@ -137,6 +137,21 @@ def test_two_records_alike_in_every_field_are_two_cards() -> None:
     saga.covenants.append(copy.deepcopy(keep))
     rows = _rows(_overview(saga, coven))
     assert [c.name for c in rows["Linked from"].cards] == ["Keep", "Keep"]
+
+
+def test_a_card_says_what_each_kind_of_record_is_and_nothing_made_up() -> None:
+    saga = everything_saga()
+    familiar = Familiar("corax", "m", name="Corax")
+    book = Book("b", "De Igne", "Tractatus")
+    assert neighbours.describe(familiar) == ("Familiar", "familiar")
+    assert neighbours.describe(book) == ("Book", "library")
+    assert neighbours.describe(saga.covenants[0]) == ("Covenant", "covenant")
+    # Anything else is a record, not a familiar.
+    assert neighbours.describe(Tribunal(id="rhine", name="Rhine")) == ("Record", "key")
+    # A Link to a familiar has the kind the same table names; a book has
+    # no page to show the links back to it.
+    assert connections.link_kind(familiar) == "familiars"
+    assert connections.link_kind(book) is None
 
 
 def test_a_player_sees_cards_only_for_records_they_may_read() -> None:

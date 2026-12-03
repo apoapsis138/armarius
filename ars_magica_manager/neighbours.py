@@ -19,6 +19,7 @@ from typing import Any
 
 from . import (
     churches,
+    connections,
     creatures,
     customs,
     factions,
@@ -44,16 +45,7 @@ from . import (
     world,
 )
 from .form_spec import DialogField
-from .models import (
-    Book,
-    Character,
-    Covenant,
-    Creature,
-    Laboratory,
-    Neighbour,
-    Possession,
-    Saga,
-)
+from .models import Character, Covenant, Creature, Neighbour, Saga
 from .neighbour_lists import KindTab
 from .references import Fact
 from .rules import sites
@@ -295,25 +287,24 @@ def icon_concept(neighbour: Neighbour) -> str:
     return "ruin" if places.is_ruin(neighbour) else kind_of(neighbour).key
 
 
+#: What a card calls a record of a type no Link is made to.
+UNKNOWN_RECORD = ("Record", "key")
+
+
 def describe(record: Any) -> tuple[str, str]:
     """What an Overview's card says `record` is, and its icon's artwork
-    concept: a neighbour's kind, a character's type, a creature, a
-    covenant, a laboratory, a book, a possession or a familiar."""
+    concept: a neighbour's kind, a character's type, a creature's own
+    icon, or its type's in connections.RECORD_TYPES."""
     if isinstance(record, Neighbour):
         return kind_of(record).name, icon_concept(record)
+    found = connections.RECORD_TYPES.get(type(record))
+    if found is None:
+        return UNKNOWN_RECORD
     if isinstance(record, Character):
-        return record.type.capitalize(), "character"
+        return record.type.capitalize(), found.concept
     if isinstance(record, Creature):
-        return "Creature", creatures.icon_concept(record)
-    if isinstance(record, Covenant):
-        return "Covenant", "covenant"
-    if isinstance(record, Laboratory):
-        return "Laboratory", "laboratory"
-    if isinstance(record, Book):
-        return "Book", "library"
-    if isinstance(record, Possession):
-        return "Possession", "enchanted_item"
-    return "Familiar", "familiar"
+        return found.label, creatures.icon_concept(record)
+    return found.label, found.concept
 
 
 def group(key: str) -> Group:
