@@ -242,13 +242,17 @@ def diedne_spontaneous(magus: Character) -> bool:
     return lab_virtues.has(magus, DIEDNE)
 
 
-def ritual_vis(magus: Character, magnitude_pawns: int) -> int | None:
+def ritual_vis(
+    magus: Character, magnitude_pawns: int, *, halved: bool = True
+) -> int | None:
     """The pawns a Ritual takes (`magnitude_pawns`: one a magnitude), or
-    None when the magus can't cast one (Rigid Magic)."""
+    None when the magus can't cast one (Rigid Magic). `halved`: whether
+    Mercurian Magic may halve them, which through a Wizard's Vigil needs
+    every member to have it (DE p. 98)."""
     if lab_virtues.has(magus, RIGID):
         return None
     pawns = magnitude_pawns
-    if lab_virtues.has(magus, MERCURIAN):
+    if halved and lab_virtues.has(magus, MERCURIAN):
         pawns = max(1, round_down(pawns / 2))
     if lab_virtues.has(magus, lab_virtues.WASTER):
         pawns = lab_virtues.with_waste(pawns)
