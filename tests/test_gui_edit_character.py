@@ -206,7 +206,7 @@ def test_editing_the_arts_and_a_known_spells_mastery(app: object):
     assert _saved(saga_id).arts["vim"].xp == 21
     page = _page(window)
     spells = section_buttons(page, "Known Spells")
-    assert set(spells) == {"Add", "Edit", "Delete"}
+    assert set(spells) == {"Add", "Edit", "Delete", "Cast a Spell"}
     assert set(section_buttons(page, "Current Location")) == {
         "Current Location",
         "Stay as Guest",

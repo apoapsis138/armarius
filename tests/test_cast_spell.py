@@ -1,0 +1,673 @@
+"""Cast a Spell (More beside Known Spells): a spell cast at the table,
+Formulaic or Spontaneous, at no one, a character or another target; its
+Casting Total, then Penetration against Magic Resistance or the aim
+against Defence, then its effects (DE pp. 214-215, 221, 223, 394)."""
+
+from __future__ import annotations
+
+import json
+import random
+from typing import Any
+
+import pytest
+
+from ars_magica_manager import at_table, cast_posts, chronicle, table_rolls, viewing
+from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.commands import Form, Refuse, Then
+from ars_magica_manager.forms import cast_spell, free_roll, menu, more
+from ars_magica_manager.forms.page import Page
+from ars_magica_manager.models import (
+    Ability,
+    ArtScore,
+    Casting,
+    Character,
+    Characteristics,
+    Condition,
+    Covenant,
+    KnownSpell,
+    Modifier,
+    Player,
+    Saga,
+    Session,
+    Spell,
+    SpellEffect,
+    VirtueFlawInstance,
+)
+from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules.xp import ability_xp, art_xp
+
+
+class _Dice(random.Random):
+    """A Random whose d10s come out as given (a stress die's first 0 is a
+    possible botch)."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return self.faces.pop(0) if self.faces else 5
+
+
+BOLT = Spell(
+    "bolt",
+    "Pilum of Fire",
+    "Creo",
+    "Ignem",
+    level=20,
+    effects=[SpellEffect(spell_effects.DAMAGE, amount=15)],
+)
+TIRE = Spell(
+    "tire",
+    "Weight of a Thousand Hells",
+    "Perdo",
+    "Corpus",
+    level=10,
+    effects=[SpellEffect(spell_effects.FATIGUE, amount=1)],
+)
+
+
+def _saga() -> tuple[Saga, Character, Character]:
+    magus = Character(
+        id="m",
+        name="Flambeau",
+        type="magus",
+        covenant_id="c",
+        characteristics=Characteristics(stamina=2, perception=1),
+        arts={
+            "creo": ArtScore(xp=art_xp(10)),
+            "ignem": ArtScore(xp=art_xp(8)),
+            "perdo": ArtScore(xp=art_xp(5)),
+            "corpus": ArtScore(xp=art_xp(5)),
+        },
+        abilities=[
+            Ability("Penetration", xp=ability_xp(2)),
+            Ability("Finesse", xp=ability_xp(3)),
+        ],
+        spells_known=[KnownSpell("bolt"), KnownSpell("tire")],
+    )
+    grog = Character(id="g", name="Bertrand", type="grog")
+    covenant = Covenant(id="c", saga_id="s", name="Keep", aura=3)
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[covenant],
+        characters=[magus, grog],
+        spells=[BOLT, TIRE],
+    )
+    return saga, magus, grog
+
+
+def _values(saga: Saga, magus: Character, **kw: Any) -> dict[str, Any]:
+    values = {f.key: f.value for f in cast_spell.fields(saga, magus)}
+    return values | kw
+
+
+# -- the form ------------------------------------------------------------------
+
+
+def test_the_form_starts_on_the_caster_s_first_spell_and_aura():
+    saga, magus, _grog = _saga()
+    fields = {f.key: f for f in cast_spell.fields(saga, magus)}
+    assert fields["caster"].value == "m"
+    assert fields["how"].value == cast_spell.FORMULAIC
+    assert fields[cast_spell.spell_key(magus)].value == "bolt"
+    assert fields["aura"].value == 3  # where the caster is: their covenant
+    assert fields["target"].value == ""
+
+
+def test_the_aura_starts_on_the_playing_scene_s(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(
+        cast_spell.scene_aura, "aura_now", lambda _saga, _who: (6, "Faerie")
+    )
+    fields = {f.key: f for f in cast_spell.fields(saga, magus)}
+    assert fields["aura"].value == 6
+    assert fields["aura_realm"].value == "Faerie"
+
+
+def test_only_characters_with_arts_cast():
+    saga, magus, _grog = _saga()
+    assert cast_spell.casters(saga, magus) == [magus]
+
+
+def test_the_live_line_shows_the_casting_score_and_penetration_bonus():
+    saga, magus, _grog = _saga()
+    line = cast_spell.live(saga, _values(saga, magus, target="g"))
+    # Creo 10 + Ignem 8 + Stamina 2 + aura 3 = 23.
+    assert "Casting Total 23 + stress die" in line
+    assert "level 20" in line
+    assert "Penetration bonus 2" in line
+    assert "no Magic Resistance" in line
+
+
+def test_it_is_placed_beside_known_spells_for_a_character_with_arts():
+    saga, magus, grog = _saga()
+    assert menu.lives_at("cast_spell", NodeKind.CHARACTER, "Known Spells")
+    assert more.REGISTRY["cast_spell"].label == "Cast a Spell"
+    assert more.available("cast_spell", Page(saga, NodeKind.CHARACTER, character=magus))
+    assert not more.available(
+        "cast_spell", Page(saga, NodeKind.CHARACTER, character=grog)
+    )
+    form = menu.command(Page(saga, NodeKind.CHARACTER, character=magus), "cast_spell")
+    assert form.title.startswith("Cast a Spell")
+
+
+# -- Formulaic -----------------------------------------------------------------
+
+
+def test_a_formulaic_spell_is_cast_at_its_casting_total():
+    saga, magus, _grog = _saga()
+    lines = cast_spell.cast(saga, _values(saga, magus), _Dice(4))
+    said = " ".join(lines)
+    assert "Casting Total 23 + stress die 4 = 27" in said
+    assert "Flambeau casts Pilum of Fire: 27 against level 20." in said
+
+
+def test_a_formulaic_spell_short_by_ten_or_less_costs_a_fatigue_level():
+    saga, magus, _grog = _saga()
+    magus.arts["creo"] = ArtScore(xp=art_xp(2))  # score 2 + 8 + 2 + 3 = 15
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(2)))
+    assert "17 against level 20" in said
+    assert "spends a Fatigue level" in said
+    assert magus.fatigue_level == "winded"
+
+
+def test_a_formulaic_spell_short_by_more_than_ten_fails():
+    saga, magus, _grog = _saga()
+    magus.arts["creo"] = ArtScore(xp=art_xp(0))
+    magus.arts["ignem"] = ArtScore(xp=art_xp(0))
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(2)))
+    assert "fails to cast Pilum of Fire" in said
+    # It still costs a Fatigue level (DE p. 213).
+    assert "spends a Fatigue level" in said
+    assert magus.fatigue_level == "winded"
+
+
+def test_the_caster_s_virtues_and_flaws_change_what_casting_costs():
+    saga, magus, _grog = _saga()
+    magus.virtues_flaws = [VirtueFlawInstance("vf_enfeebled")]
+    values = _values(
+        saga,
+        magus,
+        how=cast_spell.SPONTANEOUS,
+        technique="Creo",
+        form="Ignem",
+        level=10,
+        fatiguing=True,
+    )
+    said = " ".join(cast_spell.cast(saga, values, _Dice(5)))
+    assert "spends 2 Fatigue levels" in said
+    assert magus.fatigue_level == "weary"
+
+
+# -- Penetration ---------------------------------------------------------------
+
+
+def test_a_spell_penetrates_a_target_s_typed_magic_resistance():
+    saga, magus, _grog = _saga()
+    values = _values(saga, magus, target=cast_spell.OTHER, resistance=8)
+    # 23 + 4 = 27; Penetration 27 + 2 - 20 = 9 beats 8.
+    said = " ".join(cast_spell.cast(saga, values, _Dice(4, 5, 5)))
+    assert "Penetration 9 against Magic Resistance 8" in said
+    assert "Pilum of Fire takes The target" in said
+
+
+def test_a_spell_that_doesn_t_beat_magic_resistance_is_resisted():
+    saga, magus, _grog = _saga()
+    values = _values(saga, magus, target=cast_spell.OTHER, resistance=9)
+    said = " ".join(cast_spell.cast(saga, values, _Dice(4)))
+    assert "The target resists Pilum of Fire" in said
+
+
+def test_a_magic_resistance_of_0_still_needs_a_penetration_of_1():
+    saga, magus, _grog = _saga()
+    magus.arts["creo"] = ArtScore(xp=art_xp(3))  # score 3 + 8 + 2 + 3 = 16
+    # 16 + 2 = 18; Penetration 18 + 2 - 20 = 0 (DE p. 221).
+    values = _values(saga, magus, target=cast_spell.OTHER, resistance=0)
+    said = " ".join(cast_spell.cast(saga, values, _Dice(2)))
+    assert "Penetration 0 against Magic Resistance 0" in said
+    assert "The target resists Pilum of Fire" in said
+    blank = _values(saga, magus, target=cast_spell.OTHER, resistance=None)
+    said = " ".join(cast_spell.cast(saga, blank, _Dice(2, 5, 5)))
+    assert "Penetration 0 against no Magic Resistance" in said
+    assert "Pilum of Fire takes The target" in said
+
+
+def test_a_magus_target_resists_with_form_and_parma():
+    saga, magus, _grog = _saga()
+    rival = Character(
+        id="r",
+        name="Rival",
+        type="magus",
+        arts={"ignem": ArtScore(xp=art_xp(5))},
+        abilities=[Ability("Parma Magica", xp=ability_xp(2))],
+    )
+    saga.characters.append(rival)
+    values = _values(saga, magus, target="r")
+    said = " ".join(cast_spell.cast(saga, values, _Dice(4)))
+    # Ignem 5 + Parma 2 x 5 = 15, + the aura's 3 for a magus: more than 9.
+    assert "Rival resists Pilum of Fire" in said
+
+
+def test_the_spell_s_damage_lands_on_a_character_it_penetrates():
+    saga, magus, _grog = _saga()
+    _confirming(saga, False)
+    values = _values(saga, magus, target="g")
+    # Cast 4; Damage 15 + 9 = 24 against Soak 0 + 2 = 2: 22 through.
+    said = cast_spell.cast(saga, values, _Dice(4, 9, 2))
+    assert isinstance(said, list)
+    assert "Damage 24 against Soak 2: 22 through" in " ".join(said)
+    assert "Pilum of Fire takes Bertrand: Bertrand is killed." in " ".join(said)
+
+
+# -- Spontaneous ---------------------------------------------------------------
+
+
+def test_a_fatiguing_spontaneous_spell_halves_score_and_die_for_a_fatigue_level():
+    saga, magus, _grog = _saga()
+    values = _values(
+        saga,
+        magus,
+        how=cast_spell.SPONTANEOUS,
+        technique="Creo",
+        form="Ignem",
+        level=10,
+        fatiguing=True,
+    )
+    said = " ".join(cast_spell.cast(saga, values, _Dice(5)))
+    # Spontaneous: Creo 10 + Ignem 8 + Stamina 2 + aura 3 = 23; (23 + 5) / 2.
+    assert "Casting Total (23 + stress die 5) / 2 = 14" in said
+    assert "spends a Fatigue level" in said
+    assert magus.fatigue_level == "winded"
+
+
+def test_a_non_fatiguing_spontaneous_spell_is_a_fifth_of_the_score_with_no_die():
+    saga, magus, _grog = _saga()
+    values = _values(
+        saga,
+        magus,
+        how=cast_spell.SPONTANEOUS,
+        technique="Creo",
+        form="Ignem",
+        level=5,
+        fatiguing=False,
+    )
+    said = " ".join(cast_spell.cast(saga, values, _Dice()))
+    assert "Casting Total 23 / 5 = 4" in said
+    assert "falls short of level 5 (4)" in said
+    assert magus.fatigue_level == "fresh"
+
+
+# -- aiming --------------------------------------------------------------------
+
+
+def test_an_aimed_spell_ignores_magic_resistance_and_rolls_against_defence():
+    saga, magus, _grog = _saga()
+    values = _values(
+        saga, magus, target=cast_spell.OTHER, resistance=50, defence=3, aimed=True
+    )
+    # Cast 4; Aiming: Perception 1 + Finesse 3 = 4 + 6 = 10 against 3 + 2.
+    said = " ".join(cast_spell.cast(saga, values, _Dice(4, 6, 2, 5, 5)))
+    assert "Aiming: +4 + stress die 6 = 10" in said
+    assert "Defence: +3 + stress die 2 = 5" in said
+    assert "resists" not in said
+    assert "Pilum of Fire takes The target" in said
+
+
+def test_an_aimed_spell_that_doesn_t_beat_defence_misses():
+    saga, magus, _grog = _saga()
+    values = _values(saga, magus, target=cast_spell.OTHER, defence=9, aimed=True)
+    said = " ".join(cast_spell.cast(saga, values, _Dice(4, 3, 8)))
+    assert "Pilum of Fire misses The target." in said
+
+
+# -- effects -------------------------------------------------------------------
+
+
+def _tiring(saga: Saga, magus: Character) -> dict[str, Any]:
+    """Weight of a Thousand Hells at Bertrand: a Fatigue level, no dice
+    besides the casting's."""
+    return _values(saga, magus, **{cast_spell.spell_key(magus): "tire"}, target="g")
+
+
+def _confirming(saga: Saga, on: bool) -> None:
+    saga.rule_options = {options.CONFIRM_SPELL_EFFECTS: on}
+
+
+def test_with_confirming_off_the_effects_land_at_once():
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    said = " ".join(cast_spell.cast(saga, _tiring(saga, magus), _Dice(4)))
+    assert "Weight of a Thousand Hells takes Bertrand" in said
+    assert grog.fatigue_level == "winded"
+
+
+def test_with_confirming_on_the_storyguide_ticks_the_effects_that_land():
+    saga, magus, grog = _saga()
+    _confirming(saga, True)
+    then = cast_spell.cast(saga, _tiring(saga, magus), _Dice(4))
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    assert grog.fatigue_level == "fresh"
+    values = {f.key: f.value for f in then.step.fields()}
+    assert values["effect_0"] is True
+    then.step.apply(values | {"effect_0": False})
+    assert grog.fatigue_level == "fresh"
+    then.step.apply(values)
+    assert grog.fatigue_level == "winded"
+
+
+def test_a_typed_target_s_effects_are_said_not_kept():
+    saga, magus, _grog = _saga()
+    _confirming(saga, True)
+    values = _values(
+        saga, magus, **{cast_spell.spell_key(magus): "tire"}, target=cast_spell.OTHER
+    )
+    said = cast_spell.cast(saga, values, _Dice(4))
+    assert isinstance(said, list)
+    assert "Weight of a Thousand Hells takes The target" in " ".join(said)
+
+
+def _session(saga: Saga, monkeypatch: Any, *faces: int) -> chronicle.Chronicle:
+    from tests.test_chronicle import Faces
+
+    saga.players = [Player("ana", "Ana")]
+    saga.sessions = [
+        Session(
+            "s1", coming=["ana"], castings=[Casting(player_id="ana", character_id="m")]
+        )
+    ]
+    book = chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: Faces(*faces))
+    return book
+
+
+def _cast_at_table(saga: Saga, magus: Character) -> chronicle.Entry:
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
+    form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    book = chronicle.read(saga, saga.sessions[0])
+    return [e for e in book.entries if e.kind == chronicle.FORM_ROLL][-1]
+
+
+def test_at_a_session_the_effects_wait_on_the_roll_for_the_storyguide(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, True)
+    book = _session(saga, monkeypatch, 4)
+    entry = _cast_at_table(saga, magus)
+    assert entry.body["target"] == "g"
+    assert [h["fatigue"] for h in entry.body["pending"]] == [1]
+    assert grog.fatigue_level == "fresh"
+    assert cast_posts.waiting(saga, book) == {entry.number}
+    confirm = cast_posts.confirm_effects(saga, book, entry.number)
+    assert isinstance(confirm, Form)
+    confirm.apply({f.key: f.value for f in confirm.fields()})
+    assert grog.fatigue_level == "winded"
+    book.refresh()
+    [effects] = [e for e in book.entries if e.kind == chronicle.SPELL_EFFECTS]
+    assert effects.body["roll"] == entry.number
+    assert cast_posts.waiting(saga, book) == set()
+    # Struck, what landed is taken back.
+    free_roll.strike_form(
+        book, saga.sessions[0], entry.number, viewing.HOST, saga
+    ).apply({"reason": "Wrong spell"})
+    assert grog.fatigue_level == "fresh"
+
+
+def test_at_a_session_with_confirming_off_a_strike_takes_the_effects_back(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    book = _session(saga, monkeypatch, 4)
+    entry = _cast_at_table(saga, magus)
+    assert "pending" not in entry.body
+    assert grog.fatigue_level == "winded"
+    assert cast_posts.waiting(saga, book) == set()
+    free_roll.strike_form(
+        book, saga.sessions[0], entry.number, viewing.HOST, saga
+    ).apply({"reason": "Wrong spell"})
+    assert grog.fatigue_level == "fresh"
+    # The caster's own Fatigue isn't given back.
+    assert magus.fatigue_level == "fresh"
+
+
+def test_a_struck_roll_s_effects_wait_no_more(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    _confirming(saga, True)
+    book = _session(saga, monkeypatch, 4)
+    entry = _cast_at_table(saga, magus)
+    free_roll.strike_form(
+        book, saga.sessions[0], entry.number, viewing.HOST, saga
+    ).apply({"reason": "Wrong spell"})
+    assert cast_posts.waiting(saga, book) == set()
+    assert isinstance(cast_posts.confirm_effects(saga, book, entry.number), Refuse)
+
+
+def test_a_session_begun_while_the_form_is_open_loses_no_effects(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, True)
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
+    _session(saga, monkeypatch, 4)
+    # Off the table its dice are the form's own, not the host's.
+    monkeypatch.setattr(table_rolls, "dice", lambda: _Dice(4))
+    then = form.apply(values)
+    # Opened off the table, it is cast off the table: the effects are ticked.
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    then.step.apply({f.key: f.value for f in then.step.fields()})
+    assert grog.fatigue_level == "winded"
+
+
+def test_effects_landed_at_once_are_taken_back_when_the_roll_isn_t_kept(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _session(saga, monkeypatch, 4)
+    monkeypatch.setattr(
+        table_rolls.HostRoll, "finish", lambda *_a: "The Chronicle couldn't be saved."
+    )
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
+    said = " ".join(form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC}))
+    assert "The roll isn't in the Chronicle" in said
+    assert grog.fatigue_level == "fresh"
+
+
+def test_confirmed_effects_not_posted_are_taken_back_and_still_wait(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, True)
+    book = _session(saga, monkeypatch, 4)
+    entry = _cast_at_table(saga, magus)
+    confirm = cast_posts.confirm_effects(saga, book, entry.number)
+    assert isinstance(confirm, Form)
+
+    def unsaved(*_args: Any, **_kw: Any) -> Any:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(chronicle.Chronicle, "add", unsaved)
+        said = " ".join(confirm.apply({f.key: f.value for f in confirm.fields()}))
+    assert "they couldn't be saved" in said
+    assert grog.fatigue_level == "fresh"
+    assert cast_posts.waiting(saga, book) == {entry.number}
+
+
+def test_at_a_session_the_caster_is_the_one_the_form_opened_on(
+    monkeypatch: Any,
+):
+    saga, magus, _grog = _saga()
+    other = Character(id="o", name="Other", type="magus", arts=dict(magus.arts))
+    saga.characters.append(other)
+    assert len(cast_spell.casters(saga, magus)) == 2
+    _session(saga, monkeypatch, 4)
+    [caster] = [f for f in cast_spell.fields(saga, magus) if f.key == "caster"]
+    assert caster.options == [("Flambeau", "m")]
+
+
+class _SeatRoll:
+    """A seat's form roll: the host's dice, and what the form finished with."""
+
+    def __init__(self) -> None:
+        from tests.test_chronicle import Faces
+
+        self.dice = Faces(4)
+        self.kept: Any = None
+
+    def finish(self, lines: list[str], kept: Any = None) -> str | None:
+        self.kept = kept
+        return None
+
+    def cancel(self) -> None:
+        pass
+
+
+class _Seat:
+    def __init__(self) -> None:
+        self.roll = _SeatRoll()
+
+    def open_form_roll(self, opening: Any) -> _SeatRoll:
+        return self.roll
+
+
+def test_at_a_seat_the_effects_always_wait_and_nothing_lands_there(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _session(saga, monkeypatch, 4)
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
+    seat = _Seat()
+    monkeypatch.setattr(at_table, "seat", lambda: seat)
+    said = form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    assert "The storyguide confirms its effects in the Chronicle." in " ".join(said)
+    assert grog.fatigue_level == "fresh"
+    assert seat.roll.kept["target"] == "g"
+    assert [h["fatigue"] for h in seat.roll.kept["pending"]] == [1]
+
+
+def test_a_seat_s_effects_are_worded_again_by_the_host_and_wait():
+    saga, _magus, _grog = _saga()
+    sent = {"target": "g", "pending": [{"wound": "", "fatigue": 1, "text": "is fine"}]}
+    kept = cast_posts.from_seat(saga, cast_spell.TITLE, json.dumps(sent))
+    assert not isinstance(kept, str)
+    assert "applied" not in kept
+    assert kept["pending"] == [
+        {"wound": "", "fatigue": 1, "text": "loses 1 Fatigue level"}
+    ]
+
+
+def test_a_seat_sends_a_condition_by_its_spell_and_name_alone():
+    _s, _magus, grog = _saga()
+    calmed = Condition(
+        "Calmed",
+        spell_id="calm",
+        spell_name="Calm the Mind",
+        modifiers=[Modifier(applies_to="casting_total", amount=-1)],
+        duration="Sun",
+    )
+    kept = cast_posts.waiting_on(
+        grog, [spell_effects.Harm(text="is Calmed", condition=calmed)]
+    )
+    sent = json.loads(cast_posts.for_host(kept))
+    assert sent["pending"][0]["condition"] == {"spell_id": "calm", "name": "Calmed"}
+
+
+def test_a_seat_s_condition_is_made_again_from_the_host_s_spell():
+    saga, _magus, _grog = _saga()
+    calm = Modifier(applies_to="casting_total", amount=-1)
+    saga.spells.append(
+        Spell(
+            "calm",
+            "Calm the Mind",
+            "Rego",
+            "Mentem",
+            level=5,
+            duration="Sun",
+            effects=[
+                SpellEffect(
+                    spell_effects.CONDITION, condition="Calmed", modifiers=[calm]
+                )
+            ],
+        )
+    )
+    forged = {
+        "spell_id": "calm",
+        "name": "Calmed",
+        "modifiers": [{"applies_to": "casting_total", "amount": 50}],
+    }
+    kept = cast_posts.from_seat(
+        saga,
+        cast_spell.TITLE,
+        json.dumps({"target": "g", "pending": [{"condition": forged}]}),
+    )
+    assert not isinstance(kept, str)
+    [harm] = kept["pending"]
+    assert harm["text"] == "is Calmed"
+    assert harm["condition"]["modifiers"][0]["amount"] == -1
+    assert harm["condition"]["duration"] == "Sun"
+
+
+@pytest.mark.parametrize(
+    ("sent", "why"),
+    [
+        ("not json", "The spell's effects aren't readable."),
+        ({"target": "nobody", "pending": []}, "The spell's target isn't in the saga."),
+        ({"target": "g", "pending": []}, "A spell sends 1 to 8 effects."),
+        (
+            {"target": "g", "pending": [{"wound": "mortal"}]},
+            "A spell's effect names no wound.",
+        ),
+        (
+            {"target": "g", "pending": [{"fatigue": 7}]},
+            "A spell's effect is out of range.",
+        ),
+        (
+            {"target": "g", "pending": [{"aid": True}]},
+            "The spell's effects aren't readable.",
+        ),
+        (
+            {"target": "g", "pending": [{"wound": "light", "fatigue": 1}]},
+            "A spell's effect does one thing.",
+        ),
+        (
+            {
+                "target": "g",
+                "pending": [{"condition": {"spell_id": "tire", "name": "Glad"}}],
+            },
+            "That spell leaves no such Condition.",
+        ),
+    ],
+)
+def test_a_seat_s_effects_out_of_shape_are_refused(sent: Any, why: str):
+    saga, _magus, _grog = _saga()
+    text = sent if isinstance(sent, str) else json.dumps(sent)
+    assert cast_posts.from_seat(saga, cast_spell.TITLE, text) == why
+
+
+def test_a_seat_never_reads_the_effects_target_or_what_landed():
+    spec = chronicle.KINDS[chronicle.FORM_ROLL]
+    assert set(spec.held_back) >= {"target", "pending", "applied"}
+
+
+# -- problems ------------------------------------------------------------------
+
+
+def test_a_spontaneous_spell_needs_a_level():
+    saga, magus, _grog = _saga()
+    values = _values(saga, magus, how=cast_spell.SPONTANEOUS, level=0)
+    assert cast_spell.problem(saga, values) == (
+        "A spontaneous spell's level is 1 or more."
+    )

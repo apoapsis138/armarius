@@ -35,6 +35,7 @@ from .. import beast as beast_forms
 from .. import boost as boost_forms
 from .. import careers
 from .. import cast_ritual as cast_ritual_forms
+from .. import cast_spell as cast_spell_forms
 from .. import certamen_duel as certamen_forms
 from .. import church as church_forms
 from .. import covers as cover_forms
@@ -82,6 +83,7 @@ from .rules import (
     casts_hedge_magic,
     casts_in_lacuna,
     casts_ritual,
+    casts_spell,
     commands_beast,
     disputes,
     exorcises,
@@ -155,6 +157,16 @@ ENTRIES: tuple[MoreAction, ...] = (
             (NodeKind.LABORATORY, deeds.SEASON_WORK),
         ),
         on_record=casts_ritual,
+    ),
+    MoreAction(
+        "cast_spell",
+        "c",
+        "Cast a Spell",
+        step=cast_spell_forms.step,
+        # The caster's Fatigue, and the target's wounds and Conditions.
+        refresh=changes(whole_page=True),
+        places=((NodeKind.CHARACTER, "Known Spells"),),
+        on_record=casts_spell,
     ),
     MoreAction(
         "give_silver",

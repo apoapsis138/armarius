@@ -283,13 +283,13 @@ def _blow(
     if played.pending:
         # For the storyguide to confirm from the Chronicle (fights.py).
         body["victim"] = played.victim
-        body["pending"] = [_waiting(h) for h in played.pending]
+        body["pending"] = [kept_harm(h) for h in played.pending]
     if played.applied:
-        body["applied"] = _landed(played.victim, played.applied)
+        body["applied"] = landed(played.victim, played.applied)
     return body
 
 
-def _waiting(harm: spell_effects.Harm) -> chronicle.PendingHarm:
+def kept_harm(harm: spell_effects.Harm) -> chronicle.PendingHarm:
     """One of a spell's effects as a blow keeps it until it is confirmed:
     only the parts it has, so the older shape still reads the same."""
     kept: chronicle.PendingHarm = {
@@ -306,9 +306,12 @@ def _waiting(harm: spell_effects.Harm) -> chronicle.PendingHarm:
     return kept
 
 
-def pending(blow: chronicle.BlowBody) -> list[spell_effects.Harm]:
-    """The spell's effects `blow` keeps for the storyguide to confirm, as
-    `_blow` wrote them."""
+def pending(
+    kept: chronicle.BlowBody | chronicle.FormRollBody,
+) -> list[spell_effects.Harm]:
+    """The spell's effects an entry keeps (a blow, or a form's roll, as
+    cast_posts posts it) for the storyguide to confirm, as `kept_harm`
+    wrote them."""
     return [
         spell_effects.Harm(
             h["wound"],
@@ -322,11 +325,11 @@ def pending(blow: chronicle.BlowBody) -> list[spell_effects.Harm]:
                 else None
             ),
         )
-        for h in blow.get("pending", [])
+        for h in kept.get("pending", [])
     ]
 
 
-def _landed(
+def landed(
     victim: str, applied: Sequence[spell_effects.Applied]
 ) -> list[chronicle.Landed]:
     """What a spell's effects changed on `victim`, as an entry keeps it."""
@@ -376,7 +379,7 @@ def post_effects(
         "fight_id": fight.id,
         "roll": roll,
         "text": text if blind else _said(text, hidden),
-        "applied": _landed(victim, applied),
+        "applied": landed(victim, applied),
     }
     try:
         book.add(chronicle.SPELL_EFFECTS, by, audience, body)
@@ -402,7 +405,10 @@ def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> list[str]
         )
         if not landed or not entry.body.get("applied"):
             continue
-        fight = next((f for f in saga.fights if f.id == entry.body["fight_id"]), None)
+        fight = next(
+            (f for f in saga.fights if f.id == entry.body.get("fight_id")),
+            None,
+        )
         if fight is None:
             continue
         for each in entry.body["applied"]:

@@ -439,6 +439,41 @@ def test_the_storyguide_confirms_a_blows_waiting_effects_from_its_card() -> None
 
 
 @pytest.mark.usefixtures("app")
+def test_the_storyguide_confirms_a_cast_spells_waiting_effects_from_its_card() -> None:
+    pane, saga, session, book, ran = _pane()
+    saved: list[commands.Command] = []
+    pane.run_saga = saved.append
+    harm: chronicle.PendingHarm = {
+        "wound": "",
+        "fatigue": 1,
+        "text": "loses 1 Fatigue level",
+    }
+    chronicle.form_roll(
+        book,
+        saga,
+        session,
+        form="Cast a Spell",
+        character_id="aelfric",
+        visibility=chronicle.PUBLIC,
+        faces=[4],
+        lines=["Weight of a Thousand Hells takes Aelfric."],
+        by=HOST,
+        kept={"target": "aelfric", "pending": [harm]},
+    )
+
+    mark = pane.card_list()[-1].findChild(QToolButton, "confirm-effects")
+    assert mark is not None
+    mark.click()
+    # Confirming changes Fatigue: the saga is saved and redrawn.
+    assert not ran
+    form = saved[-1]
+    assert isinstance(form, commands.Form) and form.title == "Spell Effects"
+    form.apply({"effect_0": True})
+    assert saga.characters[0].fatigue_level == "winded"
+    assert pane.card_list()[-2].findChild(QToolButton, "confirm-effects") is None
+
+
+@pytest.mark.usefixtures("app")
 def test_a_player_has_no_confirm_on_a_blows_waiting_effects() -> None:
     pane, _saga, _session, book, _ran = _pane("ana")
     harm = {"wound": "light", "fatigue": 0, "text": "takes a Light Wound"}

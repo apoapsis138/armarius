@@ -870,13 +870,14 @@ def form_roll(
     by: str,
     cancelled: bool = False,
     whole_dice: list[dict[str, Any]] | None = None,
+    kept: FormRollKept | None = None,
 ) -> Entry:
     """Write a Table roll made from a form: the form's name, the
     character, every face the host drew for it in order (and `whole_dice`, the
     same faces as whole dice, when they are known), and the form's own
-    result lines, word for word. A form cancelled after drawing is
-    written all the same, with no result, so nobody re-rolls by
-    cancelling."""
+    result lines, word for word, with what else it `kept` (a spell's
+    effects). A form cancelled after drawing is written all the same, with
+    no result, so nobody re-rolls by cancelling."""
     problem = why_not_form_roll(saga, session, character_id, visibility, by)
     if problem:
         raise ValueError(problem)
@@ -888,6 +889,7 @@ def form_roll(
         **({"dice": [dict(d) for d in whole_dice]} if whole_dice is not None else {}),
         "lines": [] if cancelled else list(lines),
         "cancelled": cancelled,
+        **({} if cancelled or kept is None else dict(kept)),
     }
     return _write_roll(
         book,
@@ -1079,9 +1081,10 @@ def entry_at(book: HasEntries, number: int) -> Entry | None:
 
 
 def unconfirmed(book: HasEntries) -> set[int]:
-    """The blows whose spell's effects still wait for the storyguide (the
-    house rule CONFIRM_SPELL_EFFECTS), by number: neither confirmed (or
-    turned down) nor struck, and their fight not begun again since."""
+    """The blows, and the spells cast from a form, whose effects still
+    wait for the storyguide (the house rule CONFIRM_SPELL_EFFECTS), by
+    number: neither confirmed (or turned down) nor struck, and a blow's
+    fight not begun again since."""
     settled = {e.body["roll"] for e in book.entries if e.kind == SPELL_EFFECTS}
     struck = voided(book)
     waiting: dict[str, set[int]] = {}
@@ -1090,12 +1093,13 @@ def unconfirmed(book: HasEntries) -> set[int]:
             # A restart: what waited from the fight's last run never lands.
             waiting.pop(e.body["fight_id"], None)
         elif (
-            e.kind == BLOW
+            e.kind in (BLOW, FORM_ROLL)
             and e.body.get("pending")
             and e.number not in settled
             and e.number not in struck
         ):
-            waiting.setdefault(e.body["fight_id"], set()).add(e.number)
+            # A form's roll is in no fight: "" keeps it apart from them.
+            waiting.setdefault(e.body.get("fight_id", ""), set()).add(e.number)
     return {number for numbers in waiting.values() for number in numbers}
 
 
@@ -1961,6 +1965,21 @@ class FormRollBody(TypedDict):
     dice: NotRequired[list[dict[str, Any]]]
     lines: NotRequired[list[str]]
     cancelled: NotRequired[bool]
+    #: A spell cast at the table (forms.cast_spell): the character its
+    #: effects are for, and the effects, waiting for the storyguide or
+    #: landed at once (FormRollKept).
+    target: NotRequired[str]
+    pending: NotRequired[list[PendingHarm]]
+    applied: NotRequired[list[Landed]]
+
+
+class FormRollKept(TypedDict):
+    """What a form's roll keeps besides its lines (table_rolls.Posted): a
+    spell's target, and its effects waiting or landed."""
+
+    target: str
+    pending: NotRequired[list[PendingHarm]]
+    applied: NotRequired[list[Landed]]
 
 
 #: Other tabletops' dice (`dice_roll`): the dice, every face, the total;
@@ -2215,11 +2234,12 @@ class Landed(TypedDict):
 
 
 class SpellEffectsBody(TypedDict):
-    """A spell's effects the storyguide confirmed (fight_posts.py): their
-    line, names as the players may read them, the blow they came of, and
-    what landed on whom, for a Strike of the blow to take back."""
+    """A spell's effects the storyguide confirmed (fight_posts.py, or
+    cast_posts.py for a spell cast at the table, in no fight): their
+    line, names as the players may read them, the roll they came of, and
+    what landed on whom, for a Strike of the roll to take back."""
 
-    fight_id: str
+    fight_id: NotRequired[str]
     roll: int
     text: str
     applied: NotRequired[list[Landed]]
@@ -2473,7 +2493,8 @@ KINDS: dict[str, Kind] = {
             card=FORM_ROLL_CARD,
             sounds=True,
             for_whom=_blind_number,
-            held_back=(),
+            # A spell's effects: the host's, to confirm or take back.
+            held_back=("target", "pending", "applied"),
             body=FormRollBody,
             account=_as_read,
         ),
