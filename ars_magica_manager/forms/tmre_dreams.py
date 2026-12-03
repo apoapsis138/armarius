@@ -437,11 +437,9 @@ def _cast(
 
 
 def _dreams(
-    saga: Saga, character: Character, values: dict[str, Any], rolled: Die
+    dreamer: Character, values: dict[str, Any], rolled: Die
 ) -> tuple[str, list[str]]:
     die, botched, shown = rolled
-    named = values.get("dreamer")
-    dreamer = entering.found(saga.character(named)) if named else character
     reshaping = (values.get("roll") or SPELL) == RESHAPE
     if not reshaping:
         base = int(dr.awareness_base(dreamer).total)
@@ -506,11 +504,14 @@ def apply_dream(
     saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
     roll = values.get("roll") or SPELL
+    named = values.get("dreamer") if roll in (AWARE, RESHAPE) else None
+    # The dreamer is found before the die, so one gone draws nothing.
+    dreamer = entering.found(saga.character(named)) if named else character
     rolled = _roll(saga, rng)
     if roll == SPELL:
         name, lines = _cast(saga, character, values, rolled)
     elif roll in (AWARE, RESHAPE):
-        name, lines = _dreams(saga, character, values, rolled)
+        name, lines = _dreams(dreamer, values, rolled)
     elif roll == WOUND:
         name, lines = _wounded(character, values, rolled)
     else:

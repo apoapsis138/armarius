@@ -944,6 +944,25 @@ def test_one_gone_while_the_dice_are_entered_changes_nothing(
     assert dataclasses.asdict(saga) == before
 
 
+class _NoDice(random.Random):
+    def randrange(self, *args: Any, **kwargs: Any) -> int:
+        raise AssertionError("a die was drawn")
+
+
+def test_a_dreamer_gone_before_the_roll_draws_no_die() -> None:
+    saga = _dream_saga()
+    command = tmre_dreams.dream_form(saga, saga.character("m"), _NoDice())
+    assert isinstance(command, Form)
+    saga.characters.remove(saga.character("p"))
+
+    outcome = drive(
+        command, lambda _: {"roll": tmre_dreams.AWARE, "dreamer": "p", "dice": ROLL}
+    )
+
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert "gone" in " ".join(outcome.end)
+
+
 def _records_gone(
     saga: Saga, opened: Callable[[Saga], Any], drop: Callable[[], None]
 ) -> None:
@@ -1011,6 +1030,37 @@ def test_an_icon_taken_down_while_the_dice_are_entered_costs_no_fatigue() -> Non
     assert saga.characters[0].fatigue_level == "fresh"
 
 
+def test_an_icon_before_the_one_venerated_taken_down_leaves_it_venerated() -> None:
+    """The icon is found again itself, not by its row: taking down one
+    listed before it while the dice are entered venerates the same icon."""
+    saga = _theban_saga()
+    church = saga.neighbour("ch")
+    assert church is not None
+    held = churches.relics(church)
+    held.append(
+        churches.Relic(name="The Pantokrator", saint="St Demetrios", kind="eikon")
+    )
+    [key] = [k for label, k, _ in theban_customs.icon_choices(saga) if "Panto" in label]
+    command, values = _venerate(saga)
+    first = next(r for r in held if r["name"] == "The Hodegetria")
+    dropped: list[bool] = []
+
+    def ask(question: Question) -> Any:
+        assert isinstance(question, Form)
+        if "face" in {f.key for f in question.fields()}:
+            if not dropped:
+                held.remove(first)
+                dropped.append(True)
+            return dict.fromkeys((f.key for f in question.fields()), FACE)
+        return {**values, "icon": key, "dice": ENTER}
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    said = " ".join(outcome.end)
+    assert dropped and "gone" not in said and "Theotokos" not in said
+    assert saga.characters[0].fatigue_level != "fresh"
+
+
 @pytest.mark.parametrize("name", [n for n in FORMS if n != "advance season"])
 def test_the_form_asks_no_die_of_its_own_but_offers_the_dice(name: str) -> None:
     # Advance Season offers its dice as a question, and Plan Season's own
@@ -1063,6 +1113,22 @@ def _entered_by(saga: Saga, player: Player, command: Command, values: Any) -> An
         return drive(_form(command), _entering(values))
     finally:
         viewing.use(viewing.STORYGUIDE_VIEWER)
+
+
+def test_a_player_types_no_dice_that_curse_a_character_another_plays() -> None:
+    """A heard oath lays the malediction on the oath-breaker's sheet (The
+    Sundered Eagle p. 48): Ana, who plays Theodoros, may not type the dice
+    that curse Basil, whom Ben plays."""
+    saga = _theban_saga()
+    ana = _at_a_session(saga, "c", "r")
+    before = dataclasses.asdict(saga)
+    command, values = _oath(saga)
+
+    outcome = _entered_by(saga, ana, command, values)
+
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+    assert dataclasses.asdict(saga)["characters"] == before["characters"]
 
 
 def test_a_player_types_no_dice_for_a_captain_another_plays() -> None:

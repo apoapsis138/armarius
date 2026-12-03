@@ -314,8 +314,20 @@ def oath_form(
         )
 
     return table_rolls.rolled(
-        saga, build, rng=rng, character_id=character_id, where=character.name
+        saga,
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        also=_cursed,
     )
+
+
+def _cursed(values: dict[str, Any]) -> list[str]:
+    """The oath-breaker, when the roll may lay a malediction on their sheet
+    (The Sundered Eagle p. 48): they throw no die, but the dice decide it."""
+    breaker = values.get("breaker")
+    return [str(breaker)] if breaker and values.get("curse") else []
 
 
 # -- Greek Fire (p. 47) --
@@ -675,12 +687,27 @@ def venerate_form(
         )
 
     character_id = character.id
+    # Each icon as the dialog lists it, so the one chosen is found again
+    # itself, not by its row, if the relics change while dice are entered.
+    listed = {key: relic for _, key, relic in icon_choices(saga)}
+
+    def held(on: Saga, key: Any) -> churches.Relic | None:
+        relic = listed.get(key)
+        church_id = str(key).split(":", 1)[0]
+        there, here = saga.neighbour(church_id), on.neighbour(church_id)
+        if relic is None or there is None or here is None:
+            return None
+        try:
+            row = entering.place(churches.relics(there), relic)
+        except entering.Gone:
+            return None
+        return churches.relics(here)[row]
 
     def build(on: Saga, source: random.Random) -> Form:
         who = entering.found(on.character(character_id))
 
         def apply(values: dict[str, Any]) -> list[str]:
-            relic = _chosen(on, values.get("icon"))
+            relic = held(on, values.get("icon"))
             if relic is None:
                 return notes("That icon is gone.")
             bonus = churches.eikon_bonus(relic)
