@@ -47,18 +47,16 @@ def _begun() -> tuple[Saga, Session, chronicle.Chronicle]:
 
 
 def _rolling_form(rng: random.Random | None = None, *, fail: bool = False) -> Form:
-    """A form that rolls a stress die at Save, unless one is typed."""
+    """A form that rolls a stress die at Save, unless the values fix one
+    (`fixed`: a roll that draws nothing)."""
     source = rng or table_rolls.dice()
 
     def fields() -> list[DialogField]:
-        return [
-            DialogField("ease", "Ease Factor", "int", 6),
-            DialogField("die", "Stress die", "optint", None, hint="Blank: rolled."),
-        ]
+        return [DialogField("ease", "Ease Factor", "int", 6)]
 
     def apply(values: dict[str, Any]) -> list[str]:
-        typed = values.get("die")
-        die = typed if typed is not None else dice.stress_die(source, 1).value
+        fixed = values.get("fixed")
+        die = fixed if fixed is not None else dice.stress_die(source, 1).value
         if fail:
             raise ValueError("The form refused the save.")
         verdict = "it holds" if die >= values["ease"] else "it fails"
@@ -68,9 +66,7 @@ def _rolling_form(rng: random.Random | None = None, *, fail: bool = False) -> Fo
 
 
 def _wrapped(saga: Saga, form: Form | None = None) -> Form:
-    return table_rolls.form(
-        form or _rolling_form(), saga, character_id="aelfric", typed=("die",)
-    )
+    return table_rolls.form(form or _rolling_form(), saga, character_id="aelfric")
 
 
 def _shown(form: Form, values: dict[str, Any] | None = None) -> list[str]:
@@ -139,7 +135,7 @@ def test_outside_a_session_the_form_is_unchanged_but_for_its_dice_line() -> None
 def test_outside_a_session_the_form_rolls_its_own_dice() -> None:
     saga = _saga()
 
-    lines = _wrapped(saga).apply({"ease": 0, "die": None})
+    lines = _wrapped(saga).apply({"ease": 0})
 
     assert lines and "it holds" in lines[0]
 
@@ -171,7 +167,7 @@ def test_under_way_a_player_rolls_public_and_never_blind() -> None:
     assert chronicle.BLIND not in [v for _l, v in pick.options]
 
 
-def test_under_way_the_typed_die_is_hidden() -> None:
+def test_under_way_the_form_s_fields_show_with_who_sees_the_roll() -> None:
     saga, _session, _book = _begun()
 
     assert _shown(_wrapped(saga)) == ["ease", table_rolls.VISIBILITY]
@@ -675,8 +671,8 @@ def test_under_way_the_result_shows_its_dice_and_the_chronicle_keeps_them_once(
     )
 
 
-def test_a_typed_die_adds_no_dice_line() -> None:
-    shown = _wrapped(_saga()).apply({"ease": 6, "die": 7})
+def test_a_roll_that_draws_no_die_adds_no_dice_line() -> None:
+    shown = _wrapped(_saga()).apply({"ease": 6, "fixed": 7})
 
     assert shown == ["die 7 against 6: [b]it holds[/b]."]
 
@@ -707,7 +703,7 @@ def test_a_form_saved_inside_another_leaves_the_outer_watch_running() -> None:
     inner = _wrapped(saga)
 
     def apply(_values: dict[str, Any]) -> list[str]:
-        inner.apply({"ease": 6, "die": 7})  # typed: draws nothing
+        inner.apply({"ease": 6, "fixed": 7})  # draws nothing
         dice.stress_die(table_rolls.dice(), 1)
         return notes("Done.")
 

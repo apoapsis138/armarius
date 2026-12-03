@@ -6,11 +6,10 @@ calls for, nothing changes.
 
 A Table roll form makes two small changes and no other: it takes its
 source of chance from `dice()` instead of building `random.Random()`, and
-it hands its Form to `form`, naming its typed-die fields. While a Session
-is Under way `form` adds who sees the roll (Public, Private, or Blind for
-the storyguide alone; the storyguide starts at Blind, a player at
-Public), hides the typed-die fields (the host rolls), and on Save draws
-the form's dice for it:
+it hands its Form to `form` (through `rolled`, which offers entered dice).
+While a Session is Under way `form` adds who sees the roll (Public,
+Private, or Blind for the storyguide alone; the storyguide starts at
+Blind, a player at Public), and on Save draws the form's dice for it:
 
 - On the host's own copy, from a `RecordingDice` over the host's
   `secrets.SystemRandom`, keeping every face, then writes the roll.
@@ -474,10 +473,6 @@ def _visibility(
     )
 
 
-def _never(_values: dict[str, Any]) -> bool:
-    return False
-
-
 class Posted(list[str]):
     """A form's notes, and what its roll keeps besides them in the
     Chronicle (`kept`: a spell's effects, waiting or landed, for the
@@ -563,13 +558,11 @@ def form(
     saga: Saga,
     *,
     character_id: str = "",
-    typed: Sequence[str] = (),
 ) -> Form:
     """`inner`, a Table roll form, as the table rolls it: outside a
     Session, unchanged but for its dice line under its result (`with_dice`);
-    while one is Under way, with that line, who sees the roll, its
-    typed-die fields (the keys `typed`) hidden, and its roll written to
-    the Chronicle when it is saved."""
+    while one is Under way, with that line, who sees the roll, and its
+    roll written to the Chronicle when it is saved."""
     session = chronicle.under_way(saga)
     if session is None:
         return off_the_table(inner)
@@ -578,12 +571,8 @@ def form(
     name = plain(inner.title)
 
     def fields() -> list[DialogField]:
-        found = [
-            dataclasses.replace(f, show_if=_never) if f.key in typed else f
-            for f in inner.fields()
-        ]
         return [
-            *found,
+            *inner.fields(),
             DialogField(
                 VISIBILITY,
                 "Who sees the roll",
@@ -720,7 +709,6 @@ def rolled(
     *,
     rng: random.Random | None = None,
     character_id: str = "",
-    typed: Sequence[str] = (),
     where: str = "",
     post: bool = True,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
@@ -744,9 +732,7 @@ def rolled(
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
-        return (
-            form(built, saga, character_id=character_id, typed=typed) if post else built
-        )
+        return form(built, saga, character_id=character_id) if post else built
 
     outer = made(rng if rng is not None else dice())
 
