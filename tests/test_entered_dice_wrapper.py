@@ -298,6 +298,23 @@ def test_roll_for_me_drawing_another_s_dice_is_theirs_to_roll_too(
     assert _form_rolls(book) == []
 
 
+def test_a_roll_made_away_from_the_scene_shows_its_dice_and_never_posts(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    """A roll a person starts away from any scene (a season's business, a
+    workshop): no Who sees it, its dice under its result, the Chronicle
+    untouched, entered or rolled for them."""
+    saga, book = session
+    form = table_rolls.away(saga, _build, character_id="bero", where="Bero")
+    assert [f.key for f in form.fields()] == ["dice"]
+    table = _Table({"face": 5})
+    outcome = drive(form, table)
+    assert isinstance(outcome, Finished)
+    assert outcome.end == ["Bero rolled 5.", "Stress die 5 (entered by the storyguide)"]
+    assert table.asked == ["Bero's Defence"]
+    assert _form_rolls(book) == []
+
+
 def _rolls_nothing(on: Saga, _source: random.Random) -> Form:
     def apply(_values: dict[str, Any]) -> list[str]:
         on.name = "agreed"

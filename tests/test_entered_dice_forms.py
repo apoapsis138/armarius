@@ -52,6 +52,7 @@ from ars_magica_manager.forms import (
     advance,
     apothecary,
     beast,
+    careers,
     cast_ritual,
     cast_spell,
     certamen_duel,
@@ -59,6 +60,7 @@ from ars_magica_manager.forms import (
     craft_magic,
     faerie_dealings,
     galdor,
+    gauntlet,
     goetic,
     hedge_cast,
     holy_influence,
@@ -127,6 +129,7 @@ from ars_magica_manager.rules import (
     spell_effects,
 )
 from ars_magica_manager.rules import galdor as galdor_rules
+from ars_magica_manager.rules import gauntlet as gauntlet_rules
 from ars_magica_manager.rules import mysticism as mysticism_rules
 from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
@@ -136,9 +139,11 @@ from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from tests import test_acclaim as acclaim_tests
 from tests import test_faerie_dealings as faerie_tests
+from tests import test_gauntlet as gauntlet_tests
 from tests import test_hunting as hunting_tests
 from tests import test_labor_merchants as labor_tests
 from tests import test_mystic_paths as mystic_tests
+from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
 from tests import test_table_rolls_fights as fight_tests
 from tests import test_theban_customs as theban_tests
@@ -1222,6 +1227,46 @@ def _great_elixir(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, grant_level=80)
 
 
+def _career_saga() -> Saga:
+    """Brogo the Dwarf (A&A p. 122) and Julian, a scholar."""
+    saga = scholar_tests._saga(scholar_tests._brogo(), scholar_tests._scholar())
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _artist(saga: Saga, **values: Any) -> tuple[Command, dict[str, Any]]:
+    command = careers.artist_form(saga, saga.character("b"))
+    return _opened(command, craft="Profession: Trouvère", **values)
+
+
+def _seek_sponsor(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _artist(saga, roll=careers.SPONSOR, kind="benefactor")
+
+
+def _perform(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _artist(saga, roll=careers.PERFORM, quality=12)
+
+
+def _keep_sponsor(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _artist(saga, roll=careers.KEEP)
+
+
+def _seek_a_place(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = careers.scholar_form(saga, saga.character("j"))
+    return _opened(command, roll=careers.ENTRY, school="rural_parish", ability="Charm")
+
+
+def _gauntlet_saga() -> Saga:
+    saga = gauntlet_tests._saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _gauntlet(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = gauntlet.gauntlet_form(saga, saga.character("a"))
+    return _opened(command, method=gauntlet_rules.ROLLED, ability="Magic Theory")
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1305,6 +1350,11 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "foresee a boom": (_capo_saga, _boom),
     "throw a lavish party": (_capo_saga, _party),
     "test the great elixir": (_elixir_saga, _great_elixir),
+    "seek a sponsor": (_career_saga, _seek_sponsor),
+    "perform in trying conditions": (_career_saga, _perform),
+    "keep a sponsor": (_career_saga, _keep_sponsor),
+    "seek a place at a school": (_career_saga, _seek_a_place),
+    "the gauntlet, rolled": (_gauntlet_saga, _gauntlet),
 }
 
 

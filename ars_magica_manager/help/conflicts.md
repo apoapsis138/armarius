@@ -739,7 +739,8 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   Knowledge**
 - rolls made away from the scene, which never go to the Chronicle: **Make
   a Ligature**, **Apothecary's Store**, a boom or a party in **Invest Time
-  or Money**, and **Test the Great Elixir**
+  or Money**, **Test the Great Elixir**, **An Artist's Career**, **A
+  Scholar's Career** and a rolled **Gauntlet**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

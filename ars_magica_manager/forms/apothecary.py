@@ -167,17 +167,10 @@ def _rolled(
     character_id = character.id
 
     def build(on: Saga, source: random.Random) -> Form:
-        found = entering.found(on.character(character_id))
-        return table_rolls.off_the_table(form(on, found, source))
+        return form(on, entering.found(on.character(character_id)), source)
 
-    return table_rolls.rolled(
-        saga,
-        build,
-        rng=rng,
-        character_id=character_id,
-        where=character.name,
-        post=False,
-        at_table=False,
+    return table_rolls.away(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 

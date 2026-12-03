@@ -817,23 +817,15 @@ def invest_form(
 
     def build(on: Saga, source: random.Random) -> Form:
         investor = entering.found(on.character(character_id))
-        return table_rolls.off_the_table(
-            Form(
-                f"{INVEST_TITLE}: {escape(investor.name)}",
-                lambda: invest_fields(investor),
-                lambda values: apply_investment(on, investor, values, source),
-                validate=lambda values: outcome(on, investor, values).problem or None,
-                live=invest_live(on, investor),
-                help_id="merchant-investment",
-            )
+        return Form(
+            f"{INVEST_TITLE}: {escape(investor.name)}",
+            lambda: invest_fields(investor),
+            lambda values: apply_investment(on, investor, values, source),
+            validate=lambda values: outcome(on, investor, values).problem or None,
+            live=invest_live(on, investor),
+            help_id="merchant-investment",
         )
 
-    return table_rolls.rolled(
-        saga,
-        build,
-        rng=rng,
-        character_id=character_id,
-        where=character.name,
-        post=False,
-        at_table=False,
+    return table_rolls.away(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

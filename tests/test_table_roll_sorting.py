@@ -20,7 +20,8 @@ PACKAGE = Path(table_rolls.__file__).parent
 #: own drawing (a picture's jitter), which roll nothing for the rules.
 LEFT_OUT = {"chronicle", "recorded_dice", "table_rolls"}
 BUILDS_A_SOURCE = re.compile(
-    r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing|rolled)\(|\brecording\("
+    r"random\.Random\(|SystemRandom\(|table_rolls\.(dice|drawing|rolled|away)\("
+    r"|\brecording\("
 )
 #: The one wrapper for a rolling form: it takes the Session's dice and hands
 #: the form to table_rolls.form itself.
@@ -121,8 +122,8 @@ def test_every_table_roll_says_its_dice_in_the_one_dice_line() -> None:
 
 
 #: What a module that never posts may take from table_rolls: the one
-#: wrapper, never posting, and its dice line and mark.
-NEVER_POSTS = re.compile(r"table_rolls\.(rolled|off_the_table|marked)\(")
+#: wrapper, never posting (`away` never does), and its dice line and mark.
+NEVER_POSTS = re.compile(r"table_rolls\.(rolled|away|off_the_table|marked)\(")
 
 
 def wrapper_calls(text: str) -> Iterator[str]:

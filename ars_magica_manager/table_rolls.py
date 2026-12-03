@@ -821,3 +821,28 @@ def rolled(
     return dataclasses.replace(
         outer, fields=lambda: [*outer.fields(), *choice], apply=apply
     )
+
+
+def away(
+    saga: Saga,
+    build: Build,
+    *,
+    rng: random.Random | None = None,
+    character_id: str = "",
+    where: str = "",
+    also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+) -> Form:
+    """A roll a person starts away from any scene (a season's business, a
+    workshop, a laboratory), on the one wrapper (`rolled`): rolled for them
+    or entered, its dice line under its result (`off_the_table`), never
+    posted and never asking who sees it."""
+    return rolled(
+        saga,
+        lambda on, source: off_the_table(build(on, source)),
+        rng=rng,
+        character_id=character_id,
+        where=where,
+        post=False,
+        also=also,
+        at_table=False,
+    )

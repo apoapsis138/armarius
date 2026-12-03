@@ -1514,6 +1514,11 @@ The inspector shows what their Reputation brings (pp. 126-129):
 
 A muse's bond gives 1 Warping Point a year, or 3 for a major muse.
 
+The app rolls the dice. While the saga allows entered dice, **Dice**
+offers I'll roll it, which asks for each die in turn (see
+[Who rolls the dice](help:entered-dice)). A career's rolls are made
+between seasons, so they never go to the Chronicle.
+
 ## A Scholar's Career
 <!-- help: scholar-career -->
 
@@ -1551,6 +1556,11 @@ Each is written in the scholar's Diary.
   or the xp goes to their highest of that side, a new one if they have
   none (see [Reputations](help:section-reputations)). Hermetic Arts earn
   none.
+
+The app rolls the die. While the saga allows entered dice, **Dice** offers
+I'll roll it, which asks for the die (see
+[Who rolls the dice](help:entered-dice)). The roll never goes to the
+Chronicle.
 
 ## Byzantine Customs
 <!-- help: theban-customs -->
@@ -5223,6 +5233,11 @@ Passed, Hermetic Magus replaces Apprentice, and the character becomes a
 magus. After the Oath they have Parma Magica's final key. Until then their
 Parma Magica gives no Magic Resistance (DE p. 169). **Record** writes the
 result in the Diary.
+
+A rolled Gauntlet's die is the app's. While the saga allows entered dice,
+**Dice** offers I'll roll it, which asks for the die (see
+[Who rolls the dice](help:entered-dice)). The Gauntlet is no scene's roll,
+so it never goes to the Chronicle.
 
 ## Lose the Gift
 <!-- help: lose-the-gift -->
