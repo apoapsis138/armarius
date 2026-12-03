@@ -25,14 +25,20 @@ from PySide6.QtWidgets import (
 )
 from support import everything_saga
 
-from ars_magica_manager import atlas, meeting, title_page
+from ars_magica_manager import atlas, meeting, title_page, updates
 from ars_magica_manager.gui import atlas as atlas_page
 from ars_magica_manager.gui import conflicts as drawing
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import updates as update_page
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.conflicts import FightPage, SiegeBody
 from ars_magica_manager.gui.familiar import FamiliarPage
-from ars_magica_manager.gui.figures import FatigueLadder, TraitBar, bar_list
+from ars_magica_manager.gui.figures import (
+    CompassRose,
+    FatigueLadder,
+    TraitBar,
+    bar_list,
+)
 from ars_magica_manager.gui.hall import GrandHall
 from ars_magica_manager.gui.research import StepPath, research_chapter
 from ars_magica_manager.gui.saga_content import SagaContentPage
@@ -55,6 +61,7 @@ from ars_magica_manager.models import (
     Saga,
     Tribunal,
 )
+from ars_magica_manager.sheets import laboratory as cs_lab
 from ars_magica_manager.style import palettes as pal
 from ars_magica_manager.worksheet_feedback import Meter
 
@@ -147,7 +154,28 @@ def test_a_fighters_fatigue_pips_are_drawn_in_the_mark(
 def test_a_fighters_light_wound_boxes_are_drawn_in_the_mark(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # The acting fighter's bracket is in the mark too: left unmarked here,
+    # so only the wound boxes count.
+    real = drawing.ledger_entry
+    monkeypatch.setattr(
+        drawing,
+        "ledger_entry",
+        lambda g, rect, p, marked=False: real(g, rect, p, marked=False),
+    )
     assert _marked(_fight_page(monkeypatch, [])) > 50
+
+
+def test_a_labs_compass_rose_draws_the_points_that_add_in_the_mark() -> None:
+    rows = [
+        cs_lab.Characteristic(f"c{i}", f"C{i}", manual=3, virtues=0, flaws=0)
+        for i in range(8)
+    ]
+    assert _marked(CompassRose(rows, P)) > 200
+
+
+def test_an_app_update_notice_is_written_in_the_readable_accent() -> None:
+    notice = updates.Notice(updates.UPDATE, "9.9.9", "Armarius 9.9.9 is available")
+    assert update_page.notice_colour(notice, P) == P["text-accent"]
 
 
 def test_a_sieges_garrison_gauge_fills_in_the_mark(

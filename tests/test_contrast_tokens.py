@@ -96,6 +96,8 @@ def test_words_helper_text_and_marks_read_on_every_ground(
     paper's darkest patch (lightest, on a dark page) with cards and washes
     at the opacity they are drawn at: light and dark, In Play and In
     Creation."""
+    # Written out from the standard (4.5:1 for words, 3:1 for marks), not
+    # read from palettes.FLOORS, so a lowered floor there fails here.
     floors = {
         **{key: pal.READABLE + pal.FLOOR_MARGIN for key in pal.WORDS},
         "mark": pal.VISIBLE + pal.FLOOR_MARGIN,

@@ -69,7 +69,7 @@ def test_the_title_page_and_the_gear_show_the_notice() -> None:
     line = window.title.update_line
     assert not line.isHidden()
     assert line.words == "Armarius 99.0.0 is available"
-    assert line.colour == window.palette_["accent"]
+    assert line.colour == window.palette_["text-accent"]
     assert "99.0.0 is available" in window.settings.toolTip()
     # The line opens Settings, its Update row at the top.
     line.open()

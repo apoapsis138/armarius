@@ -147,6 +147,15 @@ def test_a_faint_mark_on_a_dark_page_is_lightened_in_the_accents_hue():
     assert pal.readable(p)["accent"] == rust
 
 
+def test_scriptoriums_hand_set_marks_keep_their_accents_hue():
+    """Scriptorum and its drafting twins set their mark by hand, not
+    through the readable function: it is still their own accent's hue."""
+    from ars_magica_manager.style import palettes as pal
+
+    for p in (pal.SCRIPTORUM, pal.SCRIPTORUM_DARK, pal.DRAFTING, pal.DRAFTING_DARK):
+        assert _hue_gap(p["mark"], p["accent"]) < 0.02, p.name
+
+
 def test_every_theme_has_a_light_and_a_dark_palette_in_the_core():
     """The pairing printing reads, as the desktop does: one Scriptorum with
     both brightnesses, then each House, each palette and its drafting twin

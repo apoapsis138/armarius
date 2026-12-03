@@ -789,8 +789,8 @@ class FatigueLadder(QWidget):
 
 class CompassRose(QWidget):
     """A laboratory's eight Characteristics as the rose of a sea chart:
-    a point each, as long as its score, gilt when it adds and red when it
-    takes away, inside a ruled ring with the dotted circle at 0."""
+    a point each, as long as its score, in the mark colour when it adds
+    and red when it takes away, inside a ruled ring with the dotted circle at 0."""
 
     REACH = 6  # the score at the rim, either way
     CENTRE, RADIUS = QPointF(150, 122), 70.0
@@ -839,7 +839,7 @@ class CompassRose(QWidget):
         n = len(self.rows)
         for i, row in enumerate(self.rows):
             degrees = 360 * i / n
-            colour = p["text-error"] if row.total < 0 else p["accent"]
+            colour = p["text-error"] if row.total < 0 else p["mark"]
             tip = self._at(degrees, self._length(row.total))
             left = self._at(degrees - 360 / (2 * n), r * 0.24)
             right = self._at(degrees + 360 / (2 * n), r * 0.24)
