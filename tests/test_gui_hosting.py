@@ -385,3 +385,31 @@ def test_a_switched_off_rail_writes_its_page_names_faint(theme: int) -> None:
         assert faint <= pal.FAINT + 0.2, f"{faint:.2f}"
     finally:
         page.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_switched_off_rail_lays_no_gold_wash_on_its_chosen_page() -> None:
+    """Switched off, the chosen page is marked by its faint bar alone: the
+    gold wash that says "chosen" goes, as the names' ink does."""
+    p = PALETTES[0]
+    rail = RailPages(p)
+    for name in ("Requests", "Devices"):
+        rail.addTab(QWidget(), name, "new")
+    page = QFrame()
+    page.setStyleSheet(f"QFrame {{ background:{p['background']}; }}")
+    QHBoxLayout(page).addWidget(rail)
+    page.resize(400, 200)
+    page.show()
+
+    def just_past_the_bar() -> str:
+        QApplication.processEvents()
+        row = rail.rail.visualItemRect(rail.rail.item(0))
+        at = rail.rail.viewport().mapTo(page, QPoint(row.left() + 3, row.center().y()))
+        return page.grab(QRect(at, at)).toImage().pixelColor(0, 0).name().upper()
+
+    try:
+        assert just_past_the_bar() != p["background"].upper()
+        rail.setEnabled(False)
+        assert just_past_the_bar() == p["background"].upper()
+    finally:
+        page.close()

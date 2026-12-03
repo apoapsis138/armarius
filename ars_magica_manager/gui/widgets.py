@@ -1021,7 +1021,8 @@ class ClickableCard(Card):
 
 class RailRows(QStyledItemDelegate):
     """The chapter rail's rows, the chosen chapter's gold wash spreading
-    from the left (its border and colour come from the rail's style)."""
+    from the left (its border and colour come from the rail's style); a
+    switched-off rail lays no wash."""
 
     def __init__(self, rail: QAbstractItemView, p: Palette) -> None:
         super().__init__(rail)
@@ -1033,7 +1034,8 @@ class RailRows(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        if option.state & QStyle.StateFlag.State_Selected:
+        lit = QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_Enabled
+        if option.state & lit == lit:
             rect = QRectF(option.rect)
             reach = self.spread.reach(index)
             washed = QRectF(
