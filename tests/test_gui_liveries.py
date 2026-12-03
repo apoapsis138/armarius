@@ -5,6 +5,7 @@ In Creation twin, and every family's form paints."""
 
 from __future__ import annotations
 
+import colorsys
 from collections.abc import Callable
 
 import pytest
@@ -387,6 +388,18 @@ def test_house_themes_keep_the_meaningful_colours_hues() -> None:
                 # Retuned only for contrast: never less readable than before.
                 before = pal.contrast(base[key], base["background"])
                 assert pal.contrast(p[key], p["background"]) >= min(before, 4.5) - 0.05
+
+
+def test_tremere_by_day_is_grey_stone_darker_than_the_drafting_paper() -> None:
+    """Tremere's light page is a grey stone with a slight blue lean, a step
+    darker than the paper every record In Creation is drawn on, so In Play
+    is not taken for a draft."""
+    page = pal.TREMERE_LIGHT["background"]
+    hue, _, saturation = colorsys.rgb_to_hls(
+        *(int(page[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    )
+    assert 0.55 < hue < 0.65 and saturation < 0.15, page
+    assert _l_star(pal.DRAFTING["background"]) - _l_star(page) >= 3, page
 
 
 def test_each_house_theme_has_its_own_cooled_and_ruled_twin() -> None:

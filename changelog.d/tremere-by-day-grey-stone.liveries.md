@@ -1,0 +1,1 @@
+**Tremere by day on grey stone.** Tremere's light page is now a grey limestone with a hint of blue and iron-blue headings, a step darker than the drafting paper, so a record In Play no longer looks like one In Creation.
