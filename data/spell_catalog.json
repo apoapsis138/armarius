@@ -4439,7 +4439,17 @@
       "base_level": 15,
       "source": "DE",
       "page": "332",
-      "description": "The target is cured of a Light Wound caused by poison or disease. This spell does not heal damage caused by injury.\n\n(Base 15, +1 Touch)"
+      "description": "The target is cured of a Light Wound caused by poison or disease. This spell does not heal damage caused by injury.\n\n(Base 15, +1 Touch)",
+      "effects": [
+        {
+          "kind": "healing",
+          "wound": "light",
+          "sources": [
+            "disease",
+            "poison"
+          ]
+        }
+      ]
     },
     {
       "id": "spell_purification_of_the_festering_wounds",
@@ -4481,7 +4491,11 @@
       "effects": [
         {
           "kind": "healing",
-          "wound": "light"
+          "wound": "light",
+          "sources": [
+            "injury",
+            "deprivation"
+          ]
         }
       ]
     },

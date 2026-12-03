@@ -388,7 +388,11 @@ does nothing if it doesn't penetrate.
 - **Healing**: either one wound of a named level is healed, or the worst
   lesser one if there is none of that level; or a bonus is added to the
   target's Recovery rolls (DE p. 331). Only the better of that bonus and
-  any other magical aid, such as a Zenodochium's, counts (DE p. 406).
+  any other magical aid, such as a Zenodochium's, counts (DE p. 406). A
+  healed wound can be limited to where it came from: tick **Heals
+  injury**, **Heals disease**, **Heals poison** or **Heals deprivation**
+  on the effect, and only a wound from a ticked source is healed; with
+  none ticked, any wound is (DE p. 332).
   Healing that isn't Momentary or Ritual only holds wounds off while it
   lasts: the storyguide keeps track of that.
 - **Condition**: a named state, such as Slowed, with the changes it makes
@@ -417,7 +421,9 @@ the spells that:
 - name a wound, such as The Wound that Weeps or The Wound that Wails;
 - take Fatigue levels, such as Invocation of Weariness;
 - heal one wound or add to Recovery rolls, such as The Chirurgeon's Healing
-  Touch or Purification of the Festering Wounds;
+  Touch (a Light Wound from injury or deprivation, never poison or
+  disease), Gentle Touch of the Purified Body (a Light Wound from poison or
+  disease only) or Purification of the Festering Wounds;
 - leave a lasting change to Soak, Size, Initiative, Attack, Defense or a
   Casting Total, such as Gift of the Bear's Fortitude (Soak +3), Curse of
   the Unruly Tongue (−6 to cast) or Hornet Fire (−3 to Initiative, Attack,

@@ -120,6 +120,51 @@ def test_an_effect_the_catalog_would_refuse_is_refused():
     assert form.validate(base | {"kind": "damage", "amount": 10}) is None
 
 
+def test_healing_a_wound_shows_the_sources_it_heals():
+    form = spell_effects.effect_form(None)
+    sources = {"heals_injury", "heals_disease", "heals_poison", "heals_deprivation"}
+    values = _values(form) | {"kind": "healing", "wound": ""}
+    assert not sources & _shown(form, values)
+    values["wound"] = "light"
+    assert sources <= _shown(form, values)
+    values["kind"] = "wound"
+    assert not sources & _shown(form, values)
+
+
+def test_healing_keeps_the_sources_ticked():
+    form = spell_effects.effect_form(None)
+    values = _values(form) | {
+        "kind": "healing",
+        "wound": "light",
+        "heals_poison": True,
+        "heals_disease": True,
+    }
+    assert _made(form, values) == SpellEffect(
+        "healing", wound="light", sources=["disease", "poison"]
+    )
+    values |= {"heals_poison": False, "heals_disease": False}
+    assert _made(form, values) == SpellEffect("healing", wound="light")
+    every = {"heals_injury", "heals_disease", "heals_poison", "heals_deprivation"}
+    values |= dict.fromkeys(every, True)
+    assert _made(form, values) == SpellEffect("healing", wound="light")
+
+
+def test_a_recovery_bonus_keeps_no_sources():
+    form = spell_effects.effect_form(None)
+    values = _values(form) | {"kind": "healing", "amount": 3, "heals_injury": True}
+    assert _made(form, values) == SpellEffect("healing", amount=3)
+
+
+def test_editing_healing_starts_from_its_sources():
+    existing = SpellEffect("healing", wound="light", sources=["injury", "deprivation"])
+    values = _values(spell_effects.effect_form(existing))
+    assert values["heals_injury"] and values["heals_deprivation"]
+    assert not values["heals_disease"] and not values["heals_poison"]
+    assert spell_effects.row(existing) == (
+        "Heals: a Light wound from injury or deprivation"
+    )
+
+
 def test_editing_an_effect_starts_from_it():
     existing = SpellEffect("healing", wound="medium")
     values = _values(spell_effects.effect_form(existing))

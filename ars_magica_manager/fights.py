@@ -1857,7 +1857,12 @@ def _effects_form(
             )
             return notes(NO_EFFECTS, *([escape(turned_down)] if turned_down else []))
         applied = [spell_effects.apply(harm, victim.bearer()) for harm, _ in chosen]
-        text = "; ".join(label for _, label in chosen) + "."
+        text = spell_effects.retold(
+            "; ".join(label for _, label in chosen) + ".",
+            name,
+            [harm for harm, _ in chosen],
+            applied,
+        )
         was_over = bool(fight.over)
         lines = rules.landed(saga, fight, text)
         ends = bool(fight.over) and not was_over

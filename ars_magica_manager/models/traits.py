@@ -10,7 +10,14 @@ from typing import Any
 
 from ..arts import FORMS
 from ..rules import xp as xp_rules
-from .common import ExperimentalEffect, Modifier, experimental_effects, known_fields
+from .common import (
+    WOUND_SOURCES,
+    ExperimentalEffect,
+    Modifier,
+    experimental_effects,
+    known_fields,
+    wound_sources_fit,
+)
 
 
 @dataclass
@@ -189,7 +196,8 @@ class SpellEffect:
     `wound` is one of WOUND_LEVELS, inflicted outright. fatigue: `amount`
     levels lost.
     healing (DE p. 331): `wound` heals one wound of that level or the
-    worst lesser one, or `amount` is a bonus to Recovery rolls.
+    worst lesser one, from one of `sources` (WOUND_SOURCES; none listed:
+    any; DE p. 332), or `amount` is a bonus to Recovery rolls.
     condition: leaves the Condition `condition`, holding `modifiers`."""
 
     kind: str
@@ -200,9 +208,11 @@ class SpellEffect:
     wound: str = ""
     condition: str = ""
     modifiers: list[Modifier] = field(default_factory=list)
+    sources: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self._check_common()
+        self._check_sources()
         if self.kind == WOUND and self.wound not in WOUND_LEVELS:
             raise ValueError(
                 f"A wound effect names one of {WOUND_LEVELS}, not {self.wound!r}"
@@ -269,6 +279,17 @@ class SpellEffect:
             raise ValueError(f"A spell's damage is +0 or more, not {self.amount}")
         if self.form and self.form not in FORMS:
             raise ValueError(f"Unknown Form {self.form!r} for a spell's damage")
+
+    def _check_sources(self) -> None:
+        if not self.sources:
+            return
+        if self.kind != HEALING or not self.wound:
+            raise ValueError("Only healing that names a wound heals from sources")
+        if not wound_sources_fit(self.sources):
+            raise ValueError(
+                f"A healing effect's sources are some of {WOUND_SOURCES}, each "
+                f"once, not {self.sources!r}"
+            )
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> SpellEffect:
