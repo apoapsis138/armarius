@@ -41,10 +41,7 @@ UNSEEDED_KEPT = {
     "rules.activities": "season rolls, through Advance Season's table",
     "seasons.chance": "the season's source, through Advance Season's table",
     "seasons.experiment_results": "season rolls, through Advance Season's table",
-    "meeting": (
-        "the app's own world rolls (the voters' leanings, a Theban sortition); "
-        "a Tribunal debate's rounds, on its own card"
-    ),
+    "meeting": "the app's own world rolls (a Theban sortition, a lot)",
     "forms.worksheet": "pre-play aging, on its own card to take entered dice",
     "forms.character": "Edit Aging's Warping, on its own card to take entered dice",
     "forms.constant_effect": "a Constant Effect's Warping, on its own card too",

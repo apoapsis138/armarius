@@ -5,8 +5,6 @@ Diary."""
 
 from __future__ import annotations
 
-import random
-
 from support import everything_saga
 
 from ars_magica_manager import acta, meeting, storage
@@ -321,7 +319,7 @@ def test_testimony_bonus_follows_who_gives_it():
     assert debate.testimony_bonus("A peer, examined by a Quaesitor") == 6
 
 
-def test_a_debate_runs_until_a_side_is_knocked_out_or_the_rounds_end():
+def test_however_hard_the_last_blow_a_side_loses_no_more_than_five_levels():
     strong = debate.Debater(
         "Severinus",
         communication=3,
@@ -330,15 +328,14 @@ def test_a_debate_runs_until_a_side_is_knocked_out_or_the_rounds_end():
         defences={"Guile": 6},
     )
     weak = debate.Debater("Novice")
-    held = debate.run((strong, weak), ([3], []), 10, random.Random(4))
-    assert held.victor == 0
-    assert held.lost[1] >= debate.KNOCKED_OUT or held.rounds == 10
-    assert held.lines and held.lines[0].startswith("Round 1:")
-    assert held.strength == held.lost[1] - held.lost[0]
-    # However hard the last blow, a side loses no more than five levels.
-    for seed in range(30):
-        held = debate.run((strong, weak), ([3], []), 10, random.Random(seed))
-        assert max(held.lost) <= debate.KNOCKED_OUT
+    played = debate.play_round(
+        1,
+        (strong, weak),
+        (debate.Tactics("Intrigue", "Guile", 3), debate.Tactics("Folk Ken", "Charm")),
+        (debate.Throws(9, 60, 9), debate.Throws(0, 0, 0)),
+        (0, 0),
+    )
+    assert played.lost == (0, debate.KNOCKED_OUT) and played.ended
 
 
 def test_argument_strength_sways_neutral_then_hostile_votes():
@@ -410,14 +407,14 @@ def test_a_tie_is_broken_by_the_praeco():
     )
 
 
-def test_a_rolled_debate_uses_the_dice(monkeypatch):
+def test_a_debate_left_blank_is_played_round_by_round():
     saga = everything_saga()
     rhine = _open(saga)
     case = rhine.cases[0]
-    monkeypatch.setattr(meeting, "rng", lambda: random.Random(7))
     _save(meeting.step_form(saga, rhine, _step(rhine, f"case:{case.id}")))
     held = rhine.meeting["debates"][case.id]
-    assert not held["entered"] and held["lines"]
+    # Begun, not yet played: its rounds come one at a time (test_meeting_debate).
+    assert not held["entered"] and held["lines"] == [] and "progress" in held
     form = meeting.step_form(saga, rhine, _step(rhine, f"case:{case.id}"))
     assert "both sides" in (form.validate(_values(form, lost_for=1)) or "")
 
