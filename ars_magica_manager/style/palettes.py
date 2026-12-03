@@ -583,7 +583,7 @@ GUERNICUS_DARK = house(
         "rule": "#36363C",
         "dim": "#94928D",
         "text-accent": "#D2B27A",
-        "selection": "#25243A",
+        "selection": "#2C2B45",
         "paper-fleck": "#000000",
         "paper-sheen": "#B8B6C4",
         "shadow": "#000000",
@@ -638,7 +638,7 @@ MERCERE_DARK = house(
         "rule": "#3A322B",
         "dim": "#9A8F80",
         "text-accent": "#8FB0E6",
-        "selection": "#1E2433",
+        "selection": "#283043",
         "paper-fleck": "#000000",
         # Dim: the folds' lit edges cross the whole page, and a bright one
         # would rule it like a grid.
@@ -724,7 +724,7 @@ BJORNAER_DARK = house(
         "rule": "#3C3027",
         "dim": "#998C7D",
         "text-accent": "#DFB684",
-        "selection": "#1F2A22",
+        "selection": "#26342A",
         "paper-fleck": "#000000",
         "paper-sheen": "#C2B29C",
         "shadow": "#000000",
@@ -839,8 +839,8 @@ EX_MISCELLANEA_DARK = house(
         "text-accent": "#D2BC86",
         "selection": "#1E2833",
         "paper-fleck": "#000000",
-        # Dim: the mist drifts over the whole page, and a bright one would
-        # wash the text out where it lies thickest.
+        # Dim: the mist drifts over the whole page, and a bright one lifts
+        # the page so far that a disabled button's words fade into it.
         "paper-sheen": "#303A40",
         "shadow": "#000000",
         "button-shadow": "#2F393E",
@@ -936,7 +936,7 @@ JERBITON_DARK = house(
         "rule": "#3C2D38",
         "dim": "#9D919A",
         "text-accent": "#8CCFC9",
-        "selection": "#2E1F2B",
+        "selection": "#3A2836",
         "paper-fleck": "#000000",
         "paper-sheen": "#C8B4C0",
         "shadow": "#000000",

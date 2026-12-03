@@ -55,10 +55,12 @@ from ...style.palettes import (
     TEXT,
     VERDITIUS_GEM,
     VERDITIUS_GEM_DEEP,
+    VISIBLE,
     Palette,
     contrast,
     mixed,
     pigments,
+    retuned,
 )
 from . import flourish, illumination
 from .flourish import alpha, corners_of, fading, lozenge
@@ -2060,7 +2062,10 @@ class ExMiscellanea(Societas):
     sign_drawn = True
 
     def pennant(self, p: Palette, i: int) -> str:
-        return EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]
+        dye = EX_MISCELLANEA_MOTLEY[i % len(EX_MISCELLANEA_MOTLEY)]
+        # The dyes were chosen for the linen; by night each is lifted in its
+        # own hue as far as it must be to show on the dark page.
+        return retuned(dye, p["background"], VISIBLE) if p.dark else dye
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(71)

@@ -120,6 +120,22 @@ def test_a_houses_other_half_swaps_which_of_its_colours_is_lighter() -> None:
         assert lighter[0] != lighter[1], theme.name
 
 
+def test_a_houses_other_half_shows_its_selection_on_every_ground() -> None:
+    """A chosen row or selected text stands apart from the page, a card and
+    a panel in a House's new half, not only by hue."""
+    close = []
+    for theme in liveries.THEMES[1:]:
+        light, dark = theme.palette_for(False), theme.palette_for(True)
+        if light is dark:
+            continue
+        other = dark if theme.own_dark is False else light
+        for ground in ("background", "surface", "panel"):
+            ratio = pal.contrast(other["selection"], other[ground])
+            if ratio < 1.03:
+                close.append(f"{other.name} on {ground}: {ratio:.3f}")
+    assert not close, close
+
+
 def _hue_gap(a: str, b: str) -> float:
     gap = abs(pal.hue(a) - pal.hue(b))
     return min(gap, 1 - gap)
@@ -261,20 +277,22 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
         assert (violet + 0.05) / (green + 0.05) >= 3.0
 
 
+#: Own-mood palettes the red-green check leaves out: Bonisagus's and
+#: Criamon's were drawn closer before the rule (CLOSER_IN_OWN_MOOD), and
+#: Tytalus's rivalry has its own test above.
+_RED_GREEN_OWN_EXEMPT = {pal.BONISAGUS.name, pal.CRIAMON.name, pal.TYTALUS.name}
+
+
 @pytest.mark.parametrize(
     "house",
     [
-        pal.GUERNICUS,
-        pal.MERCERE,
-        pal.TREMERE,
-        pal.BJORNAER,
-        pal.MERINITA,
-        pal.VERDITIUS,
-        pal.EX_MISCELLANEA,
-        pal.FLAMBEAU,
-        pal.JERBITON,
-        pal.DIEDNE,
+        p
+        for theme, pair in pal.LIGHT_AND_DARK.items()
+        if theme != pal.SCRIPTORUM.name
+        for p in {q.name: q for q in pair}.values()
+        if p.name not in _RED_GREEN_OWN_EXEMPT
     ],
+    ids=lambda p: p.name,
 )
 def test_a_houses_heading_and_accent_part_by_lightness_for_red_green_blindness(
     house: pal.Palette,
@@ -411,6 +429,13 @@ def test_ex_miscellanea_dyes_each_pennant_for_a_tradition() -> None:
     p = pal.EX_MISCELLANEA
     dyes = [look.pennant(p, i) for i in range(len(pal.EX_MISCELLANEA_MOTLEY))]
     assert dyes == list(pal.EX_MISCELLANEA_MOTLEY)
+    # By night each dye is lifted, in its own hue, as far as it must be to
+    # show on the dark page.
+    dark = pal.in_brightness("Ex Miscellanea", True)
+    for i, dye in enumerate(pal.EX_MISCELLANEA_MOTLEY):
+        lifted = look.pennant(dark, i)
+        assert pal.contrast(lifted, dark["background"]) >= pal.VISIBLE, dye
+        assert _hue_gap(lifted, dye) < 0.02, dye
     flambeau = families.Flambeau(None)
     assert [flambeau.pennant(pal.FLAMBEAU, i) for i in range(2)] == [
         pal.FLAMBEAU["heading"],

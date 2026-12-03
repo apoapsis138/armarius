@@ -21,7 +21,7 @@ from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.style.liveries import GROUPS, THEMES
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.style.palettes import FLAMBEAU, TREMERE
+from ars_magica_manager.style.palettes import TREMERE
 
 
 @pytest.fixture(scope="module")
@@ -229,7 +229,9 @@ def test_flipping_a_house_with_one_palette_keeps_the_page_and_redraws_samples(
     """A House not yet paired looks the same either way: the flip is kept
     and the samples redrawn, but the page on show is not drawn again (its
     scroll and Inspector stay)."""
-    settings.update_settings(desktop_theme="Flambeau", desktop_dark=False)
+    # Any House still waiting for its other half; once none is, this goes.
+    house = next(t for t in THEMES if t.palette_for(False) is t.palette_for(True))
+    settings.update_settings(desktop_theme=house.name, desktop_dark=False)
     window = MainWindow(saga_ids=[])
     window.trail = [SimpleNamespace(kind="saga")]  # type: ignore[list-item]
     redrawn: list[object] = []
@@ -239,7 +241,7 @@ def test_flipping_a_house_with_one_palette_keeps_the_page_and_redraws_samples(
     assert first is not None
     first.brightness.dark_button.click()
     assert window.dark and settings.load_settings()["desktop_dark"] is True
-    assert window.palette_ is FLAMBEAU and not redrawn
+    assert window.palette_ is house.palette and not redrawn
     shown = window._settings
     assert shown is not None and shown is not first
     assert _scriptorum_sample_paper(shown) == SCRIPTORUM_DARK["background"].lower()
