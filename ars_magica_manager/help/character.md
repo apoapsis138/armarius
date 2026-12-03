@@ -523,9 +523,10 @@ event. Two or more at once take a magus to the edge of Wizard's Twilight,
 which the app rolls straight away against the **Aura where it happened**.
 Left blank, that's the aura where the character lives. **Enter Twilight
 willingly** skips the roll to avoid it (DE p. 228). A botched spell gives a
-Warping Point for each zero on the botch dice (DE p. 227), so type them
-there as one event. The form also keeps the **Twilight Scars**, one a
-line, and [Resolve Twilight](help:resolve-twilight) applies what a
+Warping Point for each zero on the botch dice (DE p. 228). [Cast a
+Spell](help:cast-spell) adds them itself; for any other botched spell (a
+Ritual, or one cast in a fight), type them here as one event. The form
+also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
 When Winter is applied, the app makes the yearly aging roll. It adds the
@@ -874,8 +875,14 @@ against their Defence.
   errata p. 26). An aimed spell rolls Perception + Finesse + a stress die against
   their Defence + a stress die instead (DE p. 223).
 
-A botch is the storyguide's to tell. The Fatigue the caster spends is taken
-at once.
+A botched Casting Total gives the caster a Warping Point for each zero on
+the botch dice, taken at once, as the Fatigue they spend is (DE p. 228).
+Two or more points, or one for a Twilight Prone magus (DE p. 148), take
+them to the edge of Wizard's Twilight, which the app rolls straight away
+against the casting's aura, as **Gain Warping Points now** does; the
+Diary keeps the Warping and what came of it. A character with a Might
+score is immune. A botched aim gives no Warping (DE p. 122). What else a
+botch does is the storyguide's to tell.
 
 **Effects.** A Formulaic spell that gets through does what its effects say
 to a character target, as in a fight (see [Spell effects](help:spell-effects)):
