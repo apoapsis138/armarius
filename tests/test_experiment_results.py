@@ -153,6 +153,8 @@ def test_a_bonus_spell_opens_the_spell_form_and_is_learned():
         duration="Momentary",
         target="Individual",
     )
+    # Its effects are added later, on the magus's own spell.
+    assert "effects" not in values
     assert "at most 17" in (spell_form.validate(values) or "")
     assert spell_form.apply(values | {"level": 5}) == "done"
     seasons.apply(saga, worked)

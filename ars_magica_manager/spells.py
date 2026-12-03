@@ -645,6 +645,10 @@ def own_copy(saga: Saga, magus: Character, model: Spell, source: str) -> Spell:
     ):
         setattr(spell, attribute, getattr(model, attribute))
     spell.requisites = list(model.requisites)
+    # What it does is the spell's own, so every copy does it too.
+    spell.effects = [
+        replace(e, modifiers=[replace(m) for m in e.modifiers]) for e in model.effects
+    ]
     spell.source = source
     return spell
 

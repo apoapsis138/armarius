@@ -11,6 +11,7 @@ form refuses one the catalog would, in words for the player.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 
 from ..arts import FORMS
@@ -38,8 +39,9 @@ _KINDS = {
     HEALING: "Healing",
     CONDITION: "Condition",
 }
-#: The totals a Condition can change: those every holder has, a typed
-#: fighter's written-down figures included (rules.conditions).
+#: The totals a Condition can change: those whose rules read the
+#: Conditions on a character (rules.scores.sources), a typed fighter's
+#: written-down figures among them.
 CONDITION_TOTALS: tuple[str, ...] = (
     "combat_initiative",
     "combat_attack",
@@ -49,14 +51,9 @@ CONDITION_TOTALS: tuple[str, ...] = (
     "size",
     "casting_total",
     "spontaneous_total",
-    "penetration_total",
-    "certamen_total",
-    "recovery",
-    "wound_penalty",
-    "fatigue_penalty",
 )
 #: The fields each kind shows (the rest are hidden and not kept).
-_OWN: dict[str, tuple[str, ...]] = {
+_KIND_FIELDS: dict[str, tuple[str, ...]] = {
     DAMAGE: ("amount", "form", "no_soak"),
     WOUND: ("wound",),
     FATIGUE: ("amount",),
@@ -70,7 +67,7 @@ def _kind(values: dict[str, Any]) -> str:
 
 
 def _shown(key: str) -> Any:
-    return lambda values: key in _OWN[_kind(values)]
+    return lambda values: key in _KIND_FIELDS[_kind(values)]
 
 
 # --------------------------------------------------- a Condition's changes
@@ -84,14 +81,17 @@ def change_row(modifier: Modifier) -> str:
 
 
 def change_fields(existing: Modifier | None) -> list[DialogField]:
-    """One change a Condition makes: the total and how much."""
+    """One change a Condition makes: the total and how much. One already
+    on a total not offered (a spell loaded from a file) keeps it."""
+    total = attr(existing, "applies_to", CONDITION_TOTALS[0])
+    totals = CONDITION_TOTALS + (() if total in CONDITION_TOTALS else (total,))
     return [
         DialogField(
             "applies_to",
             "Total",
             "select",
-            attr(existing, "applies_to", CONDITION_TOTALS[0]),
-            options=[(MODIFIER_TYPES[k], k) for k in CONDITION_TOTALS],
+            total,
+            options=[(MODIFIER_TYPES.get(k, k), k) for k in totals],
         ),
         DialogField(
             "amount",
@@ -103,12 +103,20 @@ def change_fields(existing: Modifier | None) -> list[DialogField]:
     ]
 
 
+def _change(existing: Modifier | None, values: dict[str, Any]) -> Modifier:
+    """The change from the form; an edited one keeps what the form doesn't
+    show (its target)."""
+    if existing is None:
+        return Modifier(values["applies_to"], amount=values["amount"])
+    return replace(existing, applies_to=values["applies_to"], amount=values["amount"])
+
+
 def change_form(existing: Modifier | None) -> Form:
     """Add or edit one change a Condition makes, picked as a Modifier."""
     return Form(
         "Add a Change" if existing is None else "Edit a Change",
         lambda: change_fields(existing),
-        picked(lambda values: Modifier(values["applies_to"], amount=values["amount"])),
+        picked(lambda values: _change(existing, values)),
         save_label="Add" if existing is None else "Save",
         validate=lambda values: (
             None if values.get("amount") else "A change adds or takes off 1 or more."
@@ -135,7 +143,8 @@ def row(effect: SpellEffect) -> str:
         return f"Fatigue: {effect.amount} level{'s' if effect.amount != 1 else ''}"
     if effect.kind == HEALING:
         if effect.wound:
-            return f"Heals: a {_level(effect.wound)} wound"
+            article = "an" if effect.wound[0] in "aeiou" else "a"
+            return f"Heals: {article} {_level(effect.wound)} wound"
         return f"Heals: +{effect.amount} to Recovery rolls"
     changes = "; ".join(change_row(m) for m in effect.modifiers)
     return f"Condition: {effect.condition}" + (f" ({changes})" if changes else "")
@@ -214,11 +223,11 @@ def effect_fields(existing: SpellEffect | None) -> list[DialogField]:
     ]
 
 
-def _parts(values: dict[str, Any]) -> dict[str, Any]:
+def _effect_kwargs(values: dict[str, Any]) -> dict[str, Any]:
     """The kind's own fields from `values`, the rest left at their
     defaults."""
     kind = _kind(values)
-    own = _OWN[kind]
+    own = _KIND_FIELDS[kind]
     parts: dict[str, Any] = {"kind": kind}
     if "amount" in own:
         parts["amount"] = int(values.get("amount") or 0)
@@ -237,7 +246,7 @@ def _parts(values: dict[str, Any]) -> dict[str, Any]:
 def effect_problem(values: dict[str, Any]) -> str | None:
     """Why the effect can't be kept, in the player's words (None: it can);
     the catalog's own check (SpellEffect) has the last word."""
-    parts = _parts(values)
+    parts = _effect_kwargs(values)
     kind, amount, wound = parts["kind"], parts.get("amount", 0), parts.get("wound")
     if kind == DAMAGE and amount < 0:
         return "Damage is +0 or more."
@@ -246,6 +255,8 @@ def effect_problem(values: dict[str, Any]) -> str | None:
     if kind == FATIGUE and amount < 1:
         return "A Fatigue effect takes 1 level or more."
     if kind == HEALING:
+        if wound and wound not in HEALABLE:
+            return "Dead can't be healed."
         if wound and amount:
             return "Choose the wound it heals or a Recovery bonus, not both."
         if not (wound in HEALABLE or amount >= 1):
@@ -264,7 +275,7 @@ def effect_form(existing: SpellEffect | None) -> Form:
     return Form(
         "Add an Effect" if existing is None else "Edit an Effect",
         lambda: effect_fields(existing),
-        picked(lambda values: SpellEffect(**_parts(values))),
+        picked(lambda values: SpellEffect(**_effect_kwargs(values))),
         save_label="Add" if existing is None else "Save",
         validate=effect_problem,
     )

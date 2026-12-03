@@ -184,6 +184,87 @@ def test_a_magus_s_own_spell_keeps_its_effects_from_its_mastery_form():
     assert own.effects == [burn]
 
 
+def _editor(field: Any) -> Any:
+    assert field.items is not None
+    return field.items
+
+
+def test_the_effects_list_adds_and_edits_through_its_own_forms():
+    field = spell_effects.effects_field([], "Hot Hands")
+    editor = _editor(field)
+    add = editor.entry(None)
+    burn = _made(add, _values(add) | {"amount": 10})
+    assert editor.row(burn) == "Damage +10"
+    edit = editor.entry(burn)
+    assert _made(edit, _values(edit) | {"amount": 12}) == SpellEffect(
+        "damage", amount=12
+    )
+    # A Condition's changes are a list inside the effect's own form.
+    [changes] = [f for f in add.fields() if f.key == "modifiers"]
+    change = _editor(changes).entry(None)
+    assert _made(change, _values(change) | {"applies_to": "size", "amount": 1}) == (
+        Modifier("size", amount=1)
+    )
+
+
+def test_a_condition_offers_the_totals_conditions_change():
+    [total, _amount] = spell_effects.change_fields(None)
+    offered = {value for _label, value in total.options}
+    # Recovery, Penetration, Certamen and the wound and Fatigue penalties
+    # read no Condition, so a change to them would do nothing.
+    assert offered == {
+        "combat_initiative",
+        "combat_attack",
+        "combat_defense",
+        "combat_damage",
+        "soak",
+        "size",
+        "casting_total",
+        "spontaneous_total",
+    }
+
+
+def test_editing_a_change_keeps_what_the_form_doesnt_show():
+    existing = Modifier("certamen_total", amount=2, target="ignem")
+    form = spell_effects.change_form(existing)
+    [total, _amount] = form.fields()
+    assert "certamen_total" in {value for _label, value in total.options}
+    assert _made(form, _values(form) | {"amount": 3}) == Modifier(
+        "certamen_total", amount=3, target="ignem"
+    )
+
+
+def test_healing_reads_with_its_article_and_never_heals_death():
+    assert spell_effects.row(SpellEffect("healing", wound="incapacitating")) == (
+        "Heals: an Incapacitating wound"
+    )
+    form = spell_effects.effect_form(None)
+    assert form.validate is not None
+    values = _values(form) | {"kind": "healing", "wound": "dead", "amount": 0}
+    assert form.validate(values) == "Dead can't be healed."
+
+
+def test_a_general_spell_s_version_keeps_its_effects():
+    general = Spell(id="gen", name="Pilum", technique="Creo", form="Ignem")
+    general.effects = [
+        SpellEffect(
+            "condition", condition="Dazzled", modifiers=[Modifier("size", amount=-1)]
+        )
+    ]
+    saga = Saga(id="s", name="S", spells=[general])
+    magus = Character(id="m", name="Flambeau", type="magus")
+    magus.spells_known.append(KnownSpell(spell_id=general.id))
+    saga.characters.append(magus)
+    form = _mastery(saga, magus)
+    form.apply(_values(form) | {"level": 15})
+    version = catalog.find_spell(saga, magus.spells_known[0].spell_id)
+    assert version is not None and version is not general
+    assert version.effects == general.effects
+    # Its own copies: changing the version leaves the General spell be.
+    assert version.effects[0] is not general.effects[0]
+    assert version.effects[0].modifiers[0] is not general.effects[0].modifiers[0]
+
+
 def test_a_catalog_spell_s_effects_are_not_offered():
     saga = Saga(id="s", name="S")
     magus = Character(id="m", name="Flambeau", type="magus")

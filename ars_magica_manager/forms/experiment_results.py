@@ -29,7 +29,7 @@ from ..rules import enchant_seasons as es
 from ..rules import experiment as ex
 from ..rules import lab_seasons
 from ..rules.activities import Outcome
-from . import saga_content
+from . import saga_content, spell_effects
 
 #: What a modified effect's figures can change: nothing (it is only
 #: described), or one of these.
@@ -501,7 +501,11 @@ def _spell_forms(outcome: Outcome, count: int, then: Callable[[], Any]):
     limit = seasons.bonus_spell_limit(outcome)
 
     def fields() -> list[DialogField]:
-        found = saga_content.spell_fields(None)
+        # Its effects are added later, on the magus's own spell: the
+        # chart keeps only the spell's own fields until it is applied.
+        found = [
+            f for f in saga_content.spell_fields(None) if f.key != spell_effects.KEY
+        ]
         for spec in found:
             if spec.key == "technique":
                 spec.value = technique
