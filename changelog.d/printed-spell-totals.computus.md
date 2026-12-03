@@ -1,0 +1,1 @@
+**Printed spells give their own Casting Total.** The play sheet's spell lines, the Grimoire and the Markdown export now show the total the details panel does: a Ritual adds Artes Liberales and Philosophiae, a lower requisite is used, and a halved total carries its ½ mark.

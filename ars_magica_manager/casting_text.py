@@ -385,21 +385,32 @@ def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
     return f"{name}: {score} + stress die; " + ", ".join(steps) + f" ({kind})"
 
 
-def known_spell_casting_lines(
+def known_spell_score(
     saga: Saga, magus: Character, known: KnownSpell, spell: Spell
-) -> list[str]:
-    """The details panel's casting lines for a known spell."""
+) -> Breakdown:
+    """A known spell's own Casting Score where the magus is: a Ritual's
+    Artes Liberales and Philosophiae (DE p. 213), its requisites (DE
+    p. 312) and its Mastery. The details panel and the printed sheet both
+    read it."""
     aura, realm = present_aura(saga, magus)
-    abilities = casting.mastery_counts(known.mastery_abilities)
-    score = casting.spell_casting_score(
+    return casting.spell_casting_score(
         magus,
         spell,
         aura=aura,
         aura_realm=realm,
         aura_kind=present_aura_kind(saga, magus),
         mastery=known.mastery_score,
-        mastery_abilities=abilities,
+        mastery_abilities=casting.mastery_counts(known.mastery_abilities),
     )
+
+
+def known_spell_casting_lines(
+    saga: Saga, magus: Character, known: KnownSpell, spell: Spell
+) -> list[str]:
+    """The details panel's casting lines for a known spell."""
+    aura, realm = present_aura(saga, magus)
+    abilities = casting.mastery_counts(known.mastery_abilities)
+    score = known_spell_score(saga, magus, known, spell)
     total = int(score.total)
     terms = ", ".join(
         f"{escape(line.label)} {line.amount:+g}"
