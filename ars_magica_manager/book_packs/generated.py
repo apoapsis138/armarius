@@ -42,7 +42,14 @@ from ..rules.creation_magus import (
     POINTS_A_YEAR,
 )
 from ..rules.xp import ability_xp, art_xp
-from .builder import Builder, StatBlock, _catalog_spells, _virtue_flaw, house_virtue
+from .builder import (
+    NAMED_ONLY,
+    Builder,
+    StatBlock,
+    _catalog_spells,
+    _virtue_flaw,
+    house_virtue,
+)
 
 #: The Characteristics in the order a profile's leanings are filled from.
 CHARACTERISTICS: tuple[str, ...] = (
@@ -69,16 +76,6 @@ APPRENTICED_AT = 10
 LONGEVITY_FROM = 35
 #: Warping Points a year under a longevity ritual and the magic round it.
 WARPING_A_YEAR = 2
-
-#: Catalog spells added after the sketched magi were drawn, which the
-#: draw passes over: a new spell in the pool reshuffles every sketch.
-NOT_DRAWN = frozenset(
-    {
-        "spell_piercing_the_magical_veil",
-        "spell_piercing_the_divine_veil",
-        "spell_piercing_the_infernal_veil",
-    }
-)
 
 #: Every magus's Abilities, by weight, beside the profile's own.
 MAGUS_ABILITIES: dict[str, int] = {
@@ -657,13 +654,13 @@ def _arts(spell: Spell) -> str:
 def _catalog(source: str) -> tuple[Spell, ...]:
     """Each formulaic spell of the core books, in the printing the Builder
     will take for the pack's book (its own first), when that printing
-    gives a level."""
+    gives a level; not one the book only names (NAMED_ONLY)."""
     found = []
     for printings in _catalog_spells().values():
         spell = next((s for s in printings if s.source == source), printings[0])
         if (
             spell.level
-            and spell.id not in NOT_DRAWN
+            and spell.id not in NAMED_ONLY
             and spell.source in SPELL_BOOKS
             and spell.technique in TECHNIQUES
             and spell.form in FORMS

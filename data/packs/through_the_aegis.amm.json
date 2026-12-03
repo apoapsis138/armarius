@@ -6531,7 +6531,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -24775,7 +24775,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -35088,7 +35088,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -36959,7 +36959,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -46399,7 +46399,7 @@
               "level": 20,
               "quality": null,
               "spell_name": "Piercing the Magical Veil",
-              "spell_id": "spell_piercing_the_magical_veil",
+              "spell_id": "spell_piercing_the_magical_veil_invi",
               "raw": false,
               "author_id": null,
               "text_kind": "Spell",
@@ -56755,7 +56755,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -72635,7 +72635,7 @@
                   "favourite": false
                 },
                 {
-                  "spell_id": "spell_piercing_the_magical_veil",
+                  "spell_id": "spell_piercing_the_magical_veil_invi",
                   "mastery_score": 0,
                   "mastery_xp": 0,
                   "mastery_abilities": [],
@@ -86732,8 +86732,8 @@
               "loan_seasons": null
             },
             {
-              "id": "lab_text_piercing_the_magic_veil_20",
-              "name": "Lab Text: Piercing the Magic Veil (20)",
+              "id": "lab_text_piercing_the_magical_veil_20",
+              "name": "Lab Text: Piercing the Magical Veil (20)",
               "type": "Lab Text",
               "language": "Classical Greek",
               "author": "",
@@ -86746,7 +86746,7 @@
               "ability": "",
               "level": 20,
               "quality": null,
-              "spell_name": "Piercing the Magic Veil",
+              "spell_name": "Piercing the Magical Veil",
               "spell_id": null,
               "raw": false,
               "author_id": null,

@@ -107,7 +107,7 @@ def test_the_criamon_knows_the_catalog_s_piercing_the_magical_veil():
     criamon = creation.add_character(saga, "Cri", "magus", None)
     ct.apply(saga, criamon, ct.find("tpl_criamon"), NAMES)
     known = {k.spell_id for k in criamon.spells_known}
-    assert "spell_piercing_the_magical_veil" in known
+    assert "spell_piercing_the_magical_veil_invi" in known
     assert "Piercing the Magical Veil" not in {s.name for s in saga.spells}
 
 

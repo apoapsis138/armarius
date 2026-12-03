@@ -272,9 +272,23 @@ def test_through_the_aegis_magi_know_the_catalog_s_piercing_the_magical_veil():
         knowers = [
             c.name
             for c in saga.characters
-            if "spell_piercing_the_magical_veil" in {k.spell_id for k in c.spells_known}
+            if "spell_piercing_the_magical_veil_invi"
+            in {k.spell_id for k in c.spells_known}
         ]
         assert magus in knowers, (key, knowers)
+
+
+def test_all_listed_formulaics_leave_out_the_veils_the_book_only_names():
+    """DE p. 367 names the other realms' Veils without printing them, so a
+    magus who knows "all listed formulaics" of InVi learns only the Faerie
+    one."""
+    saga = book_packs.PACKS["novgorod"].assemble().saga
+    yannes = next(c for c in saga.characters if c.name == "Yannes Kolski")
+    known = {k.spell_id for k in yannes.spells_known}
+    assert "spell_piercing_the_faerie_veil" in known
+    assert not {s for s in known if s.startswith("spell_piercing_the_")} - {
+        "spell_piercing_the_faerie_veil"
+    }
 
 
 def test_through_the_aegis_stays_out_of_the_tribunal_packs_until_it_is_on():

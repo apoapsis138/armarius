@@ -1716,6 +1716,19 @@ def _ability(name: str, score: int, specialty: str) -> Ability:
     )
 
 
+#: Catalog spells the book names but prints no entry for: DE p. 367's
+#: "separate but related" Veils. A generated magus's spells and a block's
+#: "all listed formulaics" pass over them; a magus knows one only where
+#: his book prints it.
+NAMED_ONLY = frozenset(
+    {
+        "spell_piercing_the_magical_veil_invi",
+        "spell_piercing_the_divine_veil",
+        "spell_piercing_the_infernal_veil",
+    }
+)
+
+
 def _spell_key(name: str) -> str:
     return "".join(ch for ch in name.casefold().replace("’", "'") if ch.isalnum())
 

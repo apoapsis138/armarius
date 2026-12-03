@@ -1813,7 +1813,8 @@ LAB_TEXTS = (
     ("Sword Ward", "Rego", "Terram", 20),
     ("Numbness of the Gift", "Intellego", "Vim", 20),
     ("Piercing the Faerie Veil", "Intellego", "Vim", 20),
-    ("Piercing the Magic Veil", "Intellego", "Vim", 20),
+    # The book's "Piercing the Magic Veil", as in Nikola's stat block.
+    ("Piercing the Magical Veil", "Intellego", "Vim", 20),
     ("Wizard's Communion", "Muto", "Vim", 10),
     ("Wizard's Communion", "Muto", "Vim", 20),
     ("Wizard's Communion", "Muto", "Vim", 35),

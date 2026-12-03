@@ -136,16 +136,16 @@ def test_find_spell_looks_in_the_catalog_then_the_saga_then_the_magi():
 
 
 def test_a_saga_s_own_piercing_the_magical_veil_still_loads_with_its_mastery():
-    """Older Criamon templates and packs gave the saga its own copy, under
-    the id the catalog's spell now has: it loads untouched, and the magus
-    keeps the spell and its Mastery."""
+    """Older Criamon templates and packs gave the saga its own copy, which
+    the troupe may have changed: it loads untouched and stays the one the
+    magus knows, Mastery and all, beside the catalog's."""
     own = _spell(
         id="spell_piercing_the_magical_veil",
         name="Piercing the Magical Veil",
         technique="Intellego",
         form="Vim",
-        level=20,
-        description="A version of Piercing the Faerie Veil.",
+        level=25,
+        description="Our troupe's version of Piercing the Faerie Veil.",
     )
     known = KnownSpell(own.id, mastery_score=2, mastery_xp=15)
     magus = Character(id="c", name="Cri", type="magus", spells_known=[known])
@@ -154,8 +154,9 @@ def test_a_saga_s_own_piercing_the_magical_veil_still_loads_with_its_mastery():
     assert loaded.spells == [own]
     (kept,) = loaded.characters[0].spells_known
     assert (kept.spell_id, kept.mastery_score) == (own.id, 2)
-    found = catalog.find_spell(loaded, kept.spell_id)
-    assert found is not None and sp.shorthand(found) == "InVi 20"
+    assert catalog.find_spell(loaded, kept.spell_id) == own
+    ids = [s.id for s in sp.all_spells(loaded) if s.name == own.name]
+    assert len(ids) == len(set(ids)) == 2
 
 
 # ------------------------------------------------------------------ the catalog
@@ -197,8 +198,10 @@ def test_the_catalog_has_the_well_known_spells_right():
 def test_each_realm_has_its_piercing_the_veil(realm: str):
     """DE p. 367: "separate but related spells" to Piercing the Faerie
     Veil, one for each other realm's regiones."""
+    # The Magical one's id differs from the id older sagas gave their copy.
+    suffix = "_invi" if realm == "Magical" else ""
     veil = catalog.load_spell_catalog_by_id()[
-        f"spell_piercing_the_{realm.lower()}_veil"
+        f"spell_piercing_the_{realm.lower()}_veil{suffix}"
     ]
     assert veil.name == f"Piercing the {realm} Veil"
     assert (sp.shorthand(veil), veil.base_level, veil.ritual) == ("InVi 20", 3, False)
