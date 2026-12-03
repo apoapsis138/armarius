@@ -52,6 +52,7 @@ LEAKS = {
     # An Aegis invitation names characters by id.
     "an Aegis invitation of an unknown character": "leak-invited",
     "the unknown giver of a known guest's token": "leak-giver",
+    "an unknown participant in the Aegis": "leak-participant",
 }
 
 
@@ -110,11 +111,12 @@ def hidden_saga() -> Saga:
             ],
         )
     )
-    for hidden in ("leak-invited", "leak-giver"):
+    for hidden in ("leak-invited", "leak-giver", "leak-participant"):
         saga.characters.append(
             Character(id=hidden, name="Someone Hidden", type="magus", known=False)
         )
     known = saga.characters[0].id
+    saga.covenants[0].aegis_participant_ids += ["leak-participant", known]
     saga.covenants[0].aegis_invited += [
         AegisInvitation("leak-invited", known),
         AegisInvitation(known, "leak-giver"),
