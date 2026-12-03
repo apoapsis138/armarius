@@ -1729,6 +1729,29 @@ storyguide asks the fee each year.
 
 **See also:** [Stay as Guest](help:guest-stay), [Current Location](help:whereabouts)
 
+# How to recast the Aegis each Winter
+<!-- help: guide-recast-aegis -->
+
+The Aegis of the Hearth lasts a Year, and covenants often cast it again at
+the Winter Solstice (DE p. 371). Aurelia casts it at level 20 for Fengheld,
+with the covenant's magi taking part.
+
+1. **Know it at a level.** The Aegis is a General spell. On Aurelia's Known
+   Spells, Edit it and set its **Level** to 20. A tablet of the Aegis in
+   the covenant's library works too, at the level set on the tablet.
+2. **Open Cast a Ritual.** In Winter, press **Cast a Ritual** on Aurelia's
+   Known Spells, and choose the Aegis.
+3. **Say where and who.** **Covenant** is Aurelia's, to start. Add the
+   other magi and anyone else in the casting to **Who takes part**. They
+   and Aurelia are its natives, whom it doesn't hinder (DE p. 371).
+4. **Pay and cast.** Check the vis, then **Cast**. On a success, Fengheld's
+   sheet shows the Aegis, its Penetration, **Aegis cast** and **Aegis'
+   natives**, and its Diary has the line.
+5. **Do it again next Winter.** A new casting replaces the last, at a
+   higher level or the same (errata p. 32), and its natives with it.
+
+**See also:** [Cast a Ritual](help:cast-ritual), [The top of the sheet](help:section-cov-info)
+
 # How to find an action
 <!-- help: guide-find-action -->
 

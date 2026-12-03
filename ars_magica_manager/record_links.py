@@ -452,6 +452,11 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
         _f("liege_id", COVENANTS, noun=_of(*_COVENANT, "liege")),
         _place(*_COVENANT),
         _storyguide(*_COVENANT),
+        _f(
+            "aegis_participant_ids",
+            CHARACTERS,
+            noun=_of(*_COVENANT, "Aegis native", "Aegis natives"),
+        ),
     ),
     CharterSeal: (_f("character_id", CHARACTERS, noun="charter seal", on_delete=DROP),),
     Censure: (_f("character_id", CHARACTERS, noun="censure", on_delete=DROP),),

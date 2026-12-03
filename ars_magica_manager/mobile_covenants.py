@@ -223,6 +223,8 @@ def _aegis_lost(covenant: Covenant, year: int, season: str, why: str) -> list[st
         return []
     covenant.aegis_of_the_hearth = 0
     covenant.aegis_penetration = 0
+    covenant.aegis_cast_year, covenant.aegis_cast_season = None, ""
+    covenant.aegis_participant_ids = []
     text = f"Its Aegis of the Hearth, level {level}, is gone: {why}"
     covenant.diary.append(
         CovenantDiaryEntry(

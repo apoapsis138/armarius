@@ -230,6 +230,7 @@ GUIDES = [
     "guide-tomb",
     "guide-mobile-covenant",
     "guide-guest-stay",
+    "guide-recast-aegis",
     "guide-find-action",
     "guide-charter",
     "guide-reveal",
