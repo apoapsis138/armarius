@@ -78,7 +78,9 @@ class Side:
     @property
     def penalty(self) -> int:
         return fatigue_penalty(
-            FATIGUE_LEVELS[self.level], self.plan.magus.virtues_flaws
+            FATIGUE_LEVELS[self.level],
+            self.plan.magus.virtues_flaws,
+            conditions=self.plan.magus.conditions,
         )
 
     @property

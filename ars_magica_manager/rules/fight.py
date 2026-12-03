@@ -301,10 +301,10 @@ class Fighter:
         wounds = c.wounds if c is not None else typed.wounds
         level = c.fatigue_level if c is not None else typed.fatigue_level
         vfs = c.virtues_flaws if c is not None else []
-        penalty = derived.wound_penalty(wounds, vfs) + derived.fatigue_penalty(
-            level, vfs
-        )
         held = self.bearer().conditions
+        penalty = derived.wound_penalty(
+            wounds, vfs, conditions=held
+        ) + derived.fatigue_penalty(level, vfs, conditions=held)
 
         def more(applies_to: str) -> int:
             return conditions.amount(held, applies_to)
@@ -341,7 +341,11 @@ class Fighter:
         """The fighter's Wound Penalty (Fatigue apart)."""
         c = self.character
         wounds = c.wounds if c is not None else self.combatant.wounds
-        return derived.wound_penalty(wounds, c.virtues_flaws if c is not None else [])
+        return derived.wound_penalty(
+            wounds,
+            c.virtues_flaws if c is not None else [],
+            conditions=self.bearer().conditions,
+        )
 
     def down(self) -> bool:
         """Out of the fight: dead, incapacitated, unconscious, or gone."""

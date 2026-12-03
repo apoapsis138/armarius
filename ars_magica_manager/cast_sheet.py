@@ -66,7 +66,7 @@ def _wounds(character: Character) -> str:
         return "Dead"
     if w.incapacitated:
         return "Incapacitated"
-    penalty = derived.wound_penalty(w, character.virtues_flaws)
+    penalty = derived.character_wound_penalty(character)
     return _signed(penalty) if penalty else "Unhurt"
 
 

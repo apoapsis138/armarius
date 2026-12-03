@@ -436,9 +436,10 @@ def _level(holder: Character | Creature, name: str) -> int:
 
 
 def _penalty(holder: Character | Creature) -> int:
-    return wound_penalty(holder.wounds, holder.virtues_flaws) + fatigue_penalty(
-        holder.fatigue_level, holder.virtues_flaws
-    )
+    held = holder.conditions if isinstance(holder, Character) else ()
+    return wound_penalty(
+        holder.wounds, holder.virtues_flaws, conditions=held
+    ) + fatigue_penalty(holder.fatigue_level, holder.virtues_flaws, conditions=held)
 
 
 def locate_base(holder: Character | Creature | None) -> Breakdown:

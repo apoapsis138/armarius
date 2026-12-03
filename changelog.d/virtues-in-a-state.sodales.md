@@ -1,0 +1,1 @@
+**The Ríastradh, Dream Magic and the Living Ghost as states.** Enter or Leave a State, beside Health's buttons, holds the Virtue's state as a Condition. While it holds, the sheet and every roll drop the penalties the Virtue ignores: Fatigue, and the body's wounds too for a Living Ghost or a dream traveller.

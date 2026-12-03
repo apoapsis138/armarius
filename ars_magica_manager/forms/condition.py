@@ -1,7 +1,8 @@
-"""The Conditions a spell has left on a character (models.Condition, ADR
-0002): the Conditions section's rows and details, and its one verb, End,
-which takes a Condition off before its Duration runs out. The sheet draws
-them; a Condition only comes from a spell landing (rules.spell_effects).
+"""The Conditions on a character (models.Condition, ADR 0002): the
+Conditions section's rows and details, and its one verb, End, which takes a
+Condition off before its Duration runs out. The sheet draws them; a
+Condition comes from a spell landing (rules.spell_effects), or from a
+Virtue's state the player enters and leaves (forms.virtue_states).
 """
 
 from __future__ import annotations
@@ -11,8 +12,10 @@ from ..commands import Confirm, SectionOps
 from ..markup import escape
 from ..models import DIAMETER, Character, Condition
 from ..rules import conditions
+from ..rules import virtue_states as states
 from ..tables import Table
 from ..totals import describe_modifier
+from . import virtue_states as state_forms
 
 
 def title(character: Character) -> str:
@@ -26,15 +29,22 @@ def _modifiers(condition: Condition) -> list[str]:
     ]
 
 
+def _origin(condition: Condition) -> str:
+    """Where the Condition comes from: its spell, or its Virtue's state."""
+    if condition.virtue_id:
+        return f"{states.virtue_name(condition.virtue_id)} (Virtue)"
+    return condition.spell_name
+
+
 def table(character: Character) -> Table:
-    """The section's rows: the Condition, the spell, its Duration, and what
-    its Modifiers do."""
+    """The section's rows: the Condition, the spell or Virtue it comes
+    from, its Duration, and what its Modifiers do."""
     return Table(
-        ["Condition", "Spell", "Duration", "Modifiers"],
+        ["Condition", "From", "Duration", "Modifiers"],
         [
             [
                 escape(conditions.name(c)),
-                escape(c.spell_name),
+                escape(_origin(c)),
                 escape(c.duration),
                 escape("; ".join(_modifiers(c))),
             ]
@@ -62,7 +72,12 @@ def info(character: Character, index: int | None) -> str:
         return EMPTY
     c = character.conditions[index]
     lines = [f"[b]{escape(conditions.name(c))}[/]  [dim]{escape(c.duration)}[/]"]
-    if c.spell_name:
+    if c.virtue_id:
+        lines.append(
+            f"The state of {escape(_origin(c))}. Its player leaves it with "
+            f"{state_forms.TITLE}, beside Health's buttons."
+        )
+    elif c.spell_name:
         lines.append(f"Left by {escape(c.spell_name)}.")
     began = _began(c)
     if began:
@@ -78,8 +93,8 @@ def info(character: Character, index: int | None) -> str:
 
 def ops(character: Character) -> SectionOps:
     """End on the Conditions section, for the storyguide alone; a row is
-    the Condition's index. There is no Add or Edit: a Condition comes only
-    from a spell."""
+    the Condition's index. There is no Add or Edit: a Condition comes from
+    a spell, or a Virtue's state (forms.virtue_states)."""
 
     def end(index: int) -> Confirm:
         held = character.conditions[index]

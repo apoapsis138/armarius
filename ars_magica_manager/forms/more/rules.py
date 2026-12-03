@@ -63,6 +63,7 @@ from ...forms import notes_goals as goal_forms
 from ...forms import secrets as secret_forms
 from ...forms import sessions as sessions_forms
 from ...forms import tmre_spirits as tmre_spirit_forms
+from ...forms import virtue_states as state_forms
 from ...models import (
     FULL,
     LINE,
@@ -217,6 +218,18 @@ def experiments(facts: ActionFacts) -> bool:
         and facts.on_record()
         and character is not None
         and bool(cults_core.experiments_for(facts.saga, character))
+    )
+
+
+def has_a_state(facts: ActionFacts) -> bool:
+    """Enter or Leave a State: a character with a Virtue whose state they
+    enter and leave (Ríastradh, Dream Magic, Living Ghost)."""
+    character = facts.selected_character
+    return (
+        facts.selected_kind == NodeKind.CHARACTER
+        and facts.on_record()
+        and character is not None
+        and state_forms.offers_state(character)
     )
 
 

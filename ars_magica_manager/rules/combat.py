@@ -59,10 +59,10 @@ from . import conditions, effects, equipment
 from .breakdown import Breakdown, Line
 from .derived import (
     carried_load,
+    character_fatigue_penalty,
+    character_wound_penalty,
     encumbrance,
-    fatigue_penalty,
     primitive_outfit,
-    wound_penalty,
 )
 from .lab import ability_score
 from .scores import sources
@@ -323,9 +323,7 @@ def combat_totals(
     off: Possession | None = shield if isinstance(shield, Possession) else None
     c = character.characteristics
     ability = weapon_ability(weapon)
-    penalty = wound_penalty(
-        character.wounds, character.virtues_flaws
-    ) + fatigue_penalty(character.fatigue_level, character.virtues_flaws)
+    penalty = character_wound_penalty(character) + character_fatigue_penalty(character)
     penalties = (
         [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
     )

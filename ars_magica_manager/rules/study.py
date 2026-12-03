@@ -38,7 +38,7 @@ from . import animal_grogs, effects, lab_virtues, scores, xp
 from . import creation_access as access
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .derived import wound_penalty
+from .derived import character_wound_penalty
 from .lab import ability_score
 from .rounding import round_down, round_up
 
@@ -388,7 +388,7 @@ def season_of_study(
             Line(f"{months_lost} month(s) lost", amount=reduced - total, source=SOURCE)
         )
         total = reduced
-    if wound_penalty(student.wounds, student.virtues_flaws) <= WOUNDED_STUDY:
+    if character_wound_penalty(student) <= WOUNDED_STUDY:
         # Wounded at -3 to -5: the Advancement Total halved, before
         # Affinity and the Gain Limit (DE p. 405).
         halved = round_down(total / 2)

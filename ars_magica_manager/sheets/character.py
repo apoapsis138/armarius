@@ -35,6 +35,7 @@ from ..models import (
     Ability,
     ArtScore,
     Character,
+    Condition,
     Saga,
     TraditionDef,
     VirtueFlawInstance,
@@ -589,7 +590,7 @@ def condition(character: Character) -> list[tuple[str, str]]:
         hurt.append(("Incapacitated", BAD))
     if w.dead:
         hurt.append(("Dead", BAD))
-    penalty = derived.wound_penalty(w, character.virtues_flaws)
+    penalty = derived.character_wound_penalty(character)
     if hurt and penalty:
         hurt.append((f"{penalty:+d} to rolls", BAD))
     return chips + (hurt or [("Unhurt", GOOD)])
@@ -1007,18 +1008,25 @@ def damage_table(w: Wounds, size: int) -> list[WoundBand]:
 def fatigue_track(character: Character) -> list[tuple[str, int, bool]]:
     """Each Fatigue level as (name, penalty, whether it is the current
     one), Fresh first."""
-    return fatigue_levels(character.fatigue_level, character.virtues_flaws)
+    return fatigue_levels(
+        character.fatigue_level,
+        character.virtues_flaws,
+        conditions=character.conditions,
+    )
 
 
 def fatigue_levels(
-    current: str, virtues_flaws: Sequence[VirtueFlawInstance]
+    current: str,
+    virtues_flaws: Sequence[VirtueFlawInstance],
+    *,
+    conditions: Sequence[Condition] = (),
 ) -> list[tuple[str, int, bool]]:
     """fatigue_track for anyone at Fatigue level `current`, each level
     titled (a desktop chip sets the level its title names)."""
     return [
         (
             level.title(),
-            derived.fatigue_penalty(level, virtues_flaws),
+            derived.fatigue_penalty(level, virtues_flaws, conditions=conditions),
             level == current,
         )
         for level in FATIGUE_LEVELS
@@ -1031,8 +1039,8 @@ def health_facts(character: Character, saga: Saga | None = None) -> list[Fact]:
     soak = derived.soak(character)
     load = derived.carried_load(character.inventory)
     encumbrance = derived.encumbrance(load, character.characteristics.strength)
-    wounds = derived.wound_penalty(character.wounds, character.virtues_flaws)
-    fatigue = derived.fatigue_penalty(character.fatigue_level, character.virtues_flaws)
+    wounds = derived.character_wound_penalty(character)
+    fatigue = derived.character_fatigue_penalty(character)
     return [
         _fact("Soak", int(soak.total)),
         _fact("Encumbrance", encumbrance),

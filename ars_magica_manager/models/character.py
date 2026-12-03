@@ -714,11 +714,14 @@ class Condition:
     total they apply to until it ends. It keeps the spell that left it (by
     id and name) and when it began: the fight and round, the Session and
     the date. A Diameter Condition ends after twenty rounds of its fight;
-    the storyguide ends any other."""
+    the storyguide ends any other. A Virtue's state (the Ríastradh, Dream
+    Magic, the Living Ghost) is a Condition too, keeping the Virtue's id:
+    its player leaves it."""
 
     name: str
     spell_id: str = ""
     spell_name: str = ""
+    virtue_id: str = ""
     modifiers: list[Modifier] = field(default_factory=list)
     duration: str = ""
     fight_id: str = ""
@@ -1100,7 +1103,8 @@ class Character:
     #: Supernatural effects on the character all the time (Warping each
     #: year).
     constant_effects: list[ConstantEffect] = field(default_factory=list)
-    #: The states spells have left on the character, while they hold.
+    #: The states spells have left on the character, and the states of
+    #: their Virtues they are in, while they hold.
     conditions: list[Condition] = field(default_factory=list)
     #: Deep covers and personae (Houses of Hermes: Societates pp. 87-89).
     covers: list[DeepCover] = field(default_factory=list)

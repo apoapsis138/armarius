@@ -65,6 +65,7 @@ from .. import tunnel as tunnel_forms
 from .. import turbulence as turbulence_forms
 from .. import twilight as twilight_forms
 from .. import vf_change as vf_change_forms
+from .. import virtue_states as state_forms
 from .. import whereabouts as whereabouts_forms
 from ..menu_refresh import calculator, changes
 from ..menu_steps import (
@@ -93,6 +94,7 @@ from .rules import (
     goes_on_pilgrimage,
     grog_has_plan,
     grog_season,
+    has_a_state,
     has_asks,
     has_reputation,
     influences,
@@ -894,6 +896,17 @@ ENTRIES: tuple[MoreAction, ...] = (
         refresh=changes("section-char-health", "tab-diary"),
         places=((NodeKind.CHARACTER, "Health"),),
         on_record=walks_in_faith(mystic_forms.offers_aura),
+    ),
+    # A Virtue's state, held as a Condition while the player keeps it
+    # (TCI p. 121, TMRE pp. 74 and 106).
+    MoreAction(
+        "virtue_state",
+        "z",
+        state_forms.TITLE,
+        step=needs(character, state_forms.state_step),
+        refresh=changes(whole_page=True),
+        places=((NodeKind.CHARACTER, "Health"),),
+        on_record=has_a_state,
     ),
     # House Verditius's Hubris and vendettas (HoH:MC, DE).
     MoreAction(

@@ -1797,8 +1797,7 @@ def outcome(
     if (
         not result.problems
         and result.gains
-        and derived.wound_penalty(character.wounds, character.virtues_flaws)
-        <= study.WOUNDED_STUDY
+        and derived.character_wound_penalty(character) <= study.WOUNDED_STUDY
     ):
         # The halving is in each gain's Advancement Total (rules.study).
         result.notes.append(
@@ -1825,7 +1824,7 @@ def _wound_problem(character: Character, plan: SeasonPlan, activity: Activity) -
     """What the character's wounds rule out (DE Ch. 11, Activities While
     Injured): -3 to -5 no lab or craft work; -6 or worse, or Incapacitated,
     nothing productive."""
-    penalty = derived.wound_penalty(character.wounds, character.virtues_flaws)
+    penalty = derived.character_wound_penalty(character)
     if plan.activity in (OTHER, "convalesce", "travel") or not activity.gives_xp:
         return ""
     if character.wounds.incapacitated or penalty <= -6:

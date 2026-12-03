@@ -25,9 +25,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from .. import catalog
-from ..models import Character, Possession, VirtueFlawInstance, Wounds
+from ..models import Character, Condition, Possession, VirtueFlawInstance, Wounds
 from . import armour as armour_rules
-from . import divine_state, effects
+from . import conditions, divine_state, effects
 from .breakdown import Breakdown, Line
 from .rounding import round_up
 from .scores import character_source, sources
@@ -109,15 +109,21 @@ def wound_for(excess: int, size: int) -> str | None:
 
 
 def _adjusted(
-    penalty: int, virtues_flaws: Sequence[VirtueFlawInstance], applies_to: str
+    penalty: int,
+    virtues_flaws: Sequence[VirtueFlawInstance],
+    applies_to: str,
+    held: Sequence[Condition] = (),
 ) -> int:
     """A penalty made better (Enduring Constitution) or worse (Low
-    Tolerance) by the character's Virtues and Flaws; only a penalty there
-    is changes, and a better one stops at 0."""
+    Tolerance) by the character's Virtues and Flaws and the Conditions they
+    are in (Ríastradh, which ignores it: x0); only a penalty there is
+    changes, and a better one stops at 0."""
     if not penalty:
         return 0
-    found = effects.collect([character_source(virtues_flaws)], applies_to)
-    return min(0, penalty + int(effects.amount_total(found)))
+    found = effects.collect(
+        [character_source(virtues_flaws), conditions.source(held)], applies_to
+    )
+    return min(0, int(effects.combine(penalty, found).total))
 
 
 #: A disease's Disease Penalty by its stage (Art & Academe p. 46); a
@@ -136,10 +142,11 @@ def wound_penalty(
     virtues_flaws: Sequence[VirtueFlawInstance] = (),
     *,
     diseases: bool = True,
+    conditions: Sequence[Condition] = (),
 ) -> int:
     """The Wound Penalty, with bruises' and (unless `diseases` is False)
     Disease Penalties, which work as a wound's (Lords of Men p. 132; Art &
-    Academe p. 46)."""
+    Academe p. 46); `conditions` are those the character is in."""
     bruises = wounds.bruises
     return _adjusted(
         wounds.light * WOUND_PENALTIES["light"]
@@ -149,13 +156,40 @@ def wound_penalty(
         + (disease_penalty(wounds) if diseases else 0),
         virtues_flaws,
         "wound_penalty",
+        conditions,
     )
 
 
 def fatigue_penalty(
-    level: str, virtues_flaws: Sequence[VirtueFlawInstance] = ()
+    level: str,
+    virtues_flaws: Sequence[VirtueFlawInstance] = (),
+    *,
+    conditions: Sequence[Condition] = (),
 ) -> int:
-    return _adjusted(FATIGUE_PENALTIES.get(level, 0), virtues_flaws, "fatigue_penalty")
+    return _adjusted(
+        FATIGUE_PENALTIES.get(level, 0), virtues_flaws, "fatigue_penalty", conditions
+    )
+
+
+def character_wound_penalty(character: Character, *, diseases: bool = True) -> int:
+    """The character's Wound Penalty, with their Virtues, Flaws and the
+    Conditions they are in (a Living Ghost's Ghostly Body)."""
+    return wound_penalty(
+        character.wounds,
+        character.virtues_flaws,
+        diseases=diseases,
+        conditions=character.conditions,
+    )
+
+
+def character_fatigue_penalty(character: Character) -> int:
+    """The character's Fatigue penalty, with their Virtues, Flaws and the
+    Conditions they are in (the Ríastradh)."""
+    return fatigue_penalty(
+        character.fatigue_level,
+        character.virtues_flaws,
+        conditions=character.conditions,
+    )
 
 
 def burden(load: int) -> int:

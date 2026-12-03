@@ -75,7 +75,12 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
-from .derived import carried_load, encumbrance, fatigue_penalty, wound_penalty
+from .derived import (
+    carried_load,
+    character_fatigue_penalty,
+    character_wound_penalty,
+    encumbrance,
+)
 from .lab import ability_score, art_score
 from .rounding import round_down
 
@@ -257,10 +262,10 @@ def _body_lines(magus: Character) -> list[Line]:
     enc = encumbrance(load, magus.characteristics.strength)
     if enc:
         lines.append(Line("Encumbrance", amount=-enc, source=SOURCE))
-    wounded = wound_penalty(magus.wounds, magus.virtues_flaws)
+    wounded = character_wound_penalty(magus)
     if wounded:
         lines.append(Line("Wounds", amount=wounded, source=SOURCE))
-    tired = fatigue_penalty(magus.fatigue_level, magus.virtues_flaws)
+    tired = character_fatigue_penalty(magus)
     if tired:
         lines.append(Line("Fatigue", amount=tired, source=SOURCE))
     return lines
@@ -738,11 +743,11 @@ def _has(magus: Character, vf_id: str) -> bool:
 
 
 def _wounds(magus: Character) -> int:
-    return wound_penalty(magus.wounds, magus.virtues_flaws)
+    return character_wound_penalty(magus)
 
 
 def _fatigue(magus: Character) -> int:
-    return fatigue_penalty(magus.fatigue_level, magus.virtues_flaws)
+    return character_fatigue_penalty(magus)
 
 
 def fast_casting_speed(magus: Character, quick: int = 0) -> int:

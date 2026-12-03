@@ -234,6 +234,7 @@ ORDER: tuple[str, ...] = (
     "gods_aid",
     "font_of_knowledge",
     "commanding_aura",
+    "virtue_state",
     "verditius_hubris",
     "spirits_and_names",
     "dream_working",
