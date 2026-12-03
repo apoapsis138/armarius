@@ -37,6 +37,78 @@ def test_each_drafting_palette_has_every_colour():
     assert set(pal.SCRIPTORUM.colours) == set(pal.SCRIPTORUM_DARK.colours)
 
 
+def _hue_gap(a: str, b: str) -> float:
+    from ars_magica_manager.style import palettes as pal
+
+    gap = abs(pal.hue(a) - pal.hue(b))
+    return min(gap, 1 - gap)
+
+
+def test_a_readable_colour_comes_back_as_chosen():
+    """Helper text that already reads on every ground is left exactly as
+    the palette chose it."""
+    from ars_magica_manager.style import palettes as pal
+
+    inked = pal.Palette(
+        "Inked", dark=False, colours={**pal.SCRIPTORUM.colours, "dim": "#2C221E"}
+    )
+    assert pal.readable(inked)["dim"] == "#2C221E"
+
+
+def test_a_faint_colour_on_a_light_page_is_darkened_in_its_own_hue():
+    from ars_magica_manager.style import palettes as pal
+
+    faint = "#A89A88"
+    p = pal.Palette(
+        "Faint", dark=False, colours={**pal.SCRIPTORUM.colours, "dim": faint}
+    )
+    dim = pal.readable(p)["dim"]
+    floor = pal.READABLE + pal.FLOOR_MARGIN
+    for ground in ("background", "surface", "panel"):
+        assert pal.contrast(dim, p[ground]) >= floor, ground
+    assert pal.luminance(dim) < pal.luminance(faint)
+    assert _hue_gap(dim, faint) < 0.02
+
+
+def test_a_faint_colour_on_a_dark_page_is_lightened_in_its_own_hue():
+    from ars_magica_manager.style import palettes as pal
+
+    faint = "#5E5848"
+    p = pal.Palette(
+        "Faint Dark", dark=True, colours={**pal.SCRIPTORUM_DARK.colours, "label": faint}
+    )
+    label = pal.readable(p)["label"]
+    floor = pal.READABLE + pal.FLOOR_MARGIN
+    for ground in ("background", "surface", "panel"):
+        assert pal.contrast(label, p[ground]) >= floor, ground
+    assert pal.luminance(label) > pal.luminance(faint)
+    assert _hue_gap(label, faint) < 0.02
+
+
+def test_scriptorum_drafting_hints_keep_their_grey_green():
+    """The drafting desk's grey hints were darkened to read, but stay the
+    grey-green they were drawn in (#5C6560)."""
+    from ars_magica_manager.style import palettes as pal
+
+    assert _hue_gap(pal.DRAFTING["dim"], "#5C6560") < 0.01
+
+
+def test_a_dark_page_only_ever_lightens_its_words():
+    """A ground no light colour can stand on (here a pale panel on a dark
+    page) can't drag the words back down to the page's own darkness: on a
+    dark page they only ever go lighter, on a light one only darker."""
+    from ars_magica_manager.style import palettes as pal
+
+    faint = "#5E5848"
+    pale = {"label": faint, "panel": "#B0B0B0", "selection": "#B0B0B0"}
+    p = pal.Palette(
+        "Pale Panel", dark=True, colours={**pal.SCRIPTORUM_DARK.colours, **pale}
+    )
+    label = pal.readable(p)["label"]
+    assert pal.luminance(label) > pal.luminance(faint)
+    assert pal.contrast(label, p["background"]) >= pal.READABLE + pal.FLOOR_MARGIN
+
+
 def test_every_theme_has_a_light_and_a_dark_palette_in_the_core():
     """The pairing printing reads, as the desktop does: one Scriptorum with
     both brightnesses, then each House, each palette and its drafting twin
