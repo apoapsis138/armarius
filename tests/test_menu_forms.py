@@ -78,6 +78,8 @@ def test_each_page_offers_what_applies_there():
     # Creation Worksheet aren't on the desktop yet.
     assert "Edit Fatigue" not in more
     assert more == [
+        # A character with Arts casts a spell at the table (Known Spells).
+        "Cast a Spell",
         "Lab Texts Read",
         # Join a tradition: the saga offers every tradition of its books.
         "Traditions",

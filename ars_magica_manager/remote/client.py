@@ -23,14 +23,13 @@ import aiohttp
 
 from .. import (
     __version__,
+    cast_posts,
     chronicle,
     fight_turns,
     handout_arrangement,
-    handout_list,
     picture_files,
     players,
     references,
-    shows,
     storage,
     table_rolls,
     updates,
@@ -134,7 +133,7 @@ class MessageRefused(Exception):
 
 
 class ShowRefused(Exception):
-    """The host wouldn't make the Show, or send its copy; the reason."""
+    """The host wouldn't make or withdraw the Show; the reason."""
 
     def __init__(self, why: str) -> None:
         super().__init__(why)
@@ -450,12 +449,9 @@ class RemoteClient:
     async def picture(self, folder: str, name: str) -> bytes | None:
         """A portrait or map the seat's saga names, or None if the host
         hasn't it (or won't send it). One larger than its kind's limit is
-        unreadable, as is any picture of a folder that isn't a kind. A
-        Show's picture is asked for in the Show folder (shows.FOLDER)."""
+        unreadable, as is any picture of a folder that isn't a kind."""
         found_kind = picture_files.kind(folder)
         cap = found_kind.cap if found_kind else 0
-        if folder == shows.FOLDER:
-            cap = shows.PICTURE_CAP
         head = await self.request("picture", {"folder": folder, "name": name})
         if head.type == "refused":
             return None
@@ -623,7 +619,7 @@ class RemoteClient:
         raise UnreadableReply
 
     async def show(self, call: chronicle.ShowCall) -> int:
-        """Ask the host to make Show `call` (its copy made there): the
+        """Ask the host to make Show `call` (its Handout's Reads given there): the
         number of its Chronicle entry. ShowRefused with the host's reason."""
         body: Body = {
             "title": call.title,
@@ -648,23 +644,6 @@ class RemoteClient:
             raise ShowRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
-    async def handouts(self, player_id: str) -> list[handout_list.Kept]:
-        """Player `player_id`'s Handouts, worked out by the host from every
-        Session's Chronicle: sent only for this seat's own Player, or any
-        Player's to a storyguide. ShowRefused when they aren't sent."""
-        head = await self.request("handouts", {"player": player_id})
-        if head.type == "refused":
-            raise ShowRefused("Those Handouts can't be read just now.")
-        if head.type == "show_refused":
-            raise ShowRefused(str(head.body.get("why", ""))[:200])
-        if head.type != "handouts":
-            raise UnreadableReply
-        try:
-            found = json.loads(await self._parts(head, handout_list.LIST_CAP))
-            return handout_list.from_data(found)
-        except ValueError, RecursionError:
-            raise UnreadableReply from None
-
     async def handout_arrangement(
         self, player_id: str
     ) -> handout_arrangement.Arrangement:
@@ -680,19 +659,6 @@ class RemoteClient:
             return handout_arrangement.from_data(found)
         except ValueError, RecursionError:
             raise UnreadableReply from None
-
-    async def search_handouts(self, player_id: str, words: str) -> set[str]:
-        """The keys of Player `player_id`'s Handouts whose copies hold every
-        one of `words`, searched by the host. ShowRefused when not sent."""
-        reply = await self.request(
-            "search_handouts", {"player": player_id, "words": words[:200]}
-        )
-        if reply.type == "show_refused":
-            raise ShowRefused(str(reply.body.get("why", ""))[:200])
-        keys = reply.body.get("keys")
-        if reply.type != "handouts_found" or not isinstance(keys, str):
-            raise UnreadableReply
-        return {key for key in keys.split("\n") if key}
 
     async def arrange_handouts(
         self, player_id: str, call: handout_arrangement.Arrange
@@ -755,24 +721,6 @@ class RemoteClient:
             raise ActRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
-    async def show_copy(self, show_id: str) -> dict[str, Any]:
-        """Show `show_id`'s copy, as the host keeps it: sent only while this
-        seat's Player sees the Show. ShowRefused when it isn't sent."""
-        head = await self.request("show_copy", {"show": show_id})
-        if head.type == "refused":
-            raise ShowRefused("This Show can't be opened.")
-        if head.type == "show_refused":
-            raise ShowRefused(str(head.body.get("why", ""))[:200])
-        if head.type != "show_copy":
-            raise UnreadableReply
-        try:
-            found = json.loads(await self._parts(head, shows.COPY_CAP))
-        except ValueError, RecursionError:
-            raise UnreadableReply from None
-        if not isinstance(found, dict):
-            raise UnreadableReply
-        return cast(dict[str, Any], found)
-
     async def confidence(self, number: int, points: int) -> int:
         """Ask the host to spend `points` Confidence on roll `number`: the
         number of the spend's Chronicle entry. RollRefused with the host's
@@ -826,12 +774,18 @@ class RemoteClient:
             raise RollRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
-    async def form_done(self, lines: list[str]) -> int:
-        """Close this connection's form roll with the form's result lines:
-        the number of its Chronicle entry. RollRefused with the host's
-        reason."""
+    async def form_done(
+        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+    ) -> int:
+        """Close this connection's form roll with the form's result lines,
+        and what else it `kept` (a spell's effects, for the host's storyguide
+        to confirm): the number of its Chronicle entry. RollRefused with
+        the host's reason."""
         said = "\n".join(line.replace("\n", " ") for line in lines)[:MAX_LINES]
-        reply = await self.request("form_done", {"lines": said})
+        body: dict[str, Any] = {"lines": said}
+        if kept is not None:
+            body["kept"] = cast_posts.for_host(kept)
+        reply = await self.request("form_done", body)
         entry = reply.body.get("number")
         if reply.type == "rolled" and isinstance(entry, int):
             return entry

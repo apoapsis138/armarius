@@ -37,9 +37,19 @@ class VirtueFlawInstance:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> VirtueFlawInstance:
         """An instance as saved, a retired catalog id read as the entry
-        that replaced it."""
+        that replaced it, and a parameter some packs once saved under the
+        wrong key read under the key its entry declares."""
         d = known_fields(cls, data)
-        d["vf_id"] = RETIRED_VF_IDS.get(d["vf_id"], d["vf_id"])
+        vf_id = d["vf_id"] = RETIRED_VF_IDS.get(d["vf_id"], d["vf_id"])
+        renamed = RENAMED_PARAMS.get(vf_id, {}) if isinstance(vf_id, str) else {}
+        if renamed and isinstance(d.get("params"), dict):
+            params = dict(d["params"])
+            for old, new in renamed.items():
+                if old in params:
+                    moved = params.pop(old)
+                    if not params.get(new):
+                        params[new] = moved
+            d["params"] = params
         return cls(**d)
 
 
@@ -47,6 +57,35 @@ class VirtueFlawInstance:
 #: supplement's that the Definitive Edition prints under its own name
 #: (The Church's Brother-Priest is the DE's Brother Chaplain, DE p. 73).
 RETIRED_VF_IDS: dict[str, str] = {"vf_brother_priest": "vf_brother_chaplain"}
+
+#: Parameter keys packs once wrote wrongly, by entry id: old key to the
+#: declared one (ADR 0039; rows are never removed, as an old saga may hold
+#: them). Through the Aegis's magi saved their Deficient Technique under
+#: `art`, so it halved nothing (DE p. 125); creatures' natural-weapon
+#: Qualities saved their weapon under `detail`, so it gained nothing
+#: (RoP:M pp. 40-41).
+RENAMED_PARAMS: dict[str, dict[str, str]] = {
+    "vf_deficient_technique": {"art": "technique"},
+    "vf_greater_power_quality": {"detail": "power"},
+    "vf_focus_power_quality": {"power": "focus"},
+    "vf_improved_attack": {"detail": "weapon"},
+    "vf_improved_damage_quality": {"detail": "weapon"},
+    "vf_improved_defense": {"detail": "weapon"},
+    "vf_improved_initiative_quality": {"detail": "weapon"},
+    "vf_ability_block": {"detail": "abilities"},
+    "vf_faerie_blood": {"detail": "blood"},
+    "vf_strong_faerie_blood": {"detail": "blood"},
+    "vf_flawed_parma_magica": {"detail": "form"},
+    "vf_deleterious_circumstances": {"detail": "circumstance"},
+    "vf_essential_virtue": {"detail": "trait"},
+    "vf_cyclic_magic_positive": {"detail": "cycle"},
+    "vf_greater_immunity": {"detail": "hazard"},
+    "vf_nature_lore": {"detail": "nature"},
+    "vf_protection": {"detail": "protector"},
+    "vf_ferocity": {"audience": "detail"},
+    "vf_infiltrator": {"status": "detail"},
+    "vf_faerie_beast": {"animal": "detail"},
+}
 
 
 def new_instance_id() -> str:

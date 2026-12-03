@@ -156,6 +156,29 @@ def test_preview_needs_a_handout_chosen() -> None:
     assert isinstance(handout_forms.preview_handout(saga, 3), Refuse)
 
 
+def test_a_record_handout_previews_as_its_show_opens_it() -> None:
+    saga, _session, _book = _begun()
+    saga.handouts = [Handout("shown", "Hilda", source="characters:hilda")]
+
+    form = handout_forms.preview_handout(saga, 0)
+
+    assert isinstance(form, Form) and form.reading is None
+    assert form.title.endswith("Hilda")
+    assert form.printed is not None and "Old Hilda" in str(form.printed())
+
+
+def test_a_record_or_picture_handout_is_never_edited() -> None:
+    saga, _session, _book = _begun()
+    shown = Handout("shown", "Hilda", source="characters:hilda")
+    saga.handouts = [shown]
+
+    refused = handout_forms.edit_handout(saga, shown)
+
+    assert viewing.current().is_storyguide
+    assert isinstance(refused, Refuse)
+    assert "shown" in refused.why
+
+
 class _Facts:
     """What the Preview rule asks of the facts: the saga, and the row."""
 

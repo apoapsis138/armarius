@@ -41,7 +41,7 @@ from ars_magica_manager.gui.forms import (
 from ars_magica_manager.gui.handout_print import StationerySheet, print_handout
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.models import PROCLAMATION, SEALED_LETTER, VELLUM
-from ars_magica_manager.shows import WITHDRAWN_NOTE
+from ars_magica_manager.shows import GONE_NOTE
 
 
 @pytest.fixture(scope="module")
@@ -248,7 +248,7 @@ def test_a_show_withdrawn_while_saving_is_not_saved(
     button.click()
 
     assert not target.exists()
-    assert told == [WITHDRAWN_NOTE]
+    assert told == [GONE_NOTE]
 
 
 def test_a_handout_shown_in_the_chronicle_offers_save_as_pdf_beside_close(

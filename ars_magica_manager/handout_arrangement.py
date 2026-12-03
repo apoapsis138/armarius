@@ -1,8 +1,9 @@
 """A player's own arrangement of their Handouts (handout_list.py): their
 own title for a Handout, pins, and folders one level deep.
 
-Kept in a small file of that Player's beside the saga, in the Show folder
-(`shows/<saga id>/handouts-<player id>.json`, ADR 0020), written only by
+Kept in a small file of that Player's beside the saga, in the folder that
+once held Shows' copies and now holds only these
+(`shows/<saga id>/handouts-<player id>.json`), written only by
 the host: the saga's Players are the host's alone (ADR 0014), so a Remote
 seat changes it by asking (`arrange_handouts`), not by a saga change. Only
 that Player reads or changes it; not even the storyguide.
@@ -18,9 +19,12 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Protocol
 
-from . import handout_list, shapes, shows
+from . import handout_list, paths, shapes
 from .files import held_lock, write_atomic
 from .models import Saga
+
+#: The folder, beside the saga, of each saga's arrangements.
+FOLDER = paths.SHOWS
 
 #: Why another reader is refused a Player's arrangement.
 NOT_YOURS = "Only you arrange your Handouts."
@@ -75,8 +79,8 @@ class Arrange:
 
 
 class Listed(Protocol):
-    """What a player's list holds: a Show's copies (handout_list.Kept) or
-    a Handout itself, each with its key and the title it came with."""
+    """What a player's list holds: a Handout, with its key and the title
+    it came with."""
 
     @property
     def key(self) -> str: ...
@@ -112,12 +116,29 @@ def readable(player_id: str, reader: str) -> bool:
     return bool(player_id) and reader == player_id
 
 
+def folder_of(saga_id: str) -> Path:
+    """Where `saga_id`'s arrangements are kept."""
+    if not shapes.is_plain_id(saga_id):
+        raise ValueError(f"A saga id can't name a folder: {saga_id!r}")
+    return paths.data_dir() / FOLDER / saga_id
+
+
+def files_of(saga_id: str) -> list[Path]:
+    """Every arrangement of the saga `saga_id`, for its backups (not the
+    copies older Shows left in the same folder, which nothing reads now):
+    none for an id no folder could be named by."""
+    if not shapes.is_plain_id(saga_id):
+        return []
+    folder = folder_of(saga_id)
+    return sorted(folder.glob("handouts-*.json")) if folder.is_dir() else []
+
+
 def path_of(saga_id: str, player_id: str) -> Path:
     """Where Player `player_id`'s arrangement is kept; ValueError for an
     id no file could be named by."""
     if not shapes.is_plain_id(player_id):
         raise ValueError(f"A Player id can't name a file: {player_id!r}")
-    return shows.folder_of(saga_id) / f"handouts-{player_id}.json"
+    return folder_of(saga_id) / f"handouts-{player_id}.json"
 
 
 def load(saga_id: str, player_id: str) -> Arrangement:
@@ -152,11 +173,10 @@ def why_not_words(call: Arrange) -> str | None:
 
 
 def listed_keys(saga: Saga, player_id: str) -> set[str]:
-    """What Player `player_id`'s list holds, by key: their Shows' copies,
-    and the Handouts they own or are given (handout_list.given_to)."""
-    shown = {k.key for k in handout_list.of_player(saga, player_id)}
+    """What Player `player_id`'s list holds, by key: the Handouts they own
+    or are given (handout_list.given_to)."""
     live = handout_list.given_to(saga, player_id)
-    return shown | {handout_list.written_key(h.id) for h in live}
+    return {handout_list.written_key(h.id) for h in live}
 
 
 def _why_not(call: Arrange, shown: set[str]) -> str | None:

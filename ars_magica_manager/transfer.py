@@ -43,6 +43,7 @@ from typing import Any, TypedDict, cast
 from . import (
     __version__,
     catalog,
+    handout_access,
     places,
     portraits,
     record_links,
@@ -541,7 +542,7 @@ def export_saga_data(saga: Saga) -> dict[str, Any]:
                 saga,
                 players=[],
                 tribunals=[replace(t, meeting=None) for t in saga.tribunals],
-                handouts=[replace(h, grants={}) for h in saga.handouts if not h.owner],
+                handouts=handout_access.exported(saga.handouts),
             )
         ),
     }
@@ -1459,10 +1460,11 @@ def _plan_handouts(job: _Import) -> None:
     """Written Handouts: each given an id free in the saga, its finder and
     place linked to the records here or kept by name, its Story kept only
     when that story is here. A pack's Handout the saga already has one of
-    the same title of is skipped."""
+    the same title of is skipped. Only what an export carries comes in
+    (handout_access.exported), whatever the file says."""
     ids = _Ids(h.id for h in job.target.handouts)
     stories = _story_ids(job.target, job.plan.covenants, job.plan.neighbours)
-    for handout in job.source.handouts:
+    for handout in handout_access.exported(job.source.handouts):
         title = handout.title or "(untitled)"
         if job.match and any(h.title == handout.title for h in job.target.handouts):
             job.plan.skipped.append(f"Handout {title}: already here")

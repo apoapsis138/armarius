@@ -387,7 +387,9 @@ class _FakeSeat:
             def __init__(self) -> None:
                 self.dice = Faces(*seat.host_faces)
 
-            def finish(self, lines: list[str]) -> str | None:
+            def finish(
+                self, lines: list[str], kept: chronicle.FormRollKept | None = None
+            ) -> str | None:
                 seat.finished.append(lines)
                 return None
 
@@ -448,7 +450,9 @@ def test_at_a_seat_the_hosts_refusal_is_shown() -> None:
     class Refusing(_FakeSeat):
         def open(self, opening: table_rolls.Opening) -> table_rolls.FormRoll:
             roll = super().open(opening)
-            roll.finish = lambda _lines: "The host can't be reached just now."  # type: ignore[method-assign]
+            roll.finish = lambda _lines, _kept=None: (  # type: ignore[method-assign]
+                "The host can't be reached just now."
+            )
             return roll
 
     seat = Refusing(5)

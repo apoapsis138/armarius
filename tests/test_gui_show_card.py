@@ -1,10 +1,12 @@
 """The desktop's Show card (gui/chronicle_pane.py): it never opens by
-itself; Open opens the copy as it was shown (a picture in its own window),
-and "Open the live record" is offered only to one who may read it now."""
+itself; Open opens its Handout as it stands (a picture in its own window),
+for one who reads it now, and "Open the live record" only to one who may
+read that record now."""
 
 from __future__ import annotations
 
 import os
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -27,6 +29,7 @@ from ars_magica_manager import (
     viewing,
     virtual_tabletop,
 )
+from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.chronicle_pane import (
@@ -37,6 +40,7 @@ from ars_magica_manager.gui.chronicle_pane import (
 from ars_magica_manager.gui.forms import ChooseDialog, MenuDrop
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.models import Player
 
 HOST = viewing.HOST
 
@@ -130,7 +134,7 @@ def test_a_withdrawn_show_reads_withdrawn_and_its_open_copy_closes() -> None:
     copy = pane.shown_copy
     assert isinstance(copy, ShownCopy) and copy.isVisible()
 
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
+    shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
 
     assert not copy.isVisible()
     show = next(
@@ -149,7 +153,7 @@ def test_the_storyguide_still_opens_a_withdrawn_show_from_its_card() -> None:
     pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
     pane.attach(saga, session, book, HOST)
     shown = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
+    shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
 
     show = next(
         c for c in pane.card_list() if c.line.startswith("The storyguide shows")
@@ -202,6 +206,15 @@ def test_the_storyguide_withdraws_from_the_card() -> None:
     _click(pane, "withdraw-show")
     [asked] = ran
     assert isinstance(asked, commands.Confirm) and asked.yes_label == "Withdraw"
+    [made] = [h for h in saga.handouts if h.source == "characters:hilda"]
+    assert made.grants
+    asked.apply()
+    assert made.grants == {}
+    show = next(
+        c for c in pane.card_list() if c.line.startswith("The storyguide shows")
+    )
+    # The storyguide still reads it.
+    assert show.findChild(QToolButton, "open-show") is not None
 
     reader = ChroniclePane(SCRIPTORUM, lambda _c: None)
     reader.attach(saga, session, book, "ana")
@@ -221,6 +234,39 @@ def test_no_live_record_for_one_the_player_may_not_read_now() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_no_open_for_one_who_joined_the_table_after_the_show() -> None:
+    saga, session, book = _begun()
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    saga.players.append(Player("dov", "Dov"))
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+
+    pane.attach(saga, session, book, "dov")
+
+    show = next(
+        c for c in pane.card_list() if c.line.startswith("The storyguide shows")
+    )
+    marks = [b.objectName() for b in show.findChildren(QToolButton)]
+    assert "open-show" not in marks
+    _, held = show_forms.shows_held(saga, session, "dov")
+    assert held == []
+
+
+@pytest.mark.usefixtures("app")
+def test_a_show_told_before_its_saga_arrives_opens_once_it_does() -> None:
+    saga, session, book = _begun()
+    behind = deepcopy(saga)  # a seat's saga, not yet read again
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.attach(behind, session, book, "ana")
+
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",)))
+    assert "open-show" not in _marks(pane)
+
+    pane.attach(deepcopy(saga), session, book, "ana")
+
+    assert "open-show" in _marks(pane)
+
+
+@pytest.mark.usefixtures("app")
 def test_a_character_a_player_plays_has_a_handouts_card_on_its_diary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -237,9 +283,11 @@ def test_a_character_a_player_plays_has_a_handouts_card_on_its_diary(
     page = window.page()
     assert isinstance(page, CharacterSheet)
     page.open_chapter("Diary")
+    ana = viewing.viewer_for(next(p for p in saga.players if p.id == "ana"))
+    monkeypatch.setattr(viewing, "current", lambda: ana)  # as at Ana's seat
 
     opener = section_buttons(page, "Handouts")["Open Handouts"]
-    # The last entry is the Handout shown (the first searches their words).
+    # The last entry is the Handout shown (the first writes one).
     asked = answering(window, lambda d: d.list.setCurrentRow(d.list.count() - 1), "Pin")
     click(opener)
 
@@ -360,7 +408,7 @@ def test_a_withdrawn_shows_open_picture_closes() -> None:
     picture = pane.shown_picture
     assert isinstance(picture, ShownPicture) and picture.isVisible()
 
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
+    shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
 
     assert not picture.isVisible()
 

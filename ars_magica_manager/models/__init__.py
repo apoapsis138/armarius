@@ -340,8 +340,10 @@ from .saga import STATIONERY as STATIONERY
 from .saga import VELLUM as VELLUM
 from .saga import AccountLine as AccountLine
 from .saga import Casting as Casting
+from .saga import GivenSecret as GivenSecret
 from .saga import Handout as Handout
 from .saga import HandoutPicture as HandoutPicture
+from .saga import HandoutShow as HandoutShow
 from .saga import Player as Player
 from .saga import Saga as Saga
 from .saga import SagaSource as SagaSource

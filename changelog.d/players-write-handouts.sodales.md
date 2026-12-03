@@ -1,1 +1,1 @@
-**Players write their own Handouts.** A player's Handouts list starts with Write a Handout. From the list a player edits, Shares or deletes their own, and edits one they were given Edits on. The list also filters by About and Owner, and a written Handout keeps its title, pin and folder whether opened live or from a Show.
+**Players write their own Handouts.** A player's Handouts list starts with Write a Handout. From the list a player edits, Shares or deletes their own, and edits one they were given Edits on. The list also filters by About and Owner.

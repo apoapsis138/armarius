@@ -1126,6 +1126,19 @@ Twilight). (DE p. 228)
 A trait most people lack: a benefit (a Virtue), or a drawback or hook for
 stories (a Flaw). (DE p. 26)
 
+**Choice**:
+What a Virtue or Flaw names when it is taken, written after its name: the
+Art of an Affinity with Creo, the spiders of a Fear (spiders). Each entry
+says which Choices it takes; some are picked from a list, others written
+in freely.
+_Avoid_: Parameter, detail, note
+
+**Quality / Inferiority**:
+A being with Might's counterpart to a Virtue or Flaw, bought with Quality
+points equal to its Might Score; Qualities need not balance Inferiorities.
+The Qualities that grant a power each have a Virtue twin of the same name
+for characters without Might. (RoP:M p. 36)
+
 **Ability**:
 A learned skill, raised with experience over the saga. (DE p. 27)
 

@@ -4,6 +4,8 @@ the Atlas and exports show anyone but the storyguide."""
 
 from __future__ import annotations
 
+from test_shows import _begun, _hilda_ref, _show
+
 from ars_magica_manager import (
     ahead,
     atlas,
@@ -15,12 +17,14 @@ from ars_magica_manager import (
     viewing,
 )
 from ars_magica_manager.book_packs.builder import Builder
+from ars_magica_manager.chronicle import ShowCall
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.forms import reveal
 from ars_magica_manager.models import (
     Character,
     Covenant,
     Creature,
+    Handout,
     Neighbour,
     Pin,
     Player,
@@ -156,6 +160,87 @@ def test_reveal_ticks_it_known_and_writes_a_dated_line_hiding_takes_it_out():
     assert isinstance(step, Confirm)
     step.apply()
     assert not grove.known and home.diary == []
+
+
+def _hilda_shown_to_ana() -> tuple[Saga, Character]:
+    """Old Hilda shown to Ana (a Handout made of her), and the Rhine to
+    the Table (a Handout of a picture)."""
+    saga, session, book = _begun()
+    _show(book, saga, session, ShowCall("Hilda", _hilda_ref(), to=("ana",)))
+    _show(book, saga, session, ShowCall("The Rhine", picture=("maps", "rhine.png")))
+    hilda = saga.character("hilda")
+    assert hilda is not None
+    return saga, hilda
+
+
+def _made_of(saga: Saga, source: str) -> Handout:
+    return next(h for h in saga.handouts if h.source == source)
+
+
+def test_hiding_a_record_shown_names_who_holds_it_and_offers_to_withdraw_it() -> None:
+    saga, hilda = _hilda_shown_to_ana()
+
+    step = reveal.conceal(saga, hilda)
+
+    assert isinstance(step, Form)
+    assert step.save_label == "Hide"
+    fields = {f.key: f for f in step.fields()}
+    assert "Ana" in str(fields["_who"].value) and "Ben" not in str(fields["_who"].value)
+    tick = fields[reveal.WITHDRAW]
+    assert (tick.kind, tick.label, tick.value) == (
+        "check",
+        "Withdraw their Handouts too",
+        True,
+    )
+
+
+def test_hiding_with_the_tick_takes_back_the_handouts_made_by_showing_it() -> None:
+    saga, hilda = _hilda_shown_to_ana()
+    step = reveal.conceal(saga, hilda)
+    assert isinstance(step, Form)
+
+    step.apply({reveal.WITHDRAW: True})
+
+    assert not hilda.known
+    handout = _made_of(saga, "characters:hilda")
+    assert handout.grants == {}
+    [kept] = handout.shows  # with the Secrets it gave, for the storyguide
+    assert (kept.to, kept.granted) == (["ana"], [])
+    rhine = _made_of(saga, "picture:maps:rhine.png")
+    assert rhine.grants == {"ana": "reads", "ben": "reads"}  # not Hilda's
+
+
+def test_hiding_takes_back_only_the_reads_of_those_it_named() -> None:
+    """Edits a Share gave stand, and one given Reads after the question
+    was asked keeps them."""
+    saga, hilda = _hilda_shown_to_ana()
+    handout = _made_of(saga, "characters:hilda")
+    handout.grants["ben"] = "edits"
+    step = reveal.conceal(saga, hilda)
+    assert isinstance(step, Form)
+    handout.grants["cara"] = "reads"
+
+    step.apply({reveal.WITHDRAW: True})
+
+    assert handout.grants == {"ben": "edits", "cara": "reads"}
+
+
+def test_hiding_without_the_tick_leaves_their_handouts() -> None:
+    saga, hilda = _hilda_shown_to_ana()
+    step = reveal.conceal(saga, hilda)
+    assert isinstance(step, Form)
+
+    step.apply({reveal.WITHDRAW: False})
+
+    assert not hilda.known
+    assert _made_of(saga, "characters:hilda").grants == {"ana": "reads"}
+
+
+def test_a_record_no_player_holds_as_a_handout_is_hidden_on_a_plain_question() -> None:
+    saga, hilda = _hilda_shown_to_ana()
+    _made_of(saga, "characters:hilda").grants.clear()
+
+    assert isinstance(reveal.conceal(saga, hilda), Confirm)
 
 
 def test_hide_from_the_players_marks_a_whole_list_at_once():

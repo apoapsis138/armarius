@@ -1,31 +1,34 @@
 """Show (shows.py; glossary: Show): the Session's storyguide shows a record
 or a saga picture to the Table or chosen Players while the Session is
-Under way. One frozen Player-view copy is written beside the saga; the
-Chronicle's "show" entry names it, and who it is for."""
+Under way. The Show gives Reads on a live storyguide's Handout (ADR 0038):
+one made of the record or picture, reused when it is shown again; the
+Chronicle's "show" entry names it, and who it is for. Withdraw takes those
+Reads back."""
 
 from __future__ import annotations
-
-import json
 
 import pytest
 from chronicle_support import line_of
 
 from ars_magica_manager import (
     chronicle,
+    handout_sharing,
     host_table,
     paths,
     references,
-    show_copy,
     shows,
     story_lines,
     table_rules,
     viewing,
 )
+from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.models import (
+    PAGE,
     AtlasMap,
     Casting,
     Character,
     Covenant,
+    Handout,
     Player,
     Saga,
     Secret,
@@ -95,7 +98,17 @@ def _show(
     call: chronicle.ShowCall,
     by: str = HOST,
 ) -> chronicle.Entry:
-    return shows.show(book, saga, session, call, by=by, copier=show_copy.player_copy)
+    return shows.show(book, saga, session, call, by=by, save=lambda _saga: None)
+
+
+def _handout(saga: Saga, entry: chronicle.Entry) -> Handout:
+    return next(h for h in saga.handouts if h.id == entry.body["handout"])
+
+
+def _read(saga: Saga, entry: chronicle.Entry, who: str) -> shows.Shown:
+    found = show_forms.opened(saga, entry, who, lambda _f, _n: PICTURE)
+    assert isinstance(found, shows.Shown), found
+    return found
 
 
 # -- who may --
@@ -168,6 +181,7 @@ def test_a_show_to_chosen_players_is_for_each_of_them_and_seen_by_them_alone() -
     assert entry.body["ref"] == ["characters", "hilda", "Old Hilda"]
     stamped = chronicle.stamped(entry, "ana", session, saga)
     assert "to" not in stamped.body and stamped.for_you is True
+    assert shows.is_live(stamped)
 
 
 def test_a_show_to_the_table_is_seen_by_all_and_pulses_no_one() -> None:
@@ -199,26 +213,133 @@ def test_a_shows_typed_title_keeps_the_character_rule() -> None:
     assert shows.why_not_show(saga, session, call, HOST) is not None
 
 
-# -- the frozen copy --
+# -- the live Handout --
 
 
-def test_the_copy_is_the_player_view_without_kept_secrets_notes_or_unknown_names() -> (
-    None
-):
+def test_a_record_shown_is_a_storyguides_handout_giving_reads_to_those_shown() -> None:
+    saga, session, book = _begun()
+    saved: list[Saga] = []
+
+    entry = shows.show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",)),
+        by=HOST,
+        save=saved.append,
+    )
+
+    handout = _handout(saga, entry)
+    assert (handout.owner, handout.source, handout.title) == (
+        "",
+        "characters:hilda",
+        "Hilda",
+    )
+    assert handout.stationery == PAGE
+    assert handout.grants == {"ana": "reads"}
+    [given] = handout.shows
+    assert (given.show, given.to, given.granted) == (
+        entry.body["show"],
+        ["ana"],
+        ["ana"],
+    )
+    assert saved == [saga]
+
+
+def test_a_show_to_the_table_gives_reads_to_each_player_at_the_session() -> None:
     saga, session, book = _begun()
 
     entry = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
-    copy = shows.opened(saga.id, entry)
 
-    assert copy.title == "Hilda"
-    assert "Old Hilda" in copy.text
-    assert "SHOWN-SECRET" in copy.text
+    assert _handout(saga, entry).grants == {"ana": "reads", "ben": "reads"}
+
+
+def test_showing_the_same_record_again_reuses_its_handout() -> None:
+    saga, session, book = _begun()
+
+    first = _show(
+        book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
+    )
+    again = _show(book, saga, session, chronicle.ShowCall("Old Hilda", _hilda_ref()))
+
+    assert first.body["handout"] == again.body["handout"]
+    handout = _handout(saga, again)
+    assert handout.title == "Hilda"  # its first title stands
+    assert [s.granted for s in handout.shows] == [["ana"], ["ben"]]
+    assert len(saga.handouts) == 1
+
+
+def test_a_picture_shown_is_a_handout_of_that_picture() -> None:
+    saga, session, book = _begun()
+
+    entry = _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png"), to=("ben",)),
+    )
+
+    handout = _handout(saga, entry)
+    assert handout.source == "picture:maps:rhine.png"
+    assert shows.picture_of(handout) == ("maps", "rhine.png")
+    opened = _read(saga, entry, "ben")
+    assert (opened.picture, opened.picture_name) == (PICTURE, "rhine.png")
+
+
+def test_a_written_handout_shown_gives_reads_on_itself() -> None:
+    saga, session, book = _begun()
+    saga.handouts = [Handout("letter", "A letter", text="Hail")]
+
+    entry = _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("A letter", handout="letter", to=("ben",)),
+    )
+
+    assert entry.body["handout"] == "letter"
+    assert saga.handouts[0].grants == {"ben": "reads"}
+    assert len(saga.handouts) == 1
+
+
+def test_a_handout_a_show_made_or_a_players_isnt_shown_as_written() -> None:
+    saga, session, book = _begun()
+    made = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    saga.handouts.append(Handout("mine", "Mine", owner="ana"))
+
+    for handout_id in (str(made.body["handout"]), "mine"):
+        call = chronicle.ShowCall("T", handout=handout_id)
+        assert shows.why_not_show(saga, session, call, HOST) == (
+            "Choose a record or picture to show."
+        )
+
+
+# -- reading it --
+
+
+def test_a_record_handout_is_the_readers_player_view() -> None:
+    saga, session, book = _begun()
+
+    entry = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    opened = _read(saga, entry, "ana")
+
+    assert opened.title == "Hilda"
+    assert "Old Hilda" in opened.text and "SHOWN-SECRET" in opened.text
     for hidden in ("KEPT-SECRET", "PRIVATE-NOTE", "Hidden Keep"):
-        assert hidden not in copy.text
-    assert copy.picture is None
+        assert hidden not in opened.text
+    assert opened.picture is None
 
 
-def test_the_copy_holds_exactly_the_ticked_secrets_and_the_saga_is_unchanged() -> None:
+def test_a_record_handout_reads_live() -> None:
+    saga, session, book = _begun()
+    entry = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+
+    saga.characters[2].name = "Hilda the Changed"
+
+    assert "Hilda the Changed" in _read(saga, entry, "ana").text
+
+
+def test_the_secrets_ticked_go_to_those_shown_under_the_day_they_were_shown() -> None:
     saga, session, book = _begun()
     hilda = saga.characters[2]
     hilda.secrets.append(Secret("Other", "OTHER-SECRET"))
@@ -227,17 +348,110 @@ def test_the_copy_holds_exactly_the_ticked_secrets_and_the_saga_is_unchanged() -
         book,
         saga,
         session,
-        chronicle.ShowCall("Hilda", _hilda_ref(), secrets=_ticked(hilda, 1)),
+        chronicle.ShowCall(
+            "Hilda", _hilda_ref(), to=("ana",), secrets=_ticked(hilda, 1)
+        ),
     )
-    copy = shows.opened(saga.id, entry)
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ben",)))
 
-    assert "SHOWN-SECRET" in copy.text and "KEPT-SECRET" in copy.text
-    assert "OTHER-SECRET" not in copy.text
-    assert not hilda.secrets[1].revealed
+    for_ana = _read(saga, entry, "ana").text
+    assert "Shown to you on" in for_ana and "KEPT-SECRET" in for_ana
+    assert "OTHER-SECRET" not in for_ana
+    assert "KEPT-SECRET" not in _read(saga, entry, "ben").text
+    assert not hilda.secrets[1].revealed  # the saga's Secret stays kept
 
 
 def _ticked(record: Character, *rows: int) -> tuple[tuple[int, str], ...]:
     return tuple((row, shows.secret_mark(record.secrets[row])) for row in rows)
+
+
+def test_a_record_the_troupe_doesnt_know_still_reads_for_those_shown() -> None:
+    saga, session, book = _begun()
+    saga.characters[2].known = False
+
+    entry = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+
+    assert "Old Hilda" in _read(saga, entry, "ana").text
+    assert not saga.characters[2].known
+
+
+def test_a_record_gone_from_the_saga_says_so() -> None:
+    saga, session, book = _begun()
+    entry = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+
+    del saga.characters[2]
+
+    assert _read(saga, entry, "ana").text == show_forms.RECORD_GONE
+
+
+def test_only_a_player_given_reads_opens_a_show() -> None:
+    saga, session, book = _begun()
+    entry = _show(
+        book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
+    )
+
+    def opens(who: str) -> object:
+        return show_forms.opened(saga, entry, who, lambda _f, _n: None)
+
+    assert isinstance(opens("ana"), shows.Shown)
+    assert isinstance(opens(HOST), shows.Shown)
+    assert opens("ben") == shows.GONE_NOTE
+
+
+def test_a_picture_that_cant_be_read_says_so() -> None:
+    saga, session, book = _begun()
+    call = chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png"))
+    entry = _show(book, saga, session, call)
+
+    found = show_forms.opened(saga, entry, "ana", lambda _f, _n: None)
+
+    assert found == show_forms.NO_PICTURE
+
+
+def test_the_storyguide_reads_a_record_handout_as_the_table_does() -> None:
+    """A Storyguide-role Player reads it as the players may, never whole;
+    and the Secrets beneath name whom they were shown to."""
+    saga, session, book = _begun()
+    saga.players.append(Player("gail", "Gail", role=viewing.STORYGUIDE))
+    hilda = saga.characters[2]
+    entry = _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall(
+            "Hilda", _hilda_ref(), to=("ana",), secrets=_ticked(hilda, 1)
+        ),
+    )
+
+    for storyguide in (HOST, "gail"):
+        text = _read(saga, entry, storyguide).text
+        assert "PRIVATE-NOTE" not in text
+        assert "Shown to Ana on" in text and "Shown to you" not in text
+
+
+def test_an_older_shows_frozen_copy_is_no_longer_opened() -> None:
+    saga, _session, book = _begun()
+    old = book.add(
+        chronicle.SHOW, HOST, chronicle.table(), {"title": "Hilda", "show": "abc"}
+    )
+
+    assert not shows.is_live(old)
+    assert show_forms.opened(saga, old, "ana", lambda _f, _n: None) == (
+        show_forms.OLD_SHOW
+    )
+
+
+# -- from the review --
+
+
+def test_a_story_of_a_covenant_the_troupe_doesnt_play_isnt_offered() -> None:
+    """The host's rule is the form's: open stories of the troupe's
+    covenants only."""
+    saga, session, _book = _begun()
+    plot, _line = story_lines.make(saga, saga.covenants[0], "Their Plot")
+    call = chronicle.ShowCall("Hilda", _hilda_ref(), story_id=plot.id)
+
+    assert shows.why_not_show(saga, session, call, HOST) == "That story isn't open."
 
 
 def test_only_a_records_secrets_not_yet_revealed_may_go_with_it() -> None:
@@ -279,127 +493,19 @@ def test_only_the_records_own_storyguide_may_send_its_secrets() -> None:
     assert shows.why_not_show(saga, session, plain, HOST) is None
 
 
-def test_a_show_that_also_reveals_is_copied_as_the_players_will_know_it() -> None:
-    saga, session, book = _begun()
-    hilda = saga.characters[2]
-    hilda.known = False
-    seen: list[bool] = []
-
-    def spy(saga: Saga, record: object, ticked: tuple[int, ...]) -> str:
-        seen.append(viewing.is_known(record))
-        return show_copy.player_copy(saga, record, ticked)
-
-    for reveal in (False, True):
-        shows.show(
-            book,
-            saga,
-            session,
-            chronicle.ShowCall("Hilda", _hilda_ref(), reveal=reveal),
-            by=HOST,
-            copier=spy,
-        )
-
-    assert seen == [False, True]
-    assert not hilda.known  # the form reveals it, once the Show is made
-
-
-def test_the_copy_is_kept_beside_the_saga_and_stays_as_it_was_shown() -> None:
-    saga, session, book = _begun()
-    entry = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
-    saga.characters[2].name = "Hilda the Changed"
-    saga.characters[2].secrets[1].revealed_year = 1221
-
-    copy = shows.opened(saga.id, entry)
-
-    kept = paths.data_dir() / shows.FOLDER / saga.id / f"{entry.body['show']}.json"
-    assert json.loads(kept.read_text(encoding="utf-8"))["text"] == copy.text
-    assert "Hilda the Changed" not in copy.text
-    assert "KEPT-SECRET" not in copy.text
-
-
-def test_a_picture_is_copied_as_it_is() -> None:
-    saga, session, book = _begun()
-
-    entry = _show(
-        book,
-        saga,
-        session,
-        chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png"), to=("ben",)),
-    )
-    (paths.data_dir() / paths.MAPS / "rhine.png").write_bytes(b"changed since")
-    copy = shows.opened(saga.id, entry)
-
-    assert copy.picture == PICTURE
-    assert entry.body["picture"] == copy.picture_name
-    assert copy.picture_name.endswith(".png")
-    assert shows.picture_bytes(saga.id, copy.picture_name) == PICTURE
-
-
-def test_only_a_player_shown_may_open_a_show() -> None:
-    saga, session, book = _begun()
-    entry = _show(
-        book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
-    )
-    show_id = str(entry.body["show"])
-
-    assert shows.seen(saga, show_id, "ana") == entry
-    assert shows.seen(saga, show_id, HOST) == entry
-    assert shows.seen(saga, show_id, "ben") is None
-    assert shows.seen(saga, "no-such-show", "ana") is None
-
-
-def test_only_a_picture_of_a_show_a_player_sees_is_theirs_to_fetch() -> None:
-    saga, session, book = _begun()
-    entry = _show(
-        book,
-        saga,
-        session,
-        chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png"), to=("ben",)),
-    )
-    name = str(entry.body["picture"])
-
-    assert shows.shows_picture(saga, name, "ben")
-    assert not shows.shows_picture(saga, name, "ana")
-    assert not shows.shows_picture(saga, "other.png", "ben")
-
-
-# -- from the review --
-
-
-def test_a_story_of_a_covenant_the_troupe_doesnt_play_isnt_offered() -> None:
-    """The host's rule is the form's: open stories of the troupe's
-    covenants only."""
-    saga, session, _book = _begun()
-    plot, _line = story_lines.make(saga, saga.covenants[0], "Their Plot")
-    call = chronicle.ShowCall("Hilda", _hilda_ref(), story_id=plot.id)
-
-    assert shows.why_not_show(saga, session, call, HOST) == "That story isn't open."
-
-
-def test_a_damaged_chronicle_hides_only_its_own_shows() -> None:
-    saga, session, book = _begun()
-    entry = _show(
-        book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
-    )
-    old = Session("s0", played=True)
-    saga.sessions.insert(0, old)
-    path = chronicle.path_of(saga, old)
-    path.write_text("not json\n{}\n", encoding="utf-8")
-
-    assert shows.seen(saga, str(entry.body["show"]), "ana") == entry
-
-
 # -- withdrawing --
 
 
-def test_the_storyguide_withdraws_a_show_and_no_player_can_open_it_again() -> None:
+def test_the_storyguide_withdraws_a_show_and_its_reads_go() -> None:
     saga, session, book = _begun()
     shown = _show(
         book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
     )
-    show_id = str(shown.body["show"])
+    saved: list[Saga] = []
 
-    entry = shows.withdraw(book, saga, session, shown.number, by=HOST)
+    entry = shows.withdraw(
+        book, saga, session, shown.number, by=HOST, save=saved.append
+    )
 
     assert entry.kind == chronicle.WITHDRAWN
     assert entry.audience == shown.audience  # seen by whoever saw the Show
@@ -407,21 +513,118 @@ def test_the_storyguide_withdraws_a_show_and_no_player_can_open_it_again() -> No
     assert chronicle.line(entry, {}) == "The storyguide withdraws: Hilda"
     assert chronicle.for_whom(entry, session, saga) == frozenset()
     assert shows.withdrawn(book) == {shown.number}
-    assert shows.seen(saga, show_id, "ana") is None
-    assert shows.seen(saga, show_id, HOST) == shown  # the storyguide keeps it
+    handout = _handout(saga, shown)
+    assert (handout.grants, handout.shows) == ({}, [])
+    assert saved == [saga]
+    assert show_forms.opened(saga, shown, "ana", lambda _f, _n: None) == (
+        shows.GONE_NOTE
+    )
+    assert isinstance(_read(saga, shown, HOST), shows.Shown)  # the storyguide's
+
+
+def test_withdrawing_keeps_the_reads_another_show_still_gives() -> None:
+    saga, session, book = _begun()
+    first = _show(
+        book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
+    )
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+
+    shows.withdraw(book, saga, session, first.number, by=HOST, save=lambda _s: None)
+
+    handout = _handout(saga, first)
+    assert handout.grants == {"ana": "reads", "ben": "reads"}
+    [left] = handout.shows
+    assert sorted(left.granted) == ["ana", "ben"]  # now the one that gave Ana hers
+
+
+def test_withdrawing_leaves_edits_shared_since() -> None:
+    saga, session, book = _begun()
+    saga.handouts = [Handout("letter", "A letter", text="Hail")]
+    shown = _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("A letter", handout="letter", to=("ana",)),
+    )
+    saga.handouts[0].grants["ana"] = "edits"
+
+    shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
+
+    assert saga.handouts[0].grants == {"ana": "edits"}
+
+
+def test_a_reads_a_share_gives_stands_after_the_show_is_withdrawn() -> None:
+    """The owner Shares Ana Reads after a Show gave Ben his: Ana's is the
+    Share's, and stays; Ben's, left as the Show gave it, goes with it."""
+    saga, session, book = _begun()
+    saga.handouts = [Handout("letter", "A letter", text="Hail")]
+    shown = _show(book, saga, session, chronicle.ShowCall("A", handout="letter"))
+    letter = saga.handouts[0]
+    letter.grants = {"ben": "reads"}  # Ana's taken off, then given again
+    handout_sharing.share(
+        saga,
+        letter,
+        {"ana": "reads", "ben": "reads"},
+        viewer=viewing.STORYGUIDE_VIEWER,
+    )
+
+    shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
+
+    assert letter.grants == {"ana": "reads"}
+
+
+def test_a_show_that_cant_be_written_gives_no_reads() -> None:
+    saga, session, book = _begun()
+    saved: list[int] = []
+
+    def refused(*_args: object, **_kwargs: object) -> chronicle.Entry:
+        raise OSError("The Chronicle is locked.")
+
+    book.add = refused  # type: ignore[method-assign]
+    with pytest.raises(OSError):
+        shows.show(
+            book,
+            saga,
+            session,
+            chronicle.ShowCall("Hilda", _hilda_ref()),
+            by=HOST,
+            save=lambda s: saved.append(len(s.handouts)),
+        )
+
+    assert saga.handouts == []
+    assert saved[-1] == 0  # saved again as it was
+
+
+def test_a_withdrawal_that_cant_be_written_takes_nothing_back() -> None:
+    saga, session, book = _begun()
+    shown = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    before = _handout(saga, shown).grants.copy()
+
+    def refused(*_args: object, **_kwargs: object) -> chronicle.Entry:
+        raise ValueError("That Show is already withdrawn.")
+
+    book.add = refused  # type: ignore[method-assign]
+    with pytest.raises(ValueError):
+        shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
+
+    handout = _handout(saga, shown)
+    assert handout.grants == before and len(handout.shows) == 1
 
 
 def test_only_the_sessions_storyguide_withdraws_and_only_a_show_once() -> None:
     saga, session, book = _begun()
     shown = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
 
+    def withdraw(number: int, by: str = HOST) -> None:
+        shows.withdraw(book, saga, session, number, by=by, save=lambda _s: None)
+
     with pytest.raises(ValueError, match="Only the Session's storyguide withdraws"):
-        shows.withdraw(book, saga, session, shown.number, by="ana")
+        withdraw(shown.number, by="ana")
     with pytest.raises(ValueError, match="There is no such Show"):
-        shows.withdraw(book, saga, session, 1, by=HOST)  # the Session's begin
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
+        withdraw(1)  # the Session's begin
+    withdraw(shown.number)
     with pytest.raises(ValueError, match="already withdrawn"):
-        shows.withdraw(book, saga, session, shown.number, by=HOST)
+        withdraw(shown.number)
 
 
 def test_a_show_withdrawn_meanwhile_by_another_copy_isnt_withdrawn_twice() -> None:
@@ -433,9 +636,11 @@ def test_a_show_withdrawn_meanwhile_by_another_copy_isnt_withdrawn_twice() -> No
     other = chronicle.Chronicle(book.path, [])
     other.refresh()
 
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
+    shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
     with pytest.raises(ValueError, match="already withdrawn"):
-        shows.withdraw(other, saga, session, shown.number, by=HOST)
+        shows.withdraw(
+            other, saga, session, shown.number, by=HOST, save=lambda _s: None
+        )
 
     book.refresh()
     assert [e.kind for e in book.entries].count(chronicle.WITHDRAWN) == 1
@@ -474,63 +679,31 @@ def test_a_withdrawals_title_keeps_the_character_rule() -> None:
         )
 
 
-def test_a_player_opens_nothing_when_the_chronicle_cant_be_read(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_player_at_the_host_table_withdraws_nothing() -> None:
     saga, session, book = _begun()
     shown = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
-    monkeypatch.setattr(host_table.HostTable, "held", lambda _self: None)
-
-    found = host_table.HostTable(saga, session, "ana").open_show(shown)
-
-    assert found == shows.UNREAD_NOTE
-
-
-def test_the_host_table_opens_no_withdrawn_show_for_a_player() -> None:
-    saga, session, book = _begun()
-    shown = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
-    shows.withdraw(book, saga, session, shown.number, by=HOST)
 
     ana = host_table.HostTable(saga, session, "ana")
-    assert ana.open_show(shown) == shows.WITHDRAWN_NOTE
-    assert ana.withdraw(shown.number) is not None  # nor withdraws one
-    host = host_table.HostTable(saga, session, HOST)
-    assert isinstance(host.open_show(shown), shows.Shown)
+
+    assert ana.withdraw(shown.number) is not None
+    assert _handout(saga, shown).grants == {"ana": "reads", "ben": "reads"}
 
 
-def test_a_copy_that_cant_be_made_says_so_and_leaves_no_file() -> None:
-    saga, session, book = _begun()
+def test_a_handouts_pictures_stop_being_asked_for_once_their_wait_is_spent() -> None:
+    """A seat asks the host for each picture in turn: past the overall
+    wait, the rest are drawn as placeholders rather than holding the
+    window a few seconds more each."""
+    now = [0.0]
+    asked: list[str] = []
 
-    def broken(_saga: Saga, _record: object, _ticked: tuple[int, ...]) -> str:
-        raise KeyError("sheet")
+    def slow(folder: str, name: str) -> bytes | None:
+        asked.append(name)
+        now[0] += 5.0
+        return PICTURE
 
-    with pytest.raises(ValueError, match="copy couldn't be made"):
-        shows.show(
-            book,
-            saga,
-            session,
-            chronicle.ShowCall("Hilda", _hilda_ref()),
-            by=HOST,
-            copier=broken,
-        )
-    assert shows.files_of(saga.id) == []
+    read = show_forms.within(slow, 12.0, clock=lambda: now[0])
 
+    got = [read(paths.MAPS, n) for n in ("a", "b", "c", "d")]
 
-def test_a_picture_whose_copy_fails_to_save_leaves_no_file(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    saga, session, book = _begun()
-
-    def full(*_args: object, **_kwargs: object) -> int:
-        raise OSError("disk full")
-
-    monkeypatch.setattr(type(paths.data_dir()), "write_text", full)
-    with pytest.raises(OSError):
-        _show(
-            book,
-            saga,
-            session,
-            chronicle.ShowCall("Map", picture=("maps", "rhine.png")),
-        )
-    assert shows.files_of(saga.id) == []
+    assert got == [PICTURE, PICTURE, PICTURE, None]
+    assert asked == ["a", "b", "c"]

@@ -262,12 +262,13 @@ ENTRIES: tuple[MoreAction, ...] = (
         "x",
         "Withdraw a Show",
         step=lambda page: on_session(page, show_forms.withdraw_here),
-        refresh=calculator(),
+        # The Reads it gave are taken back: the saga is saved.
+        refresh=changes(),
         section="section-sessions",
         on_page=False,
         in_section=withdraws_show,
     ),
-    # A Show's copy, as the Chronicle's Show cards open it.
+    # A Show's Handout, as the Chronicle's Show cards open it.
     MoreAction(
         "open_show",
         "o",

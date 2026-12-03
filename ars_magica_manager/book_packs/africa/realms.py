@@ -1236,7 +1236,7 @@ def _bouda(b: Builder) -> None:
             "characteristics": characteristics(0, 2, -4, -1, 1, 2, 1, 2),
             "virtues_flaws": [
                 "Crafter's Healing",
-                ("Faerie Beast", {"animal": "hyena"}),
+                ("Faerie Beast", {"detail": "hyena"}),
                 "Faerie Speech",
                 "Greater Power",
                 "Improved Characteristics",

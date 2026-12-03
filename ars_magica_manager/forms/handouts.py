@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import (
+    chronicle,
     handout_access,
     handout_sharing,
     handouts,
@@ -47,6 +48,7 @@ from ..picture_files import SUFFIXES
 from ..references import Ref, where_named
 from ..sections import HANDOUTS_SECTION
 from . import message
+from . import show as show_forms
 
 HANDOUTS_HELP = "handouts-written"
 SHARE_HELP = "handouts-sharing"
@@ -402,8 +404,8 @@ def offers_preview(saga: Saga, row: int | None) -> bool:
 
 def preview_handout(saga: Saga, row: int | None) -> Form | Refuse:
     """Preview, from the Handouts list: the saved Handout at `row` laid on
-    its Stationery, as a Reading each front-end draws in place of fields
-    (the window a player's shown copy opens in, on the desktop; its text
+    its Stationery (a record or picture one as its Show opens it: read_now), as a Reading each front-end draws in place of fields
+    (the window a player's Handout opens in, on the desktop; its text
     under its Stationery's name, in the terminal), its pictures named.
     Closing it changes nothing, and nobody else sees it; following one of
     its links opens that record (the reading's values carry FOLLOW)."""
@@ -412,7 +414,21 @@ def preview_handout(saga: Saga, row: int | None) -> Form | Refuse:
         return Refuse(PREVIEW_TITLE, "Choose a Handout first.")
     handout = listed[row]
     title = f"{PREVIEW_TITLE}: {escape(handout.title or '(untitled)')}"
-    return reading(saga, handout, title, HANDOUTS_SECTION)
+    return read_now(saga, handout, title, HANDOUTS_SECTION)
+
+
+def read_now(saga: Saga, handout: Handout, title: str, help_id: str) -> Form | Refuse:
+    """`handout` as it is now: a written one on its Stationery (`reading`),
+    a record or picture one as its Show opens it (forms/show.py), or why
+    that can't be read."""
+    if not handout.source:
+        return reading(saga, handout, title, help_id)
+    found = show_forms.readable_shown(
+        saga, handout, chronicle.here(), show_forms.picture_reader()
+    )
+    if isinstance(found, str):
+        return Refuse(show_forms.TITLE, escape(found))
+    return show_forms.copy_form(found)
 
 
 def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
@@ -514,7 +530,13 @@ def write_handout(saga: Saga) -> Form | Refuse:
 
 
 def edit_handout(saga: Saga, handout: Handout) -> Form | Refuse:
-    """Edit, for its owner or a Player given Edits (handout_access)."""
+    """Edit, for its owner or a Player given Edits (handout_access); never
+    a record or picture Handout, which is what a Show showed."""
+    if handout.source:
+        return Refuse(
+            "Edit",
+            "A Handout a Show made of a record or picture is shown as it is: it isn't edited.",
+        )
     if not handout_access.may_edit(viewing.current(), handout):
         return Refuse(
             "Edit", "Only its owner, or a Player given Edits, changes a Handout."

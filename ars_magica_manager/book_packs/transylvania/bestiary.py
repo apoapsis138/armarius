@@ -1235,7 +1235,7 @@ def _elsewhere(transylvania: Transylvania) -> None:
             "virtues_flaws": [
                 "Magic Animal",
                 "Magical Friend",
-                ("Ferocity", {"audience": "against vampires"}),
+                ("Ferocity", {"detail": "against vampires"}),
                 "Long-Winded",
                 "Sharp Ears",
                 "Clumsy",
@@ -1340,7 +1340,7 @@ _SILEXA_VIRTUES: list[Any] = [
     ("Essential Virtue (Minor)", {"trait": "Wolf"}),
     "Improved Characteristics",
     "Improved Characteristics",
-    ("Ferocity", {"audience": "when hungry"}),
+    ("Ferocity", {"detail": "when hungry"}),
     "Long Winded",
     "Sharp Ears",
     "True Friend",

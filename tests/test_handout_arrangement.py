@@ -18,7 +18,6 @@ from ars_magica_manager import (
     handout_list,
     handouts,
     host_table,
-    sessions,
     shows,
     viewing,
 )
@@ -30,7 +29,7 @@ from ars_magica_manager.remote import handing
 HOST = viewing.HOST
 
 
-def _two() -> tuple[Saga, list[handout_list.Kept]]:
+def _two() -> tuple[Saga, list[player_handouts.Live]]:
     """Ana's two Handouts: Old Hilda's record, then the Rhine map."""
     saga, session, book = _begun()
     _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
@@ -40,7 +39,7 @@ def _two() -> tuple[Saga, list[handout_list.Kept]]:
         session,
         chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png")),
     )
-    return saga, handout_list.of_player(saga, "ana")
+    return saga, [player_handouts.Live(h) for h in handout_list.given_to(saga, "ana")]
 
 
 def test_a_player_renames_pins_and_files_a_handout_and_it_is_kept() -> None:
@@ -87,14 +86,14 @@ def test_the_list_reads_as_arranged_pinned_first_with_the_players_titles() -> No
 
 def test_pinned_handouts_come_first_within_their_folder() -> None:
     saga, found = _two()
-    rhine, hilda = found  # newest first: the Rhine, then Hilda
-    handout_arrangement.arrange(saga, "ana", Arrange(hilda.key, pinned=True), by="ana")
+    hilda, rhine = found  # in the saga's order
+    handout_arrangement.arrange(saga, "ana", Arrange(rhine.key, pinned=True), by="ana")
 
     shown = handout_arrangement.arranged(
         found, handout_arrangement.load(saga.id, "ana")
     )
 
-    assert [s.kept for s in shown] == [hilda, rhine]
+    assert [s.kept for s in shown] == [rhine, hilda]
 
 
 def test_an_empty_title_or_folder_puts_back_the_shown_one() -> None:
@@ -228,7 +227,7 @@ def test_the_players_list_offers_live_handouts_with_nothing_shown_yet(
     ]
 
 
-def test_the_players_list_filters_by_folder_session_kind_and_story_and_searches_text(
+def test_the_players_list_filters_by_folder_kind_and_story(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     saga, found = _two()
@@ -241,57 +240,17 @@ def test_the_players_list_filters_by_folder_session_kind_and_story_and_searches_
     listed = _mine(saga, monkeypatch)
 
     assert listed.filters == player_handouts.FILTERS
-    write, search, rhine, hilda = listed.choices()
-    assert (write.value, search.value) == (
-        player_handouts.WRITE,
-        player_handouts.SEARCH,
-    )
+    write, rhine, hilda = listed.choices()
+    assert write.value == player_handouts.WRITE
     assert rhine.label.startswith("The Rhine") and hilda.label.startswith("Hilda")
     facets = dict(hilda.facets)
     assert facets["Folder"] == "People"
     assert facets["Kind"] == "Record"
-    assert facets["Session"] == f"1. {sessions.title(saga.sessions[0])}"
+    assert facets["Story"] == "(no story)"
     assert dict(rhine.facets)["Kind"] == "Picture"
     assert dict(rhine.facets)["Folder"] == ""  # unfiled: no heading
     assert commands.heading(listed, hilda) == "People"
     assert commands.heading(listed, rhine) == ""
-    assert "Old Hilda" not in hilda.search  # words are searched on the host
-
-
-def test_searching_the_words_lists_the_handouts_whose_copies_hold_them(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    saga, _found = _two()
-    listed = _mine(saga, monkeypatch)
-
-    asked = listed.apply(player_handouts.SEARCH)
-    assert isinstance(asked, commands.Form)
-    found = asked.apply({"words": "old hilda"})
-
-    assert isinstance(found, commands.Choose)
-    assert [c.label.split(" (")[0] for c in found.choices()] == ["Hilda"]
-
-
-def test_the_host_searches_each_copy_once_and_a_list_reads_no_copy(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    saga, _found = _two()
-    read: list[str] = []
-    real = shows.read_copy
-
-    def counted(saga_id: str, show_id: str) -> dict[str, object]:
-        read.append(show_id)
-        return real(saga_id, show_id)
-
-    monkeypatch.setattr(shows, "read_copy", counted)
-    handout_list.of_player(saga, "ana")
-    assert read == []  # the list carries titles alone
-    first = handout_list.matching(saga, "ana", "hilda")
-    again = handout_list.matching(saga, "ana", "rhine")
-
-    assert len(read) == 2  # each copy read once, then kept
-    assert first == {"characters:hilda"}
-    assert again == set()  # a picture has no words; its title is searched locally
 
 
 def test_the_list_and_its_menu_read_the_arrangement_afresh_after_a_change(
@@ -319,6 +278,7 @@ def test_choosing_a_handout_offers_open_rename_pin_and_move(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     saga, _found = _two()
+    _as_ana(saga, monkeypatch)
     listed = _mine(saga, monkeypatch)
 
     what = listed.apply(_choice(listed, "The Rhine").value)
@@ -409,7 +369,9 @@ def _as_ana(
 
 
 def _live(saga: Saga) -> None:
-    saga.handouts = [
+    """Beside what was Shown: one given Ana, one of Ben's she Edits, the
+    storyguide's own, and Ana's."""
+    saga.handouts += [
         Handout("given", title="The abbot's letter", grants={"ana": "reads"}),
         Handout("edits", title="What we know", owner="ben", grants={"ana": "edits"}),
         Handout("hidden", title="The storyguide's notes"),
@@ -430,7 +392,7 @@ def test_write_a_handout_tops_the_players_list_and_makes_one_of_theirs(
     assert isinstance(form, commands.Form)
     form.apply({"title": "Leads", "text": "The mill.", "stationery": "page"})
 
-    [written] = saga.handouts
+    [written] = [h for h in saga.handouts if h.owner]
     assert (written.title, written.owner) == ("Leads", "ana")
     assert "Leads (yours)" in [c.label for c in listed.choices()]
 
@@ -570,7 +532,7 @@ def test_the_players_list_filters_by_about_and_owner(
     saga, _found = _two()
     _live(saga)
     aelfric = saga.characters[0]
-    saga.handouts[0].about = aelfric.id
+    handouts.find(saga, "given").about = aelfric.id  # type: ignore[union-attr]
     _as_ana(saga, monkeypatch)
     listed = _mine(saga, monkeypatch)
 
@@ -583,28 +545,6 @@ def test_the_players_list_filters_by_about_and_owner(
     assert dict(_choice(listed, "What we know").facets)["Owner"] == ben.name
     shown = dict(_choice(listed, "Hilda").facets)
     assert shown["Owner"] == "Your storyguide"
-
-
-def test_a_shows_copy_of_a_written_handout_files_as_the_handout_itself() -> None:
-    """A copy of Ana's own Handout about Aelfric is About Aelfric and
-    hers, like the Handout; one whose Handout has gone reads as the
-    storyguide's, about no one."""
-    saga, _found = _two()
-    _live(saga)
-    aelfric = saga.characters[0]
-    handouts.find(saga, "own").about = aelfric.id  # type: ignore[union-attr]
-    copy = handout_list.Copy("s1", "Ana's diary", "2026-01-01T00:00:00", "x", 1)
-
-    def facets(handout_id: str) -> dict[str, str]:
-        kept = handout_list.Kept(
-            handout_list.written_key(handout_id), handout_list.WRITTEN, [copy]
-        )
-        return dict(player_handouts._facets(saga, "ana", kept, ""))  # pyright: ignore[reportPrivateUsage]
-
-    own = facets("own")
-    assert (own["About"], own["Owner"]) == (aelfric.name, "You")
-    gone = facets("no-such")
-    assert (gone["About"], gone["Owner"]) == ("(no one)", "Your storyguide")
 
 
 def test_a_live_handouts_steps_find_it_afresh(
@@ -664,24 +604,31 @@ def test_write_is_refused_on_saving_past_the_most(
     assert why == handout_access.TOO_MANY
 
 
-def test_search_their_words_finds_a_live_handout_with_nothing_shown(
+def test_the_lists_own_search_reads_its_words_and_the_secrets_shown_with_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    saga, _session, _book = _begun()
+    """The list's search reads each Handout's words, without their tags,
+    and the Secrets a Show gave the reader, and no one else's."""
+    saga, session, book = _begun()
     saga.handouts = [
-        Handout("own", title="Ana's diary", text="The mill burned.", owner="ana")
+        Handout(
+            "own", title="Ana's diary", text="[heading] The mill burned.", owner="ana"
+        )
     ]
+    hilda = saga.characters[2]
+    ticked = ((1, shows.secret_mark(hilda.secrets[1])),)
+    call = chronicle.ShowCall("Hilda", _hilda_ref(), to=("ben",), secrets=ticked)
+    _show(book, saga, session, call)
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",)))
     _as_ana(saga, monkeypatch)
     listed = _mine(saga, monkeypatch)
 
-    asked = listed.apply(player_handouts.SEARCH)
-    assert isinstance(asked, commands.Form)
-    found = asked.apply({"words": "mill"})
-
-    assert isinstance(found, commands.Choose)
-    [diary] = found.choices()
-    assert diary.label.startswith("Ana's diary")
-    assert isinstance(found.apply(diary.value), commands.Choose)  # its menu
+    diary = _choice(listed, "Ana's diary")
+    assert "mill burned" in diary.search and "heading" not in diary.search
+    assert "KEPT-SECRET" not in _choice(listed, "Hilda").search  # Ben's alone
+    ticked_ana = chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",), secrets=ticked)
+    _show(book, saga, session, ticked_ana)
+    assert "KEPT-SECRET" in _choice(listed, "Hilda").search
 
 
 def test_renaming_a_live_handout_puts_back_its_own_title(

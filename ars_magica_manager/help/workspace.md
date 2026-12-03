@@ -140,8 +140,8 @@ The rail of chapters is as wide as its longest label. A label too long even for 
   - A picker remembers its filters until the app closes: open Add a spell again and the Form you chose is still chosen, so a second Ignem spell needs no filtering. The search starts empty each time. Nothing of this is saved, and each player's seat remembers its own. A remembered choice only Show everything offers, such as a book out of play, comes back when Show everything is ticked, unless you have chosen another first or pressed Clear filters. Unticking it puts it back to Any and keeps it for next time.
   - A **Level** whose from is above its to lists nothing, and the count and the list both say "The lowest level is above the highest." instead.
   - A page list has the same bar over it: Saga Content's Spells, a magus's Known Spells, a laboratory's Lab Texts, the Armarium, the Custodia Mirabilium, a region's neighbours and the Handouts. Its filters, not its search, are kept on this computer and come back the next time the app opens, never in the saga.
-  - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list, a Show's copy or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
-  - A picture, a Show's copy or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
+  - Each window has the app's title bar, with the window's own title as a heading under it (a Handout's is drawn on its Stationery). Drag the bar to move the window, and use its close button. A form, a list or a Handout also has a maximise button, or double-click the bar, and its edges resize it. A picture, a question or a notice only closes.
+  - A picture or a Handout has **Close** at the bottom too. A large picture is drawn smaller to fit the screen, so its Close is always in reach.
   - Choosing a file or folder uses the system's own window.
   - A window is sized to what it holds, and grows when a choice shows more fields, as Lab Work's does. Past the height of the screen its fields scroll inside it, above its buttons, so a long form such as Export Pack's list of ticks can be read to its end.
   - **Save** keeps what you typed, and **Cancel** leaves things as they were. If you've changed anything, Cancel, the close button and Esc ask first, so a slip doesn't lose your work. A form that only works something out has Close in place of Cancel, and doesn't ask.
@@ -312,7 +312,7 @@ A familiar is bound on its magus or in their laboratory.
 - **Current date**: the season and year the saga is in, under its name. It's also shown under the chapters, beside Advance Season, on every page with chapters.
 - **Books in play**: the sourcebooks the troupe uses, and how many of the saga's own sources are in play. They're chosen on [Saga Content](help:section-books-in-play), which says what a book out of play switches off.
 - **Optional rules**: Simple dice only, Entered dice allowed, Dominion Magic Resistance, Harsher Infernal vis, Starting income by number of magi, Enforce creation rules strictly, Extended book Quality, Bruises, Dominion growth, Auras change and The storyguide confirms spell effects. Each one's effect is described on its card in the saga's settings.
-  - **The storyguide confirms spell effects** is a house rule of the app's own, and the one optional rule on by default. While it is on, a spell's damage, wounds and Fatigue in a fight wait for the storyguide to confirm them. Turned off, they land at once. See [Spell effects](help:spell-effects).
+  - **The storyguide confirms spell effects** is a house rule of the app's own, and the one optional rule on by default. While it is on, a spell's damage, wounds and Fatigue, in a fight or from [Cast a Spell](help:cast-spell), wait for the storyguide to confirm them. Turned off, they land at once, except a spell cast at a Remote seat, whose effects always wait. See [Spell effects](help:spell-effects).
   - Four are offered only while their book is in play. They're Harsher Infernal vis from Realms of Power: The Infernal, Extended book Quality from Covenants' Library chapter, Dominion growth from Realms of Power: The Divine, and Auras change from Realms of Power: Magic.
   - Simple dice only and Dominion Magic Resistance are house rules the Definitive Edition offers as examples, not rules of the game (Chapter 16: Sagas, Rules Questions, p. 524).
   - With Entered dice allowed on, a fight's Next Blow and Next Round let you roll its dice at the table and enter them. See [Fights](help:fights).
@@ -1233,7 +1233,7 @@ Anyone at a Session under way can put words in its [Chronicle](help:chronicle): 
 
 Messages and Whispers stay in the Chronicle's file beside the saga: they're never written into the saga, so an Export or a Content pack can't carry them. The host's computer keeps every one, as it keeps every roll.
 
-Type in the [Chronicle line](help:chronicle-commands) at the foot of the [Chronicle pane](help:chronicle-pane) and press Enter: plain words are a Message to the Table, and `/w Ben: words` is a Whisper to Ben. **Link a record…**, on the line's **▾** menu, writes a record's name into the line and links it. Or choose the Session under way in Sessions and click **Message** for the composer, with **To**, **Message** and **Link records** to fill in.
+Type in the [Chronicle line](help:chronicle-commands) at the foot of the [Chronicle pane](help:chronicle-pane) and press Enter: plain words are a Message to the Table, and `/w Ben: words` is a Whisper to Ben. **Link a record…**, on the die's **▾** menu, writes a record's name into the line and links it. Or choose the Session under way in Sessions and click **Message** for the composer, with **To**, **Message** and **Link records** to fill in.
 
 **See also:** [The Chronicle](help:chronicle), [The Chronicle line and its commands](help:chronicle-commands)
 
@@ -1245,19 +1245,23 @@ Preview: turn on Virtual Tabletop in Settings.
 While a Session is under way, its storyguide can **Show** the players something to look at: a character's, covenant's, laboratory's or familiar's record, a [written Handout](help:handouts-written), or a picture already in the saga, such as a map or a portrait. Show it to the Table, which everyone at the Session sees, or to the Players you choose. Only the Session's storyguide shows, from the host's computer or a Remote seat.
 
 - **What, title, story, to whom.** Choose what to show; its name becomes the title, which you can change. Choose the open story it belongs to, if any (any of the Region's stories not yet told). Under **To**, no one chosen means the Table; while a [Scene plays](help:scenes-play), it starts on the players of the characters present.
-- **A copy, as the players read it now.** A record is copied once, at the moment you Show it, as the players may read it: no Secret you haven't revealed, no private notes, and "(unknown)" for any record they don't know of. A picture is copied as it is. A written Handout is copied with its Stationery, its text and its pictures as they stand. The copy never changes, even if the record or Handout does later: fixing a typo afterwards changes nothing the players already hold.
-- **A written Handout's copy** is read only through its six tags: anything else in its text is shown as words, never followed or run, and its pictures come only from the host, only to those it was shown to.
-- **Secrets to show.** For a record whose Secrets are yours to tell (among several storyguides, one you run), **Secrets to show** lists those not yet revealed, each with a tick: the ones you tick go into the copy too, as if revealed. That is all they do: in the saga they stay unrevealed. If a ticked Secret is changed or moved before you Show, you're asked to tick it again, so the players never get one you didn't choose.
-- **Also reveal** makes the Show a reveal too, as [Reveal](help:section-secrets) does: the players come to know of the record, and the ticked Secrets are revealed this season, each with its dated line in the troupe covenants' Diary. The copy is made as they will know it. Unticked, nothing changes for the troupe but the copy.
-- **Each one shown gets a Show** in the [Chronicle](help:chronicle), with its title, to open and read the copy. It never opens by itself.
-- A Show to you pulses the collapsed [Chronicle pane](help:chronicle-pane); a Show to the Table only adds to its count. **Open the live record** sits beside **Open** on its card when you may read the record as it is now; a written Handout has none.
-- **At a Remote seat,** the copy and its picture are fetched from the host only while your seat holds the Show: a Show that isn't yours never reaches your computer.
-- **Withdraw** takes a Show back, after asking: a line in the Chronicle, seen by whoever saw the Show, says so, and its card reads Withdrawn. No player can open its copy again, from the host or a Remote seat; the Session's storyguide still can, to look back at it. Only the Session's storyguide withdraws, while it is under way.
-- A withdrawn Show's copy or picture that a player has open on the desktop closes.
+- **A live Handout, read as it stands.** A Show gives those shown **Reads** on a [Handout](help:handouts), so it joins their Handouts list and they read it as it is now, whenever it changes: fixing a typo afterwards reaches them too.
+  - **A written Handout** of your own is that Handout: the Show Shares it with them, as Reads. A Player's Handout, or one a Show made, isn't offered.
+  - **A record or a picture** gets a Handout of its own, owned by the storyguide and named by the title you give. Show the same one again and it keeps that Handout and its first title. A record's Handout is its record as each reader may read it, with no Secret you haven't revealed and no private notes, even when the troupe doesn't know of the record, and "(unknown)" for any other record they don't know of. Delete the record and its Handout says it's gone.
+- **A written Handout** is read only through its six tags: anything else in its text is shown as words, never followed or run, and its pictures come only from the host, only to those who read it.
+- **Secrets to show.** For a record whose Secrets are yours to tell (among several storyguides, one you run), **Secrets to show** lists those not yet revealed, each with a tick: the ones you tick are kept with that Show and shown beneath the record to those it was shown to, as if revealed. That is all they do: in the saga they stay unrevealed. If a ticked Secret is changed or moved before you Show, you're asked to tick it again, so the players never get one you didn't choose.
+- **Also reveal** makes the Show a reveal too, as [Reveal](help:section-secrets) does: the players come to know of the record, and the ticked Secrets are revealed this season, each with its dated line in the troupe covenants' Diary. Unticked, nothing changes for the troupe but their Reads.
+- **Each one shown gets a Show** in the [Chronicle](help:chronicle), with its title, to open and read the Handout. It never opens by itself.
+- A Show to you pulses the collapsed [Chronicle pane](help:chronicle-pane); a Show to the Table only adds to its count. **Open the live record** sits beside **Open** on its card when you may read the record yourself; a written Handout or a picture has none.
+- **At a Remote seat,** the Handout, the record it shows and its picture reach your computer only while you read it: a Show that isn't yours never does.
+- **Withdraw** takes a Show back, after asking: the Reads it gave are taken back (Reads another Show still out gave stay, as do Reads or Edits its owner has Shared since), a line in the Chronicle, seen by whoever saw the Show, says so, and its card reads Withdrawn. The saga is saved first. Only the Session's storyguide withdraws, while it is under way, and the storyguide still reads the Handout.
+- A withdrawn Show's Handout that a player has open on the desktop closes.
+- **Hide from the Players** on a record you have shown names the players who hold its Handout and offers **Withdraw their Handouts too**, ticked. Ticked, the Reads of those it names go, whichever Show or Share gave them, and Edits stay. The Shows stay in the Chronicle as they were, and you still see the Secrets each gave.
+- **A Show from before** Shows made live Handouts keeps its title in the Chronicle, but its copy isn't opened any more.
 
-The copies are kept on the host's computer, in a folder beside the saga, never written into the saga, so an Export or a Content pack can't carry them.
+The Handouts and their Reads are kept in the saga. An Export or a Content pack carries the storyguide's written Handouts, without their Reads or Shows, and not those a Show made of a record or picture.
 
-To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its copy, in a window of its own with **Close** at its foot, as a picture opens; a written Handout's is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
+To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its Handout, in a window of its own with **Close** at its foot, as a picture opens; a written Handout is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
 
 **See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts)
 
@@ -1266,24 +1270,25 @@ To Show, choose **Show to the Table** in a record's Manage chapter, choose a wri
 
 Preview: turn on Virtual Tabletop in Settings.
 
-Every [Show](help:chronicle-shows) leaves a **Handout** with each Player shown: chosen Players, or, for a Show to the Table, every Player at that Session. A player's Handouts gather what was shown to them in every Session, newest first, so a letter or a map from last month is still at hand.
+Every [Show](help:chronicle-shows) gives each Player shown **Reads** on a **Handout**: chosen Players, or, for a Show to the Table, every Player at that Session. A player's Handouts gather what was shown to them in every Session, so a letter or a map from last month is still at hand, read as it stands now.
 
-**Yours and Shared with you.** A player's own list starts with **Write a Handout...**, which opens the same form as the storyguide's [Writing a Handout](help:handouts-written); the Handout is yours. (A Player who sits as a storyguide writes from Saga Content's Handouts instead.) A Player keeps at most 100, and at a Remote seat a picture comes from those the saga already has, not a new file. Then come the written Handouts you own, marked "yours", and those [Shared](help:handouts-sharing) with you. Choose one to **Open** it on its Stationery as it stands now, not as a copy; to **Edit** it if it is yours or you were given Edits; or, for your own, to **Share** or **Delete** it. Your storyguide reads every Handout, yours too.
+**Yours and Shared with you.** A player's own list starts with **Write a Handout...**, which opens the same form as the storyguide's [Writing a Handout](help:handouts-written); the Handout is yours. (A Player who sits as a storyguide writes from Saga Content's Handouts instead.) A Player keeps at most 100, and at a Remote seat a picture comes from those the saga already has, not a new file. Then come the written Handouts you own, marked "yours", those [Shared](help:handouts-sharing) with you, and the records and pictures shown to you, marked "Shown to you". Choose one to **Open** it as it stands now; to **Edit** it if it is a written one that is yours or you were given Edits on; or, for your own, to **Share** or **Delete** it. Your storyguide reads every Handout, yours too.
 
-- **Shown again,** the same record, picture or written Handout keeps one Handout, with a dated copy for each time; choose which to open. Each copy is the record or Handout as it stood when shown.
+- **Shown again,** the same record, picture or written Handout is still one Handout.
 - **A written Handout** opens on its Stationery, in the same window as its [Preview](help:handouts-written): its initial illuminated, its flourishes drawn and each picture in its place. A picture that couldn't be fetched is a box in its place.
-- **Withdrawn,** a Show leaves every list.
-- **Only your own.** A player reads their own Handouts and no one else's; the storyguide may read any Player's.
-- **At a Remote seat,** the list and each copy come from the host, which keeps every Session's Chronicle.
+- **A record** opens as you may read it now, with any Secrets shown to you beneath it.
+- **Withdrawn,** a Show's Handout leaves your list, unless another Show or a Share gave it to you too.
+- **Only theirs.** A player reads their own Handouts and those Shared or Shown to them, no one else's; the storyguide may read any Player's.
+- **At a Remote seat,** the list and each Handout come from the host.
 
-**Arrange them your way.** Choose a Handout in your own list to **Open** it, **Rename** it (your title, which only you see; blank puts back the one it was shown under), **Pin** it (pinned ones come first) or **Move to folder** (folders are one level deep, and a folder no Handout is in goes away). Handouts in no folder come first, then each folder in turn. Filter the list by folder, Session, kind (record, picture or written), Story, About (the character a Handout is about) or Owner (you, your storyguide, or the Player who Shared it), and type in its search to find a Handout by title, or a live Handout by its words; **Search their words**, at the top of the list, finds the Handouts whose copies or text hold the words you give (the host looks through the copies, at a Remote seat too). A folder can't be called "(no folder)". A written Handout keeps the same title, pin and folder whether you open it live or from a Show's copy. Your arrangement is yours alone: no other player, nor the storyguide, sees it, and a storyguide reading your Handouts sees them as shown.
+**Arrange them your way.** Choose a Handout in your own list to **Open** it, **Rename** it (your title, which only you see; blank puts back its own), **Pin** it (pinned ones come first) or **Move to folder** (folders are one level deep, and a folder no Handout is in goes away). Handouts in no folder come first, then each folder in turn. Filter the list by folder, kind (record, picture or written), Story, About (the character a Handout is about) or Owner (you, your storyguide, or the Player who Shared it), and type in its search to find a Handout by its title, its words or the Secrets shown to you with it. A folder can't be called "(no folder)". Your arrangement is yours alone: no other player, nor the storyguide, sees it, and a storyguide reading your Handouts sees them under their own titles.
 
 A player opens theirs with **Open Handouts**, at the top of the Diary chapter of any character they play. Opening another Player's Handouts from Saga Management's Players isn't offered yet.
 
 **Print one.** Any Handout you open, from this list or from a Show card in the Chronicle, has **Save as PDF...** beside Close. Choose the paper (US Letter or A4, kept for next time), then where to save it, and print the PDF or keep it.
 
 - **A written Handout** prints on its Stationery: vellum in its ruled frame, a sealed letter with its creases, or a proclamation in its gilt frame, its title set as the Stationery sets it, its initial illuminated and its pictures in place. A long one runs on to more pages, a paragraph moving to the next page whole unless it is longer than a page, and a sealed one carries its seal on its last page.
-- **A record's copy** prints on the printed sheet's page, as it was shown.
+- **A record** prints on the printed sheet's page, as you may read it now.
 - **A picture** prints under its title, as large as fits the page.
 
 **See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle)
@@ -1343,13 +1348,13 @@ A roll from the sheet has a line under what it's for saying how its modifier was
 
 **Spending Confidence:** click **Confidence** beside your roll's dice, or right-click them and choose **Spend Confidence**. It's there only on a roll you may spend Confidence on (see [The Chronicle](help:chronicle)). Say how many points; the spend shows as a card of its own with the new total.
 
-At the foot, one row holds Speaking as, the Chronicle line, Roll and **▾**, with a line above it saying who will read what you type:
+At the foot, the top row holds **As** (Speaking as) and the die; under it a line says who will read what you type, and under that the Chronicle line runs the whole width of the pane. **Tab** goes from Speaking as to the die to the line, and opening the pane puts you in the line.
 
-- **Speaking as**, on the left, chooses who your Messages are spoken as: a character you play tonight, a shared grog you're Steward of that no one plays tonight, or **Yourself (out of character)**. The Session's storyguide may speak as any character or Bestiary creature. It starts at the character whose sheet you have open, else at your last choice in this saga on this computer, and follows each character's sheet you open, when it's one you may speak as.
+- **Speaking as** (**Alt+A**) chooses who your Messages are spoken as: a character you play tonight, a shared grog you're Steward of that no one plays tonight, or **Yourself (out of character)**. The Session's storyguide may speak as any character or Bestiary creature. It starts at the character whose sheet you have open, else at your last choice in this saga on this computer, and follows each character's sheet you open, when it's one you may speak as.
 - **The Chronicle line** sends a [Message or a Whisper](help:chronicle-messages), spoken as your choice in Speaking as, when you press Enter, and takes [Chronicle commands](help:chronicle-commands). A Message is a card of the character it was spoken as, in small capitals (none out of character), who it's from, in small italic, and its words; a record it names that you may open is a link.
-- **Roll**, the ten-sided die beside the line, makes a [Free roll](help:free-roll).
-- **▾** holds **Free roll** and **Link a record…**; for the Session's storyguide on the host's computer, **Roll Request…** (a [Roll request](help:roll-requests)) too. Show and Set Scene are in **Now playing**, at the top of the pane.
-- A [Show](help:chronicle-shows) is a card of its title and to whom, with **Open** for the copy as it was shown and, when you may read the record now, **Open the live record**.
+- **Roll**, the ten-sided die beside Speaking as, makes a [Free roll](help:free-roll). With no character of yours at the Session, it's drawn faint, and clicking it says why under the line.
+- **▾**, beside the die, holds **Link a record…**; for the Session's storyguide on the host's computer, **Roll Request…** (a [Roll request](help:roll-requests)) too. Show and Set Scene are in **Now playing**, at the top of the pane.
+- A [Show](help:chronicle-shows) is a card of its title and to whom, with **Open** for its Handout as it stands now and, when you may read the record yourself, **Open the live record**.
 - A Scene's banner, when the storyguide [sets a Scene](help:scenes), is a card of its title in capitals, where it is, its aura when the table is told it, and **See the map** for its map, which opens in a window of its own, with **Close**. See [Setting and ending a Scene](help:scenes-play).
 - A [fight](help:fights) played in the Session posts as lines: **Fight begun** with the order of blows, each blow (who struck whom, its totals when they are yours, and its dice), and **Fight ended**. A creature you don't know of is "a creature". A Blind blow shows only to the storyguide, marked (Blind). When a turn is yours, a line says whose it is ("Aelfric to act."), with **Act** while it's still to be taken: it opens the action card (see [The action card](help:fights)). The storyguide sees every turn's line and may act on any.
 - **›** collapses the pane to a thin gilt strip on the right edge, its name running up it and the count of entries come since in a small seal at its head. Click the strip to open it again. **Chronicle** in the top bar opens or collapses it too.
@@ -1373,7 +1378,7 @@ The **Chronicle line**, at the foot of the [Chronicle pane](help:chronicle-pane)
 - **Up**, on an empty line, brings back the last line you sent, to send again or change. **Esc** clears the line.
 - **Above the line** it says who will read what you type: "To: The Table: everyone at the Session", or "To: A Whisper to Ben, which the storyguide also sees".
 - **Typing `/`** lists the commands, each with a line on what it does; the list narrows as you type a command's name, without minding capitals. **Tab** writes out the command's name once only one fits (`/a` becomes `/as `).
-- **Link a record…**, on **▾**, writes a record's name in at the cursor and links it; the link goes only if its name is still in the line when you send it.
+- **Link a record…**, on the die's **▾**, writes a record's name in at the cursor and links it; the link goes only if its name is still in the line when you send it.
 - **A mistyped command** sends nothing: what was wrong shows under the line, in the error colour, and the line stays for you to mend.
 
 The commands:
@@ -1412,7 +1417,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 
 Preview: turn on Virtual Tabletop in Settings.
 
-The storyguide's call for chosen characters to roll, answered with one click each. Choose **Roll Request…** on the **▾** menu at the foot of the [Chronicle pane](help:chronicle-pane):
+The storyguide's call for chosen characters to roll, answered with one click each. Choose **Roll Request…** on the die's **▾** menu at the foot of the [Chronicle pane](help:chronicle-pane):
 
 - **The characters**: each character cast tonight, and each shared grog whose Steward is coming, with a tick. All are ticked to start with, or, while a [Scene plays](help:scenes-play), those present in it. Anyone listed can still be ticked.
 - **Characteristic** and **Ability**: what to roll. The host adds each character's own scores, Specialty and penalties, as for a [roll from the sheet](help:sheet-roll). A character with no score in the Ability rolls at 0 with three more botch dice.
@@ -1549,8 +1554,8 @@ The filter bar over the list searches the Handouts' titles, Stationery and who f
 
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way.
 
-With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players a copy as the Handout stands then.
-**Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
+With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players Reads on the Handout, so they read it as it stands, whenever it changes.
+**Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's Handout opens in; a record or picture Handout a Show made opens as its Show opens it, and isn't edited; a picture this computer hasn't got is drawn as a box naming it.
 
 **Share** sets who reads the chosen Handout: see [Sharing a Handout](help:handouts-sharing). It's offered on a Handout you own.
 
@@ -1572,7 +1577,7 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
   - `[picture 1]`, alone on its line: its first picture, placed there
 
   Anything else in square brackets is shown as you typed it.
-- the records it **Links**, up to 20: any character, covenant, laboratory, familiar, Tribunal, neighbour or creature you may open. Linking one writes its name on a new line of the text if it isn't there, and its name must stay there. Wherever the text names it (past an illuminated initial's letter), Preview from the Handouts list draws a link for a reader who may open that record; anyone else reads the name as plain words. A copy Shown to the table carries the words alone. If a linked record is renamed, the Handout keeps the link; it draws again once the text uses the new name.
+- the records it **Links**, up to 20: any character, covenant, laboratory, familiar, Tribunal, neighbour or creature you may open. Linking one writes its name on a new line of the text if it isn't there, and its name must stay there. Wherever the text names it (past an illuminated initial's letter), Preview from the Handouts list draws a link for a reader who may open that record; anyone else reads the name as plain words. Opened from a Show's card, it reads the words alone. If a linked record is renamed, the Handout keeps the link; it draws again once the text uses the new name.
 - its **Pictures**, up to four: a map or portrait already in the saga, or **A new picture file…**, copied into the save folder's handouts folder
 - who it was **Found by**, **Where** (a Place), and the open **Story** it belongs to
 - the character it is **About**, if any
@@ -1592,7 +1597,7 @@ Each tag is drawn as it says: the initial illuminated in gold, a flourish as a l
 
 The form's Preview draws linked names as plain words. Preview from the Handouts list draws each one you may open as a link: click it to close the Handout and open that record's page.
 
-On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show freezes a copy: what you change afterwards reaches only the next Show.
+On the night, [Show](help:chronicle-shows) it from the Handouts list. A Show gives its players Reads: what you change afterwards reaches them too.
 
 **See also:** [Handouts](help:section-handouts), [Show](help:chronicle-shows), [A player's Handouts](help:handouts)
 
@@ -1728,6 +1733,7 @@ The app remembers it for each saga on this computer. A player at a Remote seat a
 
 - **Known to the players.** Every record of the world beyond the troupe is either known to the players or not. That's a neighbour or place, a creature, a covenant the troupe doesn't play, or a character no player plays. One they don't know of is left out of every list, Find, the Atlas and Looking Ahead. A page that names it shows neither its name nor a link, and a line that names nothing else is left out. The troupe's own characters, covenants and laboratories are always known.
 - **Reveal to the Players** tells them of a record, and a dated line saying so goes in each troupe covenant's Diary. **Hide from the Players** takes it back, and takes that line out. It can also [hide many records](help:mark-unknown) at once.
+  When players hold the record as a Handout because you [showed](help:chronicle-shows) it, Hide names them, with **Withdraw their Handouts too**, ticked. Ticked, they no longer read it; unticked, they read it as they did.
   Both are in the record's Manage chapter.
 - **The seal** under a record's bookmark ribbon shows which it is. It's an eye in a ring, struck through and inked red while the record is hidden from the players, and plain once it's known. Hover over it to read Hidden or Known, and click it to reveal or hide the record. The troupe's own records have none, and Player view shows none.
 - **The storyguide's alone:** each record's [Secrets](help:tab-secrets), a place's or lord's [Roll Tables](help:tab-nb-tables), Needs You, Saga Management, Saga Settings, the saga page's Chronicle chapter, the Armarium, the Custodia Mirabilium and the Players list of Saga Content. The books in play, catalogs, House Rules and spells stay on show.

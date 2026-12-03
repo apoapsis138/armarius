@@ -1,7 +1,9 @@
 """The desktop's Show for a written Handout: a Show button on the Handouts
 (the saga page's Chronicle chapter), beside Edit, opens Show on the chosen
-Handout; its copy opens on its Stationery in the window its Preview
-draws (gui/handout_copy.py), laid out only through the tag parser."""
+Handout; the Show's card opens it on its Stationery in the window its
+Preview draws (gui/handout_copy.py), laid out only through the tag
+parser. Hide from the Players on a record shown offers to withdraw the
+Handouts made of it."""
 
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QLabel,
     QPushButton,
     QTableView,
@@ -30,15 +33,16 @@ from ars_magica_manager import (
     chronicle,
     commands,
     paths,
-    show_copy,
+    references,
     shows,
     viewing,
     virtual_tabletop,
 )
+from ars_magica_manager.forms import reveal
 from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.gui import handout_copy, pictures
 from ars_magica_manager.gui.chronicle_pane import ChroniclePane
-from ars_magica_manager.gui.forms import reply, step_dialog
+from ars_magica_manager.gui.forms import FieldsDialog, answer, reply, step_dialog
 from ars_magica_manager.gui.handout_page import HandoutWindow
 from ars_magica_manager.gui.handouts_section import handouts_section
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -106,8 +110,9 @@ def test_the_show_button_shows_the_chosen_handout() -> None:
     book.refresh()
     entry = book.entries[-1]
     assert (entry.kind, entry.body["handout"]) == (chronicle.SHOW, "letter")
-    copy = shows.opened(saga.id, entry)
-    assert copy.pictures == (PICTURE,)
+    assert saga.handouts[0].grants == {"ana": "reads", "ben": "reads"}
+    opened = show_forms.opened(saga, entry, "ana", show_forms.picture_reader())
+    assert isinstance(opened, shows.Shown) and opened.pictures == (PICTURE,)
 
 
 @pytest.mark.usefixtures("app")
@@ -202,7 +207,7 @@ def test_the_chronicle_card_opens_a_written_copy_on_its_stationery() -> None:
         session,
         chronicle.ShowCall("A letter", handout="letter"),
         by=viewing.HOST,
-        copier=show_copy.player_copy,
+        save=lambda _s: None,
     )
 
     found = pane.card_list()[-1].findChild(QToolButton, "open-show")
@@ -213,6 +218,46 @@ def test_the_chronicle_card_opens_a_written_copy_on_its_stationery() -> None:
 
     window = pane.shown_copy
     assert isinstance(window, HandoutWindow)
-    assert window.handout.laid.title == "A letter"
+    assert window.handout.laid.title == "The Count's Letter"
     assert_framed(window)
     window.close()
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("ticked", [True, False])
+def test_hide_from_the_players_withdraws_their_handouts_as_ticked(
+    ticked: bool,
+) -> None:
+    saga, session, book = _begun()
+    shows.show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall(
+            "Hilda", references.Ref("characters", "hilda", "Old Hilda"), to=("ana",)
+        ),
+        by=viewing.HOST,
+        save=lambda _s: None,
+    )
+    hilda = saga.character("hilda")
+    step = reveal.conceal(saga, hilda)
+    assert isinstance(step, commands.Form)
+    dialog = step_dialog(step, SCRIPTORUM, None)
+    assert isinstance(dialog, FieldsDialog)
+    tick = dialog.inputs[reveal.WITHDRAW]
+    assert isinstance(tick, QCheckBox) and tick.isChecked()
+    assert "Ana" in " ".join(label.text() for label in dialog.findChildren(QLabel))
+
+    tick.setChecked(ticked)
+    [hide] = [
+        b
+        for b in dialog.findChildren(QPushButton)
+        if b.text().replace("&", "") == "Hide"
+    ]
+    hide.click()
+    answer(step, dialog)
+
+    assert hilda is not None and not hilda.known
+    handout = shows.made_of(saga, hilda)
+    assert handout is not None
+    assert handout.grants == ({} if ticked else {"ana": "reads"})

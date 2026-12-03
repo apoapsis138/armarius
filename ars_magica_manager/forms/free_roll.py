@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .. import chronicle, fight_posts, table_rules
+from .. import cast_posts, chronicle, fight_posts, table_rules
 from ..commands import Form, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
@@ -79,7 +79,9 @@ def strike_form(
             )
         except ValueError as problem:
             return notes(str(problem))
-        # A spell's blow takes back what its effects did.
+        # A spell's blow, or a spell cast at the table, takes back what its
+        # effects did.
+        cast_posts.undo_struck(saga, book, number)
         return notes(*(escape(n) for n in fight_posts.undo_struck(saga, book, number)))
 
     return Form(
@@ -152,6 +154,10 @@ def confidence_form(
         save_label="Spend",
         help_id=FREE_ROLL_HELP,
     )
+
+
+#: Why someone may not roll (may_roll is False).
+NO_ROLL = "You have no character at this Session to roll for."
 
 
 def may_roll(saga: Saga, session: Session, who: str) -> bool:

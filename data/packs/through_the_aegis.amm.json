@@ -71,6 +71,9 @@
               "year_founded": 927,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Winter",
@@ -2497,6 +2500,9 @@
               "year_founded": null,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "",
@@ -4794,7 +4800,7 @@
                 {
                   "vf_id": "vf_flawed_parma_magica",
                   "params": {
-                    "detail": "Corpus"
+                    "form": "Corpus"
                   },
                   "id": "",
                   "temporary": false,
@@ -4815,6 +4821,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -4971,7 +4978,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_aquam",
@@ -4989,7 +4997,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_master_the_airy_spirit_of_auram",
@@ -5007,7 +5016,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_auram",
@@ -5025,7 +5035,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_master_the_airy_spirit_of_ignem",
@@ -5043,7 +5054,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_ignem",
@@ -5061,7 +5073,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_reveal_the_lingering_spirit",
@@ -5079,7 +5092,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_master_the_airy_spirit_of_terram",
@@ -5097,7 +5111,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_terram",
@@ -5115,7 +5130,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -5634,7 +5650,7 @@
                 {
                   "vf_id": "vf_strong_faerie_blood",
                   "params": {
-                    "detail": "goblin"
+                    "blood": "goblin"
                   },
                   "id": "",
                   "temporary": false,
@@ -5660,7 +5676,7 @@
                 {
                   "vf_id": "vf_nature_lore",
                   "params": {
-                    "detail": "Underworld"
+                    "nature": "Underworld"
                   },
                   "id": "",
                   "temporary": false,
@@ -5678,7 +5694,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Muto"
+                    "technique": "Muto"
                   },
                   "id": "",
                   "temporary": false,
@@ -5719,6 +5735,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -5926,7 +5943,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_sense_of_faerie_power",
@@ -5944,7 +5962,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -6441,7 +6460,7 @@
                 {
                   "vf_id": "vf_ability_block",
                   "params": {
-                    "detail": "Martial"
+                    "abilities": "Martial"
                   },
                   "id": "",
                   "temporary": false,
@@ -6454,6 +6473,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -6547,7 +6567,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -7068,6 +7089,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -7168,7 +7190,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -7710,6 +7733,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -8287,7 +8311,7 @@
                 {
                   "vf_id": "vf_deleterious_circumstances",
                   "params": {
-                    "detail": "when not casting from a circle"
+                    "circumstance": "when not casting from a circle"
                   },
                   "id": "",
                   "temporary": false,
@@ -8300,6 +8324,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -8876,6 +8901,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -9227,7 +9253,7 @@
                 {
                   "vf_id": "vf_faerie_blood",
                   "params": {
-                    "detail": "Sidhe"
+                    "blood": "Sidhe"
                   },
                   "id": "",
                   "temporary": false,
@@ -9290,6 +9316,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -9656,6 +9683,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -9887,6 +9915,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -10084,6 +10113,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -10281,6 +10311,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -10478,6 +10509,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -10684,6 +10716,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -10881,6 +10914,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -11078,6 +11112,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -11275,6 +11310,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -11472,6 +11508,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -11678,6 +11715,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -18580,6 +18618,9 @@
               "year_founded": 1209,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Spring",
@@ -21906,6 +21947,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -22108,7 +22150,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_sense_of_faerie_power",
@@ -22126,7 +22169,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_sense_of_infernal_power",
@@ -22144,7 +22188,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -22738,6 +22783,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -22930,7 +22976,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_wound_that_weeps",
@@ -22948,7 +22995,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_withering_eye",
@@ -22966,7 +23014,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -23487,7 +23536,7 @@
                 {
                   "vf_id": "vf_flawed_parma_magica",
                   "params": {
-                    "detail": "Ignem"
+                    "form": "Ignem"
                   },
                   "id": "",
                   "temporary": false,
@@ -23500,6 +23549,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -24017,7 +24067,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Muto"
+                    "technique": "Muto"
                   },
                   "id": "",
                   "temporary": false,
@@ -24054,6 +24104,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -24154,7 +24205,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -24657,7 +24709,7 @@
                 {
                   "vf_id": "vf_deleterious_circumstances",
                   "params": {
-                    "detail": "touching or wearing silver"
+                    "circumstance": "touching or wearing silver"
                   },
                   "id": "",
                   "temporary": false,
@@ -24670,6 +24722,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -24770,7 +24823,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -25267,6 +25321,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -25831,6 +25886,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -26222,7 +26278,7 @@
                 {
                   "vf_id": "vf_protection",
                   "params": {
-                    "detail": "Carles Magnus"
+                    "protector": "Carles Magnus"
                   },
                   "id": "",
                   "temporary": false,
@@ -26281,6 +26337,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -26727,6 +26784,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -27111,6 +27169,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -27507,6 +27566,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -27875,6 +27935,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -28254,6 +28315,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -28670,6 +28732,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -29096,6 +29159,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -31539,6 +31603,9 @@
               "year_founded": 1164,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Summer",
@@ -34790,7 +34857,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Perdo"
+                    "technique": "Perdo"
                   },
                   "id": "",
                   "temporary": false,
@@ -34808,7 +34875,7 @@
                 {
                   "vf_id": "vf_ability_block",
                   "params": {
-                    "detail": "Martial"
+                    "abilities": "Martial"
                   },
                   "id": "",
                   "temporary": false,
@@ -34847,6 +34914,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -35079,7 +35147,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_piercing_the_magical_veil",
@@ -35097,7 +35166,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -35841,6 +35911,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -35997,7 +36068,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -36696,6 +36768,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -36985,7 +37058,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -37523,7 +37597,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Perdo"
+                    "technique": "Perdo"
                   },
                   "id": "",
                   "temporary": false,
@@ -37560,6 +37634,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -38288,6 +38363,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -38441,7 +38517,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_shrouded_glen",
@@ -38459,7 +38536,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -39041,7 +39119,7 @@
                 {
                   "vf_id": "vf_cyclic_magic_positive",
                   "params": {
-                    "detail": "spring and summer"
+                    "cycle": "spring and summer"
                   },
                   "id": "",
                   "temporary": false,
@@ -39156,6 +39234,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -39305,7 +39384,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_circle_of_protection_against_demons",
@@ -39323,7 +39403,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -39878,6 +39959,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -40320,6 +40402,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -40682,6 +40765,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -40901,6 +40985,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -41113,6 +41198,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -51240,6 +51326,9 @@
               "year_founded": 865,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Spring",
@@ -55041,6 +55130,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -55354,7 +55444,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -55878,7 +55969,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Muto"
+                    "technique": "Muto"
                   },
                   "id": "",
                   "temporary": false,
@@ -55906,7 +55997,7 @@
                 {
                   "vf_id": "vf_deleterious_circumstances",
                   "params": {
-                    "detail": "when submerged"
+                    "circumstance": "when submerged"
                   },
                   "id": "",
                   "temporary": false,
@@ -55935,6 +56026,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -56583,7 +56675,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Creo"
+                    "technique": "Creo"
                   },
                   "id": "",
                   "temporary": false,
@@ -56652,6 +56744,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -56731,7 +56824,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_scent_of_active_magics",
@@ -56749,7 +56843,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -57316,7 +57411,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Intellego"
+                    "technique": "Intellego"
                   },
                   "id": "",
                   "temporary": false,
@@ -57347,6 +57442,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -57493,7 +57589,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -58040,7 +58137,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Intellego"
+                    "technique": "Intellego"
                   },
                   "id": "",
                   "temporary": false,
@@ -58093,6 +58190,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -58214,7 +58312,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_confusion_of_the_numbed_will",
@@ -58232,7 +58331,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_mentem",
@@ -58250,7 +58350,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -58478,6 +58579,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -58675,6 +58777,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -58872,6 +58975,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -59069,6 +59173,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -59266,6 +59371,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -59554,7 +59660,7 @@
                 {
                   "vf_id": "vf_strong_faerie_blood",
                   "params": {
-                    "detail": "goblin"
+                    "blood": "goblin"
                   },
                   "id": "",
                   "temporary": false,
@@ -59647,6 +59753,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -60004,9 +60111,7 @@
                 },
                 {
                   "vf_id": "vf_keen_vision",
-                  "params": {
-                    "detail": "printed as Keen Eyes"
-                  },
+                  "params": {},
                   "id": "",
                   "temporary": false,
                   "ends_year": null,
@@ -60042,6 +60147,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -60079,7 +60185,7 @@
                 "eyes": "",
                 "handedness": "right",
                 "physical_description": "",
-                "biography": "A nondescript grog in a faded green tunic bearing the covenant's symbol, fit, perceptive and disciplined; his left arm is often bandaged or in a sling, so he does most things one-handed.\n\nCombat: dodge Init +1, Defense +6; dagger Init +1, Attack +7, Defense +5, Damage +4; fist Init +1, Attack +5, Defense +4, Damage +4; short spear Init +2, Attack +8, Defense +6, Damage +6. Soak +3, in quilted armor. Encumbrance 1 (2).",
+                "biography": "A nondescript grog in a faded green tunic bearing the covenant's symbol, fit, perceptive and disciplined; his left arm is often bandaged or in a sling, so he does most things one-handed.\n\nCombat: dodge Init +1, Defense +6; dagger Init +1, Attack +7, Defense +5, Damage +4; fist Init +1, Attack +5, Defense +4, Damage +4; short spear Init +2, Attack +8, Defense +6, Damage +6. Soak +3, in quilted armor. Encumbrance 1 (2).\n\nThe block prints Keen Vision as Keen Eyes.",
                 "complexion": "",
                 "complexion_minor": ""
               },
@@ -64702,7 +64808,7 @@
                 {
                   "vf_id": "vf_greater_immunity",
                   "params": {
-                    "detail": "Perdo Vim"
+                    "hazard": "Perdo Vim"
                   },
                   "id": "",
                   "temporary": false,
@@ -64764,7 +64870,7 @@
                 {
                   "vf_id": "vf_ability_block",
                   "params": {
-                    "detail": "Logic"
+                    "abilities": "Logic"
                   },
                   "id": "",
                   "temporary": false,
@@ -64774,7 +64880,7 @@
                 {
                   "vf_id": "vf_ability_block",
                   "params": {
-                    "detail": "Martial"
+                    "abilities": "Martial"
                   },
                   "id": "",
                   "temporary": false,
@@ -65975,6 +66081,9 @@
               "year_founded": 990,
               "aegis_of_the_hearth": 40,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Autumn",
@@ -71261,6 +71370,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -71571,7 +71681,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_end_of_the_titans",
@@ -71589,7 +71700,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_faerie_bane",
@@ -71607,7 +71719,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_animal",
@@ -71625,7 +71738,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_aquam",
@@ -71643,7 +71757,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_auram",
@@ -71661,7 +71776,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_corpus",
@@ -71679,7 +71795,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_herbam",
@@ -71697,7 +71814,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_ignem",
@@ -71715,7 +71833,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_imaginem",
@@ -71733,7 +71852,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_mentem",
@@ -71751,7 +71871,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_terram",
@@ -71769,7 +71890,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_vim",
@@ -71787,7 +71909,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -72436,6 +72559,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -72627,7 +72751,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_piercing_the_magic_veil",
@@ -72645,7 +72770,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_spell_persists",
@@ -72663,7 +72789,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -73304,6 +73431,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -73488,7 +73616,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_bind_wound_size_1",
@@ -73506,7 +73635,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_preternatural_growth_and_shrinking_personal_size_1",
@@ -73524,7 +73654,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_gift_of_the_frog_s_legs_size_1",
@@ -73542,7 +73673,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_end_of_the_titans",
@@ -73560,7 +73692,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_faerie_bane",
@@ -73578,7 +73711,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -74164,6 +74298,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -74285,7 +74420,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -74941,6 +75077,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -75090,7 +75227,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_faerie_bane",
@@ -75108,7 +75246,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_personal_ward_against_demons",
@@ -75126,7 +75265,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_personal_ward_against_faeries",
@@ -75144,7 +75284,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_personal_ward_against_magic_creatures",
@@ -75162,7 +75303,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -75602,6 +75744,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -76030,6 +76173,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -76499,6 +76643,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -76961,6 +77106,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -77395,6 +77541,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -77854,6 +78001,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -78315,6 +78463,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -78632,6 +78781,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -78844,6 +78994,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -79056,6 +79207,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -79253,6 +79405,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -79450,6 +79603,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -79647,6 +79801,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -79844,6 +79999,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -80041,6 +80197,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -80238,6 +80395,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -80435,6 +80593,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -80632,6 +80791,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -80829,6 +80989,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -81026,6 +81187,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -81223,6 +81385,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -81422,6 +81585,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -81621,6 +81785,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -81818,6 +81983,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -82017,6 +82183,7 @@
               "tradition_effects": [],
               "powers": [],
               "constant_effects": [],
+              "conditions": [],
               "covers": [],
               "campaign_seasons": [],
               "bound_beings": [],
@@ -88974,7 +89141,7 @@
                 {
                   "vf_id": "vf_improved_attack",
                   "params": {
-                    "detail": "grapple"
+                    "weapon": "grapple"
                   },
                   "id": "",
                   "temporary": false,

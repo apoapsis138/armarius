@@ -109,7 +109,9 @@ def own_sheet(rules: str) -> str:
     it, so bare rules would reach the tooltip and beat the theme's
     QToolTip rule (a transparent tooltip draws black). The rules skip a
     widget that is itself a window, so a top-level widget styles itself
-    with its own selector instead."""
+    with its own selector instead. They still reach the list a drop-down
+    opens (its window's children), so a widget that holds a drop-down
+    takes no background or colour here."""
     return f"*:!window {{ {rules} }}"
 
 

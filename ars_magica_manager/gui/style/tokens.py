@@ -5,6 +5,10 @@ a raw point size, spacing or margin (tests/test_type_tokens.py keeps it so).
 EB Garamond sets everything but data: a table's figures (each column
 after its first) and typed field text are in the system's UI face
 (Segoe UI on Windows), where figures line up and read quickly.
+
+One named exception: the Chronicle line (#chronicle-line) is typed field
+text set in VALUE's Garamond, since what is typed there becomes a Message,
+and it reads as the Message will.
 """
 
 from __future__ import annotations

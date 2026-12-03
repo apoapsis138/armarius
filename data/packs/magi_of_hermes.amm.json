@@ -338,6 +338,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -1035,9 +1036,7 @@
           },
           {
             "vf_id": "vf_unaging",
-            "params": {
-              "detail": "granted by Zeno"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -1105,6 +1104,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -1256,7 +1256,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -1827,6 +1828,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -1990,7 +1992,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -2557,6 +2560,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -3214,9 +3218,7 @@
           },
           {
             "vf_id": "vf_true_friend",
-            "params": {
-              "detail": "from Familiar"
-            },
+            "params": {},
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -3284,6 +3286,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -3498,7 +3501,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -4092,6 +4096,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -4309,7 +4314,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_unseen_porter",
@@ -4327,7 +4333,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_unraveling_the_fabric_of_herbam",
@@ -4345,7 +4352,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -4993,6 +5001,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -5163,7 +5172,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -5799,6 +5809,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -6134,7 +6145,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -6747,6 +6759,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -6931,7 +6944,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_soothe_the_ferocious_boar",
@@ -6949,7 +6963,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_blunt_the_viper_s_fangs",
@@ -6967,7 +6982,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -7489,6 +7505,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -7678,7 +7695,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_object_of_increased_size",
@@ -7696,7 +7714,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -8321,6 +8340,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -8491,7 +8511,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_sense_the_weight_of_infernal_power",
@@ -8509,7 +8530,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_sense_the_weight_of_magical_power",
@@ -8527,7 +8549,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -9095,6 +9118,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -9244,7 +9268,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_gather_essence_of_the_beast",
@@ -9262,7 +9287,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -9997,6 +10023,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -10153,7 +10180,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -10827,6 +10855,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11076,7 +11105,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -11641,6 +11671,7 @@
         "tradition_effects": [],
         "powers": [],
         "constant_effects": [],
+        "conditions": [],
         "covers": [],
         "campaign_seasons": [],
         "bound_beings": [],
@@ -11796,7 +11827,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           },
           {
             "id": "spell_sense_of_infernal_power",
@@ -11814,7 +11846,8 @@
             "source": "MoH",
             "page": "",
             "experimental_effects": [],
-            "details_missing": false
+            "details_missing": false,
+            "effects": []
           }
         ],
         "inventory": [],
@@ -12371,6 +12404,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -12921,6 +12955,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -13544,6 +13579,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -14216,6 +14252,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -14902,6 +14939,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -15112,7 +15150,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_opening_the_tome_of_the_animal_s_mind",
@@ -15130,7 +15169,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_reach_animal",
@@ -15148,7 +15188,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -15692,6 +15733,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -15972,7 +16014,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_opening_the_tome_of_the_animal_s_mind",
@@ -15990,7 +16033,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_reach_animal",
@@ -16008,7 +16052,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -16601,6 +16646,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -17226,9 +17272,7 @@
             },
             {
               "vf_id": "vf_unaging",
-              "params": {
-                "detail": "granted by Zeno"
-              },
+              "params": {},
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -17296,6 +17340,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -17984,9 +18029,7 @@
             },
             {
               "vf_id": "vf_unaging",
-              "params": {
-                "detail": "granted by Zeno"
-              },
+              "params": {},
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -18054,6 +18097,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -18205,7 +18249,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -18784,9 +18829,7 @@
             },
             {
               "vf_id": "vf_unaging",
-              "params": {
-                "detail": "granted by Zeno"
-              },
+              "params": {},
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -18854,6 +18897,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -19124,7 +19168,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -19703,9 +19748,7 @@
             },
             {
               "vf_id": "vf_unaging",
-              "params": {
-                "detail": "granted by Zeno"
-              },
+              "params": {},
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -19773,6 +19816,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -20092,7 +20136,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_warding_the_unruly_child",
@@ -20110,7 +20155,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -20673,6 +20719,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -21340,6 +21387,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -21468,7 +21516,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -22065,6 +22114,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -22228,7 +22278,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -22836,6 +22887,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -23020,7 +23072,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -23593,6 +23646,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -24191,6 +24245,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -24824,6 +24879,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -25485,6 +25541,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -26167,6 +26224,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -26863,6 +26921,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -27559,6 +27618,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -28269,6 +28329,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -29011,6 +29072,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -29130,7 +29192,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -29694,6 +29757,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -29868,7 +29932,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -30414,9 +30479,7 @@
             },
             {
               "vf_id": "vf_true_friend",
-              "params": {
-                "detail": "from Familiar"
-              },
+              "params": {},
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -30484,6 +30547,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -30698,7 +30762,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -31263,9 +31328,7 @@
             },
             {
               "vf_id": "vf_true_friend",
-              "params": {
-                "detail": "from Familiar"
-              },
+              "params": {},
               "id": "",
               "temporary": false,
               "ends_year": null,
@@ -31333,6 +31396,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -31547,7 +31611,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -32132,6 +32197,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -32245,7 +32311,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unseen_porter",
@@ -32263,7 +32330,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unraveling_the_fabric_of_herbam",
@@ -32281,7 +32349,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -32822,6 +32891,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -33004,7 +33074,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unseen_porter",
@@ -33022,7 +33093,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unraveling_the_fabric_of_herbam",
@@ -33040,7 +33112,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -33598,6 +33671,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -33815,7 +33889,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unseen_porter",
@@ -33833,7 +33908,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unraveling_the_fabric_of_herbam",
@@ -33851,7 +33927,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -34427,6 +34504,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -34679,7 +34757,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unseen_porter",
@@ -34697,7 +34776,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_unraveling_the_fabric_of_herbam",
@@ -34715,7 +34795,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -35297,6 +35378,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -35970,6 +36052,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -36732,6 +36815,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -36902,7 +36986,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -37580,6 +37665,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -37799,7 +37885,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -38451,6 +38538,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -38773,7 +38861,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -39410,6 +39499,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -39745,7 +39835,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -40382,6 +40473,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -40717,7 +40809,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -41354,6 +41447,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -41728,7 +41822,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -42365,6 +42460,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -42778,7 +42874,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -43341,6 +43438,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -43420,7 +43518,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -44008,6 +44107,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -44143,7 +44243,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_soothe_the_ferocious_boar",
@@ -44161,7 +44262,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -44744,6 +44846,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -44928,7 +45031,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_soothe_the_ferocious_boar",
@@ -44946,7 +45050,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_blunt_the_viper_s_fangs",
@@ -44964,7 +45069,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -45547,6 +45653,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -45787,7 +45894,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_soothe_the_ferocious_boar",
@@ -45805,7 +45913,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_blunt_the_viper_s_fangs",
@@ -45823,7 +45932,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -46323,6 +46433,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -46430,7 +46541,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_object_of_increased_size",
@@ -46448,7 +46560,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -47007,6 +47120,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -47161,7 +47275,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_object_of_increased_size",
@@ -47179,7 +47294,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -47738,6 +47854,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -47927,7 +48044,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_object_of_increased_size",
@@ -47945,7 +48063,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -48508,6 +48627,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -48725,7 +48845,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_object_of_increased_size",
@@ -48743,7 +48864,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -49335,6 +49457,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -50035,6 +50158,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -50784,6 +50908,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -50954,7 +51079,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_the_weight_of_infernal_power",
@@ -50972,7 +51098,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_the_weight_of_magical_power",
@@ -50990,7 +51117,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -51637,6 +51765,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -51860,7 +51989,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_the_weight_of_infernal_power",
@@ -51878,7 +52008,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_the_weight_of_magical_power",
@@ -51896,7 +52027,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -52460,6 +52592,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -53121,6 +53254,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -53788,6 +53922,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -53937,7 +54072,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_gather_essence_of_the_beast",
@@ -53955,7 +54091,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -54539,6 +54676,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -54744,7 +54882,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_gather_essence_of_the_beast",
@@ -54762,7 +54901,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_expansion_ignem",
@@ -54780,7 +54920,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_group_wizard_s_boost_ignem",
@@ -54798,7 +54939,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_reach_ignem",
@@ -54816,7 +54958,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_maintain_the_demanding_spell",
@@ -54834,7 +54977,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -55425,6 +55569,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -55672,7 +55817,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_expansion_ignem",
@@ -55690,7 +55836,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_group_wizard_s_boost_ignem",
@@ -55708,7 +55855,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_reach_ignem",
@@ -55726,7 +55874,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_maintain_the_demanding_spell",
@@ -55744,7 +55893,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_wizard_s_boost_vim",
@@ -55762,7 +55912,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -56430,6 +56581,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -56516,7 +56668,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -57198,6 +57351,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -57326,7 +57480,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -58054,6 +58209,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -58210,7 +58366,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -58963,6 +59120,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -59140,7 +59298,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -59904,6 +60063,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -60109,7 +60269,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -60873,6 +61034,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -61113,7 +61275,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -61877,6 +62040,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -62152,7 +62316,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -62772,6 +62937,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -62858,7 +63024,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -63513,6 +63680,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -63683,7 +63851,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -64363,6 +64532,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -64612,7 +64782,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -65299,6 +65470,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -65573,7 +65745,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -66137,6 +66310,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -66251,7 +66425,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_of_infernal_power",
@@ -66269,7 +66444,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -66791,6 +66967,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -66932,7 +67109,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_of_infernal_power",
@@ -66950,7 +67128,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -67472,6 +67651,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -67627,7 +67807,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_of_infernal_power",
@@ -67645,7 +67826,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],
@@ -68186,6 +68368,7 @@
           "tradition_effects": [],
           "powers": [],
           "constant_effects": [],
+          "conditions": [],
           "covers": [],
           "campaign_seasons": [],
           "bound_beings": [],
@@ -68374,7 +68557,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             },
             {
               "id": "spell_sense_of_infernal_power",
@@ -68392,7 +68576,8 @@
               "source": "MoH",
               "page": "",
               "experimental_effects": [],
-              "details_missing": false
+              "details_missing": false,
+              "effects": []
             }
           ],
           "inventory": [],

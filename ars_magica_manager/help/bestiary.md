@@ -380,6 +380,13 @@ Realms of Power, such as Magic Animal, Improved Attack or Lesser Power.
 Add them from the catalog, which offers what a creature may take. Edit
 works as on a character's [Virtues](help:section-vf-virtues).
 
+A Greater, Lesser, Personal or Ritual Power names its power, and a Focus
+Power its focus, as typed: "Greater Power (Drown)", "Focus Power (Crafter
+of Weather)" (Realms of Power: Magic pp. 36-41). Improved Attack, Damage,
+Defense and Initiative name the natural weapon they count for (p. 40).
+A saga saved before these were named the way the catalog asks still
+loads them, as Improved Attack counting for its weapon.
+
 ### Personality Traits
 <!-- help: section-cr-personality-traits -->
 

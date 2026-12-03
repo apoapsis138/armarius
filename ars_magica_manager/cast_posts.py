@@ -1,0 +1,360 @@
+"""A spell cast at the table (forms.cast_spell), in no fight: what its
+effects do to a character of the saga, and how the Chronicle keeps them.
+
+With the house rule CONFIRM_SPELL_EFFECTS on, the effects wait on the
+spell's roll until the storyguide ticks those that land (Confirm, on the
+roll's card); off, they land at once and the roll keeps what they changed.
+A Strike of the roll takes back whatever landed. A seat's effects always
+wait: the host can't check them, so the storyguide does (`from_seat`).
+
+Pattern: the fight's own shapes (fight_posts' kept effects and what
+landed) and spell_effects' Strategy, reused for a roll that is not a
+blow."""
+
+from __future__ import annotations
+
+import json
+import typing
+from collections.abc import Sequence
+from typing import Any, NotRequired, TypedDict
+
+from . import catalog, chronicle, fight_posts, shapes
+from .commands import Command, Form, Refuse, notes
+from .form_spec import DialogField
+from .markup import escape
+from .models import Character, Condition, Saga
+from .models.traits import CONDITION, HEALABLE, WOUND_LEVELS
+from .rules import fight, options, spell_effects
+
+TITLE = "Spell Effects"
+#: The form whose roll keeps a spell's effects (forms.cast_spell's title):
+#: a seat's roll of any other form keeps none.
+SPELL_ROLL = "Cast a Spell"
+#: What the Chronicle says of effects the storyguide turned all down.
+NO_EFFECTS = "No effects land."
+#: Why a roll's effects can't be confirmed any more.
+GONE = "That roll's effects aren't waiting any more."
+STRUCK = "The roll was struck: its effects don't land."
+
+#: The most effects a seat's spell may send, and the most Fatigue levels
+#: and Recovery bonus one of them may hold.
+MOST_EFFECTS = 8
+MOST_FATIGUE = 6
+MOST_AID = 30
+
+
+def settle(
+    saga: Saga, target: Character, harms: Sequence[spell_effects.Harm]
+) -> chronicle.FormRollKept:
+    """What the spell's roll keeps of its effects on `target` at the host:
+    waiting for the storyguide (CONFIRM_SPELL_EFFECTS on), or landed now
+    and kept for a Strike to take back."""
+    if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
+        return waiting_on(target, harms)
+    applied = [spell_effects.apply(harm, target) for harm in harms]
+    return {"target": target.id, "applied": fight_posts.landed(target.id, applied)}
+
+
+def take_back(saga: Saga, landed: Sequence[chronicle.Landed]) -> None:
+    """Undo what a spell's effects changed (`landed`, as an entry keeps
+    it), on whoever is still in the saga."""
+    for each in landed:
+        holder = saga.character(each["combatant"])
+        if holder is not None:
+            spell_effects.undo(each, holder)
+
+
+def begun(saga: Saga) -> Condition:
+    """When a Condition a spell leaves now began: the Session under way,
+    and its season and year (else the saga's)."""
+    session = chronicle.under_way(saga)
+    return Condition(
+        "",
+        session_id=session.id if session else "",
+        date=fight.dated(saga, session),
+    )
+
+
+def waiting_on(
+    target: Character, harms: Sequence[spell_effects.Harm]
+) -> chronicle.FormRollKept:
+    """The effects on `target`, kept waiting for the storyguide."""
+    return {
+        "target": target.id,
+        "pending": [fight_posts.kept_harm(harm) for harm in harms],
+    }
+
+
+def waiting(saga: Saga, book: chronicle.Chronicle) -> set[int]:
+    """The spell rolls in `book` whose effects the storyguide may still
+    confirm: none confirmed or struck, at this Session Under way, their
+    target still in the saga."""
+    return {
+        number
+        for number in chronicle.unconfirmed(book)
+        if _why_not(saga, book, number) is None
+    }
+
+
+def _why_not(saga: Saga, book: chronicle.Chronicle, number: int) -> str | None:
+    """Why roll `number`'s effects can't be confirmed now, or None."""
+    if number in chronicle.voided(book):
+        return STRUCK
+    if number not in chronicle.unconfirmed(book):
+        return GONE
+    entry = chronicle.entry_at(book, number)
+    if entry is None or entry.kind != chronicle.FORM_ROLL:
+        return GONE
+    session = chronicle.under_way(saga)
+    if session is None or chronicle.path_of(saga, session) != book.path:
+        return "That roll's Session isn't Under way."
+    if saga.character(entry.body.get("target")) is None:
+        return "That spell's target is no longer in the saga."
+    return None
+
+
+def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Command:
+    """The storyguide's say on spell roll `number`'s effects, from its card
+    in the Chronicle."""
+    book.refresh()
+    why = _why_not(saga, book, number)
+    entry = chronicle.entry_at(book, number)
+    if why is not None or entry is None:
+        return Refuse(TITLE, why or GONE)
+    body = typing.cast(chronicle.FormRollBody, entry.body)
+    target = saga.character(body.get("target"))
+    assert target is not None  # _why_not
+    return effects_form(
+        saga,
+        target,
+        fight_posts.pending(body),
+        [escape(chronicle.line(entry, {}))],
+        number,
+        entry.audience,
+    )
+
+
+def effects_form(
+    saga: Saga,
+    target: Character,
+    pending: Sequence[spell_effects.Harm],
+    told: list[str],
+    roll: int | None,
+    audience: chronicle.Audience | None = None,
+) -> Form:
+    """The storyguide's say on a spell's effects on `target` (the house
+    rule CONFIRM_SPELL_EFFECTS): each ticked, the roll's notes above them;
+    the ticked ones land and post against roll `roll` for `audience`
+    (None: nowhere), unless it was struck meanwhile."""
+    labels = [f"{target.name} {harm.text}" for harm in pending]
+
+    def apply(values: dict[str, Any]) -> list[str]:
+        book = None
+        if roll is not None:
+            # Checked again: a Strike or another form may have settled the
+            # roll since this one opened.
+            session = chronicle.under_way(saga)
+            if session is None:
+                return notes("That roll's Session isn't Under way.")
+            book = chronicle.read(saga, session)
+            book.refresh()
+            why = _why_not(saga, book, roll)
+            if why is not None:
+                return notes(escape(why))
+        chosen = [
+            (harm, label)
+            for i, (harm, label) in enumerate(zip(pending, labels, strict=True))
+            if values.get(f"effect_{i}")
+        ]
+        applied = [spell_effects.apply(harm, target) for harm, _ in chosen]
+        text = "; ".join(label for _, label in chosen) + "." if chosen else NO_EFFECTS
+        refused = (
+            _post(book, roll, audience, text, target, applied)
+            if book is not None and roll is not None and audience is not None
+            else None
+        )
+        if refused:
+            # Not posted, they would be offered again: they don't land yet.
+            take_back(saga, fight_posts.landed(target.id, applied))
+            return notes(escape(refused), "They haven't landed: Confirm them again.")
+        return notes(escape(text))
+
+    return Form(
+        TITLE,
+        lambda: [
+            DialogField("_roll", "", "info", "\n".join(told)),
+            *(
+                DialogField(f"effect_{i}", escape(label), "check", True)
+                for i, label in enumerate(labels)
+            ),
+        ],
+        apply,
+        save_label="Confirm",
+        help_id="spell-effects",
+    )
+
+
+def _post(
+    book: chronicle.Chronicle,
+    roll: int,
+    audience: chronicle.Audience,
+    text: str,
+    target: Character,
+    applied: Sequence[spell_effects.Applied],
+) -> str | None:
+    """Post the effects the storyguide confirmed on roll `roll` (none, when
+    they turned them all down), so they aren't offered again. Why it
+    couldn't be written, or None."""
+    body: chronicle.SpellEffectsBody = {
+        "roll": roll,
+        "text": text,
+        "applied": fight_posts.landed(target.id, applied),
+    }
+    try:
+        book.add(chronicle.SPELL_EFFECTS, chronicle.here(), audience, dict(body))
+    except ValueError as problem:
+        return f"The spell's effects aren't in the Chronicle: {problem}"
+    except OSError:
+        return "The spell's effects aren't in the Chronicle: they couldn't be saved."
+    return None
+
+
+def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> None:
+    """Take back what struck roll `number`'s spell effects changed: those
+    that landed at once and those the storyguide confirmed on it (a
+    blow's are fight_posts')."""
+    for entry in book.entries:
+        landed = (entry.kind == chronicle.FORM_ROLL and entry.number == number) or (
+            entry.kind == chronicle.SPELL_EFFECTS
+            and entry.body["roll"] == number
+            and not entry.body.get("fight_id")
+        )
+        if landed:
+            take_back(saga, entry.body.get("applied") or [])
+
+
+# -- a seat's ------------------------------------------------------------------
+
+
+class SentCondition(TypedDict):
+    """A Condition as a seat sends it: its spell and name alone, for the
+    host to make again."""
+
+    spell_id: str
+    name: str
+
+
+class SentHarm(TypedDict):
+    """One of a seat's spell effects: only the parts it has."""
+
+    wound: NotRequired[str]
+    fatigue: NotRequired[int]
+    text: NotRequired[str]
+    heal: NotRequired[str]
+    aid: NotRequired[int]
+    condition: NotRequired[SentCondition]
+
+
+class Sent(TypedDict):
+    """What a seat's spell sends the host beside its result lines."""
+
+    target: str
+    pending: list[SentHarm]
+
+
+def for_host(kept: chronicle.FormRollKept) -> str:
+    """What a seat sends the host of its spell's waiting effects (JSON): each
+    Condition by its spell and name alone, the rest as kept."""
+    pending: list[SentHarm] = []
+    for harm in kept.get("pending", []):
+        sent = typing.cast(
+            SentHarm, {k: v for k, v in harm.items() if k != "condition"}
+        )
+        condition = harm.get("condition")
+        if condition is not None:
+            sent["condition"] = {
+                "spell_id": condition.get("spell_id", ""),
+                "name": condition.get("name", ""),
+            }
+        pending.append(sent)
+    whole: Sent = {"target": kept.get("target", ""), "pending": pending}
+    return json.dumps(whole)
+
+
+def from_seat(saga: Saga, form: str, text: str) -> chronicle.FormRollKept | str:
+    """The effects a seat's roll of `form` sends (`text`, JSON, as `for_host`
+    wrote it), checked and worded again by the host, kept waiting for the
+    storyguide; or why they can't be. Only a spell's roll keeps any; a
+    Condition is made again from the spell in the host's catalog."""
+    if form != SPELL_ROLL:
+        return "Only a spell's roll keeps effects."
+    try:
+        sent = json.loads(text)
+    except ValueError:
+        return "The spell's effects aren't readable."
+    if shapes.why_not_fits(sent, Sent) is not None:
+        return "The spell's effects aren't readable."
+    shaped = typing.cast(Sent, sent)
+    target = saga.character(shaped["target"])
+    if target is None:
+        return "The spell's target isn't in the saga."
+    harms = shaped["pending"]
+    if not 1 <= len(harms) <= MOST_EFFECTS:
+        return f"A spell sends 1 to {MOST_EFFECTS} effects."
+    made: list[spell_effects.Harm] = []
+    for each in harms:
+        harm = _harm(saga, each)
+        if isinstance(harm, str):
+            return harm
+        made.append(harm)
+    return waiting_on(target, made)
+
+
+def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
+    """One effect a seat sent, as the host words it, or why it can't be:
+    exactly one part, each within the rules' range."""
+    wound, fatigue = sent.get("wound", ""), sent.get("fatigue", 0)
+    heal, aid = sent.get("heal", ""), sent.get("aid", 0)
+    if wound not in ("", *WOUND_LEVELS) or heal not in ("", *HEALABLE):
+        return "A spell's effect names no wound."
+    if not 0 <= fatigue <= MOST_FATIGUE or not 0 <= aid <= MOST_AID:
+        return "A spell's effect is out of range."
+    condition = None
+    if "condition" in sent:
+        condition = _condition(saga, sent["condition"])
+        if isinstance(condition, str):
+            return condition
+    parts = [bool(wound), bool(fatigue), bool(heal), bool(aid), condition is not None]
+    if parts.count(True) != 1:
+        return "A spell's effect does one thing."
+    return spell_effects.worded(
+        spell_effects.Harm(
+            wound=wound, fatigue=fatigue, heal=heal, aid=aid, condition=condition
+        )
+    )
+
+
+def _condition(saga: Saga, sent: SentCondition) -> Condition | str:
+    """The Condition a seat's spell leaves, made again from the spell in
+    the host's catalog (its modifiers and Duration), or why it can't be."""
+    spell = catalog.find_spell(saga, sent["spell_id"])
+    effect = next(
+        (
+            e
+            for e in (spell.effects if spell is not None else [])
+            if e.kind == CONDITION and e.condition == sent["name"]
+        ),
+        None,
+    )
+    if spell is None or effect is None:
+        return "That spell leaves no such Condition."
+    start = begun(saga)
+    return Condition(
+        effect.condition,
+        spell_id=spell.id,
+        spell_name=spell.name,
+        modifiers=list(effect.modifiers),
+        duration=spell.duration,
+        session_id=start.session_id,
+        date=start.date,
+    )

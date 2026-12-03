@@ -10,7 +10,7 @@ import pytest
 from test_seat_view import hidden_saga
 
 from ars_magica_manager import handout_access, players, viewing
-from ars_magica_manager.models import Handout, Player, Saga
+from ars_magica_manager.models import Handout, HandoutShow, Player, Saga
 from ars_magica_manager.seat_changes import ChangeRefused, apply_change
 from ars_magica_manager.seat_view import seat_view
 
@@ -73,6 +73,20 @@ def test_an_editor_changes_the_text_and_what_their_seat_lacked_survives():
     assert letter.grants == {anna.id: "reads", bo.id: "edits"}
     assert letter.links == ["neighbours:grove"]
     assert (letter.place_id, letter.place_name) == ("grove", "The LEAK-UNKNOWN Grove")
+
+
+def test_what_a_show_made_of_it_stays_the_hosts_whatever_a_seat_sends():
+    saga, anna, bo = _saga()
+    letter = saga.handouts[0]
+    letter.source = "neighbours:grove"
+    letter.shows = [HandoutShow("s1", "2026-01-01", to=[anna.id, bo.id])]
+    seen = _seen(saga, bo, "letter")
+    forged = {**seen, "text": "Bo's addition.", "source": "", "shows": []}
+    done = apply_change(saga, bo, "handouts", "letter", seen, forged)
+    kept = done.saga.handouts[0]
+    assert kept.text == "Bo's addition."
+    assert kept.source == "neighbours:grove"
+    assert [s.to for s in kept.shows] == [[anna.id, bo.id]]
 
 
 def test_a_reader_or_editor_may_not_share_or_delete_it():

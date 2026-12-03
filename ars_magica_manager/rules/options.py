@@ -126,10 +126,10 @@ OPTIONS: tuple[RuleOption, ...] = (
         brief="A spell's damage, wounds and Fatigue wait for the storyguide.",
         group=DICE,
         effect=(
-            "When a spell in a fight penetrates or hits, its damage, wounds "
-            "and Fatigue are offered to the storyguide ticked, and land only "
-            "once confirmed; off, they land at once and show on the blow. "
-            "On until turned off."
+            "When a spell in a fight or from Cast a Spell penetrates or hits, "
+            "its damage, wounds and Fatigue are offered to the storyguide "
+            "ticked, and land only once confirmed; off, they land at once, "
+            "but a Remote seat's spell always waits. On until turned off."
         ),
         source=(
             "Ars Magica Definitive Edition, Spell Damage, p. 394; the "

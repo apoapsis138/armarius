@@ -39,7 +39,9 @@ rule at the seat, but draws each die from the host with `form_die`, one
 at a time: the first opens the roll on that connection (the form, the
 character, who sees it), the host draws and keeps every face, and
 `form_done` closes it with the form's result lines, the host writing the
-entry with the faces it drew itself. `form_cancel`, or the connection
+entry with the faces it drew itself; a spell cast at the seat adds its
+target and effects, which the host checks and keeps waiting for its
+storyguide to confirm. `form_cancel`, or the connection
 closing first, writes the dice drawn as cancelled. Dice count toward the
 seat's DICE_PER_MINUTE.
 
@@ -60,7 +62,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from .. import chronicle, models, references, shapes, storage, table_rolls
+from .. import cast_posts, chronicle, models, references, shapes, storage, table_rolls
 from ..models import Saga
 from .limits import RateLimiter
 from .protocol import Body, Field, MessageSpec, Reply, Session
@@ -82,6 +84,9 @@ DICE_PER_MINUTE = 50
 #: The longest result a seat sends back for a form roll (its lines,
 #: joined by newlines).
 MAX_LINES = 2_000
+#: The longest a form roll's spell effects may be (cast_posts.from_seat), as
+#: JSON text.
+MAX_KEPT = 4_000
 #: How often an events connection looks for new entries, in seconds.
 EVERY = 1.0
 #: The longest body (as JSON text) a frame carries; an entry's body is a
@@ -421,11 +426,22 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         problem = next(
             (said for line in lines if (said := shapes.why_not_words(line))), None
         )
+        kept: chronicle.FormRollKept | None = None
+        if not problem and body.get("kept"):
+            # A spell's effects, which the host can't check: they wait for
+            # its storyguide to confirm, whatever the house rule says.
+            found = cast_posts.from_seat(
+                roll.saga, roll.opening.form, str(body["kept"])
+            )
+            if isinstance(found, str):
+                problem = found
+            else:
+                kept = found
         if problem:
             # Its dice stay in the Chronicle, as drawn, then cancelled.
             roll.cancel()
             return Reply("roll_refused", {"why": problem[:200]})
-        refused = roll.finish(lines)
+        refused = roll.finish(lines, kept)
         if refused:
             return Reply("roll_refused", {"why": refused[:200]})
         return Reply("rolled", {"number": roll.number})
@@ -449,7 +465,10 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         ),
         MessageSpec(
             "form_done",
-            {"lines": Field(str, max_length=MAX_LINES, required=False)},
+            {
+                "lines": Field(str, max_length=MAX_LINES, required=False),
+                "kept": Field(str, max_length=MAX_KEPT, required=False),
+            },
             form_done,
         ),
         MessageSpec("form_cancel", {}, form_cancel),

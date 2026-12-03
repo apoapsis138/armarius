@@ -169,6 +169,12 @@ def vf_focus(name: str, focus: str) -> tuple[str, dict[str, str]]:
     return (name, {"focus": focus})
 
 
+def vf_deficient_technique(technique: str) -> tuple[str, dict[str, str]]:
+    """Deficient Technique in `technique`, under the key the catalog entry
+    reads (DE p. 125)."""
+    return ("Deficient Technique", {"technique": technique})
+
+
 def vf_puissant(ability: str) -> tuple[str, dict[str, str]]:
     return ("Puissant {ability}", {"ability": ability})
 

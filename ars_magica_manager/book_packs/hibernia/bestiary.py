@@ -164,7 +164,7 @@ def _beasts(hibernia: Hibernia) -> None:
             "virtues_flaws": [
                 "Magic Animal",
                 "Magical Friend",
-                ("Ferocity", {"audience": "when racing"}),
+                ("Ferocity", {"detail": "when racing"}),
                 "Improved Characteristics",
                 "Improved Characteristics",
                 "Long-Winded",
@@ -273,7 +273,7 @@ def _beasts(hibernia: Hibernia) -> None:
                 "Magic Animal",
                 "Magical Monster",
                 ("Ways of the {land}", {"land": "Lough"}),
-                ("Ferocity", {"audience": "against interlopers"}),
+                ("Ferocity", {"detail": "against interlopers"}),
                 "Improved Characteristics",
                 ("Puissant {ability}", {"ability": "Swim"}),
                 "Self Confident",
@@ -711,7 +711,7 @@ def _faeries(hibernia: Hibernia) -> None:
             block={
                 "characteristics": characteristics(-2, 0, -2, 3, 1, 2, 2, 0),
                 "virtues_flaws": [
-                    ("Infiltrator (Minor)", {"status": "outlaw leader"}),
+                    ("Infiltrator (Minor)", {"detail": "outlaw leader"}),
                     "Greater Power",
                     "Increased Faerie Might (Major)",
                     "Faerie Speech",

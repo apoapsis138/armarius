@@ -1,0 +1,1 @@
+**A Show gives live Handouts.** In the Virtual Tabletop preview, a Show gives the players shown Reads on a Handout, read as it stands, so a later fix reaches them. A record or picture shown gets a Handout of its own, with the Secrets ticked shown beneath it. Withdraw takes back that Show's Reads. Older Shows keep only their titles.

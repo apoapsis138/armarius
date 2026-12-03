@@ -11255,9 +11255,7 @@
           },
           {
             "vf_id": "labvf_greater_feature",
-            "params": {
-              "specialization": "Vim"
-            },
+            "params": {},
             "id": "70be4e031450",
             "temporary": false,
             "ends_year": null,

@@ -62,6 +62,7 @@ from ..models import (
     Grip,
     Possession,
     Saga,
+    Session,
     SpellEffect,
     Wounds,
 )
@@ -2127,6 +2128,12 @@ def fought_on(saga: Saga, fight: Fight) -> str:
     """The season and year of `fight`: its Session's, else the saga's; only
     the parts that are set ("" for neither)."""
     session = next((s for s in saga.sessions if s.id == fight.session_id), None)
+    return dated(saga, session)
+
+
+def dated(saga: Saga, session: Session | None) -> str:
+    """The season and year of `session`, else the saga's; only the parts
+    that are set ("" for neither)."""
     if session is not None and session.year is not None:
         season, year = session.season, session.year
     else:

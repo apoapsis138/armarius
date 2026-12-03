@@ -502,7 +502,7 @@ _NIGHTWING_CHARACTERISTICS = characteristics(1, 2, -2, 0, -7, 0, -1, 5)
 _NIGHTWING_VIRTUES: list[str | tuple[str, dict[str, str]]] = [
     "Magic Animal",
     "Magical Friend",
-    ("Essential Virtue (Minor)", {"detail": "understand portents"}),
+    ("Essential Virtue (Minor)", {"trait": "understand portents"}),
     "Keen Vision",
     "Unaffected by The Gift",
     ("Compulsion (Minor)", {"detail": "steal shiny objects"}),

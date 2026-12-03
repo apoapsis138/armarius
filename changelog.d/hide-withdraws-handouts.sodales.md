@@ -1,0 +1,1 @@
+**Hide withdraws the Handouts a Show made.** In the Virtual Tabletop preview, Hide from the Players on a record you have shown names the players who hold it as a Handout, with "Withdraw their Handouts too" ticked. Ticked, they no longer read it.

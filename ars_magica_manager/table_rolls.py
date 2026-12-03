@@ -71,6 +71,7 @@ TABLE: frozenset[str] = frozenset(
         "forms.agents",
         "forms.beast",
         "forms.cast_ritual",
+        "forms.cast_spell",
         "forms.certamen_duel",
         "forms.church",
         "forms.covers",
@@ -200,6 +201,13 @@ def dice() -> random.Random:
     return _TableDice()
 
 
+def posting() -> bool:
+    """Whether the form being saved now is a Table roll the Chronicle will
+    keep (its dice the host's): not one opened before its Session began or
+    saved after it ended."""
+    return _drawing is not None
+
+
 # -- a form roll, at the host or from a seat --
 
 
@@ -245,7 +253,13 @@ class HostRoll:
     def faces(self) -> list[int]:
         return self._dice.faces
 
-    def _write(self, lines: list[str], *, cancelled: bool) -> None:
+    def _write(
+        self,
+        lines: list[str],
+        *,
+        cancelled: bool,
+        kept: chronicle.FormRollKept | None = None,
+    ) -> None:
         self.ended = True
         if not self._dice.faces:
             return
@@ -262,12 +276,15 @@ class HostRoll:
             lines=lines,
             by=self.by,
             cancelled=cancelled,
+            kept=kept,
         )
         self.number = entry.number
 
-    def finish(self, lines: list[str]) -> str | None:
+    def finish(
+        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+    ) -> str | None:
         try:
-            self._write(lines, cancelled=False)
+            self._write(lines, cancelled=False, kept=kept)
         except ValueError as problem:
             return str(problem)
         except OSError:
@@ -364,6 +381,24 @@ VISIBILITY = "table_visibility"
 
 def _never(_values: dict[str, Any]) -> bool:
     return False
+
+
+class Posted(list[str]):
+    """A form's notes, and what its roll keeps besides them in the
+    Chronicle (`kept`: a spell's effects, waiting or landed, for the
+    storyguide to confirm or a Strike to take back), and how to take back
+    what landed if the roll can't be kept (`unless_kept`). Read as plain
+    notes anywhere else."""
+
+    def __init__(
+        self,
+        lines: Sequence[str],
+        kept: chronicle.FormRollKept,
+        unless_kept: Callable[[], None] = lambda: None,
+    ) -> None:
+        super().__init__(lines)
+        self.kept = kept
+        self.unless_kept = unless_kept
 
 
 def result_lines(result: Any) -> list[str]:
@@ -488,7 +523,11 @@ def form(
         lines = result_lines(result)
         if not isinstance(roll, HostRoll):  # the host can't group a seat's dice
             lines = _saying(lines, said)
-        refused = roll.finish(lines)
+        posted = result if isinstance(result, Posted) else None
+        refused = roll.finish(lines, posted.kept if posted is not None else None)
+        if refused and posted is not None:
+            posted.unless_kept()
+            refused += " Its effects don't land."
         result = with_dice(result, said)
         if refused and isinstance(result, list):
             shown: list[str] = result
