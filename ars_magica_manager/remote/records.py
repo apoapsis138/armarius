@@ -239,7 +239,9 @@ def records_specs(
         record = str(body.get("record") or "")
         record = record if record in found.records else ""
         me = f"seat-{session.label}"
-        presence.note(me, snapshots.saga_id, found.player, record or None)
+        presence.note(
+            me, snapshots.saga_id, found.player, record or None, session.player_id
+        )
         others = presence.others_on(me, snapshots.saga_id, record or None)
         return Reply("here", {"others": "\n".join(others)[:2000]})
 

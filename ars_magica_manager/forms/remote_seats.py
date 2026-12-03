@@ -122,6 +122,21 @@ class SeatsDesk:
         pin = self.identity().pin
         return two_lines(host_words(pin)), pin
 
+    def seated(self) -> set[str]:
+        """The Players with a device given a Remote seat that may still sign
+        in, by id; none if the devices file can't be read. Only reads."""
+        try:
+            return self.devices().seated_players()
+        except OSError, ValueError:
+            return set()
+
+    def connected(self) -> set[str]:
+        """The Players whose Remote seat is connected now, by id: none
+        unless this copy is hosting the saga (presence.players_here)."""
+        if not self.hosting_remotely():
+            return set()
+        return presence.players_here(self.saga.id)
+
     def hosting_remotely(self) -> bool:
         plan = hosting.HOST.plan
         return (

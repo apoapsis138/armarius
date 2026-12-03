@@ -48,15 +48,13 @@ def linkable(saga: Saga, viewer: viewing.Viewer) -> list[references.Ref]:
     return sorted(found, key=lambda r: r.name)
 
 
-def _key(ref: references.Ref) -> str:
-    return f"{ref.kind}:{ref.id}"
-
-
 def _linkable_by_key(saga: Saga, who: str) -> dict[str, references.Ref]:
-    return {_key(r): r for r in linkable(saga, chronicle.viewer_of(saga, who))}
+    return {
+        references.key(r): r for r in linkable(saga, chronicle.viewer_of(saga, who))
+    }
 
 
-def _link_chooser(
+def link_chooser(
     saga: Saga, refs: dict[str, references.Ref], apply: Callable[[Any], Any]
 ) -> Choose:
     """Choose one of `refs` to link, each with its kind to filter by (the
@@ -89,7 +87,7 @@ def link_a_record(
         linked(refs[str(key)])
         return Picked(key)
 
-    return _link_chooser(saga, refs, chosen)
+    return link_chooser(saga, refs, chosen)
 
 
 def message_form(
@@ -103,7 +101,7 @@ def message_form(
     character), handed to `send`, which speaks it as `speaker` too."""
     people = [p for p in chronicle.at_session(saga, session) if p != who]
     refs = _linkable_by_key(saga, who)
-    records = _link_chooser(saga, refs, Picked)
+    records = link_chooser(saga, refs, Picked)
 
     def person(each: Any) -> str:
         return chronicle.name_at(saga, session, str(each))

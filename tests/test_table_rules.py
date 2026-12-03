@@ -96,6 +96,18 @@ def test_only_the_storyguide_is_offered_blind_and_rolls_blind_unless_told() -> N
     assert table_rules.default_visibility(saga, session, "ana") == PUBLIC
 
 
+def test_the_storyguide_rolls_public_for_a_character_they_play_tonight() -> None:
+    """Solo: the storyguide plays Gus tonight, so Gus's rolls start Public;
+    a character they don't play, or none, still starts Blind."""
+    saga = _saga()
+    session = saga.sessions[0]
+    session.castings.append(Casting(player_id=HOST, character_id="gus"))
+    assert table_rules.default_visibility(saga, session, HOST, "gus") == PUBLIC
+    assert table_rules.default_visibility(saga, session, HOST, "aelfric") == BLIND
+    assert table_rules.default_visibility(saga, session, HOST) == BLIND
+    assert table_rules.default_visibility(saga, session, "ana", "aelfric") == PUBLIC
+
+
 def test_every_rolling_form_starts_at_the_same_default() -> None:
     """The Free roll form used to start the storyguide's roll Public."""
     saga = _saga()
@@ -104,6 +116,18 @@ def test_every_rolling_form_starts_at_the_same_default() -> None:
         form = free_roll.free_roll_form(saga, session, who, lambda _request: None)
         field = next(f for f in form.fields() if f.key == "visibility")
         assert field.value == expected
+    # The storyguide's form opens on no one, so Blind, even with a cast;
+    # choosing a character they play tonight suggests Public, and choosing
+    # any other suggests Blind again.
+    session.castings = [Casting(player_id=HOST, character_id="aelfric")]
+    form = free_roll.free_roll_form(saga, session, HOST, lambda _request: None)
+    character = next(f for f in form.fields() if f.key == "character_id")
+    visibility = next(f for f in form.fields() if f.key == "visibility")
+    assert character.value == "" and visibility.value == BLIND
+    assert character.fills is not None
+    assert character.fills({"character_id": "aelfric"}) == {"visibility": PUBLIC}
+    assert character.fills({"character_id": "gus"}) == {"visibility": BLIND}
+    assert character.fills({"character_id": ""}) == {"visibility": BLIND}
 
 
 def test_a_form_roll_keeps_to_the_same_rule() -> None:
@@ -354,6 +378,36 @@ def test_a_group_whose_leader_is_down_is_its_vanguards() -> None:
     fight.sides[0].groups = [group]
     fight.sides[0].combatants[0].out = True  # Aelfric has fallen
     assert table_rules.acts_for(saga, saga.sessions[0], fight, "g") == "ben"
+
+
+@pytest.mark.parametrize(
+    ("who", "unit", "refused"),
+    [
+        ("ana", "c-aelfric", False),  # her own
+        ("ben", "c-aelfric", True),  # someone else's
+        ("ana", "c-wolf", True),  # the storyguide's
+        (HOST, "c-aelfric", False),  # the storyguide acts for anyone
+        (HOST, "c-wolf", False),
+    ],
+)
+def test_only_whoever_acts_for_a_unit_or_the_storyguide_takes_its_turn(
+    who: str, unit: str, refused: bool
+) -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.under_way = True
+    why = table_rules.why_not_take_turn(saga, session, fight, unit, who)
+    assert (why is not None) == refused
+
+
+def test_no_one_takes_a_turn_outside_the_session() -> None:
+    saga = _stewarded()
+    fight = _fight(saga)
+    session = saga.sessions[0]
+    session.under_way = False
+    why = table_rules.why_not_take_turn(saga, session, fight, "c-aelfric", "ana")
+    assert why == "The Session isn't under way."
 
 
 def test_a_named_storyguide_acts_for_whatever_no_player_does() -> None:

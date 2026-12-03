@@ -688,7 +688,7 @@ Something Shown to chosen Players that they keep: a letter, a picture, or a copy
 _Avoid_: prop, attachment, journal
 
 **Stationery**:
-The look a Handout is drawn on (vellum, a sealed letter, a proclamation).
+The look a Handout is drawn on (vellum, a sealed letter, a proclamation, a page).
 _Avoid_: paper, template, theme
 
 **Bookmark**:

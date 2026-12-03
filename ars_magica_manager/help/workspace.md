@@ -1140,7 +1140,7 @@ The confirmation counts what loses the Session, such as the Chapters played at i
 
 A character is played by one person at most each evening, though it may have several Players and a Player may play several characters. Who Played Whom comes filled in from who usually plays whom. A character goes to its Player when exactly one of its Players is coming. It's left for you to choose when two or more are, as with a shared character or one everyone plays. The characters of the Players coming are listed first.
 
-In a solo saga, with no one in the Player role, no attendance or Who Played Whom is asked. A Session made then shows **Attendance not recorded** if the saga gains players later.
+In a solo saga, with no one in the Player role, no attendance is asked. A Session made then shows **Attendance not recorded** if the saga gains players later. **Next** shows **Who You Play Tonight** instead of Who Played Whom: tick each character you play that evening. They're the Session's cast, played by its storyguide, so [Cast at a Glance](help:cast-glance), Print the Cast and a loaded Scene's Present start from them. Your rolls for them start Public, as a player's do. With no characters to play, the Session saves in one step.
 
 Marking a Session **Played** keeps a copy of each player character as they stand. A character's **Session & Reputation** chapter then offers **What Changed Since the Last Session**, with their scores, spells, Virtues and Flaws, Warping, wounds, Confidence, traits and what they hold, then and now. The latest two played Sessions keep their copies. Untick Played to drop one.
 
@@ -1194,7 +1194,7 @@ A Session's record of everything said and rolled while it's under way. Each line
 
 The [Chronicle pane](help:chronicle-pane) shows it as it happens, on the host's computer and at each seat, and makes [Free rolls](help:free-roll).
 
-**Begin Session** puts a planned Session under way and opens its Chronicle. **End Session** marks it Played, as ticking Played does, ends the [Scene](help:scenes-play) playing, closes its Chronicle, and keeps [the evening](help:session-evening) on the Session. The Chronicle is still read from the Session's row afterwards, at the host and at [each Remote seat](help:chronicle-seats), but nothing more is added. Only the Session's storyguide begins or ends it, and only one Session of a saga is under way at a time. From Begin Session on, Played is End Session's: the Session's Edit shows it but doesn't change it. End Session isn't **End of Session** on a character's More, which gives Confidence Points for an evening of play.
+**Begin Session** puts a planned Session under way and opens its Chronicle. Before it does, it lists each Player marked Coming and how they're at the table: **seat connected** (their [Remote seat](help:guide-hosting-internet) is connected now), **seat not connected** (a device of theirs has a seat, but it isn't connected), or **no seat** (they sit at your table). While the saga isn't hosted and a Player coming has a seat, it says so and offers **Host now**, which opens [Host for Remote Seats](help:host-remote-seats), as Host for Players does; the Session isn't begun until you Begin it. It's a warning only: Begin starts the Session with whoever is missing, and they join once their seat connects. A solo saga sees no list. **End Session** marks it Played, as ticking Played does, ends the [Scene](help:scenes-play) playing, closes its Chronicle, and keeps [the evening](help:session-evening) on the Session. The Chronicle is still read from the Session's row afterwards, at the host and at [each Remote seat](help:chronicle-seats), but nothing more is added. Only the Session's storyguide begins or ends it, and only one Session of a saga is under way at a time. From Begin Session on, Played is End Session's: the Session's Edit shows it but doesn't change it. End Session isn't **End of Session** on a character's More, which gives Confidence Points for an evening of play.
 
 Who sees each roll:
 
@@ -1301,7 +1301,7 @@ Preview: turn on Virtual Tabletop in Settings.
 
 While a Session is under way, a form whose roll the story calls for in the moment, for a character acting in a scene, is a **Table roll**: the host rolls its dice, and the roll goes to the [Chronicle](help:chronicle). These are the Personality Trait roll, Take Harm, Invoke Baraka, a saint's or God's aid, the holy life's and Theban customs' rolls, Holy Influence, Sin, Command the Beast, craft magic, Lacunae, Cast a Power, Galdor, Ars Goetia, the spirits, divination and dreams of Mythic Europe, faerie dealings, Turbulence, Reputation and House Acclaim, a cover's disguise, an agent's risks, a ship's Stress Check and Ship Combat, Open a Tunnel, melee events, disputations and polemic, a Tribunal debate, Sell Finished Goods, the Hunt, a place's roll tables, a town court's case, Exorcism and Hubris.
 
-- Each such form gains **Who sees the roll**: Public, Private, or Blind for the Session's storyguide alone. The storyguide's start at Blind, a player's at Public. A roll made without a form, such as a place's roll table or a Tribunal debate, is Blind for the storyguide and Public for a player.
+- Each such form gains **Who sees the roll**: Public, Private, or Blind for the Session's storyguide alone. The storyguide's start at Blind, a player's at Public. A roll made without a form, such as a place's roll table or a Tribunal debate, is Blind for the storyguide and Public for a player. A storyguide's roll for a character they play tonight, in a solo saga, starts Public too.
 - A form for a character is rolled as any roll is: a player rolls only for the characters they play tonight and the shared grogs they Steward that no one plays tonight, and a character who is dead, Incapacitated or Unconscious rolls nothing. A form for no one in particular, such as a place's roll table, is anyone's to roll.
 - A form's die field ("Stress die", "Blank: rolled") is hidden: the host rolls.
 - The form still works its rule and says what came of it as it always has, ending with [its dice](help:dice-line). Its Chronicle line is the form's name, the character, each die the host drew in order (a stress die with its doublings and botch dice, a simple die, and any other dice the form drew), and the form's result, word for word. A roll whose result you're asked to keep, such as Take Harm or a Disputatio, shows that result too. A form rolled at a Remote seat shows its faces as drawn, then its dice line.
@@ -1345,7 +1345,7 @@ At the foot, one row holds Speaking as, the Chronicle line, Roll and **▾**, wi
 - **▾** holds **Free roll** and **Link a record…**; for the Session's storyguide on the host's computer, **Roll Request…** (a [Roll request](help:roll-requests)) too. Show and Set Scene are in **Now playing**, at the top of the pane.
 - A [Show](help:chronicle-shows) is a card of its title and to whom, with **Open** for the copy as it was shown and, when you may read the record now, **Open the live record**.
 - A Scene's banner, when the storyguide [sets a Scene](help:scenes), is a card of its title in capitals, where it is, its aura when the table is told it, and **See the map** for its map, which opens in a window of its own, with **Close**. See [Setting and ending a Scene](help:scenes-play).
-- A [fight](help:fights) played in the Session posts as lines: **Fight begun** with the order of blows, each blow (who struck whom, its totals when they are yours, and its dice), and **Fight ended**. A creature you don't know of is "a creature". A Blind blow shows only to the storyguide, marked (Blind).
+- A [fight](help:fights) played in the Session posts as lines: **Fight begun** with the order of blows, each blow (who struck whom, its totals when they are yours, and its dice), and **Fight ended**. A creature you don't know of is "a creature". A Blind blow shows only to the storyguide, marked (Blind). When a turn is yours, a line says whose it is ("Aelfric to act."), with **Act** while it's still to be taken: it opens the action card (see [The action card](help:fights)). The storyguide sees every turn's line and may act on any.
 - **›** collapses the pane to a thin gilt strip on the right edge, its name running up it and the count of entries come since in a small seal at its head. Click the strip to open it again. **Chronicle** in the top bar opens or collapses it too.
 - A Blind roll's number, for the Session's storyguide, the line telling you one was rolled for your character, a Whisper or a Show to you, or a Roll request offered to your character pulses the strip once. Not with **Reduce motion** on. The pane never opens by itself.
 - A roll landing plays a soft tock, with **Sounds** on.
@@ -1395,7 +1395,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 - **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.
 - **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one.
-- **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do.
+- **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do. Choosing a character the storyguide plays tonight, in a solo saga, turns it to Public, and choosing anyone else turns it back to Blind.
 
 **Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. Or type it in the Chronicle line: `/roll stress +9 ef 12 for climb the wall` (see [Chronicle commands](help:chronicle-commands)). To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
 
@@ -1554,7 +1554,7 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 **You type:**
 
 - its **Title**
-- its **Stationery**: vellum, a sealed letter or a proclamation, which it is drawn on
+- its **Stationery**: vellum, a sealed letter, a proclamation or a plain page, which it is drawn on
 - its **Text**, at most 20,000 characters, with \*\*bold\*\* and \*italic\* as anywhere, and six tags of its own. Each starts a line:
   - `[heading] A Proclamation`: a heading
   - `[centre] By order of the Count`: a centred line (`[center]` works too)
@@ -1564,10 +1564,11 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
   - `[picture 1]`, alone on its line: its first picture, placed there
 
   Anything else in square brackets is shown as you typed it.
+- the records it **Links**, up to 20: any character, covenant, laboratory, familiar, Tribunal, neighbour or creature you may open. Linking one writes its name on a new line of the text if it isn't there, and its name must stay there. Wherever the text names it (past an illuminated initial's letter), Preview from the Handouts list draws a link for a reader who may open that record; anyone else reads the name as plain words. A copy Shown to the table carries the words alone. If a linked record is renamed, the Handout keeps the link; it draws again once the text uses the new name.
 - its **Pictures**, up to four: a map or portrait already in the saga, or **A new picture file…**, copied into the save folder's handouts folder
 - who it was **Found by**, **Where** (a Place), and the open **Story** it belongs to
 
-Like everything the Chronicle carries, a Handout can't hold emoji or invisible characters. Deleting the character who found it, or the Place, keeps their name on the Handout.
+Like everything the Chronicle carries, a Handout can't hold emoji or invisible characters. Deleting the character who found it, or the Place, keeps their name on the Handout. Deleting a linked record takes its link off; its name stays in the text as words.
 
 **Preview** shows the Handout as it stands in the form, as the players will get it, without saving it. To read a saved one without opening Edit, choose it on the [Handouts](help:section-handouts) list and use Preview there.
 It opens in a window of its own, drawn on its Stationery:
@@ -1575,8 +1576,11 @@ It opens in a window of its own, drawn on its Stationery:
 - **Vellum**: a skin ruled in red, its title at the head in red
 - **A sealed letter**: paper folded in three, its title small at the top like a docket, closed with a red wax seal
 - **A proclamation**: heavy parchment in a gilt frame, its title in gilded red letters, a seal hanging from its foot
+- **A page**: plain paper with no frame or seal, its title at the head, for notes
 
 Each tag is drawn as it says: the initial illuminated in gold, a flourish as a leaf between two rules, each picture placed. A picture this computer hasn't got is drawn as a box naming it.
+
+The form's Preview draws linked names as plain words. Preview from the Handouts list draws each one you may open as a link: click it to close the Handout and open that record's page.
 
 On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show freezes a copy: what you change afterwards reaches only the next Show.
 

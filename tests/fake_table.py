@@ -8,6 +8,7 @@ from collections.abc import Callable
 
 from ars_magica_manager import (
     chronicle,
+    fight_turns,
     handout_arrangement,
     handout_list,
     references,
@@ -47,6 +48,7 @@ class FakeTable:
         self.scenes_ended = 0
         self.withdrawn: list[int] = []
         self.arranged: list[handout_arrangement.Arrange] = []
+        self.acted: list[fight_turns.ActCall] = []
 
     def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
         del player_id
@@ -119,6 +121,10 @@ class FakeTable:
 
     def end_scene(self) -> str | None:
         self.scenes_ended += 1
+        return self.refuse
+
+    def act(self, call: fight_turns.ActCall) -> str | None:
+        self.acted.append(call)
         return self.refuse
 
     def held(self) -> chronicle.HasEntries | None:

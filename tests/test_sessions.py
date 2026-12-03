@@ -5,11 +5,15 @@ from dataclasses import asdict
 
 from ars_magica_manager import (
     attention,
+    cast_sheet,
     chronicle,
     commands,
     deletion,
+    scenes,
     sessions,
     story_lines,
+    table_rules,
+    viewing,
     virtual_tabletop,
 )
 from ars_magica_manager import players as pl
@@ -110,13 +114,105 @@ def test_a_solo_session_asks_no_attendance_and_shows_not_recorded_later():
     saga = _troupe()
     table = saga.players
     saga.players = []
-    done = _answer(session_forms.session_ops(saga).add(), {"real_date": ""})
-    assert done == []
+    second = _answer(session_forms.session_ops(saga).add(), {"real_date": ""})
+    assert not any(f.key.startswith("attend_") for f in second.fields())
+    assert _answer(second, {}) == []
     [session] = saga.sessions
     assert session.solo and session.castings == []
     assert sessions.attendance_line(saga, session) == ""
     saga.players = table
     assert sessions.attendance_line(saga, session) == sessions.NOT_RECORDED
+
+
+def _solo() -> Saga:
+    """The troupe's saga with no one in the player role: Sue's record
+    storyguides it."""
+    saga = _troupe()
+    saga.players = [p for p in saga.players if p.role == pl.STORYGUIDE]
+    return saga
+
+
+def test_a_solo_session_asks_who_the_storyguide_plays_tonight():
+    saga = _solo()
+    form = session_forms.session_ops(saga).add()
+    assert form.save_label == "Next"
+
+    second = _answer(form, {})
+
+    assert isinstance(second, commands.Form)
+    assert second.title == "Who You Play Tonight"
+    fields = second.fields()
+    assert [(f.key, f.label, f.kind, f.value) for f in fields] == [
+        ("plays_aelfric", "Aelfric", "check", False),
+        ("plays_tam", "Brother Tam", "check", False),
+        ("plays_gus", "Gus", "check", False),
+    ]
+    assert _answer(second, {"plays_aelfric": True, "plays_gus": True}) == []
+    [session] = saga.sessions
+    assert {(c.player_id, c.character_id) for c in session.castings} == {
+        (viewing.HOST, "aelfric"),
+        (viewing.HOST, "gus"),
+    }
+    assert table_rules.plays(session, table_rules.storyguide_of(session, saga)) == {
+        "aelfric",
+        "gus",
+    }
+
+
+def test_a_solo_session_offers_every_character_to_play():
+    """Playing solo, any character may be the storyguide's tonight, even a
+    grog with no Players or Steward, or one already cast that wouldn't be
+    offered with Players."""
+    saga = _solo()
+    saga.characters.append(Character(id="hob", name="Hob", type="grog"))
+    second = _answer(session_forms.session_ops(saga).add(), {})
+    assert isinstance(second, commands.Form)
+    assert [f.key for f in second.fields()] == [
+        f"plays_{c.id}" for c in saga.characters
+    ]
+
+
+def test_a_solo_storyguide_named_on_the_session_plays_as_themselves():
+    """Sue storyguides tonight from her own record: the cast is hers, so
+    her rolls and Speaking as find it."""
+    saga = _solo()
+    second = _answer(session_forms.session_ops(saga).add(), {"storyguide_id": "sg"})
+    _answer(second, {"plays_tam": True})
+    [session] = saga.sessions
+    assert [(c.player_id, c.character_id) for c in session.castings] == [("sg", "tam")]
+    assert sessions.castings_line(saga, session) == "Sue as Brother Tam"
+
+
+def test_editing_a_solo_session_ticks_who_the_storyguide_plays():
+    saga = _solo()
+    _answer(_answer(session_forms.session_ops(saga).add(), {}), {"plays_tam": True})
+
+    second = _answer(session_forms.session_ops(saga).edit(0), {})
+
+    ticked = {f.key: f.value for f in second.fields()}
+    assert ticked == {"plays_aelfric": False, "plays_tam": True, "plays_gus": False}
+
+
+def test_the_solo_cast_reads_as_the_storyguides():
+    saga = _solo()
+    saga.storyguide = "Sue"
+    _answer(_answer(session_forms.session_ops(saga).add(), {}), {"plays_aelfric": True})
+    [session] = saga.sessions
+    assert sessions.castings_line(saga, session) == "Sue as Aelfric"
+    assert cast_sheet.session_cast(saga, session.id) == [saga.characters[0]]
+    assert scenes.cast_refs(session) == ["characters:aelfric"]
+    [glance] = session_forms.cast_glance(saga, session).fields()
+    assert "Aelfric" in str(glance.value)
+    saga.storyguide = ""
+    assert sessions.castings_line(saga, session) == "The saga's storyguide as Aelfric"
+
+
+def test_a_solo_saga_with_no_one_to_play_saves_in_one_step():
+    saga = _solo()
+    saga.characters = []
+    form = session_forms.session_ops(saga).add()
+    assert form.save_label == "Save"
+    assert _answer(form, {}) == []
 
 
 def test_a_bad_date_is_refused():
@@ -190,9 +286,11 @@ def test_needs_you_names_a_story_whose_characters_players_are_all_away():
 
 
 def _solo_tonight() -> tuple[Saga, Session]:
-    """A Solo saga (the form saves in one step) with one Session planned."""
+    """A Solo saga with no one to play (the form saves in one step) and one
+    Session planned."""
     saga = _troupe()
     saga.players = []
+    saga.characters = []
     saga.sessions = [Session("tonight", solo=True)]
     return saga, saga.sessions[0]
 

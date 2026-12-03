@@ -9,6 +9,8 @@ refuse until then rather than guess one.
 
 from __future__ import annotations
 
+import re
+
 from .. import catalog
 from ..models import Book, Saga, Spell
 
@@ -33,6 +35,16 @@ def text_at_no_level(book: Book, saga: Saga) -> bool:
 def version_name(name: str, level: int) -> str:
     """A character's own version of a General spell: "Ward (15)"."""
     return f"{name} ({level})"
+
+
+#: The level version_name puts at the end of a General spell's name.
+_VERSION = re.compile(r"\s*\(\d+\)\s*$")
+
+
+def base_name(name: str) -> str:
+    """A spell's name without the level version_name gave it: "Ward" for
+    "Ward (15)"; any other name as it is."""
+    return _VERSION.sub("", name)
 
 
 def not_set_reason(name: str, knower: str = "") -> str:

@@ -1538,6 +1538,11 @@ class CharacterSheet(QWidget):
             chapter_title("Casting Scores", p),
             self._casting_grid(),
             *(
+                [TextBlock(escape("\n".join(halved)), p)]
+                if (halved := casting_text.halved_notes(self.casting_scores))
+                else []
+            ),
+            *(
                 [TextBlock("\n".join(virtues), p)]
                 if (virtues := casting_text.casting_virtue_lines(c))
                 else []
@@ -1623,8 +1628,9 @@ class CharacterSheet(QWidget):
 
     def _casting_grid(self) -> QWidget:
         """Every Casting Score as a heat map, Forms across and Techniques
-        down; choosing a cell shows its terms."""
-        scores = cs.casting_grid(self.saga, self.character)
+        down; choosing a cell shows its terms. Keeps the scores for the
+        note under the grid."""
+        scores = self.casting_scores = cs.casting_grid(self.saga, self.character)
 
         def show(technique: str, form: str) -> None:
             self.inspect(
@@ -1640,7 +1646,10 @@ class CharacterSheet(QWidget):
             )
 
         self.casting_view = arts_heat_grid(
-            {pair: int(score.total) for pair, score in scores.items()}, self.p, show
+            {pair: int(score.total) for pair, score in scores.items()},
+            self.p,
+            show,
+            {pair: casting_text.halved_mark(score) for pair, score in scores.items()},
         )
         return self.casting_view
 

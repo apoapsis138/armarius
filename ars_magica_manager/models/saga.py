@@ -57,11 +57,18 @@ class Player:
         return cls(**known_fields(cls, data))
 
 
+#: A record's storyguide when the host runs it: never a Player's id, which
+#: is a slug of their name (storage.slugify). A Solo Session's Casting
+#: names it as the player when the host plays that character.
+HOST = "@host"
+
+
 @dataclass
 class Casting:
-    """Who played whom at a Session: a Player and the character they played
-    that evening, with both names as they were written, so a played
-    Session still reads right after either is renamed or deleted."""
+    """Who played whom at a Session: a Player (or HOST, the storyguide
+    playing in a Solo saga) and the character they played that evening,
+    with both names as they were written, so a played Session still reads
+    right after either is renamed or deleted."""
 
     player_id: str
     character_id: str
@@ -110,9 +117,10 @@ class Scene:
 
 
 #: A written Handout's Stationery (ADR 0021): what the desktop draws its
-#: text on.
+#: text on. A page is plain paper, for notes.
 VELLUM, SEALED_LETTER, PROCLAMATION = "vellum", "sealed letter", "proclamation"
-STATIONERY: tuple[str, ...] = (VELLUM, SEALED_LETTER, PROCLAMATION)
+PAGE = "page"
+STATIONERY: tuple[str, ...] = (VELLUM, SEALED_LETTER, PROCLAMATION, PAGE)
 
 
 @dataclass
@@ -132,9 +140,9 @@ class HandoutPicture:
 @dataclass
 class Handout:
     """A written Handout (handouts.py): a title, its Stationery, its text
-    in the app's markup with the handout tags (handout_markup.py), up to
-    four pictures, who found it and where, and the Story it belongs to.
-    The storyguide's alone until it is Shown. The finder and the place
+    in the app's markup with the handout tags (handout_markup.py), the
+    records it links, up to four pictures, who found it and where, and the
+    Story it belongs to. The storyguide's alone until it is Shown. The finder and the place
     are kept by name too, once their records are deleted (record_links)."""
 
     id: str
@@ -151,6 +159,10 @@ class Handout:
     #: The Story it belongs to: a story record's id, resolved when shown,
     #: as a Scene's.
     story_id: str = ""
+    #: The records its text links, as "kind:id" (a page's kind,
+    #: references.KINDS), each named in the text; resolved when the
+    #: Handouts list's Preview draws it (a Shown copy carries words only).
+    links: list[str] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Handout:

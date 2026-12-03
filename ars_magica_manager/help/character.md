@@ -738,8 +738,8 @@ or holds a Ritual's Casting Tablet, and on their laboratory's A Season's
 Work. The magus casts it now, and the season stays free.
 
 Choose the **Caster** and the **Ritual**. A General Ritual, such as the
-Aegis of the Hearth, can't be cast here yet, since the level a magus knows
-it at can't be set. The **Aura** is the covenant's, to start with. Untick
+Aegis of the Hearth, is cast at the level the magus knows it at: set it on
+Known Spells with Edit first. The **Aura** is the covenant's, to start with. Untick
 **Cast calmly** when the casting is under stress. Choose where the **Vis
 from** comes from: the caster's own, their laboratory's, or the covenant's
 stores. The pawns are drawn from the Form first, then the Technique, at
@@ -769,6 +769,16 @@ table gives long-term Fatigue even when the Ritual works, a Warping Point
 at 21 to 30 short of the level, and the spell's magnitude in Warping Points
 further short. Two or more call for a Twilight check, which the result and
 the Diary note for the storyguide to run (DE p. 263).
+
+**The Aegis of the Hearth.** Casting the Aegis also asks for the
+**Covenant** it protects, the caster's to start, and **Who takes part**
+besides the caster. When it's cast, the covenant's Aegis becomes the
+spell's level and its Penetration the Casting Total less the level plus the
+caster's Penetration, or less the level alone from a tablet. The date and
+those who took part, its natives, are kept with it, and the covenant's
+Diary has the line too (DE pp. 370-371). A new casting replaces all of
+them, at a higher level or not (errata p. 32). A failure or a botch leaves
+the Aegis as it was. See [Recast the Aegis each Winter](help:guide-recast-aegis).
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
@@ -2788,6 +2798,8 @@ It changes as the Arts, Characteristics or covenant change. The Virtues and Flaw
 - Magic Resistance, by Flawed Parma Magica
 - Penetration, by Weak Magic
 - the Fatigue a spell costs, by Enfeebled, Withstand Casting or Mythic Blood.
+
+**Deficient Arts.** A Deficient Technique or Form halves the Casting Total, die included (DE p. 125). The score itself stays whole, so a halved cell carries a ½ mark: on the desktop grid, in the sheet text, on the printed sheet and in its Markdown. A pair with both Deficiencies is quartered and marked ¼. A note under the grid names each halved Art, such as "½ Perdo: the Casting Total, die included, is halved (Deficient Technique, DE p. 125)". Clicking a halved cell says "Formulaic: (score + die) × 1/2 >= level casts it", and the Formulaic line under the grid adds the rule for each mark. The heat map's colour still follows the whole score.
 
 **Virtues that count only sometimes.** The app works out the scores but doesn't play a cast out. So a Virtue or Flaw that counts only in its circumstance is named in a "When they apply" line under the scores:
 

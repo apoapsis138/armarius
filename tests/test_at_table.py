@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import random
 from collections.abc import AsyncIterator
 
 import pytest
@@ -17,6 +18,8 @@ from ars_magica_manager import (
     at_table,
     chronicle,
     chronicle_commands,
+    fight_turns,
+    fights,
     host_table,
     players,
     references,
@@ -25,9 +28,21 @@ from ars_magica_manager import (
     table_rules,
     viewing,
 )
-from ars_magica_manager.models import Character, Scene, SceneUse, Session
+from ars_magica_manager.commands import Act
+from ars_magica_manager.models import (
+    CHARACTER_FIGHTER,
+    Casting,
+    Character,
+    Combatant,
+    Fight,
+    FightSide,
+    Scene,
+    SceneUse,
+    Session,
+)
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.seat_session import SeatSession, SeatTable
+from ars_magica_manager.rules import fight as rules
 
 OTHERS = table_rules.NOT_YOURS_TO_ROLL
 
@@ -214,6 +229,92 @@ async def test_only_the_sessions_storyguide_withdraws_a_show_at_the_host_or_a_se
     assert host.withdraw(number) is None
     book.refresh()
     assert book.entries[-1].kind == chronicle.WITHDRAWN
+
+
+def _fight_at(hosted: Table) -> Fight:
+    """Aelfric (Anna's) against a wolf, begun at the host and stopped at
+    Aelfric's turn, the first; the saga saved for the seats."""
+    session = hosted.saga.sessions[0]
+    session.coming = [hosted.id_of("Anna"), hosted.id_of("Bea")]
+    ours = Combatant("Aelfric", CHARACTER_FIGHTER, "aelfric", init=10, id="c-aelfric")
+    wolf = Combatant("Grey Wolf", init=-40, id="c-wolf")
+    fight = Fight(
+        "At the ford",
+        sides=[
+            FightSide("Us", combatants=[ours]),
+            FightSide("Them", combatants=[wolf]),
+        ],
+    )
+    hosted.saga.fights = [fight]
+    step = fights.next_round(hosted.saga, fight, random.Random(3))
+    assert isinstance(step, Act)
+    step.apply()
+    storage.save_saga(hosted.saga)
+    return fight
+
+
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_turn_is_taken_the_same_at_the_host_or_a_seat(
+    hosted: Table, where: str
+) -> None:
+    """Anna takes Aelfric's turn; the host plays it and posts the blow,
+    then the wolf's turn."""
+    fight = _fight_at(hosted)
+    table, seat = await _table(hosted, where)
+    call = fight_turns.ActCall(
+        fight.id, "c-aelfric", rules.Blow(rules.ATTACK, "c-wolf")
+    )
+    try:
+        done = await asyncio.to_thread(table.act, call)
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+
+    assert done is None
+    book = chronicle.read(hosted.saga, hosted.saga.sessions[0])
+    book.refresh()
+    blow, turn = book.entries[-2:]
+    assert (blow.kind, blow.author) == (chronicle.BLOW, hosted.id_of("Anna"))
+    assert (turn.kind, turn.body["unit_id"]) == (chronicle.TURN, "c-wolf")
+
+
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_turn_is_refused_anyone_else_at_the_host_or_a_seat(
+    hosted: Table, where: str
+) -> None:
+    fight = _fight_at(hosted)
+    table, seat = await _table(hosted, where)
+    passed = fight_turns.ActCall(fight.id, "c-wolf", rules.Blow(rules.ATTACK))
+    try:
+        refused = await asyncio.to_thread(table.act, passed)
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+    assert refused == "That turn has passed."
+
+    bea = host_table.HostTable(
+        hosted.saga, hosted.saga.sessions[0], hosted.id_of("Bea")
+    )
+    call = fight_turns.ActCall(fight.id, "c-aelfric", rules.Blow(rules.ATTACK))
+    assert bea.act(call) == table_rules.NOT_YOUR_TURN
+
+
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_a_number_out_of_bounds_says_why_at_the_host_or_a_seat(
+    hosted: Table, where: str
+) -> None:
+    """Not "the host can't be reached": a seat hears what is wrong."""
+    fight = _fight_at(hosted)
+    table, seat = await _table(hosted, where)
+    blow = rules.Blow(rules.CAST, "c-wolf", spell=rules.SPONTANEOUS, damage=500)
+    try:
+        refused = await asyncio.to_thread(
+            table.act, fight_turns.ActCall(fight.id, "c-aelfric", blow)
+        )
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+    assert refused is not None and "Damage" in refused
 
 
 @pytest.mark.parametrize("where", ["host", "seat"])
@@ -645,6 +746,19 @@ def test_the_storyguides_other_dice_are_blind_unless_they_say() -> None:
     chronicle_commands.run_line(at, "/roll d6")
 
     assert table.diced == [chronicle.DiceRequest(1, 6, visibility=table_rules.BLIND)]
+
+
+def test_the_storyguide_rolls_public_as_a_character_they_play_tonight() -> None:
+    """A Solo evening: the storyguide plays Aelfric, so a roll as Aelfric
+    starts Public, as a player's does."""
+    at, table, _hosted = _line("host", speaker="aelfric")
+    at.session.castings = [Casting(player_id=viewing.HOST, character_id="aelfric")]
+
+    chronicle_commands.run_line(at, "/roll +2")
+    chronicle_commands.run_line(at, "/roll d6")
+
+    assert table.rolled == [chronicle.RollRequest(modifier=2, character_id="aelfric")]
+    assert table.diced == [chronicle.DiceRequest(1, 6, character_id="aelfric")]
 
 
 _WRITE_DICE = chronicle_commands.WRITE_DICE

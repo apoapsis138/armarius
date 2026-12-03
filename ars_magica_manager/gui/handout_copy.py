@@ -33,10 +33,17 @@ def pixmaps(pictures: Sequence[bytes | None]) -> list[QPixmap | None]:
 
 
 def copy_window(
-    reading: Reading, p: Palette, parent: QWidget | None = None
+    reading: Reading,
+    p: Palette,
+    parent: QWidget | None = None,
+    *,
+    follows: bool = False,
 ) -> HandoutWindow:
     """The window a shown written Handout's copy opens in: its page on its
-    Stationery, on the theme's paper, with Close."""
-    window = HandoutWindow(reading.laid, p, pixmaps(reading.pictures), parent)
+    Stationery, on the theme's paper, with Close; given `follows`, the
+    records it links are links (HandoutWindow)."""
+    window = HandoutWindow(
+        reading.laid, p, pixmaps(reading.pictures), parent, follows=follows
+    )
     window.setObjectName("shown-handout")
     return window

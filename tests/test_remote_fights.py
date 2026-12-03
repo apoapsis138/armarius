@@ -85,7 +85,7 @@ async def test_a_players_frames_hold_no_foes_figures_and_no_blind_blow(
     _blow(table, chronicle.BLIND)
     book = chronicle.read(table.saga, table.saga.sessions[0])
     book.refresh()
-    assert [e.kind for e in book.entries[1:]] == [
+    assert [e.kind for e in book.entries[1:] if e.kind != chronicle.TURN] == [
         chronicle.FIGHT_BEGUN,
         chronicle.BLOW,
         chronicle.BLOW,
@@ -93,12 +93,16 @@ async def test_a_players_frames_hold_no_foes_figures_and_no_blind_blow(
 
     anna = await table.seat("Anna")
     try:
-        got = await _gather(anna, 1, 4, "s1")
+        got = await _gather(anna, 1, 8, "s1")
     finally:
         await anna.close()
 
-    kinds = [e.kind for _s, e in got]
+    kinds = [e.kind for _s, e in got if e.kind != chronicle.TURN]
     assert kinds == [chronicle.FIGHT_BEGUN, chronicle.BLOW]
+    # The wyrm's turns are the storyguide's: Anna is sent only Aelfric's.
+    assert {e.body["unit_id"] for _s, e in got if e.kind == chronicle.TURN} <= {
+        "aelfric"
+    }
     said = json.dumps([e.body for _s, e in got])
     assert "Wyrm" not in said and "Might" not in said
     [blow] = [e.body for _s, e in got if e.kind == chronicle.BLOW]

@@ -1,0 +1,1 @@
+**A player acts from an action card.** When it is a fighter's turn, the Chronicle shows the turn to that fighter's player (and to the storyguide), with an Act mark. Act opens the action card: the action, the target, and any spell or magic, and the host rolls and posts the blow. A remote seat acts the same way.

@@ -148,6 +148,36 @@ def test_a_roll_is_a_card_of_who_what_the_dice_and_the_outcome(
     assert quiet == ["tock"]
 
 
+@pytest.mark.usefixtures("app")
+def test_the_storyguides_act_at_the_host_saves_the_saga() -> None:
+    """At the host the turn changes the window's saga, so the action card
+    runs as a saga change (the window saves it after)."""
+    pane, _saga, _session, book, ran = _pane()
+    saved: list[commands.Command] = []
+    pane.run_saga = saved.append
+    book.add(
+        chronicle.TURN,
+        HOST,
+        chronicle.chosen("ana"),
+        {
+            "fight_id": "f1",
+            "fight": "At the ford",
+            "round": 1,
+            "unit_id": "c-a",
+            "unit": "Aelfric",
+            "controller": "ana",
+            "actions": ["Attack"],
+            "foes": [["Grey Wolf", "c-wolf"]],
+            "spells": [],
+            "effects": [],
+        },
+    )
+
+    (mark,) = pane.card_list()[-1].findChildren(QToolButton, "turn-act")
+    mark.click()
+    assert isinstance(saved[-1], commands.Form) and ran == []
+
+
 def _text(card: QWidget, name: str) -> str:
     found = card.findChild(QLabel, name)
     assert isinstance(found, QLabel), name

@@ -1,0 +1,1 @@
+**Who you play tonight, playing solo.** A solo saga's Session form has a second step, Who You Play Tonight: tick any of the saga's characters you play that evening. Cast at a Glance, Print the Cast and a loaded Scene's Present start from them, and your rolls for them start Public instead of Blind.

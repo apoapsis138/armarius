@@ -24,6 +24,7 @@ from collections.abc import Callable
 
 from .. import storage
 from ..models import Player
+from .acting import act_specs
 from .audit import AuditLog, audit_path
 from .changes import SeatChanges
 from .devices import DeviceBook, devices_path
@@ -122,6 +123,7 @@ def build(
                 *show_specs(saga_id),
                 *handout_specs(saga_id),
                 *scene_specs(saga_id),
+                *act_specs(saga_id),
             ],
         ),
         events=poller(saga_id),

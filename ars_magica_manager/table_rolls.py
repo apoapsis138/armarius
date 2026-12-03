@@ -130,6 +130,7 @@ FIGHTS: frozenset[str] = frozenset(
     {
         "battle_muster",
         "fight_morale",
+        "fight_turns",
         "fights",
         "forms.certamen_duel",
         "siege_actions",
@@ -334,7 +335,9 @@ def drawing(
         return
     who = chronicle.here()
     opening = Opening(
-        plain(name), character_id, table_rules.default_visibility(saga, session, who)
+        plain(name),
+        character_id,
+        table_rules.default_visibility(saga, session, who, character_id),
     )
     roll = _open(saga, session, opening, who)
     drawn = Drawing(roll.dice)
@@ -447,7 +450,7 @@ def form(
                 VISIBILITY,
                 "Who sees the roll",
                 "select",
-                table_rules.default_visibility(saga, session, who),
+                table_rules.default_visibility(saga, session, who, character_id),
                 options=table_rules.visibility_options(storyguide),
                 hint="The host rolls the dice and keeps them in the Chronicle.",
             ),

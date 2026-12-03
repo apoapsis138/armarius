@@ -83,6 +83,13 @@ change it there. **Edit Covenant** beside The Covenant types the rest:
 The Aura shown adds any Boon that raises it to the base you typed. That
 total is the aura every laboratory of the covenant starts from.
 
+Casting the Aegis of the Hearth with [Cast a Ritual](help:cast-ritual) sets
+its level and Penetration for you, and the sheet then shows **Aegis cast**,
+the season and year, and **Aegis' natives**, those who took part (DE p.
+371). Edit Covenant corrects a cast Aegis' level or Penetration and keeps
+its date and natives; an Aegis typed there without casting has no date.
+Both stay until the Aegis is cast again, or lost.
+
 Leave a Living Conditions blank and it follows the Covenant Season (DE p.
 190), and the sheet shows the season beside it. Type a number to set it
 instead.

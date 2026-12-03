@@ -18,7 +18,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from fake_table import FakeTable
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QToolButton
 from test_remote_events import PASSCODE, Table
 
 from ars_magica_manager import (
@@ -229,6 +229,101 @@ def test_a_seats_pane_shows_what_its_host_sent_and_rolls_through_it() -> None:
     assert isinstance(form, commands.Form)
     form.apply({f.key: f.value for f in form.fields()})
     assert table.rolled and table.rolled[0].character_id == "aelfric"
+
+
+def _turn_entry(number: int, controller: str = "ana") -> chronicle.Entry:
+    return chronicle.Entry(
+        number,
+        "",
+        chronicle.TURN,
+        HOST,
+        chronicle.chosen(controller),
+        {
+            "fight_id": "f1",
+            "fight": "At the ford",
+            "round": 1,
+            "unit_id": "c-a",
+            "unit": "Aelfric",
+            "controller": controller,
+            "actions": ["Attack"],
+            "foes": [["Grey Wolf", "c-wolf"]],
+            "spells": [],
+            "effects": [],
+        },
+    )
+
+
+def _act_marks(pane: ChroniclePane) -> list[QToolButton]:
+    return [
+        mark
+        for card in pane.card_list()
+        for mark in card.findChildren(QToolButton, "turn-act")
+        if not mark.isHidden()
+    ]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_seats_turn_card_acts_through_its_table() -> None:
+    """Ana's turn comes to her seat: its card's Act opens the action card,
+    which sends the turn to the host."""
+    saga = _saga()
+    held = chronicle.SeatChronicle()
+    table = FakeTable(held=held)
+    ran: list[commands.Command] = []
+    pane = ChroniclePane(SCRIPTORUM, ran.append)
+    pane.attach(saga, saga.sessions[0], held, "ana", table)
+    held.take("s1", _turn_entry(1))
+
+    assert pane.lines()[-1] == "At the ford, round 1: Aelfric to act."
+    (mark,) = _act_marks(pane)
+    mark.click()
+    form = ran[-1]
+    assert isinstance(form, commands.Form)
+    form.apply({"action": "Attack", "target": "c-wolf"})
+    assert [(c.fight_id, c.unit_id, c.blow.target) for c in table.acted] == [
+        ("f1", "c-a", "c-wolf")
+    ]
+
+
+@pytest.mark.usefixtures("app")
+def test_a_turn_taken_offers_act_no_more() -> None:
+    saga = _saga()
+    held = chronicle.SeatChronicle()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.attach(saga, saga.sessions[0], held, "ana", FakeTable(held=held))
+    held.take("s1", _turn_entry(1))
+    held.take(
+        "s1",
+        chronicle.Entry(
+            2,
+            "",
+            chronicle.BLOW,
+            "ana",
+            chronicle.table(),
+            {"fight_id": "f1", "text": "Aelfric strikes the wolf."},
+        ),
+    )
+
+    assert _act_marks(pane) == []
+
+
+@pytest.mark.usefixtures("app")
+def test_only_whoever_acts_for_the_unit_or_the_storyguide_may_act() -> None:
+    """At the host, the storyguide sees every turn's Act; a turn for
+    someone else offers no one else Act."""
+    saga = _saga()
+    session = saga.sessions[0]
+    session.storyguide_id = "sg"
+    saga.players.append(Player("sg", "Sam"))
+    held = chronicle.SeatChronicle()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.attach(saga, session, held, "sg", FakeTable(held=held))
+    held.take("s1", _turn_entry(1))
+    assert len(_act_marks(pane)) == 1
+    other = chronicle.SeatChronicle()
+    pane.attach(saga, session, other, "ben", FakeTable(held=other))
+    other.take("s1", _turn_entry(1))
+    assert _act_marks(pane) == []
 
 
 @pytest.mark.usefixtures("app")

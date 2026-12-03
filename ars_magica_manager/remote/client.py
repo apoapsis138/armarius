@@ -24,6 +24,7 @@ import aiohttp
 from .. import (
     __version__,
     chronicle,
+    fight_turns,
     handout_arrangement,
     handout_list,
     picture_files,
@@ -150,6 +151,14 @@ class ChronicleRefused(Exception):
 
 class SceneRefused(Exception):
     """The host wouldn't set or end the Scene; the reason."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
+class ActRefused(Exception):
+    """The host wouldn't take the fight's turn; the reason."""
 
     def __init__(self, why: str) -> None:
         super().__init__(why)
@@ -733,6 +742,17 @@ class RemoteClient:
             return number
         if reply.type == "scene_refused":
             raise SceneRefused(str(reply.body.get("why", "")))
+        raise UnreadableReply
+
+    async def act(self, call: fight_turns.ActCall) -> int:
+        """Ask the host to take the fight's turn `call` names: the number
+        of the last entry it posted. ActRefused with the host's reason."""
+        reply = await self.request("act", fight_turns.body_of(call))
+        number = reply.body.get("number")
+        if reply.type == "acted" and isinstance(number, int):
+            return number
+        if reply.type == "act_refused":
+            raise ActRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
     async def show_copy(self, show_id: str) -> dict[str, Any]:

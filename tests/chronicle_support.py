@@ -149,6 +149,20 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
         "applied": [{"combatant": "c", "wound": "light", "fatigue": 0}],
     }
     book.add(chronicle.SPELL_EFFECTS, HOST, chronicle.table(), landed)
+    turn = {
+        "fight_id": "f",
+        "fight": "Fray",
+        "round": 1,
+        "unit_id": "aelfric",
+        "unit": "Aelfric",
+        "controller": "ana",
+        "actions": ["Attack"],
+        "foes": [["A creature", "c"]],
+        "spells": [],
+        "effects": [],
+        "battle": True,
+    }
+    book.add(chronicle.TURN, HOST, chronicle.chosen("ana"), turn)
     over = {"fight_id": "f", "fight": "Fray", "text": "Ours win."}
     book.add(chronicle.FIGHT_ENDED, HOST, chronicle.table(), over)
     chronicle.end(saga, session, by=HOST)

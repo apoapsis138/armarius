@@ -15,6 +15,7 @@ each verb asks `why_not_roll_for` and adds only what is its own."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from . import sessions, viewing
 from .models import Character, Combatant, Creature, Fight, Player, Saga, Session
@@ -169,6 +170,34 @@ def here_tonight(saga: Saga, session: Session) -> list[Player]:
     return [p for p in saga.players if p.id in session.coming]
 
 
+class AtTable(StrEnum):
+    """How a Player coming to a Session is at its table, in its own words:
+    their Remote seat connected now, a device given a seat but not
+    connected, or no device with a seat (they sit at the host's table)."""
+
+    SEAT_CONNECTED = "seat connected"
+    SEAT_NOT_CONNECTED = "seat not connected"
+    NO_SEAT = "no seat"
+
+
+def at_the_table(
+    saga: Saga, session: Session, seated: set[str], connected: set[str]
+) -> list[tuple[str, AtTable]]:
+    """Each Player coming to `session`, by name, and how they are at its
+    table: `seated` are the Players with a device given a Remote seat,
+    `connected` those whose seat is connected now (by id)."""
+    return [
+        (p.name, _how_at_table(p.id, seated, connected))
+        for p in here_tonight(saga, session)
+    ]
+
+
+def _how_at_table(player_id: str, seated: set[str], connected: set[str]) -> AtTable:
+    if player_id in connected:
+        return AtTable.SEAT_CONNECTED
+    return AtTable.SEAT_NOT_CONNECTED if player_id in seated else AtTable.NO_SEAT
+
+
 def _acts_for_fighter(
     saga: Saga, session: Session, fight: Fight, combatant: Combatant
 ) -> str:
@@ -202,6 +231,25 @@ def why_not_lead(saga: Saga, session: Session, who: str, act: str) -> str | None
         return "The Session isn't under way."
     if who != storyguide_of(session, saga):
         return f"Only the Session's storyguide {act}."
+    return None
+
+
+#: Why a player may not take a unit's turn.
+NOT_YOUR_TURN = "That turn is for whoever acts for the unit, or the storyguide."
+
+
+def why_not_take_turn(
+    saga: Saga, session: Session, fight: Fight, unit_id: str, who: str
+) -> str | None:
+    """Why `who` may not take the turn of the unit `unit_id` of `fight`,
+    or None: only whoever acts for it, or the Session's storyguide, while
+    the Session is Under way."""
+    if not session.under_way:
+        return "The Session isn't under way."
+    if who == storyguide_of(session, saga):
+        return None
+    if who != acts_for(saga, session, fight, unit_id):
+        return NOT_YOUR_TURN
     return None
 
 
@@ -264,7 +312,13 @@ def seen_by(visibility: str) -> tuple[str, str]:
     return _SEEN_BY[visibility]
 
 
-def default_visibility(saga: Saga, session: Session, who: str) -> str:
-    """Who sees a roll unless its roller says: the storyguide's are Blind,
-    a player's Public."""
-    return BLIND if who == storyguide_of(session, saga) else PUBLIC
+def default_visibility(
+    saga: Saga, session: Session, who: str, character_id: str = ""
+) -> str:
+    """Who sees a roll for `character_id` ("" for no one) unless its roller
+    says: a player's are Public, and the storyguide's Blind, except for a
+    character they play tonight (a Solo Session's cast), which are Public
+    as any player's are."""
+    if who != storyguide_of(session, saga):
+        return PUBLIC
+    return PUBLIC if character_id and character_id in plays(session, who) else BLIND

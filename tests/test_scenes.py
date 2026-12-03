@@ -369,6 +369,7 @@ def test_a_scenes_kinds_are_the_pages_and_rulers_the_saga_knows():
         *references.KINDS.values(),
         record_links.MAPS_KIND,
     }
+    assert set(record_links.PAGED) == set(references.KINDS.values())
 
 
 # -- loading Scenes into a Session --

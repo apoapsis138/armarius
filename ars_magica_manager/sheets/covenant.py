@@ -82,12 +82,33 @@ def charter_facts(saga: Saga, covenant: Covenant) -> list[Fact]:
     facts = [
         Fact("Aegis of the Hearth", str(covenant.aegis_of_the_hearth)),
         Fact("Aegis' Penetration", str(covenant.aegis_penetration)),
+        *_aegis_cast(saga, covenant),
         Fact("Living (Magi)", living.living_text(covenant, magi=True)),
         Fact("Living (Mundane)", living.living_text(covenant, magi=False)),
     ]
     if covenant.in_creation:
         facts.append(Fact("Build Points", cov_build.summary(saga, covenant)))
     return facts + [Fact(label, value) for label, value in vassals.rows(saga, covenant)]
+
+
+def _aegis_cast(saga: Saga, covenant: Covenant) -> list[Fact]:
+    """When its Aegis was last cast and its natives the reader may see;
+    none for an Aegis typed in rather than cast, or with none up."""
+    if covenant.aegis_cast_year is None or not covenant.aegis_of_the_hearth:
+        return []
+    natives = [
+        character.name
+        for character_id in covenant.aegis_participant_ids
+        if (character := saga.character(character_id)) is not None
+        and viewing.reads(character)
+    ]
+    return [
+        Fact(
+            "Aegis cast",
+            f"{covenant.aegis_cast_season} {covenant.aegis_cast_year}".strip(),
+        ),
+        Fact("Aegis' natives", ", ".join(natives)),
+    ]
 
 
 def sketch_facts(saga: Saga, covenant: Covenant) -> list[Fact]:

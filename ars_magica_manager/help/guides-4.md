@@ -411,8 +411,9 @@ The app on your computer listens to **this computer only**, on port 8790 unless 
 4. **Issue Invites.** **Issue Invite** to each player and send it by chat or email (see [Issue Invite](help:issue-invite)).
 5. **Check the words on the call.** Each player pastes the Invite into **Join a Saga** on their title page or Sagas shelf, and checks your six words. They read you their device's three words.
 6. **Approve.** If the three words match your screen, **Approve** the device under Requests.
-7. **Keep it running.** Keep your computer awake and the tunnel running while people play.
-8. **Stop.** Click **Stop Hosting** in the Host for Players window. Closing the app asks first, as it ends every player's connection.
+7. **Keep it running.** Keep your computer awake and the tunnel running while people play. With the Virtual Tabletop preview on, [Begin Session](help:chronicle) lists each Player coming and whether their seat is connected, and offers **Host now** if you forgot to host.
+8. **Fight.** In a fight, each player's turn goes to their seat as an action card, and your computer rolls the dice when they **Act**; Next Round stops at their turns (see [How to run a fight](help:guide-fights)).
+9. **Stop.** Click **Stop Hosting** in the Host for Players window. Closing the app asks first, as it ends every player's connection.
 
 The players' side is in [Join a Saga](help:join-game), and what they can expect of you in [What a host can and can't see or do](help:what-a-host-sees).
 
@@ -1090,7 +1091,7 @@ Bandits rush the magus and two grogs on the road home, and you want the blows wo
 3. **Group the grogs.** To make grogs fight together, click **Form a Group**, tick its members, and choose the vanguard, and for a trained group the leader.
 4. **Take the first blow.** Click **Next Blow**. The first one rolls Initiative, and the ribbon at the top then shows the order of blows, as medallions in the saga's set. Choose an action and a target. **The Blow to Come** at the foot of the form says what it will roll.
 5. **Strike.** Click **Strike**. The Blow shows the working, and the chronicle below grows a line. A magus can **Cast a spell** there, and anyone holding a device can **Use a device**.
-6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing. During a Session, it plays only your turns and stops when a player's character is next, so they can choose their own blow. To let a player fight the shared grogs, choose them in **Shared grogs fought by** on Edit Fight.
+6. **Play on.** **Next Round** plays the rest of a round for you. Keep going until one side has nobody standing. During a Session, it plays only your turns and stops when a player's character is next, so they can choose their own blow: their turn comes to them in the Chronicle, and **Act** on its card opens the action card, from their seat or at your computer. To let a player fight the shared grogs, choose them in **Shared grogs fought by** on Edit Fight.
 
 A few fighters need one more setting:
 
@@ -1729,6 +1730,29 @@ storyguide asks the fee each year.
 
 **See also:** [Stay as Guest](help:guest-stay), [Current Location](help:whereabouts)
 
+# How to recast the Aegis each Winter
+<!-- help: guide-recast-aegis -->
+
+The Aegis of the Hearth lasts a Year, and covenants often cast it again at
+the Winter Solstice (DE p. 371). Aurelia casts it at level 20 for Fengheld,
+with the covenant's magi taking part.
+
+1. **Know it at a level.** The Aegis is a General spell. On Aurelia's Known
+   Spells, Edit it and set its **Level** to 20. A tablet of the Aegis in
+   the covenant's library works too, at the level set on the tablet.
+2. **Open Cast a Ritual.** In Winter, press **Cast a Ritual** on Aurelia's
+   Known Spells, and choose the Aegis.
+3. **Say where and who.** **Covenant** is Aurelia's, to start. Add the
+   other magi and anyone else in the casting to **Who takes part**. They
+   and Aurelia are its natives, whom it doesn't hinder (DE p. 371).
+4. **Pay and cast.** Check the vis, then **Cast**. On a success, Fengheld's
+   sheet shows the Aegis, its Penetration, **Aegis cast** and **Aegis'
+   natives**, and its Diary has the line.
+5. **Do it again next Winter.** A new casting replaces the last, at a
+   higher level or the same (errata p. 32), and its natives with it.
+
+**See also:** [Cast a Ritual](help:cast-ritual), [The top of the sheet](help:section-cov-info)
+
 # How to find an action
 <!-- help: guide-find-action -->
 
@@ -1985,7 +2009,9 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    Session may span seasons.
 2. **Check who plays whom.** **Next** shows Who Played Whom, filled in
    from who usually plays each character. A character two coming
-   Players share is left for you: pick who plays it tonight.
+   Players share is left for you: pick who plays it tonight. Playing
+   solo, **Next** shows Who You Play Tonight instead: tick your
+   characters for the evening, and your rolls for them start Public.
 3. **Look at Needs You.** An open story about a character only Clara
    plays is named there as **Away**: keep it for another evening.
    The Troupe shows the Session as Next Session.
@@ -2045,7 +2071,12 @@ play from yours, over the internet.
    under **Your Characters** on The Troupe, and everything else is read
    only. No character yet? Click **New Character** there to make your own.
    What you change reaches your storyguide within seconds.
-6. **Come back next time.** The saga stays on your Sagas page, marked
+6. **Fight on your turn.** In a fight, your character's turn comes to you
+   alone as a line in the Chronicle with **Act**. Choose the action and
+   the foe on the action card and click **Act**: your storyguide's
+   computer rolls every die and posts the blow (see
+   [Fights](help:fights)).
+7. **Come back next time.** The saga stays on your Sagas page, marked
    **Hosted elsewhere** (see [Coming back, and leaving](help:join-game-again)).
 
 **When it won't connect.** "The host can't be reached" means your

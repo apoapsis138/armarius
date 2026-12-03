@@ -1,0 +1,1 @@
+**Begin Session shows who is at the table.** It lists each Player coming, with their Remote seat connected, not connected, or no seat, and offers Host now when the saga isn't hosted and someone coming has a seat. A warning only: Begin still starts the Session.
