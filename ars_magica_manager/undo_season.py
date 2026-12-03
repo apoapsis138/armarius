@@ -104,6 +104,11 @@ def offer(saga: Saga) -> Undo | None:
         before = _read(storage.backup_path(saga.id, age))
         if before is None or _date(after) != _date(now):
             return None
+        try:
+            # As opening it would leave it, so what opening mends isn't a change.
+            after = storage.as_opened(after)
+        except ValueError:
+            return None
         return Undo(age, _date(before), _date(now), _changed_since(after, now))
     return None
 
