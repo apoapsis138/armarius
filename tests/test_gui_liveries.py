@@ -31,7 +31,7 @@ from ars_magica_manager.gui.style import (
     pieces,
 )
 from ars_magica_manager.gui.style.families import DIALOG, PLAIN, WINDOW
-from ars_magica_manager.gui.style.vellum import worst_ground
+from ars_magica_manager.gui.style.vellum import laid_paper, worst_ground
 from ars_magica_manager.style import fonts
 from ars_magica_manager.style import palettes as pal
 
@@ -53,10 +53,7 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
 #: The Houses whose other brightness is not drawn yet: their own palette
 #: stands for both. Each House's new half takes it off this list.
 NOT_YET_PAIRED = {
-    "Bjornaer",
-    "Ex Miscellanea",
     "Flambeau",
-    "Jerbiton",
     "Tytalus",
     "Diedne",
 }
@@ -117,6 +114,52 @@ def test_a_houses_other_half_swaps_which_of_its_colours_is_lighter() -> None:
             assert _hue_gap(light[key], dark[key]) < 0.05, (theme.name, key)
         lighter = [_l_star(p["heading"]) > _l_star(p["accent"]) for p in (light, dark)]
         assert lighter[0] != lighter[1], theme.name
+
+
+def _texture_shown(look: families.Look, p: pal.Palette) -> float:
+    """How far `look`'s texture moves `p`'s paper from the bare laid paper:
+    the mean change in CIE L* over the tile."""
+    paper, bare = look.paper(p), laid_paper(p)
+    moved = [
+        abs(
+            _l_star(QColor(paper.pixel(x, y)).name())
+            - _l_star(QColor(bare.pixel(x, y)).name())
+        )
+        for y in range(0, paper.height(), 4)
+        for x in range(0, paper.width(), 4)
+    ]
+    return sum(moved) / len(moved)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_light_houses_texture_still_shows_by_night() -> None:
+    """The texture is the same in both brightnesses: a light House's marks
+    are drawn so that its dark half shows them at least half as plainly."""
+    faint = []
+    for theme in liveries.THEMES[1:]:
+        light, dark = theme.palette_for(False), theme.palette_for(True)
+        if light is dark or theme.own_dark:
+            continue
+        by_day, by_night = (_texture_shown(theme.look, p) for p in (light, dark))
+        if by_night < by_day * 0.5:
+            faint.append(f"{theme.name}: {by_night:.2f} of {by_day:.2f}")
+    assert not faint, faint
+
+
+def test_a_houses_other_half_shows_its_selection_on_every_ground() -> None:
+    """A chosen row or selected text stands apart from the page, a card and
+    a panel in a House's new half, not only by hue."""
+    close = []
+    for theme in liveries.THEMES[1:]:
+        light, dark = theme.palette_for(False), theme.palette_for(True)
+        if light is dark:
+            continue
+        other = dark if theme.own_dark is False else light
+        for ground in ("background", "surface", "panel"):
+            ratio = pal.contrast(other["selection"], other[ground])
+            if ratio < 1.03:
+                close.append(f"{other.name} on {ground}: {ratio:.3f}")
+    assert not close, close
 
 
 def _hue_gap(a: str, b: str) -> float:
@@ -323,24 +366,22 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
         assert (violet + 0.05) / (green + 0.05) >= 3.0
 
 
+#: Own-mood palettes the red-green check leaves out: Bonisagus's and
+#: Criamon's were drawn closer before the rule (CLOSER_IN_OWN_MOOD), and
+#: Tytalus's rivalry has its own test above.
+_RED_GREEN_OWN_EXEMPT = {pal.BONISAGUS.name, pal.CRIAMON.name, pal.TYTALUS.name}
+
+
 @pytest.mark.parametrize(
     "house",
     [
-        pal.GUERNICUS,
-        pal.MERCERE,
-        pal.TREMERE,
-        pal.BJORNAER,
-        pal.MERINITA,
-        pal.VERDITIUS,
-        pal.EX_MISCELLANEA,
-        pal.FLAMBEAU,
-        pal.JERBITON,
-        pal.DIEDNE,
-        pal.TREMERE_LIGHT,
-        pal.CRIAMON_LIGHT,
-        pal.MERINITA_LIGHT,
-        pal.VERDITIUS_LIGHT,
+        p
+        for theme, pair in pal.LIGHT_AND_DARK.items()
+        if theme != pal.SCRIPTORUM.name
+        for p in {q.name: q for q in pair}.values()
+        if p.name not in _RED_GREEN_OWN_EXEMPT
     ],
+    ids=lambda p: p.name,
 )
 def test_a_houses_heading_and_accent_part_by_lightness_for_red_green_blindness(
     house: pal.Palette,
@@ -478,6 +519,13 @@ def test_ex_miscellanea_dyes_each_pennant_for_a_tradition() -> None:
     p = pal.EX_MISCELLANEA
     dyes = [look.pennant(p, i) for i in range(len(pal.EX_MISCELLANEA_MOTLEY))]
     assert dyes == list(pal.EX_MISCELLANEA_MOTLEY)
+    # By night each dye is lifted, in its own hue, as far as it must be to
+    # show on the dark page.
+    dark = pal.in_brightness("Ex Miscellanea", True)
+    for i, dye in enumerate(pal.EX_MISCELLANEA_MOTLEY):
+        lifted = look.pennant(dark, i)
+        assert pal.contrast(lifted, dark["background"]) >= pal.VISIBLE, dye
+        assert _hue_gap(lifted, dye) < 0.02, dye
     flambeau = families.Flambeau(None)
     assert [flambeau.pennant(pal.FLAMBEAU, i) for i in range(2)] == [
         pal.FLAMBEAU["heading"],

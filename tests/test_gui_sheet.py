@@ -91,9 +91,12 @@ from ars_magica_manager.models import (
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.sheets import covenant as cvs
 from ars_magica_manager.style.palettes import (
+    BJORNAER_DARK,
     BONISAGUS,
     BONISAGUS_DARK,
+    EX_MISCELLANEA_DARK,
     GUERNICUS_DARK,
+    JERBITON_DARK,
     MERCERE_DARK,
     TREMERE,
     theme_of,
@@ -262,7 +265,17 @@ def test_the_switch_saved_wins_over_the_themes_own_brightness(app):
     assert MainWindow(saga_ids=[]).palette_ is SCRIPTORUM
 
 
-@pytest.mark.parametrize("drawn", [BONISAGUS_DARK, GUERNICUS_DARK, MERCERE_DARK])
+@pytest.mark.parametrize(
+    "drawn",
+    [
+        BONISAGUS_DARK,
+        GUERNICUS_DARK,
+        MERCERE_DARK,
+        BJORNAER_DARK,
+        EX_MISCELLANEA_DARK,
+        JERBITON_DARK,
+    ],
+)
 def test_a_light_house_with_the_switch_on_dark_opens_in_its_dark_half(app, drawn):
     theme = theme_of(drawn)
     settings.update_settings(desktop_theme=theme, desktop_dark=True)
