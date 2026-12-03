@@ -2669,7 +2669,7 @@ The Cradle and the Crescent pp. 44-45.
 The character's Virtues and Flaws, side by side, each a card. Clicking one
 shows its effects and rules text in the inspector.
 
-**You type:** nothing. You pick each Virtue or Flaw from the catalog, and choose what it names from a list, such as Puissant's Ability, Affinity's Art or a Great Characteristic's Characteristic.
+**You type:** what some of them name. You pick each Virtue or Flaw from the catalog, and choose what it names from a list, such as Puissant's Ability, Affinity's Art or a Great Characteristic's Characteristic. A Flaw such as Fear, Dependent or True Love asks what it is, which you may leave blank. That is typed, and the card shows it as you typed it, as in "Fear (spiders)"; Edit can change it or clear it. A pack's characters name only what each catalog entry asks for.
 
 **The app works out:** the points each side comes to, in the section titles, coloured by whether the two sides balance (Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws). It also works out each one's effects on the rest of the sheet.
 

@@ -134,8 +134,8 @@ OPTIONAL_PARAMS: dict[str, tuple[str, str]] = {
         "lower, to halve the second household's cost",
     ),
     "detail": (
-        "What it is (a sin in brackets counts toward it)",
-        "e.g. Gold (Greedy)",
+        "What it is",
+        "e.g. spiders; for Obsessed, Gold (Greedy) counts toward a sin",
     ),
 }
 
@@ -242,21 +242,33 @@ def param_fields(
             return DialogField(
                 param, label, "text", current.get(param, ""), placeholder=hint
             )
+        value = current.get(param, "")
         return DialogField(
             param,
             param.title(),
             "text",
-            current.get(param, "").title(),
+            value if param in catalog.AS_TYPED_CHOICES else value.title(),
             required=True,
-            placeholder="e.g. Creo",
+            placeholder=TYPED_HINTS.get(param, "e.g. Creo"),
         )
 
     return [field(param) for param in parameters]
 
 
+#: A typed Choice's placeholder, where "e.g. Creo" would mislead.
+TYPED_HINTS: dict[str, str] = {
+    "power": "e.g. Drown",
+    "focus": "e.g. Fire, or Crafter of Herbam",
+}
+
+
 def params_from(parameters: Sequence[str], values: dict[str, Any]) -> dict[str, str]:
-    """{parameter: value} from param_fields' values, lower-cased."""
-    return {param: (values.get(param) or "").lower() for param in parameters}
+    """{parameter: value} from param_fields' values, as an entry keeps
+    them (catalog.stored_choice)."""
+    return {
+        param: catalog.stored_choice(param, values.get(param) or "")
+        for param in parameters
+    }
 
 
 def lab_needs_input(entry: LabVirtueFlawDef) -> bool:
@@ -945,9 +957,15 @@ class _Editor:
 
     def params(self, values: dict[str, Any]) -> dict[str, str]:
         """The instance's params with the form's choices; one left blank
-        (the form half filled, for the live line) keeps its old value."""
-        chosen = [p for p in self.entry.parameters if values.get(p)]
-        return {**self.instance.params, **params_from(chosen, values)}
+        (the form half filled, for the live line) keeps its old value, but
+        one that may be left blank is cleared."""
+        chosen = [
+            p
+            for p in self.entry.parameters
+            if values.get(p) or (p in OPTIONAL_PARAMS and p in values)
+        ]
+        params = {**self.instance.params, **params_from(chosen, values)}
+        return {k: v for k, v in params.items() if v or k not in OPTIONAL_PARAMS}
 
     def choices(self) -> dict[str, list[tuple[str, str]]]:
         return self.adder.choices(self.entry)

@@ -2890,7 +2890,10 @@
       ],
       "source": "RoP:F; TC&TC",
       "summary": "Its anchor (vis) sits in a role prop that can be far from its body; Major: the prop also grants its bearer one Minor Virtue.",
-      "description": "The faerie's spiritual essence (anchor) resides in one of the props traditional for its role, and this can be carried far from the faerie's body without the faerie suffering ill effects. There is an Arcane Connection between the object containing the faerie's spiritual essence and the faerie's body. If this connection is broken, or if the object is destroyed, the faerie's distant body disintegrates, but the essence can construct a new body, given sufficient time. If the vis in the prop is used, the faerie is permanently destroyed.\n\nWhen selected as a Major Virtue, the prop provides its bearer with any one Minor Virtue, selected at creation. This provides the faerie with a little additional power, but its main advantage is that humans who discover the object are far more likely to treasure it, and keep it safe. This provides the faerie with time to form a new physical body and reclaim his object.\n\nAs an example, a faerie warrior with a Might of 20 uses his sword as his spiritual anchor. A character that defeats the warrior finds that the sword contains 4 pawns of vis, but also finds that the sword has no Encumbrance and grants a human wielder a +2 bonus on the Single Weapon Ability. The bonus comes from the Grant Puissance power, described later. If the human keeps the weapon, then eventually the faerie can generate a fresh body, and seek out the wielder and challenge him to a duel."
+      "description": "The faerie's spiritual essence (anchor) resides in one of the props traditional for its role, and this can be carried far from the faerie's body without the faerie suffering ill effects. There is an Arcane Connection between the object containing the faerie's spiritual essence and the faerie's body. If this connection is broken, or if the object is destroyed, the faerie's distant body disintegrates, but the essence can construct a new body, given sufficient time. If the vis in the prop is used, the faerie is permanently destroyed.\n\nWhen selected as a Major Virtue, the prop provides its bearer with any one Minor Virtue, selected at creation. This provides the faerie with a little additional power, but its main advantage is that humans who discover the object are far more likely to treasure it, and keep it safe. This provides the faerie with time to form a new physical body and reclaim his object.\n\nAs an example, a faerie warrior with a Might of 20 uses his sword as his spiritual anchor. A character that defeats the warrior finds that the sword contains 4 pawns of vis, but also finds that the sword has no Encumbrance and grants a human wielder a +2 bonus on the Single Weapon Ability. The bonus comes from the Grant Puissance power, described later. If the human keeps the weapon, then eventually the faerie can generate a fresh body, and seek out the wielder and challenge him to a duel.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_external_vis_major",
@@ -2994,6 +2997,9 @@
           "applies_to": "warping_immune",
           "amount": 1
         }
+      ],
+      "parameters": [
+        "detail"
       ]
     },
     {
@@ -3462,7 +3468,10 @@
       ],
       "source": "DE",
       "summary": "3 Confidence Points and Confidence Score 1, usable only when the animal's natural ferocity is triggered (e.g. defending its den).",
-      "description": "Like companion and magus characters, this character has Confidence points. However, these Confidence points may only be used in situations where its natural animal ferocity is triggered, such as when defending its den or fighting a natural enemy. Describe a situation which activates the Confidence for its species, and take 3 Confidence points and a Confidence Score of 1 to use when those circumstances are met."
+      "description": "Like companion and magus characters, this character has Confidence points. However, these Confidence points may only be used in situations where its natural animal ferocity is triggered, such as when defending its den or fighting a natural enemy. Describe a situation which activates the Confidence for its species, and take 3 Confidence points and a Confidence Score of 1 to use when those circumstances are met.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_fidai",
@@ -4297,7 +4306,10 @@
       "cost": 1,
       "source": "DE",
       "summary": "Initiated into the Outer Mystery of the Heartbeast; Heartbeast 1.",
-      "description": "You have been initiated into the Outer Mystery of the Heartbeast (see page 233), and thus are a member of House Bjornaer. You start with the Ability Heartbeast 1. Note that all Bjornaer magi gain this Virtue for free at character creation."
+      "description": "You have been initiated into the Outer Mystery of the Heartbeast (see page 233), and thus are a member of House Bjornaer. You start with the Ability Heartbeast 1. Note that all Bjornaer magi gain this Virtue for free at character creation.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_herbalism",
@@ -4962,7 +4974,10 @@
       ],
       "source": "RoP:F",
       "summary": "Lives as a human of some social status; costs the same as the Social Status Virtue it mimics.",
-      "description": "An Infiltrator is a faerie who, during most stories, lives as if he were a human being. This costs the same as the Social Status the Infiltrator is mimicking. If the revelation that the character is a faerie would destroy the character's status in mortal society, then the player should consider the Dark Secret Flaw."
+      "description": "An Infiltrator is a faerie who, during most stories, lives as if he were a human being. This costs the same as the Social Status the Infiltrator is mimicking. If the revelation that the character is a faerie would destroy the character's status in mortal society, then the player should consider the Dark Secret Flaw.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_infiltrator_major",
@@ -5822,6 +5837,9 @@
           "applies_to": "warping_immune",
           "amount": 1
         }
+      ],
+      "parameters": [
+        "detail"
       ]
     },
     {
@@ -6426,7 +6444,10 @@
       ],
       "source": "DE",
       "summary": "No Fatigue loss if Formulaic spells fall short by 10 or less; Rituals cost 3 fewer Fatigue; one at-will magic feat (level+Penetration up to 30).",
-      "description": "You are a blood descendant of either a wizard of legend (possibly one of the Twelve Founders, or some other ancient and powerful sorcerer) or a supernatural being (such as a dragon).\n\nYour potent Gift means that you do not lose Fatigue levels if your Casting Total falls short of the level of a formulaic spell by ten points or less, although you do lose Fatigue if the spell fails completely. When casting Ritual spells, lose three fewer Fatigue levels than normal. This means that you lose no Fatigue levels if you succeed, or fail by ten points or less. You must expend Fatigue normally to cast Spontaneous magic, and if you fail to cast a Formulaic spell you lose the normal number of Fatigue levels.\n\nAdditionally, you may choose one special magic feat which you can invoke at will and cancel at will, as often as you like. Invoking this feat takes as long as fast-casting a Mastered Formulaic spell (see page 213), and requires the same level of concentration. The effect should be designed as a non-Ritual Hermetic effect, with a level + Penetration limited as below. The Penetration of the effect is not modified by the magus's Penetration Ability score, and cannot be negative, so that the highest possible level of the effect is 30.\n\n| Invocation | Level + Penetration |\n|---|---|\n| Neither speak nor gesture | 15 |\n| Gesture | 20 |\n| Speak | 25 |\n| Speak and gesture | 30 |\n\nThis Virtue includes a Minor Magical Focus in an area related to your legendary ancestor and a hereditary Minor Personality Flaw (both at no extra cost). Mythic Blood is not particularly uncommon in the Order of Hermes, so this Virtue does not grant any Reputation."
+      "description": "You are a blood descendant of either a wizard of legend (possibly one of the Twelve Founders, or some other ancient and powerful sorcerer) or a supernatural being (such as a dragon).\n\nYour potent Gift means that you do not lose Fatigue levels if your Casting Total falls short of the level of a formulaic spell by ten points or less, although you do lose Fatigue if the spell fails completely. When casting Ritual spells, lose three fewer Fatigue levels than normal. This means that you lose no Fatigue levels if you succeed, or fail by ten points or less. You must expend Fatigue normally to cast Spontaneous magic, and if you fail to cast a Formulaic spell you lose the normal number of Fatigue levels.\n\nAdditionally, you may choose one special magic feat which you can invoke at will and cancel at will, as often as you like. Invoking this feat takes as long as fast-casting a Mastered Formulaic spell (see page 213), and requires the same level of concentration. The effect should be designed as a non-Ritual Hermetic effect, with a level + Penetration limited as below. The Penetration of the effect is not modified by the magus's Penetration Ability score, and cannot be negative, so that the highest possible level of the effect is 30.\n\n| Invocation | Level + Penetration |\n|---|---|\n| Neither speak nor gesture | 15 |\n| Gesture | 20 |\n| Speak | 25 |\n| Speak and gesture | 30 |\n\nThis Virtue includes a Minor Magical Focus in an area related to your legendary ancestor and a hereditary Minor Personality Flaw (both at no extra cost). Mythic Blood is not particularly uncommon in the Order of Hermes, so this Virtue does not grant any Reputation.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_mythic_blood_balthazarine",
@@ -6813,7 +6834,10 @@
       "cost": 1,
       "source": "DE",
       "summary": "Exclusive vis source yielding about a tenth of the covenant's expected starting annual vis.",
-      "description": "You have exclusive access to a supply of raw vis. Determine the amount and type with the help of your troupe; the yield should be about one tenth as much as the player covenant expects to gather per year at the beginning of the saga. The yield of your source does not normally change over the course of time, even if the covenant uncovers new sources."
+      "description": "You have exclusive access to a supply of raw vis. Determine the amount and type with the help of your troupe; the yield should be about one tenth as much as the player covenant expects to gather per year at the beginning of the saga. The yield of your source does not normally change over the course of time, even if the covenant uncovers new sources.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_phantasm",
@@ -8443,7 +8467,10 @@
       "cost": 1,
       "source": "DE",
       "summary": "Political weight: you have a leader's ear and may lead common folk who respect your position.",
-      "description": "Through blood or a position of trust, you enjoy some political weight in society. You have the ear of a leader and may yourself lead common folk at times, if they respect your position. The more influence you have, the more responsibility, and the harder it is to work unopposed with magi. Grogs may not take this Virtue."
+      "description": "Through blood or a position of trust, you enjoy some political weight in society. You have the ear of a leader and may yourself lead common folk at times, if they respect your position. The more influence you have, the more responsibility, and the harder it is to work unopposed with magi. Grogs may not take this Virtue.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_tenens_occultorum",
@@ -8526,7 +8553,10 @@
       ],
       "source": "RoP:F",
       "summary": "Might Score +10 at a certain time or place tied to its role; others learn it with Int + Faerie Lore vs 9.",
-      "description": "The character's Might Score is 10 points higher at a certain time or in certain places that are strongly linked to the character's role. The time or place is known to any character who makes an Intelligence + Faerie Lore roll of against an Ease Factor of 9. This Virtue may not be taken multiple times."
+      "description": "The character's Might Score is 10 points higher at a certain time or in certain places that are strongly linked to the character's role. The time or place is known to any character who makes an Intelligence + Faerie Lore roll of against an Ease Factor of 9. This Virtue may not be taken multiple times.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_touched_by_realm",
@@ -8660,7 +8690,10 @@
       ],
       "source": "DE",
       "summary": "The DE's True Love (PC), renamed for a close non-romantic bond; magus and familiar both gain it (familiar bond).",
-      "description": "You share an unbreakable bond of mutual trust and loyalty with another -- not romantic, but no less profound. Whenever you are suffering, in danger, or dejected, the thought of your friend gives you strength to persevere, and you may add +3 to appropriate Personality Trait rolls. You are bound to help each other; if any enchantment keeps you apart, the strength of your bond can probably break it. This Virtue is granted automatically to a magus and their bound familiar (see the Familiar rules), and is otherwise the platonic counterpart to True Love -- your bonded partner must hold the same Virtue in return."
+      "description": "You share an unbreakable bond of mutual trust and loyalty with another -- not romantic, but no less profound. Whenever you are suffering, in danger, or dejected, the thought of your friend gives you strength to persevere, and you may add +3 to appropriate Personality Trait rolls. You are bound to help each other; if any enchantment keeps you apart, the strength of your bond can probably break it. This Virtue is granted automatically to a magus and their bound familiar (see the Familiar rules), and is otherwise the platonic counterpart to True Love -- your bonded partner must hold the same Virtue in return.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_true_love_pc",
@@ -9116,7 +9149,10 @@
       ],
       "source": "DE",
       "summary": "Speech impediment: -2 to voice rolls and to Casting Scores using words; magi roll an extra botch die for spoken casting.",
-      "description": "You have a speech impediment, such as a lisp, stutter, or missing teeth. You suffer a -2 penalty to all rolls involving the voice, and all Casting Scores if you cast the spell using words. If you are a magus, you must also roll an extra botch die when casting a spell using words."
+      "description": "You have a speech impediment, such as a lisp, stutter, or missing teeth. You suffer a -2 penalty to all rolls involving the voice, and all Casting Scores if you cast the spell using words. If you are a magus, you must also roll an extra botch die when casting a spell using words.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_age_quickly",
@@ -9161,7 +9197,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Driven to be the most successful or powerful in some respect; ignores anything not serving that ambition.",
-      "description": "You want to be the most successful or powerful person in the world in some respect. You will not be distracted into doing things that do not contribute to your ambition, and are very eager to do things that advance it."
+      "description": "You want to be the most successful or powerful person in the world in some respect. You will not be distracted into doing things that do not contribute to your ambition, and are very eager to do things that advance it.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_ambitious_major",
@@ -9172,7 +9211,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Driven to be the most successful or powerful in some respect; ignores anything not serving that ambition.",
-      "description": "You want to be the most successful or powerful person in the world in some respect. You will not be distracted into doing things that do not contribute to your ambition, and are very eager to do things that advance it."
+      "description": "You want to be the most successful or powerful person in the world in some respect. You will not be distracted into doing things that do not contribute to your ambition, and are very eager to do things that advance it.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_anchored_to_the_land",
@@ -9197,7 +9239,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Accompanied by a loyal, intelligent mundane animal that obeys simple commands; its death would profoundly upset you.",
-      "description": "You are accompanied by a loyal, intelligent (but mundane) animal that can obey simple commands. Your relationship with it is very close. If it should die, you would be profoundly upset."
+      "description": "You are accompanied by a loyal, intelligent (but mundane) animal that can obey simple commands. Your relationship with it is very close. If it should die, you would be profoundly upset.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_apostate",
@@ -9978,7 +10023,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Haunted by a secret that would bring shame, rejection or revenge if discovered.",
-      "description": "You are haunted by something that would lead to shame, rejection, and possibly revenge if discovered. Hints about the secret continually arise, and there might be others who know it and could betray you. This makes you avoid certain places, dislike certain people, or fear certain things."
+      "description": "You are haunted by something that would lead to shame, rejection, and possibly revenge if discovered. Hints about the secret continually arise, and there might be others who know it and could betray you. This makes you avoid certain places, dislike certain people, or fear certain things.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_deaf",
@@ -10153,7 +10201,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Responsible for a weak NPC you must help when in trouble.",
-      "description": "You feel responsible for someone, and bound to help if they are in trouble. This person may be a relative or friend, but should be relatively weak and a non-player character. If your Dependent passes beyond your ability to help, or becomes too powerful, you should substitute another Story Flaw. Possibilities include taking the children of the old Dependent as new dependents, taking the killers of the Dependent as Enemies, or taking the Dependent as a True Friend."
+      "description": "You feel responsible for someone, and bound to help if they are in trouble. This person may be a relative or friend, but should be relatively weak and a non-player character. If your Dependent passes beyond your ability to help, or becomes too powerful, you should substitute another Story Flaw. Possibilities include taking the children of the old Dependent as new dependents, taking the killers of the Dependent as Enemies, or taking the Dependent as a True Friend.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_depraved",
@@ -10278,7 +10329,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 to Presence rolls involving looks or respect; easily recognized.",
-      "description": "A visible disfigurement makes you ugly and easy to recognize. Presence rolls that involve good looks and gaining respect from most people are at -3. You probably have a cruel nickname that refers to your unfortunate appearance. You might have a large, visible burn scar, or an enlarged and deformed eye (an 'evil eye'), or even be albino."
+      "description": "A visible disfigurement makes you ugly and easy to recognize. Presence rolls that involve good looks and gaining respect from most people are at -3. You probably have a cruel nickname that refers to your unfortunate appearance. You might have a large, visible burn scar, or an enlarged and deformed eye (an 'evil eye'), or even be albino.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_disjointed_magic",
@@ -10322,7 +10376,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Determined to achieve a life-shaping goal; turns to a new one if it is achieved.",
-      "description": "You have some goal which you are determined to bring about. This has to be the sort of big goal that could shape an entire life, but if you do accomplish it you will immediately turn to a new project."
+      "description": "You have some goal which you are determined to bring about. This has to be the sort of big goal that could shape an entire life, but if you do accomplish it you will immediately turn to a new project.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_driven_major",
@@ -10333,7 +10390,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Determined to achieve a life-shaping goal; turns to a new one if it is achieved.",
-      "description": "You have some goal which you are determined to bring about. This has to be the sort of big goal that could shape an entire life, but if you do accomplish it you will immediately turn to a new project."
+      "description": "You have some goal which you are determined to bring about. This has to be the sort of big goal that could shape an entire life, but if you do accomplish it you will immediately turn to a new project.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_dutybound",
@@ -10344,7 +10404,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Follows a restrictive code of conduct out of guilt or fear.",
-      "description": "You adhere to a restrictive code of conduct that forbids certain behavior, probably including prohibitions against lying, killing prisoners, stealing, and other occasionally useful actions. You follow this code out of guilt or fear rather than high-flown moral standards, and may spend more time justifying yourself than keeping your conduct pure."
+      "description": "You adhere to a restrictive code of conduct that forbids certain behavior, probably including prohibitions against lying, killing prisoners, stealing, and other occasionally useful actions. You follow this code out of guilt or fear rather than high-flown moral standards, and may spend more time justifying yourself than keeping your conduct pure.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_dwarf",
@@ -10383,7 +10446,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "A powerful enemy causes trouble for you.",
-      "description": "Someone is causing trouble for you, such as a local baron or bishop, a band of outlaws, or a really nasty innkeeper. The enemy must be powerful enough to endanger you -- this is best agreed on with the storyguide and the rest of the troupe."
+      "description": "Someone is causing trouble for you, such as a local baron or bishop, a band of outlaws, or a really nasty innkeeper. The enemy must be powerful enough to endanger you -- this is best agreed on with the storyguide and the rest of the troupe.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_enfeebled",
@@ -10723,7 +10789,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "You owe favors that may be called in at any time.",
-      "description": "You owe a boon to someone (or to a great many people), and may be called upon to return the favor at any time. The consequences of ignoring such a request can range from mild to deadly serious, at the storyguide's discretion."
+      "description": "You owe a boon to someone (or to a great many people), and may be called upon to return the favor at any time. The consequences of ignoring such a request can range from mild to deadly serious, at the storyguide's discretion.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_fear",
@@ -10734,7 +10803,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Scared of something you encounter fairly often.",
-      "description": "You are scared of something that you are likely to encounter fairly often. Its presence makes you edgy and very uncomfortable."
+      "description": "You are scared of something that you are likely to encounter fairly often. Its presence makes you edgy and very uncomfortable.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_feral_scent",
@@ -10971,7 +11043,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "On a trigger, roll 9+ on a stress die or rage (+3 Damage, -1 other rolls); on a botch attacks everyone.",
-      "description": "A violent temper sometimes overwhelms you, sending you into a destructive, uncontrollable rage. You are likely to be provoked by some sort of specific event, such as being insulted, being hurt, or hearing the Order of Hermes disparaged. Roll 9+ on a stress die to avoid flying into a rage when such an event occurs, with another roll every round to try to calm yourself should you fail the first. On a botch, you try to kill everyone around you. While enraged you get +3 to Damage, but -1 on all other scores and rolls."
+      "description": "A violent temper sometimes overwhelms you, sending you into a destructive, uncontrollable rage. You are likely to be provoked by some sort of specific event, such as being insulted, being hurt, or hearing the Order of Hermes disparaged. Roll 9+ on a stress die to avoid flying into a rage when such an event occurs, with another roll every round to try to calm yourself should you fail the first. On a botch, you try to kill everyone around you. While enraged you get +3 to Damage, but -1 on all other scores and rolls.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_gabai",
@@ -11062,7 +11137,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Cursed by a supernatural power with effects comparable to a Major Flaw.",
-      "description": "You have been cursed by some supernatural power, in a way that greatly hinders you. The effects of the curse should be comparable to those of other Major Flaws. Indeed, almost any Flaw could be the result of a curse."
+      "description": "You have been cursed by some supernatural power, in a way that greatly hinders you. The effects of the curse should be comparable to those of other Major Flaws. Indeed, almost any Flaw could be the result of a curse.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_greater_malediction_toad_of_lies",
@@ -11172,7 +11250,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Hatred of someone not easily overcome dominates your life.",
-      "description": "You hate someone or some group so much that hurting them dominates your life. The target of your hatred must not be someone you could easily overcome."
+      "description": "You hate someone or some group so much that hurting them dominates your life. The target of your hatred must not be someone you could easily overcome.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_hatred_major",
@@ -11249,7 +11330,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Pursues a noble, altruistic goal above petty matters.",
-      "description": "Let others concern themselves with petty matters, you have a nobler goal. This purpose should be altruistic, like freeing an oppressed people or bringing peace between the Order of Hermes and society."
+      "description": "Let others concern themselves with petty matters, you have a nobler goal. This purpose should be altruistic, like freeing an oppressed people or bringing peace between the Order of Hermes and society.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_higher_purpose_major",
@@ -11502,7 +11586,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Bad Reputation 4 for horrible deeds.",
-      "description": "People know you well and curse you in their prayers. You have a level 4 bad Reputation, specifying the horrible deeds that earned you such ill will."
+      "description": "People know you well and curse you in their prayers. You have a level 4 bad Reputation, specifying the horrible deeds that earned you such ill will.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_infamous_master",
@@ -11781,7 +11868,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Cursed by a supernatural power with effects about as bad as a Minor General Flaw.",
-      "description": "You have been cursed by some supernatural power. The effects of the curse should be about as bad as other Minor General Flaws."
+      "description": "You have been cursed by some supernatural power. The effects of the curse should be about as bad as other Minor General Flaws.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_lesser_malediction_machas_birth_pangs",
@@ -12129,7 +12219,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "An important person gives occasional minor aid and advice but sometimes asks favors.",
-      "description": "A person of some importance, wealth, or wisdom has taken an interest in your life, and at times provides you with minor material aid and advice. However, at some point your mentor will have a small favor or two to ask of you. He might not necessarily like your relationship with the covenant -- perhaps you must keep it a secret. The Mentor must be an NPC."
+      "description": "A person of some importance, wealth, or wisdom has taken an interest in your life, and at times provides you with minor material aid and advice. However, at some point your mentor will have a small favor or two to ask of you. He might not necessarily like your relationship with the covenant -- perhaps you must keep it a secret. The Mentor must be an NPC.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_might_recovery_requires_vitality",
@@ -12321,7 +12414,10 @@
       ],
       "source": "RoP:F",
       "summary": "-3 on all social rolls; in many communities all obvious faeries suffer this.",
-      "description": "People find something about the character disturbing. This causes a -3 on all social rolls. In many communities, all obvious faeries suffer this reaction."
+      "description": "People find something about the character disturbing. This causes a -3 on all social rolls. In many communities, all obvious faeries suffer this reaction.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_night_terrors",
@@ -12581,7 +12677,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Finds something merely unpleasant (disrespect, slovenliness, impiety) intolerable; Major or Minor by intensity.",
-      "description": "Something that others find merely unpleasant you consider intolerable. Examples might include an oversensitivity to disrespect, to slovenliness, or to impiety. If you are the violent type, you may start fights with those who offend you."
+      "description": "Something that others find merely unpleasant you consider intolerable. Examples might include an oversensitivity to disrespect, to slovenliness, or to impiety. If you are the violent type, you may start fights with those who offend you.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_oversensitive_major",
@@ -12687,7 +12786,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "A supernatural being (demon, angel, faerie, ghost) regularly interferes in your life, dragging you into stories.",
-      "description": "Some supernatural being interferes in your life on a fairly regular basis. It may even have your best interests at heart, but the result is that you get dragged into stories. Suitable examples would be a demon trying to corrupt you, an angel trying to save you, a faerie playing games with you, or a ghost continuing the agenda she had while alive."
+      "description": "Some supernatural being interferes in your life on a fairly regular basis. It may even have your best interests at heart, but the result is that you get dragged into stories. Suitable examples would be a demon trying to corrupt you, an angel trying to save you, a faerie playing games with you, or a ghost continuing the agenda she had while alive.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_poor",
@@ -12834,7 +12936,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Great difficulty recalling one type of thing, such as names, faces or places.",
-      "description": "You have a very hard time recalling one type of thing, such as names, faces, or places."
+      "description": "You have a very hard time recalling one type of thing, such as names, faces, or places.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_poor_student",
@@ -12907,7 +13012,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Under a geas: breaking a troupe-agreed restriction brings its curse in full force.",
-      "description": "You have had a Conditional Curse (also known as a \"Geas\") cast upon you and must obey the restrictions of your prohibition or be penalized by the curse. If you fail to adhere to the restrictions, you will suffer the curse in full force. The troupe must agree on both the restriction, and the curse that strikes you if you break it."
+      "description": "You have had a Conditional Curse (also known as a \"Geas\") cast upon you and must obey the restrictions of your prohibition or be penalized by the curse. If you fail to adhere to the restrictions, you will suffer the curse in full force. The troupe must agree on both the restriction, and the curse that strikes you if you break it.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_prone_to_chance",
@@ -13222,7 +13330,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Cannot cast spells (or use effects of items you enchant) under certain uncommon conditions; spells already cast persist.",
-      "description": "You cannot cast spells at all under certain uncommon conditions. These might refer to your state, such as touching the earth directly or having no beard, or to the target, such as birds or glass, or to your location when you use the magic, such as on a small boat or in a storm. The Restriction also applies to effects generated by any enchanted items you create. Spells cast remain in effect even if the Restriction comes into play. Thus, if your Restriction is that you must not have a beard, you cast a spell with Year duration, and then grow a beard, the spell does not fail."
+      "description": "You cannot cast spells at all under certain uncommon conditions. These might refer to your state, such as touching the earth directly or having no beard, or to the target, such as birds or glass, or to your location when you use the magic, such as on a small boat or in a storm. The Restriction also applies to effects generated by any enchanted items you create. Spells cast remain in effect even if the Restriction comes into play. Thus, if your Restriction is that you must not have a beard, you cast a spell with Year duration, and then grow a beard, the spell does not fail.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_rigid_magic",
@@ -13525,7 +13636,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "-3 on appropriate social rolls due to an off-putting trait (temperament, odor, tactlessness).",
-      "description": "You have some trait that keeps you from interacting easily with other people. This impairs your dealings with most of society, causing penalties of -3 on appropriate rolls. Examples include morose temperament, unworldliness, an unpleasant odor, or tactlessness."
+      "description": "You have some trait that keeps you from interacting easily with other people. This impairs your dealings with most of society, causing penalties of -3 on appropriate rolls. Examples include morose temperament, unworldliness, an unpleasant odor, or tactlessness.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_soft_hearted",
@@ -13763,7 +13877,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Your master disputes that you passed your Gauntlet and harasses you with political and indirect attacks.",
-      "description": "Your master does not believe you have successfully passed the apprentice's gauntlet (the test of becoming a magus). He periodically troubles you with political moves and indirect attacks. This Flaw is only applicable to magi, although other characters could take an analogous Story Flaw."
+      "description": "Your master does not believe you have successfully passed the apprentice's gauntlet (the test of becoming a magus). He periodically troubles you with political moves and indirect attacks. This Flaw is only applicable to magi, although other characters could take an analogous Story Flaw.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_traditional_ward",
@@ -13830,7 +13947,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Unbreakable bond with an NPC love who inspires and sometimes needs rescue; Major if the love is weak, Minor if competent.",
-      "description": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love will give you strength to persevere. In dire need, he may even come to rescue you. More often, he will be in trouble and need rescuing. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your love is higher than mortal magic, and no magic can make you hate your love, or make you truly betray him. Your True Love must be a non-player character. To have another player character as your True Love, see the True Love Virtue on page 113.\n\nThis Story Hook may be renamed 'True Friend' to cover characters with whom you are very closely linked, but not in a romantic way.\n\nIf the True Love is significantly weaker than the player character, and not able to provide useful assistance in most cases, this is a Major Flaw. If the True Love is competent, equal to or better than the player character, then this is only a Minor Flaw. The True Love may need rescuing occasionally, but more often she will involve the player character in her plans."
+      "description": "You have found the one person meant for you in all of creation, and the bond between the two of you cannot be sundered. Whenever you are suffering, in danger, or dejected, the thought of your love will give you strength to persevere. In dire need, he may even come to rescue you. More often, he will be in trouble and need rescuing. If any enchantment keeps you from your true love's side, the power of your devotion can probably break it. Your love is higher than mortal magic, and no magic can make you hate your love, or make you truly betray him. Your True Love must be a non-player character. To have another player character as your True Love, see the True Love Virtue on page 113.\n\nThis Story Hook may be renamed 'True Friend' to cover characters with whom you are very closely linked, but not in a romantic way.\n\nIf the True Love is significantly weaker than the player character, and not able to provide useful assistance in most cases, this is a Major Flaw. If the True Love is competent, equal to or better than the player character, then this is only a Minor Flaw. The True Love may need rescuing occasionally, but more often she will involve the player character in her plans.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_turbulence_prone",
@@ -14102,7 +14222,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Sworn to something difficult; breaking it demands atonement; Major only if a vow to do something rather than refrain.",
-      "description": "You have sworn to do something difficult, and breaking your vow is a serious matter. Example vows include never raising a weapon, never speaking, or living in poverty. If you do fail to uphold your vow, you must perform some kind of atonement, whether it be religious penance or coming to terms with your failure in some other way. A Vow that is a Major Flaw must be a vow to do something, rather than refrain from something, so that it can drive you to act."
+      "description": "You have sworn to do something difficult, and breaking your vow is a serious matter. Example vows include never raising a weapon, never speaking, or living in poverty. If you do fail to uphold your vow, you must perform some kind of atonement, whether it be religious penance or coming to terms with your failure in some other way. A Vow that is a Major Flaw must be a vow to do something, rather than refrain from something, so that it can drive you to act.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_vow_major",
@@ -14224,7 +14347,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "Your magic always produces the same unpleasant side effect, more intense with spell level.",
-      "description": "Your magic is accompanied by some unpleasant side effect that always manifests itself the same way, but with increasing intensity according to the level of the spell. Examples include nearby items become hot or nearby plant matter becomes shriveled and wilted. This effect may cause trouble from time to time, but is usually just annoying."
+      "description": "Your magic is accompanied by some unpleasant side effect that always manifests itself the same way, but with increasing intensity according to the level of the spell. Examples include nearby items become hot or nearby plant matter becomes shriveled and wilted. This effect may cause trouble from time to time, but is usually just annoying.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_warped_senses",
@@ -14308,7 +14434,10 @@
       "cost": -3,
       "source": "DE",
       "summary": "Under a common, exploitable condition, spells' Penetration against you ignores the spell level (full Casting Total).",
-      "description": "Any form of Magic Resistance you generate is much weaker under relatively common circumstances which are fairly easy for an opponent to utilize, such as when you are wet or facing away from the caster of the spell. If the conditions are met, do not subtract the level of the effect from the casting total before calculating Penetration. You would be well advised to keep your weakness from being discovered by too many potential enemies."
+      "description": "Any form of Magic Resistance you generate is much weaker under relatively common circumstances which are fairly easy for an opponent to utilize, such as when you are wet or facing away from the caster of the spell. If the conditions are met, do not subtract the level of the effect from the casting total before calculating Penetration. You would be well advised to keep your weakness from being discovered by too many potential enemies.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_weak_parens",
@@ -14370,7 +14499,10 @@
       "cost": -1,
       "source": "DE",
       "summary": "A soft spot (flattery, food, a pretty face) overrides promises, duties and sense; Major or Minor by intensity.",
-      "description": "You have a soft spot for some sort of object or person. In the face of this, all else is unimportant: promises are forgotten, duties neglected, and common sense cast to the winds. Examples include poets and storytellers, food, flattery, or a pretty face."
+      "description": "You have a soft spot for some sort of object or person. In the face of this, all else is unimportant: promises are forgotten, duties neglected, and common sense cast to the winds. Examples include poets and storytellers, food, flattery, or a pretty face.",
+      "parameters": [
+        "detail"
+      ]
     },
     {
       "id": "vf_weakness_major",
@@ -14648,7 +14780,10 @@
       ],
       "source": "RoP:M",
       "summary": "Spontaneous-style power over a focus narrower than a Form; 25 spell levels, max effect level capped by Might; cost = magnitude, Init Qik - magnitude.",
-      "description": "The character has a magical power with a narrow range of effects, like the ability to cast spontaneous spells that are associated with a single type of magic. This power is like a magical focus, in that all of the possible effects have to be related to a specialty that is smaller than a single Hermetic Form.\n\nThe player receives 25 spell levels to spend on this power, which indicates the highest level effect that the power can produce. You can take it more than once to allow for more-powerful effects, but you are also limited by the character's Might Score — the level of effects that this power generates cannot exceed it. You can always take the power at a level higher than the character's Might and increase its Might Score later, and you can also allow the character to create effects of a level exceeding its Might Score with mastery points (see Minor Magic Qualities, Improved Powers, below). This power has a Might Point cost of the magnitude of the effect cast, and an initiative score of (the character's Quickness - the power's maximum magnitude). You should also note the Form or Forms associated with the effect, for the purposes of evaluating magic resistance.\n\nAny spell levels that are left over may be used to increase the effect level of other Focus Powers, or converted into mastery points, with 5 full levels of effects equal to 1 mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Focus Powers. Note that the cost of a Focus Power cannot be reduced with mastery points."
+      "description": "The character has a magical power with a narrow range of effects, like the ability to cast spontaneous spells that are associated with a single type of magic. This power is like a magical focus, in that all of the possible effects have to be related to a specialty that is smaller than a single Hermetic Form.\n\nThe player receives 25 spell levels to spend on this power, which indicates the highest level effect that the power can produce. You can take it more than once to allow for more-powerful effects, but you are also limited by the character's Might Score — the level of effects that this power generates cannot exceed it. You can always take the power at a level higher than the character's Might and increase its Might Score later, and you can also allow the character to create effects of a level exceeding its Might Score with mastery points (see Minor Magic Qualities, Improved Powers, below). This power has a Might Point cost of the magnitude of the effect cast, and an initiative score of (the character's Quickness - the power's maximum magnitude). You should also note the Form or Forms associated with the effect, for the purposes of evaluating magic resistance.\n\nAny spell levels that are left over may be used to increase the effect level of other Focus Powers, or converted into mastery points, with 5 full levels of effects equal to 1 mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Focus Powers. Note that the cost of a Focus Power cannot be reduced with mastery points.",
+      "parameters": [
+        "focus"
+      ]
     },
     {
       "id": "vf_form_resistance",
@@ -14765,7 +14900,10 @@
       ],
       "source": "RoP:M",
       "summary": "Formulaic-style power with 50 spell levels; Might cost = magnitude/2, Init = Qik - magnitude/2.",
-      "description": "The character has a spell-like power designed like a formulaic spell. Taking this Quality gives the character 50 spell levels to spend on this power, and these can be combined with the spell levels gained when taking this Quality more than once to allow for greater level effects. The power has a Might Point cost equal to (the magnitude of the effect / 2), and an initiative score equal to the character's Quickness - (the magnitude of the effect / 2). You should also note the Form or Forms associated with the effect, for the purposes of evaluating magic resistance.\n\nAny spell levels that are left over may be used to increase the effect level of other Greater or Lesser Powers, or converted into mastery points, with five full levels of effects equal to one mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Greater or Lesser Powers."
+      "description": "The character has a spell-like power designed like a formulaic spell. Taking this Quality gives the character 50 spell levels to spend on this power, and these can be combined with the spell levels gained when taking this Quality more than once to allow for greater level effects. The power has a Might Point cost equal to (the magnitude of the effect / 2), and an initiative score equal to the character's Quickness - (the magnitude of the effect / 2). You should also note the Form or Forms associated with the effect, for the purposes of evaluating magic resistance.\n\nAny spell levels that are left over may be used to increase the effect level of other Greater or Lesser Powers, or converted into mastery points, with five full levels of effects equal to one mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Greater or Lesser Powers.",
+      "parameters": [
+        "power"
+      ]
     },
     {
       "id": "vf_hardy",
@@ -15130,7 +15268,10 @@
       ],
       "source": "RoP:M",
       "summary": "Formulaic-style power with 25 spell levels; Might cost = magnitude, Init = Qik - magnitude x2.",
-      "description": "The character has 25 levels of powers designed like a formulaic spell. If this Quality is taken multiple times, these spell levels can be combined to allow for an effect of greater magnitude. These powers have a Might Point cost, which defaults to the magnitude of the effect, and Initiative for the power is equal to the character's Quickness - (the magnitude of the effect x 2). You should also note the Form or Forms of the effect, for the purposes of evaluating Magic Resistance.\n\nAny spell levels that are left over after the Lesser Power is designed may be used to increase the effect level of other Lesser Powers, or converted into mastery points, with 5 full levels of effects equal to 1 mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Lesser Powers."
+      "description": "The character has 25 levels of powers designed like a formulaic spell. If this Quality is taken multiple times, these spell levels can be combined to allow for an effect of greater magnitude. These powers have a Might Point cost, which defaults to the magnitude of the effect, and Initiative for the power is equal to the character's Quickness - (the magnitude of the effect x 2). You should also note the Form or Forms of the effect, for the purposes of evaluating Magic Resistance.\n\nAny spell levels that are left over after the Lesser Power is designed may be used to increase the effect level of other Lesser Powers, or converted into mastery points, with 5 full levels of effects equal to 1 mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Lesser Powers.",
+      "parameters": [
+        "power"
+      ]
     },
     {
       "id": "vf_loathsome_appearance",
@@ -15285,7 +15426,10 @@
       ],
       "source": "RoP:M",
       "summary": "Power designed like a Greater Power but Range: Personal or constant; 25 spell levels; Might cost = magnitude/2, Init = Qik - magnitude/2.",
-      "description": "The character has a spell-like power, which is designed like a Greater Power (see Major Magic Qualities, above) except that the effect is limited in some way. The effect must meet at least one of the following criteria:\n\n- The effect must be Range: Personal, OR\n- The effect must be constant (see the Magic Powers sidebar, above).\n\nTaking this Quality gives the character 25 levels to spend on these powers, which can be combined with the spell levels gained from taking this Quality more than once to allow for a power with a higher level.\n\nPersonal Powers have a Might Point cost equal to (the magnitude of the effect / 2), and an initiative score equal to the character's Quickness - (the magnitude of the effect / 2). You should also note the Form or Forms associated with the effect, for the purposes of evaluating Magic Resistance.\n\nAny spell levels that are left over may be used to increase the effect level of other Personal Powers, or converted into mastery points, with 5 full levels of effects equal to 1 mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Personal Powers."
+      "description": "The character has a spell-like power, which is designed like a Greater Power (see Major Magic Qualities, above) except that the effect is limited in some way. The effect must meet at least one of the following criteria:\n\n- The effect must be Range: Personal, OR\n- The effect must be constant (see the Magic Powers sidebar, above).\n\nTaking this Quality gives the character 25 levels to spend on these powers, which can be combined with the spell levels gained from taking this Quality more than once to allow for a power with a higher level.\n\nPersonal Powers have a Might Point cost equal to (the magnitude of the effect / 2), and an initiative score equal to the character's Quickness - (the magnitude of the effect / 2). You should also note the Form or Forms associated with the effect, for the purposes of evaluating Magic Resistance.\n\nAny spell levels that are left over may be used to increase the effect level of other Personal Powers, or converted into mastery points, with 5 full levels of effects equal to 1 mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Personal Powers.",
+      "parameters": [
+        "power"
+      ]
     },
     {
       "id": "vf_pursuit_predator",
@@ -15314,7 +15458,10 @@
       ],
       "source": "RoP:M",
       "summary": "Ritual-style power, 25 spell levels, may break Hermetic limits; cost = magnitude, Init Qik - magnitude x2; activation also lowers Might Score (or Confidence).",
-      "description": "The character has 25 levels of powers that replicate Ritual-level effects, and if this Quality is taken multiple times, these spell levels can be combined to allow for an effect of greater magnitude. Any effect can be designed with this sort of power, even effects that break Hermetic limits. These powers have a Might Point cost, which defaults to the magnitude of the effect, and Initiative for the power is equal to the character's Quickness - (the magnitude of the effect x 2). You should also note the Form or Forms of the effect, for the purposes of evaluating Magic Resistance.\n\nBesides reducing the character's Might Pool, Ritual Powers also require the player to subtract one from the character's Might Score for each point in the Might cost, whenever it activates the effect. This lost Might may return over time, at the storyguide's discretion, but at a much slower rate than recovering lost Might Points. For example, each point of lost Might Score could require the character to rest for an entire season in a Magic aura of no less than (its Might Score / 5), or perhaps to consume vis of the same type as its Might, a number of pawns equal to its original Might Score.\n\nAlternatively, instead of reducing its Might Score, the character can lose one Confidence Point for each Might Point in the activation cost. It can do this whenever it has enough Confidence Points, even if the number of Confidence Points would exceed the character's Confidence Score. If the character has Confidence because of the Ferocity Virtue, it can only use them to activate the Ritual Power in the specific circumstances associated with that Virtue.\n\nAny spell levels that are left over after the Ritual Power is designed may be used to increase the effect level of other Ritual Powers, or converted into mastery points, with five full levels of effects equal to one mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Ritual Powers."
+      "description": "The character has 25 levels of powers that replicate Ritual-level effects, and if this Quality is taken multiple times, these spell levels can be combined to allow for an effect of greater magnitude. Any effect can be designed with this sort of power, even effects that break Hermetic limits. These powers have a Might Point cost, which defaults to the magnitude of the effect, and Initiative for the power is equal to the character's Quickness - (the magnitude of the effect x 2). You should also note the Form or Forms of the effect, for the purposes of evaluating Magic Resistance.\n\nBesides reducing the character's Might Pool, Ritual Powers also require the player to subtract one from the character's Might Score for each point in the Might cost, whenever it activates the effect. This lost Might may return over time, at the storyguide's discretion, but at a much slower rate than recovering lost Might Points. For example, each point of lost Might Score could require the character to rest for an entire season in a Magic aura of no less than (its Might Score / 5), or perhaps to consume vis of the same type as its Might, a number of pawns equal to its original Might Score.\n\nAlternatively, instead of reducing its Might Score, the character can lose one Confidence Point for each Might Point in the activation cost. It can do this whenever it has enough Confidence Points, even if the number of Confidence Points would exceed the character's Confidence Score. If the character has Confidence because of the Ferocity Virtue, it can only use them to activate the Ritual Power in the specific circumstances associated with that Virtue.\n\nAny spell levels that are left over after the Ritual Power is designed may be used to increase the effect level of other Ritual Powers, or converted into mastery points, with five full levels of effects equal to one mastery point. These may be spent like the mastery points gained from the Improved Powers Minor Quality on any of the character's Ritual Powers.",
+      "parameters": [
+        "power"
+      ]
     },
     {
       "id": "vf_sharp_ears_quality",

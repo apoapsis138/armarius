@@ -46,8 +46,9 @@ class VirtueFlawInstance:
             params = dict(d["params"])
             for old, new in renamed.items():
                 if old in params:
-                    params.setdefault(new, params[old])
-                    del params[old]
+                    moved = params.pop(old)
+                    if not params.get(new):
+                        params[new] = moved
             d["params"] = params
         return cls(**d)
 
@@ -58,10 +59,32 @@ class VirtueFlawInstance:
 RETIRED_VF_IDS: dict[str, str] = {"vf_brother_priest": "vf_brother_chaplain"}
 
 #: Parameter keys packs once wrote wrongly, by entry id: old key to the
-#: declared one. Through the Aegis's magi saved their Deficient Technique
-#: under `art`, so it halved nothing (DE p. 125).
+#: declared one (ADR 0039; rows are never removed, as an old saga may hold
+#: them). Through the Aegis's magi saved their Deficient Technique under
+#: `art`, so it halved nothing (DE p. 125); creatures' natural-weapon
+#: Qualities saved their weapon under `detail`, so it gained nothing
+#: (RoP:M pp. 40-41).
 RENAMED_PARAMS: dict[str, dict[str, str]] = {
     "vf_deficient_technique": {"art": "technique"},
+    "vf_greater_power_quality": {"detail": "power"},
+    "vf_focus_power_quality": {"power": "focus"},
+    "vf_improved_attack": {"detail": "weapon"},
+    "vf_improved_damage_quality": {"detail": "weapon"},
+    "vf_improved_defense": {"detail": "weapon"},
+    "vf_improved_initiative_quality": {"detail": "weapon"},
+    "vf_ability_block": {"detail": "abilities"},
+    "vf_faerie_blood": {"detail": "blood"},
+    "vf_strong_faerie_blood": {"detail": "blood"},
+    "vf_flawed_parma_magica": {"detail": "form"},
+    "vf_deleterious_circumstances": {"detail": "circumstance"},
+    "vf_essential_virtue": {"detail": "trait"},
+    "vf_cyclic_magic_positive": {"detail": "cycle"},
+    "vf_greater_immunity": {"detail": "hazard"},
+    "vf_nature_lore": {"detail": "nature"},
+    "vf_protection": {"detail": "protector"},
+    "vf_ferocity": {"audience": "detail"},
+    "vf_infiltrator": {"status": "detail"},
+    "vf_faerie_beast": {"animal": "detail"},
 }
 
 

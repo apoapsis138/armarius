@@ -56,7 +56,7 @@ def tier_for(points: int, *, comprehended: bool) -> str:
 
 
 def _offered(entry: VirtueFlawDef) -> bool:
-    return entry.category in ("Hermetic", "Supernatural") and not entry.parameters
+    return entry.category in ("Hermetic", "Supernatural") and not entry.names_something
 
 
 def virtue_options(*, comprehended: bool) -> list[tuple[str, str]]:

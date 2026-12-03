@@ -13,8 +13,16 @@ from typing import Any
 import pytest
 
 from ars_magica_manager import catalog, packs
-from ars_magica_manager.models import Creature, Familiar, Saga, VirtueFlawInstance
-from ars_magica_manager.rules import casting
+from ars_magica_manager.models import (
+    Character,
+    Creature,
+    Familiar,
+    Possession,
+    Saga,
+    VirtueFlawInstance,
+)
+from ars_magica_manager.rules import casting, combat, penetration
+from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.tutorials import TUTORIALS_DIR
 
 
@@ -30,106 +38,21 @@ def _dicts(value: Any) -> Iterator[dict[str, Any]]:
 
 
 def _declared(data: dict[str, Any]) -> dict[str, set[str]]:
-    """Each Virtue/Flaw id's parameters: the catalogs', then any entry the
-    pack brings of its own."""
+    """Each Virtue/Flaw id's parameters, a lab entry's `choices` among them:
+    the catalogs', then any entry the pack brings of its own."""
     declared = {
         entry.id: set(entry.parameters)
-        for entries in (
-            catalog.load_virtue_flaw_catalog_by_id(),
-            catalog.load_lab_virtue_flaw_catalog_by_id(),
-        )
-        for entry in entries.values()
+        for entry in catalog.load_virtue_flaw_catalog_by_id().values()
     }
+    for entry in catalog.load_lab_virtue_flaw_catalog_by_id().values():
+        declared[entry.id] = {*entry.parameters, *entry.choices}
     for d in _dicts(data):
-        if isinstance(d.get("id"), str) and isinstance(d.get("parameters"), list):
-            declared.setdefault(d["id"], set()).update(d["parameters"])
+        if not isinstance(d.get("id"), str):
+            continue
+        for field in ("parameters", "choices"):
+            if isinstance(d.get(field), list | dict):
+                declared.setdefault(d["id"], set()).update(d[field])
     return declared
-
-
-#: Undeclared (entry, key) pairs the shipped packs and saga starters
-#: already give, to be
-#: fixed separately: free-text `detail` notes on entries that
-#: declare none, creatures' `power` and `focus`, and keys such as Improved
-#: Attack's `detail` where the entry reads `weapon`. A new pair fails the
-#: guard; a fixed one must leave this list.
-KNOWN_UNDECLARED: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("labvf_greater_feature", "specialization"),
-        ("labvf_labyrinth", "specialization"),
-        ("labvf_specimens", "specialization"),
-        ("vf_ability_block", "detail"),
-        ("vf_afflicted_tongue", "detail"),
-        ("vf_ambitious", "detail"),
-        ("vf_ambitious_major", "detail"),
-        ("vf_animal_companion", "detail"),
-        ("vf_cyclic_magic_positive", "detail"),
-        ("vf_dark_secret", "detail"),
-        ("vf_deleterious_circumstances", "detail"),
-        ("vf_dependent", "detail"),
-        ("vf_disfigured", "detail"),
-        ("vf_driven", "detail"),
-        ("vf_driven_major", "detail"),
-        ("vf_dutybound", "detail"),
-        ("vf_enemies", "detail"),
-        ("vf_essential_virtue", "detail"),
-        ("vf_external_vis", "detail"),
-        ("vf_faerie_beast", "animal"),
-        ("vf_faerie_blood", "detail"),
-        ("vf_favors", "detail"),
-        ("vf_fear", "detail"),
-        ("vf_ferocity", "audience"),
-        ("vf_ferocity", "detail"),
-        ("vf_flawed_parma_magica", "detail"),
-        ("vf_focus_power_quality", "focus"),
-        ("vf_focus_power_quality", "power"),
-        ("vf_fury", "detail"),
-        ("vf_greater_immunity", "detail"),
-        ("vf_greater_malediction", "detail"),
-        ("vf_greater_power_quality", "detail"),
-        ("vf_greater_power_quality", "power"),
-        ("vf_hatred", "detail"),
-        ("vf_heartbeast", "detail"),
-        ("vf_higher_purpose", "detail"),
-        ("vf_homing_instinct", "detail"),
-        ("vf_improved_attack", "detail"),
-        ("vf_improved_damage_quality", "detail"),
-        ("vf_improved_defense", "detail"),
-        ("vf_improved_initiative_quality", "detail"),
-        ("vf_improved_powers_quality", "detail"),
-        ("vf_infamous", "detail"),
-        ("vf_infiltrator", "status"),
-        ("vf_keen_vision", "detail"),
-        ("vf_large", "detail"),
-        ("vf_lesser_malediction", "detail"),
-        ("vf_lesser_power_quality", "power"),
-        ("vf_magic_spirit", "detail"),
-        ("vf_mentor", "detail"),
-        ("vf_mythic_blood", "detail"),
-        ("vf_nature_lore", "detail"),
-        ("vf_negative_reaction", "detail"),
-        ("vf_oversensitive", "detail"),
-        ("vf_personal_power_quality", "power"),
-        ("vf_personal_vis_source", "detail"),
-        ("vf_plagued_by_supernatural_entity", "detail"),
-        ("vf_poor_memory", "detail"),
-        ("vf_prohibition", "detail"),
-        ("vf_protection", "detail"),
-        ("vf_restriction", "detail"),
-        ("vf_ritual_power_quality", "power"),
-        ("vf_social_handicap", "detail"),
-        ("vf_strong_faerie_blood", "detail"),
-        ("vf_temporal_influence", "detail"),
-        ("vf_time_or_place_of_power", "detail"),
-        ("vf_tormenting_master", "detail"),
-        ("vf_true_friend", "detail"),
-        ("vf_true_love_major", "detail"),
-        ("vf_unaging", "detail"),
-        ("vf_vow", "detail"),
-        ("vf_warped_magic", "detail"),
-        ("vf_weak_magic_resistance", "detail"),
-        ("vf_weakness", "detail"),
-    }
-)
 
 
 @cache
@@ -155,17 +78,8 @@ def _undeclared() -> dict[tuple[str, str], set[str]]:
 
 
 def test_every_shipped_pack_gives_only_declared_parameters() -> None:
-    wrong = {
-        pair: names
-        for pair, names in _undeclared().items()
-        if pair not in KNOWN_UNDECLARED
-    }
+    wrong = _undeclared()
     assert not wrong, "\n".join(f"{p}: {sorted(n)}" for p, n in sorted(wrong.items()))
-
-
-def test_every_known_undeclared_pair_is_still_given() -> None:
-    fixed = KNOWN_UNDECLARED - set(_undeclared())
-    assert not fixed, sorted(fixed)
 
 
 def test_a_deficient_technique_saved_under_art_loads_as_its_technique() -> None:
@@ -200,6 +114,111 @@ def test_a_stray_art_beside_its_technique_is_dropped_on_load() -> None:
         }
     )
     assert flaw.params == {"technique": "Perdo"}
+
+
+@pytest.mark.parametrize(
+    ("vf_id", "old", "new"),
+    [
+        ("vf_greater_power_quality", "detail", "power"),
+        ("vf_focus_power_quality", "power", "focus"),
+        ("vf_improved_attack", "detail", "weapon"),
+        ("vf_improved_damage_quality", "detail", "weapon"),
+        ("vf_improved_defense", "detail", "weapon"),
+        ("vf_improved_initiative_quality", "detail", "weapon"),
+        ("vf_ability_block", "detail", "abilities"),
+        ("vf_faerie_blood", "detail", "blood"),
+        ("vf_strong_faerie_blood", "detail", "blood"),
+        ("vf_flawed_parma_magica", "detail", "form"),
+        ("vf_deleterious_circumstances", "detail", "circumstance"),
+        ("vf_essential_virtue", "detail", "trait"),
+        ("vf_cyclic_magic_positive", "detail", "cycle"),
+        ("vf_greater_immunity", "detail", "hazard"),
+        ("vf_nature_lore", "detail", "nature"),
+        ("vf_protection", "detail", "protector"),
+        ("vf_ferocity", "audience", "detail"),
+        ("vf_infiltrator", "status", "detail"),
+        ("vf_faerie_beast", "animal", "detail"),
+    ],
+)
+def test_a_choice_saved_under_an_old_key_loads_under_its_own(
+    vf_id: str, old: str, new: str
+) -> None:
+    flaw = VirtueFlawInstance.from_dict({"vf_id": vf_id, "params": {old: "Drown"}})
+    assert flaw.params == {new: "Drown"}
+
+
+def test_a_choice_already_under_its_own_key_is_kept() -> None:
+    flaw = VirtueFlawInstance.from_dict(
+        {"vf_id": "vf_improved_attack", "params": {"weapon": "claw"}}
+    )
+    assert flaw.params == {"weapon": "claw"}
+
+
+def test_an_old_key_fills_its_own_when_that_was_left_blank() -> None:
+    flaw = VirtueFlawInstance.from_dict(
+        {"vf_id": "vf_improved_attack", "params": {"weapon": "", "detail": "claw"}}
+    )
+    assert flaw.params == {"weapon": "claw"}
+
+
+def test_a_griffon_s_improved_attack_names_one_of_its_attacks() -> None:
+    # Legends of Hermes p. 135: the attacks are Large Claws and Large Horns.
+    data = json.loads(
+        (packs.SHIPPED_DIR / "legends_of_hermes.amm.json").read_text("utf-8")
+    )
+    wrong = set()
+    for creature in data["saga"]["creatures"]:
+        if not creature["name"].startswith("Griffon"):
+            continue
+        attacks = {a["name"].casefold() for a in creature["attacks"]}
+        for vf in creature["virtues_flaws"]:
+            weapon = vf.get("params", {}).get("weapon")
+            if weapon and weapon != "spikes" and weapon not in attacks:
+                wrong.add((creature["name"], weapon))
+    assert not wrong
+
+
+def _loaded(vfs: list[dict[str, Any]], **character: Any) -> Character:
+    saga = Saga.from_dict(
+        {
+            "id": "s",
+            "name": "Saga",
+            "characters": [
+                {
+                    "id": "c",
+                    "name": "C",
+                    "type": "magus",
+                    "virtues_flaws": vfs,
+                    **character,
+                }
+            ],
+        }
+    )
+    return saga.characters[0]
+
+
+def test_an_improved_attack_saved_under_detail_counts_for_its_weapon() -> None:
+    # RoP:M p. 40: Improved Attack is +2 Attack with one natural weapon.
+    beast = _loaded([{"vf_id": "vf_improved_attack", "params": {"detail": "claw"}}])
+    claws = Possession(id="c", kind="weapon", name="Claw", gear_id="natural_claw")
+    teeth = Possession(id="t", kind="weapon", name="Teeth", gear_id="natural_teeth")
+    clawing = combat.combat_totals(beast, claws)
+    biting = combat.combat_totals(beast, teeth)
+    assert clawing is not None and biting is not None
+    assert clawing.attack is not None and biting.attack is not None
+    assert clawing.attack.total - biting.attack.total == 2
+
+
+def test_a_flawed_parma_saved_under_detail_is_halved_against_its_form() -> None:
+    # DE p. 130: Parma Magica gives half its protection against one Form.
+    magus = _loaded(
+        [{"vf_id": "vf_flawed_parma_magica", "params": {"detail": "Ignem"}}],
+        abilities=[{"name": "Parma Magica", "xp": ability_xp(3)}],
+    )
+    aquam = penetration.magic_resistance(magus, "Aquam")
+    ignem = penetration.magic_resistance(magus, "Ignem")
+    assert aquam is not None and ignem is not None
+    assert (aquam.total, ignem.total) == (15, 7)
 
 
 @pytest.mark.parametrize(

@@ -3639,7 +3639,7 @@ def _familiars(b: Builder, people: dict[str, Character]) -> None:
                 ("Greater Power", {"power": "Awaken the Slumbering Corpse"}),
                 ("Greater Power", {"power": "Shadow Form"}),
                 "Gift of Speech",
-                ("Improved Attack", {"detail": "grapple"}),
+                ("Improved Attack", {"weapon": "grapple"}),
                 ("Lesser Power", {"power": "Viper's Gaze"}),
                 ("Personal Power", {"power": "Human Shape"}),
                 "Ambush Predator",

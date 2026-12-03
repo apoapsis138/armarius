@@ -90,8 +90,27 @@ def load_spell_catalog_by_id(path: Path = SPELL_CATALOG_PATH) -> Mapping[str, Sp
 
 def _fill_placeholders(name: str, params: dict[str, str]) -> str:
     for key, value in params.items():
-        name = name.replace(f"{{{key}}}", value.title())
+        name = name.replace(f"{{{key}}}", _choice_label(key, value))
     return name
+
+
+#: Choices that are names or notes, kept as typed ("Crafter of Herbam",
+#: "spiders"); the others are Arts, Abilities and the like, kept
+#: lower-cased and shown title-cased.
+AS_TYPED_CHOICES = frozenset({"detail", "focus", "power"})
+
+
+def stored_choice(key: str, value: str) -> str:
+    """A Choice's value as an entry keeps it."""
+    return value if key in AS_TYPED_CHOICES else value.lower()
+
+
+def _choice_label(key: str, value: str) -> str:
+    """A Choice's value as a label shows it. A focus or power saved
+    lower-cased, as older sagas and packs hold them, is title-cased."""
+    if key == "detail" or (key in AS_TYPED_CHOICES and not value.islower()):
+        return value
+    return value.title()
 
 
 def blank_name(name: str) -> str:
@@ -304,7 +323,7 @@ def describe_virtue_flaw(
     if isinstance(definition, LabVirtueFlawDef):
         return name
     extra = [
-        instance.params[key].title()
+        _choice_label(key, instance.params[key])
         for key in definition.parameters
         if f"{{{key}}}" not in definition.name and instance.params.get(key)
     ]
@@ -342,7 +361,7 @@ def virtue_flaw_repeat_refusal(
         return f"{definition.name} may be taken at most {definition.max_count} times."
     limit = definition.max_per_parameter
     if definition.parameters and limit is not None:
-        same = sum(1 for vf in copies if vf.params == params)
+        same = sum(1 for vf in copies if _folded(vf.params) == _folded(params))
         if same >= limit:
             label = describe_virtue_flaw(
                 VirtueFlawInstance(vf_id=definition.id, params=params),
@@ -351,6 +370,11 @@ def virtue_flaw_repeat_refusal(
             times = "once" if limit == 1 else f"{limit} times"
             return f"Already taken: {label} (at most {times} for the same choice)."
     return ""
+
+
+def _folded(params: dict[str, str]) -> dict[str, str]:
+    """Choices compared whatever their case: "Drown" is "drown"."""
+    return {key: value.casefold() for key, value in params.items()}
 
 
 #: The Gift, and the infernal False Gift that has all its benefits.

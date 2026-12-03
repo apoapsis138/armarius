@@ -249,7 +249,7 @@ def status_options(
             e
             for e in catalog.load_virtue_flaw_catalog()
             if e.category == "Social Status"
-            and not e.parameters
+            and not e.names_something
             and not chooser.refusal(e)
         ]
     )
@@ -274,7 +274,7 @@ def flaw_options(saga: Saga | None, template: ChoiceTemplateDef) -> list[VirtueF
             if e.side == "Flaw"
             and e.tier == tier
             and categories & {e.category, *e.extra_categories}
-            and not e.parameters
+            and not e.names_something
             and not chooser.refusal(e)
         ]
     )
@@ -343,7 +343,7 @@ def tier_options(
             if e.side == side
             and e.tier == slot["tier"]
             and (not categories or categories & {e.category, *e.extra_categories})
-            and (not e.parameters or e.id == slot.get("default"))
+            and (not e.names_something or e.id == slot.get("default"))
             and not chooser.refusal(e)
         ]
     )

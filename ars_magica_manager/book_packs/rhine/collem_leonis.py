@@ -222,7 +222,7 @@ BALIANA: StatBlock = {
         vf_deficient_technique("Muto"),
         "Proud (Major)",
         _deficient_form("Terram"),
-        ("Deleterious Circumstances", {"detail": "when submerged"}),
+        ("Deleterious Circumstances", {"circumstance": "when submerged"}),
         "Fostered Apprentice",
         "Generous (Minor)",
     ],
@@ -543,7 +543,7 @@ ERICH: StatBlock = {
     "apparent_age": 21,
     "virtues_flaws": [
         "Outcast",
-        ("Strong Faerie Blood", {"detail": "goblin"}),
+        ("Strong Faerie Blood", {"blood": "goblin"}),
         vf_ability("Affinity with {ability}", "Stealth"),
         "Improved Characteristics",
         "Keen Vision",
@@ -586,7 +586,7 @@ PAUL: StatBlock = {
     "virtues_flaws": [
         "Turb Trained",
         "Enduring Constitution",
-        ("Keen Vision", {"detail": "printed as Keen Eyes"}),
+        "Keen Vision",
         "Carefree",
         "Lingering Injury",
         "No Sense of Direction",
@@ -614,6 +614,7 @@ PAUL: StatBlock = {
         "Defense +5, Damage +4; fist Init +1, Attack +5, Defense +4, Damage "
         "+4; short spear Init +2, Attack +8, Defense +6, Damage +6. Soak +3, "
         "in quilted armor. Encumbrance 1 (2).",
+        "The block prints Keen Vision as Keen Eyes.",
     ),
 }
 
@@ -2445,15 +2446,15 @@ def _creatures(b: Builder, covenant: Covenant, places: dict[str, Neighbour]) -> 
             "characteristics": characteristics(0, 3, 0, 1, -1, 3, 0, 0),
             "virtues_flaws": [
                 "Magic Spirit",
-                ("Greater Immunity", {"detail": "Perdo Vim"}),
+                ("Greater Immunity", {"hazard": "Perdo Vim"}),
                 ("Ways of the {land}", {"land": "Forest"}),
                 "Improved Characteristics",
                 "Tough",
                 "Unaffected by The Gift",
                 ("Bound to {realm}", {"realm": "Magic"}),
                 "Magical Air",
-                ("Ability Block", {"detail": "Logic"}),
-                ("Ability Block", {"detail": "Martial"}),
+                ("Ability Block", {"abilities": "Logic"}),
+                ("Ability Block", {"abilities": "Martial"}),
                 ("Anchored to the {land}", {"land": "Forest"}),
                 "Generous (Minor)",
                 "Incomprehensible",
