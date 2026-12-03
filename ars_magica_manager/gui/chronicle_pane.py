@@ -58,6 +58,7 @@ from PySide6.QtWidgets import (
 from .. import (
     artwork,
     at_table,
+    cast_posts,
     chronicle,
     chronicle_commands,
     dice_text,
@@ -892,10 +893,12 @@ def form_roll_card(
     who_rolled: str,
     reason: str | None,
     strike: Callable[[], None] | None,
+    confirm: Callable[[], None] | None = None,
 ) -> Card:
     """A Table roll made from a form: who rolled, the form, every face the
     host drew, and the form's own result, word for word (or that it was
-    drawn, then cancelled); `reason` when it was struck."""
+    drawn, then cancelled); `reason` when it was struck. A spell's effects
+    still waiting may be confirmed (`confirm`, the storyguide's)."""
     body = entry.body
     card = Card(line, p)
     quiet = reason is not None
@@ -940,6 +943,19 @@ def form_roll_card(
         shown = text(said, p["dim"] if quiet else p["label"], serif(HINT), wrap=True)
         shown.setObjectName("result")
         card.column.addWidget(shown)
+    if confirm is not None:
+        row = QHBoxLayout()
+        row.addStretch(1)
+        confirms = margin_mark(
+            "confirm-effects",
+            "Confirm",
+            "Say which of the spell's effects land",
+            p,
+            p["foreground"],
+        )
+        confirms.clicked.connect(lambda _checked=False: confirm())
+        row.addWidget(confirms)
+        card.column.addLayout(row)
     _say_struck(card, reason, p)
     return card
 
@@ -1473,7 +1489,8 @@ class ChroniclePane(QWidget):
         if entry.number > self._drawn_to:
             # A Show just made is out; the cards it could amend aren't redrawn.
             # A turn just told is its fight's live one.
-            waiting = self._waiting() if entry.kind == chronicle.BLOW else set()
+            spells = (chronicle.BLOW, chronicle.FORM_ROLL)
+            waiting = self._waiting() if entry.kind in spells else set()
             self._card(entry, chronicle.voided(book), set(), {entry.number}, waiting)
             self._drawn_to = entry.number
         if entry.kind in (chronicle.SCENE_SET, chronicle.SCENE_ENDED, chronicle.END):
@@ -1677,9 +1694,20 @@ class ChroniclePane(QWidget):
         line = chronicle.line(entry, struck)
         number = entry.number
         strike = (lambda: self.strike_roll(number)) if self._strikes() else None
-        if shown in (chronicle.FORM_ROLL_CARD, chronicle.DICE_CARD):
-            drawn = form_roll_card if shown == chronicle.FORM_ROLL_CARD else dice_card
-            card = drawn(
+        if shown == chronicle.FORM_ROLL_CARD:
+            card = form_roll_card(
+                entry,
+                line,
+                self.p,
+                self._player_name(str(entry.body.get("character_id") or "")),
+                struck.get(number),
+                strike,
+                (lambda: self.confirm_effects(number)) if number in waiting else None,
+            )
+            self.cards.insertWidget(self.cards.count() - 1, card)
+            return
+        if shown == chronicle.DICE_CARD:
+            card = dice_card(
                 entry,
                 line,
                 self.p,
@@ -1853,11 +1881,14 @@ class ChroniclePane(QWidget):
         return self._runs_the_session() and isinstance(self.book, chronicle.Chronicle)
 
     def _waiting(self) -> set[int]:
-        """The blows whose spell effects the host storyguide may confirm."""
+        """The blows, and the spells cast at the table, whose effects the
+        host storyguide may confirm."""
         saga, book = self.saga, self.book
         if saga is None or not isinstance(book, chronicle.Chronicle):
             return set()
-        return fights.waiting(saga, book) if self._strikes() else set()
+        if not self._strikes():
+            return set()
+        return fights.waiting(saga, book) | cast_posts.waiting(saga, book)
 
     def _request_card(self, entry: chronicle.Entry) -> Card:
         """Roll request `entry`'s card, its answers as this reader sees them."""
@@ -1963,17 +1994,26 @@ class ChroniclePane(QWidget):
         if saga is None or session is None or not isinstance(book, chronicle.Chronicle):
             return
         target = chronicle.entry_at(book, number)
-        # A spell's blow takes back wounds: the saga is saved and redrawn.
-        changes_saga = target is not None and target.kind == chronicle.BLOW
+        # A spell's blow, or a spell cast at the table, takes back what its
+        # effects did: the saga is saved and redrawn.
+        changes_saga = target is not None and target.kind in (
+            chronicle.BLOW,
+            chronicle.FORM_ROLL,
+        )
         runs = self.run_saga if changes_saga else self.run
         runs(free_roll.strike_form(book, session, number, self.who, saga))
 
     def confirm_effects(self, number: int) -> None:
-        """The storyguide's say on blow `number`'s spell effects, waiting
-        since it was struck (from an action card, or with Spell Effects
-        closed unanswered): wounds change, so the saga is saved."""
+        """The storyguide's say on roll `number`'s spell effects: a blow's,
+        waiting since it was struck (from an action card, or with Spell
+        Effects closed unanswered), or a spell's cast at the table. Wounds
+        change, so the saga is saved."""
         saga, book = self.saga, self.book
         if saga is None or not isinstance(book, chronicle.Chronicle):
+            return
+        entry = chronicle.entry_at(book, number)
+        if entry is not None and entry.kind == chronicle.FORM_ROLL:
+            self.run_saga(cast_posts.confirm_effects(saga, book, number))
             return
         self.run_saga(fights.confirm_effects(saga, book, number))
 

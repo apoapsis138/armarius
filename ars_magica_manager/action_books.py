@@ -105,6 +105,7 @@ NO_BOOK: frozenset[str] = frozenset(
         "create_familiar",
         "lab_text_access",
         "cast_ritual",
+        "cast_spell",
         "take_harm",
         "recovery_roll",
         "end_session",

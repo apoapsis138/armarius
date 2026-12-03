@@ -701,11 +701,13 @@ class SeatFormRoll:
                 "The host can't be reached just now."
             ) from None
 
-    def finish(self, lines: list[str]) -> str | None:
+    def finish(
+        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+    ) -> str | None:
         if self._client is None:
             return None  # no die drawn: nothing to write
         try:
-            self._run(lambda c: c.form_done(lines))
+            self._run(lambda c: c.form_done(lines, kept))
         except RollRefused as refused:
             return refused.why
         except ChannelError, SignInError, ConnectionError, TimeoutError:

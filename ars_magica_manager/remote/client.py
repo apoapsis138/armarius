@@ -23,6 +23,7 @@ import aiohttp
 
 from .. import (
     __version__,
+    cast_posts,
     chronicle,
     fight_turns,
     handout_arrangement,
@@ -773,12 +774,18 @@ class RemoteClient:
             raise RollRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
-    async def form_done(self, lines: list[str]) -> int:
-        """Close this connection's form roll with the form's result lines:
-        the number of its Chronicle entry. RollRefused with the host's
-        reason."""
+    async def form_done(
+        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+    ) -> int:
+        """Close this connection's form roll with the form's result lines,
+        and what else it `kept` (a spell's effects, for the host's storyguide
+        to confirm): the number of its Chronicle entry. RollRefused with
+        the host's reason."""
         said = "\n".join(line.replace("\n", " ") for line in lines)[:MAX_LINES]
-        reply = await self.request("form_done", {"lines": said})
+        body: dict[str, Any] = {"lines": said}
+        if kept is not None:
+            body["kept"] = cast_posts.for_host(kept)
+        reply = await self.request("form_done", body)
         entry = reply.body.get("number")
         if reply.type == "rolled" and isinstance(entry, int):
             return entry

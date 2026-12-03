@@ -41,14 +41,16 @@ class Opening:
 
 class FormRoll(Protocol):
     """One form roll being saved: where its dice come from, and how it
-    ends. `finish` writes it with the form's result lines (the reason it
-    couldn't be, or None); `cancel` writes the dice drawn so far as
-    cancelled."""
+    ends. `finish` writes it with the form's result lines and what it
+    `kept` besides (a spell's effects), giving the reason it couldn't be,
+    or None; `cancel` writes the dice drawn so far as cancelled."""
 
     @property
     def dice(self) -> random.Random: ...
 
-    def finish(self, lines: list[str]) -> str | None: ...
+    def finish(
+        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+    ) -> str | None: ...
 
     def cancel(self) -> None: ...
 

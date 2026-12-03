@@ -50,6 +50,7 @@ ORDER: tuple[str, ...] = (
     "use_effect",
     "perform_ritual",
     "cast_ritual",
+    "cast_spell",
     "share_spell",
     "boost_spell",
     "give",

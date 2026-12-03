@@ -335,6 +335,16 @@ def casts_ritual(facts: ActionFacts) -> bool:
     )
 
 
+def casts_spell(facts: ActionFacts) -> bool:
+    """Cast a Spell: a character with Arts."""
+    character = facts.selected_character
+    return (
+        facts.selected_kind == NodeKind.CHARACTER
+        and character is not None
+        and bool(character.arts)
+    )
+
+
 def sings(wanted: Callable[[Character], bool], facts: ActionFacts) -> bool:
     """A character with the galdor Virtue the action needs."""
     character = facts.selected_character

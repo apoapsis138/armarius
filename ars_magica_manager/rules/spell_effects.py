@@ -116,9 +116,31 @@ def _a(word: str) -> str:
     return f"{'an' if word[:1].lower() in 'aeiou' else 'a'} {word}"
 
 
+def worded(harm: Harm) -> Harm:
+    """`harm` with the words its one part reads as after the target's name:
+    how each effect is said, and how the host words again a spell's
+    effects a seat sends (cast_posts)."""
+    if harm.wound:
+        text = (
+            "is killed"
+            if harm.wound == "dead"
+            else f"takes {_a(harm.wound.title())} Wound"
+        )
+    elif harm.fatigue:
+        text = f"loses {harm.fatigue} Fatigue level{'s' if harm.fatigue > 1 else ''}"
+    elif harm.heal:
+        text = f"is healed of {_a(harm.heal.title())} Wound or less"
+    elif harm.aid:
+        text = f"gets +{harm.aid} to Recovery rolls"
+    elif harm.condition is not None:
+        text = f"is {harm.condition.name}"
+    else:
+        text = ""
+    return replace(harm, text=text)
+
+
 def _wound_harm(severity: str) -> Harm:
-    text = "is killed" if severity == "dead" else f"takes {_a(severity.title())} Wound"
-    return Harm(wound=severity, text=text)
+    return worded(Harm(wound=severity))
 
 
 def _damage(effect: SpellEffect, at: Landing) -> Harm | None:
@@ -143,20 +165,13 @@ def _wound(effect: SpellEffect, at: Landing) -> Harm | None:
 
 
 def _fatigue(effect: SpellEffect, at: Landing) -> Harm | None:
-    levels = effect.amount
-    return Harm(
-        fatigue=levels,
-        text=f"loses {levels} Fatigue level{'s' if levels > 1 else ''}",
-    )
+    return worded(Harm(fatigue=effect.amount))
 
 
 def _healing(effect: SpellEffect, at: Landing) -> Harm | None:
     if effect.wound:
-        return Harm(
-            heal=effect.wound,
-            text=f"is healed of {_a(effect.wound.title())} Wound or less",
-        )
-    return Harm(aid=effect.amount, text=f"gets +{effect.amount} to Recovery rolls")
+        return worded(Harm(heal=effect.wound))
+    return worded(Harm(aid=effect.amount))
 
 
 def _condition(effect: SpellEffect, at: Landing) -> Harm | None:
@@ -166,7 +181,7 @@ def _condition(effect: SpellEffect, at: Landing) -> Harm | None:
         modifiers=list(effect.modifiers),
         id=new_instance_id(),
     )
-    return Harm(condition=made, text=f"is {effect.condition}")
+    return worded(Harm(condition=made))
 
 
 #: One resolver per kind of effect (Strategy): the effect and where it

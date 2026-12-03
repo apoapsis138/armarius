@@ -395,7 +395,8 @@ does nothing if it doesn't penetrate.
   untick the Condition in **Edit Combatant**.
 
 A spell's effects land on a character's own sheet, or on a typed fighter
-in the fight.
+in the fight. A spell cast outside a fight, with
+[Cast a Spell](help:cast-spell), does the same to a character's sheet.
 
 **The storyguide confirms spell effects.** This house rule of the app's
 own is on by default. When a spell gets through, Next Blow shows what it

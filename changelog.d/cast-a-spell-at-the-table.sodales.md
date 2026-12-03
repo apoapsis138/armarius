@@ -1,0 +1,1 @@
+**Cast a spell at the table.** Cast a Spell, beside Known Spells, rolls a Formulaic or Spontaneous spell with the Scene's aura, Casting Total and Penetration, and posts it to the Chronicle; a seat casts the same way. Its effects land once it penetrates, or wait on its card for the storyguide's Confirm, and a Strike takes them back.

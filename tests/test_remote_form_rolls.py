@@ -22,9 +22,10 @@ from ars_magica_manager.remote.client import RollRefused
 from ars_magica_manager.remote.events import DICE_PER_MINUTE
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.seat_session import SeatSession
-from ars_magica_manager.rules import dice
+from ars_magica_manager.rules import dice, options
 
 PUBLIC = table_rolls.Opening("Cast a Power", "aelfric", chronicle.PUBLIC)
+SPELL = table_rolls.Opening("Cast a Spell", "aelfric", chronicle.PUBLIC)
 
 
 @pytest.fixture(autouse=True)
@@ -79,6 +80,68 @@ async def test_each_die_is_drawn_by_the_host_and_written_with_the_result(
     assert entry.body["faces"] == [1, 4]
     assert entry.body["lines"] == ["Cast a Power: 8 against 6, it works."]
     assert not entry.body["cancelled"]
+
+
+async def test_a_seats_spell_effects_wait_for_the_storyguide_worded_by_the_host(
+    table: Table,
+) -> None:
+    table.saga.rule_options = {options.CONFIRM_SPELL_EFFECTS: False}
+    storage.save_saga(table.saga)
+    sent: chronicle.FormRollKept = {
+        "target": "aelfric",
+        "pending": [{"wound": "", "fatigue": 1, "text": "is unharmed"}],
+    }
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(SPELL, 0, 10)
+        await seat.form_done(["Cast a Spell: it works."], sent)
+    finally:
+        await seat.close()
+
+    [entry] = _form_rolls(table)
+    assert entry.body["target"] == "aelfric"
+    assert entry.body["pending"] == [
+        {"wound": "", "fatigue": 1, "text": "loses 1 Fatigue level"}
+    ]
+    assert "applied" not in entry.body
+
+
+async def test_a_seats_spell_effects_out_of_shape_cancel_the_roll(
+    table: Table,
+) -> None:
+    sent: chronicle.FormRollKept = {
+        "target": "aelfric",
+        "pending": [{"wound": "mortal", "fatigue": 0, "text": ""}],
+    }
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(SPELL, 0, 10)
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_done(["Cast a Spell: it works."], sent)
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "A spell's effect names no wound."
+    [entry] = _form_rolls(table)
+    assert entry.body["cancelled"]
+
+
+async def test_only_a_spell_s_roll_keeps_effects_from_a_seat(table: Table) -> None:
+    sent: chronicle.FormRollKept = {
+        "target": "aelfric",
+        "pending": [{"wound": "dead", "fatigue": 0, "text": "is killed"}],
+    }
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(PUBLIC, 0, 10)
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_done(["Cast a Power: it works."], sent)
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "Only a spell's roll keeps effects."
+    [entry] = _form_rolls(table)
+    assert entry.body["cancelled"]
 
 
 async def test_a_die_of_any_size_is_drawn_within_its_range(table: Table) -> None:

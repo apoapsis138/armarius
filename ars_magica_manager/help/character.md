@@ -784,6 +784,74 @@ the Aegis as it was. See [Recast the Aegis each Winter](help:guide-recast-aegis)
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
 roll** says. See [Table rolls](help:table-rolls).
 
+## Cast a Spell
+<!-- help: cast-spell -->
+
+**Cast a Spell** is on Known Spells, for any character with Arts. It casts a
+spell now, at the table or between Sessions, outside a fight. A spell cast in
+a fight is cast from [Next Blow](help:fights) or its action card instead.
+
+Choose the **Caster** and how to **Cast**: **Formulaic** casts one of their Known
+Spells (Rituals are cast with [Cast a Ritual](help:cast-ritual)), and
+**Spontaneous** casts what the caster says, by its **Technique**, **Form**
+and **Level**. Untick **Fatiguing** for a spontaneous spell cast without
+spending Fatigue. The **Aura** and its realm are those of the Scene playing,
+where the caster is in one, or else their covenant's, and can be changed.
+At a Session the caster is the character the form was opened on, since the
+roll is theirs in the Chronicle.
+
+The **Target** is No one, a character in the saga, or **Another target**,
+which asks for its **Magic Resistance** (blank for none; a Magic Resistance
+of 0 still needs a Penetration of 1, DE p. 221), **Soak**, **Size** and
+**Defence**. A character's Magic Resistance is their Parma Magica and
+Form, or their faith, whichever is higher. Tick **Aimed** for
+a spell that must be aimed, rolled against the target's Defence instead of
+their Magic Resistance (DE p. 223); a spell *Houses of Hermes: Societates*
+calls indirect is aimed without the tick. An **Arcane Connection** to the target adds to its
+Penetration.
+
+The line under the form gives the Casting Total before the die, the level,
+and the Penetration bonus against the target's Magic Resistance, or the aim
+against their Defence.
+
+**Cast** rolls it:
+
+- **Formulaic**: Stamina + Technique + Form + aura + a stress die, with its
+  Mastery. It works at the spell's level or above; up to 10 short it works
+  for a Fatigue level, and further short it fails and still costs the
+  Fatigue level (DE p. 213). The caster's Virtues and Flaws change what it
+  costs.
+- **Spontaneous**: fatiguing, the Casting Total plus a stress die, halved,
+  for a Fatigue level; otherwise a fifth of it, with no die. It works only
+  at the level or above (DE p. 214).
+- **Penetration**: the Casting Total less the level, plus the caster's
+  Penetration, must beat the target's Magic Resistance (DE pp. 215, 221;
+  errata p. 26). An aimed spell rolls Perception + Finesse + a stress die against
+  their Defence + a stress die instead (DE p. 223).
+
+A botch is the storyguide's to tell. The Fatigue the caster spends is taken
+at once.
+
+**Effects.** A Formulaic spell that gets through does what its effects say
+to a character target, as in a fight (see [Spell effects](help:spell-effects)):
+its damage, wounds, Fatigue, healing or Conditions land on their sheet. On
+Another target, the result says what they would do. A spontaneous spell has
+no effects the app knows: the storyguide says what it does.
+
+**The storyguide confirms spell effects.** With this house rule on (Saga
+Settings), at a Session the effects wait on the roll in the
+[Chronicle](help:chronicle), and the storyguide clicks **Confirm** on its
+card and unticks any that don't land. Outside a Session, **Spell Effects**
+opens after the cast, each effect ticked, and Confirm lands the ticked
+ones. With the rule off, they land at once. A spell cast at a Remote seat
+always waits for the storyguide's Confirm, whatever the rule says. Struck,
+the roll's effects are taken back; the caster's Fatigue is not.
+
+**At the table.** While a Session is under way, the host rolls the dice and
+the roll goes to the Chronicle, seen as **Who sees the roll** says. A
+player casts at their Remote seat like any rolling form. See
+[Table rolls](help:table-rolls).
+
 ## Boost a Spell
 <!-- help: boost-spell -->
 
@@ -2978,8 +3046,10 @@ at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the
 whole saga. The list's Shared
 column marks it, with ✓ once shared and "Not yet" before.
-Once shared, a spell stays shared. While the magus knows a Ritual spell,
-**Cast a Ritual** is here too (see [Cast a Ritual](help:cast-ritual)).
+Once shared, a spell stays shared. **Cast a Spell** casts one of them, or
+a spontaneous spell, now (see [Cast a Spell](help:cast-spell)). While the
+magus knows a Ritual spell, **Cast a Ritual** is here too (see
+[Cast a Ritual](help:cast-ritual)).
 
 A General spell is known at the level of the version learnt: any level,
 usually a multiple of 5 (DE p. 313). One added straight from the catalog
