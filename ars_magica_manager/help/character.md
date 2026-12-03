@@ -6,9 +6,11 @@ grog. The header shows the name, Confidence, Warping, Decrepitude and how
 the character is faring. It and the Characteristic cards under it stay on
 the page whichever chapter is open. The header lines up with the page
 below it: the portrait sits over the rail, the cards run from the rail to
-the window's right edge, and their **Characteristics** button and the bookmark sit
-at the end of the name's row. They keep in line when the window is
-resized. The rail on the left lists the chapters:
+the window's right edge, and the bookmark sits at the end of the name's
+row. They keep in line when the window is resized. Where the window is
+narrow, the buttons beside the name (**Edit** and the rest) wrap onto
+further lines, so the portrait keeps its width. The rail on the left lists
+the chapters:
 
 - Description
 - Abilities
@@ -147,7 +149,7 @@ doesn't change. Every Delete of a whole record warns this way.
 
 The eight Characteristics, as cards in the header. While the character
 is In Creation, all eight are typed in at once with the **Characteristics** button
-at the end of the name's row, by the bookmark; In Play that button is
+after **Edit** in the name's row; In Play that button is
 gone, and the cards are changed one at a time. They're always on the
 page, in one row or two as chosen under Display in the Manage chapter.
 Click a card to see it in the inspector: what the

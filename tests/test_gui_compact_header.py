@@ -363,7 +363,8 @@ def test_the_cards_follow_the_rail_dragged_shut(app):
     _settle(app)
     assert codex.sizes()[0] == 0
     # Left as far as the portrait's least track (HeaderGrid.setGeometry).
-    assert left() < opened - 50
+    assert left() < opened
+    assert page.portrait.width() == page.portrait.LEAST.width()
 
 
 def test_a_cut_line_with_room_shows_whole(app):

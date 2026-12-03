@@ -4,9 +4,9 @@ out on so that it lines up with the Codex below.
 
 The header has two tracks: over the rail the portrait (or a symbol in its
 frame), the height of the whole header; past it, to the header's right
-edge, the name and state, with the cards' Characteristics button and the bookmark at
-the row's end, and the cards under them, running over the chapter and the
-inspector both.
+edge, the name and state, with the bookmark at the row's end (and, on a
+familiar's or a creature's, the cards' Characteristics button before it),
+and the cards under them, running over the chapter and the inspector both.
 The header follows the Codex (SheetHeader.follow): when the window is
 resized or the rail's edge is dragged, the tracks move with it.
 
@@ -661,9 +661,9 @@ class HeaderGrid(QLayout):
     def _rows(self, width: int | None = None) -> tuple[int, int]:
         """The heights of the name's row and the cards' row: the name's
         row as tall as it needs at the header's `width`, where it wraps
-        (a creature's facts), else at its preferred width, and never
-        shorter than the cards' Characteristics button and the bookmark
-        at its end."""
+        (a creature's facts, a character's buttons), else at its preferred
+        width, and never shorter than the pieces at its end
+        (characteristics_side)."""
         top = self._size("info", False).height()
         info = self._items.get("info")
         if width is not None and info is not None and info.hasHeightForWidth():
@@ -673,9 +673,9 @@ class HeaderGrid(QLayout):
         ).height()
 
     def _side_room(self) -> int:
-        """The room the name's row leaves at its end: the cards'
-        Characteristics button and the bookmark, a gap before them, and
-        the margin past them."""
+        """The room the name's row leaves at its end: the pieces there
+        (characteristics_side), a gap before them, and the margin past
+        them."""
         side = self._size("side", False).width()
         return (side + S if side else 0) + PAGE_MARGIN
 
@@ -755,7 +755,7 @@ class Frame(QWidget):
     cropped to fill it, or else a symbol in its middle."""
 
     #: The least it is drawn at, and its symbol's size.
-    LEAST = QSize(64, 80)
+    LEAST = QSize(120, 80)
     SYMBOL = 96
 
     def __init__(
@@ -828,9 +828,10 @@ class Frame(QWidget):
 
 
 def characteristics_side(edit: QWidget | None, bookmark: QWidget | None) -> QWidget:
-    """At the right end of the name's row: the cards' Characteristics button (if
-    whoever sits here may change them), and the bookmark (if the page has
-    one) after it, level with the top of the row."""
+    """At the right end of the name's row: the cards' Characteristics button
+    (a familiar's or a creature's; a character's sits with its other
+    buttons, so it passes none), and the bookmark (if the page has one)
+    after it, level with the top of the row."""
     box = QWidget()
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
