@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 from ...style import fonts
 from ...style import palettes as pal
 from ...style.palettes import Palette
-from . import families, gilding, liveries
+from . import gilding, liveries
 from .ornaments import FleuronRule, Tailpiece, corner_flourishes
 from .paper import lift, translucent
 from .tokens import DATA, HEADING, PAGE_TITLE, VALUE, XS, L, M, Role, S
@@ -198,16 +198,21 @@ class GiltName(QLabel):
         self.updateGeometry()
         self.update()
 
-    def _metrics(self) -> tuple[QFontMetricsF, QFontMetricsF]:
-        return QFontMetricsF(self.initial), QFontMetricsF(self.font())
-
     def _initial_advance(self) -> float:
         return gilding.initial_advance(self.name[0], self.initial, self.p)
 
+    def _reach(self) -> tuple[float, float]:
+        """How far the name reaches above its line and below it: the rest
+        of the name's ascent and descent, or the initial's own box
+        (Look.initial_box) where it reaches further."""
+        small = QFontMetricsF(self.font())
+        box = liveries.look(self.p).initial_box(self.name[0], self.initial)
+        return max(-box.top(), small.ascent()), max(box.bottom(), small.descent())
+
     def sizeHint(self) -> QSize:
-        big, small = self._metrics()
+        small = QFontMetricsF(self.font())
         width = self._initial_advance() + small.horizontalAdvance(self.name[1:])
-        height = max(big.ascent(), small.ascent()) + max(big.descent(), small.descent())
+        height = sum(self._reach())
         margins = self.contentsMargins()
         return QSize(
             ceil(width) + 4 + margins.left() + margins.right(),
@@ -218,11 +223,9 @@ class GiltName(QLabel):
         return self.sizeHint()
 
     def paintEvent(self, _event: QPaintEvent) -> None:
-        big, small = self._metrics()
         box = QRectF(self.contentsRect())
-        ascent = max(big.ascent(), small.ascent())
-        height = ascent + max(big.descent(), small.descent())
-        baseline = box.top() + (box.height() - height) / 2 + ascent
+        ascent, descent = self._reach()
+        baseline = box.top() + (box.height() - ascent - descent) / 2 + ascent
         painter = QPainter(self)
         gilding.gilt_letter(
             painter, self.name[0], self.initial, QPointF(box.left(), baseline), self.p
@@ -239,32 +242,34 @@ class GiltName(QLabel):
 class PaintedInitial(QWidget):
     """A passage's opening letter, painted as a name's initial is
     (gilding.gilt_letter), `size` points high: for a House theme whose
-    initials are small illuminated letters."""
+    initials are small illuminated letters. It is sized to all the
+    initial covers (Look.initial_box), so nothing of it is cut off."""
 
     def __init__(self, letter: str, p: Palette, size: float) -> None:
         super().__init__()
         self.letter, self.p = letter, p
         self.font_ = QFont(fonts.DISPLAY)
         self.font_.setPointSizeF(size)
-        metrics = QFontMetricsF(self.font_)
-        self.setFixedSize(
-            ceil(gilding.initial_advance(letter, self.font_, p)) + 2,
-            ceil(metrics.ascent() + metrics.descent() * 0.5),
-        )
+        box = liveries.look(p).initial_box(letter, self.font_)
+        left = min(0.0, box.left())
+        right = max(gilding.initial_advance(letter, self.font_, p), box.right())
+        #: Where the letter's line starts in the widget.
+        self.baseline = QPointF(1 - left, 1 - box.top())
+        self.setFixedSize(ceil(right - left) + 2, ceil(box.height()) + 2)
         self.setAccessibleName(letter)
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         painter = QPainter(self)
-        baseline = QPointF(1, QFontMetricsF(self.font_).ascent())
-        gilding.gilt_letter(painter, self.letter, self.font_, baseline, self.p)
+        gilding.gilt_letter(painter, self.letter, self.font_, self.baseline, self.p)
         painter.end()
 
 
 def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
     """A passage's opening letter, `size` points high: in the display face
-    in the heading's colour, or a small illuminated letter in a House
-    theme that paints its initials so."""
-    if isinstance(liveries.look(p), families.QuarteredInitials):
+    in the heading's colour, or, in a House theme whose form paints a
+    passage's initial (Look.paints_passage_initials, the Societates'), a
+    small illuminated letter."""
+    if liveries.look(p).paints_passage_initials:
         return PaintedInitial(letter, p, size)
     label = QLabel(letter)
     label.setFont(QFont(fonts.DISPLAY, round(size)))
