@@ -45,6 +45,7 @@ from ars_magica_manager.gui.forms import (
     FieldsDialog,
     MenuDrop,
 )
+from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.paths import APP_NAME
 
 
@@ -175,6 +176,14 @@ def buttons(page: QWidget, words: str) -> list[QPushButton]:
         for b in page.findChildren(QPushButton)
         if b.objectName() == "edit" and b.text().strip() == words
     ]
+
+
+def open_chapter(page: QWidget | None, name: str) -> None:
+    """Turn the record page `page` to its chapter `name`, which is built
+    only when first turned to (Codex.add)."""
+    codex = getattr(page, "codex", None)
+    assert isinstance(codex, Codex), page
+    codex.open_chapter(name)
 
 
 def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:

@@ -129,11 +129,15 @@ class FamiliarPage(QWidget):
             "Abilities": self._abilities,
             "Bond Powers": self._powers,
         }
+        # Each chapter is built when first on show (Codex.add).
         for name, concept in CHAPTERS:
-            self.codex.add(name, concept, builders[name]())
+            self.codex.add(name, concept, builders[name])
         if controls is not None:
+            manage = controls
             self.codex.add(
-                "Manage", "manage", controls.chapter(p, display=[self.header.switch(p)])
+                "Manage",
+                "manage",
+                lambda: manage.chapter(p, display=[self.header.switch(p)]),
             )
         outer.addWidget(self.codex, 1)
         self.header.follow(self.codex)

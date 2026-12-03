@@ -84,6 +84,7 @@ def test_a_character_and_a_laboratory_add_to_their_diaries(app):
     lab_page = window.page()
     assert isinstance(lab_page, LaboratoryPage)
     before = len(saga.laboratories[0].diary)
+    lab_page.codex.open_chapter("Seasons")
     answering(window, {"name": "Cleaned the alembics"})
     section_buttons(lab_page, "Diary")["Add"].click()
     lab_diary = storage.load_saga(saga.id).laboratories[0].diary

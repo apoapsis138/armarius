@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from functools import partial
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
@@ -98,42 +99,43 @@ class TribunalPage(QWidget):
         self.codex = Codex(p, page_summary.tribunal(saga, tribunal))
         self.ops = section_verbs.ops_of(saga, tribunal)
         self.ops[BUSINESS_SECTION] = self._with_opening_card(self.ops[BUSINESS_SECTION])
-        self.codex.add("Roster", "tribunal", self._roster())
-        self.codex.add("History", "history", self._history())
-        self.codex.add("Docket", "worksheet", self._docket())
+        # Each chapter is built when first on show (Codex.add).
+        self.codex.add("Roster", "tribunal", self._roster)
+        self.codex.add("History", "history", self._history)
+        self.codex.add("Docket", "worksheet", self._docket)
         # Polemic (Transforming Mythic Europe), while its book is in play.
         if polemic_forms.tab_offered(saga):
             self.codex.add(
                 "Arguments",
                 "worksheet",
-                ArgumentsChapter(saga, tribunal, p, run, self.codex.inspect),
+                partial(ArgumentsChapter, saga, tribunal, p, run, self.codex.inspect),
             )
-        self.codex.add("Meeting", "tribunal", self._meeting())
-        self.codex.add("Peripheral Code", "lab_text", self._code())
-        self.codex.add("Treasury", "income", self._treasury())
+        self.codex.add("Meeting", "tribunal", self._meeting)
+        self.codex.add("Peripheral Code", "lab_text", self._code)
+        self.codex.add("Treasury", "income", self._treasury)
         for extra in tribunal_packages.of(tribunal).tabs:
-            self.codex.add(
-                extra.title,
-                extra.icon,
-                scrolling_page(
-                    p,
-                    *self._package_words(extra),
-                    *(self._package_list(entry) for entry in extra.lists),
-                ),
-            )
-        self.codex.add("Diary", "year", self._diary())
+            self.codex.add(extra.title, extra.icon, partial(self._package_tab, extra))
+        self.codex.add("Diary", "year", self._diary)
         if secret_forms.shown(tribunal):
             self.codex.add(
                 secret_forms.tab_title(tribunal),
                 "secrets",
-                secrets_chapter(saga, tribunal, p, run),
+                partial(secrets_chapter, saga, tribunal, p, run),
             )
         if controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(p))
+            self.codex.add("Manage", "manage", partial(controls.chapter, p))
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
+
+    def _package_tab(self, extra: tribunal_packages.PackageTab) -> QWidget:
+        """A chapter the Tribunal's package adds (tribunal_packages)."""
+        return scrolling_page(
+            self.p,
+            *self._package_words(extra),
+            *(self._package_list(entry) for entry in extra.lists),
+        )
 
     def _edit(self) -> None:
         self.run(tribunal_forms.edit_tribunal_form(self.saga, self.tribunal))
