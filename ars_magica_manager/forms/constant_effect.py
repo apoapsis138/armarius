@@ -164,32 +164,27 @@ def live(existing: ConstantEffect | None) -> Any:
     return inspect
 
 
-def _gains_warping(values: dict[str, Any]) -> bool:
-    """Whether the effect being added gives a first point as it begins."""
-    return warping.first_point(_made(values, None)) > 0
-
-
-def add_form(
-    saga: Saga, character: Character, rng: random.Random | None = None
-) -> Form:
+def add_form(saga: Saga, character: Character) -> Form:
     """Add a Constant Effect, on the one wrapper away from any scene: the
     first Warping Point of a powerful effect not made for them (DE p. 390)
     rolls what it sets off (a monist's Ascent) for them or with the dice
-    entered, the Dice choice shown only while it gives that point."""
+    entered, the Dice choice shown only while that point sets one off."""
 
     def build(on: Saga, found: Character, source: random.Random) -> Form:
         def apply(values: dict[str, Any]) -> list[str] | None:
             made = _made(values, None)
             found.constant_effects.append(made)
-            if not warping.first_point(made):
+            if not (first := warping.first_point(made)):
                 return None
-            return seasons.gain_warping(
-                on, found, warping.first_point(made), source, realm=made.realm
-            )
+            return seasons.gain_warping(on, found, first, source, realm=made.realm)
 
         return _form(None, apply)
 
-    return table_rolls.away_for(saga, character, rng, build, dice_if=_gains_warping)
+    def rolls(values: dict[str, Any]) -> bool:
+        first = warping.first_point(_made(values, None))
+        return bool(first) and seasons.sets_off(character, first) is not None
+
+    return table_rolls.away_for(saga, character, None, build, dice_if=rolls)
 
 
 def _form(

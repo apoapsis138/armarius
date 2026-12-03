@@ -273,6 +273,15 @@ def marked(said: str) -> str:
     return _ending(said, _mark())
 
 
+def marked_from(said: str, rng: random.Random) -> str:
+    """`said` marked as `marked` does, but only when `rng` draws from the
+    entered dice: a rule rolling with a source of its own inside the play
+    rolled the app's dice."""
+    entered = _entered()
+    drawn = rng._source() if isinstance(rng, _TableDice) else rng
+    return marked(said) if entered is not None and drawn is entered else said
+
+
 @contextmanager
 def _playing(
     source: random.Random, *, trying: bool = False, posts: bool = False
@@ -798,7 +807,8 @@ def rolled(
     """The rolling form `build` makes, with the Dice choice while the saga
     allows entered dice (ADR 0032, as amended), shown only while `dice_if`
     says the values roll (an edit form that rolls only when it gains
-    something); under Every die entered, always I'll roll it, with no
+    something), and values it says roll nothing are saved with no trial;
+    under Every die entered, always I'll roll it, with no
     choice. Roll for me plays it as
     before: a Table roll (`form`), or as built (`posting`). I'll roll it
     plays it on a deep copy of the saga with the faces entered so far,
@@ -842,11 +852,18 @@ def rolled(
         )
         return notes(problem) if problem else outer.apply(values)
 
+    def rolls(values: dict[str, Any]) -> bool:
+        # Values `dice_if` says roll nothing play no trial on a copy.
+        return dice_if is None or dice_if(values)
+
+    def saved(values: dict[str, Any]) -> Any:
+        return for_me(values, draws=None if rolls(values) else False)
+
     if not entering.offered(saga):
-        return dataclasses.replace(outer, apply=for_me)
+        return dataclasses.replace(outer, apply=saved)
     # None under Every die entered: every roll is the person's.
     choice = [
-        dataclasses.replace(field, show_if=dice_if)
+        field if dice_if is None else dataclasses.replace(field, show_if=dice_if)
         for field in entering.dice_fields(saga)
     ]
     title = plain(outer.title)
@@ -897,6 +914,8 @@ def rolled(
     @_unless_gone
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
+        if not rolls(rest):
+            return for_me(rest, draws=False)
         if not entering.chosen(saga, values):
             return for_me(rest)
         need = _first_need(saga, build, rest)

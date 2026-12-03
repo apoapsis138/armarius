@@ -530,8 +530,9 @@ willingly** skips the roll to avoid it (DE p. 228). A botched spell gives a
 Warping Point for each zero on the botch dice (DE p. 228). [Cast a
 Spell](help:cast-spell) adds them itself; for any other botched spell (a
 Ritual, or one cast in a fight), type them here as one event. While
-Warping is gained and the saga allows entered dice, **Dice** offers I'll
-roll it, which asks for each die the roll it sets off needs (see [Who
+the Warping gained sets off a roll (two or more points as one event, for
+a monist one) and the saga allows entered dice, **Dice** offers I'll
+roll it, which asks for each die that roll needs (see [Who
 rolls the dice](help:entered-dice)). It is no scene's roll, so it never
 goes to the Chronicle. The form
 also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a

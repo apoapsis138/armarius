@@ -490,16 +490,12 @@ def apply_aging(
     )
 
 
-def _gains_warping(values: dict[str, Any]) -> bool:
-    return (values.get("gain_warping") or 0) > 0
-
-
-def aging_form(
-    saga: Saga, character: Character, rng: random.Random | None = None
-) -> Form:
+def aging_form(saga: Saga, character: Character) -> Form:
     """The Aging & Warping form, on the one wrapper away from any scene:
-    Warping gained now rolls for them or with the dice entered, the Dice
-    choice shown only while it gains some."""
+    Warping gained now rolls what it sets off for them or with the dice
+    entered, the Dice choice shown only while the gain sets something off.
+    The character must be kept in the saga, as the wrapper looks them up
+    there."""
 
     def build(on: Saga, found: Character, source: random.Random) -> Form:
         return Form(
@@ -508,7 +504,13 @@ def aging_form(
             lambda result: apply_aging(on, found, result, source),
         )
 
-    return table_rolls.away_for(saga, character, rng, build, dice_if=_gains_warping)
+    def rolls(values: dict[str, Any]) -> bool:
+        cause = values.get("warping_cause") or ONE_EVENT
+        gained = values.get("gain_warping") or 0
+        at_once = cause == ONE_EVENT
+        return seasons.sets_off(character, gained, at_once=at_once) is not None
+
+    return table_rolls.away_for(saga, character, None, build, dice_if=rolls)
 
 
 def wounds_fields(
