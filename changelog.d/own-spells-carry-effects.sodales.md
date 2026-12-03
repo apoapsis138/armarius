@@ -1,0 +1,1 @@
+**The troupe's own spells carry effects.** The saga's own spells and a magus's invented spells have an Effects list: Damage, a Wound, Fatigue, Healing or a Condition with its changes to totals, each on its own form. They land in a fight or at the table as a catalog spell's do.

@@ -53,6 +53,7 @@ from ..rules import spell_levels
 from . import ability as ability_forms
 from . import covenant as covenant_forms
 from . import device as device_forms
+from . import spell_effects
 from . import virtue as virtue_forms
 
 # ------------------------------------------------------------------ spells
@@ -159,6 +160,9 @@ def spell_fields(spell: Spell | None, saga: Saga | None = None) -> list[DialogFi
         ),
         *source_field(saga, attr(spell, "source", "")),
         description_field(attr(spell, "description", "")),
+        spell_effects.effects_field(
+            attr(spell, "effects", []), attr(spell, "name", "")
+        ),
     ]
 
 
@@ -198,6 +202,7 @@ def spell_from_values(spell: Spell, values: dict[str, Any]) -> None:
     spell.source = values.get("source") or ""
     spell.description = values.get("description", "")
     spell.details_missing = False
+    spell_effects.keep(spell, values)
 
 
 def spell_problem(values: dict[str, Any]) -> str | None:

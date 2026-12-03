@@ -355,10 +355,20 @@ DECAY = Spell(
 )
 
 
-def cast_at(target: Combatant, spell: Spell, *, confirm: bool, **blow: object):
+def cast_at(
+    target: Combatant,
+    spell: Spell,
+    *,
+    confirm: bool,
+    invented: bool = False,
+    **blow: object,
+):
     """Marcus casts `spell` at `target`: Initiative 5 and 2, casting die 6
-    (Perdo 10 + Corpus 10 + 6 = 26 against level 15), then 5s."""
-    magus = Character(id="m", name="Marcus", type="magus")
+    (Perdo 10 + Corpus 10 + 6 = 26 against level 15), then 5s. `invented`:
+    it is Marcus's own spell, not the saga's."""
+    magus = Character(
+        id="m", name="Marcus", type="magus", invented_spells=[spell] if invented else []
+    )
     magus.arts["perdo"] = ArtScore(xp=55)
     magus.arts["corpus"] = ArtScore(xp=55)
     fight = Fight(
@@ -376,7 +386,7 @@ def cast_at(target: Combatant, spell: Spell, *, confirm: bool, **blow: object):
         name="S",
         fights=[fight],
         characters=[magus],
-        spells=[spell],
+        spells=[] if invented else [spell],
         rule_options=options.normalized({options.CONFIRM_SPELL_EFFECTS: confirm}),
     )
     move = rules.Blow(rules.CAST, target.id, spell=spell.id, **blow)  # type: ignore[arg-type]
@@ -399,6 +409,20 @@ def test_with_the_house_rule_off_the_effects_land_at_once():
     assert played.pending == []
     assert played.applied == [{"wound": "light", "fatigue": 0}]
     assert "Brigand takes a Light Wound" in played.text
+
+
+def test_a_magus_s_own_spell_does_what_its_effects_say():
+    brigand = Combatant("Brigand", id="brigand")
+    own = Spell(
+        id="own-weeps",
+        name="Marcus's Weeping Cut",
+        technique="Perdo",
+        form="Corpus",
+        level=15,
+        effects=[SpellEffect("wound", wound="light")],
+    )
+    cast_at(brigand, own, confirm=False, invented=True)
+    assert brigand.wounds.light == 1
 
 
 def test_a_spell_that_doesnt_penetrate_does_nothing():

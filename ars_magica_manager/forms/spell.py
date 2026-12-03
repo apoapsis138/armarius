@@ -25,7 +25,7 @@ from ..commands import (
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
-from . import experimental_effects
+from . import experimental_effects, spell_effects
 
 
 def known_spell_name(saga: Saga, known: KnownSpell) -> str:
@@ -202,12 +202,15 @@ def editable_spell(saga: Saga, character: Character, spell: Spell | None) -> boo
 def spell_effects_fields(
     saga: Saga, character: Character, spell: Spell | None
 ) -> list[DialogField]:
-    """The spell's experimental effects, editable when its record is
-    (editable_spell); shown on the Mastery form, which is where a magus's
-    spell is opened."""
+    """The spell's effects and its experimental effects, editable when its
+    record is (editable_spell); shown on the Mastery form, which is where a
+    magus's spell is opened."""
     if spell is None or not editable_spell(saga, character, spell):
         return []
-    return [experimental_effects.effects_field(spell.experimental_effects, spell.name)]
+    return [
+        spell_effects.effects_field(spell.effects, spell.name),
+        experimental_effects.effects_field(spell.experimental_effects, spell.name),
+    ]
 
 
 def general_level_fields(spell: Spell | None) -> list[DialogField]:
@@ -273,6 +276,7 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
         def apply(values: dict[str, Any]) -> None:
             known[index] = known_spell_from(existing, values)
             if spell is not None:
+                spell_effects.keep(spell, values)
                 experimental_effects.keep(spell, values)
             if values.get("shared") and spell in character.invented_spells:
                 spl.share_invented_spell(saga, character, spell)
