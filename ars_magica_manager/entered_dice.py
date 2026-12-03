@@ -25,7 +25,7 @@ from typing import Any
 
 from . import at_table, viewing
 from .commands import Form
-from .form_spec import DialogField
+from .form_spec import DialogField, shown
 from .markup import escape
 from .models import Saga
 from .recorded_dice import DrawnDice
@@ -189,8 +189,11 @@ def _box(key: str, label: str, hint: str = "", **shown: Any) -> DialogField:
 def faces_problem(
     form_fields: Sequence[DialogField], values: dict[str, Any]
 ) -> str | None:
-    """Why the faces typed can't be a d10's (None when they can)."""
+    """Why the faces typed can't be a d10's (None when they can); a box
+    the form hides doesn't count."""
     for spec in form_fields:
+        if not shown(spec, values):
+            continue
         face = values.get(spec.key)
         if isinstance(face, int) and not 0 <= face <= 9:
             return f"A d10's face is 0 to 9: {spec.label} is {face}."

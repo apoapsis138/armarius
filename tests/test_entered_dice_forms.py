@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import season_dice, sieges, table_rolls
+from ars_magica_manager import sieges, table_rolls
 from ars_magica_manager.commands import (
     CANCELLED,
     Act,
@@ -26,7 +26,7 @@ from ars_magica_manager.commands import (
     drive,
 )
 from ars_magica_manager.entered_dice import ENTER, ROLL
-from ars_magica_manager.forms import advance, cast_ritual, cast_spell
+from ars_magica_manager.forms import advance, cast_ritual, cast_spell, season_dice
 from ars_magica_manager.forms import agents as agent_forms
 from ars_magica_manager.models import (
     Ability,

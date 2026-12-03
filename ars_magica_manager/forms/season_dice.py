@@ -22,17 +22,18 @@ from __future__ import annotations
 
 import copy
 import random
+import re
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from . import entered_dice, seasons, world_turns
-from .commands import Answer, Confirm, Form
-from .form_spec import DialogField
-from .markup import escape
-from .models import Saga, SeasonPlan
-from .recorded_dice import DrawnDice
-from .rules import dice as dice_rules
+from .. import entered_dice, seasons, world_turns
+from ..commands import Answer, Confirm, Form
+from ..form_spec import DialogField
+from ..markup import escape
+from ..models import Saga, SeasonPlan
+from ..recorded_dice import DrawnDice
+from ..rules import dice as dice_rules
 
 #: A die: its roll's label and its place among that roll's dice.
 Key = tuple[str, int]
@@ -202,11 +203,11 @@ def with_label(
 ) -> Callable[[Saga, random.Random], Any]:
     """`run`, its dice named `label`."""
 
-    def labelled(saga: Saga, rng: random.Random) -> Any:
+    def named(saga: Saga, rng: random.Random) -> Any:
         dice_rules.rolling(rng, label)
         return run(saga, rng)
 
-    return labelled
+    return named
 
 
 def labelled(
@@ -232,8 +233,10 @@ def needed(faces: Faces, trial: Trial) -> list[Row]:
     if not low.needed:
         return []
     trial(high)
-    both = {row.key for row in high.needed}
-    return [row for row in low.needed if row.key in both]
+    # The same die in both: its place, and its kind (a stress die, or a
+    # botch die after a 0), may each hang on a die still unknown.
+    both = set(high.needed)
+    return [row for row in low.needed if row in both]
 
 
 def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Confirm:
@@ -257,14 +260,36 @@ def _next(faces: Faces, trial: Trial, then: Then, first: bool = False) -> Any:
     return table(rows, faces, lambda: _next(faces, trial, then), first)
 
 
-def _key(index: int) -> Callable[[str], str]:
-    """Row `index`'s name for a box ("face" -> "face_2")."""
+def _key(index: int, die: int = 0) -> Callable[[str], str]:
+    """Row `index`'s name for a box of its `die`th die ("face" ->
+    "face_2", or "face_2_1" for its second)."""
 
     def name(box: str) -> str:
         head, _, tail = box.partition("_")
-        return f"{head}_{index}" + (f"_{tail}" if tail else "")
+        return (
+            f"{head}_{index}"
+            + (f"_{tail}" if tail else "")
+            + (f"_{die}" if die else "")
+        )
 
     return name
+
+
+#: A roll of botch dice alone (an unsafe laboratory's, DE p. 288): its
+#: first die's part, and how many there are.
+_LONE_BOTCH = re.compile(r"botch die 1 of (\d+)")
+
+
+def _dice(row: Row) -> list[tuple[str, int]]:
+    """Each die a row asks for, as (part, botch dice): one, or every
+    botch die of a roll of botch dice alone."""
+    lone = _LONE_BOTCH.fullmatch(row.part)
+    if lone is None:
+        return [(row.part, row.botch_dice)]
+    count = int(lone[1])
+    return [(row.part, 0)] + [
+        (f"botch die {i} of {count}", 0) for i in range(2, count + 1)
+    ]
 
 
 def _entering(values: dict[str, Any], index: int) -> bool:
@@ -319,23 +344,31 @@ def table(
                 show_if=lambda values: values.get(SET_ALL, EACH) == EACH,
             )
         )
-        found = entered_dice.die_boxes(
-            row.label,
-            row.part,
-            row.botch_dice,
-            _key(index),
-            lambda values, index=index: _entering(values, index),
-        )
-        boxes += found
-        fields += found
+        for die, (part, botch_dice) in enumerate(_dice(row)):
+            found = entered_dice.die_boxes(
+                row.label,
+                part,
+                botch_dice,
+                _key(index, die),
+                lambda values, index=index: _entering(values, index),
+            )
+            boxes += found
+            fields += found
 
     def apply(values: dict[str, Any]) -> Any:
         for index, row in enumerate(rows):
+            if not _entering(values, index):
+                faces.give(row, None)
+                continue
             faces.give(
                 row,
-                entered_dice.die_faces(values, row.part, row.botch_dice, _key(index))
-                if _entering(values, index)
-                else None,
+                [
+                    face
+                    for die, (part, botch_dice) in enumerate(_dice(row))
+                    for face in entered_dice.die_faces(
+                        values, part, botch_dice, _key(index, die)
+                    )
+                ],
             )
         return then()
 

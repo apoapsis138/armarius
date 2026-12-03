@@ -51,12 +51,16 @@ def marked_since(said: str, rng: random.Random, before: int) -> str:
 
 @contextmanager
 def rolling(rng: random.Random, label: str) -> Iterator[None]:
-    """The dice `rng` gives out meanwhile are for `label` ("Tiberius's
-    aging roll"); then whatever they were for before again."""
+    """The dice a season's source (one that keeps its roll's `label`, as
+    season_dice's does) gives out meanwhile are for `label` ("Tiberius's
+    aging roll"); then whatever they were for before again. Any other
+    source is left alone: a form's entered dice keep the form's name."""
     before = getattr(rng, "label", None)
+    if before is None:
+        yield
+        return
     dice_rules.rolling(rng, label)
     try:
         yield
     finally:
-        if before is not None:
-            dice_rules.rolling(rng, before)
+        dice_rules.rolling(rng, before)

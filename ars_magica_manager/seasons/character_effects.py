@@ -270,7 +270,7 @@ def gain_warping(
         if aura is None:
             aura, _ = home_aura(saga, character)
         recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
-        before = chance.entered(rng)
+        entered_before = chance.entered(rng)
         label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
         with chance.rolling(rng, label):
             result = realm_warping.respond(
@@ -279,7 +279,7 @@ def gain_warping(
         source = realm_warping.SOURCES[answer]
         notes += result.notes
         if recorded.said:
-            notes.append(chance.marked_since(recorded.said, rng, before))
+            notes.append(chance.marked_since(recorded.said, rng, entered_before))
         if result.entered:
             name = realm_warping.NAMES[answer]
             if answer == realm_warping.MAGIC and (

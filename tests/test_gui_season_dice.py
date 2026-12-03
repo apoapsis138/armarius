@@ -1,7 +1,7 @@
 """Advance Season's dice on the desktop: with entered dice allowed, the
 Advance Season button under the chapters asks "Enter any dice this
 season?" and shows the season's dice table; a row entered is the die the
-season plays (season_dice.py). Answered without showing the dialogs
+season plays (forms/season_dice.py). Answered without showing the dialogs
 (gui_steps.answering)."""
 
 from __future__ import annotations

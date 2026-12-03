@@ -13,9 +13,9 @@ import random
 from collections.abc import Callable, Iterator
 from typing import Any
 
-from ars_magica_manager import commands, season_dice, seasons
+from ars_magica_manager import commands, seasons
 from ars_magica_manager.entered_dice import ENTER, ROLL
-from ars_magica_manager.forms import advance
+from ars_magica_manager.forms import advance, season_dice
 from ars_magica_manager.forms import season as season_forms
 from ars_magica_manager.models import (
     Ability,
@@ -36,6 +36,7 @@ from ars_magica_manager.rules import (
     lab_seasons,
     options,
 )
+from ars_magica_manager.rules import dice as dice_rules
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 #: The four activities whose plan had its own Stress die box.
@@ -320,6 +321,87 @@ def test_a_lab_botch_s_twilight_comes_as_a_further_table():
     assert MARK in _magus_diary(saga)
 
 
+def test_a_recovery_roll_names_whose_it_is_and_its_diary_line_is_marked():
+    saga = _vis_saga()
+    saga.season_plans = []
+    saga.characters[0].wounds.heavy = 1
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(saga), _answering(_every(), seen))
+    assert any("Terrena's recovery" in row for row in _tables(seen)[0])
+    recovery = next(
+        e for e in saga.characters[0].diary if e.name.startswith("Recovery")
+    )
+    assert MARK in recovery.details
+
+
+def test_a_box_hidden_by_roll_for_me_doesn_t_hold_up_continue():
+    row = season_dice.Row(("Terrena's Study from vis", 0), dice_rules.STRESS)
+    form = season_dice.table([row], season_dice.Faces(random.Random(1)), lambda: None)
+    assert form.validate is not None
+    entering = {"set_all": "each", "dice_0": ENTER, "face_0": 12}
+    assert form.validate(entering) is not None
+    assert form.validate({**entering, "dice_0": ROLL}) is None
+
+
+def test_a_roll_of_botch_dice_alone_asks_for_every_one_in_its_row():
+    """An unsafe laboratory's botch roll throws its botch dice with no
+    stress die before them (DE p. 288): one row, a box for each."""
+    row = season_dice.Row(("Tiberius's Invent a spell", 1), "botch die 1 of 3")
+    faces = season_dice.Faces(random.Random(1))
+    form = season_dice.table([row], faces, lambda: None)
+    boxes = [f.key for f in form.fields() if f.kind == "optint"]
+    assert len(boxes) == 3
+    form.apply({"set_all": ENTER, **dict(zip(boxes, (0, 4, 0), strict=True))})
+    assert faces.faces[row.key] == [0, 4, 0]
+
+
+def test_a_season_label_leaves_a_form_s_own_roll_named_as_it_was():
+    """A form's entered dice (a galdor's Warping, outside a season) keep the
+    form's own name for their roll: only a season's source is renamed."""
+    from ars_magica_manager.seasons import chance
+
+    class Asking(random.Random):
+        def __init__(self) -> None:
+            super().__init__()
+            self.told: list[str] = []
+
+        def rolling(self, label: str) -> None:
+            self.told.append(label)
+
+    form = Asking()
+    with chance.rolling(form, "Bero's Warping"):
+        pass
+    assert form.told == []
+
+
+def test_a_fair_s_roll_in_the_world_s_turn_names_its_fair():
+    from support import everything_saga
+
+    from ars_magica_manager import world_turns
+
+    saga = everything_saga()
+    saga.current_season = "Winter"
+    dice = season_dice.SeasonDice(season_dice.Faces(random.Random(1)), trial=2)
+    world_turns.season_proposals(saga, dice)
+    assert any(row.label == "Soest fair: Keep" for row in dice.needed)
+
+
+def test_a_die_whose_kind_hangs_on_an_unknown_die_waits_for_a_further_table():
+    """The low and the high play throw a second die under the same roll,
+    but not the same kind of die: it can't be asked for yet."""
+
+    def trial(dice: random.Random) -> None:
+        dice_rules.rolling(dice, "Terrena's roll")
+        dice_rules.tell(dice, "throwing", dice_rules.STRESS)
+        first = dice.randrange(10)
+        second = dice_rules.STRESS if first == 9 else dice_rules.SIMPLE
+        dice_rules.tell(dice, "throwing", second)
+        dice.randrange(10)
+
+    rows = season_dice.needed(season_dice.Faces(random.Random(1)), trial)
+    assert [row.why for row in rows] == ["Terrena's roll: stress die"]
+
+
 def test_a_season_with_no_rolls_left_is_played_on_one_copy_not_two():
     played: list[random.Random] = []
     faces = season_dice.Faces(random.Random(1))
@@ -356,3 +438,9 @@ def test_a_saved_plan_s_typed_die_is_dropped_on_load():
         }
     )
     assert lab.die == 7  # a lab plan's Die (Lab Planning) stays
+
+
+def test_the_dropped_dice_are_the_four_activities_rules_ids():
+    from ars_magica_manager.models import seasons as season_models
+
+    assert season_models._DIE_ENTERED_AT_ADVANCE == frozenset(TYPED)

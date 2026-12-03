@@ -418,7 +418,7 @@ With **Entered dice allowed** on in the saga's settings, Advance Season asks "En
 
 In the table, each row is **Roll for me** or **I'll roll it**. I'll roll it shows a box for the face your d10 shows, and the boxes grow as the rules ask for more dice: a 1 on a stress die rolls again and doubles, and a first 0 asks for its botch dice (DE p. 7; see [Who rolls the dice](help:entered-dice)). **Set all** sets every row at once: **Roll for me, every row** or **I'll roll every one**. **Row by row** goes by each row's own choice.
 
-Some rolls only come from others. A Crisis follows an aging roll of 10 or more (DE p. 391), and a lab botch's Warping may bring Wizard's Twilight (DE p. 228). These come as a further table, **More Dice This Season**, after **Continue**, until no rolls are left. The season is then played once, with every face you gave. A roll that only a later question brings, such as one asked about an experiment's results, is rolled by the app.
+Some rolls only come from others. A Crisis follows an aging roll of 13, or of 22 or more (DE p. 392), and a lab botch's Warping may bring Wizard's Twilight (DE p. 228). These come as a further table, **More Dice This Season**, after **Continue**, until no rolls are left. The season is then played once, with every face you gave. A roll that only a later question brings, such as one asked about an experiment's results, is rolled by the app.
 
 Nothing changes until the season is played: cancelling any table leaves the date and the saga as they were. Each Diary line with a die you typed ends "(entered by the storyguide)".
 
