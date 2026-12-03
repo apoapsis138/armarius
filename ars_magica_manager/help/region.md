@@ -1567,7 +1567,8 @@ Threat, moving as it did, its antagonist the lead: the record of that
 name if exactly one has it (and the story Involves it), else the name
 as typed.
 
-Its **Stages** shows the stage it has reached and the next to come,
+Its page opens on its [Overview](help:tab-nb-overview), whose **Where
+it stands** shows the stage it has reached and the next to come,
 worked out from the saga's date or its position. Story due, at the top
 of the [Stories](help:saga-stories) chapter, names the story whose next
 stage is due soonest.
@@ -1575,7 +1576,7 @@ stage is due soonest.
 Its **Clock** shows how far a moving story has come, as filled squares
 (■■■□□ 3 of 5). A dated story has one for each stage, filled as each
 comes. A track has one for each step up to its last stage, filled to
-its position. The story's page and its lines on Ahead show it.
+its position. The story's Overview and its lines on Ahead show it.
 
 A story moving along a track can be moved by a place's
 [trigger](help:section-nb-triggers). Each time the trigger comes, its
@@ -1589,8 +1590,9 @@ writes a chapter of what the troupe did, met or avoided. It goes in the
 story's [Diary](help:tab-nb-threat-diary) and each troupe covenant's.
 See [Take Up the Tale](help:take-up-tale).
 
-Its facts say who it **Concerns** (each a link; the storyguide's, as
-its lead is, so the players never read it), where it **Started** (the
+Its Overview's Where it stands names who it **Concerns** (each a link;
+the storyguide's, as its lead is, so the players never read it), where
+it **Started** (the
 season and the covenant whose Diary has its Story Event), and once it
 is told, when it was **Told**. Whoever it concerns it also Involves, so
 the story shows under **In stories** on their Connections. Deleting a
@@ -1625,6 +1627,36 @@ stage it colours. A roll never moves the story. Its clock moves only by
 date, by a tied trigger, by Delay or Hasten, or by Edit.
 
 **See also:** [The Region](help:region)
+
+## Overview
+<!-- help: tab-nb-overview -->
+
+A story's page opens on its Overview, the story at a glance:
+
+- **Summary**, what the story is, with its **Latest chapter** under it:
+  the season and first line of the last chapter written in its Diary.
+  Click the season to open the [Diary](help:tab-nb-threat-diary).
+- **Where it stands**, beside the Summary: its lead, its movement,
+  where it is or how long it is delayed, its
+  [clock](help:tab-nb-story) (■□), the stage reached and the next to
+  come, whether it is dormant, who it Concerns, where it started and
+  when it was told.
+- **Involves**: a card for each record the story
+  [Involves](help:story-involves), its lead first, marked "lead", then
+  the rest in the order they were linked. Each shows the record's kind
+  and the link's note. Click a card to choose it, then **Open** to go to
+  its record; or double-click the card (a seat that may only read has
+  no Open: double-click there).
+- How many [Tied lines](help:tied-lines) other records hold, when there
+  are any.
+
+When the window is narrow, Where it stands sits above the Summary and
+the cards go two across.
+
+A player sees the Summary, the stage reached, where it started and
+when it was told, the latest chapter they may read and cards for the
+records they know of: never the lead, the clock, who it Concerns or
+what is still to come.
 
 ## Stages
 <!-- help: section-nb-stages -->
@@ -1710,6 +1742,8 @@ characters, covenants, laboratories, neighbours, places and creatures
 it touches. Each is a link, made once, on the story's page; the other
 end is worked out from it.
 
+- The story's [Overview](help:tab-nb-overview) shows them as cards;
+  **Open** or a double-click goes to one.
 - The story's [Involves](help:section-links), in its Links chapter:
   **Add** asks what to link to, **Edit** changes a link's record or
   note, **Delete** takes it off.

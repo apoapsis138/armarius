@@ -19,11 +19,13 @@ from typing import Any
 
 from . import (
     churches,
+    creatures,
     customs,
     factions,
     lords,
     manors,
     marriages,
+    overviews,
     place_events,
     places,
     record_links,
@@ -42,7 +44,7 @@ from . import (
     world,
 )
 from .form_spec import DialogField
-from .models import Covenant, Neighbour, Saga
+from .models import Character, Covenant, Creature, Laboratory, Neighbour, Saga
 from .neighbour_lists import KindTab
 from .references import Fact
 from .rules import sites
@@ -106,6 +108,9 @@ class NeighbourKind:
     #: and which common fields it has no use for.
     attitude: bool = True
     hides: frozenset[str] = frozenset()
+    #: Its neighbours' Overview, the first chapter of their page
+    #: (overviews.py); None for a kind with none yet.
+    overview: Callable[[Saga, Neighbour], overviews.Overview] | None = None
 
 
 #: Every kind, in the order New Neighbour offers them.
@@ -192,6 +197,7 @@ for _kind in (
         (place_events.TABLES_TAB, story_chapters.DIARY_TAB),
         attitude=False,
         hides=frozenset({"detail", "ruler", "answers_to", "realm", "where"}),
+        overview=lambda saga, story: overviews.story(saga, story, describe),
     ),
     NeighbourKind(
         sites.PLACE,
@@ -259,6 +265,23 @@ def icon_concept(neighbour: Neighbour) -> str:
     """The artwork concept a neighbour's picture shows: its kind's, or a
     ruin for a ruined covenant's site."""
     return "ruin" if places.is_ruin(neighbour) else kind_of(neighbour).key
+
+
+def describe(record: Any) -> tuple[str, str]:
+    """What an Overview's card says `record` is, and its icon's artwork
+    concept: a neighbour's kind, a character's type, a creature, a
+    covenant, a laboratory or a familiar."""
+    if isinstance(record, Neighbour):
+        return kind_of(record).name, icon_concept(record)
+    if isinstance(record, Character):
+        return record.type.capitalize(), "character"
+    if isinstance(record, Creature):
+        return "Creature", creatures.icon_concept(record)
+    if isinstance(record, Covenant):
+        return "Covenant", "covenant"
+    if isinstance(record, Laboratory):
+        return "Laboratory", "laboratory"
+    return "Familiar", "familiar"
 
 
 def group(key: str) -> Group:

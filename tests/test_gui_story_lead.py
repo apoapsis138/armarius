@@ -47,7 +47,6 @@ def test_edit_story_picks_its_lead_and_the_lead_opens_its_record() -> None:
     page = window.page()
     assert isinstance(page, NeighbourPage)
     assert page.edit_neighbour.toolTip() == "Edit Story"
-    page.codex.open_chapter("Stages")
     assert not _links_to(page, "Aeolus")
     answering(window, {"lead": pick}, "Aeolus")
     click(page.edit_neighbour)
@@ -55,7 +54,7 @@ def test_edit_story_picks_its_lead_and_the_lead_opens_its_record() -> None:
     assert crown is not None and crown.details["lead"] == "creatures:aeolus"
     page = window.page()
     assert isinstance(page, NeighbourPage)
-    page.codex.open_chapter("Stages")
+    # The lead is named in Where it stands, on the Overview.
     [link] = _links_to(page, "Aeolus")
     link.linkActivated.emit(link.text().split('href="')[1].split('"')[0])
     opened = window.page()

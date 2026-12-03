@@ -90,12 +90,15 @@ def story_chapters(covenant: Covenant, entry: CovenantDiaryEntry) -> list[Chapte
     return sorted(found, key=lambda c: c.order)
 
 
-def chapters(story: Neighbour) -> list[Chapter]:
-    """The chapters in the story's own Diary, oldest first."""
+def chapters(
+    story: Neighbour, shows: Callable[[dict[str, Any]], bool] | None = None
+) -> list[Chapter]:
+    """The chapters in the story's own Diary, oldest first; with `shows`,
+    only the lines it passes (viewing.shows_line: the reader's)."""
     found = [
         Chapter(e.get("year"), e.get("season") or "", (e.get("text") or "").strip())
         for e in place_events.diary(story)
-        if e.get("chapter")
+        if e.get("chapter") and (shows is None or shows(dict(e)))
     ]
     return sorted(found, key=lambda c: c.order)
 

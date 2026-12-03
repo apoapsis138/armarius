@@ -75,6 +75,7 @@ from .editing import Chooser, RowVerb, Run, follower, hint_line, verb_buttons
 from .figures import fact_grid, prose
 from .heraldry import arms_section
 from .manage import RecordControls
+from .overview import overview_chapter
 from .pages import page_header
 from .ruled_entry import RuledEntry
 from .style.ornaments import InspectorFrame
@@ -157,9 +158,26 @@ class NeighbourPage(QWidget):
         self.ops = section_verbs.ops_of(saga, neighbour)
         self.kinds = KindChapters(saga, neighbour, p, run, self.ops, self.codex)
         kind = neighbours.kind_of(neighbour)
+        # A kind with an Overview opens on it, and its facts are there,
+        # not at the head of its own chapter.
+        if kind.overview is not None:
+            self.codex.add(
+                "Overview",
+                "key",
+                overview_chapter(
+                    saga,
+                    neighbour,
+                    kind.overview(saga, neighbour),
+                    p,
+                    run,
+                    self._open_chapter,
+                ),
+            )
         if kind.tab is not None:
             self.codex.add(
-                kind.tab.title, kind.tab.icon or kind.key, self._kind_chapter(kind.tab)
+                kind.tab.title,
+                kind.tab.icon or kind.key,
+                self._kind_chapter(kind.tab, facts=kind.overview is None),
             )
         shown = [
             m for m in kind.more if m.shows(neighbour) and viewing.reads(part=m.tab_id)
@@ -194,6 +212,11 @@ class NeighbourPage(QWidget):
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
+
+    def _open_chapter(self, name: str) -> None:
+        """Turn to the chapter called `name`, if the page has one."""
+        if name in self.codex.chapters():
+            self.codex.open_chapter(name)
 
     def _edit(self) -> None:
         self.run(neighbour_forms.edit_neighbour_form(self.saga, self.neighbour))
