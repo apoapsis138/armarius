@@ -311,7 +311,8 @@ A familiar is bound on its magus or in their laboratory.
 
 - **Current date**: the season and year the saga is in, under its name. It's also shown under the chapters, beside Advance Season, on every page with chapters.
 - **Books in play**: the sourcebooks the troupe uses, and how many of the saga's own sources are in play. They're chosen on [Saga Content](help:section-books-in-play), which says what a book out of play switches off.
-- **Optional rules**: Simple dice only, Entered dice allowed, Dominion Magic Resistance, Harsher Infernal vis, Starting income by number of magi, Enforce creation rules strictly, Extended book Quality, Bruises, Dominion growth and Auras change. Each one's effect is described on its card in the saga's settings.
+- **Optional rules**: Simple dice only, Entered dice allowed, Dominion Magic Resistance, Harsher Infernal vis, Starting income by number of magi, Enforce creation rules strictly, Extended book Quality, Bruises, Dominion growth, Auras change and The storyguide confirms spell effects. Each one's effect is described on its card in the saga's settings.
+  - **The storyguide confirms spell effects** is a house rule of the app's own, and the one optional rule on by default. While it is on, a spell's damage, wounds and Fatigue in a fight wait for the storyguide to confirm them. Turned off, they land at once. See [Spell effects](help:spell-effects).
   - Four are offered only while their book is in play. They're Harsher Infernal vis from Realms of Power: The Infernal, Extended book Quality from Covenants' Library chapter, Dominion growth from Realms of Power: The Divine, and Auras change from Realms of Power: Magic.
   - Simple dice only and Dominion Magic Resistance are house rules the Definitive Edition offers as examples, not rules of the game (Chapter 16: Sagas, Rules Questions, p. 524).
   - With Entered dice allowed on, a fight's Next Blow and Next Round let you roll its dice at the table and enter them. See [Fights](help:fights).
@@ -335,7 +336,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - A **dropdown** under a card's name shows a setting chosen from a list, such as what idle magi, companions and grogs do, the Medallion Style set, or the Ruling Templates. Click it to change it. A player, who can't change the saga, sees the setting as a label instead.
 - Click **Medallion Style** to see an example of every set in the Inspector, with the one in use marked. The set draws every medallion on the desktop, the seasons' and the figures', such as an aura or a covenant's Loyalty.
 - **Ruling Templates** opens as a ledger, each template's name in red beside its words. A row too long for the window ends in dots. Hover over it, or maximise the window, to read it all.
-- **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
+- **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on, except The storyguide confirms spell effects, which is on until you turn it off. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
 
 ### Compendium
 <!-- help: saga-compendium -->

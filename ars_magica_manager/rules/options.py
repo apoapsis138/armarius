@@ -1,6 +1,6 @@
 """Optional rules: saga settings that change how the Rules Engine works,
-every one off until the troupe turns it on. The options come
-from the rules review's decisions (rules reference section 22); each later
+each off until the troupe turns it on unless it says it starts on. The
+options come from the rules review's decisions (rules reference section 22); each later
 story adds the options its rules use.
 
 A supplement's own rules have no switch here: they apply when its book is
@@ -57,6 +57,10 @@ MORALE_DISCIPLINE = "morale_discipline"
 #: Next Round ask "Roll for me" or "I'll roll it" (entered_dice).
 ENTERED_DICE_ALLOWED = "entered_dice_allowed"
 
+#: A spell's damage, wounds and Fatigue in a fight wait for the
+#: storyguide's tick before they land (spell_effects); on until turned off.
+CONFIRM_SPELL_EFFECTS = "confirm_spell_effects"
+
 
 #: The headings of Saga Settings' optional rules, in order.
 DICE = "Dice and Combat"
@@ -82,6 +86,9 @@ class RuleOption:
     #: The sourcebook it comes from ("" for the core book): offered, and
     #: on, only while the saga has that book in play.
     book: str = ""
+    #: Whether it's on in a saga that hasn't chosen: a house rule of the
+    #: app's own that most troupes want starts on.
+    default: bool = False
 
 
 OPTIONS: tuple[RuleOption, ...] = (
@@ -112,6 +119,23 @@ OPTIONS: tuple[RuleOption, ...] = (
             "Ars Magica Definitive Edition, Stress Die, p. 7; combat totals "
             "and Combat Botches, p. 393"
         ),
+    ),
+    RuleOption(
+        key=CONFIRM_SPELL_EFFECTS,
+        label="The storyguide confirms spell effects",
+        brief="A spell's damage, wounds and Fatigue wait for the storyguide.",
+        group=DICE,
+        effect=(
+            "When a spell in a fight penetrates or hits, its damage, wounds "
+            "and Fatigue are offered to the storyguide ticked, and land only "
+            "once confirmed; off, they land at once and show on the blow. "
+            "On until turned off."
+        ),
+        source=(
+            "Ars Magica Definitive Edition, Spell Damage, p. 394; the "
+            "storyguide's say first is a house rule of the app's own"
+        ),
+        default=True,
     ),
     RuleOption(
         key="dominion_magic_resistance",
@@ -412,30 +436,38 @@ def offered(saga: Saga | None) -> list[RuleOption]:
 
 
 def is_on(saga: Saga | None, key: str) -> bool:
-    """Whether optional rule `key` applies to the saga: turned on, and its
-    book in play (never, for no saga; a key the app doesn't know is an
-    error). Taking the book out of play keeps the choice for when it
-    comes back."""
+    """Whether optional rule `key` applies to the saga: turned on (or on by
+    default and not turned off), and its book in play (never, for no saga;
+    a key the app doesn't know is an error). Taking the book out of play
+    keeps the choice for when it comes back."""
     option = OPTIONS_BY_KEY.get(key)
     if option is None:
         raise KeyError(f"Unknown rule option {key!r}")
     return (
         saga is not None
-        and bool(saga.rule_options.get(key, False))
+        and chosen(saga, key)
         and sourcebooks.in_play(option.book, sourcebooks.saga_books(saga))
     )
 
 
+def chosen(saga: Saga, key: str) -> bool:
+    """The saga's choice for option `key`, its default if it hasn't made
+    one, whether or not its book is in play."""
+    return bool(saga.rule_options.get(key, OPTIONS_BY_KEY[key].default))
+
+
 def summary(saga: Saga) -> str:
-    """The options a saga has turned on, for its summary: "none" or their
+    """The options a saga has on, for its summary: "none" or their
     labels."""
     on = [option.label for option in OPTIONS if is_on(saga, option.key)]
     return ", ".join(on) if on else "none (the book's standard rules)"
 
 
 def normalized(rule_options: dict[str, bool]) -> dict[str, bool]:
-    """Only the options that are on and still exist: a save keeps just
-    what the troupe turned on, so an option's default stays off."""
+    """Only the options that still exist and differ from their default: a
+    save keeps just what the troupe changed, so a default can change."""
     return {
-        key: True for key, on in rule_options.items() if on and key in OPTIONS_BY_KEY
+        key: bool(on)
+        for key, on in rule_options.items()
+        if key in OPTIONS_BY_KEY and bool(on) != OPTIONS_BY_KEY[key].default
     }

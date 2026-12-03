@@ -14,7 +14,15 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from . import chronicle, diaries, fight_posts, references, sessions, table_rules
+from . import (
+    catalog,
+    chronicle,
+    diaries,
+    fight_posts,
+    references,
+    sessions,
+    table_rules,
+)
 from . import entered_dice as entering
 from .arts import FORMS, TECHNIQUES
 from .catalog_filters import KIND
@@ -28,6 +36,7 @@ from .commands import (
     PickerKind,
     Refuse,
     SectionOps,
+    Then,
     notes,
 )
 from .form_spec import DialogField, pairs
@@ -52,6 +61,7 @@ from .rules import (
     combat_groups,
     magic_combat,
     penetration,
+    spell_effects,
 )
 from .rules import fight as rules
 
@@ -1009,6 +1019,7 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
         rules.spells_of(saga, character),
         rules.device_effects(saga, character),
         battle=rules.in_battle(fight),
+        damage=lambda v: _spell_damage(saga, v),
     )
 
 
@@ -1021,10 +1032,12 @@ def turn_fields(
     *,
     battle: bool = False,
     action_hint: str = "The inspector below says what it does and what it rolls.",
+    damage: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> list[DialogField]:
     """What a turn asks, from what the unit may do: the action, the foe
     (`foes`: name and id) it is against, and what a spell or a device
-    needs. Next Blow's form and a player's action card ask the same."""
+    needs. Next Blow's form and a player's action card ask the same; the
+    form also has the spell's own `damage` filled in."""
     return [
         DialogField(
             "action",
@@ -1033,6 +1046,7 @@ def turn_fields(
             rules.ATTACK,
             options=pairs(list(actions)),
             hint=action_hint,
+            fills=damage,
         ),
         DialogField(
             "target",
@@ -1044,7 +1058,7 @@ def turn_fields(
                 v.get("action") not in (rules.DISENGAGE, rules.WAIT, rules.BREAK_FREE)
             ),
         ),
-        *_magic_fields(list(spells), list(effects), battle),
+        *_magic_fields(list(spells), list(effects), battle, damage),
     ]
 
 
@@ -1060,12 +1074,13 @@ def _magic_fields(
     spells: list[tuple[str, str]],
     effects: list[tuple[str, str]],
     battle_casting: bool = False,
+    damage: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> list[DialogField]:
     """What Cast a Spell and Use a Device ask: the spell (or the Arts and
     level of a spontaneous one) or the device's effect, and the damage it
-    does."""
+    does (`damage` fills it in from the spell chosen)."""
     return [
-        *_spell_fields(spells),
+        *_spell_fields(spells, damage),
         *_charge_fields(),
         *_cast_option_fields(battle_casting),
         # Only a fighter holding a device is asked which: an empty list
@@ -1080,14 +1095,35 @@ def _magic_fields(
             None,
             show_if=lambda v: v.get("action") in (rules.CAST, rules.DEVICE),
             hint="A damaging effect's +X: stress die + X against Soak + stress "
-            "die, with the right Form Bonus (DE p. 394). Blank: no damage.",
+            "die, with the right Form Bonus (DE p. 394). Filled in from the "
+            "spell's own damage. Blank: no damage.",
         ),
     ]
 
 
-def _spell_fields(spells: list[tuple[str, str]]) -> list[DialogField]:
-    """The spell cast, or the Arts and level of a spontaneous one, and the
-    requisites it is cast with."""
+def _spell_damage(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
+    """The Damage a choice of action or spell fills in: the +X of the
+    spell's own damage effect while casting one, else blank (a device's
+    damage is typed)."""
+    spell = (
+        catalog.find_spell(saga, str(values.get("spell") or ""))
+        if _is_casting(values)
+        else None
+    )
+    own = (
+        next((e for e in spell.effects if e.kind == spell_effects.DAMAGE), None)
+        if spell is not None
+        else None
+    )
+    return {"spell_damage": own.amount if own is not None else None}
+
+
+def _spell_fields(
+    spells: list[tuple[str, str]],
+    fills: Callable[[dict[str, Any]], dict[str, Any]] | None,
+) -> list[DialogField]:
+    """The spell cast (`fills` what choosing it fills in), or the Arts and
+    level of a spontaneous one, and the requisites it is cast with."""
     return [
         DialogField(
             "spell",
@@ -1097,6 +1133,7 @@ def _spell_fields(spells: list[tuple[str, str]]) -> list[DialogField]:
             options=[*spells, ("Spontaneous magic", rules.SPONTANEOUS)],
             show_if=_is_casting,
             hint="Cast at the magus's place in the order (DE p. 397).",
+            fills=fills,
         ),
         DialogField(
             "arts",
@@ -1610,7 +1647,7 @@ def next_blow(
 
     def strike(
         blow: rules.Blow, source: random.Random, entered: bool, blind: bool
-    ) -> list[str]:
+    ) -> list[str] | Then:
         began = _begin(saga, fight)
         seen = fight_posts.before(saga, fight)
         recorded = RecordingDice(source)
@@ -1621,13 +1658,19 @@ def next_blow(
         said = keep_dice(fight, played, entering.marked(recorded.said, entered))
         struck = fight_posts.Struck(played, recorded.dice, seen)
         refused = fight_posts.post(saga, fight, [struck], began=began, blind=blind)
-        return notes(
+        told = notes(
             played.text,
             *lines,
             *record_ending(saga, fight),
             *said,
             *([escape(refused)] if refused else []),
         )
+        if played.pending:
+            # Effects of a blow the Chronicle refused post nowhere, lest
+            # they be put to an earlier blow.
+            roll = None if refused else fight_posts.last_blow(saga, fight)
+            return Then(_confirm_effects(saga, fight, played, told, roll, blind))
+        return told
 
     def apply(values: dict[str, Any]) -> Any:
         blow = blow_of(values)
@@ -1653,6 +1696,71 @@ def next_blow(
         save_label="Strike",
         help_id="fights",
         inspector="The Blow to Come",
+    )
+
+
+def _confirm_effects(
+    saga: Saga,
+    fight: Fight,
+    played: rules.Played,
+    told: list[str],
+    roll: int | None,
+    blind: bool,
+) -> Form:
+    """The storyguide's say on a spell's effects (the house rule
+    CONFIRM_SPELL_EFFECTS): each ticked, the blow's notes above them; the
+    ticked ones land, and post against blow `roll` (None: nowhere), unless
+    it was struck meanwhile. Landing may end the fight."""
+    victim = rules.fighter_of(saga, fight, played.victim)
+    name = victim.name if victim is not None else ""
+    labels = [f"{name} {harm.text}".strip() for harm in played.pending]
+
+    def apply(values: dict[str, Any]) -> list[str]:
+        session = fight_posts.session_of(saga, fight)
+        if roll is not None and session is not None:
+            book = chronicle.read(saga, session)
+            book.refresh()
+            if roll in chronicle.voided(book):
+                return notes("The blow was struck: its effects don't land.")
+        chosen = [
+            (harm, label)
+            for i, (harm, label) in enumerate(zip(played.pending, labels, strict=True))
+            if values.get(f"effect_{i}")
+        ]
+        if not chosen or victim is None:
+            return notes("No effects land.")
+        applied = [spell_effects.apply(harm, victim.bearer()) for harm, _ in chosen]
+        text = "; ".join(label for _, label in chosen) + "."
+        was_over = bool(fight.over)
+        lines = rules.landed(saga, fight, text)
+        ends = bool(fight.over) and not was_over
+        refused = (
+            fight_posts.post_effects(
+                saga, fight, roll, played, applied, text, blind=blind, ends=ends
+            )
+            if roll is not None
+            else None
+        )
+        return notes(
+            escape(text),
+            *lines,
+            *([escape(fight.over)] if ends else []),
+            *record_ending(saga, fight),
+            *([escape(refused)] if refused else []),
+        )
+
+    return Form(
+        "Spell Effects",
+        lambda: [
+            DialogField("_blow", "", "info", "\n".join(told)),
+            *(
+                DialogField(f"effect_{i}", escape(label), "check", True)
+                for i, label in enumerate(labels)
+            ),
+        ],
+        apply,
+        save_label="Confirm",
+        help_id="spell-effects",
     )
 
 

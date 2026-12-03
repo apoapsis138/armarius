@@ -8,6 +8,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..arts import FORMS
 from ..rules import xp as xp_rules
 from .common import ExperimentalEffect, experimental_effects, known_fields
 
@@ -119,6 +120,64 @@ class Ability:
         return cls(**known_fields(cls, d))
 
 
+#: What a spell's effect does to whoever it lands on: damage (stress die
+#: + X against Soak), a named wound inflicted outright, or Fatigue levels
+#: lost (DE pp. 318, 335, 394).
+DAMAGE = "damage"
+WOUND = "wound"
+FATIGUE = "fatigue"
+EFFECT_KINDS: tuple[str, ...] = (DAMAGE, WOUND, FATIGUE)
+#: The wounds a wound effect can name, least first ("dead" kills).
+WOUND_LEVELS: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating", "dead")
+
+
+@dataclass
+class SpellEffect:
+    """One thing a spell does to its target, as data (ADR 0002): checked
+    when it loads, so a typo fails at once rather than doing nothing.
+
+    damage: `amount` is the X of stress die + X; the target's Soak adds
+    the Form Bonus of `form` (the spell's own Form when ""), and `no_soak`
+    allows none (most Perdo damage, DE p. 318). wound: `wound` is one of
+    WOUND_LEVELS, inflicted outright. fatigue: `amount` levels lost."""
+
+    kind: str
+    amount: int = 0
+    form: str = ""
+    no_soak: bool = False
+    wound: str = ""
+
+    def __post_init__(self) -> None:
+        if isinstance(self.amount, bool) or not isinstance(self.amount, int):
+            raise ValueError(
+                f"A spell effect's amount is a whole number, not {self.amount!r}"
+            )
+        if not isinstance(self.no_soak, bool):
+            raise ValueError(
+                f"A spell effect's no_soak is true or false, not {self.no_soak!r}"
+            )
+        if self.kind not in EFFECT_KINDS:
+            raise ValueError(
+                f"Unknown spell effect {self.kind!r}; must be one of {EFFECT_KINDS}"
+            )
+        if self.kind == DAMAGE and self.amount < 0:
+            raise ValueError(f"A spell's damage is +0 or more, not {self.amount}")
+        if self.form and self.form not in FORMS:
+            raise ValueError(f"Unknown Form {self.form!r} for a spell's damage")
+        if self.kind == WOUND and self.wound not in WOUND_LEVELS:
+            raise ValueError(
+                f"A wound effect names one of {WOUND_LEVELS}, not {self.wound!r}"
+            )
+        if self.kind == FATIGUE and self.amount < 1:
+            raise ValueError(
+                f"A Fatigue effect takes 1 level or more, not {self.amount}"
+            )
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> SpellEffect:
+        return cls(**known_fields(cls, data))
+
+
 @dataclass
 class Spell:
     """A Hermetic spell. The shared catalog (data/spell_catalog.json) holds the
@@ -156,11 +215,17 @@ class Spell:
     experimental_effects: list[ExperimentalEffect] = field(default_factory=list)
     #: A catalog entry listed without its details (the source page lacks them).
     details_missing: bool = False
+    #: What it does to whoever it lands on in a fight (spell_effects).
+    effects: list[SpellEffect] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Spell:
         d = dict(data)
         d["experimental_effects"] = experimental_effects(d.get("experimental_effects"))
+        d["effects"] = [
+            e if isinstance(e, SpellEffect) else SpellEffect.from_dict(e)
+            for e in d.get("effects") or []
+        ]
         return cls(**known_fields(cls, d))
 
 
