@@ -3603,8 +3603,8 @@ Opening the sphere costs 15 pawns in base metal, 18 in silver or 30 in
 gold. Then come Know the Heavens (InVi 29) and Track the Heavens (ReTe
 28), p. 53.
 
-Celestial Magic's Laboratory Horoscope, when its die is typed on the plan,
-takes its bonus off the pawns of vis that open an invested device. At
+Celestial Magic's Laboratory Horoscope, when it succeeds, takes its bonus
+off the pawns of vis that open an invested device. At
 least one pawn is still paid (p. 49).
 
 While the saga allows entered dice, **Dice** offers I'll roll it, at a

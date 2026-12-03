@@ -437,9 +437,12 @@ def test_a_saved_plan_s_typed_die_is_dropped_on_load():
             "season": "Spring",
             "activity": "x",
             "die": 7,
+            "horoscope": 3,
+            "horoscope_die": 8,
         }
     )
-    assert lab.die == 7  # a lab plan's Die (Lab Planning) stays
+    # Lab Planning's Die and Horoscope die went too.
+    assert (lab.die, lab.horoscope_die, lab.horoscope) == (None, None, 3)
 
 
 def _ordination_saga() -> Saga:
@@ -480,9 +483,3 @@ def test_the_examination_s_die_is_asked_in_advance_season_s_table():
     [examined] = saga.characters[0].church.ordinations
     assert examined.die == FACE
     assert MARK in _magus_diary(saga)
-
-
-def test_the_dropped_dice_are_the_activities_rules_ids():
-    from ars_magica_manager.models import seasons as season_models
-
-    assert season_models._DIE_ENTERED_AT_ADVANCE == frozenset(TYPED)

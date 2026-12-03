@@ -288,6 +288,43 @@ def test_opening_a_device_pays_less_with_a_sound_horoscope():
     assert any("Celestial Magic" in n for n in work.notes)
 
 
+def test_a_horoscope_rolled_as_the_season_is_played_pays_less_too():
+    """The horoscope's die is rolled (or entered) when the season is played,
+    before the vis is worked out, so a sound one takes its bonus off the
+    opening there too (TMRE p. 49)."""
+    from ars_magica_manager.rules import activities
+
+    magus = _augur("vf_celestial_magic")
+    saga = _saga(magus)
+    saga.enchanted_devices.append(
+        EnchantedDevice(
+            "d",
+            "Sphere",
+            INVESTED,
+            holder_kind="character",
+            holder_id="m",
+            maker_id="m",
+            capacity_override=6,
+        )
+    )
+    plan = SeasonPlan(
+        "m",
+        1220,
+        "Spring",
+        enchant_seasons.OPEN,
+        [],
+        lab_id="lab",
+        device_id="d",
+        horoscope=2,
+    )
+    magus.assigned_lab_id = "lab"
+    saga.laboratories[0].owner_id = "m"
+    # Die 8 + Intelligence 3 + Astronomy 4 = 15, against 6.
+    played = activities.outcome(magus, plan, saga, Faces(8))
+    assert played.lab_work is not None
+    assert played.lab_work.vis_cost["Vim"] == 4
+
+
 # -- creation and the More forms --------------------------------------------------
 
 

@@ -1053,8 +1053,9 @@ has them:
   - It needs a stress die + Intelligence + Artes Liberales of three times
     the bonus. With Celestial Magic, Astronomy counts when the magus has
     it, and Academic Concentration counts it as astronomy.
-  - Type the die in **Horoscope die**, or leave it blank for the app to
-    roll it when the season is applied. A botch wastes the season.
+  - The die is rolled when the season is advanced. With entered dice
+    allowed, you can throw it at the table and type it in then (see [The
+    season's dice](help:advance-season-dice)). A botch wastes the season.
 - **Vis extracted** (Hermetic Alchemy, or an Extractor of a Form's Vis):
   extract a Form's vis instead of Vim.
   - The Creo Vim total takes the Form as a requisite, and the lower of the
