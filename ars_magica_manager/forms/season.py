@@ -320,15 +320,6 @@ _SEASON_READS: ChoiceReads = (
         ),
         lambda v: {"vis_from": v.get("vis_from") or "character"},
     ),
-    (
-        (
-            season_rules.VIS_STUDY,
-            apprentice_seasons.SEARCH,
-            experiment.INTEGRATE,
-            "search_lacuna",
-        ),
-        lambda v: {"die": v.get("die")},
-    ),
     # Art & Academe's artists and scholars: a work of art's choices, the
     # post sought, the lecture commentary edited.
     *scholar_seasons.READS,
@@ -1931,20 +1922,6 @@ def _closing_fields(
                 *alchemy_seasons.PAYS_VIS,
                 *land_seasons.PAYS_VIS,
             ),
-        ),
-        DialogField(
-            "die",
-            "Stress die",
-            "optint",
-            attr(existing, "die", None),
-            placeholder="Rolled",
-            show_if=_activity_is(
-                season_rules.VIS_STUDY,
-                apprentice_seasons.SEARCH,
-                experiment.INTEGRATE,
-                "search_lacuna",
-            ),
-            hint="Leave blank for the app to roll it when the season is applied.",
         ),
         DialogField(
             "camp_disease",

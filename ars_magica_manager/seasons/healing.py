@@ -10,6 +10,7 @@ from ..models import DiaryEntry, Saga, SeasonRecordLine
 from ..rules import disease, harm, recovery
 from ..rules import living as living_rules
 from ..world import takes_part_in_play
+from . import chance
 
 
 def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
@@ -23,17 +24,22 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
         had = bool(recovery.states(character.wounds))
         sick = bool(character.wounds.diseases)
         living = living_rules.living_conditions(saga, character) if sick else 0
-        illness = disease.season(saga, character, living, rng) if sick else []
+        before = chance.entered(rng)
+        with chance.rolling(rng, f"{character.name}'s disease"):
+            illness = disease.season(saga, character, living, rng) if sick else []
         died_of_disease = character.wounds.dead
-        played = (
-            recovery.Season(died=True)
-            if died_of_disease
-            else recovery.season(saga, character, rng)
-        )
+        with chance.rolling(rng, f"{character.name}'s recovery"):
+            played = (
+                recovery.Season(died=True)
+                if died_of_disease
+                else recovery.season(saga, character, rng)
+            )
         if not had and not bruised and not sick:
             continue
         tail = [] if died_of_disease else [recovery.season_text(character, played)]
-        details = "\n".join([*bruised, *illness, *tail]).strip()
+        details = chance.marked_since(
+            "\n".join([*bruised, *illness, *tail]).strip(), rng, before
+        )
         left = recovery.states(character.wounds)
         summary = (
             "died of disease"

@@ -79,6 +79,7 @@ from ..rules import viresculture as vc
 from ..rules.season_work import city_guild as cg
 from ..story_kinds import TALE, THREAT
 from ..world import takes_part_in_play
+from . import chance
 from .character_effects import _add_xp, age_character, gain_warping
 from .lab_queue import (
     _effect_text,
@@ -459,7 +460,7 @@ def apply_supplement(
                 saga,
                 character,
                 saga.current_year - born,
-                random.Random(),
+                chance.source(),
                 young=work.aging_young,
             )
     # The Lesser Elixir reinvented, an ordination examination.
@@ -1119,7 +1120,7 @@ def _disaster(
         aura, _ = lab_rules.lab_aura(saga, lab)
         for person in everyone:
             gain_warping(
-                saga, person, chart.zeroes, random.Random(), opened=True, aura=aura
+                saga, person, chart.zeroes, chance.source(), opened=True, aura=aura
             )
     if chart.lab_flaw:
         ls.add_vf(lab, chart.lab_flaw)
@@ -1268,7 +1269,7 @@ def _stabilize(
         warping = work.research_warping
         if warping:
             aura, _ = lab_rules.lab_aura(saga, lab)
-            gain_warping(saga, magus, warping, random.Random(), aura=aura)
+            gain_warping(saga, magus, warping, chance.source(), aura=aura)
     return lines
 
 
