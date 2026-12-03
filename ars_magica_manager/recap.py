@@ -1,5 +1,6 @@
 """Previously On: a page to read aloud before the next Session, of what
-happened since the last one: its chapters, the seasons played since, what
+happened since the last one: "Last time" (the last Session's account,
+picked: evening.py), its chapters, the seasons played since, what
 the world did (The World Turns), the threats' stages that came, and each
 player character's What changed (what_changed.py).
 
@@ -21,12 +22,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import sessions, stories, viewing, what_changed, world
+from . import chronicle, evening, sessions, stories, viewing, what_changed, world
 from .markup import escape
 from .models import CHAPTER, SEASONS, Saga, Session, season_order
 from .seasons.defaults import is_player_character
 
 TITLE = "Previously On"
+#: Its first part: the last played Session's account, picked.
+LAST_TIME = "Last time"
 #: With no played Session, how many seasons back it looks.
 FALLBACK_SEASONS = 4
 
@@ -79,6 +82,19 @@ def span(saga: Saga, players: bool = False) -> Span:
             return Span(start, session, players)
     now = _order(saga.current_season, saga.current_year)
     return Span(now - FALLBACK_SEASONS, None, players)
+
+
+@register
+def _last_time(saga: Saga, within: Span) -> Part | None:
+    """The last played Session's account (evening.py): its Scenes, outcome
+    notes and Shows, with the lines its storyguide starred and without
+    those they unstarred, as the reader may read them."""
+    last = next((s for s in sessions.played(saga) if not s.under_way), None)
+    if last is None:
+        return None
+    who = chronicle.person(within.reader)
+    lines = tuple(x.text for x in evening.last_time(saga, last, who))
+    return Part(LAST_TIME, lines) if lines else None
 
 
 @register

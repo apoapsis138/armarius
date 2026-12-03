@@ -1,0 +1,1 @@
+**Previously On starts with Last time.** It reads the last played Session's Scenes, outcomes noted and Shows, as the players saw them. On that Session's page, the storyguide stars a line in The evening to add it, such as a roll that turned the night, or unstars one to leave it out.

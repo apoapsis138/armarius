@@ -10,6 +10,7 @@ from chronicle_support import HOST, Faces, begun, every_kind
 
 from ars_magica_manager import (
     chronicle,
+    commands,
     evening,
     players,
     scene_play,
@@ -18,6 +19,7 @@ from ars_magica_manager import (
     transfer,
     viewing,
 )
+from ars_magica_manager.forms import sessions as session_forms
 from ars_magica_manager.models import AccountLine, Player, Saga, Session
 from ars_magica_manager.sheets import session as session_sheet
 
@@ -285,7 +287,9 @@ def test_the_page_groups_the_evening_by_scene() -> None:
     )
     scene_play.end_session(saga, session, by=HOST)
 
-    assert session_sheet.evening_groups(saga, session, "ben") == [
+    groups = session_sheet.evening_groups(saga, session, "ben")
+
+    assert [(g, [x.text for x in lines]) for g, lines in groups] == [
         (session_sheet.BEFORE_SCENES, ["Storyguide: Stress die 7, +0 = 7"]),
         (
             "The ford",
@@ -339,6 +343,36 @@ def test_another_storyguide_reads_no_blind_line_of_this_session() -> None:
 
 
 def test_a_line_round_trips_through_the_save() -> None:
-    line = AccountLine("roll", "Hi", chronicle.CHOSEN, ["ana"], "The ford", True)
+    line = AccountLine(
+        "roll", "Hi", chronicle.CHOSEN, ["ana"], "The ford", True, 1, True
+    )
 
     assert AccountLine.from_dict(vars(line)) == line
+
+
+def test_the_storyguide_stars_a_line_into_last_time() -> None:
+    saga, session = _blind_and_private()
+    roll = session.account[2]
+
+    with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
+        outcome = commands.drive(session_forms.star_line(session, roll, True), print)
+
+    assert commands.saves(outcome) and evening.in_last_time(roll)
+
+
+@pytest.mark.parametrize(
+    "viewer",
+    [
+        viewing.TABLE_VIEWER,
+        viewing.Viewer(viewing.STORYGUIDE, hosts=False),
+    ],
+    ids=["player view", "storyguide at a seat"],
+)
+def test_no_one_else_may_star(viewer: viewing.Viewer) -> None:
+    saga, session = _blind_and_private()
+
+    with viewing.reading_as(viewer, saga):
+        found = session_forms.star_line(session, session.account[2], True)
+
+    assert isinstance(found, commands.Refuse)
+    assert not session.account[2].starred

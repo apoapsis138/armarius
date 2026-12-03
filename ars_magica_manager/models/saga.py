@@ -193,7 +193,8 @@ class AccountLine:
     `scene` is the title of the Scene it fell in ("" outside one), and
     `play` how many Scenes had been set by then (0 before the first), so
     a Scene played twice reads as two. A `starred` line goes into the next
-    Previously On."""
+    Previously On's "Last time", an `unstarred` one stays out though it
+    would be picked unasked (evening.star)."""
 
     kind: str
     text: str
@@ -202,6 +203,7 @@ class AccountLine:
     scene: str = ""
     starred: bool = False
     play: int = 0
+    unstarred: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountLine:

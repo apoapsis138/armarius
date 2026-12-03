@@ -1,10 +1,11 @@
 """Previously On: what happened since the last played Session, read as
 the storyguide or as the Player view."""
 
-from ars_magica_manager import print_layout, recap, viewing
+from ars_magica_manager import chronicle, evening, print_layout, recap, viewing
 from ars_magica_manager.forms import sessions as session_forms
 from ars_magica_manager.models import (
     CHAPTER,
+    AccountLine,
     Character,
     Covenant,
     CovenantDiaryEntry,
@@ -135,6 +136,85 @@ def test_with_no_played_session_it_looks_back_four_seasons():
     saga = _saga()
     saga.sessions = []
     assert "last 4 seasons" in recap.lead(saga)
+
+
+def _evening(saga: Saga) -> list[AccountLine]:
+    """The last Session's account: a Scene, a roll, an outcome note and a
+    Show at the Table, a Blind outcome note and a Show to Ana alone."""
+    ford = {"scene": "The ford", "play": 1}
+    saga.sessions[0].account = [
+        AccountLine(chronicle.SCENE_SET, "Scene: The ford, at A ford", **ford),
+        AccountLine(chronicle.ROLL, "Hugo (Tracks): Stress die 6 = 6", **ford),
+        AccountLine(chronicle.OUTCOME, "Outcome of Tracks: They follow.", **ford),
+        AccountLine(chronicle.SHOW, "The storyguide shows: A map", **ford),
+        AccountLine(
+            chronicle.OUTCOME,
+            "Outcome of Ambush: Unseen.",
+            chronicle.STORYGUIDE,
+            **ford,
+        ),
+        AccountLine(
+            chronicle.SHOW,
+            "The storyguide shows: A letter",
+            chronicle.CHOSEN,
+            ["ana"],
+            **ford,
+        ),
+    ]
+    return saga.sessions[0].account
+
+
+def _last_time(saga: Saga, players: bool = True) -> tuple[str, ...]:
+    found = recap.parts(saga, players=players)
+    assert found[0].heading == recap.LAST_TIME
+    return found[0].lines
+
+
+def test_it_starts_with_last_time_its_scenes_outcomes_and_shows():
+    saga = _saga()
+    _evening(saga)
+
+    assert _last_time(saga) == (
+        "Scene: The ford, at A ford",
+        "Outcome of Tracks: They follow.",
+        "The storyguide shows: A map",
+    )
+
+
+def test_a_star_adds_a_line_and_an_unstar_drops_one():
+    saga = _saga()
+    scene, roll, outcome, *_ = _evening(saga)
+
+    evening.star(roll, True)
+    evening.star(outcome, False)
+
+    assert _last_time(saga) == (scene.text, roll.text, "The storyguide shows: A map")
+    evening.star(roll, False)
+    evening.star(outcome, True)
+    assert _last_time(saga) == (
+        scene.text,
+        outcome.text,
+        "The storyguide shows: A map",
+    )
+
+
+def test_a_starred_blind_line_is_the_storyguides_not_the_player_views():
+    saga = _saga()
+    blind = _evening(saga)[4]
+
+    evening.star(blind, True)
+
+    assert blind.text not in _last_time(saga)
+    with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
+        assert blind.text in _last_time(saga, players=False)
+
+
+def test_a_session_under_way_is_not_last_time():
+    saga = _saga()
+    _evening(saga)
+    saga.sessions[0].under_way = True
+
+    assert recap.LAST_TIME not in {p.heading for p in recap.parts(saga)}
 
 
 def test_it_prints_for_reading_aloud():

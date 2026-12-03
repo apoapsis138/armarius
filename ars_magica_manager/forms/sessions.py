@@ -22,6 +22,7 @@ from .. import (
     at_table,
     cast_sheet,
     chronicle,
+    evening,
     host_table,
     hosting,
     recap,
@@ -47,7 +48,7 @@ from ..commands import (
 )
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Casting, Character, Player, Saga, Session
+from ..models import AccountLine, Casting, Character, Player, Saga, Session
 from ..references import Ref
 from ..seasons import defaults
 
@@ -547,6 +548,28 @@ def read_chronicle(saga: Saga, session: Session) -> Form | Refuse:
         save_label="Close",
         help_id=CHRONICLE_HELP,
     )
+
+
+# -- Starring the evening's lines into Previously On's "Last time" --
+
+#: The account is the host's, and its picking the storyguide's.
+STAR_LINE = "star_line"
+STAR_NOT_HERE = (
+    "Only the storyguide, at the host's computer, stars the evening's lines."
+)
+
+
+def may_star() -> bool:
+    """Whether whoever uses this copy may star the evening's lines."""
+    return viewing.offers(STAR_LINE)
+
+
+def star_line(session: Session, line: AccountLine, on: bool) -> Act | Refuse:
+    """Star `line` of `session`'s account into "Last time" (`on`), or
+    unstar it out (evening.star)."""
+    if not may_star() or line not in session.account:
+        return Refuse(recap.LAST_TIME, escape(STAR_NOT_HERE))
+    return Act(lambda: evening.star(line, on), title=recap.LAST_TIME)
 
 
 def cast_glance(saga: Saga, session: Session) -> Form:

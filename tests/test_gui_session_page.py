@@ -11,7 +11,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton, QWidget
 
 from ars_magica_manager import (
     chronicle,
@@ -19,6 +19,7 @@ from ars_magica_manager import (
     players,
     seat,
     storage,
+    viewing,
     virtual_tabletop,
 )
 from ars_magica_manager.gui import pictures
@@ -68,11 +69,13 @@ def _window() -> MainWindow:
     return window
 
 
-def _words(widget) -> str:
+def _words(widget: QWidget | None) -> str:
+    assert widget is not None
     return " ".join(label.text() for label in widget.findChildren(QLabel))
 
 
-def _buttons(widget) -> dict[str, QPushButton]:
+def _buttons(widget: QWidget | None) -> dict[str, QPushButton]:
+    assert widget is not None
     return {b.text().strip(): b for b in widget.findChildren(QPushButton)}
 
 
@@ -198,8 +201,42 @@ def test_a_played_sessions_page_reads_the_evening_by_scene() -> None:
 
     assert "The evening" in _words(page)
     assert scenes == ["Before the first Scene", "The ford"]
+    stars = [w.text() for w in page.findChildren(QToolButton, "evening-star")]
+    assert stars == ["☆", "★", "☆"]  # the Scene is in Last time unasked
     assert lines == [
         "Storyguide: Stress die 7, +0 = 7",
         "Scene: The ford, at A ford",
         "Aelfric: Stress die 2 [Blind]",  # the host is its storyguide
     ]
+
+
+def _played() -> tuple[Saga, Session]:
+    saga = _saga()
+    session = saga.sessions[0]
+    session.played = True
+    session.account = [AccountLine("roll", "Storyguide: Stress die 7, +0 = 7")]
+    return saga, session
+
+
+@pytest.mark.usefixtures("app")
+def test_the_storyguide_stars_a_line_from_the_evening() -> None:
+    saga, session = _played()
+    ran: list = []
+    page = SessionPage(saga, session, SCRIPTORUM, ran.append)
+
+    page.findChildren(QToolButton, "evening-star")[0].click()
+
+    [step] = ran
+    assert commands.saves(commands.drive(step, print))
+    assert session.account[0].starred
+
+
+@pytest.mark.usefixtures("app")
+def test_the_player_view_reads_the_evening_without_stars() -> None:
+    saga, session = _played()
+
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        page = SessionPage(saga, session, SCRIPTORUM, lambda _command: None)
+
+    assert page.findChildren(QLabel, "evening-line")
+    assert not page.findChildren(QToolButton, "evening-star")

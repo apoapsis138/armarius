@@ -88,6 +88,39 @@ def for_reader(saga: Saga, session: Session, who: str) -> list[AccountLine]:
     return [line for line in session.account if reads(line, who, session, saga)]
 
 
+# -- Last time (Previously On) --
+
+#: The kinds Previously On's "Last time" picks unasked: Scenes set,
+#: outcome notes and Shows.
+RECAPPED: frozenset[str] = frozenset(
+    {chronicle.SCENE_SET, chronicle.OUTCOME, chronicle.SHOW}
+)
+
+
+def picked(line: AccountLine) -> bool:
+    """Whether "Last time" takes `line` unasked: one of RECAPPED at the
+    Table (the Player view)."""
+    return line.kind in RECAPPED and line.audience == chronicle.TABLE
+
+
+def in_last_time(line: AccountLine) -> bool:
+    """Whether `line` is in "Last time": starred, or picked and not
+    unstarred."""
+    return line.starred or (picked(line) and not line.unstarred)
+
+
+def star(line: AccountLine, on: bool) -> None:
+    """Star `line` into "Last time" (`on`) or unstar it out: a line picked
+    unasked is marked unstarred, any other starred."""
+    line.starred = on and not picked(line)
+    line.unstarred = picked(line) and not on
+
+
+def last_time(saga: Saga, session: Session, who: str) -> list[AccountLine]:
+    """`session`'s lines in "Last time", as `who` may read them."""
+    return [x for x in for_reader(saga, session, who) if in_last_time(x)]
+
+
 def as_sent(saga: Saga, session: Session, who: str) -> list[AccountLine]:
     """`session`'s account as it leaves the host for `who` (their seat,
     their export): the lines they may read, naming no other Player's id."""
@@ -100,6 +133,7 @@ def as_sent(saga: Saga, session: Session, who: str) -> list[AccountLine]:
             line.scene,
             line.starred,
             line.play,
+            line.unstarred,
         )
         for line in for_reader(saga, session, who)
     ]

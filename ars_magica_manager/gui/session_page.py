@@ -11,13 +11,13 @@ from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .. import chronicle, section_verbs, viewing, virtual_tabletop
+from .. import chronicle, evening, section_verbs, viewing, virtual_tabletop
 from ..commands import Command
 from ..forms import scene_verbs
 from ..forms import sessions as session_forms
-from ..models import Saga, Session
+from ..models import AccountLine, Saga, Session
 from ..sections import (
     SESSION_EVENING_SECTION,
     SESSION_INFO_SECTION,
@@ -25,36 +25,62 @@ from ..sections import (
 )
 from ..sheets import session as session_sheet
 from .character_sheet import section
+from .chronicle_pane import margin_mark
 from .conflicts import buttons
 from .figures import fact_grid
 from .pages import page_header
 from .scenes_section import session_scenes_section
 from .sessions_section import PRINT, print_cast
-from .style.tokens import VALUE, L, M, S
+from .style.tokens import VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import scrolling_page, serif, text
 
 Run = Callable[[Command], None]
 
 
-def evening_section(saga: Saga, session: Session, p: Palette) -> QWidget:
+def _starred_row(
+    session: Session, line: AccountLine, label: QWidget, p: Palette, run: Run
+) -> QWidget:
+    """`label` after its line's star, which stars or unstars it into
+    Previously On's "Last time"."""
+    star, tip = session_sheet.star_mark(line)
+    mark = margin_mark("evening-star", star, tip, p, p["foreground"])
+    on = not evening.in_last_time(line)
+    mark.clicked.connect(
+        lambda _checked=False: run(session_forms.star_line(session, line, on))
+    )
+    row = QWidget()
+    across = QHBoxLayout(row)
+    across.setContentsMargins(0, 0, 0, 0)
+    across.setSpacing(XS)
+    across.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
+    across.addWidget(label, 1)
+    return row
+
+
+def evening_section(saga: Saga, session: Session, p: Palette, run: Run) -> QWidget:
     """ "The evening": the account End Session wrote, as whoever sits here
-    may read it, each Scene's title over its lines."""
+    may read it, each Scene's title over its lines; for the storyguide, a
+    star on each line to put it in Previously On's "Last time" or not."""
     groups = session_sheet.evening_groups(saga, session, chronicle.here())
+    stars = session_forms.may_star()
     shown: list[QWidget] = []
 
-    def plain(words: str, name: str, colour: str, font: QFont) -> None:
+    def plain(words: str, name: str, colour: str, font: QFont) -> QLabel:
         # Words typed at the table, drawn as typed, never as rich text.
         label = text(words, colour, font, wrap=True)
         label.setTextFormat(Qt.TextFormat.PlainText)
         label.setObjectName(name)
-        shown.append(label)
+        return label
 
     for heading, lines in groups:
         if heading:
-            plain(heading, "evening-scene", p["label"], serif(VALUE, italic=True))
+            shown.append(
+                plain(heading, "evening-scene", p["label"], serif(VALUE, italic=True))
+            )
         for line in lines:
-            plain(line, "evening-line", p["foreground"], serif(VALUE))
+            label = plain(line.text, "evening-line", p["foreground"], serif(VALUE))
+            shown.append(_starred_row(session, line, label, p, run) if stars else label)
     if not shown:
         shown.append(
             text(session_sheet.NO_EVENING, p["dim"], serif(VALUE, italic=True))
@@ -80,7 +106,7 @@ class SessionPage(QWidget):
             fact_grid(session_sheet.facts(saga, session), p, 2),
         ]
         if session_sheet.shows_evening(session):
-            parts.append(evening_section(saga, session, p))
+            parts.append(evening_section(saga, session, p, run))
         # Its Scenes are the storyguide's prep (viewing.STORYGUIDE_ONLY).
         if viewing.reads(part=SESSION_SCENES_SECTION):
             parts.append(session_scenes_section(saga, session, p, run))
