@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from .. import chronicle, evening, section_verbs, viewing, virtual_tabletop
+from .. import chronicle, section_verbs, viewing, virtual_tabletop
 from ..commands import Command
 from ..forms import scene_verbs
 from ..forms import sessions as session_forms
@@ -43,11 +43,11 @@ def _starred_row(
 ) -> QWidget:
     """`label` after its line's star, which stars or unstars it into
     Previously On's "Last time"."""
-    star, tip = session_sheet.star_mark(line)
-    mark = margin_mark("evening-star", star, tip, p, p["foreground"])
-    on = not evening.in_last_time(line)
+    star = session_sheet.star_mark(line)
+    mark = margin_mark("evening-star", star.glyph, star.tip, p, p["foreground"])
+    mark.setAccessibleName(star.name)
     mark.clicked.connect(
-        lambda _checked=False: run(session_forms.star_line(session, line, on))
+        lambda _checked=False: run(session_forms.star_line(session, line))
     )
     row = QWidget()
     across = QHBoxLayout(row)

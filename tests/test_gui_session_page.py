@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton, QW
 from ars_magica_manager import (
     chronicle,
     commands,
+    evening,
     players,
     seat,
     storage,
@@ -228,7 +229,9 @@ def test_the_storyguide_stars_a_line_from_the_evening() -> None:
 
     [step] = ran
     assert commands.saves(commands.drive(step, print))
-    assert session.account[0].starred
+    assert evening.in_last_time(session.account[0])
+    stars = page.findChildren(QToolButton, "evening-star")
+    assert stars[0].accessibleName() == "Not in Last time"
 
 
 @pytest.mark.usefixtures("app")

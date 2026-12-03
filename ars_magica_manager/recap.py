@@ -86,11 +86,11 @@ def span(saga: Saga, players: bool = False) -> Span:
 
 @register
 def _last_time(saga: Saga, within: Span) -> Part | None:
-    """The last played Session's account (evening.py): its Scenes, outcome
-    notes and Shows, with the lines its storyguide starred and without
-    those they unstarred, as the reader may read them."""
-    last = next((s for s in sessions.played(saga) if not s.under_way), None)
-    if last is None:
+    """The account (evening.py) of the Session the recap runs from: its
+    Scenes, outcome notes and Shows, with the lines its storyguide starred
+    and without those they unstarred, as the reader may read them."""
+    last = within.session
+    if last is None or last.under_way:
         return None
     who = chronicle.person(within.reader)
     lines = tuple(x.text for x in evening.last_time(saga, last, who))

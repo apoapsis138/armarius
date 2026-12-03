@@ -428,8 +428,8 @@ SEASON_WIDE: frozenset[str] = frozenset({"advance_season"})
 
 #: What only the storyguide may do, so Player view leaves it off the
 #: storyguide's own window too (a signed-in player is refused much more:
-#: see the workspace's own list). Each is a More action (forms/more), but
-#: star_line, a star on a played Session's page (forms/sessions.py).
+#: see the workspace's own list): More actions (forms/more), and the page
+#: buttons that ask viewing.offers (star_line: forms/sessions.py).
 STORYGUIDE_ONLY_ACTIONS: frozenset[str] = frozenset(
     {
         "roll_table",

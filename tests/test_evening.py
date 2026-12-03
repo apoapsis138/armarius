@@ -344,20 +344,44 @@ def test_another_storyguide_reads_no_blind_line_of_this_session() -> None:
 
 def test_a_line_round_trips_through_the_save() -> None:
     line = AccountLine(
-        "roll", "Hi", chronicle.CHOSEN, ["ana"], "The ford", True, 1, True
+        "roll",
+        "Hi",
+        chronicle.CHOSEN,
+        ["ana"],
+        "The ford",
+        play=1,
+        pick=evening.ADDED,
     )
 
     assert AccountLine.from_dict(vars(line)) == line
 
 
-def test_the_storyguide_stars_a_line_into_last_time() -> None:
+def _star(session: Session, line: AccountLine) -> commands.Outcome:
+    return commands.drive(session_forms.star_line(session, line), print)
+
+
+def test_the_storyguide_stars_a_line_into_last_time_and_out_again() -> None:
     saga, session = _blind_and_private()
     roll = session.account[2]
 
     with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
-        outcome = commands.drive(session_forms.star_line(session, roll, True), print)
+        assert commands.saves(_star(session, roll))
+        assert evening.in_last_time(roll)
+        assert commands.saves(_star(session, roll))
 
-    assert commands.saves(outcome) and evening.in_last_time(roll)
+    assert not evening.in_last_time(roll) and roll.pick == ""
+
+
+def test_a_line_no_longer_in_the_account_is_not_starred() -> None:
+    """A page drawn before the saga was read again holds lines the
+    account no longer has, though their words are the same."""
+    saga, session = _blind_and_private()
+    stale = AccountLine(**vars(session.account[2]))
+
+    with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
+        found = session_forms.star_line(session, stale)
+
+    assert isinstance(found, commands.Refuse)
 
 
 @pytest.mark.parametrize(
@@ -372,7 +396,7 @@ def test_no_one_else_may_star(viewer: viewing.Viewer) -> None:
     saga, session = _blind_and_private()
 
     with viewing.reading_as(viewer, saga):
-        found = session_forms.star_line(session, session.account[2], True)
+        found = session_forms.star_line(session, session.account[2])
 
     assert isinstance(found, commands.Refuse)
-    assert not session.account[2].starred
+    assert not evening.in_last_time(session.account[2])

@@ -192,18 +192,17 @@ class AccountLine:
     (`audience`: "table", "storyguide" or "chosen", with its `players`);
     `scene` is the title of the Scene it fell in ("" outside one), and
     `play` how many Scenes had been set by then (0 before the first), so
-    a Scene played twice reads as two. A `starred` line goes into the next
-    Previously On's "Last time", an `unstarred` one stays out though it
-    would be picked unasked (evening.star)."""
+    a Scene played twice reads as two. `pick` is its storyguide's star:
+    "added" to Previously On's "Last time", "dropped" from it though it
+    goes there unasked, or "" left as it goes (evening.star)."""
 
     kind: str
     text: str
     audience: str = "table"
     players: list[str] = field(default_factory=list)
     scene: str = ""
-    starred: bool = False
     play: int = 0
-    unstarred: bool = False
+    pick: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountLine:

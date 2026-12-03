@@ -12,6 +12,8 @@ needs no new branch here.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from . import chronicle
 from .models import AccountLine, Saga, Session
 
@@ -90,30 +92,34 @@ def for_reader(saga: Saga, session: Session, who: str) -> list[AccountLine]:
 
 # -- Last time (Previously On) --
 
-#: The kinds Previously On's "Last time" picks unasked: Scenes set,
+#: The kinds Previously On's "Last time" takes unasked: Scenes set,
 #: outcome notes and Shows.
-RECAPPED: frozenset[str] = frozenset(
+LAST_TIME_KINDS: frozenset[str] = frozenset(
     {chronicle.SCENE_SET, chronicle.OUTCOME, chronicle.SHOW}
 )
+#: A line's pick (AccountLine.pick): its storyguide starred it into "Last
+#: time", or unstarred it out; "" leaves it as it goes unasked.
+ADDED, DROPPED = "added", "dropped"
 
 
-def picked(line: AccountLine) -> bool:
-    """Whether "Last time" takes `line` unasked: one of RECAPPED at the
-    Table (the Player view)."""
-    return line.kind in RECAPPED and line.audience == chronicle.TABLE
+def last_time_unasked(line: AccountLine) -> bool:
+    """Whether "Last time" takes `line` with no star: one of
+    LAST_TIME_KINDS at the Table (the Player view)."""
+    return line.kind in LAST_TIME_KINDS and line.audience == chronicle.TABLE
 
 
 def in_last_time(line: AccountLine) -> bool:
-    """Whether `line` is in "Last time": starred, or picked and not
-    unstarred."""
-    return line.starred or (picked(line) and not line.unstarred)
+    """Whether `line` is in "Last time": added, or taken unasked and not
+    dropped."""
+    if line.pick:
+        return line.pick == ADDED
+    return last_time_unasked(line)
 
 
 def star(line: AccountLine, on: bool) -> None:
-    """Star `line` into "Last time" (`on`) or unstar it out: a line picked
-    unasked is marked unstarred, any other starred."""
-    line.starred = on and not picked(line)
-    line.unstarred = picked(line) and not on
+    """Star `line` into "Last time" (`on`) or unstar it out, keeping a pick
+    only where it differs from what goes unasked."""
+    line.pick = "" if on == last_time_unasked(line) else (ADDED if on else DROPPED)
 
 
 def last_time(saga: Saga, session: Session, who: str) -> list[AccountLine]:
@@ -125,15 +131,6 @@ def as_sent(saga: Saga, session: Session, who: str) -> list[AccountLine]:
     """`session`'s account as it leaves the host for `who` (their seat,
     their export): the lines they may read, naming no other Player's id."""
     return [
-        AccountLine(
-            line.kind,
-            line.text,
-            line.audience,
-            [p for p in line.players if p == who],
-            line.scene,
-            line.starred,
-            line.play,
-            line.unstarred,
-        )
+        replace(line, players=[p for p in line.players if p == who])
         for line in for_reader(saga, session, who)
     ]

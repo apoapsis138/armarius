@@ -557,6 +557,7 @@ STAR_LINE = "star_line"
 STAR_NOT_HERE = (
     "Only the storyguide, at the host's computer, stars the evening's lines."
 )
+STAR_GONE = "That line has changed since the page was drawn: try again."
 
 
 def may_star() -> bool:
@@ -564,12 +565,19 @@ def may_star() -> bool:
     return viewing.offers(STAR_LINE)
 
 
-def star_line(session: Session, line: AccountLine, on: bool) -> Act | Refuse:
-    """Star `line` of `session`'s account into "Last time" (`on`), or
-    unstar it out (evening.star)."""
-    if not may_star() or line not in session.account:
+def star_line(session: Session, line: AccountLine) -> Act | Refuse:
+    """Star `line` of `session`'s account into "Last time", or unstar it
+    out if it is in (evening.star), as it stands when this runs."""
+    if not may_star():
         return Refuse(recap.LAST_TIME, escape(STAR_NOT_HERE))
-    return Act(lambda: evening.star(line, on), title=recap.LAST_TIME)
+    # The line itself, not one with the same words from a page drawn
+    # before the saga was read again: starring that would keep nothing.
+    if not any(x is line for x in session.account):
+        return Refuse(recap.LAST_TIME, escape(STAR_GONE))
+    return Act(
+        lambda: evening.star(line, not evening.in_last_time(line)),
+        title=recap.LAST_TIME,
+    )
 
 
 def cast_glance(saga: Saga, session: Session) -> Form:

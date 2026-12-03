@@ -6,6 +6,8 @@ evening's account) are drawn under these."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .. import evening
 from .. import sessions as ss
 from ..models import AccountLine, Saga, Session
@@ -87,14 +89,25 @@ def evening_groups(
     return groups
 
 
-#: A line's star on "The evening": in Previously On's "Last time" or not.
-STARRED, UNSTARRED = "★", "☆"
-STAR_TIP = "In Previously On's Last time: click to leave it out"
-UNSTAR_TIP = "Not in Previously On's Last time: click to add it"
+@dataclass(frozen=True)
+class Star:
+    """A line's star on "The evening": its glyph, its name (what a screen
+    reader says) and its tip."""
+
+    glyph: str
+    name: str
+    tip: str
 
 
-def star_mark(line: AccountLine) -> tuple[str, str]:
-    """`line`'s star and its tip."""
-    if evening.in_last_time(line):
-        return STARRED, STAR_TIP
-    return UNSTARRED, UNSTAR_TIP
+#: In Previously On's "Last time", or not.
+STARRED = Star(
+    "★", "In Last time", "In Previously On's Last time: click to leave it out"
+)
+UNSTARRED = Star(
+    "☆", "Not in Last time", "Not in Previously On's Last time: click to add it"
+)
+
+
+def star_mark(line: AccountLine) -> Star:
+    """`line`'s star."""
+    return STARRED if evening.in_last_time(line) else UNSTARRED

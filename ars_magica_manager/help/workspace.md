@@ -1608,7 +1608,7 @@ Each reader sees only the lines they could see on the night: a Blind roll's only
 
 On a played Session's page, under its facts.
 
-**Stars:** a filled star (★) beside a line puts it in [Previously On](help:previously-on)'s **Last time**, an empty one (☆) leaves it out. Scenes set, outcomes noted and Shows the whole table saw start starred. Click a star to add a line, such as a roll that turned the evening, or to drop one. Only the storyguide stars lines, on the host's computer. A Blind or Private line stays out of the Player view's Last time, though starred; the storyguide's own Previously On shows it.
+**Stars:** a filled star (★) beside a line puts it in [Previously On](help:previously-on)'s **Last time**, an empty one (☆) leaves it out. Scenes set, outcomes noted and Shows the whole table saw start starred. Click a star to add a line, such as a roll that turned the evening, or to drop one. Only the storyguide stars lines, on the host's computer. A Blind or Private line stays out of the Player view's Last time, though starred.
 
 **See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page), [Previously On](help:previously-on)
 

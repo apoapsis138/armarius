@@ -209,6 +209,18 @@ def test_a_starred_blind_line_is_the_storyguides_not_the_player_views():
         assert blind.text in _last_time(saga, players=False)
 
 
+def test_last_time_is_the_session_the_recap_runs_from():
+    """A Session ticked Played with no saga date kept is not where
+    Previously On starts, so not Last time either."""
+    saga = _saga()
+    _evening(saga)
+    later = Session("later", real_date="2026-12-01", played=True)
+    later.account = [AccountLine(chronicle.SCENE_SET, "Scene: Elsewhere")]
+    saga.sessions.append(later)
+
+    assert "Scene: Elsewhere" not in _last_time(saga)
+
+
 def test_a_session_under_way_is_not_last_time():
     saga = _saga()
     _evening(saga)
