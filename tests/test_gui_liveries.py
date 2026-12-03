@@ -406,6 +406,24 @@ def test_tremere_by_day_is_a_grey_stone_leaning_blue() -> None:
     assert _hue_gap(twin["background"], page.name()) > 0.05, twin["background"]
 
 
+@pytest.mark.parametrize("in_creation", [False, True])
+def test_tremere_by_days_rust_reads_on_its_stone(in_creation: bool) -> None:
+    """Tremere's light rust stands on its grey stone: `text-accent` as text
+    on the page, a card, a panel and a chosen row, and `accent` as a mark on
+    the page and a card, In Play and In Creation."""
+    p = pal.for_mode(pal.TREMERE_LIGHT, in_creation)
+    failing = []
+    for ground in ("background", "surface", "panel", "selection"):
+        ratio = pal.contrast(p["text-accent"], p[ground])
+        if ratio < pal.READABLE:
+            failing.append(f"text-accent on {ground}: {ratio:.2f}")
+    for ground in ("background", "surface"):
+        ratio = pal.contrast(p["accent"], p[ground])
+        if ratio < pal.VISIBLE:
+            failing.append(f"accent on {ground}: {ratio:.2f}")
+    assert not failing, failing
+
+
 def test_each_house_theme_has_its_own_cooled_and_ruled_twin() -> None:
     for theme in liveries.THEMES:
         for dark in (False, True):
