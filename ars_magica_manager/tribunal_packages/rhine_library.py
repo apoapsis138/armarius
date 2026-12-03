@@ -879,7 +879,7 @@ def _search_on(
             "level": wanted.level if _shows_level(values) else None,
             "ease": gl.ease_of(wanted.sought, wanted.ease),
             "lore_used": result.lore_used,
-            "roll": result.roll,
+            "roll": table_rolls.marked(result.roll),
             "outcome": result.outcome,
             "quality": result.quality,
             "mastery": result.mastery,

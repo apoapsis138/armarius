@@ -352,7 +352,7 @@ def _fair_on(saga: Saga, fair: Fair, source: random.Random) -> Form:
         after = economics.projected_income(before, effect)
         shown = "a botch" if die.botched else str(die.value)
         fair["income"] = after
-        fair["last"] = (
+        fair["last"] = table_rolls.marked(
             f"{saga.current_year}: {effect} "
             f"{economics.income_multiplier_text(effect)}, {before} to {after}"
         )

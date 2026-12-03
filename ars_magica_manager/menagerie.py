@@ -18,7 +18,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from . import catalog
+from . import catalog, table_rolls
 from . import staged_projects as staged
 from .arts import FORMS
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
@@ -1114,7 +1114,7 @@ def _breed_on(
                 botches=die.botches if die.botched else 0,
                 young=len(made),
                 result=result,
-                details=" ".join(details),
+                details=table_rolls.marked(" ".join(details)),
             )
         )
         if values.get("keep"):

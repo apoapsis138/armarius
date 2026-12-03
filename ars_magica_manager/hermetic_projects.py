@@ -23,6 +23,7 @@ from typing import Any
 
 from . import menagerie as men
 from . import staged_projects as staged
+from . import table_rolls
 from .commands import Act, Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -1135,7 +1136,7 @@ def _stress_on(
                 year=values.get("year") or saga.current_year,
                 outcome=outcome,
                 damage=lost,
-                details=details,
+                details=table_rolls.marked(details),
             )
         )
         result = (
@@ -1378,7 +1379,7 @@ def _conjure_on(
                 levels=ritual.levels,
                 quality=quality,
                 who=caster.id,
-                details=details,
+                details=table_rolls.marked(details),
                 note=" ".join(part for part in (botched, tether) if part),
             )
         )

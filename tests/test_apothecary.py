@@ -6,6 +6,7 @@ import random
 from dataclasses import asdict, replace
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import deeds, seasons
 from ars_magica_manager.actions import NodeKind
@@ -273,22 +274,11 @@ def test_preserving_and_searching():
 # -- the forms -----------------------------------------------------------------
 
 
-class _Faces(random.Random):
-    """A d10 showing the given faces in turn."""
-
-    def __init__(self, *faces: int) -> None:
-        super().__init__(0)
-        self.faces = list(faces)
-
-    def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
-        return self.faces.pop(0)
-
-
 def test_the_ligature_form():
     scholar = _martin(**{"Medicine": 3, "Profession: Apothecary": 1})
     saga = _saga(scholar)
     # A 1 then a 5: 10; then a 0 and a botching 0; then a 2.
-    form = forms.ligature_form(saga, scholar, _Faces(1, 5, 0, 0, 2))
+    form = forms.ligature_form(saga, scholar, Faces(1, 5, 0, 0, 2))
     assert isinstance(form, Form) and form.live and form.validate
     assert "die" not in [f.key for f in form.fields()]
     values = {"ability": "Medicine", "purpose": "Hugh's surgery", "own_store": True}
@@ -310,7 +300,7 @@ def test_the_ligature_form():
 def test_the_store_form():
     apothecary = _martin(**{"Profession: Apothecary": 3, "Leadership": 1})
     saga = _saga(apothecary)
-    form = forms.store_form(saga, apothecary, _Faces(1, 4, 0))
+    form = forms.store_form(saga, apothecary, Faces(1, 4, 0))
     assert isinstance(form, Form) and form.live and form.validate
     assert not {"die", "botched", "simple_die"} & {f.key for f in form.fields()}
     search = {"roll": forms.SEARCH, "ingredient": "henbane", "assistants": 2}

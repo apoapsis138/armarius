@@ -723,6 +723,17 @@ def sphere_outcome(rolled: dice.Roll, what: str) -> str:
 # -- Celestial Magic's Laboratory Horoscope opening a device ----------------
 
 
+def horoscope_hoped(magus: Character, plan: SeasonPlan) -> int:
+    """The pawns a Laboratory Horoscope not yet rolled would take off if it
+    succeeds (p. 49): what a planned opening may count on until its die is
+    rolled as the season is played."""
+    if plan.horoscope_die is not None or not lab_virtues.has(
+        magus, lab_virtues.CELESTIAL
+    ):
+        return 0
+    return max(0, min(plan.horoscope, BONUS_MAX))
+
+
 def horoscope_opening(magus: Character, plan: SeasonPlan) -> tuple[int, str]:
     """The pawns a Celestial magus's Laboratory Horoscope takes off opening
     an invested device (at least one is still paid), and what to say of it

@@ -1657,6 +1657,32 @@ def test_faces_entered_play_as_the_same_faces_rolled(
     assert said.count(MARK) == 1
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "a tower's stress check",
+        "conjure a tower's levels",
+        "breed a pair",
+        "seek a loophole",
+        "roll a fair's income",
+        "search the great library",
+    ],
+)
+def test_a_record_a_roll_keeps_is_marked_when_its_dice_were_entered(
+    name: str,
+) -> None:
+    """What the roll writes to the saga (a project's work, a fair's last
+    income, a loophole found) says who entered its dice, as a Diary does."""
+    make, opened = FORMS[name]
+    saga = make()
+    if name == "seek a loophole":  # one found: the lord's side at 1
+        town_charter.charter_lords(saga.neighbours[0])[0]["superior_strength"] = 1
+    command, values = opened(saga)
+    drive(_form(command), _entering(values))
+    kept = [v for _, v in _flat(dataclasses.asdict(saga)) if isinstance(v, str)]
+    assert any(MARK in v for v in kept)
+
+
 @pytest.mark.parametrize("opened", [_cast_spell, _cast_ritual])
 def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
     opened: Callable[[Saga], Any],

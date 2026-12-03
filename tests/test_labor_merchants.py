@@ -2,10 +2,10 @@
 Guild pp. 37-40, Errata p. 56), the merchants' investments (pp. 110-130),
 and wealth a covenant makes by magic (Covenants pp. 57-58, 65)."""
 
-import random
 from dataclasses import replace
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import deeds, labor, seasons
 from ars_magica_manager import economics as eco
@@ -48,17 +48,6 @@ def _merchant(*virtues: str, saga_year: int = 1220) -> tuple[Saga, Character]:
 
 
 WORK = {"ability": "Profession: Merchant"}
-
-
-class _Faces(random.Random):
-    """A d10 showing the given faces in turn."""
-
-    def __init__(self, *faces: int) -> None:
-        super().__init__(0)
-        self.faces = list(faces)
-
-    def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
-        return self.faces.pop(0)
 
 
 # -- money ---------------------------------------------------------------
@@ -225,7 +214,7 @@ def test_a_boom_foreseen_by_intelligence_and_area_lore():
     saga, marco = _merchant()
     marco.labor_points = 20
     # The app rolls the stress die: a 1, then a 5, doubled to 10.
-    form = labor.invest_form(saga, marco, _Faces(1, 5))
+    form = labor.invest_form(saga, marco, Faces(1, 5))
     assert isinstance(form, Form) and form.live is not None
     assert not {"die", "botched"} & {f.key for f in form.fields()}
     boom = {"kind": "boom", "lp": 20}
@@ -239,10 +228,24 @@ def test_a_boom_foreseen_by_intelligence_and_area_lore():
 def test_a_botched_boom_destroys_the_business():
     saga, marco = _merchant()
     marco.labor_points = 20
-    form = labor.invest_form(saga, marco, _Faces(0, 0))
+    form = labor.invest_form(saga, marco, Faces(0, 0))
     assert isinstance(form, Form)
     lines = form.apply({"kind": "boom", "lp": 20})
     assert "destroyed" in lines[0] and marco.labor_points == 20
+
+
+def test_a_boom_that_could_lose_more_than_they_hold_is_refused_before_the_roll():
+    # 6 or less loses 2 of every 10 set aside (pp. 111-112): with 20 set
+    # aside the worst is 4, so 3 Labor Points can't cover it.
+    saga, marco = _merchant()
+    marco.labor_points = 3
+    form = labor.invest_form(saga, marco, Faces(1, 1))
+    assert isinstance(form, Form) and form.validate is not None
+    assert form.validate({"kind": "boom", "lp": 20}) == (
+        "It costs 4 Labor Points; Marco has 3."
+    )
+    marco.labor_points = 4
+    assert form.validate({"kind": "boom", "lp": 20}) is None
 
 
 def test_legal_action_and_the_richer_merchants_investments():
@@ -262,7 +265,7 @@ def test_a_capos_lavish_party_spends_silver_for_favors():
     saga, capo = _merchant("vf_capo")
     capo.silver = 10
     # A party is no stressful roll: a simple die, here a 5 (DE p. 7).
-    form = labor.invest_form(saga, capo, _Faces(5))
+    form = labor.invest_form(saga, capo, Faces(5))
     assert isinstance(form, Form) and form.validate is not None
     party = {"kind": "party", "party_trait": "communication"}
     party |= {"theme": "Carousing", "pounds": 6}

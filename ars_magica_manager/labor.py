@@ -621,6 +621,11 @@ def _boom(ask: _Ask) -> Outcome:
         return Outcome(problem="Set aside at least 1 Labor Point.")
     base = c.characteristics.intelligence + mr.area_lore(c)
     if ask.die is None:
+        # Refused before the die is drawn if the worst it can lose is more
+        # than they hold.
+        worst = ask.points - mr.boom_return(mr.BOOM_LOSS, ask.points, False)[0]
+        if short := _surplus(c, worst):
+            return Outcome(problem=short)
         return Outcome(
             [
                 f"Intelligence + Area Lore {base:+d} + a stress die: "

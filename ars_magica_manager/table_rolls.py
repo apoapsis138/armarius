@@ -703,6 +703,28 @@ def _why_not_enter(
     return None
 
 
+def _trial(
+    saga: Saga, build: Build, values: dict[str, Any], faces: tuple[int, ...]
+) -> None:
+    """Play the form `build` makes on a deep copy of the saga with the faces
+    entered so far: NeedDie when it needs another."""
+    tried = {k: v for k, v in values.items() if k != VISIBILITY}
+    posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
+    with _playing(entering.EnteringDice(faces), trying=True, posts=posts):
+        build(copy.deepcopy(saga), dice()).apply(tried)
+
+
+def _draws(saga: Saga, build: Build, values: dict[str, Any]) -> bool:
+    """Whether playing the form `build` makes draws a die (a trial on a copy)."""
+    try:
+        _trial(saga, build, values, ())
+    except entering.NeedDie:
+        return True
+    except entering.Gone:
+        return False
+    return False
+
+
 def rolled(
     saga: Saga,
     build: Build,
@@ -739,9 +761,22 @@ def rolled(
     def others(values: dict[str, Any]) -> Sequence[str]:
         return [c for c in also(values) if c] if also is not None else ()
 
+    def trial(values: dict[str, Any], faces: tuple[int, ...]) -> None:
+        _trial(saga, build, values, faces)
+
     def for_me(values: dict[str, Any]) -> Any:
+        # A posted roll asks of its own character at its first die (`form`);
+        # one never posted asks here, only if it draws one.
+        mine = (
+            (character_id,)
+            if character_id
+            and not post
+            and chronicle.under_way(saga) is not None
+            and _draws(saga, build, values)
+            else ()
+        )
         problem = _why_not_roll(
-            saga, values, character_id, others(values), at_table=at_table
+            saga, values, character_id, (*mine, *others(values)), at_table=at_table
         )
         if problem:
             return notes(problem)
@@ -754,12 +789,6 @@ def rolled(
     if not choice:
         return dataclasses.replace(outer, apply=for_me)
     title = plain(outer.title)
-
-    def trial(values: dict[str, Any], faces: tuple[int, ...]) -> None:
-        tried = {k: v for k, v in values.items() if k != VISIBILITY}
-        posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
-        with _playing(entering.EnteringDice(faces), trying=True, posts=posts):
-            build(copy.deepcopy(saga), dice()).apply(tried)
 
     def play(values: dict[str, Any], faces: tuple[int, ...]) -> Any:
         try:

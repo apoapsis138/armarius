@@ -298,6 +298,28 @@ def test_roll_for_me_drawing_another_s_dice_is_theirs_to_roll_too(
     assert _form_rolls(book) == []
 
 
+@pytest.mark.parametrize("entered", [True, False], ids=["allowed", "app-rolls"])
+def test_roll_for_me_away_from_the_scene_is_theirs_to_roll_too(
+    session: tuple[Saga, chronicle.Chronicle], entered: bool
+) -> None:
+    """Roll for me on a roll made away from any scene asks of its own
+    character what I'll roll it asks: a player can't roll a career for a
+    character someone else plays tonight."""
+    saga, _ = session
+    if not entered:
+        saga.rule_options = {}
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        form = table_rolls.away(saga, _build, character_id="bero")
+        told = form.apply({"dice": ROLL})
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert told == [table_rules.NOT_YOURS_TO_ROLL]
+    assert saga.name == "S"
+
+
 def test_a_roll_made_away_from_the_scene_shows_its_dice_and_never_posts(
     session: tuple[Saga, chronicle.Chronicle],
 ) -> None:

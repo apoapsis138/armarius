@@ -1354,13 +1354,13 @@ four more, a magnitude larger 40, two larger 400.
 - Each casting gives the project's place a preternatural tether of 1,
   which the place's aura rules read (Realms of Power: Magic pp. 8-11).
   Conjuring the Great Tower makes a Magic aura of 1 where there was none.
+  Heights adds +1 to the year's aura modifier.
 
 With the saga's Entered dice allowed on, **Dice** on Stress Check and
 Conjure Levels offers **I'll roll it**, to type the dice rolled on the
 table. At a Session, only someone who may roll for the caster can conjure.
 Neither goes to the Chronicle: a building's check and a season's ritual
 are no scene's roll.
-  Heights adds +1 to the year's aura modifier.
 
 Cast keeps it in the works.
 

@@ -123,19 +123,23 @@ def _away(
     row: int | None,
     rng: random.Random | None,
     form: Callable[[Saga, Neighbour, CharterLord, random.Random], Form],
-    who: str,
+    roller_key: str,
 ) -> Form:
     """`form(on, charter, entry, source)` on the one wrapper: rolled for
-    them or with the dice entered, by one who may roll for the notary
-    (the value `who`). A season with the law books is no scene's roll: it
-    never posts."""
+    them or with the dice entered, by one who may roll for the notary (the
+    character the field `roller_key` names). A season with the law books is
+    no scene's roll: it never posts."""
 
     def build(on: Saga, source: random.Random) -> Form:
         found = _charter_on(on, charter)
         return form(on, found, entering.found(_entry(found, row)), source)
 
     return table_rolls.away(
-        saga, build, rng=rng, where=charter.name, also=lambda v: [str(v.get(who) or "")]
+        saga,
+        build,
+        rng=rng,
+        where=charter.name,
+        also=lambda v: [str(v.get(roller_key) or "")],
     )
 
 
@@ -377,7 +381,9 @@ def seek(
     if not rules.finds_loophole(total, strength):
         return escape(f"{total} against {strength}: no loophole this season.")
     whose = "the lord's" if side == SUBORDINATE else f"{neighbour.name}'s"
-    entry["loophole"] = f"{when}: {name} found grounds against {whose} provisions"
+    entry["loophole"] = table_rolls.marked(
+        f"{when}: {name} found grounds against {whose} provisions"
+    )
     return escape(
         f"{total} against {strength}: a loophole. {name} has legal grounds to "
         f"break one or more of {whose} provisions."

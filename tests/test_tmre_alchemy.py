@@ -7,6 +7,7 @@ import random
 from dataclasses import asdict
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import deeds, seasons
 from ars_magica_manager.actions import NodeKind
@@ -539,22 +540,11 @@ def test_the_great_elixir_s_test_makes_him_a_being_of_magic():
     assert "40 (the Great Elixir)" in info_right_text(saga, magus)
 
 
-class _Faces(random.Random):
-    """A d10 showing the given faces in turn."""
-
-    def __init__(self, *faces: int) -> None:
-        super().__init__(0)
-        self.faces = list(faces)
-
-    def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
-        return self.faces.pop(0)
-
-
 def test_the_great_elixir_form_rolls_its_simple_die():
     saga = _alchemist()
     magus = saga.characters[0]
     magus.virtues_flaws += [_vf(alchemy.UNAGING), _vf(alchemy.GREAT_ELIXIR)]
-    form = tmre_alchemy_forms.great_elixir_form(saga, magus, _Faces(3))
+    form = tmre_alchemy_forms.great_elixir_form(saga, magus, Faces(3))
     assert isinstance(form, Form)
     assert "die" not in [f.key for f in form.fields()]
     lines = form.apply({"grant_level": 80})
