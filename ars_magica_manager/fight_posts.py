@@ -226,6 +226,7 @@ def _turn(
         "foes": foes,
         "spells": [list(s) for s in rules.spells_of(saga, character)],
         "effects": [list(e) for e in rules.device_effects(saga, character)],
+        "damage": rules.spell_damages(saga, character),
     }
     default = rules.default_target(saga, fight, who)
     if default is not None and default.id in {u.id for u in seen}:
@@ -279,6 +280,13 @@ def _blow(
         body["blind"] = True
     if played.pending or played.applied:
         body["effects"] = True
+    if played.pending:
+        # For the storyguide to confirm from the Chronicle (fights.py).
+        body["victim"] = played.victim
+        body["pending"] = [
+            {"wound": h.wound, "fatigue": h.fatigue, "text": h.text}
+            for h in played.pending
+        ]
     if played.applied:
         body["applied"] = _landed(played.victim, played.applied)
     return body
@@ -315,16 +323,17 @@ def post_effects(
     saga: Saga,
     fight: Fight,
     roll: int,
-    played: rules.Played,
+    victim: str,
     applied: Sequence[spell_effects.Applied],
     text: str,
     *,
     blind: bool = False,
     ends: bool = False,
 ) -> str | None:
-    """Post the spell's effects the storyguide confirmed on blow `roll`,
-    and the fight's end when they `ends` it: nothing outside a Session.
-    Why it couldn't be written, or None."""
+    """Post the spell's effects the storyguide confirmed on blow `roll`
+    (none, when they turned them all down), and the fight's end when they
+    `ends` it: nothing outside a Session. Why it couldn't be written, or
+    None."""
     session = session_of(saga, fight)
     if session is None:
         return None
@@ -336,7 +345,7 @@ def post_effects(
         "fight_id": fight.id,
         "roll": roll,
         "text": text if blind else _said(text, hidden),
-        "applied": _landed(played.victim, applied),
+        "applied": _landed(victim, applied),
     }
     try:
         book.add(chronicle.SPELL_EFFECTS, by, audience, body)

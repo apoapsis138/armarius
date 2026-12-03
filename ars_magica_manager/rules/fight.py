@@ -1419,6 +1419,25 @@ def spells_of(saga: Saga, character: Character | None) -> list[tuple[str, str]]:
     return found
 
 
+def spell_damages(saga: Saga, character: Character | None) -> dict[str, int]:
+    """The +X of each spell a character knows that does damage, by its id:
+    what Cast a Spell fills in as its Damage (DE p. 394)."""
+    found: dict[str, int] = {}
+    for _label, spell_id in spells_of(saga, character):
+        spell = catalog.find_spell(saga, spell_id)
+        own = (
+            next(
+                (e for e in spell.effects if e.kind == spell_effects.DAMAGE),
+                None,
+            )
+            if spell is not None
+            else None
+        )
+        if own is not None:
+            found[spell_id] = own.amount
+    return found
+
+
 def device_effects(saga: Saga, character: Character | None) -> list[tuple[str, str]]:
     """The effects of the devices a character holds, as Use a Device
     offers them: (device: effect, "<device id>|<effect id>")."""

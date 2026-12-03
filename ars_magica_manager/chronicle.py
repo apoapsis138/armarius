@@ -1072,6 +1072,22 @@ def voided(book: HasEntries) -> dict[int, str]:
     return {e.body["strikes"]: e.body["reason"] for e in book.entries if e.kind == VOID}
 
 
+def unconfirmed(book: HasEntries) -> set[int]:
+    """The blows whose spell's effects still wait for the storyguide (the
+    house rule CONFIRM_SPELL_EFFECTS), by number: neither confirmed (or
+    turned down) nor struck."""
+    settled = {e.body["roll"] for e in book.entries if e.kind == SPELL_EFFECTS}
+    struck = voided(book)
+    return {
+        e.number
+        for e in book.entries
+        if e.kind == BLOW
+        and e.body.get("pending")
+        and e.number not in settled
+        and e.number not in struck
+    }
+
+
 # -- Confidence --
 
 
@@ -2094,6 +2110,19 @@ class BlowBody(TypedDict):
     #: the blow takes back what landed, here or in its "spell effects".
     effects: NotRequired[bool]
     applied: NotRequired[list[Landed]]
+    #: Those offered, for the storyguide to confirm from the Chronicle: on
+    #: whom (the combatant's id) and what each would do.
+    victim: NotRequired[str]
+    pending: NotRequired[list[PendingHarm]]
+
+
+class PendingHarm(TypedDict):
+    """One of a spell's effects waiting to land (spell_effects.Harm): the
+    wound ("" for none), the Fatigue levels and how it reads."""
+
+    wound: str
+    fatigue: int
+    text: str
 
 
 class Landed(TypedDict):
@@ -2142,6 +2171,8 @@ class TurnBody(TypedDict):
     effects: list[list[str]]
     target: NotRequired[str]
     battle: NotRequired[bool]
+    #: The +X of each damaging spell, by id: what the card fills in.
+    damage: NotRequired[dict[str, int]]
 
 
 # -- the kinds of entry --
@@ -2528,7 +2559,7 @@ KINDS: dict[str, Kind] = {
             strikable=True,
             strikes=lambda entry: bool(entry.body.get("effects")),
             for_whom=_no_one,
-            held_back=("applied",),
+            held_back=("applied", "victim", "pending"),
             body=BlowBody,
             account=_no_account,
             untyped="Names and the fight's own words, numbers and dice.",
@@ -2538,6 +2569,8 @@ KINDS: dict[str, Kind] = {
             lambda body: str(body["text"]),
             follows=lambda body: int(body["roll"]),
             tagged=True,
+            # Its blow's effects no longer wait: Confirm comes off it.
+            amends=_always,
             for_whom=_no_one,
             held_back=("applied",),
             body=SpellEffectsBody,

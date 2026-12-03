@@ -388,9 +388,16 @@ in the fight.
 own is on by default. When a spell gets through, Next Blow shows what it
 would do, each effect ticked. Untick any you don't want and click
 **Confirm**, and the ticked ones land. If they leave one side with nobody
-standing, the fight ends there. Cancel, and none do. With the rule
+standing, the fight ends there. Cancel, and none do yet. With the rule
 off in [Saga Settings](help:saga-settings), they land at once and the
 blow's line says what they did.
+
+**From an action card.** A player who casts from their turn's action card
+has the Damage filled in from the spell, as Next Blow does. Its effects
+wait on the blow in the Chronicle: the storyguide clicks **Confirm** on the
+blow's card and chooses, as above. So does a blow whose effects the
+storyguide cancelled at a Session. Untick them all and the Chronicle says
+no effects land, and Confirm comes off the card.
 
 **In the Chronicle.** At a Session, the blow is written in the Chronicle,
 and what the storyguide confirmed follows it. The storyguide can **Strike**

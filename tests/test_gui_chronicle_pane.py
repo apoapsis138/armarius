@@ -401,6 +401,34 @@ def test_the_storyguide_strikes_a_spells_blow_but_not_a_sword_blow() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_storyguide_confirms_a_blows_waiting_effects_from_its_card() -> None:
+    pane, _saga, _session, book, ran = _pane()
+    saved: list[commands.Command] = []
+    pane.run_saga = saved.append
+    harm = {"wound": "light", "fatigue": 0, "text": "takes a Light Wound"}
+    waiting = {"effects": True, "victim": "brigand", "pending": [harm]}
+    _blow(book, "Aelfric strikes Brigand, for the storyguide to confirm.", **waiting)
+
+    mark = pane.card_list()[-1].findChild(QToolButton, "confirm-effects")
+    assert mark is not None
+    mark.click()
+    # Confirming changes wounds: the saga is saved and redrawn.
+    assert saved and not ran
+    landed = {"fight_id": "f", "roll": 2, "text": "No effects land.", "applied": []}
+    book.add(chronicle.SPELL_EFFECTS, HOST, chronicle.table(), landed)
+    blow = pane.card_list()[-2]
+    assert blow.findChild(QToolButton, "confirm-effects") is None
+
+
+@pytest.mark.usefixtures("app")
+def test_a_player_has_no_confirm_on_a_blows_waiting_effects() -> None:
+    pane, _saga, _session, book, _ran = _pane("ana")
+    harm = {"wound": "light", "fatigue": 0, "text": "takes a Light Wound"}
+    _blow(book, "Aelfric strikes.", effects=True, victim="b", pending=[harm])
+    assert pane.card_list()[-1].findChild(QToolButton, "confirm-effects") is None
+
+
+@pytest.mark.usefixtures("app")
 def test_a_player_has_no_void_and_rolls_only_with_a_character_tonight() -> None:
     pane, saga, session, book, _ran = _pane("ana")
     _roll(saga, session, book, 5)

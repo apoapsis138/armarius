@@ -66,6 +66,7 @@ from .. import (
     chronicle_commands,
     dice_text,
     fight_turns,
+    fights,
     host_table,
     paths,
     picture_files,
@@ -471,18 +472,35 @@ class Card(QFrame):
         self.column.setSpacing(XS)
 
 
-def note_card(line: str, p: Palette, strike: Callable[[], None] | None = None) -> Card:
+def note_card(
+    line: str,
+    p: Palette,
+    strike: Callable[[], None] | None = None,
+    confirm: Callable[[], None] | None = None,
+) -> Card:
     """A card for an entry that isn't a roll: one line, in italic. A
     spell's blow may be struck (`strike`, the Session's storyguide only,
-    a quiet word in the margin); its line then says why."""
+    a quiet word in the margin); its line then says why. Its effects still
+    waiting may be confirmed (`confirm`, theirs too)."""
     card = Card(line, p)
     words = text(line, p["label"], serif(HINT, italic=True), wrap=True)
-    if strike is None:
+    if strike is None and confirm is None:
         card.column.addWidget(words)
-    else:
-        row = QHBoxLayout()
-        row.setSpacing(S)
-        row.addWidget(words, 1)
+        return card
+    row = QHBoxLayout()
+    row.setSpacing(S)
+    row.addWidget(words, 1)
+    if confirm is not None:
+        confirms = margin_mark(
+            "confirm-effects",
+            "Confirm",
+            "Say which of the spell's effects land",
+            p,
+            p["foreground"],
+        )
+        confirms.clicked.connect(lambda _checked=False: confirm())
+        row.addWidget(confirms, 0, Qt.AlignmentFlag.AlignBottom)
+    if strike is not None:
         mark = margin_mark(
             "strike",
             "Strike",
@@ -493,7 +511,7 @@ def note_card(line: str, p: Palette, strike: Callable[[], None] | None = None) -
         )
         mark.clicked.connect(strike)
         row.addWidget(mark, 0, Qt.AlignmentFlag.AlignBottom)
-        card.column.addLayout(row)
+    card.column.addLayout(row)
     return card
 
 
@@ -1571,7 +1589,10 @@ class ChroniclePane(QWidget):
         if entry.number > self._drawn_to:
             # A Show just made is out; the cards it could amend aren't redrawn.
             # A turn just told is its fight's live one.
-            self._card(entry, chronicle.voided(book), set(), {entry.number})
+            waiting = (
+                chronicle.unconfirmed(book) if entry.kind == chronicle.BLOW else set()
+            )
+            self._card(entry, chronicle.voided(book), set(), {entry.number}, waiting)
             self._drawn_to = entry.number
         if entry.kind in (chronicle.SCENE_SET, chronicle.SCENE_ENDED, chronicle.END):
             self._draw_now()
@@ -1615,9 +1636,10 @@ class ChroniclePane(QWidget):
         self._clear_cards()
         struck, gone = chronicle.voided(book), shows.withdrawn(book)
         turns = {e.number for e in fight_turns.live_turns(book.entries).values()}
+        waiting = chronicle.unconfirmed(book)
         for entry in book.entries:
             if self._reads(entry):
-                self._card(entry, struck, gone, turns)
+                self._card(entry, struck, gone, turns, waiting)
         self._drawn_to = book.entries[-1].number if book.entries else 0
         self._draw_now()
 
@@ -1757,10 +1779,12 @@ class ChroniclePane(QWidget):
         struck: dict[int, str],
         gone: set[int],
         turns: set[int],
+        waiting: set[int],
     ) -> None:
         """Draw `entry`'s card; `struck` (the rolls struck), `gone` (the
-        Shows withdrawn) and `turns` (the turns still to take) are worked
-        out once for all the cards drawn."""
+        Shows withdrawn), `turns` (the turns still to take) and `waiting`
+        (the blows whose spell effects wait to be confirmed) are worked out
+        once for all the cards drawn."""
         spec = chronicle.kind_of(entry)
         shown = spec.card if spec is not None else chronicle.NOTE
         if shown == chronicle.NO_CARD:
@@ -1834,8 +1858,7 @@ class ChroniclePane(QWidget):
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         if shown != chronicle.ROLL_CARD:
-            strikable = chronicle.may_strike(entry) and number not in struck
-            card = note_card(line, self.p, strike if strikable else None)
+            card = self._note_card(entry, line, strike, number not in struck, waiting)
             self.cards.insertWidget(self.cards.count() - 1, card)
             return
         spend = (
@@ -1851,6 +1874,25 @@ class ChroniclePane(QWidget):
             spend,
         )
         self.cards.insertWidget(self.cards.count() - 1, card)
+
+    def _note_card(
+        self,
+        entry: chronicle.Entry,
+        line: str,
+        strike: Callable[[], None] | None,
+        standing: bool,
+        waiting: set[int],
+    ) -> Card:
+        """A note's card: Strike on a spell's blow still `standing`, and
+        Confirm while its effects are `waiting`, both the host storyguide's."""
+        number = entry.number
+        strikable = chronicle.may_strike(entry) and standing
+        confirm = (
+            (lambda: self.confirm_effects(number))
+            if number in waiting and self._strikes()
+            else None
+        )
+        return note_card(line, self.p, strike if strikable else None, confirm)
 
     # -- collapsing --
 
@@ -2031,6 +2073,15 @@ class ChroniclePane(QWidget):
         changes_saga = target is not None and target.kind == chronicle.BLOW
         runs = self.run_saga if changes_saga else self.run
         runs(free_roll.strike_form(book, session, number, self.who, saga))
+
+    def confirm_effects(self, number: int) -> None:
+        """The storyguide's say on blow `number`'s spell effects, waiting
+        since it was struck (from an action card, or with Spell Effects
+        closed unanswered): wounds change, so the saga is saved."""
+        saga, book = self.saga, self.book
+        if saga is None or not isinstance(book, chronicle.Chronicle):
+            return
+        self.run_saga(fights.confirm_effects(saga, book, number))
 
     def free_roll(self) -> None:
         saga, session, table = self.saga, self.session, self.table
