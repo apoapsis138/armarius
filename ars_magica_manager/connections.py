@@ -115,7 +115,7 @@ def member_of(saga: Saga, record: Any) -> list[Fact]:
     return _named("Member of", list(memberships.factions_of(saga, record)))
 
 
-def linking(saga: Saga, record: Any) -> list[tuple[Any, str]]:
+def readable_linking(saga: Saga, record: Any) -> list[tuple[Any, str]]:
     """Every other record whose Links include `record`, but the stories
     (those are In stories), each with that Link's note: those whoever is
     looking may read."""
@@ -125,10 +125,10 @@ def linking(saga: Saga, record: Any) -> list[tuple[Any, str]]:
 def linked_from(saga: Saga, record: Any) -> list[Fact]:
     """Every other record whose Links include `record`, but the stories:
     those are In stories."""
-    return _named("Linked from", linking(saga, record))
+    return _named("Linked from", readable_linking(saga, record))
 
 
-def stories_in(saga: Saga, record: Any) -> list[tuple[Any, str]]:
+def story_links(saga: Saga, record: Any) -> list[tuple[Any, str]]:
     """Every story that Involves `record` (a Link on the story), each
     with that Link's note; a story the reader doesn't know of is left
     out. Only the stories' own Links are read, not the whole saga."""
@@ -149,8 +149,8 @@ def stories_in(saga: Saga, record: Any) -> list[tuple[Any, str]]:
 
 
 def in_stories(saga: Saga, record: Any) -> list[Fact]:
-    """The stories that Involve `record` (stories_in), as a fact."""
-    return _named("In stories", stories_in(saga, record))
+    """The stories that Involve `record` (story_links), as a fact."""
+    return _named("In stories", story_links(saga, record))
 
 
 def storyguide_fact(saga: Saga, record: Any) -> list[Fact]:

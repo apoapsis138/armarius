@@ -221,9 +221,12 @@ def _back_rows(saga: Saga, record: Neighbour, describe: Describe) -> list[CardRo
     """The records whose Links include `record`, then the stories that
     Involve it, each a row only when there are any."""
     return _back_row(
-        "Linked from", connections.linking(saga, record), describe, stories=False
+        "Linked from",
+        connections.readable_linking(saga, record),
+        describe,
+        stories=False,
     ) + _back_row(
-        "In stories", connections.stories_in(saga, record), describe, stories=True
+        "In stories", connections.story_links(saga, record), describe, stories=True
     )
 
 
