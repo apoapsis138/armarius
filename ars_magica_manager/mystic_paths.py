@@ -17,6 +17,7 @@ import random
 from typing import Any
 
 from . import catalog, diaries, sourcebooks, table_rolls
+from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import BULLET, escape
@@ -51,8 +52,9 @@ def rop_divine(saga: Saga) -> bool:
     return sourcebooks.in_play(aid.BOOK, _books(saga))
 
 
-def _rng(rng: random.Random | None) -> random.Random:
-    return rng or table_rolls.dice()
+def _ruled(saga: Saga, character: Character, name: str, line: str, source: str) -> None:
+    """A rolled `line` in the Diary, marked when its dice were entered."""
+    diaries.write_ruled(saga, character, name, table_rolls.marked(line), source)
 
 
 def _number(value: Any) -> int:
@@ -608,12 +610,14 @@ def apply_revelation(
 ) -> list[str]:
     total = my.integration_total(character)
     against = character.aging.warping_score
+    dice.rolling(rng, "Intelligence + Concentration")
     mine = dice.stress_die(rng, 1, saga=saga)
+    dice.rolling(rng, "Against the Warping Score")
     theirs = dice.stress_die(rng, 0, saga=saga).value
     rolled = f"{total} + {'a botch' if mine.botched else mine.value} against {against} + {theirs}"
     if mine.botched or total + mine.value < against + theirs:
         line = f"{rolled}: no Revelation; the Divine Gloom comes as usual."
-        diaries.write_ruled(saga, character, REVELATION_TITLE, line, my.SOURCE)
+        _ruled(saga, character, REVELATION_TITLE, line, my.SOURCE)
         return notes(escape(line))
     choice = _choice(values)
     if choice == my.KEEP_MUNDANE:
@@ -633,7 +637,7 @@ def apply_revelation(
         my.note_revelation(character, f"{realm} Lore")
         what = f"their Dominion Lore serves for {realm} Lore in any roll."
     line = f"{rolled}: a Revelation: {what}"
-    diaries.write_ruled(saga, character, REVELATION_TITLE, line, my.SOURCE)
+    _ruled(saga, character, REVELATION_TITLE, line, my.SOURCE)
     return notes(escape(line))
 
 
@@ -644,20 +648,23 @@ def monistic_revelation_form(
     Revelation, and what it brings."""
     if character is None:
         return Refuse(REVELATION_TITLE, "Choose a character first.")
-    who, chance = character, _rng(rng)
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{REVELATION_TITLE}: {escape(who.name)}",
-            lambda: revelation_fields(saga, who),
-            lambda values: apply_revelation(saga, who, values, chance),
+            lambda: revelation_fields(on, who),
+            lambda values: apply_revelation(on, who, values, source),
             validate=revelation_problem(who),
             live=lambda values: _bullets(revelation_lines(who, values)),
             save_label="Roll",
             help_id=HELP_REVELATION,
             inspector="The Integration",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -783,7 +790,7 @@ def apply_aid(
             else f"short of 9: no aid in {aim}."
         )
     line += f" A {spent} Point spent."
-    diaries.write_ruled(saga, character, "God's Aid", line, aid.SOURCE)
+    _ruled(saga, character, "God's Aid", line, aid.SOURCE)
     return notes(escape(line))
 
 
@@ -794,20 +801,23 @@ def gods_aid_form(
     Diary."""
     if character is None:
         return Refuse(AID_TITLE, "Choose a character first.")
-    who, chance = character, _rng(rng)
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{AID_TITLE}: {escape(who.name)}",
             lambda: aid_fields(who),
-            lambda values: apply_aid(saga, who, values, chance),
+            lambda values: apply_aid(on, who, values, source),
             validate=aid_problem(who),
             live=lambda values: _bullets(aid_lines(who, values)),
             save_label="Pray",
             help_id=HELP_AID,
             inspector="The Prayer",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -879,7 +889,7 @@ def apply_font(
         line = f"{fok.total(character):+d} + {shown} against {ease}: they may use {name} at {fok.AS_IF_SCORE}."
     else:
         line = f"{fok.total(character):+d} + {shown} against {ease}: the Font is silent on {name}."
-    diaries.write_ruled(saga, character, FONT_TITLE, line, fok.SOURCE)
+    _ruled(saga, character, FONT_TITLE, line, fok.SOURCE)
     return notes(escape(line))
 
 
@@ -889,20 +899,23 @@ def font_form(
     """More's Font of Knowledge: the roll to use an untrained Ability at 2."""
     if character is None:
         return Refuse(FONT_TITLE, "Choose a character first.")
-    who, chance = character, _rng(rng)
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+        return Form(
             f"{FONT_TITLE}: {escape(who.name)}",
             font_fields,
-            lambda values: apply_font(saga, who, values, chance),
+            lambda values: apply_font(on, who, values, source),
             validate=font_problem(who),
             live=lambda values: _bullets(font_lines(who, values)),
             save_label="Roll",
             help_id=HELP_FONT,
             inspector="The Font",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 

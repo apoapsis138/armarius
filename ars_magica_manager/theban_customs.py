@@ -16,6 +16,7 @@ import random
 from typing import Any
 
 from . import catalog, churches, diaries, sourcebooks, table_rolls
+from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .dice_text import dice_line, invocation_line, simple
 from .form_spec import DialogField
@@ -36,10 +37,6 @@ def in_play(saga: Saga) -> bool:
 
 def _number(value: Any) -> int:
     return int(value) if value is not None else 0
-
-
-def _rng(rng: random.Random | None) -> random.Random:
-    return rng or table_rolls.dice()
 
 
 def _diary(saga: Saga, name: str, text: str, *who: Character) -> None:
@@ -133,40 +130,45 @@ def letter_form(
     one's purpose, as a roll; nothing is kept."""
     if character is None:
         return Refuse(LETTER, "Choose a character first.")
+    character_id = character.id
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        found = _letter_terms(character, values)
-        die = dice.simple_die(_rng(rng))
-        total = found.total + die
-        reading = values.get("mode") == tc.READ
-        if total >= found.ease:
-            outcome = (
-                "The tale's purpose is plain to them."
-                if reading
-                else "The message is well wrapped in its tale."
-            )
-        else:
-            outcome = (
-                "The tale's purpose escapes them."
-                if reading
-                else "The tale muddles the message."
-            )
-        rolled = dice_line(simple(die), [("Modifier", found.total)], total, found.ease)
-        return notes(f"{rolled}.", outcome)
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
 
-    return table_rolls.form(
-        Form(
-            f"{LETTER}: {escape(character.name)}",
-            lambda: letter_fields(character),
+        def apply(values: dict[str, Any]) -> list[str]:
+            found = _letter_terms(who, values)
+            die = dice.simple_die(source)
+            total = found.total + die
+            reading = values.get("mode") == tc.READ
+            if total >= found.ease:
+                outcome = (
+                    "The tale's purpose is plain to them."
+                    if reading
+                    else "The message is well wrapped in its tale."
+                )
+            else:
+                outcome = (
+                    "The tale's purpose escapes them."
+                    if reading
+                    else "The tale muddles the message."
+                )
+            terms = [("Modifier", found.total)]
+            rolled = dice_line(simple(die), terms, total, found.ease)
+            return notes(f"{rolled}.", outcome)
+
+        return Form(
+            f"{LETTER}: {escape(who.name)}",
+            lambda: letter_fields(who),
             apply,
-            live=letter_live(character),
+            live=letter_live(who),
             save_label="Roll",
             cancel_label="Close",
             help_id=HELP_ID,
             inspector="The Letter",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -266,49 +268,53 @@ def oath_form(
     the oath-breaker's sheet; both Diaries record it."""
     if character is None:
         return Refuse(OATH, "Choose a character first.")
+    character_id = character.id
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        styx = bool(values.get("styx"))
-        rolled = tc.invoke_oath(character, styx, _rng(rng))
-        breaker = saga.character(values.get("breaker") or "")
-        who = breaker.name if breaker is not None else "the oath-breaker"
-        lines = [f"{invocation_line(rolled.die, rolled.total, rolled.ease_die)}."]
-        if not rolled.heard:
-            lines.append("The spirit does not hear the complaint.")
-        else:
-            lines.append("The spirit that witnessed the oath hears the complaint.")
-            curse = values.get("curse")
-            if breaker is not None and curse:
-                if all(vf.vf_id != curse for vf in breaker.virtues_flaws):
-                    breaker.virtues_flaws.append(VirtueFlawInstance(curse))
-                lines.append(f"{who} now bears {_vf_name(curse)}.")
+    def build(on: Saga, source: random.Random) -> Form:
+        injured = entering.found(on.character(character_id))
+
+        def apply(values: dict[str, Any]) -> list[str]:
+            named = values.get("breaker")
+            breaker = entering.found(on.character(named)) if named else None
+            who = breaker.name if breaker is not None else "the oath-breaker"
+            styx = bool(values.get("styx"))
+            rolled = tc.invoke_oath(injured, styx, source)
+            lines = [f"{invocation_line(rolled.die, rolled.total, rolled.ease_die)}."]
+            if not rolled.heard:
+                lines.append("The spirit does not hear the complaint.")
             else:
-                lines.append(
-                    f"The storyguide decides {who}'s punishment: a "
-                    f"{tc.punishment_tier(values.get('might'))} Flaw."
-                )
-        text = " ".join(lines)
-        _diary(
-            saga,
-            f"{character.name} invoked an oath broken by {who}",
-            text,
-            *([character] + ([breaker] if breaker is not None else [])),
-        )
-        return notes(*map(escape, lines))
+                lines.append("The spirit that witnessed the oath hears the complaint.")
+                curse = values.get("curse")
+                if breaker is not None and curse:
+                    if all(vf.vf_id != curse for vf in breaker.virtues_flaws):
+                        breaker.virtues_flaws.append(VirtueFlawInstance(curse))
+                    lines.append(f"{who} now bears {_vf_name(curse)}.")
+                else:
+                    lines.append(
+                        f"The storyguide decides {who}'s punishment: a "
+                        f"{tc.punishment_tier(values.get('might'))} Flaw."
+                    )
+            _diary(
+                on,
+                f"{injured.name} invoked an oath broken by {who}",
+                table_rolls.marked(" ".join(lines)),
+                *([injured] + ([breaker] if breaker is not None else [])),
+            )
+            return notes(*map(escape, lines))
 
-    return table_rolls.form(
-        Form(
-            f"{OATH}: {escape(character.name)}",
-            lambda: oath_fields(saga, character),
+        return Form(
+            f"{OATH}: {escape(injured.name)}",
+            lambda: oath_fields(on, injured),
             apply,
             validate=_oath_problem,
-            live=oath_live(saga, character),
+            live=oath_live(on, injured),
             save_label="Roll",
             help_id=HELP_ID,
             inspector="The Oath",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -385,42 +391,46 @@ def greek_fire_form(
     Diary."""
     if character is None:
         return Refuse(GREEK_FIRE, "Choose a character first.")
+    character_id = character.id
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        doses = _number(values.get("doses"))
-        batch = tc.make_greek_fire(
-            character, doses, _number(values.get("safety")), _rng(rng), saga=saga
-        )
-        noun = "dose" if doses == 1 else "doses"
-        if batch.exploded:
-            outcome = (
-                f"The reagent explodes during its making ({batch.die.botches} "
-                f"{'botch' if batch.die.botches == 1 else 'botches'}): the "
-                "storyguide decides the harm."
-            )
-        else:
-            outcome = f"The {doses} {noun} are made without mishap."
-        lines = [
-            f"Greek Fire, {doses} {noun}, {batch.botch_dice} botch "
-            f"{'die' if batch.botch_dice == 1 else 'dice'}.",
-            outcome,
-        ]
-        _diary(saga, "Made Greek Fire", " ".join(lines), character)
-        return notes(*lines, f"Written in {escape(character.name)}'s Diary.")
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
 
-    return table_rolls.form(
-        Form(
-            f"{GREEK_FIRE}: {escape(character.name)}",
-            lambda: greek_fire_fields(saga, character),
+        def apply(values: dict[str, Any]) -> list[str]:
+            doses = _number(values.get("doses"))
+            safety = _number(values.get("safety"))
+            batch = tc.make_greek_fire(who, doses, safety, source, saga=on)
+            noun = "dose" if doses == 1 else "doses"
+            if batch.exploded:
+                outcome = (
+                    f"The reagent explodes during its making ({batch.die.botches} "
+                    f"{'botch' if batch.die.botches == 1 else 'botches'}): the "
+                    "storyguide decides the harm."
+                )
+            else:
+                outcome = f"The {doses} {noun} are made without mishap."
+            lines = [
+                f"Greek Fire, {doses} {noun}, {batch.botch_dice} botch "
+                f"{'die' if batch.botch_dice == 1 else 'dice'}.",
+                outcome,
+            ]
+            text = table_rolls.marked(" ".join(lines))
+            _diary(on, "Made Greek Fire", text, who)
+            return notes(*lines, f"Written in {escape(who.name)}'s Diary.")
+
+        return Form(
+            f"{GREEK_FIRE}: {escape(who.name)}",
+            lambda: greek_fire_fields(on, who),
             apply,
             validate=_problem,
-            live=greek_fire_live(character),
+            live=greek_fire_live(who),
             save_label="Roll",
             help_id=HELP_ID,
             inspector="The Batch",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
@@ -664,45 +674,49 @@ def venerate_form(
             VENERATE, "No icons in the saga's churches: add one on a church's Relics."
         )
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        relic = _chosen(saga, values.get("icon"))
-        if relic is None:
-            return notes("That icon is gone.")
-        bonus = churches.eikon_bonus(relic)
-        if not values.get("emergency"):
-            return notes(
-                f"After an hour's contemplation: +{bonus} to invoking "
-                f"{escape(relic.get('saint') or 'its saint')}."
-            )
-        total = tc.emergency_total(character)
-        roll = dice.Roll(
-            total, dice.stress_die(_rng(rng), saga=saga), tc.EMERGENCY_EASE
-        )
-        already_out = harm.lose_fatigue(character, long_term=False)
-        rolled = dice_line(
-            roll.die, [("Modifier", total)], roll.total, roll.ease_factor
-        )
-        lines = [
-            f"{rolled}; a Fatigue level spent"
-            + (" (already unconscious)." if already_out else "."),
-            f"+{bonus} to invoking {relic.get('saint') or 'its saint'}."
-            if roll.succeeded
-            else "The veneration fails: no bonus.",
-        ]
-        return notes(*map(escape, lines))
+    character_id = character.id
 
-    return table_rolls.form(
-        Form(
-            f"{VENERATE}: {escape(character.name)}",
-            lambda: venerate_fields(saga),
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
+
+        def apply(values: dict[str, Any]) -> list[str]:
+            relic = _chosen(on, values.get("icon"))
+            if relic is None:
+                return notes("That icon is gone.")
+            bonus = churches.eikon_bonus(relic)
+            if not values.get("emergency"):
+                return notes(
+                    f"After an hour's contemplation: +{bonus} to invoking "
+                    f"{escape(relic.get('saint') or 'its saint')}."
+                )
+            total = tc.emergency_total(who)
+            die = dice.stress_die(source, saga=on)
+            roll = dice.Roll(total, die, tc.EMERGENCY_EASE)
+            already_out = harm.lose_fatigue(who, long_term=False)
+            rolled = dice_line(
+                roll.die, [("Modifier", total)], roll.total, roll.ease_factor
+            )
+            lines = [
+                f"{rolled}; a Fatigue level spent"
+                + (" (already unconscious)." if already_out else "."),
+                f"+{bonus} to invoking {relic.get('saint') or 'its saint'}."
+                if roll.succeeded
+                else "The veneration fails: no bonus.",
+            ]
+            return notes(*map(escape, lines))
+
+        return Form(
+            f"{VENERATE}: {escape(who.name)}",
+            lambda: venerate_fields(on),
             apply,
-            live=venerate_live(saga, character),
+            live=venerate_live(on, who),
             save_label="Venerate",
             help_id=HELP_ID,
             inspector="The Veneration",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )
 
 
