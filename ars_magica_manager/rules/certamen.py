@@ -30,7 +30,10 @@ from dataclasses import dataclass, replace
 from ..models import Character
 from . import certamen_styles as styles
 from . import effects, scores
-from .derived import fatigue_penalty, wound_penalty
+from .derived import (
+    character_fatigue_penalty,
+    character_wound_penalty,
+)
 from .lab import ability_score, art_score
 from .rounding import round_down, round_up
 
@@ -86,9 +89,7 @@ def _halving(magus: Character, art: str) -> float:
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
     c = magus.characteristics
     # Wounds and Fatigue take from every roll (DE pp. 403-404).
-    penalty = fatigue_penalty(
-        magus.fatigue_level, magus.virtues_flaws, conditions=magus.conditions
-    ) + wound_penalty(magus.wounds, magus.virtues_flaws, conditions=magus.conditions)
+    penalty = character_fatigue_penalty(magus) + character_wound_penalty(magus)
     tech, frm = _art(magus, technique), _art(magus, form)
     if certamen_focus(magus):
         if tech <= frm:

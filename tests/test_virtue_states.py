@@ -10,8 +10,15 @@ from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import condition as condition_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import page as page_forms
+from ars_magica_manager.forms import virtue_states as state_forms
 from ars_magica_manager.forms.more import available
-from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
+from ars_magica_manager.models import (
+    Character,
+    Modifier,
+    Saga,
+    SpellEffect,
+    VirtueFlawInstance,
+)
 from ars_magica_manager.rules import certamen, derived
 from ars_magica_manager.rules import virtue_states as states
 from ars_magica_manager.sheets import character as sheet
@@ -83,12 +90,61 @@ def test_the_riastradh_ignores_fatigue_penalties_only_while_it_holds() -> None:
     assert _penalties(conall) == (-3, -5)
 
 
-def test_a_dream_traveller_ignores_fatigue_but_not_wounds() -> None:
+def test_a_dream_traveller_leaves_their_body_s_wounds_and_fatigue_behind() -> None:
     raisa = _with("vf_dream_magic")
     raisa.fatigue_level = "tired"
     raisa.wounds.light = 2
     states.enter(raisa, "vf_dream_magic")
-    assert _penalties(raisa) == (-2, 0)
+    assert _penalties(raisa) == (0, 0)
+
+
+def test_a_state_ignores_a_penalty_a_flaw_makes_worse() -> None:
+    conall = _with("vf_r_astradh", "vf_low_tolerance")
+    conall.fatigue_level = "dazed"
+    assert _penalties(conall)[1] < -5
+    states.enter(conall, "vf_r_astradh")
+    assert _penalties(conall)[1] == 0
+
+
+@pytest.mark.parametrize(
+    ("applies_to", "multiplier"), [("wound_penalty", 0.5), ("soak", 0)]
+)
+def test_a_condition_ignores_only_a_penalty_and_only_outright(
+    applies_to: str, multiplier: float
+) -> None:
+    with pytest.raises(ValueError, match="ignores a penalty"):
+        SpellEffect(
+            kind="condition",
+            condition="Odd",
+            modifiers=[Modifier(applies_to=applies_to, multiplier=multiplier)],
+        )
+
+
+def test_the_conditions_section_says_a_penalty_is_ignored() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    assert condition_forms.table(conall).rows[0][3] == "Fatigue level penalty ignored"
+
+
+def test_a_state_s_modifiers_are_its_own() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    catalog_state = catalog.load_virtue_flaw_catalog_by_id()["vf_r_astradh"].state
+    assert catalog_state is not None
+    assert conall.conditions[0].modifiers[0] is not catalog_state.modifiers[0]
+
+
+def test_a_state_held_after_its_virtue_is_gone_can_still_be_left() -> None:
+    conall = _with("vf_r_astradh")
+    states.enter(conall, "vf_r_astradh")
+    conall.virtues_flaws = []
+    page = _page(conall)
+    assert available("virtue_state", page)
+    leave = state_forms.state_step(page.saga, conall)
+    assert isinstance(leave, Confirm)
+    assert (leave.question, leave.yes_label) == ("Leave Ríastradh?", "Leave")
+    leave.apply()
+    assert conall.conditions == []
 
 
 def test_a_living_ghost_ignores_wound_and_fatigue_penalties() -> None:
@@ -140,17 +196,17 @@ def test_more_offers_the_state_only_to_a_character_with_one() -> None:
     assert "virtue_state" in {i.action for i in menu_forms.placed(page, "Health")}
     conall.virtues_flaws = [VirtueFlawInstance(vf_id="vf_tough")]
     assert not available("virtue_state", page)
-    assert isinstance(condition_forms.state_step(page.saga, conall), Refuse)
+    assert isinstance(state_forms.state_step(page.saga, conall), Refuse)
 
 
 def test_one_state_is_entered_then_left_on_a_yes() -> None:
     conall = _with("vf_r_astradh")
-    enter = condition_forms.state_step(Saga(id="s", name="S"), conall)
+    enter = state_forms.state_step(Saga(id="s", name="S"), conall)
     assert isinstance(enter, Confirm)
     assert (enter.question, enter.yes_label) == ("Enter Ríastradh?", "Enter")
     enter.apply()
     assert states.holding(conall, "vf_r_astradh") is not None
-    leave = condition_forms.state_step(Saga(id="s", name="S"), conall)
+    leave = state_forms.state_step(Saga(id="s", name="S"), conall)
     assert isinstance(leave, Confirm)
     assert (leave.question, leave.yes_label) == ("Leave Ríastradh?", "Leave")
     leave.apply()
@@ -160,7 +216,7 @@ def test_one_state_is_entered_then_left_on_a_yes() -> None:
 def test_with_two_states_the_player_chooses_which() -> None:
     raisa = _with("vf_dream_magic", "vf_living_ghost")
     states.enter(raisa, "vf_living_ghost")
-    form = condition_forms.state_step(Saga(id="s", name="S"), raisa)
+    form = state_forms.state_step(Saga(id="s", name="S"), raisa)
     assert isinstance(form, Form)
     [field] = form.fields()
     assert field.options == [

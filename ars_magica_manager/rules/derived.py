@@ -116,14 +116,14 @@ def _adjusted(
 ) -> int:
     """A penalty made better (Enduring Constitution) or worse (Low
     Tolerance) by the character's Virtues and Flaws and the Conditions they
-    are in (Ríastradh); only a penalty there is changes, and a better one
-    stops at 0."""
+    are in (Ríastradh, which ignores it: x0); only a penalty there is
+    changes, and a better one stops at 0."""
     if not penalty:
         return 0
     found = effects.collect(
         [character_source(virtues_flaws), conditions.source(held)], applies_to
     )
-    return min(0, penalty + int(effects.amount_total(found)))
+    return min(0, int(effects.combine(penalty, found).total))
 
 
 #: A disease's Disease Penalty by its stage (Art & Academe p. 46); a
@@ -168,6 +168,27 @@ def fatigue_penalty(
 ) -> int:
     return _adjusted(
         FATIGUE_PENALTIES.get(level, 0), virtues_flaws, "fatigue_penalty", conditions
+    )
+
+
+def character_wound_penalty(character: Character, *, diseases: bool = True) -> int:
+    """The character's Wound Penalty, with their Virtues, Flaws and the
+    Conditions they are in (a Living Ghost's Ghostly Body)."""
+    return wound_penalty(
+        character.wounds,
+        character.virtues_flaws,
+        diseases=diseases,
+        conditions=character.conditions,
+    )
+
+
+def character_fatigue_penalty(character: Character) -> int:
+    """The character's Fatigue penalty, with their Virtues, Flaws and the
+    Conditions they are in (the Ríastradh)."""
+    return fatigue_penalty(
+        character.fatigue_level,
+        character.virtues_flaws,
+        conditions=character.conditions,
     )
 
 

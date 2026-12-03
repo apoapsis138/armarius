@@ -590,9 +590,7 @@ def condition(character: Character) -> list[tuple[str, str]]:
         hurt.append(("Incapacitated", BAD))
     if w.dead:
         hurt.append(("Dead", BAD))
-    penalty = derived.wound_penalty(
-        w, character.virtues_flaws, conditions=character.conditions
-    )
+    penalty = derived.character_wound_penalty(character)
     if hurt and penalty:
         hurt.append((f"{penalty:+d} to rolls", BAD))
     return chips + (hurt or [("Unhurt", GOOD)])
@@ -1041,14 +1039,8 @@ def health_facts(character: Character, saga: Saga | None = None) -> list[Fact]:
     soak = derived.soak(character)
     load = derived.carried_load(character.inventory)
     encumbrance = derived.encumbrance(load, character.characteristics.strength)
-    wounds = derived.wound_penalty(
-        character.wounds, character.virtues_flaws, conditions=character.conditions
-    )
-    fatigue = derived.fatigue_penalty(
-        character.fatigue_level,
-        character.virtues_flaws,
-        conditions=character.conditions,
-    )
+    wounds = derived.character_wound_penalty(character)
+    fatigue = derived.character_fatigue_penalty(character)
     return [
         _fact("Soak", int(soak.total)),
         _fact("Encumbrance", encumbrance),

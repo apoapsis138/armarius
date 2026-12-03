@@ -38,7 +38,6 @@ from .. import cast_ritual as cast_ritual_forms
 from .. import cast_spell as cast_spell_forms
 from .. import certamen_duel as certamen_forms
 from .. import church as church_forms
-from .. import condition as condition_forms
 from .. import covers as cover_forms
 from .. import craft_magic as craft_forms
 from .. import criamon as criamon_forms
@@ -66,6 +65,7 @@ from .. import tunnel as tunnel_forms
 from .. import turbulence as turbulence_forms
 from .. import twilight as twilight_forms
 from .. import vf_change as vf_change_forms
+from .. import virtue_states as state_forms
 from .. import whereabouts as whereabouts_forms
 from ..menu_refresh import calculator, changes
 from ..menu_steps import (
@@ -902,8 +902,8 @@ ENTRIES: tuple[MoreAction, ...] = (
     MoreAction(
         "virtue_state",
         "z",
-        condition_forms.STATE_TITLE,
-        step=needs(character, condition_forms.state_step),
+        state_forms.TITLE,
+        step=needs(character, state_forms.state_step),
         refresh=changes(whole_page=True),
         places=((NodeKind.CHARACTER, "Health"),),
         on_record=has_a_state,

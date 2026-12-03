@@ -1588,8 +1588,12 @@
         "condition": "Dream Magic",
         "modifiers": [
           {
+            "applies_to": "wound_penalty",
+            "multiplier": 0
+          },
+          {
             "applies_to": "fatigue_penalty",
-            "amount": 5
+            "multiplier": 0
           }
         ]
       },
@@ -5673,12 +5677,12 @@
         "condition": "Living Ghost",
         "modifiers": [
           {
-            "applies_to": "fatigue_penalty",
-            "amount": 5
+            "applies_to": "wound_penalty",
+            "multiplier": 0
           },
           {
-            "applies_to": "wound_penalty",
-            "amount": 99
+            "applies_to": "fatigue_penalty",
+            "multiplier": 0
           }
         ]
       },
@@ -7275,7 +7279,7 @@
         "modifiers": [
           {
             "applies_to": "fatigue_penalty",
-            "amount": 5
+            "multiplier": 0
           }
         ]
       },

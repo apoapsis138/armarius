@@ -173,6 +173,8 @@ EFFECT_KINDS: tuple[str, ...] = (DAMAGE, WOUND, FATIGUE, HEALING, CONDITION)
 WOUND_LEVELS: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating", "dead")
 #: The wounds a healing effect can name: any but death.
 HEALABLE: tuple[str, ...] = WOUND_LEVELS[:-1]
+#: The penalties a Condition may ignore outright, with a x0 Modifier.
+IGNORABLE_PENALTIES: tuple[str, ...] = ("wound_penalty", "fatigue_penalty")
 
 
 @dataclass
@@ -223,16 +225,20 @@ class SpellEffect:
             )
         if self.kind == CONDITION:
             for m in self.modifiers:
-                # No parameters to read, and a typed fighter's figures only add.
-                if (
-                    m.amount is None
-                    or m.multiplier is not None
-                    or m.when
-                    or m.amount_param
-                ):
+                # No parameters to read, and a typed fighter's figures only
+                # add. A character's own penalty may be ignored outright (x0):
+                # a Virtue's state (the Ríastradh), never on a fighter.
+                plain = m.amount is not None and m.multiplier is None
+                ignored = (
+                    m.applies_to in IGNORABLE_PENALTIES
+                    and m.amount is None
+                    and m.multiplier == 0
+                )
+                if not (plain or ignored) or m.when or m.amount_param:
                     raise ValueError(
                         f"A Condition's {m.applies_to} modifier takes a plain "
-                        "amount: no multiplier, when or amount_param"
+                        "amount (or ignores a penalty, x0): no other "
+                        "multiplier, when or amount_param"
                     )
 
     def _check_common(self) -> None:

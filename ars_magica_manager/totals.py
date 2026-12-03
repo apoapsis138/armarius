@@ -153,6 +153,8 @@ def describe_modifier(
     """A modifier in words, e.g. "Yearly expenditure: Buildings +2" or
     "The covenant's Magic aura +1"."""
     what = MODIFIER_TYPES.get(applies_to, applies_to)
+    if amount is None and multiplier == 0:
+        return f"{what} ignored"
     if activity:
         what += f": {ACTIVITIES_BY_TYPE.get(applies_to, {}).get(activity, activity)}"
     effects = []

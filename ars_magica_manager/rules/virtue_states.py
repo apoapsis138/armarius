@@ -3,12 +3,15 @@ catalog gives each a Condition (`VirtueFlawDef.state`), which the character
 is in while the state holds, so its Modifiers count only then.
 
 - Ríastradh: immune to Fatigue penalties while the battle frenzy lasts.
-- Dream Magic: a spirit in a dream ignores Fatigue loss and its penalties,
-  though wounds still hurt it.
+- Dream Magic: a spirit in a dream ignores Fatigue loss and its penalties;
+  the body's wounds stay with the body, and only dream wounds hurt it
+  (tmre_dreams counts those).
 - Living Ghost: a ghostly body ignores wound and Fatigue penalties.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass, replace
 
 from .. import catalog
 from ..models import Character, Condition, VirtueFlawDef
@@ -18,6 +21,22 @@ SOURCE = (
     "The Mysteries Revised Edition, Chapter Five: Living Ghost, p. 74, and "
     "Chapter Six: Dream Magic, p. 106"
 )
+
+
+@dataclass(frozen=True)
+class State:
+    """A state the character may enter or leave: its Virtue's id, the
+    Condition's name, and whether they are in it."""
+
+    vf_id: str
+    name: str
+    held: bool
+
+
+def virtue_name(vf_id: str) -> str:
+    """The Virtue's name in the catalog, or its id when the catalog lacks it."""
+    entry = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
+    return entry.name if entry else vf_id
 
 
 def states(character: Character) -> list[VirtueFlawDef]:
@@ -31,6 +50,24 @@ def states(character: Character) -> list[VirtueFlawDef]:
     return list(found.values())
 
 
+def offered(character: Character) -> list[State]:
+    """The states the character may enter or leave: their Virtues' states,
+    then any they are still in whose Virtue has gone from the sheet, which
+    they may only leave."""
+    found = [
+        State(v.id, v.state.condition, holding(character, v.id) is not None)
+        for v in states(character)
+        if v.state is not None
+    ]
+    kept = {s.vf_id for s in found}
+    found += [
+        State(c.virtue_id, c.name, True)
+        for c in character.conditions
+        if c.virtue_id and c.virtue_id not in kept
+    ]
+    return found
+
+
 def holding(character: Character, vf_id: str) -> Condition | None:
     """The Condition of the Virtue `vf_id`'s state, while the character is in it."""
     return next((c for c in character.conditions if c.virtue_id == vf_id), None)
@@ -41,16 +78,14 @@ def enter(character: Character, vf_id: str) -> Condition:
     they are in it already); the Condition it holds."""
     entry = next((v for v in states(character) if v.id == vf_id), None)
     if entry is None or entry.state is None:
-        wanted = catalog.load_virtue_flaw_catalog_by_id().get(vf_id)
-        raise ValueError(
-            f"{character.name} has no {wanted.name if wanted else vf_id} to enter."
-        )
+        raise ValueError(f"{character.name} has no {virtue_name(vf_id)} to enter.")
     held = holding(character, vf_id)
     if held is not None:
         return held
     condition = Condition(
         name=entry.state.condition,
-        modifiers=list(entry.state.modifiers),
+        # Copies: the catalog's own stay as they are.
+        modifiers=[replace(m) for m in entry.state.modifiers],
         virtue_id=entry.id,
     )
     character.conditions.append(condition)
@@ -64,3 +99,9 @@ def leave(character: Character, vf_id: str) -> Condition | None:
     if held is not None:
         character.conditions.remove(held)
     return held
+
+
+def toggle(character: Character, vf_id: str) -> None:
+    """Enter the state, or leave it when the character is in it."""
+    if leave(character, vf_id) is None:
+        enter(character, vf_id)

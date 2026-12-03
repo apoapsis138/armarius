@@ -67,7 +67,10 @@ from . import casting, enchantment, lab, lab_virtues
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .casting_virtues import ritual_vis
-from .derived import fatigue_penalty, wound_penalty
+from .derived import (
+    character_fatigue_penalty,
+    character_wound_penalty,
+)
 from .realms import home_aura
 from .rounding import round_down, round_up
 from .xp import ABILITY_FACTOR, score_from_xp
@@ -386,14 +389,10 @@ def rote_casting_score(
     ]
     label, amount = hybrid.aura_label(magus, aura_realm or "Magic", aura, casting=True)
     lines.append(Line(label, amount=amount, source=ROTE_SOURCE))
-    wounded = wound_penalty(
-        magus.wounds, magus.virtues_flaws, conditions=magus.conditions
-    )
+    wounded = character_wound_penalty(magus)
     if wounded:
         lines.append(Line("Wounds", amount=wounded, source=casting.SOURCE))
-    tired = fatigue_penalty(
-        magus.fatigue_level, magus.virtues_flaws, conditions=magus.conditions
-    )
+    tired = character_fatigue_penalty(magus)
     if tired:
         lines.append(Line("Fatigue", amount=tired, source=casting.SOURCE))
     line = book_line(saga, magus) if book else None

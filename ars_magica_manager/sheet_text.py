@@ -678,8 +678,7 @@ def character_wounds_text(character: Character, saga: Saga | None = None) -> str
         f"lifts {lift}, drags {drag}",
         f"Pushing hard: {travel.forced_march(character)} miles a day on foot, "
         f"{travel.forced_ride(character)} riding (Grogs p. 51)",
-        "Wound Penalty: "
-        f"{derived.wound_penalty(character.wounds, character.virtues_flaws, conditions=character.conditions):+d}",
+        f"Wound Penalty: {derived.character_wound_penalty(character):+d}",
         "",
         wounds_text(character.wounds),
     ]
@@ -696,9 +695,7 @@ def character_fatigue_text(character: Character) -> str:
     fatigue = derived.fatigue_penalty(
         level, character.virtues_flaws, conditions=character.conditions
     )
-    wounds = derived.wound_penalty(
-        character.wounds, character.virtues_flaws, conditions=character.conditions
-    )
+    wounds = derived.character_wound_penalty(character)
     size = int(derived.size(character).total)
     bands = [
         f"{name} {low}+" if high is None else f"{name} {low}-{high}"

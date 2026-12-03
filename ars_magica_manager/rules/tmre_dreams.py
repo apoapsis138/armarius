@@ -337,7 +337,8 @@ WOUNDS: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating")
 
 def dream_wound_penalty(traveler: Character, wounds: DreamWounds) -> int:
     """The Wound Penalty of these dream wounds (0 or less), made better or
-    worse by his Virtues and Flaws as a real one is."""
+    worse by his Virtues and Flaws as a real one is. The traveller's
+    Conditions don't count: the dream state ignores only the body's wounds."""
     return wound_penalty(
         Wounds(light=wounds.light, medium=wounds.medium, heavy=wounds.heavy),
         traveler.virtues_flaws,
